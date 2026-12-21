@@ -1,578 +1,104 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>مستر يوسف — لوحة التحكم</title>
-<style>
-  :root {
-    --bg: #f6f5f2;
-    --card: #ffffff;
-    --ink: #1c1c1e;
-    --muted: #6b6b70;
-    --line: #e6e3dd;
-    --accent: #0f6b5c;
-    --accent-soft: #e7f1ef;
-    --warn: #8a4b00;
-    --warn-soft: #fdf3e3;
-    --err: #a3271f;
-    --err-soft: #fdeceb;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "SF Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
-    font-size: 16px;
-    line-height: 1.7;
-    -webkit-text-size-adjust: 100%;
-  }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 56px; }
-  header.masthead {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px 14px;
-    background: linear-gradient(135deg, #eef5f3 0%, #f4f2ee 55%, #eef1f6 100%);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 18px 16px;
-    margin: 6px 0 16px;
-    overflow: hidden;
-  }
-  header.masthead::after {
-    content: "";
-    position: absolute;
-    inset-inline-end: -40px;
-    top: -50px;
-    width: 160px;
-    height: 160px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, rgba(15,107,92,.10), rgba(15,107,92,0) 70%);
-    pointer-events: none;
-  }
-  .brand { display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0; }
-  .brand svg.mark { flex: 0 0 auto; display: block; }
-  .brand-text { min-width: 0; }
-  .wordmark { display: block; height: 30px; width: auto; max-width: 100%; }
-  .tagline { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
-  .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    margin-top: 0;
-    flex: 0 0 auto;
-    background: rgba(255,255,255,.75);
-    border: 1px solid var(--line);
-    color: var(--accent);
-    border-radius: 999px;
-    padding: 4px 11px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0;
-  }
-  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .55; }
-  section.card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 18px 16px;
-    margin-bottom: 14px;
-  }
-  h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  h2 .num {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 22px; height: 22px; border-radius: 50%;
-    background: var(--accent-soft); color: var(--accent);
-    font-size: 12px; font-weight: 700; flex: 0 0 auto;
-  }
-  p { margin: 0 0 10px; }
-  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
-  .hint a { color: var(--accent); }
-  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-  input[type="password"], input[type="text"], select, textarea {
-    width: 100%;
-    font: inherit;
-    color: var(--ink);
-    background: #fbfaf8;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 11px 12px;
-    outline: none;
-  }
-  input:focus, select:focus, textarea:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }
-  textarea { resize: vertical; min-height: 120px; line-height: 1.7; }
-  .row { display: flex; gap: 10px; align-items: stretch; }
-  .row > input { flex: 1 1 auto; }
-  button {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 10px;
-    border: 1px solid transparent;
-    padding: 11px 18px;
-    cursor: pointer;
-    background: var(--accent);
-    color: #fff;
-    min-height: 44px;
-  }
-  button:disabled { opacity: .55; cursor: default; }
-  button.ghost {
-    background: transparent; color: var(--accent); border-color: var(--line);
-  }
-  .actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-  .actions .grow { flex: 1 1 auto; }
-  .status { font-size: 13px; color: var(--muted); }
-  .status.ok { color: var(--accent); }
-  .status.bad { color: var(--err); }
-  .note {
-    background: var(--warn-soft); color: var(--warn);
-    border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 10px;
-  }
-  .answer-box {
-    background: #fbfaf8; border: 1px solid var(--line); border-radius: 10px;
-    padding: 14px; min-height: 90px;
-    white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere;
-  }
-  .answer-box.empty { color: var(--muted); }
-  .error {
-    background: var(--err-soft); color: var(--err);
-    border: 1px solid #f3cfcc; border-radius: 10px;
-    padding: 12px 14px; font-size: 14px; margin-top: 12px;
-  }
-  .error[hidden] { display: none; }
-  details { margin-top: 12px; }
-  summary { cursor: pointer; font-size: 13px; color: var(--muted); }
-  details .body { padding-top: 10px; }
-  .history { list-style: none; margin: 10px 0 0; padding: 0; }
-  .history li {
-    border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px;
-  }
-  .history li:first-child { border-top: 0; }
-  .history .q { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
-  .history .a { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .muted { color: var(--muted); }
-  .spinner {
-    width: 14px; height: 14px; border-radius: 50%;
-    border: 2px solid rgba(255,255,255,.45); border-top-color: #fff;
-    display: inline-block; vertical-align: -2px; margin-inline-start: 6px;
-    animation: spin .8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (max-width: 420px) {
-    h1 { font-size: 20px; }
-    section.card { padding: 16px 14px; }
-    button { padding: 11px 14px; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>مستر يوسف — لوحة التحكم</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="masthead">
-    <div class="brand">
-      <svg class="mark" width="46" height="46" viewBox="0 0 46 46" role="img" aria-label="شعار مستر يوسف">
-        <defs>
-          <linearGradient id="markBg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#12806c"/>
-            <stop offset="100%" stop-color="#0b5a4d"/>
-          </linearGradient>
-          <linearGradient id="markSpark" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#d8f2ea"/>
-          </linearGradient>
-        </defs>
-        <rect x="0" y="0" width="46" height="46" rx="13" fill="url(#markBg)"/>
-        <rect x="1" y="1" width="44" height="44" rx="12.4" fill="none" stroke="rgba(255,255,255,.22)"/>
-        <path d="M23 9 C24.1 17.2 28.3 21.4 36.5 22.5 C28.3 23.6 24.1 27.8 23 36 C21.9 27.8 17.7 23.6 9.5 22.5 C17.7 21.4 21.9 17.2 23 9 Z"
-              fill="url(#markSpark)" opacity="0.95"/>
-        <circle cx="23" cy="22.5" r="2.1" fill="#0b5a4d" opacity="0.9"/>
-      </svg>
-      <div class="brand-text">
-        <svg class="wordmark" viewBox="0 0 210 36" role="img" aria-label="مستر يوسف" preserveAspectRatio="xMaxYMid meet">
-          <defs>
-            <linearGradient id="inkGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0f6b5c"/>
-              <stop offset="60%" stop-color="#14342f"/>
-              <stop offset="100%" stop-color="#1c1c1e"/>
-            </linearGradient>
-          </defs>
-          <text x="105" y="26" text-anchor="middle" direction="rtl"
-                font-family="'SF Arabic','Noto Kufi Arabic','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif"
-                font-size="26" font-weight="700" fill="url(#inkGrad)">مستر يوسف</text>
-        </svg>
+  <div class="wrap">
+
+    <!-- ══════════════ الهيدر ══════════════ -->
+    <header class="masthead">
+      <div class="brand">
+        <img class="logo" src="assets/logo.svg" alt="مستر يوسف" width="240" height="48">
         <p class="tagline">لوحة التحكم — اكتب طلبك، اختار الموديل، واقرا الجواب.</p>
       </div>
-    </div>
-    <div class="badge"><span class="dot"></span><span id="version-badge"></span></div>
-  </header>
+      <div class="badge"><span class="dot"></span><span id="version-badge"></span></div>
+    </header>
 
-  <section class="card" id="key-section">
-    <h2><span class="num">١</span> مفتاح OpenRouter</h2>
-    <p class="hint" style="margin-top:0">المفتاح بيتحفظ في المتصفح بتاعك انت بس، ومابيتبعتش لأي مكان غير OpenRouter. محدش شايفه غيرك، ولا بيتسجل في أي مكان تاني.</p>
-    <div class="row">
-      <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-...">
-      <button class="ghost" id="save-key" type="button">حفظ</button>
-    </div>
-    <div class="actions">
-      <span class="status" id="key-status">لسه مفيش مفتاح محفوظ.</span>
-    </div>
-    <p class="hint">
-      المفتاح بتعمله من <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>،
-      وأحسن حاجة تحدد له سقف صرف صغير من نفس الصفحة، عشان لو حد عرفه مايصرفش كتير.
-    </p>
-  </section>
+    <!-- ══════════════ اللوحات ══════════════
+         لوحة جديدة؟ انسخ أي <section class="card"> من اللي تحت،
+         غيّر الـ id و data-panel، وحدّث الستايل في assets/styles.css
+         والمنطق في assets/app.js (الخطوات مكتوبة هناك بالتفصيل).
+    -->
+    <main id="panels">
 
-  <section class="card" id="order-section">
-    <h2><span class="num">٢</span> أمرك</h2>
-    <label for="prompt">اكتب اللي عايزه</label>
-    <textarea id="prompt" placeholder="مثال: اكتب لي صفحة تسجيل دخول بسيطة بالعربي، أو راجع الرسالة دي وقوللي رأيك فيها."></textarea>
-    <div class="actions">
-      <button id="run" type="button">نفّذ</button>
-      <span class="status" id="run-status"></span>
-    </div>
-    <p class="hint">Enter ينفّذ · Shift + Enter سطر جديد</p>
-  </section>
+      <section class="card" id="panel-key" data-panel="key">
+        <h2><span class="num">١</span> مفتاح OpenRouter</h2>
+        <p class="hint hint-top">المفتاح بيتحفظ في المتصفح بتاعك انت بس، ومابيتبعتش لأي مكان غير OpenRouter. محدش شايفه غيرك، ولا بيتسجل في أي مكان تاني.</p>
+        <div class="row">
+          <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-...">
+          <button class="ghost" id="save-key" type="button">حفظ</button>
+        </div>
+        <div class="actions">
+          <span class="status" id="key-status">لسه مفيش مفتاح محفوظ.</span>
+        </div>
+        <p class="hint">
+          المفتاح بتعمله من <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>،
+          وأحسن حاجة تحدد له سقف صرف صغير من نفس الصفحة، عشان لو حد عرفه مايصرفش كتير.
+        </p>
+      </section>
 
-  <section class="card" id="model-section">
-    <h2><span class="num">٣</span> الموديل</h2>
-    <label for="model">اختار مين يرد</label>
-    <select id="model">
-      <option value="auto" selected>تلقائي</option>
-      <option value="deepseek">DeepSeek — رخيص وسريع</option>
-      <option value="claude">Claude — الأفضل للواجهات</option>
-      <option value="kimi">Kimi — للتحليل</option>
-    </select>
-    <p class="hint" id="model-hint"></p>
-  </section>
+      <section class="card" id="panel-order" data-panel="order">
+        <h2><span class="num">٢</span> أمرك</h2>
+        <label for="prompt">اكتب اللي عايزه</label>
+        <textarea id="prompt" placeholder="مثال: اكتب لي صفحة تسجيل دخول بسيطة بالعربي، أو راجع الرسالة دي وقوللي رأيك فيها."></textarea>
+        <div class="actions">
+          <button id="run" type="button">نفّذ</button>
+          <span class="status" id="run-status"></span>
+        </div>
+        <p class="hint">Enter ينفّذ · Shift + Enter سطر جديد</p>
+      </section>
 
-  <section class="card" id="answer-section">
-    <h2><span class="num">٤</span> الجواب</h2>
-    <div class="answer-box empty" id="answer" aria-live="polite">لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.</div>
-    <div class="error" id="error" role="alert" hidden></div>
-    <div class="actions">
-      <button class="ghost" id="copy" type="button" disabled>انسخ الجواب</button>
-      <span class="grow"></span>
-      <span class="status" id="answer-meta"></span>
-    </div>
+      <section class="card" id="panel-model" data-panel="model">
+        <h2><span class="num">٣</span> الموديل</h2>
+        <label for="model">اختار مين يرد</label>
+        <select id="model">
+          <option value="auto" selected>تلقائي</option>
+          <option value="deepseek">DeepSeek — رخيص وسريع</option>
+          <option value="claude">Claude — الأفضل للواجهات</option>
+          <option value="kimi">Kimi — للتحليل</option>
+        </select>
+        <p class="hint" id="model-hint"></p>
+      </section>
 
-    <details>
-      <summary>متقدم: استخدم بوابة جاهزة بدل الاتصال المباشر</summary>
-      <div class="body">
-        <label for="gateway">رابط البوابة (اختياري)</label>
-        <input id="gateway" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://core-gateway.اسمك.workers.dev">
-        <p class="hint">لو حطيت رابط البوابة، الصفحة هتبعت الأمر عليها بدل ما تكلم OpenRouter بنفسها — والمفتاح ساعتها بيبقى في البوابة مش في المتصفح.</p>
-      </div>
-    </details>
-  </section>
+      <section class="card" id="panel-answer" data-panel="answer">
+        <h2><span class="num">٤</span> الجواب</h2>
+        <div class="answer-box empty" id="answer" aria-live="polite">لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.</div>
+        <div class="error" id="error" role="alert" hidden></div>
+        <div class="actions">
+          <button class="ghost" id="copy" type="button" disabled>انسخ الجواب</button>
+          <span class="grow"></span>
+          <span class="status" id="answer-meta"></span>
+        </div>
 
-  <section class="card" id="history-section">
-    <h2>آخر الأوامر</h2>
-    <p class="hint" style="margin-top:0">بيتحفظ آخر ٢٠ أمر في المتصفح بس.</p>
-    <ul class="history" id="history"></ul>
-    <div class="actions">
-      <button class="ghost" id="clear" type="button">امسح</button>
-      <span class="status" id="clear-status"></span>
-    </div>
-  </section>
-</div>
+        <details>
+          <summary>متقدم: استخدم بوابة جاهزة بدل الاتصال المباشر</summary>
+          <div class="body">
+            <label for="gateway">رابط البوابة (اختياري)</label>
+            <input id="gateway" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://core-gateway.اسمك.workers.dev">
+            <p class="hint">لو حطيت رابط البوابة، الصفحة هتبعت الأمر عليها بدل ما تكلم OpenRouter بنفسها — والمفتاح ساعتها بيبقى في البوابة مش في المتصفح.</p>
+          </div>
+        </details>
+      </section>
 
-<script>
-(function () {
-  "use strict";
+      <section class="card" id="panel-history" data-panel="history">
+        <h2>آخر الأوامر</h2>
+        <p class="hint hint-top">بيتحفظ آخر ٢٠ أمر في المتصفح بس.</p>
+        <ul class="history" id="history"></ul>
+        <div class="actions">
+          <button class="ghost" id="clear" type="button">امسح</button>
+          <span class="status" id="clear-status"></span>
+        </div>
+      </section>
 
-  var MODELS = {
-    auto: { id: "anthropic/claude-sonnet-4.5", label: "تلقائي" },
-    deepseek: { id: "deepseek/deepseek-chat", label: "DeepSeek — رخيص وسريع" },
-    claude: { id: "anthropic/claude-sonnet-4.5", label: "Claude — الأفضل للواجهات" },
-    kimi: { id: "moonshotai/kimi-k2", label: "Kimi — للتحليل" }
-  };
-  var TASK = { auto: "default", deepseek: "small", claude: "ui", kimi: "analysis" };
-  var SYSTEM = "أنت مساعد دقيق. رد بالعربي الواضح، وبكود كامل جاهز للتشغيل لما الكود مطلوب.";
-  // النسخة: الرقم هنا وبس. زوّده عند أي تحديث، والبيدج في الهيدر بياخده منه.
-  var APP_VERSION = "1.0";
-  var APP_VERSION_LABEL = "الإصدار الأول";
-  var MAX_HISTORY = 20;
-  var STORE_KEY = "core.key";
-  var STORE_HISTORY = "core.history";
+    </main>
+  </div>
 
-  var $ = function (id) { return document.getElementById(id); };
-  var keyInput = $("key"), keyStatus = $("key-status"), saveKey = $("save-key");
-  var promptEl = $("prompt"), runBtn = $("run"), runStatus = $("run-status");
-  var modelEl = $("model"), modelHint = $("model-hint");
-  var answerEl = $("answer"), errorEl = $("error"), copyBtn = $("copy"), answerMeta = $("answer-meta");
-  var gatewayEl = $("gateway"), historyEl = $("history"), clearBtn = $("clear"), clearStatus = $("clear-status");
-
-  function readStore(name, fallback) {
-    try {
-      var raw = localStorage.getItem(name);
-      return raw === null ? fallback : raw;
-    } catch (e) { return fallback; }
-  }
-  function writeStore(name, value) {
-    try { localStorage.setItem(name, value); return true; } catch (e) { return false; }
-  }
-  function dropStore(name) {
-    try { localStorage.removeItem(name); } catch (e) {}
-  }
-
-  function loadHistory() {
-    try {
-      var parsed = JSON.parse(readStore(STORE_HISTORY, "[]"));
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) { return []; }
-  }
-  function saveHistory(list) {
-    writeStore(STORE_HISTORY, JSON.stringify(list.slice(0, MAX_HISTORY)));
-  }
-
-  function showError(message) {
-    errorEl.textContent = message;
-    errorEl.hidden = false;
-  }
-  function clearError() {
-    errorEl.hidden = true;
-    errorEl.textContent = "";
-  }
-
-  function setAnswer(text, meta) {
-    answerEl.textContent = text;
-    answerEl.classList.remove("empty");
-    copyBtn.disabled = !text;
-    answerMeta.textContent = meta || "";
-  }
-
-  function setLoading(loading) {
-    runBtn.disabled = loading;
-    runBtn.innerHTML = loading ? 'بيشتغل<span class="spinner"></span>' : "نفّذ";
-    runStatus.textContent = loading ? "بستنى الرد..." : "";
-  }
-
-  function friendlyError(status) {
-    if (status === 401 || status === 403) {
-      return "المفتاح مش مقبول. راجع إنك نسخته كامل من openrouter.ai/keys وحطيته هنا تاني.";
-    }
-    if (status === 402) {
-      return "الرصيد خلص أو السقف اللي حددته للمفتاح اتعداه. افتح openrouter.ai/credits واشحن أو ارفع السقف.";
-    }
-    if (status === 429) {
-      return "طلبات كتير في وقت قصير. استنى شوية صغيرة وجرب تاني.";
-    }
-    if (status === 404) {
-      return "الموديل ده مش متاح دلوقتي على حسابك. جرب \"تلقائي\".";
-    }
-    if (status >= 500) {
-      return "خدمة الموديل مش متاحة دلوقتي. جرب تاني بعد شوية.";
-    }
-    return "حصلت مشكلة مش متوقعة (كود " + status + "). جرب تاني، ولو فضلت، غيّر الموديل.";
-  }
-
-  async function callOpenRouter(key, model, prompt) {
-    var response;
-    try {
-      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + key
-        },
-        body: JSON.stringify({
-          model: model,
-          messages: [
-            { role: "system", content: SYSTEM },
-            { role: "user", content: prompt }
-          ],
-          max_tokens: 2000,
-          temperature: 0.2
-        })
-      });
-    } catch (networkError) {
-      throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
-    }
-    if (!response.ok) {
-      var status = response.status;
-      var text = "";
-      try { text = await response.text(); } catch (e) {}
-      var failure = new Error(friendlyError(status));
-      failure.status = status;
-      failure.raw = text;
-      throw failure;
-    }
-    var data = await response.json();
-    var answer = data && data.choices && data.choices[0] && data.choices[0].message
-      ? String(data.choices[0].message.content || "").trim()
-      : "";
-    if (!answer) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
-    return answer;
-  }
-
-  async function callGateway(url, task, prompt) {
-    var response;
-    try {
-      response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task, prompt: prompt })
-      });
-    } catch (networkError) {
-      throw new Error("مش قادر أوصل للبوابة. راجع الرابط في الخانة المتقدمة، أو سيبها فاضية عشان تكلم OpenRouter مباشرة.");
-    }
-    var data = null;
-    try { data = await response.json(); } catch (e) {}
-    if (!response.ok || !data || data.ok === false) {
-      var message = data && data.error ? String(data.error) : friendlyError(response.status);
-      throw new Error("البوابة ردت: " + message);
-    }
-    if (!data.answer) throw new Error("البوابة ردت من غير جواب. جرب تاني.");
-    return String(data.answer);
-  }
-
-  function renderHistory() {
-    var list = loadHistory();
-    historyEl.innerHTML = "";
-    if (!list.length) {
-      var empty = document.createElement("li");
-      empty.className = "muted";
-      empty.textContent = "مفيش أوامر محفوظة.";
-      historyEl.appendChild(empty);
-      return;
-    }
-    list.forEach(function (item) {
-      var li = document.createElement("li");
-      var q = document.createElement("p");
-      q.className = "q";
-      q.textContent = item.at + " · " + item.model;
-      var a = document.createElement("p");
-      a.className = "a";
-      var preview = item.prompt.length > 90 ? item.prompt.slice(0, 90) + "…" : item.prompt;
-      a.textContent = preview;
-      li.appendChild(q);
-      li.appendChild(a);
-      historyEl.appendChild(li);
-    });
-  }
-
-  function restoreLast() {
-    var list = loadHistory();
-    if (list.length && list[0].answer) {
-      setAnswer(list[0].answer, list[0].at + " · " + list[0].model);
-    }
-    renderHistory();
-  }
-
-  function refreshKeyStatus() {
-    var key = readStore(STORE_KEY, "");
-    if (key) {
-      keyStatus.textContent = "فيه مفتاح محفوظ في المتصفح ده (" + key.slice(0, 8) + "…).";
-      keyStatus.className = "status ok";
-    } else {
-      keyStatus.textContent = "لسه مفيش مفتاح محفوظ.";
-      keyStatus.className = "status";
-    }
-  }
-
-  function refreshModelHint() {
-    var chosen = MODELS[modelEl.value] || MODELS.auto;
-    modelHint.textContent = "هيرد عليك: " + chosen.label + " — " + chosen.id;
-  }
-
-  async function send() {
-    clearError();
-    var prompt = promptEl.value.trim();
-    if (!prompt) {
-      showError("اكتب أمرك الأول في الخانة اللي فوق.");
-      promptEl.focus();
-      return;
-    }
-    var gateway = gatewayEl.value.trim();
-    var key = readStore(STORE_KEY, "");
-    if (!gateway && !key) {
-      showError("مفيش مفتاح لسه. الصق مفتاح OpenRouter في القسم الأول واضغط حفظ.");
-      return;
-    }
-
-    var chosen = MODELS[modelEl.value] || MODELS.auto;
-    setLoading(true);
-    clearError();
-
-    try {
-      var answer = gateway
-        ? await callGateway(gateway, TASK[modelEl.value] || "default", prompt)
-        : await callOpenRouter(key, chosen.id, prompt);
-
-      var stamp = new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
-      setAnswer(answer, stamp + " · " + chosen.label);
-      var list = loadHistory();
-      list.unshift({ at: stamp, model: chosen.label, prompt: prompt, answer: answer });
-      saveHistory(list);
-      renderHistory();
-    } catch (error) {
-      showError(error && error.message ? error.message : "حصلت مشكلة. جرب تاني.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  saveKey.addEventListener("click", function () {
-    var value = keyInput.value.trim();
-    if (!value) {
-      dropStore(STORE_KEY);
-      refreshKeyStatus();
-      return;
-    }
-    if (!writeStore(STORE_KEY, value)) {
-      showError("المتصفح مش سامح بالحفظ. جرّب من غير وضع التصفح المتخفي.");
-      return;
-    }
-    keyInput.value = "";
-    clearError();
-    refreshKeyStatus();
-  });
-
-  runBtn.addEventListener("click", send);
-  promptEl.addEventListener("keydown", function (event) {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      send();
-    }
-  });
-
-  copyBtn.addEventListener("click", async function () {
-    var text = answerEl.textContent || "";
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      copyBtn.textContent = "اتنسخ ✓";
-    } catch (e) {
-      copyBtn.textContent = "مش قادر أنسخ، حدد النص وانسخه بإيدك";
-    }
-    setTimeout(function () { copyBtn.textContent = "انسخ الجواب"; }, 2000);
-  });
-
-  clearBtn.addEventListener("click", function () {
-    dropStore(STORE_HISTORY);
-    answerEl.textContent = "لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.";
-    answerEl.classList.add("empty");
-    copyBtn.disabled = true;
-    answerMeta.textContent = "";
-    renderHistory();
-    clearStatus.textContent = "اتمسح.";
-    setTimeout(function () { clearStatus.textContent = ""; }, 2000);
-  });
-
-  modelEl.addEventListener("change", refreshModelHint);
-
-  var badge = $("version-badge");
-  if (badge) badge.textContent = APP_VERSION_LABEL + " · v" + APP_VERSION;
-
-  refreshKeyStatus();
-  refreshModelHint();
-  restoreLast();
-})();
-</script>
+  <script src="assets/app.js"></script>
 </body>
 </html>
