@@ -35,7 +35,7 @@ def _env(name: str, default: str) -> str:
 MODELS = {
     "small": _env("MODEL_SMALL", "deepseek/deepseek-chat"),
     "ui": _env("MODEL_UI", "anthropic/claude-sonnet-4.5"),
-    "analysis": _env("MODEL_ANALYSIS", "moonshotai/kimi-k2"),
+    "analysis": _env("MODEL_ANALYSIS", "moonshotai/kimi-k3.1-pro"),
     "default": _env("MODEL_DEFAULT", "anthropic/claude-sonnet-4.5"),
 }
 
