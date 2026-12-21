@@ -1,0 +1,226 @@
+/* ============================================================
+   مستر يوسف — لوحة التحكم
+   ملف الستايل الوحيد. الترتيب:
+     ١) المتغيرات (الألوان والقياسات)
+     ٢) الأساسيات (الصفحة والخط)
+     ٣) الهيدر والشعار
+     ٤) الكروت والعناوين
+     ٥) عناصر النماذج (إدخال، اختيار، زر)
+     ٦) لوحة المفتاح / الأمر / الموديل / الجواب / السجل
+     ٧) شاشات صغيرة
+
+   عايز تضيف لوحة جديدة؟ ضيف بلوك جديد تحت قسم (٦) بنفس الشكل.
+   ============================================================ */
+
+/* ---------- ١) المتغيرات ---------- */
+:root {
+  --bg: #f6f5f2;
+  --card: #ffffff;
+  --ink: #1c1c1e;
+  --muted: #6b6b70;
+  --line: #e6e3dd;
+  --accent: #0f6b5c;
+  --accent-soft: #e7f1ef;
+  --warn: #8a4b00;
+  --warn-soft: #fdf3e3;
+  --err: #a3271f;
+  --err-soft: #fdeceb;
+  --radius: 14px;
+}
+
+/* ---------- ٢) الأساسيات ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "SF Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 56px; }
+p { margin: 0 0 10px; }
+.hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.hint-top { margin-top: 0; }
+.hint a { color: var(--accent); }
+.muted { color: var(--muted); }
+
+/* ---------- ٣) الهيدر والشعار ---------- */
+header.masthead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  background: linear-gradient(135deg, #eef5f3 0%, #f4f2ee 55%, #eef1f6 100%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 16px;
+  margin: 6px 0 16px;
+  overflow: hidden;
+}
+header.masthead::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -40px;
+  top: -50px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(15, 107, 92, .10), rgba(15, 107, 92, 0) 70%);
+  pointer-events: none;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.logo { display: block; height: 44px; width: auto; max-width: 100%; }
+.tagline { color: var(--muted); font-size: 13px; margin: 0; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  background: rgba(255, 255, 255, .75);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .55; }
+
+/* ---------- ٤) الكروت والعناوين ---------- */
+section.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  margin-bottom: 14px;
+}
+h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+h2 .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+/* ---------- ٥) عناصر النماذج ---------- */
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+input[type="password"],
+input[type="text"],
+select,
+textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: #fbfaf8;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+textarea { resize: vertical; min-height: 120px; line-height: 1.7; }
+.row { display: flex; gap: 10px; align-items: stretch; }
+.row > input { flex: 1 1 auto; }
+button {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 11px 18px;
+  cursor: pointer;
+  background: var(--accent);
+  color: #fff;
+  min-height: 44px;
+}
+button:disabled { opacity: .55; cursor: default; }
+button.ghost { background: transparent; color: var(--accent); border-color: var(--line); }
+.actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.actions .grow { flex: 1 1 auto; }
+.status { font-size: 13px; color: var(--muted); }
+.status.ok { color: var(--accent); }
+.status.bad { color: var(--err); }
+details { margin-top: 12px; }
+summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+details .body { padding-top: 10px; }
+
+/* ---------- ٦) اللوحات ---------- */
+
+/* لوحة المفتاح */
+#panel-key .row { align-items: center; }
+
+/* لوحة الجواب */
+.answer-box {
+  background: #fbfaf8;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  min-height: 90px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.answer-box.empty { color: var(--muted); }
+.error {
+  background: var(--err-soft);
+  color: var(--err);
+  border: 1px solid #f3cfcc;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.error[hidden] { display: none; }
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .45);
+  border-top-color: #fff;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-inline-start: 6px;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* لوحة السجل */
+.history { list-style: none; margin: 10px 0 0; padding: 0; }
+.history li { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; }
+.history li:first-child { border-top: 0; }
+.history .q { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+.history .a { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- ٧) شاشات صغيرة ---------- */
+@media (max-width: 420px) {
+  section.card { padding: 16px 14px; }
+  button { padding: 11px 14px; }
+  .logo { height: 38px; }
+}
