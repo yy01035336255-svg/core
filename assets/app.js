@@ -2,10 +2,14 @@
    مستر يوسف — لوحة التحكم
    ملف المنطق الوحيد. مفيش مكتبات ولا بناء.
 
-   عايز تضيف لوحة جديدة؟ تلات خطوات وبس:
-     ١) في index.html: انسخ <section class="card" id="panel-x" data-panel="x">
-     ٢) في assets/styles.css: ضيف بلوك تحت قسم (٦) اسمه #panel-x
-     ٣) هنا: اكتب initX() تحت، وضيفها في آخر الملف جوه PANELS
+   المزوّدون في كائن PROVIDERS تحت: كل مزوّد فيه موديلاته، مكان مفتاحه،
+   ودالة نداء واحدة (call). عايز تضيف مزوّد جديد؟ ضيف بلوك واحد هناك
+   وخلاص — مفيش أي حاجة تانية هتتغير.
+
+   عايز تضيف لوحة جديدة؟ ٣ خطوات:
+     ١) index.html: انسخ <section class="card" id="panel-x" data-panel="x">
+     ٢) assets/styles.css: ضيف بلوك #panel-x تحت قسم (٦)
+     ٣) هنا: اكتب initX() وضيفها في PANELS آخر الملف
    ============================================================ */
 
 (function () {
@@ -13,26 +17,87 @@
 
   /* ---------- ١) الإعدادات ---------- */
 
-  // رقم الإصدار: المكان الوحيد في المشروع. غيّره هنا وبس، والبيدج بياخده أوتوماتيك.
+  // رقم الإصدار: المكان الوحيد في المشروع.
   var APP_VERSION = "1.0";
   var APP_VERSION_LABEL = "الإصدار الأول";
 
-  var MODELS = {
-    auto: { id: "anthropic/claude-sonnet-4.5", label: "تلقائي" },
-    deepseek: { id: "deepseek/deepseek-chat", label: "DeepSeek — رخيص وسريع" },
-    claude: { id: "anthropic/claude-sonnet-4.5", label: "Claude — الأفضل للواجهات" },
-    kimi: { id: "moonshotai/kimi-k2", label: "Kimi — للتحليل" }
+  var SYSTEM = "أنت مساعد دقيق. رد بالعربي الواضح، وبكود كامل جاهز للتشغيل لما الكود مطلوب.";
+  var MAX_HISTORY = 20;
+  var STORE = { provider: "core.provider", history: "core.history" };
+
+  /* ---------- ٢) المزوّدون ----------
+     كل مزوّد: label، free، keyStore (مكان تخزين المفتاح)، keysUrl،
+     models (id + اسم عربي)، و call(key, modelId, prompt) -> Promise<string>.
+     الموديلات مأخوذة من توثيق كل مزوّد ومن قائمة OpenRouter نفسها.
+  ------------------------------------- */
+
+  var PROVIDERS = {
+    groq: {
+      label: "مجاني · Groq",
+      free: true,
+      keyStore: "core.key.groq",
+      keysUrl: "https://console.groq.com/keys",
+      keyName: "مفتاح Groq",
+      placeholder: "gsk_...",
+      models: [
+        { id: "llama-3.3-70b-versatile", label: "Llama 3.3 — 70B (الأقوى مجاناً)" },
+        { id: "llama-3.1-8b-instant", label: "Llama 3.1 — 8B (أسرع)" },
+        { id: "gpt-oss-120b", label: "GPT-OSS — 120B" }
+      ],
+      call: function (key, model, prompt) {
+        return openAiShape("https://api.groq.com/openai/v1/chat/completions", key, model, prompt, "Groq");
+      }
+    },
+    google: {
+      label: "مجاني · Google AI Studio",
+      free: true,
+      keyStore: "core.key.google",
+      keysUrl: "https://aistudio.google.com/apikey",
+      keyName: "مفتاح Google AI Studio",
+      placeholder: "AIza...",
+      models: [
+        { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (سريع)" },
+        { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite (أخف)" }
+      ],
+      call: callGemini
+    },
+    openrouter_free: {
+      label: "مجاني · OpenRouter Free",
+      free: true,
+      keyStore: "core.key.openrouter",
+      keysUrl: "https://openrouter.ai/keys",
+      keyName: "مفتاح OpenRouter",
+      placeholder: "sk-or-v1-...",
+      models: [
+        { id: "google/gemma-4-31b-it:free", label: "Gemma 4 — 31B (مجاني)" },
+        { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (مجاني)" },
+        { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (مجاني)" }
+      ],
+      call: function (key, model, prompt) {
+        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, prompt, "OpenRouter");
+      }
+    },
+    openrouter: {
+      label: "مدفوع · OpenRouter",
+      free: false,
+      keyStore: "core.key.openrouter",
+      keysUrl: "https://openrouter.ai/keys",
+      keyName: "مفتاح OpenRouter",
+      placeholder: "sk-or-v1-...",
+      models: [
+        { id: "deepseek/deepseek-chat", label: "DeepSeek — رخيص وسريع" },
+        { id: "anthropic/claude-sonnet-4.5", label: "Claude Sonnet — الأفضل للواجهات" },
+        { id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro — للتحليل" }
+      ],
+      call: function (key, model, prompt) {
+        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, prompt, "OpenRouter");
+      }
+    }
   };
 
-  // نوع المهمة اللي بيتبعت للبوابة (لو استخدمت بوابة)
-  var TASK = { auto: "default", deepseek: "small", claude: "ui", kimi: "analysis" };
+  var DEFAULT_PROVIDER = "groq";
 
-  var SYSTEM = "أنت مساعد دقيق. رد بالعربي الواضح، وبكود كامل جاهز للتشغيل لما الكود مطلوب.";
-  var OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-  var MAX_HISTORY = 20;
-  var STORE = { key: "core.key", history: "core.history" };
-
-  /* ---------- ٢) التخزين (في المتصفح بس) ---------- */
+  /* ---------- ٣) التخزين (في المتصفح بس) ---------- */
 
   var store = {
     get: function (name, fallback) {
@@ -60,31 +125,39 @@
     store.set(STORE.history, JSON.stringify(list.slice(0, MAX_HISTORY)));
   }
 
-  /* ---------- ٣) نداء الموديل ---------- */
+  /* ---------- ٤) الأخطاء بالعربي ---------- */
 
-  function friendlyError(status) {
+  function friendlyError(status, providerLabel, providerKey) {
+    var where = providerLabel ? " (" + providerLabel + ")" : "";
+    // Google بترجع 400 لما المفتاح غلط، وباقي المزوّدين 401/403
+    if (status === 400 && providerKey === "google") {
+      return "المفتاح مش مقبول عند Google AI Studio. راجع إنك نسخته كامل من aistudio.google.com/apikey.";
+    }
     if (status === 401 || status === 403) {
-      return "المفتاح مش مقبول. راجع إنك نسخته كامل من openrouter.ai/keys وحطيته هنا تاني.";
+      return "المفتاح مش مقبول" + where + ". راجع إنك نسخته كامل، أو اعمل مفتاح جديد.";
     }
     if (status === 402) {
-      return "الرصيد خلص أو السقف اللي حددته للمفتاح اتعداه. افتح openrouter.ai/credits واشحن أو ارفع السقف.";
+      return "الرصيد خلص أو السقف اللي حددته للمفتاح اتعداه" + where + ". اشحن أو ارفع السقف، أو جرّب مزوّد مجاني.";
     }
     if (status === 429) {
-      return "طلبات كتير في وقت قصير. استنى شوية صغيرة وجرب تاني.";
+      return "الحصة المجانية خلصت أو الطلبات كتير دلوقتي" + where + ". استنى شوية (أو لبكرة لو الحصة اليومية) وجرب تاني.";
     }
     if (status === 404) {
-      return "الموديل ده مش متاح دلوقتي على حسابك. جرب «تلقائي».";
+      return "الموديل ده مش متاح" + where + " دلوقتي. اختار موديل تاني من القائمة.";
     }
     if (status >= 500) {
-      return "خدمة الموديل مش متاحة دلوقتي. جرب تاني بعد شوية.";
+      return "خدمة المزوّد مش متاحة دلوقتي" + where + ". جرب تاني بعد شوية.";
     }
-    return "حصلت مشكلة مش متوقعة (كود " + status + "). جرب تاني، ولو فضلت، غيّر الموديل.";
+    return "حصلت مشكلة مش متوقعة (كود " + status + ")" + where + ". جرب تاني.";
   }
 
-  async function callOpenRouter(key, model, prompt) {
+  /* ---------- ٥) نداء كل مزوّد ---------- */
+
+  // الشكل المتوافق مع OpenAI: Groq و OpenRouter
+  async function openAiShape(url, key, model, prompt, providerLabel) {
     var response;
     try {
-      response = await fetch(OPENROUTER_URL, {
+      response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
         body: JSON.stringify({
@@ -101,7 +174,7 @@
       throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
     }
     if (!response.ok) {
-      throw new Error(friendlyError(response.status));
+      throw new Error(friendlyError(response.status, providerLabel, ""));
     }
     var data = await response.json();
     var answer = data && data.choices && data.choices[0] && data.choices[0].message
@@ -111,28 +184,38 @@
     return answer;
   }
 
-  async function callGateway(url, task, prompt) {
+  // Google AI Studio (Gemini): شكل مختلف
+  async function callGemini(key, model, prompt) {
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/"
+      + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
     var response;
     try {
       response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task, prompt: prompt })
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 2000 }
+        })
       });
     } catch (networkError) {
-      throw new Error("مش قادر أوصل للبوابة. راجع الرابط في الخانة المتقدمة، أو سيبها فاضية عشان تكلم OpenRouter مباشرة.");
+      throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
     }
-    var data = null;
-    try { data = await response.json(); } catch (e) {}
-    if (!response.ok || !data || data.ok === false) {
-      var message = data && data.error ? String(data.error) : friendlyError(response.status);
-      throw new Error("البوابة ردت: " + message);
+    if (!response.ok) {
+      throw new Error(friendlyError(response.status, "Google AI Studio", "google"));
     }
-    if (!data.answer) throw new Error("البوابة ردت من غير جواب. جرب تاني.");
-    return String(data.answer);
+    var data = await response.json();
+    var parts = data && data.candidates && data.candidates[0]
+      && data.candidates[0].content && data.candidates[0].content.parts;
+    var text = Array.isArray(parts)
+      ? parts.map(function (part) { return part.text || ""; }).join("").trim()
+      : "";
+    if (!text) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
+    return text;
   }
 
-  /* ---------- ٤) أدوات صغيرة للواجهة ---------- */
+  /* ---------- ٦) أدوات صغيرة ---------- */
 
   function $(id) { return document.getElementById(id); }
 
@@ -147,38 +230,82 @@
     return new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
   }
 
-  /* ---------- ٥) اللوحات ---------- */
+  function currentProvider() {
+    var chosen = store.get(STORE.provider, DEFAULT_PROVIDER);
+    return PROVIDERS[chosen] ? chosen : DEFAULT_PROVIDER;
+  }
 
-  // لوحة الهيدر: بيدج الإصدار
+  /* ---------- ٧) اللوحات ---------- */
+
   function initVersionBadge() {
     var badge = $("version-badge");
     if (badge) badge.textContent = APP_VERSION_LABEL + " · v" + APP_VERSION;
   }
 
-  // لوحة ١: المفتاح
+  // لوحة ١: المزوّد
+  function initProviderPanel() {
+    var select = $("provider"), hint = $("provider-hint"), note = $("free-note");
+    var keysLink = $("keys-link");
+    if (!select) return;
+
+    Object.keys(PROVIDERS).forEach(function (key) {
+      var option = document.createElement("option");
+      option.value = key;
+      option.textContent = PROVIDERS[key].label;
+      select.appendChild(option);
+    });
+    select.value = currentProvider();
+
+    function refresh() {
+      var key = select.value;
+      var provider = PROVIDERS[key];
+      if (hint) hint.textContent = provider.free
+        ? "ده مزوّد مجاني: بيشتغل بمفتاح مجاني من عندهم، من غير أي دفع."
+        : "ده المزوّد المدفوع: بتشحن رصيد في OpenRouter وبتستخدم موديلات أقوى.";
+      if (note) note.hidden = !provider.free;
+      if (keysLink) {
+        keysLink.href = provider.keysUrl;
+        keysLink.textContent = "صفحة مفاتيح " + provider.label.replace(/^(مجاني|مدفوع) · /, "");
+      }
+      document.dispatchEvent(new CustomEvent("core:provider-changed", { detail: { key: key } }));
+    }
+
+    select.addEventListener("change", function () {
+      store.set(STORE.provider, select.value);
+      refresh();
+    });
+    refresh();
+  }
+
+  // لوحة ٢: المفتاح (بيتغير حسب المزوّد)
   function initKeyPanel() {
     var input = $("key"), save = $("save-key"), status = $("key-status");
     if (!input || !save || !status) return;
 
+    function provider() { return PROVIDERS[currentProvider()]; }
+
     function refresh() {
-      var key = store.get(STORE.key, "");
-      if (key) {
-        status.textContent = "فيه مفتاح محفوظ في المتصفح ده (" + key.slice(0, 8) + "…).";
+      var p = provider();
+      input.placeholder = p.placeholder;
+      var saved = store.get(p.keyStore, "");
+      if (saved) {
+        status.textContent = "فيه مفتاح محفوظ لـ " + p.keyName + " (" + saved.slice(0, 6) + "…).";
         status.className = "status ok";
       } else {
-        status.textContent = "لسه مفيش مفتاح محفوظ.";
+        status.textContent = "لسه مفيش مفتاح محفوظ لـ " + p.keyName + ".";
         status.className = "status";
       }
     }
 
     save.addEventListener("click", function () {
+      var p = provider();
       var value = input.value.trim();
       if (!value) {
-        store.remove(STORE.key);
+        store.remove(p.keyStore);
         refresh();
         return;
       }
-      if (!store.set(STORE.key, value)) {
+      if (!store.set(p.keyStore, value)) {
         status.textContent = "المتصفح مش سامح بالحفظ. جرّب من غير وضع التصفح المتخفي.";
         status.className = "status bad";
         return;
@@ -187,24 +314,38 @@
       refresh();
     });
 
+    document.addEventListener("core:provider-changed", refresh);
     refresh();
   }
 
-  // لوحة ٣: الموديل
+  // لوحة ٤: الموديل (قائمته بتتغير حسب المزوّد)
   function initModelPanel() {
     var select = $("model"), hint = $("model-hint");
-    if (!select || !hint) return;
+    if (!select) return;
 
     function refresh() {
-      var chosen = MODELS[select.value] || MODELS.auto;
-      hint.textContent = "هيرد عليك: " + chosen.label + " — " + chosen.id;
+      var p = PROVIDERS[currentProvider()];
+      var previous = select.value;
+      select.innerHTML = "";
+      p.models.forEach(function (model) {
+        var option = document.createElement("option");
+        option.value = model.id;
+        option.textContent = model.label;
+        select.appendChild(option);
+      });
+      if (p.models.some(function (m) { return m.id === previous; })) select.value = previous;
+      if (hint) hint.textContent = "هيرد عليك: " + p.label + " — " + select.value;
     }
 
-    select.addEventListener("change", refresh);
+    select.addEventListener("change", function () {
+      var p = PROVIDERS[currentProvider()];
+      if (hint) hint.textContent = "هيرد عليك: " + p.label + " — " + select.value;
+    });
+    document.addEventListener("core:provider-changed", refresh);
     refresh();
   }
 
-  // لوحة ٤ + ٢: الأمر والجواب (بيشتغلوا مع بعض)
+  // لوحة ٣ + ٥: الأمر والجواب
   function initAskPanel() {
     var promptEl = $("prompt"), runBtn = $("run"), runStatus = $("run-status");
     var answerEl = $("answer"), errorEl = $("error"), copyBtn = $("copy"), metaEl = $("answer-meta");
@@ -243,25 +384,28 @@
         return;
       }
 
+      var providerKey = currentProvider();
+      var provider = PROVIDERS[providerKey];
       var gateway = gatewayEl ? gatewayEl.value.trim() : "";
-      var key = store.get(STORE.key, "");
+      var key = store.get(provider.keyStore, "");
+
       if (!gateway && !key) {
-        showError("مفيش مفتاح لسه. الصق مفتاح OpenRouter في القسم الأول واضغط حفظ.");
+        showError("مفيش مفتاح لسه لـ " + provider.keyName + ". حطه في قسم المفتاح فوق واضغط حفظ.");
         return;
       }
 
-      var chosen = MODELS[modelEl.value] || MODELS.auto;
+      var modelId = modelEl && modelEl.value ? modelEl.value : (provider.models[0] && provider.models[0].id);
       setLoading(true);
 
       try {
         var answer = gateway
-          ? await callGateway(gateway, TASK[modelEl.value] || "default", prompt)
-          : await callOpenRouter(key, chosen.id, prompt);
+          ? await callGateway(gateway, providerKey, prompt)
+          : await provider.call(key, modelId, prompt);
 
         var at = stamp();
-        setAnswer(answer, at + " · " + chosen.label);
+        setAnswer(answer, at + " · " + provider.label);
         var list = loadHistory();
-        list.unshift({ at: at, model: chosen.label, prompt: prompt, answer: answer });
+        list.unshift({ at: at, model: provider.label + " · " + modelId, prompt: prompt, answer: answer });
         saveHistory(list);
         document.dispatchEvent(new CustomEvent("core:history-changed"));
       } catch (error) {
@@ -269,6 +413,28 @@
       } finally {
         setLoading(false);
       }
+    }
+
+    // البوابة (اختياري): نفس الشكل اللي الـ Worker بيفهمه
+    async function callGateway(url, task, prompt) {
+      var response;
+      try {
+        response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ task: task, prompt: prompt })
+        });
+      } catch (networkError) {
+        throw new Error("مش قادر أوصل للبوابة. راجع الرابط في الخانة المتقدمة، أو سيبها فاضية.");
+      }
+      var data = null;
+      try { data = await response.json(); } catch (e) {}
+      if (!response.ok || !data || data.ok === false) {
+        var message = data && data.error ? String(data.error) : friendlyError(response.status, "البوابة", "");
+        throw new Error("البوابة ردت: " + message);
+      }
+      if (!data.answer) throw new Error("البوابة ردت من غير جواب. جرب تاني.");
+      return String(data.answer);
     }
 
     runBtn.addEventListener("click", send);
@@ -291,7 +457,6 @@
       setTimeout(function () { copyBtn.textContent = "انسخ الجواب"; }, 2000);
     });
 
-    // استرجاع آخر جواب بعد إعادة تحميل الصفحة
     var list = loadHistory();
     if (list.length && list[0].answer) {
       setAnswer(list[0].answer, list[0].at + " · " + list[0].model);
@@ -339,10 +504,10 @@
     render();
   }
 
-  /* ---------- ٦) التشغيل ---------- */
-  // ضيف أي لوحة جديدة هنا، بالترتيب اللي عايزه.
+  /* ---------- ٨) التشغيل ---------- */
   var PANELS = [
     initVersionBadge,
+    initProviderPanel,
     initKeyPanel,
     initModelPanel,
     initAskPanel,
