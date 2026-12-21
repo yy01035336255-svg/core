@@ -27,24 +27,32 @@
     -->
     <main id="panels">
 
+      <section class="card" id="panel-provider" data-panel="provider">
+        <h2><span class="num">١</span> المزوّد</h2>
+        <label for="provider">مين يرد عليك</label>
+        <select id="provider"></select>
+        <p class="hint" id="provider-hint"></p>
+        <p class="note" id="free-note" hidden>المزوّد المجاني له حد استخدام يومي، وممكن يتغير أو يوقف من غير إشعار.</p>
+      </section>
+
       <section class="card" id="panel-key" data-panel="key">
-        <h2><span class="num">١</span> مفتاح OpenRouter</h2>
-        <p class="hint hint-top">المفتاح بيتحفظ في المتصفح بتاعك انت بس، ومابيتبعتش لأي مكان غير OpenRouter. محدش شايفه غيرك، ولا بيتسجل في أي مكان تاني.</p>
+        <h2><span class="num">٢</span> المفتاح</h2>
+        <p class="hint hint-top">المفتاح بيتحفظ في المتصفح بتاعك انت بس، ومابيتبعتش لأي مكان غير المزوّد اللي اخترته. محدش شايفه غيرك.</p>
         <div class="row">
-          <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-...">
+          <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="المفتاح هنا">
           <button class="ghost" id="save-key" type="button">حفظ</button>
         </div>
         <div class="actions">
           <span class="status" id="key-status">لسه مفيش مفتاح محفوظ.</span>
         </div>
         <p class="hint">
-          المفتاح بتعمله من <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>،
-          وأحسن حاجة تحدد له سقف صرف صغير من نفس الصفحة، عشان لو حد عرفه مايصرفش كتير.
+          المفتاح بتجيبه من <a id="keys-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">صفحة المفاتيح</a>.
+          ولو المزوّد مدفوع، حدد له سقف صرف صغير من نفس الصفحة.
         </p>
       </section>
 
       <section class="card" id="panel-order" data-panel="order">
-        <h2><span class="num">٢</span> أمرك</h2>
+        <h2><span class="num">٣</span> أمرك</h2>
         <label for="prompt">اكتب اللي عايزه</label>
         <textarea id="prompt" placeholder="مثال: اكتب لي صفحة تسجيل دخول بسيطة بالعربي، أو راجع الرسالة دي وقوللي رأيك فيها."></textarea>
         <div class="actions">
@@ -55,19 +63,14 @@
       </section>
 
       <section class="card" id="panel-model" data-panel="model">
-        <h2><span class="num">٣</span> الموديل</h2>
+        <h2><span class="num">٤</span> الموديل</h2>
         <label for="model">اختار مين يرد</label>
-        <select id="model">
-          <option value="auto" selected>تلقائي</option>
-          <option value="deepseek">DeepSeek — رخيص وسريع</option>
-          <option value="claude">Claude — الأفضل للواجهات</option>
-          <option value="kimi">Kimi — للتحليل</option>
-        </select>
+        <select id="model"></select>
         <p class="hint" id="model-hint"></p>
       </section>
 
       <section class="card" id="panel-answer" data-panel="answer">
-        <h2><span class="num">٤</span> الجواب</h2>
+        <h2><span class="num">٥</span> الجواب</h2>
         <div class="answer-box empty" id="answer" aria-live="polite">لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.</div>
         <div class="error" id="error" role="alert" hidden></div>
         <div class="actions">
