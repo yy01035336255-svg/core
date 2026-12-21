@@ -186,7 +186,9 @@ details .body { padding-top: 10px; }
 .note[hidden] { display: none; }
 
 /* لوحة المفتاح */
-#panel-key .row { align-items: center; }
+#panel-key .row { align-items: center; flex-wrap: wrap; }
+#panel-key .row > input { flex: 1 1 160px; min-width: 0; }
+#panel-key .row > button { flex: 0 0 auto; }
 
 /* لوحة الجواب */
 .answer-box {
