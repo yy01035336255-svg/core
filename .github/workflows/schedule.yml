@@ -1,0 +1,42 @@
+name: schedule
+
+on:
+  # Every hour; the jobs themselves carry their own cron in Africa/Cairo time.
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "تجربة: يوضح المهام المستحقة من غير أي نداء للموديل"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  jobs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Run the jobs that are due
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          MODEL_SMALL: ${{ vars.MODEL_SMALL }}
+          MODEL_UI: ${{ vars.MODEL_UI }}
+          MODEL_ANALYSIS: ${{ vars.MODEL_ANALYSIS }}
+          MODEL_DEFAULT: ${{ vars.MODEL_DEFAULT }}
+        run: python scheduler.py
