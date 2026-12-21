@@ -3,6 +3,8 @@ name: agent
 on:
   issues:
     types: [opened]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       command:
@@ -25,10 +27,14 @@ permissions:
 
 jobs:
   answer:
-    # Only the repository owner's own Issues, so nobody else can spend the keys.
+    # The owner's own Issues and comments only, so nobody else can spend the keys.
+    # The bot's comments are excluded, so a reply never triggers another reply.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.actor == github.repository_owner
+      (github.event_name == 'issues' && github.actor == github.repository_owner) ||
+      (github.event_name == 'issue_comment' &&
+       !github.event.issue.pull_request &&
+       github.event.comment.user.login == github.repository_owner)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -47,7 +53,8 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
-          COMMAND: ${{ inputs.command }}
+          COMMAND: ${{ github.event.comment.body || inputs.command }}
+          COMMENT_ID: ${{ github.event.comment.id }}
           TASK: ${{ inputs.task }}
           MODEL_SMALL: ${{ vars.MODEL_SMALL }}
           MODEL_UI: ${{ vars.MODEL_UI }}
