@@ -182,26 +182,25 @@ def main() -> int:
         return 0
 
     history = build_history(repo, number, token, owner, comment_id) if number else []
-    header = (
-        f"**الأمر:** {command[:1200]}\n\n"
-        f"**النوع:** `{task}` · **الموديل:** `{model}`"
-        + (f" · **رسائل قبل كده:** {len(history)}" if history else "")
-        + "\n\n---\n\n"
+    header = f"**الأمر:** {command[:1200]}\n\n---\n\n"
+    footer = (
+        f"\n\n---\n_الرسائل في الموضوع: {len(history)} · "
+        f"النوع: `{task}` · الموديل: `{model}`_"
     )
 
     try:
         answer = router.ask(command, task=task, history=history)
     except router.MissingKey as error:
-        reply(str(error))
+        reply(str(error) + footer)
         return 0
     except router.ModelError as error:
-        reply(f"الموديل رفض الطلب.\n\n```\n{error}\n```")
+        reply(f"الموديل رفض الطلب.\n\n```\n{error}\n```" + footer)
         return 1
     except Exception as error:  # noqa: BLE001 - report anything unexpected in the Issue
-        reply(f"حصل خطأ مش متوقع.\n\n```\n{type(error).__name__}: {error}\n```")
+        reply(f"حصل خطأ مش متوقع.\n\n```\n{type(error).__name__}: {error}\n```" + footer)
         return 1
 
-    reply(header + answer)
+    reply(header + answer + footer)
     return 0
 
 
