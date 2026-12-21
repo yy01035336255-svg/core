@@ -1,0 +1,10 @@
+name = "core-gateway"
+main = "worker.js"
+compatibility_date = "2026-12-21"
+
+# No keys in this file. Set them once in the Cloudflare dashboard:
+#   Workers & Pages -> core-gateway -> Settings -> Variables and Secrets
+#     OPENROUTER_API_KEY   (secret)
+#     DEEPSEEK_API_KEY     (secret, optional)
+#     GATEWAY_TOKEN        (secret, optional: then every request needs x-gateway-token)
+#     ALLOWED_ORIGINS      (plain text, optional: https://mysite.com,https://other.com)
