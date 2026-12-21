@@ -297,6 +297,17 @@
       }
     }
 
+    var clear = $("clear-key");
+    if (clear) {
+      clear.addEventListener("click", function () {
+        var p = provider();
+        store.remove(p.keyStore);
+        input.value = "";
+        status.textContent = "اتمسح. مفيش مفتاح محفوظ لـ " + p.keyName + " دلوقتي.";
+        status.className = "status ok";
+      });
+    }
+
     save.addEventListener("click", function () {
       var p = provider();
       var value = input.value.trim();
