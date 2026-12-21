@@ -17,7 +17,7 @@
 const MODELS = {
   small: "deepseek/deepseek-chat", // cheap and quick: summaries, short answers, one-liners
   ui: "anthropic/claude-sonnet-4.5", // interfaces and front-end code
-  analysis: "moonshotai/kimi-k2", // long reading, reviews, comparisons, plans
+  analysis: "moonshotai/kimi-k3.1-pro", // long reading, reviews, comparisons, plans
   default: "anthropic/claude-sonnet-4.5",
 };
 
