@@ -1,0 +1,211 @@
+/**
+ * core gateway - one URL every project can call.
+ *
+ *   POST /  {"task": "small|ui|analysis|default", "prompt": "...", "messages": [{"role","content"}]}
+ *        -> {"ok": true, "task": "ui", "model": "anthropic/claude-sonnet-4.5", "answer": "..."}
+ *
+ * Keys live in the Worker's own environment, never in this file:
+ *   OPENROUTER_API_KEY   required (one key, every model)
+ *   DEEPSEEK_API_KEY     optional, used only when OpenRouter is not set
+ *   GATEWAY_TOKEN        optional; when set, every request must send x-gateway-token
+ *   ALLOWED_ORIGINS      optional; comma separated list of sites allowed to call it
+ *
+ * A Worker URL is public. Without GATEWAY_TOKEN anyone who finds it can spend
+ * the credit on the key, so set the token if the URL will ever be shared.
+ */
+
+const MODELS = {
+  small: "deepseek/deepseek-chat", // cheap and quick: summaries, short answers, one-liners
+  ui: "anthropic/claude-sonnet-4.5", // interfaces and front-end code
+  analysis: "moonshotai/kimi-k2", // long reading, reviews, comparisons, plans
+  default: "anthropic/claude-sonnet-4.5",
+};
+
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
+const DEEPSEEK_MODEL = "deepseek-chat";
+const MAX_TOKENS = 2000;
+const SYSTEM =
+  "أنت مساعد برمجي دقيق. رد بالعربي الواضح، وبكود كامل جاهز للتشغيل لما الكود مطلوب.";
+
+const ALIASES = {
+  code: "ui",
+  frontend: "ui",
+  "front-end": "ui",
+  interface: "ui",
+  design: "ui",
+  cheap: "small",
+  fast: "small",
+  quick: "small",
+  analyze: "analysis",
+  analyse: "analysis",
+  research: "analysis",
+  review: "analysis",
+};
+
+function corsHeaders(env, request) {
+  const allowed = String(env.ALLOWED_ORIGINS || "*")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const origin = request.headers.get("Origin") || "";
+  let allowOrigin = "*";
+  if (!allowed.includes("*")) {
+    allowOrigin = allowed.includes(origin) ? origin : allowed[0] || "null";
+  }
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, x-gateway-token",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+
+function reply(body, status, headers) {
+  return new Response(JSON.stringify(body, null, 2), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...headers },
+  });
+}
+
+function pickTask(value) {
+  const name = String(value || "").trim().toLowerCase();
+  const task = ALIASES[name] || name;
+  return MODELS[task] ? task : "default";
+}
+
+function buildMessages(prompt, history) {
+  const messages = [{ role: "system", content: SYSTEM }];
+  if (Array.isArray(history)) {
+    for (const item of history) {
+      const role = item && item.role;
+      const content = item && item.content;
+      if ((role === "user" || role === "assistant") && typeof content === "string" && content.trim()) {
+        messages.push({ role, content });
+      }
+    }
+  }
+  if (typeof prompt === "string" && prompt.trim()) {
+    messages.push({ role: "user", content: prompt });
+  }
+  return messages;
+}
+
+async function postJson(url, payload, headers) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(payload),
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`${response.status} from ${new URL(url).host}: ${text.slice(0, 400)}`);
+  }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(`unexpected answer from ${new URL(url).host}: ${text.slice(0, 400)}`);
+  }
+  const answer = data && data.choices && data.choices[0] && data.choices[0].message
+    ? String(data.choices[0].message.content || "").trim()
+    : "";
+  if (!answer) throw new Error(`no answer text from ${new URL(url).host}`);
+  return answer;
+}
+
+async function callOpenRouter(key, model, messages) {
+  const answer = await postJson(
+    OPENROUTER_URL,
+    { model, messages, max_tokens: MAX_TOKENS, temperature: 0.2 },
+    {
+      Authorization: `Bearer ${key}`,
+      "HTTP-Referer": "https://github.com/yy01035336255-svg/core",
+      "X-Title": "core-gateway",
+    },
+  );
+  return { answer, model };
+}
+
+async function callDeepSeek(key, messages) {
+  const answer = await postJson(
+    DEEPSEEK_URL,
+    { model: DEEPSEEK_MODEL, messages, max_tokens: MAX_TOKENS, temperature: 0.2 },
+    { Authorization: `Bearer ${key}` },
+  );
+  return { answer, model: DEEPSEEK_MODEL };
+}
+
+export default {
+  async fetch(request, env) {
+    const headers = corsHeaders(env, request);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers });
+    }
+
+    if (request.method === "GET") {
+      return reply(
+        {
+          ok: true,
+          service: "core gateway",
+          models: MODELS,
+          ready: Boolean((env.OPENROUTER_API_KEY || "").trim() || (env.DEEPSEEK_API_KEY || "").trim()),
+        },
+        200,
+        headers,
+      );
+    }
+
+    if (request.method !== "POST") {
+      return reply({ ok: false, error: "POST only" }, 405, headers);
+    }
+
+    const token = (env.GATEWAY_TOKEN || "").trim();
+    if (token && request.headers.get("x-gateway-token") !== token) {
+      return reply({ ok: false, error: "missing or wrong x-gateway-token" }, 401, headers);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return reply(
+        { ok: false, error: 'the body must be JSON: {"task": "small", "prompt": "..."}' },
+        400,
+        headers,
+      );
+    }
+
+    const task = pickTask(body.task);
+    const model = MODELS[task];
+    const messages = buildMessages(body.prompt, body.messages);
+    if (messages.length < 2) {
+      return reply({ ok: false, error: "send a prompt, or a messages array" }, 400, headers);
+    }
+
+    const openrouterKey = (env.OPENROUTER_API_KEY || "").trim();
+    const deepseekKey = (env.DEEPSEEK_API_KEY || "").trim();
+    if (!openrouterKey && !deepseekKey) {
+      return reply(
+        {
+          ok: false,
+          error:
+            "no key yet: in the Worker go to Settings -> Variables and Secrets -> add OPENROUTER_API_KEY as a secret",
+        },
+        503,
+        headers,
+      );
+    }
+
+    try {
+      const result = openrouterKey
+        ? await callOpenRouter(openrouterKey, model, messages)
+        : await callDeepSeek(deepseekKey, messages);
+      return reply({ ok: true, task, model: result.model, answer: result.answer }, 200, headers);
+    } catch (error) {
+      return reply({ ok: false, error: String((error && error.message) || error) }, 502, headers);
+    }
+  },
+};
