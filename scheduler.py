@@ -180,28 +180,33 @@ def main() -> int:
         return 0
 
     due = []
+    report: list[str] = []
     for path in sorted(JOBS_DIR.glob("*.md")):
         job = parse_job(path)
         if not job:
-            print(f"skip {path.name}: no frontmatter with a cron")
+            report.append(f"- `{path.name}`: no frontmatter with a cron, skipped")
             continue
         if not job["enabled"]:
-            print(f"skip {job['name']}: enabled is false")
+            report.append(f"- `{path.name}` ({job['name']}): switched off, skipped")
             continue
         try:
             fired = previous_fire(job["cron"], now)
         except ValueError as error:
-            print(f"skip {job['name']}: {error}")
+            report.append(f"- `{path.name}` ({job['name']}): {error}, skipped")
             continue
         if not fired or now - fired > WINDOW:
+            report.append(f"- `{path.name}` ({job['name']}): not due (cron {job['cron']})")
             continue
         due.append((job, fired))
+        report.append(f"- `{path.name}` ({job['name']}): due, fired {fired:%Y-%m-%d %H:%M}")
 
+    header = f"**{now:%Y-%m-%d %H:%M} ({TIMEZONE.key})**"
     if not due:
         print(f"nothing due at {now:%Y-%m-%d %H:%M} ({TIMEZONE.key})")
-        write_summary(f"Nothing due at {now:%Y-%m-%d %H:%M} ({TIMEZONE.key}).")
+        write_summary(header + "\n\nNothing due.\n\n" + "\n".join(report))
         return 0
 
+    write_summary(header + "\n\n" + "\n".join(report))
     failures = 0
     for job, fired in due:
         title = f"{job['name']} — {fired:%Y-%m-%d %H:%M}"
@@ -209,6 +214,7 @@ def main() -> int:
 
         if dry_run:
             print("  dry run: would call the model and open an Issue")
+            write_summary(f"- dry run: would run {job['name']} and open an Issue (no model call)")
             continue
         if not token or not repo:
             print("  GITHUB_TOKEN / GITHUB_REPOSITORY missing", file=sys.stderr)
