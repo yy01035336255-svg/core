@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>core — لوحة الأوامر</title>
+<title>مستر يوسف — لوحة التحكم</title>
 <style>
   :root {
     --bg: #f6f5f2;
@@ -31,9 +31,44 @@
     -webkit-text-size-adjust: 100%;
   }
   .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 56px; }
-  header { padding: 8px 0 20px; }
-  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; letter-spacing: 0; }
-  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  header.masthead {
+    position: relative;
+    background: linear-gradient(135deg, #eef5f3 0%, #f4f2ee 55%, #eef1f6 100%);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 16px 14px;
+    margin: 6px 0 16px;
+    overflow: hidden;
+  }
+  header.masthead::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: -40px;
+    top: -50px;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(15,107,92,.10), rgba(15,107,92,0) 70%);
+    pointer-events: none;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg.mark { flex: 0 0 auto; display: block; }
+  .brand-text { min-width: 0; }
+  .wordmark { display: block; height: 30px; width: auto; max-width: 100%; }
+  .tagline { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 12px;
+    background: rgba(255,255,255,.75);
+    border: 1px solid var(--line);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .55; }
   section.card {
     background: var(--card);
     border: 1px solid var(--line);
@@ -132,14 +167,47 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>لوحة الأوامر</h1>
-    <p class="sub">اكتب طلبك بالعربي، اختار الموديل، واقرا الجواب هنا. مفيش حاجة بتتحفظ على أي سيرفر.</p>
+  <header class="masthead">
+    <div class="brand">
+      <svg class="mark" width="46" height="46" viewBox="0 0 46 46" role="img" aria-label="شعار مستر يوسف">
+        <defs>
+          <linearGradient id="markBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#12806c"/>
+            <stop offset="100%" stop-color="#0b5a4d"/>
+          </linearGradient>
+          <linearGradient id="markSpark" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#d8f2ea"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="46" height="46" rx="13" fill="url(#markBg)"/>
+        <rect x="1" y="1" width="44" height="44" rx="12.4" fill="none" stroke="rgba(255,255,255,.22)"/>
+        <path d="M23 9 C24.1 17.2 28.3 21.4 36.5 22.5 C28.3 23.6 24.1 27.8 23 36 C21.9 27.8 17.7 23.6 9.5 22.5 C17.7 21.4 21.9 17.2 23 9 Z"
+              fill="url(#markSpark)" opacity="0.95"/>
+        <circle cx="23" cy="22.5" r="2.1" fill="#0b5a4d" opacity="0.9"/>
+      </svg>
+      <div class="brand-text">
+        <svg class="wordmark" viewBox="0 0 168 34" role="img" aria-label="مستر يوسف" preserveAspectRatio="xMaxYMid meet">
+          <defs>
+            <linearGradient id="inkGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f6b5c"/>
+              <stop offset="60%" stop-color="#14342f"/>
+              <stop offset="100%" stop-color="#1c1c1e"/>
+            </linearGradient>
+          </defs>
+          <text x="168" y="25" text-anchor="end" direction="rtl"
+                font-family="'SF Arabic','Noto Kufi Arabic','Noto Sans Arabic','Segoe UI',Tahoma,sans-serif"
+                font-size="27" font-weight="700" fill="url(#inkGrad)">مستر يوسف</text>
+        </svg>
+        <p class="tagline">لوحة التحكم — اكتب طلبك، اختار الموديل، واقرا الجواب.</p>
+      </div>
+    </div>
+    <div class="badge"><span class="dot"></span><span id="version-badge"></span></div>
   </header>
 
   <section class="card" id="key-section">
     <h2><span class="num">١</span> مفتاح OpenRouter</h2>
-    <p class="hint" style="margin-top:0">المفتاح بيتحفظ في المتصفح بتاعك انت بس (localStorage). مابيتبعتش لأي مكان غير OpenRouter، ومش موجود في الكود ولا على GitHub.</p>
+    <p class="hint" style="margin-top:0">المفتاح بيتحفظ في المتصفح بتاعك انت بس، ومابيتبعتش لأي مكان غير OpenRouter. محدش شايفه غيرك، ولا بيتسجل في أي مكان تاني.</p>
     <div class="row">
       <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-...">
       <button class="ghost" id="save-key" type="button">حفظ</button>
@@ -219,6 +287,9 @@
   };
   var TASK = { auto: "default", deepseek: "small", claude: "ui", kimi: "analysis" };
   var SYSTEM = "أنت مساعد دقيق. رد بالعربي الواضح، وبكود كامل جاهز للتشغيل لما الكود مطلوب.";
+  // النسخة: الرقم هنا وبس. زوّده عند أي تحديث، والبيدج في الهيدر بياخده منه.
+  var APP_VERSION = "1.0";
+  var APP_VERSION_LABEL = "الإصدار الأول";
   var MAX_HISTORY = 20;
   var STORE_KEY = "core.key";
   var STORE_HISTORY = "core.history";
@@ -488,6 +559,9 @@
   });
 
   modelEl.addEventListener("change", refreshModelHint);
+
+  var badge = $("version-badge");
+  if (badge) badge.textContent = APP_VERSION_LABEL + " · v" + APP_VERSION;
 
   refreshKeyStatus();
   refreshModelHint();
