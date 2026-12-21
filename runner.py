@@ -1,8 +1,13 @@
-"""Execute one order from a GitHub Issue and write the answer back.
+"""Answer an order on a GitHub Issue, and keep answering when he replies.
 
-    Issue opened  ->  Actions  ->  runner.py  ->  router.ask()  ->  comment on the same Issue
+    Issue opened   ->  Actions  ->  runner.py  ->  router.ask()          ->  comment on the Issue
+    Issue comment  ->  Actions  ->  runner.py  ->  router.ask(history)   ->  comment on the Issue
 
-The Issue text is the order. Optional directives on their own lines at the top:
+The Issue text is the first order. Every later comment on the same Issue is a
+follow-up: the last comments are sent as conversation history, so the model
+remembers what was already said in that Issue.
+
+Optional directives on their own lines at the top of an order or a comment:
 
     task: small | ui | analysis        which kind of model to use
     model: <any OpenRouter model id>   force one exact model
@@ -11,7 +16,8 @@ Environment used here (all set by the workflow):
     GITHUB_TOKEN        always present inside Actions
     GITHUB_REPOSITORY   owner/repo
     ISSUE_NUMBER        the Issue to read and answer
-    COMMAND             overrides the Issue text (manual runs)
+    COMMAND             the new comment's text, when this run answers a comment
+    COMMENT_ID          that comment's id, so it is not repeated as history
     TASK                overrides the task type (manual runs)
 """
 
@@ -27,10 +33,12 @@ import router
 
 API = "https://api.github.com"
 MAX_COMMENT = 60000
+MAX_HISTORY = 10
 
 HELP = """### إزاي تبعت أمر
 
 اكتب الأمر في وصف الـ Issue، وأول ما تعمله إنشاء الـ runner هيقراه ويرد هنا.
+وبعد كده، أي تعليق تكتبه هنا هو سؤال جديد في نفس الموضوع - والرد بيكون فاكر اللي قبله.
 
 ممكن تحدد نوع المهمة في أول سطر:
 
@@ -45,7 +53,7 @@ task: ui
 """
 
 
-def _api(method: str, path: str, token: str, payload: dict | None = None) -> dict:
+def _api(method: str, path: str, token: str, payload: dict | None = None):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(
         API + path,
@@ -69,7 +77,7 @@ def _api(method: str, path: str, token: str, payload: dict | None = None) -> dic
 
 
 def parse_order(body: str, default_task: str = "default") -> tuple[str, str]:
-    """Split the Issue text into the order itself and the task type."""
+    """Split an order into the text itself and the task type."""
     task = default_task
     kept: list[str] = []
     for line in (body or "").splitlines():
@@ -89,6 +97,37 @@ def parse_order(body: str, default_task: str = "default") -> tuple[str, str]:
     return "\n".join(kept).strip(), task
 
 
+def build_history(repo: str, number: str, token: str, owner: str,
+                  skip_comment_id: str = "") -> list[dict]:
+    """The last few comments on the Issue, oldest first, as a conversation.
+
+    The owner's words are `user`; everything the bot (or anyone else) said is
+    `assistant`. The comment that started this run is left out, because it is
+    sent separately as the new order.
+    """
+    try:
+        comments = _api("GET", f"/repos/{repo}/issues/{number}/comments?per_page=100", token)
+    except RuntimeError as error:
+        print(f"could not read the conversation: {error}", file=sys.stderr)
+        return []
+    if not isinstance(comments, list):
+        return []
+
+    history: list[dict] = []
+    for comment in comments[-MAX_HISTORY:]:
+        if skip_comment_id and str(comment.get("id")) == str(skip_comment_id):
+            continue
+        body = (comment.get("body") or "").strip()
+        if not body:
+            continue
+        login = (comment.get("user") or {}).get("login", "")
+        history.append({
+            "role": "user" if login == owner else "assistant",
+            "content": body,
+        })
+    return history
+
+
 def write_summary(text: str) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if path:
@@ -104,6 +143,7 @@ def main() -> int:
     repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
     number = os.environ.get("ISSUE_NUMBER", "").strip()
     command = os.environ.get("COMMAND", "").strip()
+    comment_id = os.environ.get("COMMENT_ID", "").strip()
     task = os.environ.get("TASK", "").strip() or "default"
 
     if not token or not repo:
@@ -112,16 +152,20 @@ def main() -> int:
         return 2
 
     issue_body = ""
+    owner = ""
     if number:
         try:
             issue = _api("GET", f"/repos/{repo}/issues/{number}", token)
             issue_body = issue.get("body") or ""
+            owner = (issue.get("user") or {}).get("login", "")
         except RuntimeError as error:
             print(str(error), file=sys.stderr)
             return 2
 
     if not command:
         command, task = parse_order(issue_body, task)
+    else:
+        command, task = parse_order(command, task)
     task = router.normalize_task(task)
     model = router.MODELS[task]
 
@@ -137,13 +181,16 @@ def main() -> int:
         reply(HELP)
         return 0
 
+    history = build_history(repo, number, token, owner, comment_id) if number else []
     header = (
         f"**الأمر:** {command[:1200]}\n\n"
-        f"**النوع:** `{task}` · **الموديل:** `{model}`\n\n---\n\n"
+        f"**النوع:** `{task}` · **الموديل:** `{model}`"
+        + (f" · **رسائل قبل كده:** {len(history)}" if history else "")
+        + "\n\n---\n\n"
     )
 
     try:
-        answer = router.ask(command, task=task)
+        answer = router.ask(command, task=task, history=history)
     except router.MissingKey as error:
         reply(str(error))
         return 0
