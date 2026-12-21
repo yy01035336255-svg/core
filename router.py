@@ -116,17 +116,27 @@ def _post(url: str, payload: dict, headers: dict, provider: str, model: str, tim
 
 
 def ask(prompt: str, task: str = "default", system: str = DEFAULT_SYSTEM,
-        max_tokens: int = 2000, temperature: float = 0.2) -> str:
-    """Send `prompt` to the model that fits `task` and return the answer text."""
+        max_tokens: int = 2000, temperature: float = 0.2,
+        history: list[dict] | None = None) -> str:
+    """Send `prompt` to the model that fits `task` and return the answer text.
+
+    `history` is an optional earlier conversation, oldest first, as
+    [{"role": "user" | "assistant", "content": "..."}]. It is sent before the
+    new prompt so the model remembers what was already said.
+    """
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("prompt is empty")
 
     task = normalize_task(task)
     model = MODELS[task]
-    messages = [
-        {"role": "system", "content": system},
-        {"role": "user", "content": prompt},
-    ]
+    messages = [{"role": "system", "content": system}]
+    if history:
+        messages.extend(
+            {"role": item["role"], "content": item["content"]}
+            for item in history
+            if item.get("role") in ("user", "assistant") and item.get("content")
+        )
+    messages.append({"role": "user", "content": prompt})
 
     openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     deepseek_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
