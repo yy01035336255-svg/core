@@ -173,6 +173,18 @@ details .body { padding-top: 10px; }
 
 /* ---------- ٦) اللوحات ---------- */
 
+/* لوحة المزوّد */
+#panel-provider select { margin-bottom: 2px; }
+.note {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.note[hidden] { display: none; }
+
 /* لوحة المفتاح */
 #panel-key .row { align-items: center; }
 
