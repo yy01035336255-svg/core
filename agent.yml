@@ -1,0 +1,56 @@
+name: agent
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "الأمر اللي عايز تنفذه"
+        required: true
+        type: string
+      issue_number:
+        description: "رقم الـ Issue اللي أرد فيه (اختياري)"
+        required: false
+        type: string
+      task:
+        description: "نوع المهمة: small / ui / analysis"
+        required: false
+        default: "default"
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  answer:
+    # Only the repository owner's own Issues, so nobody else can spend the keys.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the order
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          COMMAND: ${{ inputs.command }}
+          TASK: ${{ inputs.task }}
+          MODEL_SMALL: ${{ vars.MODEL_SMALL }}
+          MODEL_UI: ${{ vars.MODEL_UI }}
+          MODEL_ANALYSIS: ${{ vars.MODEL_ANALYSIS }}
+          MODEL_DEFAULT: ${{ vars.MODEL_DEFAULT }}
+        run: python runner.py
