@@ -67,7 +67,7 @@ task: ui
 |---|---|---|
 | `small` | شغل صغير وسريع: تلخيص، سؤال قصير، سطر كود | `deepseek/deepseek-chat` (رخيص جداً) |
 | `ui` | واجهات وتصميم وكود فرونت إند | `anthropic/claude-sonnet-4.5` |
-| `analysis` | تحليل طويل، مراجعة، مقارنة، خطة | `moonshotai/kimi-k2` |
+| `analysis` | تحليل طويل، مراجعة، مقارنة، خطة | `moonshotai/kimi-k3.1-pro` |
 | `default` | أي حاجة مش محددة | `anthropic/claude-sonnet-4.5` |
 
 ولو عايز موديل معين بالظبط، حط في أول سطر:
