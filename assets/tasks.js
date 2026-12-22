@@ -1,12 +1,12 @@
 /* ============================================================
    مستر يوسف — مهام بالعربي بتشتغل لوحدها
    ------------------------------------------------------------
-   بيفهم جملة عادية زي «راقب سعر الذهب كل يوم وقولّي»، ويحوّلها
-   لمهمة في automation/jobs.json، والـ GitHub Actions بينفّذها على
-   ميعادها ويرجّع التقرير هنا في تاب الأتمتة.
+   بيفهم جملة عادية زي «راقب سعر الذهب كل يوم وقولّي»، ويحطها مهمة
+   في سوبابيز، وسوبابيز نفسها بتشغّلها كل ٥ دقايق (pg_cron + pg_net)
+   وبترجّع التقرير هنا في تاب الأتمتة.
 
-   من غير أي خدمة مدفوعة. التوكن (لو حبيت) بيتحفظ في المتصفح بس،
-   مش في المستودع — زي باقي المفاتيح في التطبيق.
+   مفيش أي توكن على المستخدم ولا مفتاح في المستودع: المهام مربوطة
+   بحسابه بـ RLS، والجدولة جوه قاعدة البيانات نفسها.
    ============================================================ */
 
 (function () {
@@ -19,24 +19,18 @@
   var $ = B.$;
   var el = B.el;
 
-  var TASKS_KEY = "core.agent.tasks";
-  var REPORTS_KEY = "core.agent.reports";
-  var TOKEN_KEY = "core.gh.token";
-  var OWNER = "yy01035336255-svg";
-  var REPO = "core";
-  var BRANCH = "main";
-  var JOBS_PATH = "automation/jobs.json";
-  var WORKFLOW = "automation.yml";
-  var MAX_REPORTS = 12;
-
-  var KIND_LABEL = {
-    gold: "سعر الذهب",
-    crypto: "عملات رقمية",
-    rates: "عملات",
-    news: "أخبار",
-    weather: "طقس",
-    status: "حالة الموقع",
-    page_watch: "متابعة صفحة"
+  var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+  var CITY_POINTS = {
+    "الجيزة": { lat: "30.01", lon: "31.21" },
+    "القاهرة": { lat: "30.04", lon: "31.24" },
+    "الإسكندرية": { lat: "31.20", lon: "29.92" },
+    "المنصورة": { lat: "31.04", lon: "31.38" },
+    "أسوان": { lat: "24.09", lon: "32.90" },
+    "الأقصر": { lat: "25.69", lon: "32.64" },
+    "طنطا": { lat: "30.79", lon: "31.00" },
+    "بورسعيد": { lat: "31.26", lon: "32.30" },
+    "الإسماعيلية": { lat: "30.60", lon: "32.27" }
   };
 
   // ---------------------------------------------------------- أدوات
@@ -61,9 +55,8 @@
     var match = text.match(/(\d{1,2})(?::(\d{2}))?/);
     if (!match) return null;
     var hour = parseInt(match[1], 10);
-    var minute = match[2] ? parseInt(match[2], 10) : 0;
     if (isNaN(hour) || hour > 23) return null;
-    return { hour: hour, minute: minute };
+    return { hour: hour, minute: match[2] ? parseInt(match[2], 10) : 0 };
   }
 
   function pad(value) { return (value < 10 ? "0" : "") + value; }
@@ -74,8 +67,8 @@
 
   function timeLabel(job) {
     if (job.every === "hour") return "كل ساعة";
-    if (job.every === "week") return "كل أسبوع " + (job.time || "08:00");
-    var hour = parseInt(String(job.time || "08:00").split(":")[0], 10);
+    if (job.every === "week") return "كل أسبوع " + (job.at_time || "08:00");
+    var hour = parseInt(String(job.at_time || "08:00").split(":")[0], 10);
     var suffix = hour < 12 ? "الصبح" : (hour < 17 ? "بعد الضهر" : "بالليل");
     var shown = hour % 12 === 0 ? 12 : hour % 12;
     return "كل يوم " + ar(shown) + " " + suffix;
@@ -88,23 +81,22 @@
       return { error: "اكتب المهمة الأول — مثلاً: راقب سعر الذهب كل يوم وقولّي." };
     }
 
-    var job = { id: "task-" + Date.now().toString(36), kind: "", params: {}, every: "day", time: "08:00", notify: true };
+    var job = { kind: "", params: {}, every: "day", at_time: "08:00", notify: true };
 
-    // الميعاد
     if (has(text, ["كل ساعه", "كل ساعة", "كل ساعتين"])) job.every = "hour";
     if (has(text, ["كل اسبوع", "كل أسبوع", "اسبوعيا"])) job.every = "week";
-    if (has(text, ["كل صباح", "كل الصبح", "الصبح بدري", "بدري"])) { job.every = "day"; job.time = "07:00"; }
+    if (has(text, ["كل صباح", "كل الصبح", "الصبح بدري", "بدري"])) { job.every = "day"; job.at_time = "07:00"; }
     var found = digits(text);
     if (found && !has(text, ["عيار", "٢٤", "21", "18"])) {
       var hour = found.hour;
       if (has(text, ["بالليل", "مساء", "مساءا", "بعد الضهر", "العصر"]) && hour < 12) hour += 12;
       if (has(text, ["الصبح", "صباحا", "صبح"]) && hour === 12) hour = 0;
-      job.time = pad(hour) + ":" + pad(found.minute);
+      job.at_time = pad(hour) + ":" + pad(found.minute);
     }
     if (has(text, ["قولي", "قوللى", "ابعتلي", "بلغني", "نبهني", "خبرني", "راسلني", "قول"])) job.notify = true;
 
-    // النوع
     var urlMatch = raw.match(/https?:\/\/[^\s]+/);
+
     if (has(text, ["اخبار", "عناوين", "ملخص", "جديد عن"])) {
       job.kind = "news";
       var topic = "";
@@ -120,7 +112,7 @@
           .trim();
       }
       job.params.topic = topic || "مصر";
-      job.params.limit = 5;
+      job.params.topic_enc = encodeURIComponent(job.params.topic);
       job.title = "أخبار " + job.params.topic;
     } else if (has(text, ["ذهب", "دهب"])) {
       job.kind = "gold";
@@ -134,7 +126,7 @@
       if (has(text, ["دوجكوين"])) ids.push("dogecoin");
       job.params.ids = ids.length ? ids : ["bitcoin", "ethereum"];
       job.title = "أسعار العملات الرقمية";
-    } else if (has(text, ["دولار", "يورو", "ريال", "درهم", "استرليني", "عمله", "عملات", "جنيه مقابل"])) {
+    } else if (has(text, ["دولار", "يورو", "ريال", "درهم", "استرليني", "عمله", "عملات"])) {
       job.kind = "rates";
       var show = [];
       if (has(text, ["دولار"])) show.push("USD");
@@ -147,13 +139,13 @@
     } else if (has(text, ["طقس", "الجو", "حراره", "حرارة"])) {
       job.kind = "weather";
       var city = "الجيزة";
-      [["القاهره", "القاهرة"], ["الاسكندريه", "الإسكندرية"], ["الجيزه", "الجيزة"], ["المنصوره", "المنصورة"],
-       ["اسوان", "أسوان"], ["الاقصر", "الأقصر"], ["طنطا", "طنطا"], ["بورسعيد", "بورسعيد"], ["الاسماعيليه", "الإسماعيلية"]]
-        .forEach(function (pair) {
-          var key = pair[0].replace(/^ال/, "");
-          if (text.indexOf(pair[0]) !== -1 || text.indexOf(key) !== -1) city = pair[1];
-        });
+      Object.keys(CITY_POINTS).forEach(function (name) {
+        var plain = normalize(name);
+        if (text.indexOf(plain) !== -1) city = name;
+      });
       job.params.city = city;
+      job.params.lat = CITY_POINTS[city].lat;
+      job.params.lon = CITY_POINTS[city].lon;
       job.title = "الطقس في " + city;
     } else if (urlMatch) {
       job.kind = "page_watch";
@@ -169,137 +161,111 @@
       };
     }
 
-    job.enabled = true;
-    job.source = "app";
     return { job: job };
   }
 
   function describe(job) {
-    var what = job.title || KIND_LABEL[job.kind] || job.kind;
-    if (job.kind === "news") what = "أخبار «" + job.params.topic + "»";
-    if (job.kind === "crypto") what = "أسعار " + job.params.ids.map(function (id) {
-      return { bitcoin: "بيتكوين", ethereum: "إيثيريوم", solana: "سولانا", dogecoin: "دوجكوين" }[id] || id;
-    }).join(" و");
-    var parts = [];
-    parts.push(what);
-    parts.push(timeLabel(job));
+    var what = job.title || "مهمة";
+    var parts = [what, timeLabel(job)];
     parts.push(job.notify ? "والتقرير يوصلك هنا" : "من غير تنبيه");
     return parts.join(" — ");
   }
 
-  // ---------------------------------------------------------- التخزين
-  function loadTasks() {
-    try {
-      var list = JSON.parse(store.get(TASKS_KEY, "[]"));
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
-  }
-
-  function saveTasks(list) { store.set(TASKS_KEY, JSON.stringify(list.slice(0, 40))); }
-
-  function loadReports() {
-    try {
-      var list = JSON.parse(store.get(REPORTS_KEY, "[]"));
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
-  }
-
-  function saveReports(list) { store.set(REPORTS_KEY, JSON.stringify(list.slice(0, MAX_REPORTS))); }
-
-  function addReport(report) {
-    var list = loadReports();
-    list.unshift(report);
-    saveReports(list);
-    renderList();
-  }
-
-  // ---------------------------------------------------------- جيت هاب
-  function token() { return store.get(TOKEN_KEY, ""); }
-
-  function ghHeaders() {
+  // ---------------------------------------------------------- سوبابيز
+  function sbConfig() {
     return {
-      "Authorization": "Bearer " + token(),
-      "Accept": "application/vnd.github+json",
-      "Content-Type": "application/json"
+      url: String(store.get("core.sb.url", "") || SB_URL).replace(/\/+$/, ""),
+      key: store.get("core.sb.key", "") || SB_KEY
     };
   }
 
-  function b64encode(text) {
-    var bytes = new TextEncoder().encode(text);
-    var binary = "";
-    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary);
+  function sbSession() {
+    try {
+      var parsed = JSON.parse(store.get("core.sb.session", ""));
+      return parsed && parsed.access_token ? parsed : null;
+    } catch (e) { return null; }
   }
 
-  function b64decode(text) {
-    var binary = atob(String(text || "").replace(/\s/g, ""));
-    var bytes = new Uint8Array(binary.length);
-    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
+  function sbUser() {
+    var session = sbSession();
+    return session && session.user ? session.user : null;
   }
 
-  async function ghReadJobs() {
-    var response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + JOBS_PATH + "?ref=" + BRANCH, { headers: ghHeaders() });
-    if (!response.ok) throw new Error("قراءة المهام من جيت هاب فشلت (" + response.status + ")");
-    var data = await response.json();
-    var text = b64decode(data.content);
-    return { sha: data.sha, config: JSON.parse(text) };
-  }
-
-  async function ghWriteJobs(config, sha, message) {
-    var response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + JOBS_PATH, {
-      method: "PUT",
-      headers: ghHeaders(),
-      body: JSON.stringify({
-        message: message || "agent task from the app",
-        content: b64encode(JSON.stringify(config, null, 2) + "\n"),
-        sha: sha,
-        branch: BRANCH
-      })
+  async function sbRest(path, options) {
+    var config = sbConfig();
+    var session = sbSession();
+    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان المهام تشتغل لوحدها.");
+    var headers = Object.assign({
+      "apikey": config.key,
+      "Authorization": "Bearer " + session.access_token,
+      "Content-Type": "application/json"
+    }, (options && options.headers) || {});
+    var response = await fetch(config.url + path, {
+      method: (options && options.method) || "GET",
+      headers: headers,
+      body: options && options.body ? JSON.stringify(options.body) : undefined
     });
+    var text = "";
+    try { text = await response.text(); } catch (e) {}
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
     if (!response.ok) {
-      var detail = "";
-      try { detail = (await response.json()).message || ""; } catch (e) {}
-      throw new Error("الرفع لجيت هاب فشل (" + response.status + (detail ? " — " + detail : "") + ")");
+      var message = (data && (data.message || data.msg || data.hint)) || ("HTTP " + response.status);
+      throw new Error(message);
     }
-    return response.json();
+    return data;
   }
 
-  async function pushTask(job) {
-    if (!token()) throw new Error("مفيش توكن جيت هاب محفوظ.");
-    var remote = await ghReadJobs();
-    var config = remote.config || { version: 1, timezone: "Africa/Cairo", jobs: [] };
-    var jobs = Array.isArray(config.jobs) ? config.jobs : [];
-    var index = -1;
-    for (var i = 0; i < jobs.length; i++) if (jobs[i].id === job.id) index = i;
-    if (index >= 0) jobs[index] = job; else jobs.push(job);
-    config.jobs = jobs;
-    config.note = config.note || "مهام الأتمتة بتتنفذ من GitHub Actions، والسكربت بيشغّل اللي وقته جه بس.";
-    await ghWriteJobs(config, remote.sha, "مهمة جديدة من التطبيق: " + job.title);
-    return true;
+  async function loadTasks() {
+    var rows = await sbRest("/rest/v1/watch_tasks?select=*&order=created_at.desc");
+    return Array.isArray(rows) ? rows : [];
   }
 
-  async function removeTaskRemote(jobId) {
-    if (!token()) return false;
-    var remote = await ghReadJobs();
-    var config = remote.config || {};
-    config.jobs = (config.jobs || []).filter(function (job) { return job.id !== jobId; });
-    await ghWriteJobs(config, remote.sha, "مسح مهمة: " + jobId);
-    return true;
-  }
-
-  async function dispatchRun() {
-    if (!token()) throw new Error("مفيش توكن جيت هاب محفوظ.");
-    var response = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
+  async function addTask(job) {
+    var user = sbUser();
+    if (!user) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    var row = {
+      user_id: user.id,
+      title: job.title,
+      kind: job.kind,
+      params: job.params || {},
+      every: job.every || "day",
+      at_time: job.at_time || "08:00",
+      enabled: true,
+      notify: !!job.notify
+    };
+    var data = await sbRest("/rest/v1/watch_tasks", {
       method: "POST",
-      headers: ghHeaders(),
-      body: JSON.stringify({ ref: BRANCH })
+      headers: { "Prefer": "return=representation" },
+      body: [row]
     });
-    if (!response.ok && response.status !== 204) throw new Error("التشغيل الفوري فشل (" + response.status + ")");
-    return true;
+    return Array.isArray(data) ? data[0] : data;
   }
 
-  // ---------------------------------------------------------- تشغيل في المتصفح (للمهام اللي مصادرها بتسمح)
+  async function updateTask(id, patch) {
+    return sbRest("/rest/v1/watch_tasks?id=eq." + id, {
+      method: "PATCH",
+      headers: { "Prefer": "return=minimal" },
+      body: patch
+    });
+  }
+
+  async function deleteTask(id) {
+    return sbRest("/rest/v1/watch_tasks?id=eq." + id, { method: "DELETE" });
+  }
+
+  async function loadReports() {
+    var rows = await sbRest("/rest/v1/watch_reports?select=title,kind,body,created_at&order=created_at.desc&limit=5");
+    return Array.isArray(rows) ? rows : [];
+  }
+
+  // ---------------------------------------------------------- تشغيل فوري في المتصفح
+  async function fetchJson(url) {
+    return fetch(url + (url.indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .catch(function () { return null; });
+  }
+
   async function runInline(job) {
     if (job.kind === "gold") {
       var data = await fetchJson("https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd,egp");
@@ -316,9 +282,9 @@
       var coins = await fetchJson("https://api.coingecko.com/api/v3/simple/price?ids=" + ids + "&vs_currencies=usd,egp");
       var lines = ["أسعار العملات الرقمية دلوقتي:"];
       (job.params.ids || ["bitcoin"]).forEach(function (id) {
-        var row2 = coins[id] || {};
-        if (!row2.usd) return;
-        lines.push("• " + id + ": " + Math.round(row2.usd) + " دولار" + (row2.egp ? " ≈ " + Math.round(row2.egp) + " جنيه" : ""));
+        var coin = coins[id] || {};
+        if (!coin.usd) return;
+        lines.push("• " + id + ": " + Math.round(coin.usd) + " دولار" + (coin.egp ? " ≈ " + Math.round(coin.egp) + " جنيه" : ""));
       });
       return lines.join("\n");
     }
@@ -332,12 +298,6 @@
       return out.join("\n");
     }
     return "";
-  }
-
-  function fetchJson(url) {
-    return fetch(url + (url.indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .catch(function () { return null; });
   }
 
   // ---------------------------------------------------------- الرسم
@@ -368,47 +328,48 @@
   }
 
   async function commit(job) {
-    var tasks = loadTasks();
-    tasks.unshift(job);
-    saveTasks(tasks);
-    previewEl.innerHTML = "";
-    var input = $("task-input");
-    if (input) input.value = "";
-    renderList();
-
-    if (!token()) {
-      setStatus("اتحفظت على الجهاز. عشان تشتغل لوحدها من غير ما التطبيق مفتوح، حط توكن جيت هاب تحت (مرة واحدة).", "bad");
+    if (!sbUser()) {
+      setStatus("سجّل دخولك من ⚙️ الأول (مرة واحدة) عشان المهام تشتغل لوحدها.", "bad");
       return;
     }
-    setStatus("برفعها على جيت هاب…");
+    setStatus("بحفظ المهمة…");
     try {
-      await pushTask(job);
-      setStatus("اترفعت ✓ — هتشتغل لوحدها على ميعادها، والتقرير هيوصلك هنا.", "ok");
-      // شغّلها مرة على طول عشان تشوف نتيجة
-      try {
-        await dispatchRun();
-        setStatus("اترفعت ✓ وشغّلتها دلوقتي — التقرير بيوصل في خلال دقيقة.", "ok");
-      } catch (error) {
-        setStatus("اترفعت ✓ — بس التشغيل الفوري مش متاح (" + error.message + ").", "ok");
-      }
+      await addTask(job);
+      previewEl.innerHTML = "";
+      var input = $("task-input");
+      if (input) input.value = "";
+      setStatus("اتحفظت ✓ — هتشتغل لوحدها في خلال ٥ دقايق، والتقرير يوصلك هنا.", "ok");
+      await renderList();
     } catch (error) {
       setStatus(error.message, "bad");
     }
   }
 
-  function renderList() {
+  async function renderList() {
     if (!listEl) return;
-    listEl.innerHTML = "";
-    var tasks = loadTasks();
-    var reports = loadReports();
+    if (!sbUser()) {
+      listEl.innerHTML = "";
+      listEl.appendChild(el("p", "muted", "المهام بتشتغل لوحدها لما تسجّل دخولك من ⚙️ (الحساب اللي عملته). من غير دخول، تقدر تشغّل مهمة على طول من غير جدولة."));
+      return;
+    }
+    var tasks = [], reports = [];
+    try {
+      tasks = await loadTasks();
+      reports = await loadReports();
+    } catch (error) {
+      listEl.innerHTML = "";
+      listEl.appendChild(el("p", "muted", "مش قادر أجيب المهام دلوقتي: " + error.message));
+      return;
+    }
 
+    listEl.innerHTML = "";
     if (reports.length) {
       var reportBox = el("div", "task-reports");
       reportBox.appendChild(el("h3", "", "آخر نتايج المهام"));
       reports.slice(0, 3).forEach(function (report) {
         var row = el("div", "task-report");
-        row.appendChild(el("div", "task-report-head", report.title + " · " + report.at));
-        String(report.text || "").split("\n").forEach(function (line) {
+        row.appendChild(el("div", "task-report-head", report.title + " · " + cairoDate(report.created_at)));
+        String(report.body || "").split("\n").forEach(function (line) {
           if (line.trim()) row.appendChild(el("p", "task-report-line", line));
         });
         reportBox.appendChild(row);
@@ -417,45 +378,46 @@
     }
 
     if (!tasks.length) {
-      listEl.appendChild(el("p", "muted", "مفيش مهام من عندك لسه. اكتب واحدة فوق."));
+      listEl.appendChild(el("p", "muted", "مفيش مهام لسه. اكتب واحدة فوق."));
       return;
     }
-    tasks.forEach(function (job) {
-      var row = el("div", "task-row");
-      var head = el("div", "task-head");
-      head.appendChild(el("span", "task-title", job.title));
-      head.appendChild(el("span", "task-when", describe(job)));
-      row.appendChild(head);
-      var actions = el("div", "task-actions");
 
+    tasks.forEach(function (task) {
+      var job = {
+        id: task.id,
+        title: task.title,
+        kind: task.kind,
+        params: task.params || {},
+        every: task.every,
+        at_time: task.at_time,
+        enabled: task.enabled,
+        notify: task.notify
+      };
+      var row = el("div", "task-row" + (task.enabled ? "" : " off"));
+      var head = el("div", "task-head");
+      head.appendChild(el("span", "task-title", task.title));
+      head.appendChild(el("span", "task-when", describe(job) + (task.last_run ? " · آخر مرة " + cairoDate(task.last_run) : "")));
+      row.appendChild(head);
+
+      var actions = el("div", "task-actions");
       var run = el("button", "mini", "شغّلها دلوقتي");
       run.type = "button";
       run.addEventListener("click", function () { runNow(job, run); });
       actions.appendChild(run);
 
-      var toggle = el("button", "mini", job.enabled ? "وقّفها" : "شغّلها");
+      var toggle = el("button", "mini", task.enabled ? "وقّفها" : "شغّلها");
       toggle.type = "button";
       toggle.addEventListener("click", async function () {
-        job.enabled = !job.enabled;
-        var list = loadTasks().map(function (item) { return item.id === job.id ? job : item; });
-        saveTasks(list);
-        renderList();
-        if (token()) {
-          try { await pushTask(job); setStatus(job.enabled ? "اتشغلت ✓" : "اتوقفت ✓", "ok"); }
-          catch (error) { setStatus(error.message, "bad"); }
-        }
+        try { await updateTask(task.id, { enabled: !task.enabled }); await renderList(); }
+        catch (error) { setStatus(error.message, "bad"); }
       });
       actions.appendChild(toggle);
 
       var del = el("button", "mini", "امسحها");
       del.type = "button";
       del.addEventListener("click", async function () {
-        saveTasks(loadTasks().filter(function (item) { return item.id !== job.id; }));
-        renderList();
-        if (token()) {
-          try { await removeTaskRemote(job.id); setStatus("اتمسحت من جيت هاب ✓", "ok"); }
-          catch (error) { setStatus(error.message, "bad"); }
-        }
+        try { await deleteTask(task.id); await renderList(); setStatus("اتمسحت ✓", "ok"); }
+        catch (error) { setStatus(error.message, "bad"); }
       });
       actions.appendChild(del);
 
@@ -464,19 +426,36 @@
     });
   }
 
+  function cairoDate(iso) {
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return "";
+    try {
+      return date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return iso; }
+  }
+
   async function runNow(job, button) {
     if (button) { button.disabled = true; button.textContent = "بشغّل…"; }
     setStatus("بشغّل «" + job.title + "»…");
     try {
       var text = await runInline(job);
       if (text) {
-        addReport({ title: job.title, text: text, at: new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }), kind: job.kind });
-        setStatus("خلصت ✓ — النتيجة تحت.", "ok");
-      } else if (token()) {
-        await dispatchRun();
-        setStatus("شغّلتها على جيت هاب — التقرير بيوصلك في تاب التنبيهات في خلال دقيقة.", "ok");
+        var box = el("div", "task-report");
+        box.appendChild(el("div", "task-report-head", job.title + " · دلوقتي"));
+        text.split("\n").forEach(function (line) { if (line.trim()) box.appendChild(el("p", "task-report-line", line)); });
+        var holder = listEl.querySelector(".task-reports");
+        if (!holder) {
+          holder = el("div", "task-reports");
+          holder.appendChild(el("h3", "", "آخر نتايج المهام"));
+          listEl.insertBefore(holder, listEl.firstChild);
+        }
+        holder.insertBefore(box, holder.children[1] || null);
+        setStatus("خلصت ✓ — النتيجة فوق.", "ok");
+      } else if (job.id) {
+        await updateTask(job.id, { last_run: null });
+        setStatus("هتشتغل في خلال ٥ دقايق والتقرير يوصلك هنا.", "ok");
       } else {
-        setStatus("المهمة دي محتاجة جيت هاب. حط التوكن تحت وشغّلها تاني.", "bad");
+        setStatus("المهمة دي بتشتغل من السيرفر — ضيفها الأول.", "bad");
       }
     } catch (error) {
       setStatus(error.message, "bad");
@@ -510,32 +489,15 @@
     var helpBtn = $("task-help");
     if (helpBtn) {
       helpBtn.addEventListener("click", function () {
-        setStatus("أفهم: سعر الذهب، العملات الرقمية، أسعار العملات، أخبار عن موضوع، الطقس، حالة الموقع، ومتابعة أي رابط. وأفهم «كل ساعة / كل يوم / كل صباح / كل أسبوع / الساعة ٩».");
+        setStatus("أفهم: سعر الذهب، العملات الرقمية، أسعار العملات، أخبار عن موضوع، الطقس، ومتابعة أي رابط. وأفهم «كل ساعة / كل يوم / كل صباح / كل أسبوع / الساعة ٩».");
       });
     }
 
-    var tokenInput = $("gh-token");
-    var tokenSave = $("gh-token-save");
-    var tokenStatus = $("gh-token-status");
-    if (tokenInput && tokenSave) {
-      tokenInput.value = token() ? "••••••••" : "";
-      tokenSave.addEventListener("click", function () {
-        var value = tokenInput.value.trim();
-        if (!value || value.indexOf("•") === 0) {
-          if (tokenStatus) { tokenStatus.textContent = token() ? "في توكن محفوظ بالفعل." : "الصق التوكن الأول."; tokenStatus.className = "status"; }
-          return;
-        }
-        store.set(TOKEN_KEY, value);
-        tokenInput.value = "••••••••";
-        if (tokenStatus) { tokenStatus.textContent = "اتحفظ ✓ — المهام هتشتغل لوحدها."; tokenStatus.className = "status ok"; }
-        setStatus("التوكن اتحفظ ✓ — أي مهمة تضيفها هتترفع وتشتغل لوحدها.", "ok");
-      });
-    }
-
+    document.addEventListener("core:auth-changed", function () { renderList(); });
     renderList();
   }
 
   try { init(); } catch (error) { console.error("agent tasks failed", error); }
 
-  window.CoreTasks = { parse: parseTask, describe: describe, load: loadTasks, push: pushTask, dispatch: dispatchRun, remove: removeTaskRemote };
+  window.CoreTasks = { parse: parseTask, describe: describe, load: loadTasks, add: addTask, update: updateTask, remove: deleteTask, render: renderList };
 })();
