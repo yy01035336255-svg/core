@@ -1230,6 +1230,9 @@
         if (all.length > 10) {
           block.appendChild(el("p", "auto-counts", "و " + (all.length - 10) + " تغيير كمان في آخر ٢٤ ساعة."));
         }
+        if (data.commits_source === "previous" && data.commits_from) {
+          block.appendChild(el("p", "auto-counts", "آخر قراءة للتغييرات كانت في " + cairoDate(data.commits_from, true) + " — GitHub كان مش متاح دلوقتي."));
+        }
       }
       body.appendChild(block);
 
