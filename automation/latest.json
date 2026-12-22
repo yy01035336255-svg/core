@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-22T21:26:33+02:00",
-  "ran_at_utc": "2026-12-22T19:26:33+00:00",
+  "ran_at": "2026-12-22T23:11:47+02:00",
+  "ran_at_utc": "2026-12-22T21:11:47+00:00",
   "repo": "yy01035336255-svg/core",
   "sites": [
     {
@@ -8,7 +8,7 @@
       "url": "https://yy01035336255-svg.github.io/build-log/",
       "status": "ok",
       "http": 200,
-      "ms": 94,
+      "ms": 125,
       "error": ""
     },
     {
@@ -16,11 +16,125 @@
       "url": "https://yy01035336255-svg.github.io/core/",
       "status": "ok",
       "http": 200,
-      "ms": 99,
+      "ms": 149,
       "error": ""
     }
   ],
   "commits": [
+    {
+      "sha": "5aed49f",
+      "message": "automation hub panel: brief, alerts, jobs (v3.1.0)",
+      "at": "2026-12-22T20:54:18Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "7cd861b",
+      "message": "automation hub: brief, alerts and jobs sections (v3.1.0)",
+      "at": "2026-12-22T20:53:39Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "d7e933d",
+      "message": "automation hub: styles for brief, alerts and jobs (v3.1.0)",
+      "at": "2026-12-22T20:53:09Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "cbeedca",
+      "message": "automation: run the scheduled jobs hourly and commit the results",
+      "at": "2026-12-22T20:52:12Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "af65cde",
+      "message": "automation: scheduled jobs engine (brief, news, rates, page watch)",
+      "at": "2026-12-22T20:51:44Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "7bdc5b2",
+      "message": "Delete assets/app (3).js",
+      "at": "2026-12-22T20:50:00Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "cf16c54",
+      "message": "Delete assets/app (2).js",
+      "at": "2026-12-22T20:49:37Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "f3d0cd7",
+      "message": "Delete index (2).html",
+      "at": "2026-12-22T20:49:09Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "7526fb2",
+      "message": "assets/app.js 3.0.1: tools step box fix",
+      "at": "2026-12-22T20:47:27Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "42060e9",
+      "message": "index.html 3.0.1: cache-busted asset versions",
+      "at": "2026-12-22T20:46:25Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "970dbb4",
+      "message": "app.js 3.0.1",
+      "at": "2026-12-22T20:44:21Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "b6b4244",
+      "message": "version 3.0.1: cache-busted assets",
+      "at": "2026-12-22T20:43:51Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "fb26630",
+      "message": "tools: clear the live step box when the answer lands (v3.0.1)",
+      "at": "2026-12-22T20:43:19Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "6d79918",
+      "message": "assets: tools engine in the chat, version 3.0.0",
+      "at": "2026-12-22T20:40:13Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "7ec040a",
+      "message": "AI tools: real actions in the chat, version 3.0.0",
+      "at": "2026-12-22T20:39:53Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "6aebd86",
+      "message": "GitHub tab: real panel, version 2.2.0",
+      "at": "2026-12-22T19:52:37Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "6ba4b0b",
+      "message": "GitHub tab styles",
+      "at": "2026-12-22T19:52:14Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "4b4b1bc",
+      "message": "GitHub tab: repos, tracked commits, open issues, read-only",
+      "at": "2026-12-22T19:51:55Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "5c030c5",
+      "message": "automation: update the daily checks",
+      "at": "2026-12-22T19:26:33Z",
+      "author": "automation"
+    },
     {
       "sha": "3a0ebf3",
       "message": "Asset version 2.1.3",
@@ -85,120 +199,6 @@
       "sha": "d2b1fe2",
       "message": "Automation: keep the timeline short",
       "at": "2026-12-22T19:15:44Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "30c274f",
-      "message": "automation: update the daily checks",
-      "at": "2026-12-22T19:11:32Z",
-      "author": "automation"
-    },
-    {
-      "sha": "6f72e60",
-      "message": "Automation tab: real panel instead of the placeholder",
-      "at": "2026-12-22T19:10:42Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "3985d04",
-      "message": "Automation card, status dots and the commit timeline",
-      "at": "2026-12-22T19:10:22Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "5d61f8b",
-      "message": "Automation tab: read latest.json and render it in Arabic",
-      "at": "2026-12-22T19:10:04Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "3bedbdb",
-      "message": "Automation: daily workflow at 07:00 UTC",
-      "at": "2026-12-22T19:09:40Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "eb7a7a2",
-      "message": "Automation: daily checks script (stdlib only, no keys)",
-      "at": "2026-12-22T19:09:18Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "7ddf18c",
-      "message": "README for v2: shell, chat, attachments, settings",
-      "at": "2026-12-22T18:22:45Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "72d073f",
-      "message": "One header row: wordmark and version on one side, tabs on the other",
-      "at": "2026-12-22T18:22:27Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "98ad312",
-      "message": "Asset version 2.0.2",
-      "at": "2026-12-22T18:20:12Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "f21faa0",
-      "message": "Refuse attachments when the gateway route is set",
-      "at": "2026-12-22T18:19:54Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "8b21ca1",
-      "message": "Bump the v2 asset version",
-      "at": "2026-12-22T18:16:32Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "231bb6f",
-      "message": "Compact tabs so three fit and the fourth peeks",
-      "at": "2026-12-22T18:16:06Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "21a778c",
-      "message": "Single wordmark in the top bar",
-      "at": "2026-12-22T18:15:44Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "7ad3f7e",
-      "message": "Shorter provider name in the attachment note",
-      "at": "2026-12-22T18:15:26Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "c5db034",
-      "message": "v2 app shell: top bar, sections, chat composer, settings sheet",
-      "at": "2026-12-22T18:12:53Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "c533dcd",
-      "message": "v2 shell styles: top bar, chat, composer, sheets",
-      "at": "2026-12-22T18:12:31Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "6b8272e",
-      "message": "v2 shell: tabs, chat layout, settings and threads sheets, attachments",
-      "at": "2026-12-22T18:12:08Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "b4c8a17",
-      "message": "Conversation panel and saved conversations list, version 1.1.0",
-      "at": "2026-12-22T18:08:14Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "1e5f276",
-      "message": "Style the conversation turns and the thread list",
-      "at": "2026-12-22T18:07:53Z",
       "author": "yy01035336255-svg"
     }
   ],
