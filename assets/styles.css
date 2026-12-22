@@ -198,6 +198,13 @@ h3 { font-size: 15px; margin: 0 0 8px; }
   font-size: 13.5px;
 }
 .auto-commits li:first-child { border-top: 0; }
+.auto-commits li.day-head {
+  border-top: 0;
+  padding: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
 .commit-time { color: var(--muted); font-size: 12px; min-width: 92px; }
 .commit-sha {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
