@@ -153,6 +153,32 @@
     document.dispatchEvent(new CustomEvent("core:auth-changed"));
   }
 
+  // ---------- لينك استعادة كلمة السر
+  // سوبابيز بترجّع التوكن في الـhash بعد ما تأكد اللينك، فبناخده وبنمسحه من العنوان.
+  function sbTakeHashSession() {
+    var raw = String(location.hash || "").replace(/^#/, "");
+    if (!raw || raw.indexOf("access_token=") === -1) return null;
+    var params;
+    try { params = new URLSearchParams(raw); } catch (e) { return null; }
+    var token = params.get("access_token");
+    if (!token) return null;
+    var expiresIn = Number(params.get("expires_in") || 3600);
+    var session = {
+      access_token: token,
+      refresh_token: params.get("refresh_token") || "",
+      expires_at: Date.now() + (expiresIn - 60) * 1000,
+      user: null
+    };
+    sbSaveSession(session);
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; }
+    return { session: session, type: params.get("type") || "" };
+  }
+
+  async function sbSetPassword(password) {
+    await sbEnsureSession();
+    return await sbFetch("/auth/v1/user", { method: "PUT", body: { password: password } });
+  }
+
   // ---------- المزامنة
   function threadKey(thread) {
     return thread.id || ("t" + (thread.at || Date.now()));
@@ -298,6 +324,8 @@
   function initAccountPanel() {
     var emailEl = $("sb-email"), passEl = $("sb-password");
     var inBtn = $("sb-signin"), upBtn = $("sb-signup"), outBtn = $("sb-signout");
+    var passBtn = $("sb-save-pass");
+    var fromLink = sbTakeHashSession();
     var statusEl = $("sb-status");
     var urlEl = $("sb-url"), keyEl = $("sb-key"), saveCfg = $("sb-save-config"), pullBtn = $("sb-pull");
     if (!emailEl || !inBtn) return;
@@ -338,9 +366,10 @@
     }
 
     async function run(action, label) {
-      if (busy) return;
+      if (busy) return false;
       busy = true;
       setStatus(label + "…");
+      var failure = "";
       try {
         await action();
       } catch (error) {
@@ -349,11 +378,14 @@
         if (/Invalid login credentials/i.test(message)) message = "الإيميل أو كلمة السر غلط.";
         if (/Email not confirmed/i.test(message)) message = "الحساب محتاج تأكيد من الإيميل اللي وصلك.";
         if (/Password should be/i.test(message)) message = "كلمة السر قصيرة — ٦ حروف على الأقل.";
-        setStatus(message, "bad");
-      } finally {
-        busy = false;
-        refresh();
+        if (/Failed to fetch|NetworkError|Load failed|network/i.test(message)) message = "مش قادر أوصل لسوبابيز — اتأكد من الاتصال بالنت وجرب تاني.";
+        failure = message;
       }
+      busy = false;
+      refresh();
+      // refresh() بيكتب حالة الدخول فوق الرسالة، فالخطأ لازم يتحط بعده عشان يفضل ظاهر
+      if (failure) { setStatus(failure, "bad"); return false; }
+      return true;
     }
 
     if (saveCfg) {
@@ -434,6 +466,40 @@
           await sbFetch("/auth/v1/recover", { method: "POST", body: { email: email } });
           setStatus("اتبعتلك رسالة فيها لينك تغيير كلمة السر على " + email + ". بص في السبام كمان.", "ok");
         }, "ببعتلك لينك");
+      });
+    }
+
+    // وصل من لينك استعادة كلمة السر: بنجيب بيانات الحساب بالتوكن ونوري زر الحفظ
+    if (fromLink) {
+      if (passBtn) passBtn.hidden = false;
+      sbFetch("/auth/v1/user").then(function (user) {
+        var session = sbSession();
+        if (session && user && user.id) { session.user = user; sbSaveSession(session); }
+        refresh();
+        if (passBtn) passBtn.hidden = false;
+        if (fromLink.type === "recovery") {
+          setStatus("لينك استعادة كلمة السر شغّال ✓ — اكتب كلمة السر الجديدة فوق واضغط «احفظ كلمة السر الجديدة».", "ok");
+        } else {
+          setStatus("دخلت من لينك سوبابيز ✓ — لو عايز تحدد كلمة سر، اكتبها فوق واحفظها.", "ok");
+        }
+      }).catch(function () {
+        refresh();
+        setStatus("لينك استعادة كلمة السر مش شغّال أو انتهت صلاحيته — اطلب لينك جديد من «نسيت كلمة السر».", "bad");
+      });
+    }
+
+    if (passBtn) {
+      passBtn.addEventListener("click", function () {
+        var fresh = passEl ? passEl.value : "";
+        if (!fresh || fresh.length < 6) { setStatus("كلمة السر الجديدة قصيرة — ٦ حروف على الأقل.", "bad"); return; }
+        run(async function () {
+          await sbSetPassword(fresh);
+          if (passEl) passEl.value = "";
+          await sbSignOut();
+          if (passBtn) passBtn.hidden = true;
+        }, "بحفظ كلمة السر").then(function (ok) {
+          if (ok) setStatus("كلمة السر اتغيرت ✓ — سجّل دخولك بالإيميل وكلمة السر الجديدة.", "ok");
+        });
       });
     }
 
