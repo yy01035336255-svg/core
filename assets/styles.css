@@ -672,23 +672,27 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
    الشريط العلوي بيلفّ على سطرين بدل السحب الجانبي، والإعدادات بتاخد
    الشاشة كلها، وأهداف اللمس والخطوط أوضح. سطح المكتب زي ما هو. */
 @media (max-width: 719px) {
-  .bar-inner { padding: 6px 10px; gap: 8px; align-items: center; }
+  .bar-inner { flex-wrap: wrap; row-gap: 5px; padding: 4px 10px 6px; align-items: center; }
+  .brand { flex: 1 1 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+  .badge { margin-top: 0; font-size: 9.5px; }
+  .logo { height: 20px; }
   .tabs {
+    flex: 1 1 100%;
     flex-wrap: wrap;
     overflow: visible;
-    gap: 6px;
+    gap: 5px;
     justify-content: flex-start;
   }
   .tab {
-    padding: 8px 11px;
-    font-size: 12.5px;
-    min-height: 36px;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 7px 9px;
+    font-size: 12px;
+    min-height: 34px;
     display: inline-flex;
     align-items: center;
   }
   .tab .tab-icon { margin-inline-end: 3px; }
-  .logo { height: 22px; }
-  .badge { font-size: 9.5px; }
 
   .chat-head { padding: 6px 8px; gap: 6px; }
   .chat-title { font-size: 12px; }
