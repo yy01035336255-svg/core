@@ -949,6 +949,11 @@
         document.dispatchEvent(new CustomEvent("core:models-changed"));
       }
 
+      if (gateway && att) {
+        showError("البوابة (gateway) بتبعت نص بس، مش مرفقات. شيل رابط البوابة من الإعدادات لو عايز تبعت صورة أو ملف.");
+        return;
+      }
+
       var outgoing = messageFor(providerKey, prompt, att);
       var history = trimMessages(thread ? thread.messages : []);
       var payload = history.concat([outgoing]);
