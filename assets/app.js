@@ -1125,6 +1125,118 @@
     else renderThread();
   }
 
+  // لوحة الأتمتة: بتقرا automation/latest.json اللي الـ workflow بيكتبه
+  function initAutomationPanel() {
+    var body = $("auto-body"), ranEl = $("auto-ran");
+    if (!body) return;
+
+    function cairoDate(iso, withTime) {
+      var date = new Date(iso);
+      if (isNaN(date.getTime())) return "";
+      var options = { timeZone: "Africa/Cairo", day: "numeric", month: "long" };
+      if (withTime) {
+        options.hour = "2-digit";
+        options.minute = "2-digit";
+      }
+      try {
+        return date.toLocaleString("ar-EG", options);
+      } catch (e) {
+        return date.toISOString();
+      }
+    }
+
+    function statusWord(status) {
+      if (status === "ok") return "شغال";
+      if (status === "slow") return "بطيء";
+      return "واقع";
+    }
+
+    function statusClass(status) {
+      if (status === "ok") return "ok";
+      if (status === "slow") return "slow";
+      return "down";
+    }
+
+    function renderEmpty() {
+      if (ranEl) ranEl.textContent = "لسه ماشتغلتش";
+      body.innerHTML = "";
+      var box = el("div", "auto-empty");
+      box.appendChild(el("p", "", "الأتمتة لسه ماشتغلتش. أول ما تشتغل هتلاقي هنا:"));
+      var list = el("ul", "auto-what");
+      [
+        "حالة وسرعة موقع المستودع وصفحة السجل.",
+        "آخر التغييرات في آخر ٢٤ ساعة.",
+        "عدد الـ Issues والـ Pull requests المفتوحة.",
+        "وقت آخر تشغيل بتوقيت القاهرة."
+      ].forEach(function (line) { list.appendChild(el("li", "", line)); });
+      box.appendChild(list);
+      body.appendChild(box);
+    }
+
+    function render(data) {
+      if (ranEl) ranEl.textContent = "آخر تشغيل: " + cairoDate(data.ran_at, true);
+      body.innerHTML = "";
+
+      var sites = el("div", "auto-sites");
+      (data.sites || []).forEach(function (site) {
+        var row = el("div", "auto-site");
+        row.appendChild(el("span", "dot " + statusClass(site.status)));
+        var text = el("div", "auto-site-text");
+        text.appendChild(el("span", "auto-site-name", site.name));
+        text.appendChild(el("span", "auto-site-meta", statusWord(site.status) + " · " + site.ms + " م.ث" + (site.http ? " · HTTP " + site.http : "")));
+        row.appendChild(text);
+        if (site.error) row.appendChild(el("span", "auto-site-err", site.error));
+        sites.appendChild(row);
+      });
+      if (!(data.sites || []).length) sites.appendChild(el("p", "muted", "مفيش مواقع متسجلة."));
+      body.appendChild(sites);
+
+      var block = el("div", "auto-block");
+      block.appendChild(el("h3", "", "آخر ٢٤ ساعة"));
+      if (data.commits_error) {
+        block.appendChild(el("p", "muted", "مش قادر أقرا التغييرات دلوقتي."));
+      } else if (!(data.commits || []).length) {
+        block.appendChild(el("p", "muted", "مفيش تغييرات في آخر ٢٤ ساعة."));
+      } else {
+        var list = el("ul", "auto-commits");
+        (data.commits || []).forEach(function (commit) {
+          var item = el("li");
+          item.appendChild(el("span", "commit-time", cairoDate(commit.at, true)));
+          item.appendChild(el("span", "commit-sha", commit.sha));
+          item.appendChild(el("span", "commit-msg", commit.message || "بدون وصف"));
+          list.appendChild(item);
+        });
+        block.appendChild(list);
+      }
+      body.appendChild(block);
+
+      var counts = data.counts || {};
+      var line = el("p", "auto-counts");
+      if (counts.issues === null || counts.issues === undefined) {
+        line.textContent = data.counts_error ? "مش قادر أقرا عدد المهام المفتوحة دلوقتي." : "";
+      } else {
+        line.textContent = "Issues مفتوحة: " + counts.issues + " · Pull requests مفتوحة: " + counts.pulls;
+      }
+      if (line.textContent) body.appendChild(line);
+    }
+
+    async function load() {
+      try {
+        var response = await fetch("automation/latest.json?t=" + Date.now(), { cache: "no-store" });
+        if (!response.ok) throw new Error("no file");
+        var data = await response.json();
+        if (!data || !data.ran_at) throw new Error("bad file");
+        render(data);
+      } catch (error) {
+        renderEmpty();
+      }
+    }
+
+    var tab = document.querySelector('.tab[data-section="automation"]');
+    if (tab) tab.addEventListener("click", load);
+    load();
+  }
+
   // لوحة المحادثات المحفوظة (في شيت)
   function initThreadsPanel() {
     var list = $("history"), clearBtn = $("clear"), clearStatus = $("clear-status");
@@ -1193,6 +1305,7 @@
     initKeyPanel,
     initModelPanel,
     initAskPanel,
+    initAutomationPanel,
     initThreadsPanel
   ];
 
