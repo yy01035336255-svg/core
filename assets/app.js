@@ -1145,6 +1145,15 @@
       }
     }
 
+    function cairoDayKey(date) {
+      if (isNaN(date.getTime())) return "";
+      try {
+        return date.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+      } catch (e) {
+        return date.toISOString().slice(0, 10);
+      }
+    }
+
     function statusWord(status) {
       if (status === "ok") return "شغال";
       if (status === "slow") return "بطيء";
@@ -1200,7 +1209,17 @@
       } else {
         var list = el("ul", "auto-commits");
         var all = data.commits || [];
+        var todayKey = cairoDayKey(new Date());
+        var yesterdayKey = cairoDayKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
+        var shownKey = "";
         all.slice(0, 10).forEach(function (commit) {
+          var key = cairoDayKey(new Date(commit.at));
+          if (key && key !== shownKey) {
+            shownKey = key;
+            var head = el("li", "day-head");
+            head.textContent = key === todayKey ? "النهاردة" : (key === yesterdayKey ? "أمس" : cairoDate(commit.at, false));
+            list.appendChild(head);
+          }
           var item = el("li");
           item.appendChild(el("span", "commit-time", cairoDate(commit.at, true)));
           item.appendChild(el("span", "commit-sha", commit.sha));
