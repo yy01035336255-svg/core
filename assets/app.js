@@ -64,7 +64,7 @@
     openrouter_free: {
       label: "مجاني · OpenRouter Free",
       free: true,
-      keyStore: "core.key.openrouter",
+      keyStore: "core.key.openrouter_free",
       keysUrl: "https://openrouter.ai/keys",
       keyName: "مفتاح OpenRouter",
       placeholder: "sk-or-v1-...",
@@ -80,7 +80,8 @@
     openrouter: {
       label: "مدفوع · OpenRouter",
       free: false,
-      keyStore: "core.key.openrouter",
+      persist: false,
+      keyStore: "core.key.openrouter_paid",
       keysUrl: "https://openrouter.ai/keys",
       keyName: "مفتاح OpenRouter",
       placeholder: "sk-or-v1-...",
@@ -96,6 +97,9 @@
   };
 
   var DEFAULT_PROVIDER = "groq";
+
+  // مفاتيح المزوّدين اللي مابيتحفظوش: في الذاكرة بس، وبتروح مع إعادة تحميل الصفحة.
+  var sessionKeys = {};
 
   /* ---------- ٣) التخزين (في المتصفح بس) ---------- */
 
@@ -113,6 +117,18 @@
       try { localStorage.removeItem(name); } catch (e) {}
     }
   };
+
+  function persists(provider) { return provider.persist !== false; }
+
+  function savedKey(providerKey, provider) {
+    return persists(provider) ? store.get(provider.keyStore, "") : (sessionKeys[providerKey] || "");
+  }
+
+  // تنضيف: أي مفتاح مدفوع اتخزن في نسخة قديمة من الصفحة يتمسح أول ما الصفحة تفتح.
+  function dropLegacyPaidKeys() {
+    store.remove("core.key.openrouter_paid");
+    store.remove("core.key.openrouter");
+  }
 
   function loadHistory() {
     try {
@@ -285,14 +301,29 @@
     function provider() { return PROVIDERS[currentProvider()]; }
 
     function refresh() {
+      var key = currentProvider();
       var p = provider();
+      var keeps = persists(p);
+      var saved = savedKey(key, p);
+
       input.placeholder = p.placeholder;
-      var saved = store.get(p.keyStore, "");
+
+      var storageHint = $("key-storage-hint");
+      var paidNote = $("paid-key-note");
+      if (storageHint) {
+        storageHint.textContent = keeps
+          ? "المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس، ومابيتبعتش لأي مكان غير المزوّد اللي اخترته. بس خد بالك: أي صفحة بتتقدم من نفس العنوان ده (yy01035336255-svg.github.io) تقدر تقرا المفتاح المحفوظ، فمتسيبش حد يستخدم المتصفح بتاعك."
+          : "المفتاح المدفوع مش بيتحفظ في المتصفح خالص. بيفضل في الذاكرة طول ما الصفحة مفتوحة، وبيتمسح أول ما تقفلها أو تعمل refresh.";
+      }
+      if (paidNote) paidNote.hidden = keeps;
+
       if (saved) {
-        status.textContent = "فيه مفتاح محفوظ لـ " + p.keyName + " (" + saved.slice(0, 6) + "…).";
+        status.textContent = keeps
+          ? "فيه مفتاح محفوظ لـ " + p.keyName + " (" + saved.slice(0, 6) + "…)."
+          : "المفتاح شغال في الصفحة دي بس (" + saved.slice(0, 6) + "…)، ومش متحفظ.";
         status.className = "status ok";
       } else {
-        status.textContent = "لسه مفيش مفتاح محفوظ لـ " + p.keyName + ".";
+        status.textContent = "لسه مفيش مفتاح " + (keeps ? "محفوظ" : "محطوط") + " لـ " + p.keyName + ".";
         status.className = "status";
       }
     }
@@ -300,8 +331,10 @@
     var clear = $("clear-key");
     if (clear) {
       clear.addEventListener("click", function () {
+        var key = currentProvider();
         var p = provider();
         store.remove(p.keyStore);
+        delete sessionKeys[key];
         input.value = "";
         status.textContent = "اتمسح. مفيش مفتاح محفوظ لـ " + p.keyName + " دلوقتي.";
         status.className = "status ok";
@@ -309,8 +342,18 @@
     }
 
     save.addEventListener("click", function () {
+      var key = currentProvider();
       var p = provider();
       var value = input.value.trim();
+
+      if (!persists(p)) {
+        // المدفوع: في الذاكرة بس، مفيش أي كتابة في المتصفح
+        if (value) sessionKeys[key] = value; else delete sessionKeys[key];
+        input.value = "";
+        refresh();
+        return;
+      }
+
       if (!value) {
         store.remove(p.keyStore);
         refresh();
@@ -398,7 +441,7 @@
       var providerKey = currentProvider();
       var provider = PROVIDERS[providerKey];
       var gateway = gatewayEl ? gatewayEl.value.trim() : "";
-      var key = store.get(provider.keyStore, "");
+      var key = savedKey(providerKey, provider);
 
       if (!gateway && !key) {
         showError("مفيش مفتاح لسه لـ " + provider.keyName + ". حطه في قسم المفتاح فوق واضغط حفظ.");
@@ -524,6 +567,8 @@
     initAskPanel,
     initHistoryPanel
   ];
+
+  dropLegacyPaidKeys();
 
   PANELS.forEach(function (init) {
     try { init(); } catch (error) { console.error("panel failed", error); }
