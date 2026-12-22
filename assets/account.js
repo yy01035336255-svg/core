@@ -100,6 +100,17 @@
     return data;
   }
 
+  // رابط الصفحة نفسها — أي لينك من سوبابيز لازم يرجع هنا مش على أصل الدومين
+  function sbPageUrl() {
+    var path = location.pathname || "/";
+    if (!/\/$/.test(path)) path = path.replace(/[^/]*$/, "");
+    return location.origin + path;
+  }
+
+  function sbWithRedirect(path) {
+    return path + (path.indexOf("?") === -1 ? "?" : "&") + "redirect_to=" + encodeURIComponent(sbPageUrl());
+  }
+
   function sbSessionFrom(data) {
     if (!data || !data.access_token) return null;
     var expiresIn = Number(data.expires_in || 3600);
@@ -112,7 +123,7 @@
   }
 
   async function sbSignUp(email, password) {
-    var data = await sbFetch("/auth/v1/signup", { method: "POST", body: { email: email, password: password } });
+    var data = await sbFetch(sbWithRedirect("/auth/v1/signup"), { method: "POST", body: { email: email, password: password } });
     var session = sbSessionFrom(data);
     if (session) sbSaveSession(session);
     return { session: session, needsConfirm: !session };
@@ -463,7 +474,7 @@
         var email = emailEl.value.trim();
         if (!email) { setStatus("اكتب الإيميل الأول، وبعدها دوس «نسيت كلمة السر».", "bad"); return; }
         run(async function () {
-          await sbFetch("/auth/v1/recover", { method: "POST", body: { email: email } });
+          await sbFetch(sbWithRedirect("/auth/v1/recover"), { method: "POST", body: { email: email } });
           setStatus("اتبعتلك رسالة فيها لينك تغيير كلمة السر على " + email + ". بص في السبام كمان.", "ok");
         }, "ببعتلك لينك");
       });
