@@ -542,6 +542,20 @@
       .trim();
   }
 
+  // وكيل البحث (اختياري): Cloudflare Worker بيرجّع نتايج ويب حقيقية بصيغة JSON
+  async function proxySearch(proxy, query) {
+    var url = proxy + (proxy.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query);
+    var data = await fetchJson(url, 12000);
+    if (!data || !Array.isArray(data.results)) return [];
+    return data.results.slice(0, 6).map(function (item) {
+      return {
+        title: cleanText(item.title),
+        snippet: cleanText(item.snippet),
+        url: String(item.url || "")
+      };
+    }).filter(function (item) { return item.title && /^https?:/i.test(item.url); });
+  }
+
   async function wikiSearch(query, lang) {
     var url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&list=search&srsearch="
       + encodeURIComponent(query) + "&srlimit=4&srprop=snippet&format=json&origin=*";
@@ -588,6 +602,18 @@
     var lines = [];
     var sources = [];
     var count = 0;
+
+    var proxy = String(store.get("core.search.proxy", "") || "").trim();
+    if (proxy) {
+      var proxied = await proxySearch(proxy, query);
+      if (proxied.length) {
+        sources.push("بحث الويب");
+        proxied.forEach(function (item) {
+          count += 1;
+          lines.push("[" + count + "] " + item.title + "\n" + (item.snippet || "") + "\n" + item.url);
+        });
+      }
+    }
 
     var hits = await wikiSearch(query, "ar");
     var usedLang = "ar";
@@ -1727,6 +1753,34 @@
     else renderThread();
   }
 
+  // لوحة وكيل البحث: حفظ الرابط واختباره
+  function initSearchProxy() {
+    var input = $("search-proxy"), save = $("save-proxy"), status = $("search-proxy-status");
+    if (!input || !save) return;
+    input.value = store.get("core.search.proxy", "");
+    save.addEventListener("click", async function () {
+      var value = input.value.trim();
+      if (!value) {
+        store.remove("core.search.proxy");
+        if (status) { status.textContent = "اتشال — البحث رجع لويكيبيديا وDuckDuckGo."; status.className = "status ok"; }
+        return;
+      }
+      if (!/^https?:\/\//i.test(value)) {
+        if (status) { status.textContent = "الرابط لازم يبدأ بـ https://"; status.className = "status bad"; }
+        return;
+      }
+      store.set("core.search.proxy", value);
+      if (status) { status.textContent = "اتحفظ — بجرّب الوكيل…"; status.className = "status"; }
+      var results = await proxySearch(value, "مصر");
+      if (status) {
+        status.textContent = results.length
+          ? "الوكيل شغال ✓ — رجّع " + results.length + " نتيجة تجريبية."
+          : "الرابط اتحفظ، بس الوكيل مردّش نتايج دلوقتي. راجع إنه منشور صح.";
+        status.className = results.length ? "status ok" : "status bad";
+      }
+    });
+  }
+
   // لوحة الأتمتة: البريف + التنبيهات + المهام المجدولة + حالة المواقع
   function initAutomationPanel() {
     var briefBody = $("brief-body"), briefAt = $("brief-at");
@@ -2603,6 +2657,7 @@
     initAskPanel,
     initToolsPanel,
     initMemoryPanel,
+    initSearchProxy,
     initAutomationPanel,
     initGithubPanel,
     initThreadsPanel
