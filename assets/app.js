@@ -18,8 +18,8 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "1.0";
-  var APP_VERSION_LABEL = "الإصدار الأول";
+  var APP_VERSION = "2.0";
+  var APP_VERSION_LABEL = "الإصدار الثاني";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
   var SYSTEM = "رد بالمصري الواضح وبشكل مباشر: من غير مقدمات طويلة ولا حشو، ولو الكود مطلوب ابعته كامل وجاهز للتشغيل. استخدم الفصحى بس لما الطلب نفسه يحتاجها (عقد، إيميل رسمي).";
@@ -124,7 +124,8 @@
         return list.map(function (m) {
           var price = (m && m.pricing) || {};
           var free = String(price.prompt) === "0" && String(price.completion) === "0";
-          return { id: m.id, label: (m.name || m.id), free: free };
+          var mods = (m.architecture && m.architecture.input_modalities) || [];
+          return { id: m.id, label: (m.name || m.id), free: free, vision: mods.indexOf("image") !== -1 };
         }).sort(function (a, b) { return (b.free ? 1 : 0) - (a.free ? 1 : 0); });
       }
     },
@@ -151,7 +152,8 @@
         return list.map(function (m) {
           var price = (m && m.pricing) || {};
           var free = String(price.prompt) === "0" && String(price.completion) === "0";
-          return { id: m.id, label: (m.name || m.id), free: free };
+          var mods = (m.architecture && m.architecture.input_modalities) || [];
+          return { id: m.id, label: (m.name || m.id), free: free, vision: mods.indexOf("image") !== -1 };
         }).sort(function (a, b) { return (b.free ? 1 : 0) - (a.free ? 1 : 0); });
       }
     }
@@ -278,7 +280,12 @@
       var size = String(item.content || "").length;
       if (out.length && used + size > MAX_CONTEXT_CHARS) break;
       used += size;
-      out.unshift({ role: item.role, content: item.content });
+      out.unshift({
+        role: item.role,
+        content: item.content,
+        wire: item.wire,
+        parts: item.parts
+      });
     }
     return out;
   }
@@ -341,7 +348,9 @@
   async function openAiShape(url, key, model, messages, providerLabel, maxTokens) {
     var body = {
       model: model,
-      messages: [{ role: "system", content: SYSTEM }].concat(messages),
+      messages: [{ role: "system", content: SYSTEM }].concat(messages.map(function (item) {
+        return { role: item.role, content: item.wire || item.content };
+      })),
       max_tokens: maxTokens,
       temperature: 0.2
     };
@@ -390,10 +399,17 @@
     var url = "https://generativelanguage.googleapis.com/v1beta/models/"
       + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
     var contents = messages.map(function (item) {
-      return {
-        role: item.role === "assistant" ? "model" : "user",
-        parts: [{ text: item.content }]
-      };
+      var parts;
+      if (item.parts) {
+        parts = item.parts.map(function (part) {
+          return part.type === "text"
+            ? { text: part.text }
+            : { inline_data: { mime_type: part.mime, data: part.data } };
+        });
+      } else {
+        parts = [{ text: item.content }];
+      }
+      return { role: item.role === "assistant" ? "model" : "user", parts: parts };
     });
     var response;
     try {
@@ -624,21 +640,120 @@
     refresh();
   }
 
-  // لوحة ٣ + ٥: الأمر والمحادثة
+  // قواعد المرفقات: مين بيقرا إيه، من غير تخمين
+  var ATTACH_RULES = {
+    groq: { image: false, pdf: false },
+    openrouter_free: { image: true, pdf: false },
+    openrouter: { image: true, pdf: false },
+    google: { image: true, pdf: true }
+  };
+
+  function readAttachedFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error("مش قادر أقرا الملف ده.")); };
+      if (/^image\//.test(file.type)) {
+        reader.onload = function () {
+          var dataUrl = String(reader.result);
+          resolve({
+            kind: "image",
+            name: file.name || "صورة",
+            mime: file.type || "image/jpeg",
+            dataUrl: dataUrl,
+            base64: dataUrl.split(",")[1] || ""
+          });
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")) {
+        reader.onload = function () {
+          var dataUrl = String(reader.result);
+          resolve({
+            kind: "pdf",
+            name: file.name || "ملف.pdf",
+            mime: "application/pdf",
+            base64: dataUrl.split(",")[1] || ""
+          });
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      reader.onload = function () {
+        resolve({
+          kind: "text",
+          name: file.name || "ملف",
+          mime: file.type || "text/plain",
+          text: String(reader.result).slice(0, 60000)
+        });
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  function initShell() {
+    var tabs = document.querySelectorAll(".tab");
+    var sections = document.querySelectorAll(".section");
+    var topbar = document.querySelector(".topbar");
+    var names = ["ai", "automation", "github", "soon"];
+
+    function setBarHeight() {
+      if (topbar) document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
+    }
+
+    function show(name) {
+      if (names.indexOf(name) === -1) name = "ai";
+      Array.prototype.forEach.call(sections, function (section) {
+        section.hidden = section.getAttribute("data-section") !== name;
+      });
+      Array.prototype.forEach.call(tabs, function (tab) {
+        tab.classList.toggle("active", tab.getAttribute("data-section") === name);
+      });
+      store.set("core.tab", name);
+      setBarHeight();
+    }
+
+    Array.prototype.forEach.call(tabs, function (tab) {
+      tab.addEventListener("click", function () { show(tab.getAttribute("data-section")); });
+    });
+    window.addEventListener("resize", setBarHeight);
+    setBarHeight();
+    show(store.get("core.tab", "ai"));
+  }
+
+  function initSheets() {
+    function wire(openBtn, sheet, closeBtn) {
+      if (!sheet) return;
+      function close() { sheet.hidden = true; }
+      if (openBtn) openBtn.addEventListener("click", function () { sheet.hidden = false; });
+      if (closeBtn) closeBtn.addEventListener("click", close);
+      sheet.addEventListener("click", function (event) { if (event.target === sheet) close(); });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !sheet.hidden) close();
+      });
+      document.addEventListener("core:close-sheets", close);
+    }
+    wire($("open-settings"), $("settings-sheet"), $("settings-close"));
+    wire($("open-threads"), $("threads-sheet"), $("threads-close"));
+    wire($("attach-btn"), $("attach-menu"), $("attach-cancel"));
+  }
+
+  // لوحة المحادثة: الرسايل، المرفقات، النسخ، والكمّل
   function initAskPanel() {
     var promptEl = $("prompt"), runBtn = $("run"), runStatus = $("run-status");
-    var threadEl = $("answer"), errorEl = $("error"), copyBtn = $("copy"), metaEl = $("answer-meta");
+    var threadEl = $("answer"), errorEl = $("error"), metaEl = $("answer-meta");
     var modelEl = $("model"), gatewayEl = $("gateway");
-    var cutEl = $("cut"), continueBtn = $("continue"), newBtn = $("new-thread");
+    var newBtn = $("new-thread"), titleEl = $("chat-title");
+    var chipRow = $("attach-chip"), chipName = $("attach-name"), chipClear = $("attach-clear");
+    var cameraInput = $("file-camera"), galleryInput = $("file-gallery"), docInput = $("file-doc");
     if (!promptEl || !runBtn || !threadEl) return;
 
     var thread = null;
-    var lastAnswer = "";
+    var attachment = null;
 
     function showError(message) {
       errorEl.textContent = message;
       errorEl.hidden = false;
-      revealAnswer();
     }
 
     function clearError() {
@@ -646,26 +761,26 @@
       errorEl.textContent = "";
     }
 
-    function revealAnswer() {
-      var panel = $("panel-answer");
-      if (!panel) return;
-      try {
-        panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      } catch (e) {
-        panel.scrollIntoView();
-      }
-    }
-
     function setLoading(loading) {
       runBtn.disabled = loading;
-      runBtn.innerHTML = loading ? 'بيشتغل<span class="spinner"></span>' : "نفّذ";
-      runStatus.textContent = loading ? "بستنى الرد..." : "";
+      runBtn.innerHTML = loading ? '<span class="spinner"></span>' : "➤";
+      runStatus.textContent = loading ? "بستنى الرد…" : "";
     }
 
-    function setCut(on) {
-      if (!cutEl) return;
-      cutEl.hidden = !on;
-      if (continueBtn) continueBtn.disabled = false;
+    function setChip() {
+      if (!chipRow) return;
+      if (!attachment) {
+        chipRow.hidden = true;
+        chipName.textContent = "";
+        return;
+      }
+      chipRow.hidden = false;
+      chipName.textContent = attachment.name;
+    }
+
+    function setTitle() {
+      if (!titleEl) return;
+      titleEl.textContent = thread && thread.messages.length ? (thread.title || "محادثة") : "محادثة جديدة";
     }
 
     function lastAssistantIndex() {
@@ -676,25 +791,48 @@
       return -1;
     }
 
+    function copyButton(text) {
+      var button = el("button", "mini", "انسخ");
+      button.type = "button";
+      button.addEventListener("click", async function () {
+        try {
+          await navigator.clipboard.writeText(text || "");
+          button.textContent = "اتنسخ ✓";
+        } catch (e) {
+          button.textContent = "مش قادر أنسخ";
+        }
+        setTimeout(function () { button.textContent = "انسخ"; }, 2000);
+      });
+      return button;
+    }
+
     function renderThread() {
       threadEl.innerHTML = "";
+      setTitle();
       if (!thread || !thread.messages.length) {
-        threadEl.className = "answer-box empty";
-        threadEl.textContent = "لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.";
-        copyBtn.disabled = true;
+        threadEl.appendChild(el("div", "thread-empty", "ابدأ بأي حاجة: سؤال، كود، صورة، أو ملف. كل اللي هتكتبه هنا بيفضل في نفس المحادثة."));
         metaEl.textContent = "";
-        setCut(false);
         return;
       }
-      threadEl.className = "answer-box thread";
-      thread.messages.forEach(function (message) {
-        var turn = el("div", "turn " + (message.role === "user" ? "me" : "bot"));
-        turn.appendChild(el("div", "who", message.role === "user" ? "إنت" : "الجواب"));
-        if (message.attachment) turn.appendChild(el("div", "att", message.attachment));
-        turn.appendChild(el("div", "body", message.content));
-        threadEl.appendChild(turn);
+      thread.messages.forEach(function (message, index) {
+        var row = el("div", "msg " + (message.role === "user" ? "me" : "bot"));
+        if (message.attachment) row.appendChild(el("div", "att", "📎 " + message.attachment));
+        row.appendChild(el("div", "bubble", message.content));
+        if (message.note) row.appendChild(el("div", "msg-note", message.note));
+        if (message.role === "assistant") {
+          var tools = el("div", "msg-tools");
+          tools.appendChild(copyButton(message.content));
+          if (message.truncated) {
+            var more = el("button", "mini primary", "كمّل");
+            more.type = "button";
+            more.addEventListener("click", function () { continueAnswer(index); });
+            tools.appendChild(more);
+            tools.appendChild(el("span", "cut-note", "الرد اتقطع في النص"));
+          }
+          row.appendChild(tools);
+        }
+        threadEl.appendChild(row);
       });
-      copyBtn.disabled = !lastAnswer;
       var last = thread.messages[thread.messages.length - 1];
       metaEl.textContent = (last.at || "") + (thread.model ? " · " + thread.model : "");
       threadEl.scrollTop = threadEl.scrollHeight;
@@ -717,21 +855,74 @@
       for (var i = 0; i < list.length; i++) {
         if (list[i].id === id) thread = list[i];
       }
-      lastAnswer = "";
-      var index = lastAssistantIndex();
-      if (index >= 0) lastAnswer = thread.messages[index].content;
       setCurrentThreadId(thread ? thread.id : "");
       clearError();
+      setChip();
       renderThread();
-      revealAnswer();
+      document.dispatchEvent(new CustomEvent("core:close-sheets"));
+    }
+
+    // مين يقدر يقرا المرفق ده، وبأي موديل
+    function planAttachment(providerKey, att) {
+      var provider = PROVIDERS[providerKey];
+      var rules = ATTACH_RULES[providerKey] || { image: false, pdf: false };
+      var current = modelEl && modelEl.value ? modelEl.value : (provider.models[0] && provider.models[0].id);
+
+      if (att.kind === "text") return { modelId: current, note: "" };
+
+      if (att.kind === "image") {
+        if (rules.image) {
+          if (providerKey === "google") {
+            return { modelId: current, note: "الصورة راحت لـ " + provider.label + " · " + current };
+          }
+          var vision = modelsFor(providerKey).filter(function (model) { return model.vision; });
+          if (vision.length) {
+            return { modelId: vision[0].id, note: "الصورة راحت لـ " + provider.label + " · " + vision[0].id };
+          }
+          return {
+            error: "المزوّد ده مش لاقي عنده موديل بيقرا صور دلوقتي. حوّل لـ Google من الإعدادات، أو جرّب OpenRouter."
+          };
+        }
+        return {
+          error: "Groq مابقاش بيقرا صور — موديلات الرؤية عنده اتوقفت. حوّل لـ Google أو OpenRouter من الإعدادات (⚙️) وابعت الصورة تاني."
+        };
+      }
+
+      if (att.kind === "pdf") {
+        if (rules.pdf) {
+          return { modelId: current, note: "الملف راح لـ " + provider.label + " · " + current };
+        }
+        return {
+          error: "الـ PDF محتاج Google — هو اللي بيقراه من غير تحويل. حوّل من الإعدادات (⚙️) لـ Google، وبعدها ابعت الملف تاني."
+        };
+      }
+      return { modelId: current, note: "" };
+    }
+
+    function messageFor(providerKey, text, att) {
+      var message = { role: "user", content: text };
+      if (!att) return message;
+      if (att.kind === "text") {
+        message.content = text + "\n\n— ملف: " + att.name + " —\n" + att.text;
+        return message;
+      }
+      if (providerKey === "google") {
+        message.parts = [{ type: "text", text: text }];
+        message.parts.push({ type: "file", mime: att.mime, data: att.base64 });
+        return message;
+      }
+      message.wire = [
+        { type: "text", text: text },
+        { type: "image_url", image_url: { url: att.dataUrl } }
+      ];
+      return message;
     }
 
     async function send() {
       clearError();
-      setCut(false);
       var prompt = promptEl.value.trim();
-      if (!prompt) {
-        showError("اكتب أمرك الأول في الخانة اللي فوق.");
+      if (!prompt && !attachment) {
+        showError("اكتب أمرك الأول في الخانة اللي تحت.");
         promptEl.focus();
         return;
       }
@@ -742,39 +933,56 @@
       var key = savedKey(providerKey, provider);
 
       if (!gateway && !key) {
-        showError("مفيش " + provider.keyName + " لسه. حطه في قسم المفتاح فوق واضغط حفظ.");
+        showError("مفيش " + provider.keyName + " لسه. افتح الإعدادات (⚙️) وحطه، وبعدها ابعت.");
         return;
       }
 
-      var modelId = modelEl && modelEl.value ? modelEl.value : (provider.models[0] && provider.models[0].id);
+      var att = attachment;
+      var plan = att ? planAttachment(providerKey, att) : { modelId: modelEl.value, note: "" };
+      if (plan.error) {
+        showError(plan.error);
+        return;
+      }
+      if (plan.modelId && modelEl && modelEl.value !== plan.modelId) {
+        modelEl.value = plan.modelId;
+        document.dispatchEvent(new CustomEvent("core:models-changed"));
+      }
+
+      var outgoing = messageFor(providerKey, prompt, att);
       var history = trimMessages(thread ? thread.messages : []);
-      var payload = history.concat([{ role: "user", content: prompt }]);
+      var payload = history.concat([outgoing]);
       setLoading(true);
 
       try {
         var result = gateway
-          ? await callGateway(gateway, providerKey, prompt, history)
-          : await provider.call(key, modelId, payload, maxTokensFor(providerKey, modelId));
+          ? await callGateway(gateway, providerKey, outgoing.content, history)
+          : await provider.call(key, plan.modelId, payload, maxTokensFor(providerKey, plan.modelId));
 
         var at = stamp();
         if (!thread) {
-          thread = { id: "t" + Date.now(), title: titleFor(prompt), at: at, model: "", messages: [] };
+          thread = { id: "t" + Date.now(), title: titleFor(prompt || (att && att.name) || "محادثة"), at: at, model: "", messages: [] };
         }
-        thread.messages.push({ role: "user", content: prompt, at: at });
-        thread.messages.push({ role: "assistant", content: result.text, at: at });
-        thread.model = provider.label + " · " + modelId;
+        thread.messages.push({
+          role: "user",
+          content: outgoing.content,
+          at: at,
+          attachment: att ? att.name : "",
+          note: plan.note || ""
+        });
+        thread.messages.push({ role: "assistant", content: result.text, at: at, truncated: result.truncated });
+        thread.model = provider.label + " · " + plan.modelId;
         thread.providerKey = providerKey;
-        thread.modelId = modelId;
+        thread.modelId = plan.modelId;
         thread.gateway = gateway;
-        lastAnswer = result.text;
         persistThread();
         renderThread();
-        setCut(result.truncated);
         promptEl.value = "";
-        revealAnswer();
+        attachment = null;
+        setChip();
+        promptEl.style.height = "auto";
       } catch (error) {
         if (error && error.modelMissing) {
-          showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من القائمة.");
+          showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من الإعدادات.");
           refreshModels(providerKey);
         } else {
           showError(error && error.message ? error.message : "حصلت مشكلة. جرب تاني.");
@@ -784,11 +992,8 @@
       }
     }
 
-    // كمّل: بنبعت المحادثة لحد الرد الناقص، ونطلب منه يكمّل من نفس النقطة.
-    async function continueAnswer() {
-      if (!thread) return;
-      var index = lastAssistantIndex();
-      if (index < 0) return;
+    async function continueAnswer(index) {
+      if (!thread || index < 0) return;
       var partial = thread.messages[index].content;
       var instruction = "كمّل من آخر نقطة وقفت عندها بالظبط، من غير مقدمات ولا إعادة للي كتبته.";
       var payload = trimMessages(thread.messages.slice(0, index)).concat([
@@ -802,37 +1007,25 @@
       var gateway = thread.gateway !== undefined ? thread.gateway : (gatewayEl ? gatewayEl.value.trim() : "");
 
       clearError();
-      setCut(false);
       setLoading(true);
-      if (continueBtn) continueBtn.disabled = true;
       try {
         var result = gateway
           ? await callGateway(gateway, providerKey, instruction, payload.slice(0, -1))
           : await provider.call(key, modelId, payload, maxTokensFor(providerKey, modelId));
         var lastLine = String(partial).split("\n").pop() || "";
-        var joiner = lastLine.trim().charAt(0) === "|"
-          ? "\n"
-          : (/[\s|]$/.test(partial) ? "" : "\n");
+        var joiner = lastLine.trim().charAt(0) === "|" ? "\n" : (/[\s|]$/.test(partial) ? "" : "\n");
         thread.messages[index].content = partial + joiner + result.text;
+        thread.messages[index].truncated = result.truncated;
         thread.messages[index].at = stamp();
-        lastAnswer = thread.messages[index].content;
         persistThread();
         renderThread();
-        setCut(result.truncated);
       } catch (error) {
-        if (error && error.modelMissing) {
-          showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من القائمة.");
-          refreshModels(providerKey);
-        } else {
-          showError(error && error.message ? error.message : "مش قادر أكمل. جرب تاني.");
-        }
+        showError(error && error.message ? error.message : "مش قادر أكمل. جرب تاني.");
       } finally {
         setLoading(false);
-        if (continueBtn) continueBtn.disabled = false;
       }
     }
 
-    // البوابة (اختياري): نفس الشكل اللي الـ Worker بيفهمه
     async function callGateway(url, task, prompt, history) {
       var response;
       try {
@@ -842,7 +1035,7 @@
           body: JSON.stringify({ task: task, prompt: prompt, messages: history || [] })
         });
       } catch (networkError) {
-        throw new Error("مش قادر أوصل للبوابة. راجع الرابط في الخانة المتقدمة، أو سيبها فاضية.");
+        throw new Error("مش قادر أوصل للبوابة. راجع الرابط في الإعدادات، أو سيبها فاضية.");
       }
       var data = null;
       try { data = await response.json(); } catch (e) {}
@@ -855,14 +1048,13 @@
     }
 
     runBtn.addEventListener("click", send);
-    if (continueBtn) continueBtn.addEventListener("click", continueAnswer);
     if (newBtn) {
       newBtn.addEventListener("click", function () {
         thread = null;
-        lastAnswer = "";
+        attachment = null;
+        setChip();
         setCurrentThreadId("");
         clearError();
-        setCut(false);
         renderThread();
         promptEl.focus();
       });
@@ -874,33 +1066,60 @@
         send();
       }
     });
-
-    copyBtn.addEventListener("click", async function () {
-      var text = lastAnswer || "";
-      if (!text) return;
-      try {
-        await navigator.clipboard.writeText(text);
-        copyBtn.textContent = "اتنسخ ✓";
-        copyBtn.classList.add("done");
-      } catch (e) {
-        copyBtn.textContent = "مش قادر أنسخ، حدد النص وانسخه بإيدك";
-      }
-      setTimeout(function () {
-        copyBtn.textContent = "انسخ الجواب";
-        copyBtn.classList.remove("done");
-      }, 2000);
+    promptEl.addEventListener("input", function () {
+      promptEl.style.height = "auto";
+      promptEl.style.height = Math.min(promptEl.scrollHeight, 132) + "px";
     });
 
-    document.addEventListener("core:open-thread", function (event) {
-      if (event.detail) openThread(event.detail);
-    });
+    // المرفقات: كاميرا / معرض / ملف
+    function pick(input) {
+      return function () {
+        var menu = $("attach-menu");
+        if (menu) menu.hidden = true;
+        if (input) input.click();
+      };
+    }
+    var pickCamera = $("pick-camera"), pickGallery = $("pick-gallery"), pickDoc = $("pick-doc");
+    if (pickCamera) pickCamera.addEventListener("click", pick(cameraInput));
+    if (pickGallery) pickGallery.addEventListener("click", pick(galleryInput));
+    if (pickDoc) pickDoc.addEventListener("click", pick(docInput));
+
+    function handleFile(input) {
+      if (!input) return;
+      input.addEventListener("change", async function () {
+        var file = input.files && input.files[0];
+        input.value = "";
+        if (!file) return;
+        if (file.size > 12 * 1024 * 1024) {
+          showError("الملف كبير أوي (أكتر من ١٢ ميجا). صغّره وجرب تاني.");
+          return;
+        }
+        clearError();
+        try {
+          attachment = await readAttachedFile(file);
+          setChip();
+        } catch (error) {
+          showError(error && error.message ? error.message : "مش قادر أقرا الملف ده.");
+        }
+      });
+    }
+    handleFile(cameraInput);
+    handleFile(galleryInput);
+    handleFile(docInput);
+
+    if (chipClear) {
+      chipClear.addEventListener("click", function () {
+        attachment = null;
+        setChip();
+      });
+    }
 
     var openId = currentThreadId();
     if (openId) openThread(openId);
     else renderThread();
   }
 
-  // لوحة المحادثات المحفوظة
+  // لوحة المحادثات المحفوظة (في شيت)
   function initThreadsPanel() {
     var list = $("history"), clearBtn = $("clear"), clearStatus = $("clear-status");
     if (!list || !clearBtn) return;
@@ -955,11 +1174,14 @@
     });
 
     document.addEventListener("core:threads-changed", render);
+    document.addEventListener("core:open-thread", function () { render(); });
     render();
   }
 
   /* ---------- ٨) التشغيل ---------- */
   var PANELS = [
+    initShell,
+    initSheets,
     initVersionBadge,
     initProviderPanel,
     initKeyPanel,
