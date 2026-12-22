@@ -630,6 +630,31 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .job-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .job-tools .mini { text-decoration: none; display: inline-block; }
 
+/* ---------- ٧د) الذاكرة ---------- */
+.memory-add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.memory-add input { flex: 1 1 200px; min-width: 0; }
+.memory-add select { flex: 0 0 auto; width: auto; }
+.memory-add button { flex: 0 0 auto; }
+#memory-import-box { margin-top: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+#memory-import-box[hidden] { display: none; }
+.memory-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+}
+.memory-row:first-of-type { border-top: 0; }
+.memory-text { flex: 1 1 auto; display: flex; flex-direction: column; line-height: 1.5; }
+.memory-line { font-size: 14px; overflow-wrap: anywhere; }
+.memory-meta { font-size: 11.5px; color: var(--muted); }
+.memory-row .mini { flex: 0 0 auto; }
+
 /* ---------- ٨) شاشات كبيرة ---------- */
 @media (min-width: 720px) {
   .bar-inner { padding: 8px 16px; gap: 18px; }
