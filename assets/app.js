@@ -1199,7 +1199,8 @@
         block.appendChild(el("p", "muted", "مفيش تغييرات في آخر ٢٤ ساعة."));
       } else {
         var list = el("ul", "auto-commits");
-        (data.commits || []).forEach(function (commit) {
+        var all = data.commits || [];
+        all.slice(0, 10).forEach(function (commit) {
           var item = el("li");
           item.appendChild(el("span", "commit-time", cairoDate(commit.at, true)));
           item.appendChild(el("span", "commit-sha", commit.sha));
@@ -1207,6 +1208,9 @@
           list.appendChild(item);
         });
         block.appendChild(list);
+        if (all.length > 10) {
+          block.appendChild(el("p", "auto-counts", "و " + (all.length - 10) + " تغيير كمان في آخر ٢٤ ساعة."));
+        }
       }
       body.appendChild(block);
 
