@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f5f2">
   <title>مستر يوسف — لوحة التحكم</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=3.1.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.2.0">
 </head>
 <body>
 
@@ -14,11 +14,12 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.1.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.2.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
         <button class="tab" data-section="tools" type="button"><span class="tab-icon">🛠</span> الأدوات</button>
+        <button class="tab" data-section="memory" type="button"><span class="tab-icon">🧠</span> الذاكرة</button>
         <button class="tab" data-section="automation" type="button"><span class="tab-icon">⚙️</span> الأتمتة</button>
         <button class="tab" data-section="github" type="button"><span class="tab-icon">🐙</span> جيت هاب</button>
         <button class="tab" data-section="soon" type="button"><span class="tab-icon">✨</span> قريباً</button>
@@ -73,6 +74,36 @@
           <span class="status" id="tools-test-status"></span>
         </div>
         <div id="tools-body"><p class="muted">لحظة…</p></div>
+      </div>
+    </section>
+
+    <!-- ===== الذاكرة ===== -->
+    <section class="section" id="sec-memory" data-section="memory" hidden>
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>الذاكرة</h2>
+          <span class="status" id="memory-summary">بقرأ…</span>
+        </div>
+        <p class="hint hint-top">الحاجات اللي المساعد فاكرها عنك: مشاريعك، قراراتك، تفضيلاتك. بتتحفظ في المتصفح ده، وبتتحقن في أول كل رسالة عشان يجاوب على حاجاتك هو، مش كلام عام.</p>
+        <div class="memory-add">
+          <input id="memory-text" type="text" placeholder="اكتب حاجة عايزه يفتكرها…" autocomplete="off">
+          <select id="memory-kind">
+            <option value="project">مشروع</option>
+            <option value="decision">قرار</option>
+            <option value="preference">تفضيل</option>
+            <option value="person">شخص</option>
+            <option value="fact" selected>معلومة</option>
+          </select>
+          <button id="memory-add" type="button">ضيف</button>
+        </div>
+        <div class="actions">
+          <button class="ghost small" id="memory-export" type="button">نسخة احتياطية</button>
+          <button class="ghost small" id="memory-import" type="button">استيراد</button>
+          <button class="ghost small danger" id="memory-clear" type="button">امسح الكل</button>
+          <span class="status" id="memory-status"></span>
+        </div>
+        <textarea id="memory-import-box" rows="4" placeholder="الصق نسخة الذاكرة هنا…" hidden></textarea>
+        <div id="memory-body"><p class="muted">لحظة…</p></div>
       </div>
     </section>
 
@@ -240,6 +271,6 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.1.0"></script>
+  <script src="assets/app.js?v=3.2.0"></script>
 </body>
 </html>
