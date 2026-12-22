@@ -321,11 +321,11 @@
 
       if (saved) {
         status.textContent = keeps
-          ? "محفوظ ✓ — مفتاح " + p.keyName + " (" + saved.slice(0, 6) + "…) في المتصفح ده."
+          ? "محفوظ ✓ — " + p.keyName + " (" + saved.slice(0, 6) + "…) في المتصفح ده."
           : "المفتاح شغال في الصفحة دي بس (" + saved.slice(0, 6) + "…)، ومش متحفظ.";
         status.className = "status ok";
       } else {
-        status.textContent = "لسه مفيش مفتاح " + (keeps ? "محفوظ" : "محطوط") + " لـ " + p.keyName + ".";
+        status.textContent = "لسه مفيش " + p.keyName + (keeps ? " محفوظ." : " محطوط.");
         status.className = "status";
       }
     }
@@ -338,7 +338,7 @@
         store.remove(p.keyStore);
         delete sessionKeys[key];
         input.value = "";
-        status.textContent = "اتمسح. مفيش مفتاح محفوظ لـ " + p.keyName + " دلوقتي.";
+        status.textContent = "اتمسح. " + p.keyName + " مبقاش محفوظ.";
         status.className = "status ok";
       });
     }
@@ -462,7 +462,7 @@
       var key = savedKey(providerKey, provider);
 
       if (!gateway && !key) {
-        showError("مفيش مفتاح لسه لـ " + provider.keyName + ". حطه في قسم المفتاح فوق واضغط حفظ.");
+        showError("مفيش " + provider.keyName + " لسه. حطه في قسم المفتاح فوق واضغط حفظ.");
         return;
       }
 
