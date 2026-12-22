@@ -100,14 +100,12 @@ h3 { font-size: 15px; margin: 0 0 8px; }
   gap: 2px;
   padding: 8px 12px 0;
 }
-.brand { display: flex; align-items: center; gap: 10px; }
-.logo { height: 34px; width: auto; }
-.brand-text { display: flex; flex-direction: column; line-height: 1.2; }
-.brand-name { font-weight: 700; font-size: 15px; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.logo { height: 32px; width: auto; }
 .badge { font-size: 11px; color: var(--muted); }
 .tabs {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
   padding: 6px 0 8px;
   scrollbar-width: none;
@@ -120,8 +118,8 @@ h3 { font-size: 15px; margin: 0 0 8px; }
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 7px 13px;
-  font-size: 13px;
+  padding: 6px 11px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .tab .tab-icon { margin-inline-end: 4px; }
