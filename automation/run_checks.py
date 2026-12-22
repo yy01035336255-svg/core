@@ -12,6 +12,8 @@
 """
 
 import json
+import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -105,8 +107,25 @@ def open_counts():
     return {"issues": len(data) - pulls, "pulls": pulls}
 
 
+RUN_HOUR_CAIRO = 9  # الساعة اللي الفحص بيشتغل فيها بتوقيت القاهرة، طول السنة
+
+
+def should_run(now):
+    """الـ cron كل ساعة، والفحص نفسه بيقرر: نكمل بس لو الساعة ٩ في القاهرة.
+    التشغيل اليدوي (workflow_dispatch) بيتخطى الشرط ده دايمًا."""
+    if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        return True, "manual run"
+    if now.hour == RUN_HOUR_CAIRO:
+        return True, "scheduled run at %02d:00 Cairo" % now.hour
+    return False, "not %02d:00 Cairo yet (%02d:00) — skipping" % (RUN_HOUR_CAIRO, now.hour)
+
+
 def main():
     started_at = now_cairo()
+    run, why = should_run(started_at)
+    print(why)
+    if not run:
+        return
     since = started_at.astimezone(timezone.utc) - timedelta(hours=24)
 
     result = {
