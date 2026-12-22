@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>مستر يوسف — لوحة التحكم</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=1.0.3">
+  <link rel="stylesheet" href="assets/styles.css?v=1.1.0">
 </head>
 <body>
   <div class="wrap">
@@ -74,7 +74,10 @@
       </section>
 
       <section class="card" id="panel-answer" data-panel="answer">
-        <h2><span class="num">٥</span> الجواب</h2>
+        <h2><span class="num">٥</span> المحادثة</h2>
+        <div class="actions actions-top">
+          <button class="ghost" id="new-thread" type="button">محادثة جديدة</button>
+        </div>
         <div class="answer-box empty" id="answer" aria-live="polite">لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.</div>
         <div class="copy-row">
           <button class="copy-btn" id="copy" type="button" disabled>انسخ الجواب</button>
@@ -99,8 +102,8 @@
       </section>
 
       <section class="card" id="panel-history" data-panel="history">
-        <h2>آخر الأوامر</h2>
-        <p class="hint hint-top">بيتحفظ آخر ٢٠ أمر في المتصفح بس.</p>
+        <h2>المحادثات</h2>
+        <p class="hint hint-top">بتتحفظ في المتصفح ده بس. دوس على أي محادثة تفتحها تاني.</p>
         <ul class="history" id="history"></ul>
         <div class="actions">
           <button class="ghost" id="clear" type="button">امسح</button>
@@ -111,6 +114,6 @@
     </main>
   </div>
 
-  <script src="assets/app.js?v=1.0.3"></script>
+  <script src="assets/app.js?v=1.1.0"></script>
 </body>
 </html>
