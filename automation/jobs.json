@@ -1,7 +1,7 @@
 {
   "version": 1,
   "timezone": "Africa/Cairo",
-  "note": "مهام الأتمتة بتتنفذ من GitHub Actions كل ساعة، والسكربت بيشغّل اللي وقته جه بس. عدّل هنا أو من تاب الأتمتة في الصفحة.",
+  "note": "مهام الأتمتة بتتنفذ من GitHub Actions، والسكربت بيشغّل اللي وقته جه بس. تقدر تضيف مهام بالعربي من تاب الأتمتة في الصفحة.",
   "jobs": [
     {
       "id": "brief-daily",
@@ -12,7 +12,10 @@
       "notify": true,
       "params": {
         "city": "الجيزة",
-        "news": ["الذكاء الاصطناعي", "مصر"]
+        "news": [
+          "الذكاء الاصطناعي",
+          "مصر"
+        ]
       }
     },
     {
@@ -23,7 +26,12 @@
       "enabled": true,
       "notify": false,
       "params": {
-        "show": ["USD", "EUR", "SAR", "AED"]
+        "show": [
+          "USD",
+          "EUR",
+          "SAR",
+          "AED"
+        ]
       }
     },
     {
@@ -34,7 +42,9 @@
       "enabled": true,
       "notify": true,
       "params": {
-        "sites": ["https://yy01035336255-svg.github.io/core/"]
+        "sites": [
+          "https://yy01035336255-svg.github.io/core/"
+        ]
       }
     },
     {
@@ -47,6 +57,16 @@
       "params": {
         "url": "https://example.com/"
       }
+    },
+    {
+      "id": "task-gold-hourly",
+      "title": "سعر الذهب",
+      "kind": "gold",
+      "every": "hour",
+      "enabled": true,
+      "notify": true,
+      "source": "app",
+      "params": {}
     }
   ]
 }
