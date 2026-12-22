@@ -12,6 +12,8 @@
   news        — أهم عناوين موضوع معيّن (Google News RSS، عربي)
   rates       — أسعار العملات مقابل الجنيه
   page_watch  — يراقب صفحة ويقولك إيه اللي اتغير فيها
+  gold        — سعر الذهب: الأونصة والجرام بعيار ٢٤ و٢١ و١٨ بالجنيه
+  crypto      — أسعار العملات الرقمية بالدولار والجنيه
   status      — حالة المواقع (بيستخدمه run_checks.py كمان)
   github      — آخر تغييرات المستودع
 
@@ -218,6 +220,78 @@ def job_page_watch(params):
             "data": {"url": url, "digest": digest[:12], "added": added, "removed": removed}}
 
 
+def snapshot_path(job_id):
+    os.makedirs(SNAP_DIR, exist_ok=True)
+    return os.path.join(SNAP_DIR, re.sub(r"[^a-zA-Z0-9_-]", "_", str(job_id)) + ".json")
+
+
+def job_gold(params):
+    """سعر الذهب: الأونصة بالدولار والجنيه، والجرام بعيار ٢٤ و٢١ و١٨."""
+    data = fetch_json("https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd,egp")
+    row = (data or {}).get("pax-gold") or {}
+    oz_usd = row.get("usd")
+    oz_egp = row.get("egp")
+    if not oz_usd or not oz_egp:
+        return {"ok": False, "text": "مش قادر أجيب سعر الذهب دلوقتي — المصدر مش راجع."}
+    oz_usd, oz_egp = float(oz_usd), float(oz_egp)
+    gram24 = oz_egp / 31.1035
+    gram21 = gram24 * 0.875
+    gram18 = gram24 * 0.75
+    lines = [
+        "سعر الذهب دلوقتي:",
+        "• الأونصة: %.0f دولار ≈ %.0f جنيه" % (oz_usd, oz_egp),
+        "• الجرام عيار ٢٤: %.0f جنيه" % gram24,
+        "• الجرام عيار ٢١: %.0f جنيه" % gram21,
+        "• الجرام عيار ١٨: %.0f جنيه" % gram18,
+    ]
+    path = snapshot_path(params.get("_id") or "gold")
+    old = (read_json(path, {}) or {}).get("gram21")
+    change = None
+    if old:
+        try:
+            change = (gram21 - float(old)) / float(old) * 100.0
+        except Exception:
+            change = None
+    if change is not None:
+        sign = "+" if change >= 0 else ""
+        lines.append("التغيير من آخر قراءة: %s%.1f%%" % (sign, change))
+    write_json(path, {"at": cairo_now().isoformat(), "gram21": gram21,
+                      "oz_usd": oz_usd, "oz_egp": oz_egp})
+    return {"ok": True, "text": "\n".join(lines),
+            "data": {"oz_usd": oz_usd, "oz_egp": oz_egp, "gram24": gram24,
+                     "gram21": gram21, "gram18": gram18, "change": change}}
+
+
+CRYPTO_NAMES = {
+    "bitcoin": "بيتكوين", "ethereum": "إيثيريوم", "solana": "سولانا",
+    "binancecoin": "BNB", "ripple": "XRP", "dogecoin": "دوجكوين",
+    "cardano": "كاردانو", "tether": "تيثر",
+}
+
+
+def job_crypto(params):
+    ids = params.get("ids") or ["bitcoin", "ethereum"]
+    url = ("https://api.coingecko.com/api/v3/simple/price?ids=%s&vs_currencies=usd,egp"
+           % ",".join(urllib.parse.quote(str(i)) for i in ids))
+    data = fetch_json(url) or {}
+    lines = ["أسعار العملات الرقمية دلوقتي:"]
+    found = 0
+    for coin in ids:
+        row = data.get(coin) or {}
+        usd, egp = row.get("usd"), row.get("egp")
+        if not usd:
+            continue
+        found += 1
+        name = CRYPTO_NAMES.get(coin, coin)
+        if egp:
+            lines.append("• %s: %.0f دولار ≈ %.0f جنيه" % (name, float(usd), float(egp)))
+        else:
+            lines.append("• %s: %.0f دولار" % (name, float(usd)))
+    if not found:
+        return {"ok": False, "text": "مش قادر أجيب أسعار العملات الرقمية دلوقتي."}
+    return {"ok": True, "text": "\n".join(lines), "data": data}
+
+
 def job_wiki(params):
     """سطر من ويكيبيديا: حدث في اليوم ده."""
     now = cairo_now()
@@ -312,6 +386,8 @@ def job_brief(params):
 
 
 KINDS = {
+    "gold": job_gold,
+    "crypto": job_crypto,
     "brief": job_brief,
     "weather": job_weather,
     "news": job_news,
@@ -383,15 +459,21 @@ def due(job, now, state, force):
         return True
     job_id = job.get("id")
     last = (state.get("last_run") or {}).get(job_id, "")
+    last_dt = None
     if last:
         try:
             last_dt = datetime.fromisoformat(last)
             if last_dt.tzinfo is None:
                 last_dt = last_dt.replace(tzinfo=now.tzinfo)
-            if (now - last_dt).total_seconds() < 20 * 3600:
-                return False
         except Exception:
-            pass
+            last_dt = None
+    every = str(job.get("every") or "day").lower()
+    if every == "hour":
+        return last_dt is None or (now - last_dt).total_seconds() >= 55 * 60
+    if every == "week":
+        return last_dt is None or (now - last_dt).total_seconds() >= 6 * 24 * 3600
+    if last_dt and (now - last_dt).total_seconds() < 20 * 3600:
+        return False
     target = (job.get("time") or "08:00").strip()
     try:
         hour, minute = [int(part) for part in target.split(":")[:2]]
