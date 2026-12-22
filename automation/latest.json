@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-22T23:11:47+02:00",
-  "ran_at_utc": "2026-12-22T21:11:47+00:00",
+  "ran_at": "2026-12-23T01:38:59+02:00",
+  "ran_at_utc": "2026-12-22T23:38:59+00:00",
   "repo": "yy01035336255-svg/core",
   "sites": [
     {
@@ -8,7 +8,7 @@
       "url": "https://yy01035336255-svg.github.io/build-log/",
       "status": "ok",
       "http": 200,
-      "ms": 125,
+      "ms": 213,
       "error": ""
     },
     {
@@ -16,199 +16,140 @@
       "url": "https://yy01035336255-svg.github.io/core/",
       "status": "ok",
       "http": 200,
-      "ms": 149,
+      "ms": 362,
       "error": ""
     }
   ],
   "commits": [
     {
-      "sha": "5aed49f",
-      "message": "automation hub panel: brief, alerts, jobs (v3.1.0)",
-      "at": "2026-12-22T20:54:18Z",
+      "sha": "8b554e7",
+      "message": "مهمة سعر الذهب كل ساعة (زي اللي التطبيق بيعملها)",
+      "at": "2026-12-22T23:37:40Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "7cd861b",
-      "message": "automation hub: brief, alerts and jobs sections (v3.1.0)",
-      "at": "2026-12-22T20:53:39Z",
+      "sha": "c48f376",
+      "message": "v3.6.0: مهمة جديدة بالعربي",
+      "at": "2026-12-22T23:35:40Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "d7e933d",
-      "message": "automation hub: styles for brief, alerts and jobs (v3.1.0)",
-      "at": "2026-12-22T20:53:09Z",
+      "sha": "75845d0",
+      "message": "v3.6.0",
+      "at": "2026-12-22T23:35:28Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "cbeedca",
-      "message": "automation: run the scheduled jobs hourly and commit the results",
-      "at": "2026-12-22T20:52:12Z",
+      "sha": "072ea72",
+      "message": "v3.6.0: task card styles",
+      "at": "2026-12-22T23:35:05Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "af65cde",
-      "message": "automation: scheduled jobs engine (brief, news, rates, page watch)",
-      "at": "2026-12-22T20:51:44Z",
+      "sha": "6bfba9d",
+      "message": "v3.6.0: gold + crypto jobs, every=hour/week",
+      "at": "2026-12-22T23:34:53Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "7bdc5b2",
-      "message": "Delete assets/app (3).js",
-      "at": "2026-12-22T20:50:00Z",
+      "sha": "22e3e44",
+      "message": "v3.6.0: مهام بالعربي بتشتغل لوحدها",
+      "at": "2026-12-22T23:34:37Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "cf16c54",
-      "message": "Delete assets/app (2).js",
-      "at": "2026-12-22T20:49:37Z",
+      "sha": "cd4731d",
+      "message": "v3.5.1",
+      "at": "2026-12-22T23:29:42Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "f3d0cd7",
-      "message": "Delete index (2).html",
-      "at": "2026-12-22T20:49:09Z",
+      "sha": "baaedac",
+      "message": "v3.5.1",
+      "at": "2026-12-22T23:29:15Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "7526fb2",
-      "message": "assets/app.js 3.0.1: tools step box fix",
-      "at": "2026-12-22T20:47:27Z",
+      "sha": "1c1b65f",
+      "message": "v3.5.1: brand row above tabs on mobile",
+      "at": "2026-12-22T23:29:03Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "42060e9",
-      "message": "index.html 3.0.1: cache-busted asset versions",
-      "at": "2026-12-22T20:46:25Z",
+      "sha": "d7f95c8",
+      "message": "v3.5.0",
+      "at": "2026-12-22T23:27:33Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "970dbb4",
-      "message": "app.js 3.0.1",
-      "at": "2026-12-22T20:44:21Z",
+      "sha": "bc6debf",
+      "message": "v3.5.0",
+      "at": "2026-12-22T23:27:08Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "b6b4244",
-      "message": "version 3.0.1: cache-busted assets",
-      "at": "2026-12-22T20:43:51Z",
+      "sha": "d4adfbe",
+      "message": "v3.5.0: mobile layout (wrapping tabs, full-screen settings, bigger ta…",
+      "at": "2026-12-22T23:26:54Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "fb26630",
-      "message": "tools: clear the live step box when the answer lands (v3.0.1)",
-      "at": "2026-12-22T20:43:19Z",
+      "sha": "faf65c2",
+      "message": "search worker: Wikipedia fallback when DuckDuckGo refuses",
+      "at": "2026-12-22T22:58:43Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "6d79918",
-      "message": "assets: tools engine in the chat, version 3.0.0",
-      "at": "2026-12-22T20:40:13Z",
+      "sha": "bf7623a",
+      "message": "v3.4.3",
+      "at": "2026-12-22T22:48:55Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "7ec040a",
-      "message": "AI tools: real actions in the chat, version 3.0.0",
-      "at": "2026-12-22T20:39:53Z",
+      "sha": "3cca54a",
+      "message": "v3.4.3",
+      "at": "2026-12-22T22:47:52Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "6aebd86",
-      "message": "GitHub tab: real panel, version 2.2.0",
-      "at": "2026-12-22T19:52:37Z",
+      "sha": "2b7f0bd",
+      "message": "v3.4.3",
+      "at": "2026-12-22T22:47:24Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "6ba4b0b",
-      "message": "GitHub tab styles",
-      "at": "2026-12-22T19:52:14Z",
+      "sha": "1e0b139",
+      "message": "v3.4.3: كل لينكات سوبابيز ترجع على /core/ (استعادة كلمة السر)",
+      "at": "2026-12-22T22:47:08Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "4b4b1bc",
-      "message": "GitHub tab: repos, tracked commits, open issues, read-only",
-      "at": "2026-12-22T19:51:55Z",
+      "sha": "4ff09da",
+      "message": "v3.4.2: تحديث README (حالة الحساب والاستعادة)",
+      "at": "2026-12-22T22:35:32Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "5c030c5",
-      "message": "automation: update the daily checks",
-      "at": "2026-12-22T19:26:33Z",
-      "author": "automation"
-    },
-    {
-      "sha": "3a0ebf3",
-      "message": "Asset version 2.1.3",
-      "at": "2026-12-22T19:23:27Z",
+      "sha": "73155e8",
+      "message": "v3.4.2: ترقية رقم الإصدار",
+      "at": "2026-12-22T22:34:51Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "ef6037a",
-      "message": "Say when the timeline is from the previous read",
-      "at": "2026-12-22T19:23:05Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "96ae8af",
-      "message": "Fall back to the Atom feed and keep the last good numbers when GitHub rate-limits",
-      "at": "2026-12-22T19:22:40Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "c9006f8",
-      "message": "automation: update the daily checks",
-      "at": "2026-12-22T19:20:46Z",
-      "author": "automation"
-    },
-    {
-      "sha": "606620f",
-      "message": "Asset version 2.1.2",
-      "at": "2026-12-22T19:19:44Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "6a4b7ba",
-      "message": "Day headings in the automation timeline",
-      "at": "2026-12-22T19:19:24Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "2f8f56f",
-      "message": "Automation timeline grouped by today and yesterday",
-      "at": "2026-12-22T19:19:05Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "d95327d",
-      "message": "Hourly cron; the script decides the Cairo hour",
-      "at": "2026-12-22T19:18:39Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "9292158",
-      "message": "Run only at 09:00 Cairo, hourly cron, manual runs always proceed",
-      "at": "2026-12-22T19:18:21Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "ba936a3",
-      "message": "Asset version 2.1.1",
-      "at": "2026-12-22T19:16:02Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "d2b1fe2",
-      "message": "Automation: keep the timeline short",
-      "at": "2026-12-22T19:15:44Z",
+      "sha": "8d37267",
+      "message": "v3.4.2: زر احفظ كلمة السر الجديدة + ترقية رقم الإصدار",
+      "at": "2026-12-22T22:34:07Z",
       "author": "yy01035336255-svg"
     }
   ],
-  "commits_error": "",
+  "commits_error": "HTTP Error 403: rate limit exceeded",
   "counts": {
     "issues": 0,
     "pulls": 0
   },
-  "counts_error": "",
-  "commits_source": "api",
-  "counts_source": "api",
+  "counts_error": "HTTP Error 403: rate limit exceeded",
+  "commits_source": "feed",
+  "counts_source": "previous",
+  "counts_from": "2026-12-22T23:11:47+02:00",
   "ok": true
 }
