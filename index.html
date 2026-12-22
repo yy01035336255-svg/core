@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f5f2">
   <title>مستر يوسف — لوحة التحكم</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=2.0.2">
+  <link rel="stylesheet" href="assets/styles.css?v=2.1.0">
 </head>
 <body>
 
@@ -61,10 +61,15 @@
 
     <!-- ===== الأتمتة ===== -->
     <section class="section" id="sec-automation" data-section="automation" hidden>
-      <div class="placeholder">
-        <h2>الأتمتة</h2>
-        <p>هنا هتشغّل مهام متكررة تسأل الموديل لوحدها وتبعتلك النتيجة في ميعاد.</p>
-        <span class="soon">قريباً</span>
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>الأتمتة</h2>
+          <span class="status" id="auto-ran">بقرأ آخر تشغيل…</span>
+        </div>
+        <p class="hint hint-top">فحوصات بتشتغل لوحدها كل يوم الساعة ٩ الصبح بتوقيت القاهرة، من غير أي مفتاح.</p>
+        <div id="auto-body">
+          <p class="muted">لحظة…</p>
+        </div>
       </div>
     </section>
 
@@ -172,6 +177,6 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=2.0.2"></script>
+  <script src="assets/app.js?v=2.1.0"></script>
 </body>
 </html>
