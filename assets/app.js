@@ -21,7 +21,23 @@
   var APP_VERSION = "1.0";
   var APP_VERSION_LABEL = "الإصدار الأول";
 
-  var SYSTEM = "أنت مساعد دقيق. رد بالعربي الواضح، وبكود كامل جاهز للتشغيل لما الكود مطلوب.";
+  // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
+  var SYSTEM = "رد بالمصري الواضح وبشكل مباشر: من غير مقدمات طويلة ولا حشو، ولو الكود مطلوب ابعته كامل وجاهز للتشغيل. استخدم الفصحى بس لما الطلب نفسه يحتاجها (عقد، إيميل رسمي).";
+
+  // سقف التوكنز لكل مزوّد. رقم كبير عن قصد عشان الردود الطويلة (جداول، كود) متتقطعش في النص.
+  var MAX_TOKENS = { groq: 8192, openrouter_free: 8192, openrouter: 8192, google: 8192 };
+  // موديلات معروف إنها بتقبل أكتر من كده.
+  var MODEL_MAX_TOKENS = {
+    "openai/gpt-oss-120b": 16384,
+    "openai/gpt-oss-20b": 16384,
+    "openai/gpt-oss-safeguard-20b": 16384
+  };
+  var MAX_TOKENS_RETRY = 2048; // لو المزوّد رفض الرقم الكبير، بنجرب بالرقم ده
+
+  function maxTokensFor(providerKey, modelId) {
+    if (modelId && MODEL_MAX_TOKENS[modelId]) return MODEL_MAX_TOKENS[modelId];
+    return MAX_TOKENS[providerKey] || 8192;
+  }
   var MAX_HISTORY = 20;
   var STORE = { provider: "core.provider", history: "core.history" };
 
@@ -47,8 +63,8 @@
         { id: "qwen/qwen3.8-27b", label: "Qwen 3.8 — 27B" },
         { id: "llama-3.3-70b-versatile", label: "Llama 3.3 — 70B (لو متاح على حسابك)" }
       ],
-      call: function (key, model, prompt) {
-        return openAiShape("https://api.groq.com/openai/v1/chat/completions", key, model, prompt, "Groq");
+      call: function (key, model, messages, maxTokens) {
+        return openAiShape("https://api.groq.com/openai/v1/chat/completions", key, model, messages, "Groq", maxTokens);
       },
       modelsUrl: function () { return "https://api.groq.com/openai/v1/models"; },
       modelsHeaders: function (key) { return { "Authorization": "Bearer " + key }; },
@@ -98,8 +114,8 @@
         { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (مجاني)" },
         { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (مجاني)" }
       ],
-      call: function (key, model, prompt) {
-        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, prompt, "OpenRouter");
+      call: function (key, model, messages, maxTokens) {
+        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, messages, "OpenRouter", maxTokens);
       },
       modelsUrl: function () { return "https://openrouter.ai/api/v1/models"; },
       modelsHeaders: function () { return {}; },
@@ -125,8 +141,8 @@
         { id: "anthropic/claude-sonnet-4.5", label: "Claude Sonnet — الأفضل للواجهات" },
         { id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro — للتحليل" }
       ],
-      call: function (key, model, prompt) {
-        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, prompt, "OpenRouter");
+      call: function (key, model, messages, maxTokens) {
+        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, messages, "OpenRouter", maxTokens);
       },
       modelsUrl: function () { return "https://openrouter.ai/api/v1/models"; },
       modelsHeaders: function () { return {}; },
@@ -256,42 +272,64 @@
   /* ---------- ٥) نداء كل مزوّد ---------- */
 
   // الشكل المتوافق مع OpenAI: Groq و OpenRouter
-  async function openAiShape(url, key, model, prompt, providerLabel) {
-    var response;
-    try {
-      response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-        body: JSON.stringify({
-          model: model,
-          messages: [
-            { role: "system", content: SYSTEM },
-            { role: "user", content: prompt }
-          ],
-          max_tokens: 2000,
-          temperature: 0.2
-        })
-      });
-    } catch (networkError) {
-      throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
-    }
+  // بيرجع { text, truncated } — truncated معناها إن الرد وقف عند أقصى طول.
+  async function openAiShape(url, key, model, messages, providerLabel, maxTokens) {
+    var body = {
+      model: model,
+      messages: [{ role: "system", content: SYSTEM }].concat(messages),
+      max_tokens: maxTokens,
+      temperature: 0.2
+    };
+    var response = await postChat(url, { "Content-Type": "application/json", "Authorization": "Bearer " + key }, body);
     if (!response.ok) {
       var failure = new Error(friendlyError(response.status, providerLabel, ""));
       if (response.status === 404) failure.modelMissing = true;
       throw failure;
     }
     var data = await response.json();
-    var answer = data && data.choices && data.choices[0] && data.choices[0].message
-      ? String(data.choices[0].message.content || "").trim()
-      : "";
+    var choice = data && data.choices && data.choices[0];
+    var answer = choice && choice.message ? String(choice.message.content || "").trim() : "";
     if (!answer) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
-    return answer;
+    var reason = String(choice.finish_reason || "");
+    return { text: answer, truncated: reason === "length" || reason === "max_tokens" };
+  }
+
+  // نداء واحد، ولو المزوّد رفض سقف التوكنز بنجرب تاني بسقف أصغر بدل ما الطلب يفشل.
+  async function postChat(url, headers, body) {
+    var response;
+    try {
+      response = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body) });
+    } catch (networkError) {
+      throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
+    }
+    if (response.ok) return response;
+    var detail = "";
+    try { detail = await response.text(); } catch (e) {}
+    var canRetry = (response.status === 400 || response.status === 413)
+      && body.max_tokens > MAX_TOKENS_RETRY
+      && /token/i.test(detail);
+    if (!canRetry) return response;
+    try {
+      return await fetch(url, {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify(Object.assign({}, body, { max_tokens: MAX_TOKENS_RETRY }))
+      });
+    } catch (networkError) {
+      throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
+    }
   }
 
   // Google AI Studio (Gemini): شكل مختلف
-  async function callGemini(key, model, prompt) {
+  async function callGemini(key, model, messages, maxTokens) {
     var url = "https://generativelanguage.googleapis.com/v1beta/models/"
       + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+    var contents = messages.map(function (item) {
+      return {
+        role: item.role === "assistant" ? "model" : "user",
+        parts: [{ text: item.content }]
+      };
+    });
     var response;
     try {
       response = await fetch(url, {
@@ -299,8 +337,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: SYSTEM }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 2000 }
+          contents: contents,
+          generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens }
         })
       });
     } catch (networkError) {
@@ -312,13 +350,14 @@
       throw geminiFailure;
     }
     var data = await response.json();
-    var parts = data && data.candidates && data.candidates[0]
-      && data.candidates[0].content && data.candidates[0].content.parts;
+    var candidate = data && data.candidates && data.candidates[0];
+    var parts = candidate && candidate.content && candidate.content.parts;
     var text = Array.isArray(parts)
       ? parts.map(function (part) { return part.text || ""; }).join("").trim()
       : "";
     if (!text) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
-    return text;
+    var reason = String((candidate && candidate.finishReason) || "");
+    return { text: text, truncated: reason === "MAX_TOKENS" };
   }
 
   /* ---------- ٦) أدوات صغيرة ---------- */
@@ -561,8 +600,18 @@
       runStatus.textContent = loading ? "بستنى الرد..." : "";
     }
 
+    var cutEl = $("cut"), continueBtn = $("continue");
+    var lastTurn = null;
+
+    function setCut(on) {
+      if (!cutEl) return;
+      cutEl.hidden = !on;
+      if (continueBtn) continueBtn.disabled = false;
+    }
+
     async function send() {
       clearError();
+      setCut(false);
       var prompt = promptEl.value.trim();
       if (!prompt) {
         showError("اكتب أمرك الأول في الخانة اللي فوق.");
@@ -584,15 +633,27 @@
       setLoading(true);
 
       try {
-        var answer = gateway
-          ? await callGateway(gateway, providerKey, prompt)
-          : await provider.call(key, modelId, prompt);
+        var result = gateway
+          ? await callGateway(gateway, providerKey, prompt, [])
+          : await provider.call(key, modelId, [{ role: "user", content: prompt }], maxTokensFor(providerKey, modelId));
 
         var at = stamp();
-        setAnswer(answer, at + " · " + provider.label);
+        lastTurn = {
+          prompt: prompt,
+          answer: result.text,
+          truncated: result.truncated,
+          providerKey: providerKey,
+          providerLabel: provider.label,
+          modelId: modelId,
+          gateway: gateway,
+          key: key,
+          at: at
+        };
+        setAnswer(result.text, at + " · " + provider.label);
+        setCut(result.truncated);
         revealAnswer();
         var list = loadHistory();
-        list.unshift({ at: at, model: provider.label + " · " + modelId, prompt: prompt, answer: answer });
+        list.unshift({ at: at, model: provider.label + " · " + modelId, prompt: prompt, answer: result.text });
         saveHistory(list);
         document.dispatchEvent(new CustomEvent("core:history-changed"));
       } catch (error) {
@@ -607,14 +668,56 @@
       }
     }
 
+    // كمّل: بنبعت اللي اتكتب لحد دلوقتي كأنه رد سابق، ونطلب منه يكمّل من نفس النقطة.
+    async function continueAnswer() {
+      if (!lastTurn) return;
+      var provider = PROVIDERS[lastTurn.providerKey];
+      var instruction = "كمّل من آخر نقطة وقفت عندها بالظبط، من غير مقدمات ولا إعادة للي كتبته.";
+      var messages = [
+        { role: "user", content: lastTurn.prompt },
+        { role: "assistant", content: lastTurn.answer },
+        { role: "user", content: instruction }
+      ];
+      clearError();
+      setCut(false);
+      setLoading(true);
+      if (continueBtn) continueBtn.disabled = true;
+      try {
+        var result = lastTurn.gateway
+          ? await callGateway(lastTurn.gateway, lastTurn.providerKey, instruction, messages.slice(0, 2))
+          : await provider.call(lastTurn.key, lastTurn.modelId, messages, maxTokensFor(lastTurn.providerKey, lastTurn.modelId));
+        var joiner = /[\s|]$/.test(lastTurn.answer) ? "" : "\n";
+        lastTurn.answer = lastTurn.answer + joiner + result.text;
+        lastTurn.truncated = result.truncated;
+        setAnswer(lastTurn.answer, lastTurn.at + " · " + provider.label);
+        setCut(result.truncated);
+        var list = loadHistory();
+        if (list.length && list[0].prompt === lastTurn.prompt) {
+          list[0].answer = lastTurn.answer;
+          saveHistory(list);
+        }
+        document.dispatchEvent(new CustomEvent("core:history-changed"));
+      } catch (error) {
+        if (error && error.modelMissing) {
+          showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من القائمة.");
+          refreshModels(lastTurn.providerKey);
+        } else {
+          showError(error && error.message ? error.message : "مش قادر أكمل. جرب تاني.");
+        }
+      } finally {
+        setLoading(false);
+        if (continueBtn) continueBtn.disabled = false;
+      }
+    }
+
     // البوابة (اختياري): نفس الشكل اللي الـ Worker بيفهمه
-    async function callGateway(url, task, prompt) {
+    async function callGateway(url, task, prompt, history) {
       var response;
       try {
         response = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ task: task, prompt: prompt })
+          body: JSON.stringify({ task: task, prompt: prompt, messages: history || [] })
         });
       } catch (networkError) {
         throw new Error("مش قادر أوصل للبوابة. راجع الرابط في الخانة المتقدمة، أو سيبها فاضية.");
@@ -626,10 +729,11 @@
         throw new Error("البوابة ردت: " + message);
       }
       if (!data.answer) throw new Error("البوابة ردت من غير جواب. جرب تاني.");
-      return String(data.answer);
+      return { text: String(data.answer), truncated: data.truncated === true };
     }
 
     runBtn.addEventListener("click", send);
+    if (continueBtn) continueBtn.addEventListener("click", continueAnswer);
     promptEl.addEventListener("keydown", function (event) {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -643,10 +747,14 @@
       try {
         await navigator.clipboard.writeText(text);
         copyBtn.textContent = "اتنسخ ✓";
+        copyBtn.classList.add("done");
       } catch (e) {
         copyBtn.textContent = "مش قادر أنسخ، حدد النص وانسخه بإيدك";
       }
-      setTimeout(function () { copyBtn.textContent = "انسخ الجواب"; }, 2000);
+      setTimeout(function () {
+        copyBtn.textContent = "انسخ الجواب";
+        copyBtn.classList.remove("done");
+      }, 2000);
     });
 
     var list = loadHistory();
@@ -672,6 +780,18 @@
         li.appendChild(el("p", "q", item.at + " · " + item.model));
         var preview = item.prompt.length > 90 ? item.prompt.slice(0, 90) + "…" : item.prompt;
         li.appendChild(el("p", "a", preview));
+        var one = el("button", "copy-one", "انسخ");
+        one.type = "button";
+        one.addEventListener("click", async function () {
+          try {
+            await navigator.clipboard.writeText(item.answer || "");
+            one.textContent = "اتنسخ ✓";
+          } catch (e) {
+            one.textContent = "مش قادر أنسخ";
+          }
+          setTimeout(function () { one.textContent = "انسخ"; }, 2000);
+        });
+        li.appendChild(one);
         list.appendChild(li);
       });
     }
