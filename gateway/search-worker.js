@@ -23,6 +23,8 @@ const ALLOWED_ORIGIN = "*"; // تقدر تحطها على نطاق صفحتك ب
 const MAX_RESULTS = 8;
 const CACHE_SECONDS = 600;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36";
+// ويكيميديا بتحب UA فيه اسم واضح، وده بيقلل إنها ترفض الطلب
+const WIKI_UA = "youssef-search-proxy/1.0 (+https://yy01035336255-svg.github.io/core/)";
 
 // حماية بسيطة: ٣٠ طلب في الدقيقة لكل IP
 const hits = new Map();
@@ -95,6 +97,23 @@ function parseResults(html) {
   return results;
 }
 
+// بديل مضمون: لو DuckDuckGo رفض الطلب (بيحصل كتير من سيرفرات كلاودفلير)
+// بنجيب نتايج ويكيبيديا العربي، ولو مفيش، الإنجليزي.
+async function wikiSearch(query, lang) {
+  const url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&list=search&srsearch="
+    + encodeURIComponent(query) + "&srlimit=" + MAX_RESULTS + "&format=json&origin=*";
+  const response = await fetch(url, { headers: { "User-Agent": WIKI_UA } });
+  const data = await response.json();
+  const list = (data && data.query && data.query.search) || [];
+  return list.map(function (item) {
+    return {
+      title: item.title,
+      url: "https://" + lang + ".wikipedia.org/wiki/" + encodeURIComponent(String(item.title).replace(/ /g, "_")),
+      snippet: clean(item.snippet || ""),
+    };
+  });
+}
+
 async function search(query) {
   const target = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query) + "&kl=eg-ar";
   const response = await fetch(target, {
@@ -133,22 +152,31 @@ export default {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
 
-    let outcome;
+    let results = [];
+    let source = "duckduckgo";
     try {
-      outcome = await search(query);
+      const outcome = await search(query);
+      results = outcome.results || [];
     } catch (error) {
-      return json({ ok: false, error: "fetch_failed", detail: String(error && error.message || error) }, 502);
+      results = [];
+    }
+    if (!results.length) {
+      source = "wikipedia";
+      try { results = await wikiSearch(query, "ar"); } catch (error) { results = []; }
+      if (!results.length) {
+        try { results = await wikiSearch(query, "en"); } catch (error) { results = []; }
+      }
     }
 
     const body = {
-      ok: outcome.ok,
+      ok: results.length > 0,
       query,
-      count: (outcome.results || []).length,
-      results: outcome.results || [],
-      source: "duckduckgo",
+      count: results.length,
+      results,
+      source,
     };
-    const response = json(body, outcome.ok ? 200 : 502);
-    if (outcome.ok) {
+    const response = json(body, 200);
+    if (results.length) {
       const copy = new Response(response.body, response);
       copy.headers.set("Cache-Control", "public, max-age=" + CACHE_SECONDS);
       await cache.put(cacheKey, copy.clone());
