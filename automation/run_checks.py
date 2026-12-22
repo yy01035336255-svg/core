@@ -15,6 +15,7 @@ import json
 import os
 import sys
 import time
+import xml.etree.ElementTree as ET
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -101,6 +102,33 @@ def recent_commits(since_iso):
     return commits
 
 
+def commits_from_feed(limit=30):
+    """بديل من غير توكن ومن غير حد استخدام: خلاصة Atom العامة للمستودع."""
+    url = "https://github.com/%s/commits/main.atom" % REPO
+    request = urllib.request.Request(url, headers={"User-Agent": "core-automation/1.0"})
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        payload = response.read().decode("utf-8", "replace")
+    root = ET.fromstring(payload)
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    commits = []
+    for entry in root.findall("a:entry", ns)[:limit]:
+        title = (entry.findtext("a:title", default="", namespaces=ns) or "").strip()
+        updated = entry.findtext("a:updated", default="", namespaces=ns) or ""
+        link = entry.find("a:link", ns)
+        href = (link.get("href") if link is not None else "") or ""
+        sha = href.rstrip("/").split("/")[-1][:7] if href else ""
+        author = entry.findtext("a:author/a:name", default="", namespaces=ns) or ""
+        commits.append({"sha": sha, "message": title[:160], "at": updated, "author": author})
+    return commits
+
+
+def previous_result():
+    try:
+        return json.loads(OUT.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def open_counts():
     data = api_get("/repos/%s/issues?state=open&per_page=100" % REPO)
     pulls = sum(1 for item in data if item.get("pull_request"))
@@ -152,15 +180,34 @@ def main():
             }
         )
 
+    previous = previous_result()
+
+    # التغييرات: GitHub API الأول، وبعدين خلاصة Atom، وبعدين آخر نتيجة ناجحة.
     try:
         result["commits"] = recent_commits(since.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        result["commits_source"] = "api"
     except Exception as failure:
         result["commits_error"] = str(failure)[:160]
+        try:
+            result["commits"] = commits_from_feed()
+            result["commits_source"] = "feed"
+        except Exception as feed_failure:
+            result["commits_error"] += " | feed: " + str(feed_failure)[:120]
+            if previous.get("commits"):
+                result["commits"] = previous["commits"]
+                result["commits_source"] = "previous"
+                result["commits_from"] = previous.get("ran_at", "")
 
+    # الأعداد: API، ولو فشل بنحتفظ بآخر رقم معروف بدل ما نكتب فراغ.
     try:
         result["counts"] = open_counts()
+        result["counts_source"] = "api"
     except Exception as failure:
         result["counts_error"] = str(failure)[:160]
+        if previous.get("counts"):
+            result["counts"] = previous["counts"]
+            result["counts_source"] = "previous"
+            result["counts_from"] = previous.get("ran_at", "")
 
     result["ok"] = all(site["status"] != "down" for site in result["sites"])
 
