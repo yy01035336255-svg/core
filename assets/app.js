@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.0.1";
+  var APP_VERSION = "3.1.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1580,67 +1580,194 @@
     else renderThread();
   }
 
-  // لوحة الأتمتة: بتقرا automation/latest.json اللي الـ workflow بيكتبه
+  // لوحة الأتمتة: البريف + التنبيهات + المهام المجدولة + حالة المواقع
   function initAutomationPanel() {
-    var body = $("auto-body"), ranEl = $("auto-ran");
-    if (!body) return;
+    var briefBody = $("brief-body"), briefAt = $("brief-at");
+    var inboxBody = $("inbox-body"), inboxCount = $("inbox-count");
+    var jobsBody = $("jobs-body"), jobsCount = $("jobs-count");
+    var statusBody = $("auto-body"), ranEl = $("auto-ran");
+    var notifyBtn = $("auto-notify"), notifyStatus = $("auto-notify-status");
+    var readBtn = $("inbox-read"), refreshBtn = $("auto-refresh");
+    if (!briefBody) return;
+
+    var READ_KEY = "core.inbox.read";
+    var SEEN_KEY = "core.inbox.seen";
+    var JOBS_URL = "https://github.com/yy01035336255-svg/core/blob/main/automation/jobs.json";
+    var JOBS_EDIT = "https://github.com/yy01035336255-svg/core/edit/main/automation/jobs.json";
+
+    var KIND_LABEL = {
+      brief: "بريف يومي",
+      weather: "طقس",
+      news: "أخبار",
+      rates: "عملات",
+      page_watch: "متابعة صفحة",
+      status: "حالة موقع",
+      wiki: "ويكيبيديا",
+      github: "جيت هاب"
+    };
 
     function cairoDate(iso, withTime) {
       var date = new Date(iso);
       if (isNaN(date.getTime())) return "";
       var options = { timeZone: "Africa/Cairo", day: "numeric", month: "long" };
-      if (withTime) {
-        options.hour = "2-digit";
-        options.minute = "2-digit";
-      }
-      try {
-        return date.toLocaleString("ar-EG", options);
-      } catch (e) {
-        return date.toISOString();
-      }
+      if (withTime) { options.hour = "2-digit"; options.minute = "2-digit"; }
+      try { return date.toLocaleString("ar-EG", options); } catch (e) { return iso; }
     }
 
-    function cairoDayKey(date) {
-      if (isNaN(date.getTime())) return "";
+    function readSet() {
       try {
-        return date.toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
-      } catch (e) {
-        return date.toISOString().slice(0, 10);
-      }
+        var parsed = JSON.parse(store.get(READ_KEY, "[]"));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
     }
 
+    function saveReadSet(list) { store.set(READ_KEY, JSON.stringify(list.slice(-200))); }
+
+    function loadJson(path) {
+      return fetch(path + "?t=" + Date.now(), { cache: "no-store" })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .catch(function () { return null; });
+    }
+
+    function paragraphs(text, className) {
+      var box = el("div", className || "brief-lines");
+      String(text || "").split("\n").forEach(function (line) {
+        var clean = line.trim();
+        if (!clean) return;
+        if (/^[•\d]/.test(clean) || clean.indexOf("«") === 0) box.appendChild(el("p", "brief-line", clean));
+        else box.appendChild(el("p", "brief-para", clean));
+      });
+      return box;
+    }
+
+    // ---------- البريف
+    function renderBrief(data) {
+      briefBody.innerHTML = "";
+      if (!data || !data.text) {
+        if (briefAt) briefAt.textContent = "لسه مفيش بريف";
+        briefBody.appendChild(el("p", "muted", "أول بريف بيوصل الساعة ٨ الصبح بتوقيت القاهرة. تقدر تستنى، أو تعدّل ميعاده من automation/jobs.json."));
+        return;
+      }
+      if (briefAt) briefAt.textContent = cairoDate(data.at, true);
+      briefBody.appendChild(paragraphs(data.text));
+    }
+
+    // ---------- التنبيهات
+    function renderInbox(data) {
+      var items = (data && data.items) || [];
+      var read = readSet();
+      var unread = items.filter(function (item) { return read.indexOf(item.id) === -1; });
+      inboxBody.innerHTML = "";
+      if (inboxCount) {
+        inboxCount.textContent = items.length
+          ? (unread.length ? unread.length + " جديد من " + items.length : items.length + " تنبيه، كله مقروء")
+          : "مفيش تنبيهات لسه";
+        inboxCount.className = unread.length ? "status ok" : "status";
+      }
+      var tabButton = document.querySelector('.tab[data-section="automation"]');
+      if (tabButton) tabButton.classList.toggle("has-news", unread.length > 0);
+
+      if (!items.length) {
+        inboxBody.appendChild(el("p", "muted", "مفيش تنبيهات لسه. أول ما مهمة تلاقي حاجة، هتلاقيها هنا."));
+        return;
+      }
+      items.slice(0, 20).forEach(function (item) {
+        var isNew = read.indexOf(item.id) === -1;
+        var row = el("div", "inbox-row" + (isNew ? " new" : ""));
+        var head = el("div", "inbox-head");
+        head.appendChild(el("span", "inbox-title", item.title || item.job || "تنبيه"));
+        head.appendChild(el("span", "inbox-kind", KIND_LABEL[item.kind] || item.kind || ""));
+        head.appendChild(el("span", "inbox-at", cairoDate(item.at, true)));
+        row.appendChild(head);
+        row.appendChild(paragraphs(item.text, "inbox-text"));
+        if (item.url) {
+          var link = el("a", "inbox-link", "افتح الرابط");
+          link.href = item.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          row.appendChild(link);
+        }
+        inboxBody.appendChild(row);
+      });
+      maybeNotify(unread);
+    }
+
+    function maybeNotify(unread) {
+      if (!unread.length || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      var lastSeen = store.get(SEEN_KEY, "");
+      var newest = unread[0];
+      if (!newest || newest.id === lastSeen) return;
+      store.set(SEEN_KEY, newest.id);
+      try {
+        new Notification("مستر يوسف — تنبيه جديد", {
+          body: (newest.title || "") + ": " + String(newest.text || "").slice(0, 120),
+          tag: newest.id
+        });
+      } catch (e) {}
+    }
+
+    // ---------- المهام المجدولة
+    function renderJobs(data) {
+      var jobs = (data && data.jobs) || [];
+      jobsBody.innerHTML = "";
+      if (jobsCount) jobsCount.textContent = jobs.length ? jobs.length + " مهمة" : "مفيش مهام";
+      if (!jobs.length) {
+        jobsBody.appendChild(el("p", "muted", "مفيش مهام متسجلة."));
+        return;
+      }
+      jobs.forEach(function (job) {
+        var row = el("div", "job-row" + (job.enabled === false ? " off" : ""));
+        var head = el("div", "job-head");
+        head.appendChild(el("span", "job-title", job.title || job.id));
+        head.appendChild(el("span", "job-kind", KIND_LABEL[job.kind] || job.kind || ""));
+        if (job.notify) head.appendChild(el("span", "badge-pill", "إشعار"));
+        head.appendChild(el("span", "job-time", (job.time || "08:00") + " القاهرة"));
+        row.appendChild(head);
+        if (job.enabled === false) row.appendChild(el("p", "job-note", "متوقفة دلوقتي."));
+        if (job.kind === "page_watch" && job.params && job.params.url) {
+          var link = el("a", "job-link", job.params.url);
+          link.href = job.params.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          row.appendChild(link);
+        }
+        jobsBody.appendChild(row);
+      });
+
+      var tools = el("div", "job-tools");
+      var editLink = el("a", "mini", "عدّل المهام على جيت هاب");
+      editLink.href = JOBS_EDIT;
+      editLink.target = "_blank";
+      editLink.rel = "noopener";
+      tools.appendChild(editLink);
+      var viewLink = el("a", "mini", "شوف الملف");
+      viewLink.href = JOBS_URL;
+      viewLink.target = "_blank";
+      viewLink.rel = "noopener";
+      tools.appendChild(viewLink);
+      jobsBody.appendChild(tools);
+    }
+
+    // ---------- حالة المواقع (نفس الشكل القديم)
     function statusWord(status) {
       if (status === "ok") return "شغال";
       if (status === "slow") return "بطيء";
       return "واقع";
     }
-
     function statusClass(status) {
       if (status === "ok") return "ok";
       if (status === "slow") return "slow";
       return "down";
     }
 
-    function renderEmpty() {
-      if (ranEl) ranEl.textContent = "لسه ماشتغلتش";
-      body.innerHTML = "";
-      var box = el("div", "auto-empty");
-      box.appendChild(el("p", "", "الأتمتة لسه ماشتغلتش. أول ما تشتغل هتلاقي هنا:"));
-      var list = el("ul", "auto-what");
-      [
-        "حالة وسرعة موقع المستودع وصفحة السجل.",
-        "آخر التغييرات في آخر ٢٤ ساعة.",
-        "عدد الـ Issues والـ Pull requests المفتوحة.",
-        "وقت آخر تشغيل بتوقيت القاهرة."
-      ].forEach(function (line) { list.appendChild(el("li", "", line)); });
-      box.appendChild(list);
-      body.appendChild(box);
-    }
-
-    function render(data) {
-      if (ranEl) ranEl.textContent = "آخر تشغيل: " + cairoDate(data.ran_at, true);
-      body.innerHTML = "";
-
+    function renderChecks(data) {
+      statusBody.innerHTML = "";
+      if (!data || !data.ran_at) {
+        if (ranEl) ranEl.textContent = "لسه ماشتغلتش";
+        statusBody.appendChild(el("p", "muted", "أول فحص بيشتغل من جيت هاب خلال ساعة."));
+        return;
+      }
+      if (ranEl) ranEl.textContent = "آخر فحص: " + cairoDate(data.ran_at, true);
       var sites = el("div", "auto-sites");
       (data.sites || []).forEach(function (site) {
         var row = el("div", "auto-site");
@@ -1653,28 +1780,18 @@
         sites.appendChild(row);
       });
       if (!(data.sites || []).length) sites.appendChild(el("p", "muted", "مفيش مواقع متسجلة."));
-      body.appendChild(sites);
+      statusBody.appendChild(sites);
 
-      var block = el("div", "auto-block");
-      block.appendChild(el("h3", "", "آخر ٢٤ ساعة"));
-      if (data.commits_error) {
-        block.appendChild(el("p", "muted", "مش قادر أقرا التغييرات دلوقتي."));
-      } else if (!(data.commits || []).length) {
-        block.appendChild(el("p", "muted", "مفيش تغييرات في آخر ٢٤ ساعة."));
-      } else {
+      var counts = data.counts || {};
+      if (counts.issues !== null && counts.issues !== undefined) {
+        statusBody.appendChild(el("p", "auto-counts", "Issues مفتوحة: " + counts.issues + " · Pull requests: " + counts.pulls));
+      }
+      var commits = data.commits || [];
+      if (commits.length) {
+        var block = el("div", "auto-block");
+        block.appendChild(el("h3", "", "آخر التغييرات"));
         var list = el("ul", "auto-commits");
-        var all = data.commits || [];
-        var todayKey = cairoDayKey(new Date());
-        var yesterdayKey = cairoDayKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
-        var shownKey = "";
-        all.slice(0, 10).forEach(function (commit) {
-          var key = cairoDayKey(new Date(commit.at));
-          if (key && key !== shownKey) {
-            shownKey = key;
-            var head = el("li", "day-head");
-            head.textContent = key === todayKey ? "النهاردة" : (key === yesterdayKey ? "أمس" : cairoDate(commit.at, false));
-            list.appendChild(head);
-          }
+        commits.slice(0, 5).forEach(function (commit) {
           var item = el("li");
           item.appendChild(el("span", "commit-time", cairoDate(commit.at, true)));
           item.appendChild(el("span", "commit-sha", commit.sha));
@@ -1682,37 +1799,64 @@
           list.appendChild(item);
         });
         block.appendChild(list);
-        if (all.length > 10) {
-          block.appendChild(el("p", "auto-counts", "و " + (all.length - 10) + " تغيير كمان في آخر ٢٤ ساعة."));
-        }
-        if (data.commits_source === "previous" && data.commits_from) {
-          block.appendChild(el("p", "auto-counts", "آخر قراءة للتغييرات كانت في " + cairoDate(data.commits_from, true) + " — GitHub كان مش متاح دلوقتي."));
-        }
+        statusBody.appendChild(block);
       }
-      body.appendChild(block);
+    }
 
-      var counts = data.counts || {};
-      var line = el("p", "auto-counts");
-      if (counts.issues === null || counts.issues === undefined) {
-        line.textContent = data.counts_error ? "مش قادر أقرا عدد المهام المفتوحة دلوقتي." : "";
-      } else {
-        line.textContent = "Issues مفتوحة: " + counts.issues + " · Pull requests مفتوحة: " + counts.pulls;
+    // ---------- الإشعارات
+    function refreshNotifyButton() {
+      if (!notifyBtn) return;
+      if (typeof Notification === "undefined") {
+        notifyBtn.disabled = true;
+        if (notifyStatus) notifyStatus.textContent = "المتصفح ده مابيدعمش الإشعارات.";
+        return;
       }
-      if (line.textContent) body.appendChild(line);
+      if (Notification.permission === "granted") {
+        notifyBtn.textContent = "إشعارات المتصفح شغالة ✓";
+        notifyBtn.disabled = true;
+        if (notifyStatus) notifyStatus.textContent = "هيوصلك إشعار هنا لما ييجي تنبيه جديد، والصفحة مفتوحة.";
+      } else if (Notification.permission === "denied") {
+        notifyBtn.disabled = true;
+        if (notifyStatus) notifyStatus.textContent = "المتصفح رافض الإشعارات. تقدر تفتحها من إعدادات الموقع في المتصفح.";
+      }
+    }
+
+    if (notifyBtn) {
+      notifyBtn.addEventListener("click", async function () {
+        try {
+          var permission = await Notification.requestPermission();
+          refreshNotifyButton();
+          if (permission === "granted" && notifyStatus) notifyStatus.textContent = "اتفتحت ✓";
+        } catch (e) {
+          if (notifyStatus) notifyStatus.textContent = "مش قادر أطلب إذن الإشعارات من المتصفح ده.";
+        }
+      });
+    }
+
+    if (readBtn) {
+      readBtn.addEventListener("click", function () {
+        var data = window.__coreInbox || { items: [] };
+        saveReadSet((data.items || []).map(function (item) { return item.id; }));
+        renderInbox(data);
+      });
     }
 
     async function load() {
-      try {
-        var response = await fetch("automation/latest.json?t=" + Date.now(), { cache: "no-store" });
-        if (!response.ok) throw new Error("no file");
-        var data = await response.json();
-        if (!data || !data.ran_at) throw new Error("bad file");
-        render(data);
-      } catch (error) {
-        renderEmpty();
-      }
+      var results = await Promise.all([
+        loadJson("automation/brief.json"),
+        loadJson("automation/inbox.json"),
+        loadJson("automation/jobs.json"),
+        loadJson("automation/latest.json")
+      ]);
+      window.__coreInbox = results[1] || { items: [] };
+      renderBrief(results[0]);
+      renderInbox(results[1]);
+      renderJobs(results[2]);
+      renderChecks(results[3]);
+      refreshNotifyButton();
     }
 
+    if (refreshBtn) refreshBtn.addEventListener("click", load);
     var tab = document.querySelector('.tab[data-section="automation"]');
     if (tab) tab.addEventListener("click", load);
     load();
