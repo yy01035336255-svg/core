@@ -865,6 +865,7 @@
     // مين يقدر يقرا المرفق ده، وبأي موديل
     function planAttachment(providerKey, att) {
       var provider = PROVIDERS[providerKey];
+      var shortName = provider.label.replace(/^(مجاني|مدفوع) · /, "");
       var rules = ATTACH_RULES[providerKey] || { image: false, pdf: false };
       var current = modelEl && modelEl.value ? modelEl.value : (provider.models[0] && provider.models[0].id);
 
@@ -873,11 +874,11 @@
       if (att.kind === "image") {
         if (rules.image) {
           if (providerKey === "google") {
-            return { modelId: current, note: "الصورة راحت لـ " + provider.label + " · " + current };
+            return { modelId: current, note: "الصورة راحت لـ " + shortName + " · " + current };
           }
           var vision = modelsFor(providerKey).filter(function (model) { return model.vision; });
           if (vision.length) {
-            return { modelId: vision[0].id, note: "الصورة راحت لـ " + provider.label + " · " + vision[0].id };
+            return { modelId: vision[0].id, note: "الصورة راحت لـ " + shortName + " · " + vision[0].id };
           }
           return {
             error: "المزوّد ده مش لاقي عنده موديل بيقرا صور دلوقتي. حوّل لـ Google من الإعدادات، أو جرّب OpenRouter."
@@ -890,7 +891,7 @@
 
       if (att.kind === "pdf") {
         if (rules.pdf) {
-          return { modelId: current, note: "الملف راح لـ " + provider.label + " · " + current };
+          return { modelId: current, note: "الملف راح لـ " + shortName + " · " + current };
         }
         return {
           error: "الـ PDF محتاج Google — هو اللي بيقراه من غير تحويل. حوّل من الإعدادات (⚙️) لـ Google، وبعدها ابعت الملف تاني."
