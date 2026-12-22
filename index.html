@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f5f2">
   <title>مستر يوسف — لوحة التحكم</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=3.0.1">
+  <link rel="stylesheet" href="assets/styles.css?v=3.1.0">
 </head>
 <body>
 
@@ -14,7 +14,7 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.0.1</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.1.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
@@ -80,13 +80,50 @@
     <section class="section" id="sec-automation" data-section="automation" hidden>
       <div class="auto-card">
         <div class="auto-head">
-          <h2>الأتمتة</h2>
+          <h2>مركز الأتمتة</h2>
           <span class="status" id="auto-ran">بقرأ آخر تشغيل…</span>
         </div>
-        <p class="hint hint-top">فحوصات بتشتغل لوحدها كل يوم الساعة ٩ الصبح بتوقيت القاهرة، من غير أي مفتاح.</p>
-        <div id="auto-body">
-          <p class="muted">لحظة…</p>
+        <p class="hint hint-top">مهام بتشتغل لوحدها كل يوم من جيت هاب (مجاناً، من غير أي مفتاح)، ونتايجها بتوصل هنا. التنبيهات بتوصلك كإشعار من جيت هاب كمان.</p>
+        <div class="actions">
+          <button class="ghost small" id="auto-refresh" type="button">تحديث</button>
+          <button class="ghost small" id="auto-notify" type="button">شغّل إشعارات المتصفح</button>
+          <span class="status" id="auto-notify-status"></span>
         </div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>البريف</h2>
+          <span class="status" id="brief-at">لحظة…</span>
+        </div>
+        <div id="brief-body"><p class="muted">لحظة…</p></div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>التنبيهات</h2>
+          <span class="status" id="inbox-count">لحظة…</span>
+        </div>
+        <div class="actions">
+          <button class="ghost small" id="inbox-read" type="button">علّم الكل مقروء</button>
+        </div>
+        <div id="inbox-body"><p class="muted">لحظة…</p></div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>المهام المجدولة</h2>
+          <span class="status" id="jobs-count">لحظة…</span>
+        </div>
+        <div id="jobs-body"><p class="muted">لحظة…</p></div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>حالة المواقع</h2>
+          <span class="status" id="auto-status-at"></span>
+        </div>
+        <div id="auto-body"><p class="muted">لحظة…</p></div>
       </div>
     </section>
 
@@ -203,6 +240,6 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.0.1"></script>
+  <script src="assets/app.js?v=3.1.0"></script>
 </body>
 </html>
