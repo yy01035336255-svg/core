@@ -157,6 +157,61 @@ h3 { font-size: 15px; margin: 0 0 8px; }
   flex-direction: column;
   overflow: hidden;
 }
+/* ---------- لوحة الأتمتة ---------- */
+.auto-card {
+  margin: 16px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 14px 18px;
+}
+.auto-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.auto-head h2 { margin: 0; }
+.auto-sites { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.auto-site {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fbfaf8;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: #1f9d55; }
+.dot.slow { background: #d98324; }
+.dot.down { background: var(--err); }
+.auto-site-text { display: flex; flex-direction: column; line-height: 1.35; }
+.auto-site-name { font-weight: 600; font-size: 14px; }
+.auto-site-meta { font-size: 12.5px; color: var(--muted); }
+.auto-site-err { margin-inline-start: auto; font-size: 12px; color: var(--err); }
+.auto-block { margin-top: 18px; }
+.auto-block h3 { font-size: 14px; margin: 0 0 8px; }
+.auto-commits { list-style: none; margin: 0; padding: 0; }
+.auto-commits li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.auto-commits li:first-child { border-top: 0; }
+.commit-time { color: var(--muted); font-size: 12px; min-width: 92px; }
+.commit-sha {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.commit-msg { flex: 1 1 160px; overflow-wrap: anywhere; }
+.auto-counts { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.auto-empty p { margin: 10px 0 6px; font-size: 14px; }
+.auto-what { margin: 0; padding-inline-start: 20px; font-size: 13.5px; color: var(--muted); }
+.auto-what li { margin-bottom: 4px; }
 .placeholder {
   margin: 20px 16px;
   background: var(--card);
