@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f6f5f2">
   <title>مستر يوسف — لوحة التحكم</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=3.2.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.3.0">
 </head>
 <body>
 
@@ -14,7 +14,7 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.2.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.3.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
@@ -240,6 +240,37 @@
           <p class="hint" id="model-note" hidden></p>
         </section>
 
+        <section class="block">
+          <h3><span class="num">٤</span> الحساب والمزامنة</h3>
+          <p class="hint hint-top">سجّل دخولك بالإيميل عشان محادثاتك وذاكرتك تفضل معاك على أي جهاز. البيانات محمية في قاعدة البيانات نفسها: كل صف مربوط بصاحب الحساب، ومحدش يقدر يقرا صفوف حد تاني.</p>
+          <div class="row">
+            <input id="sb-email" type="email" placeholder="الإيميل" autocomplete="username" spellcheck="false">
+            <input id="sb-password" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="current-password">
+          </div>
+          <div class="actions">
+            <button id="sb-signin" type="button">دخول</button>
+            <button class="ghost" id="sb-signup" type="button">حساب جديد</button>
+            <button class="ghost danger" id="sb-signout" type="button" hidden>خروج</button>
+          </div>
+          <p class="status" id="sb-status"></p>
+          <div class="actions">
+            <button class="ghost small" id="sb-pull" type="button">نزّل بياناتي من السحابة</button>
+          </div>
+          <details>
+            <summary>إعدادات سوبابيز (مرة واحدة على كل جهاز)</summary>
+            <div class="body">
+              <label for="sb-url">رابط المشروع</label>
+              <input id="sb-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co">
+              <label for="sb-key">مفتاح النشر (publishable)</label>
+              <input id="sb-key" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_...">
+              <p class="hint">المفتاح ده مش سر: الحماية كلها بتيجي من RLS في قاعدة البيانات، وكل صف مربوط بصاحب الحساب. وبرضه بيتحفظ في المتصفح بس، ومش في المستودع.</p>
+              <div class="actions">
+                <button class="ghost" id="sb-save-config" type="button">حفظ الإعدادات</button>
+              </div>
+            </div>
+          </details>
+        </section>
+
         <details>
           <summary>متقدم: استخدم بوابة جاهزة بدل الاتصال المباشر</summary>
           <div class="body">
@@ -271,6 +302,6 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.2.0"></script>
+  <script src="assets/app.js?v=3.3.0"></script>
 </body>
 </html>
