@@ -57,16 +57,6 @@
       "params": {
         "url": "https://example.com/"
       }
-    },
-    {
-      "id": "task-gold-hourly",
-      "title": "سعر الذهب",
-      "kind": "gold",
-      "every": "hour",
-      "enabled": true,
-      "notify": true,
-      "source": "app",
-      "params": {}
     }
   ]
 }
