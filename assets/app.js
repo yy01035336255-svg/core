@@ -18,11 +18,27 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "2.0";
-  var APP_VERSION_LABEL = "الإصدار الثاني";
+  var APP_VERSION = "3.0.0";
+  var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
-  var SYSTEM = "رد بالمصري الواضح وبشكل مباشر: من غير مقدمات طويلة ولا حشو، ولو الكود مطلوب ابعته كامل وجاهز للتشغيل. استخدم الفصحى بس لما الطلب نفسه يحتاجها (عقد، إيميل رسمي).";
+  var BASE_SYSTEM = "رد بالمصري الواضح وبشكل مباشر: من غير مقدمات طويلة ولا حشو، ولو الكود مطلوب ابعته كامل وجاهز للتشغيل. استخدم الفصحى بس لما الطلب نفسه يحتاجها (عقد، إيميل رسمي).";
+
+  var TOOL_PROMPT = [
+    "عندك أدوات حقيقية بتنفذها بنفسك. لو الطلب محتاج أداة، ابعت ردك كله سطر JSON واحد بس بالشكل ده من غير أي كلام حواليه:",
+    '{"tool":"search","args":{"query":"..."}}',
+    "الأدوات المتاحة:",
+    'search(query) — بحث في الويب (ويكيبيديا عربي وإنجليزي + DuckDuckGo).',
+    'weather(city) — الطقس دلوقتي في مدينة.',
+    'read_file(name) — يقرا ملف نصي محفوظ عند المستخدم (txt / md / csv / json).',
+    'save_note(title, text) — يحفظ ملاحظة.',
+    'list_notes() — يعرض الملاحظات المحفوظة.',
+    'create_task(title, when) — ينشئ مهمة (when اختياري: بكرة، الجمعة، ٢٥ ديسمبر).',
+    'list_tasks() — يعرض المهام المفتوحة.',
+    "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده من غير شرح. لو الطلب عادي (كلام، كود، شرح، سؤال عام) جاوب عادي ومتبعتش JSON خالص. بعد ما توصلك نتيجة الأداة اكتب الجواب النهائي بالمصري وقول باختصار الأداة عملت إيه."
+  ].join("\n");
+
+  var SYSTEM = BASE_SYSTEM + "\n\n" + TOOL_PROMPT;
 
   // سقف التوكنز لكل مزوّد. رقم كبير عن قصد عشان الردود الطويلة (جداول، كود) متتقطعش في النص.
   var MAX_TOKENS = { groq: 8192, openrouter_free: 8192, openrouter: 8192, google: 8192 };
@@ -461,6 +477,362 @@
     return PROVIDERS[chosen] ? chosen : DEFAULT_PROVIDER;
   }
 
+  /* ---------- ٦ب) الأدوات الحقيقية ----------
+     الأدوات هنا بتشتغل فعلاً: بحث في الويب، قراءة ملف، حفظ ملاحظة،
+     إنشاء مهمة، والطقس. الموديل بيطلب الأداة بسطر JSON لوحده،
+     والصفحة بتنفذها وترجّع النتيجة، وبعدها الموديل بيكتب الجواب.
+     كل أداة اشتغلت بتظهر في المحادثة باسمها ونتيجتها.
+
+     عايز تضيف أداة جديدة؟ ضيف عنصر في TOOL_DEFS بس، ومفيش أي حاجة تانية.
+  ------------------------------------- */
+
+  var TOOL_STORE = { notes: "core.notes", tasks: "core.tasks", files: "core.files", log: "core.toollog" };
+  var MAX_TOOL_STEPS = 4;
+
+
+  function loadList(name) {
+    try {
+      var parsed = JSON.parse(store.get(name, "[]"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+
+  function saveList(name, list) { store.set(name, JSON.stringify(list)); }
+
+  function newId(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function toolStamp() {
+    try { return new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); }
+    catch (e) { return new Date().toISOString(); }
+  }
+
+  // نداء JSON مع مهلة: أي أداة بتفشل بهدوء بدل ما تعلّق المحادثة
+  async function fetchJson(url, ms) {
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, ms || 12000);
+    try {
+      var response = await fetch(url, {
+        signal: controller ? controller.signal : undefined,
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch (error) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // تنظيف نص النتايج من وسوم HTML والرموز اللي بترجع من المصادر
+  function cleanText(text) {
+    return String(text || "")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  async function wikiSearch(query, lang) {
+    var url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&list=search&srsearch="
+      + encodeURIComponent(query) + "&srlimit=4&srprop=snippet&format=json&origin=*";
+    var data = await fetchJson(url, 11000);
+    var hits = (data && data.query && data.query.search) || [];
+    return hits.map(function (hit) {
+      return {
+        title: hit.title,
+        snippet: cleanText(hit.snippet).slice(0, 220),
+        url: "https://" + lang + ".wikipedia.org/wiki/" + encodeURIComponent(String(hit.title).replace(/ /g, "_"))
+      };
+    });
+  }
+
+  async function ddgAnswer(query) {
+    var data = await fetchJson("https://api.duckduckgo.com/?q=" + encodeURIComponent(query)
+      + "&format=json&no_html=1&skip_disambig=1", 9000);
+    if (!data) return null;
+    if (data.AbstractText) return { title: data.Heading || query, text: data.AbstractText, url: data.AbstractURL || "" };
+    var topics = data.RelatedTopics || [];
+    for (var i = 0; i < topics.length; i++) {
+      if (topics[i] && topics[i].Text) return { title: data.Heading || query, text: topics[i].Text, url: topics[i].FirstURL || "" };
+    }
+    return null;
+  }
+
+  async function stackSearch(query) {
+    var url = "https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q="
+      + encodeURIComponent(query) + "&site=stackoverflow&pagesize=3&filter=default";
+    var data = await fetchJson(url, 9000);
+    var items = (data && data.items) || [];
+    return items.map(function (item) {
+      return {
+        title: cleanText(item.title),
+        snippet: cleanText(item.title).slice(0, 200) + (item.is_answered ? " — فيه جواب مقبول" : ""),
+        url: item.link
+      };
+    });
+  }
+
+  async function toolSearch(args) {
+    var query = String(args.query || args.q || "").trim();
+    if (!query) return { ok: false, text: "مفيش كلمة بحث في الطلب." };
+    var lines = [];
+    var sources = [];
+    var count = 0;
+
+    var hits = await wikiSearch(query, "ar");
+    var usedLang = "ar";
+    if (!hits.length) { hits = await wikiSearch(query, "en"); usedLang = "en"; }
+    if (hits.length) {
+      sources.push(usedLang === "ar" ? "ويكيبيديا عربي" : "ويكيبيديا إنجليزي");
+      hits.forEach(function (hit) {
+        count += 1;
+        lines.push("[" + count + "] " + hit.title + "\n" + hit.snippet + "\n" + hit.url);
+      });
+    }
+
+    var answer = await ddgAnswer(query);
+    if (answer) {
+      sources.push("DuckDuckGo");
+      count += 1;
+      lines.push("[" + count + "] " + answer.title + "\n" + answer.text + (answer.url ? "\n" + answer.url : ""));
+    }
+
+    if (/[a-z]/i.test(query) && count < 4) {
+      var stack = await stackSearch(query);
+      if (stack.length) {
+        sources.push("Stack Overflow");
+        stack.forEach(function (item) {
+          count += 1;
+          lines.push("[" + count + "] " + item.title + "\n" + item.url);
+        });
+      }
+    }
+
+    if (!count) {
+      return { ok: false, text: "مفيش نتايج عن «" + query + "» من المصادر المتاحة (ويكيبيديا وDuckDuckGo). جرّب كلمات تانية أو أوضح." };
+    }
+    return {
+      ok: true,
+      items: count,
+      note: count + " نتيجة · " + sources.join(" + "),
+      text: "نتايج البحث عن «" + query + "» من " + sources.join(" + ") + ":\n\n" + lines.join("\n\n")
+    };
+  }
+
+  var WEATHER_WORDS = {
+    0: "صحو", 1: "صحو غالباً", 2: "غيوم متفرقة", 3: "غائم", 45: "شبورة", 48: "شبورة متجمدة",
+    51: "رذاذ خفيف", 53: "رذاذ", 55: "رذاذ كثيف", 61: "مطر خفيف", 63: "مطر", 65: "مطر غزير",
+    66: "مطر متجمد", 67: "مطر متجمد غزير", 71: "تلج خفيف", 73: "تلج", 75: "تلج كثيف",
+    80: "زخات مطر خفيفة", 81: "زخات مطر", 82: "زخات مطر غزيرة", 95: "عاصفة رعدية", 96: "عاصفة رعدية مع تلج"
+  };
+
+  async function toolWeather(args) {
+    var place = String(args.city || args.place || "القاهرة").trim();
+    var geo = await fetchJson("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ar&format=json&name="
+      + encodeURIComponent(place), 10000);
+    var hit = geo && geo.results && geo.results[0];
+    if (!hit) return { ok: false, text: "مش لاقي مكان اسمه «" + place + "»." };
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + hit.latitude + "&longitude=" + hit.longitude
+      + "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"
+      + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto";
+    var data = await fetchJson(url, 10000);
+    if (!data || !data.current) return { ok: false, text: "خدمة الطقس مش راجعة دلوقتي. جرب تاني." };
+    var current = data.current;
+    var daily = (data.daily && data.daily.temperature_2m_max) ? data.daily : null;
+    var words = WEATHER_WORDS[current.weather_code] || "حالة مش معروفة";
+    var where = (hit.name || place) + (hit.country ? " · " + hit.country : "");
+    var text = "الطقس في " + where + ": " + Math.round(current.temperature_2m) + "° مئوية، " + words
+      + "، رطوبة " + Math.round(current.relative_humidity_2m) + "٪، رياح " + Math.round(current.wind_speed_10m) + " كم/س";
+    if (daily) text += ". النهاردة من " + Math.round(daily.temperature_2m_min[0]) + "° لـ " + Math.round(daily.temperature_2m_max[0]) + "°";
+    return { ok: true, note: where, text: text + "." };
+  }
+
+  function toolSaveNote(args) {
+    var title = String(args.title || args.name || "").trim();
+    var body = String(args.text || args.body || args.note || args.content || "").trim();
+    if (!title && !body) return { ok: false, text: "مفيش حاجة تتحفظ." };
+    if (!title) title = titleFor(body);
+    var notes = loadList(TOOL_STORE.notes);
+    var existing = null;
+    notes.forEach(function (note) { if (!existing && note.title === title) existing = note; });
+    if (existing) {
+      existing.text = body || existing.text;
+      existing.at = toolStamp();
+    } else {
+      notes.unshift({ id: newId("n"), title: title, text: body, at: toolStamp() });
+    }
+    saveList(TOOL_STORE.notes, notes.slice(0, 200));
+    document.dispatchEvent(new CustomEvent("core:tools-changed"));
+    return {
+      ok: true,
+      note: existing ? "اتحدّثت" : "اتحفظت",
+      text: (existing ? "اتحدّثت الملاحظة «" : "اتحفظت ملاحظة «") + title + "» في قسم الأدوات."
+    };
+  }
+
+  function toolListNotes() {
+    var notes = loadList(TOOL_STORE.notes);
+    if (!notes.length) return { ok: true, text: "مفيش ملاحظات محفوظة لسه." };
+    return {
+      ok: true,
+      items: notes.length,
+      note: notes.length + " ملاحظة",
+      text: "الملاحظات المحفوظة:\n" + notes.slice(0, 20).map(function (note, index) {
+        return (index + 1) + ") " + note.title + (note.text ? " — " + String(note.text).slice(0, 120) : "") + " (" + note.at + ")";
+      }).join("\n")
+    };
+  }
+
+  function toolCreateTask(args) {
+    var title = String(args.title || args.task || args.text || args.name || "").trim();
+    if (!title) return { ok: false, text: "مفيش عنوان للمهمة." };
+    var when = String(args.when || args.due || args.date || "").trim();
+    var tasks = loadList(TOOL_STORE.tasks);
+    tasks.unshift({ id: newId("t"), title: title, when: when, done: false, at: toolStamp() });
+    saveList(TOOL_STORE.tasks, tasks.slice(0, 300));
+    document.dispatchEvent(new CustomEvent("core:tools-changed"));
+    return {
+      ok: true,
+      note: "اتضافت",
+      text: "اتضافت مهمة «" + title + "»" + (when ? " — " + when : "") + " في قسم الأدوات."
+    };
+  }
+
+  function toolListTasks() {
+    var tasks = loadList(TOOL_STORE.tasks);
+    var open = tasks.filter(function (task) { return !task.done; });
+    if (!open.length) return { ok: true, text: "مفيش مهام مفتوحة." };
+    return {
+      ok: true,
+      items: open.length,
+      note: open.length + " مهمة مفتوحة",
+      text: "المهام المفتوحة:\n" + open.slice(0, 20).map(function (task, index) {
+        return (index + 1) + ") " + task.title + (task.when ? " — " + task.when : "");
+      }).join("\n")
+    };
+  }
+
+  // أي ملف نصي بيرفعه بيتحفظ في المكتبة، عشان أداة read_file تلاقيه بعدين
+  function saveFileToLibrary(att) {
+    if (!att || att.kind !== "text" || !att.text) return;
+    var files = loadList(TOOL_STORE.files).filter(function (file) { return file.name !== att.name; });
+    files.unshift({ id: newId("f"), name: att.name, text: String(att.text).slice(0, 120000), at: toolStamp() });
+    saveList(TOOL_STORE.files, files.slice(0, 30));
+    document.dispatchEvent(new CustomEvent("core:tools-changed"));
+  }
+
+  function toolReadFile(args) {
+    var name = String(args.name || args.file || args.title || "").trim();
+    var files = loadList(TOOL_STORE.files);
+    if (!files.length) {
+      return { ok: false, text: "مفيش ملفات محفوظة. أول ما ترفق ملف نصي في المحادثة بيتحفظ هنا لوحده." };
+    }
+    var names = files.map(function (file) { return file.name; }).join("، ");
+    if (!name) return { ok: true, note: files.length + " ملف", text: "الملفات المحفوظة: " + names };
+    var lower = name.toLowerCase();
+    var hit = null;
+    files.forEach(function (file) {
+      var fileName = String(file.name || "").toLowerCase();
+      if (!hit && (fileName.indexOf(lower) !== -1 || lower.indexOf(fileName) !== -1)) hit = file;
+    });
+    if (!hit) return { ok: false, text: "مفيش ملف اسمه «" + name + "». الموجود: " + names };
+    return {
+      ok: true,
+      note: hit.name,
+      text: "محتوى «" + hit.name + "»:\n\n" + String(hit.text || "").slice(0, 12000)
+    };
+  }
+
+  var TOOL_DEFS = {
+    search: { label: "بحث في الويب", icon: "🔎", run: toolSearch, arg: function (args) { return String(args.query || args.q || ""); } },
+    weather: { label: "الطقس", icon: "🌤", run: toolWeather, arg: function (args) { return String(args.city || args.place || "القاهرة"); } },
+    read_file: { label: "قراءة ملف", icon: "📄", run: toolReadFile, arg: function (args) { return String(args.name || args.file || ""); } },
+    save_note: { label: "حفظ ملاحظة", icon: "📝", run: toolSaveNote, arg: function (args) { return String(args.title || args.name || args.text || "").slice(0, 60); } },
+    list_notes: { label: "عرض الملاحظات", icon: "🗒", run: toolListNotes, arg: function () { return ""; } },
+    create_task: { label: "إنشاء مهمة", icon: "✅", run: toolCreateTask, arg: function (args) { return String(args.title || args.task || args.text || "").slice(0, 60); } },
+    list_tasks: { label: "عرض المهام", icon: "📋", run: toolListTasks, arg: function () { return ""; } }
+  };
+
+  // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
+  function parseToolCall(text) {
+    var raw = String(text || "").trim();
+    if (!raw) return null;
+    var fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced) raw = fenced[1].trim();
+    var candidate = raw;
+    if (candidate.charAt(0) !== "{") {
+      var lines = candidate.split("\n").map(function (line) { return line.trim(); });
+      var only = null;
+      lines.forEach(function (line) {
+        if (!only && line.charAt(0) === "{" && line.charAt(line.length - 1) === "}") only = line;
+      });
+      if (!only) return null;
+      candidate = only;
+    }
+    var parsed;
+    try { parsed = JSON.parse(candidate); } catch (e) { return null; }
+    if (!parsed || typeof parsed !== "object") return null;
+    var name = parsed.tool || parsed.action || parsed.name || (parsed.call && parsed.call.name);
+    if (!name || !TOOL_DEFS[String(name)]) return null;
+    var args = parsed.args || parsed.arguments || parsed.params || (parsed.call && parsed.call.args) || {};
+    return { tool: String(name), args: args && typeof args === "object" ? args : {} };
+  }
+
+  // شبكة أمان: لو الموديل مدّاش أداة والطلب واضح إنه أمر، بننفذ الأمر بنفسنا مرة واحدة
+  function guessTool(text) {
+    var clean = String(text || "").trim();
+    var match;
+    if ((match = clean.match(/^(?:ابحث(?:لي|لى)?|دور(?:لي|لى)?|فتّش|فتش)\s*(?:عن|على|في)?\s+(.{2,120})$/))) {
+      return { tool: "search", args: { query: match[1].replace(/[.؟!،]+$/, "").trim() } };
+    }
+    if ((match = clean.match(/^(?:احفظ|سجّل|سجل)\s+(?:ملاحظة|نوتة|مذكرة)\s*(?:إن|ان|عن|:)?\s*(.{2,200})$/))) {
+      return { tool: "save_note", args: { title: titleFor(match[1]), text: match[1] } };
+    }
+    if ((match = clean.match(/^(?:اعمل|ضيف|أضف|انشئ|أنشئ)\s+(?:مهمة|تاسك)\s*(?:إن|ان|عن|:)?\s*(.{2,200})$/))) {
+      return { tool: "create_task", args: { title: match[1] } };
+    }
+    if ((match = clean.match(/^(?:الطقس|الجو)\s*(?:في|ف|ب)?\s*(.{0,40})$/))) {
+      return { tool: "weather", args: { city: (match[1] || "القاهرة").trim() || "القاهرة" } };
+    }
+    return null;
+  }
+
+  function logTool(entry) {
+    var log = loadList(TOOL_STORE.log);
+    log.unshift(entry);
+    saveList(TOOL_STORE.log, log.slice(0, 40));
+    document.dispatchEvent(new CustomEvent("core:tools-changed"));
+  }
+
+  async function runToolCall(call) {
+    var def = TOOL_DEFS[call.tool];
+    var started = Date.now();
+    var outcome;
+    try {
+      outcome = await def.run(call.args || {});
+    } catch (error) {
+      outcome = { ok: false, text: "الأداة وقعت: " + (error && error.message ? error.message : "خطأ غير معروف") };
+    }
+    var entry = {
+      tool: call.tool,
+      label: def.label,
+      icon: def.icon,
+      arg: def.arg ? def.arg(call.args || {}) : "",
+      ok: outcome.ok !== false,
+      note: outcome.note || (outcome.items ? outcome.items + " نتيجة" : ""),
+      ms: Date.now() - started,
+      at: toolStamp()
+    };
+    logTool(entry);
+    return { entry: entry, text: (outcome.ok === false ? "الأداة فشلت: " : "") + String(outcome.text || "") };
+  }
+
   /* ---------- ٧) اللوحات ---------- */
 
   function initVersionBadge() {
@@ -695,7 +1067,7 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["ai", "automation", "github", "soon"];
+    var names = ["ai", "tools", "automation", "github", "soon"];
 
     function setBarHeight() {
       if (topbar) document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
@@ -750,6 +1122,7 @@
 
     var thread = null;
     var attachment = null;
+    var liveSteps = [];
 
     function showError(message) {
       errorEl.textContent = message;
@@ -806,6 +1179,31 @@
       return button;
     }
 
+    // شرائح الأدوات اللي اشتغلت: بتفضل ظاهرة تحت الرد
+    function chipsFor(steps) {
+      var box = el("div", "steps");
+      steps.forEach(function (step) {
+        var chip = el("div", "step" + (step.ok ? "" : " bad"));
+        chip.appendChild(el("span", "step-icon", step.icon || "🛠"));
+        chip.appendChild(el("span", "step-label", step.label));
+        if (step.arg) chip.appendChild(el("span", "step-arg", "«" + step.arg + "»"));
+        chip.appendChild(el("span", "step-note", step.ok ? (step.note || "تم") : "فشلت"));
+        box.appendChild(chip);
+      });
+      return box;
+    }
+
+    function liveBox() {
+      var box = chipsFor(liveSteps.slice());
+      var working = el("div", "step running");
+      working.appendChild(el("span", "step-icon", "⏳"));
+      working.appendChild(el("span", "step-label", "بشتغل…"));
+      box.appendChild(working);
+      var row = el("div", "msg bot");
+      row.appendChild(box);
+      return row;
+    }
+
     function renderThread() {
       threadEl.innerHTML = "";
       setTitle();
@@ -816,6 +1214,7 @@
       }
       thread.messages.forEach(function (message, index) {
         var row = el("div", "msg " + (message.role === "user" ? "me" : "bot"));
+        if (message.steps && message.steps.length) row.appendChild(chipsFor(message.steps));
         if (message.attachment) row.appendChild(el("div", "att", "📎 " + message.attachment));
         row.appendChild(el("div", "bubble", message.content));
         if (message.note) row.appendChild(el("div", "msg-note", message.note));
@@ -833,6 +1232,7 @@
         }
         threadEl.appendChild(row);
       });
+      if (liveSteps.length) threadEl.appendChild(liveBox());
       var last = thread.messages[thread.messages.length - 1];
       metaEl.textContent = (last.at || "") + (thread.model ? " · " + thread.model : "");
       threadEl.scrollTop = threadEl.scrollHeight;
@@ -955,37 +1355,48 @@
       }
 
       var outgoing = messageFor(providerKey, prompt, att);
-      var history = trimMessages(thread ? thread.messages : []);
-      var payload = history.concat([outgoing]);
+      var at = stamp();
+      if (!thread) {
+        thread = { id: "t" + Date.now(), title: titleFor(prompt || (att && att.name) || "محادثة"), at: at, model: "", messages: [] };
+      }
+      thread.messages.push({
+        role: "user",
+        content: outgoing.content,
+        at: at,
+        attachment: att ? att.name : "",
+        note: plan.note || ""
+      });
+      persistThread();
+      renderThread();
+      promptEl.value = "";
+      attachment = null;
+      setChip();
+      promptEl.style.height = "auto";
+
+      liveSteps = [];
       setLoading(true);
 
       try {
-        var result = gateway
-          ? await callGateway(gateway, providerKey, outgoing.content, history)
-          : await provider.call(key, plan.modelId, payload, maxTokensFor(providerKey, plan.modelId));
-
-        var at = stamp();
-        if (!thread) {
-          thread = { id: "t" + Date.now(), title: titleFor(prompt || (att && att.name) || "محادثة"), at: at, model: "", messages: [] };
-        }
-        thread.messages.push({
-          role: "user",
-          content: outgoing.content,
-          at: at,
-          attachment: att ? att.name : "",
-          note: plan.note || ""
+        var result = await runToolLoop({
+          providerKey: providerKey,
+          modelId: plan.modelId,
+          gateway: gateway,
+          payload: trimMessages(thread.messages)
         });
-        thread.messages.push({ role: "assistant", content: result.text, at: at, truncated: result.truncated });
+
+        thread.messages.push({
+          role: "assistant",
+          content: result.text,
+          at: stamp(),
+          truncated: result.truncated,
+          steps: result.steps && result.steps.length ? result.steps : null
+        });
         thread.model = provider.label + " · " + plan.modelId;
         thread.providerKey = providerKey;
         thread.modelId = plan.modelId;
         thread.gateway = gateway;
         persistThread();
         renderThread();
-        promptEl.value = "";
-        attachment = null;
-        setChip();
-        promptEl.style.height = "auto";
       } catch (error) {
         if (error && error.modelMissing) {
           showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من الإعدادات.");
@@ -994,6 +1405,7 @@
           showError(error && error.message ? error.message : "حصلت مشكلة. جرب تاني.");
         }
       } finally {
+        liveSteps = [];
         setLoading(false);
       }
     }
@@ -1053,6 +1465,47 @@
       return { text: String(data.answer), truncated: data.truncated === true };
     }
 
+    // الحلقة الحقيقية: الموديل يطلب أداة -> الصفحة تنفذها -> النتيجة ترجعله -> جواب نهائي
+    async function runToolLoop(job) {
+      var provider = PROVIDERS[job.providerKey];
+      var key = savedKey(job.providerKey, provider);
+      var messages = job.payload.slice();
+      var steps = [];
+      var result = null;
+      var userText = "";
+      for (var i = messages.length - 1; i >= 0; i--) {
+        if (messages[i].role === "user") { userText = messages[i].content; break; }
+      }
+
+      for (var round = 0; round <= MAX_TOOL_STEPS; round++) {
+        result = job.gateway
+          ? await callGateway(job.gateway, job.providerKey, userText, messages.slice(0, -1))
+          : await provider.call(key, job.modelId, messages, maxTokensFor(job.providerKey, job.modelId));
+
+        var call = parseToolCall(result.text);
+        if (!call && round === 0 && !steps.length) call = guessTool(userText);
+        if (!call || steps.length >= MAX_TOOL_STEPS) {
+          var finalText = parseToolCall(result.text)
+            ? "نفّذت " + steps.length + " أداة. نتيجة آخرها: " + (steps.length ? steps[steps.length - 1].note : "")
+            : result.text;
+          return { text: finalText, truncated: result.truncated, steps: steps };
+        }
+
+        var outcome = await runToolCall(call);
+        steps.push(outcome.entry);
+        liveSteps = steps.slice();
+        renderThread();
+
+        messages.push({ role: "assistant", content: result.text });
+        messages.push({
+          role: "user",
+          content: "نتيجة الأداة «" + outcome.entry.label + "»:\n" + outcome.text
+            + "\n\nكمّل جوابك للطلب الأصلي بالمصري. لو محتاج أداة تانية ابعت سطر JSON لوحده، ولو خلصت اكتب الجواب النهائي من غير JSON."
+        });
+      }
+      return { text: result.text, truncated: result.truncated, steps: steps };
+    }
+
     runBtn.addEventListener("click", send);
     if (newBtn) {
       newBtn.addEventListener("click", function () {
@@ -1103,6 +1556,7 @@
         clearError();
         try {
           attachment = await readAttachedFile(file);
+          saveFileToLibrary(attachment);
           setChip();
         } catch (error) {
           showError(error && error.message ? error.message : "مش قادر أقرا الملف ده.");
@@ -1541,6 +1995,152 @@
     render();
   }
 
+  // لوحة الأدوات: كل اللي الأدوات عملته، ظاهر ومتاح للتعديل
+  function initToolsPanel() {
+    var body = $("tools-body"), summaryEl = $("tools-summary");
+    var testBtn = $("tools-test"), testStatus = $("tools-test-status");
+    if (!body) return;
+
+    function emptyLine(text) { return el("p", "muted", text); }
+
+    function taskRow(task) {
+      var row = el("div", "task-row" + (task.done ? " done" : ""));
+      var box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "task-check";
+      box.checked = !!task.done;
+      box.addEventListener("change", function () {
+        var tasks = loadList(TOOL_STORE.tasks);
+        tasks.forEach(function (item) { if (item.id === task.id) item.done = box.checked; });
+        saveList(TOOL_STORE.tasks, tasks);
+        render();
+      });
+      row.appendChild(box);
+      var text = el("div", "task-text");
+      text.appendChild(el("span", "task-title", task.title));
+      var meta = [task.when, task.at].filter(Boolean).join(" · ");
+      if (meta) text.appendChild(el("span", "task-meta", meta));
+      row.appendChild(text);
+      var remove = el("button", "mini", "امسح");
+      remove.type = "button";
+      remove.addEventListener("click", function () {
+        saveList(TOOL_STORE.tasks, loadList(TOOL_STORE.tasks).filter(function (item) { return item.id !== task.id; }));
+        render();
+      });
+      row.appendChild(remove);
+      return row;
+    }
+
+    function noteRow(note) {
+      var row = el("div", "note-row");
+      var head = el("div", "note-head");
+      head.appendChild(el("span", "note-title", note.title));
+      head.appendChild(el("span", "note-meta", note.at || ""));
+      row.appendChild(head);
+      if (note.text) row.appendChild(el("p", "note-text", note.text));
+      var remove = el("button", "mini", "امسح");
+      remove.type = "button";
+      remove.addEventListener("click", function () {
+        saveList(TOOL_STORE.notes, loadList(TOOL_STORE.notes).filter(function (item) { return item.id !== note.id; }));
+        render();
+      });
+      row.appendChild(remove);
+      return row;
+    }
+
+    function fileRow(file) {
+      var row = el("div", "note-row");
+      var head = el("div", "note-head");
+      head.appendChild(el("span", "note-title", file.name));
+      head.appendChild(el("span", "note-meta", (String(file.text || "").length) + " حرف · " + (file.at || "")));
+      row.appendChild(head);
+      var remove = el("button", "mini", "امسح");
+      remove.type = "button";
+      remove.addEventListener("click", function () {
+        saveList(TOOL_STORE.files, loadList(TOOL_STORE.files).filter(function (item) { return item.id !== file.id; }));
+        render();
+      });
+      row.appendChild(remove);
+      return row;
+    }
+
+    function logRow(entry) {
+      var row = el("div", "log-row" + (entry.ok ? "" : " bad"));
+      row.appendChild(el("span", "log-icon", entry.icon || "🛠"));
+      row.appendChild(el("span", "log-label", entry.label + (entry.arg ? " «" + entry.arg + "»" : "")));
+      row.appendChild(el("span", "log-note", (entry.ok ? (entry.note || "تم") : "فشلت") + " · " + entry.at));
+      return row;
+    }
+
+    function render() {
+      var tasks = loadList(TOOL_STORE.tasks);
+      var notes = loadList(TOOL_STORE.notes);
+      var files = loadList(TOOL_STORE.files);
+      var log = loadList(TOOL_STORE.log);
+      var open = tasks.filter(function (task) { return !task.done; }).length;
+      if (summaryEl) summaryEl.textContent = open + " مهمة مفتوحة · " + notes.length + " ملاحظة · " + files.length + " ملف";
+
+      body.innerHTML = "";
+
+      var taskBlock = el("div", "auto-block");
+      taskBlock.appendChild(el("h3", "", "المهام"));
+      var openTasks = tasks.filter(function (task) { return !task.done; });
+      var doneTasks = tasks.filter(function (task) { return task.done; });
+      if (!tasks.length) taskBlock.appendChild(emptyLine("مفيش مهام لسه. قول للمساعد: «اعمل مهمة …» وهو هيسجلها هنا."));
+      openTasks.forEach(function (task) { taskBlock.appendChild(taskRow(task)); });
+      if (doneTasks.length) {
+        var details = document.createElement("details");
+        var summary = document.createElement("summary");
+        summary.textContent = "خلصت (" + doneTasks.length + ")";
+        details.appendChild(summary);
+        var inner = el("div", "body");
+        doneTasks.forEach(function (task) { inner.appendChild(taskRow(task)); });
+        details.appendChild(inner);
+        taskBlock.appendChild(details);
+      }
+      body.appendChild(taskBlock);
+
+      var noteBlock = el("div", "auto-block");
+      noteBlock.appendChild(el("h3", "", "الملاحظات"));
+      if (!notes.length) noteBlock.appendChild(emptyLine("مفيش ملاحظات لسه. قول: «احفظ ملاحظة …»."));
+      notes.slice(0, 20).forEach(function (note) { noteBlock.appendChild(noteRow(note)); });
+      body.appendChild(noteBlock);
+
+      var fileBlock = el("div", "auto-block");
+      fileBlock.appendChild(el("h3", "", "الملفات المحفوظة"));
+      if (!files.length) fileBlock.appendChild(emptyLine("أي ملف نصي ترفقه في المحادثة (txt / md / csv / json) بيتحفظ هنا، والمساعد يقدر يقراه بعدين بأداة read_file."));
+      files.slice(0, 15).forEach(function (file) { fileBlock.appendChild(fileRow(file)); });
+      body.appendChild(fileBlock);
+
+      var logBlock = el("div", "auto-block");
+      logBlock.appendChild(el("h3", "", "آخر تشغيل للأدوات"));
+      if (!log.length) logBlock.appendChild(emptyLine("لسه مفيش أداة اشتغلت. جرّب في المحادثة: «ابحث عن …»."));
+      log.slice(0, 15).forEach(function (entry) { logBlock.appendChild(logRow(entry)); });
+      body.appendChild(logBlock);
+    }
+
+    if (testBtn) {
+      testBtn.addEventListener("click", async function () {
+        testBtn.disabled = true;
+        if (testStatus) { testStatus.textContent = "بجرّب البحث الحقيقي…"; testStatus.className = "status"; }
+        var outcome = await runToolCall({ tool: "search", args: { query: "مصر" } });
+        if (testStatus) {
+          testStatus.textContent = outcome.entry.ok
+            ? "البحث شغال ✓ — " + (outcome.entry.note || "رجع نتايج")
+            : "البحث رجع فاضي — جرّب تاني، ممكن الشبكة تكون قطعت.";
+          testStatus.className = outcome.entry.ok ? "status ok" : "status bad";
+        }
+        testBtn.disabled = false;
+        render();
+      });
+    }
+
+    document.addEventListener("core:tools-changed", render);
+    var tab = document.querySelector('.tab[data-section="tools"]');
+    if (tab) tab.addEventListener("click", render);
+    render();
+  }
+
   /* ---------- ٨) التشغيل ---------- */
   var PANELS = [
     initShell,
@@ -1550,6 +2150,7 @@
     initKeyPanel,
     initModelPanel,
     initAskPanel,
+    initToolsPanel,
     initAutomationPanel,
     initGithubPanel,
     initThreadsPanel

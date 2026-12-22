@@ -522,6 +522,76 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   margin-inline-end: 6px;
 }
 
+/* ---------- ٧ب) الأدوات ---------- */
+.steps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 8px;
+  max-width: 92%;
+}
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #cfe3df;
+  border-radius: 999px;
+  padding: 4px 11px;
+}
+.step.bad { background: var(--err-soft); color: var(--err); border-color: #f3cfcc; }
+.step.running { background: var(--warn-soft); color: var(--warn); border-color: #f0e0c6; }
+.step-icon { font-size: 12px; }
+.step-label { font-weight: 600; }
+.step-arg { color: var(--ink); opacity: .8; }
+.step-note { color: var(--muted); font-size: 12px; }
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.task-row:first-of-type { border-top: 0; }
+.task-check { margin-top: 6px; width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; }
+.task-text { flex: 1 1 auto; display: flex; flex-direction: column; line-height: 1.45; }
+.task-title { font-size: 14px; }
+.task-row.done .task-title { text-decoration: line-through; color: var(--muted); }
+.task-meta { font-size: 12px; color: var(--muted); }
+.task-row .mini { flex: 0 0 auto; }
+
+.note-row {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.note-row:first-of-type { border-top: 0; }
+.note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.note-title { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.note-meta { font-size: 12px; color: var(--muted); flex: 0 0 auto; }
+.note-text { margin: 4px 0 6px; font-size: 13.5px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-row .mini { margin-top: 2px; }
+
+.log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  font-size: 13px;
+}
+.log-row:first-of-type { border-top: 0; }
+.log-row.bad .log-label { color: var(--err); }
+.log-icon { font-size: 13px; }
+.log-label { flex: 1 1 160px; overflow-wrap: anywhere; }
+.log-note { color: var(--muted); font-size: 12px; }
+
 /* ---------- ٨) شاشات كبيرة ---------- */
 @media (min-width: 720px) {
   .bar-inner { padding: 8px 16px; gap: 18px; }
