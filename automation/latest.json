@@ -1,0 +1,212 @@
+{
+  "ran_at": "2026-12-22T21:11:31+02:00",
+  "ran_at_utc": "2026-12-22T19:11:31+00:00",
+  "repo": "yy01035336255-svg/core",
+  "sites": [
+    {
+      "name": "build-log",
+      "url": "https://yy01035336255-svg.github.io/build-log/",
+      "status": "ok",
+      "http": 200,
+      "ms": 170,
+      "error": ""
+    },
+    {
+      "name": "core",
+      "url": "https://yy01035336255-svg.github.io/core/",
+      "status": "ok",
+      "http": 200,
+      "ms": 166,
+      "error": ""
+    }
+  ],
+  "commits": [
+    {
+      "sha": "6f72e60",
+      "message": "Automation tab: real panel instead of the placeholder",
+      "at": "2026-12-22T19:10:42Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "3985d04",
+      "message": "Automation card, status dots and the commit timeline",
+      "at": "2026-12-22T19:10:22Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "5d61f8b",
+      "message": "Automation tab: read latest.json and render it in Arabic",
+      "at": "2026-12-22T19:10:04Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "3bedbdb",
+      "message": "Automation: daily workflow at 07:00 UTC",
+      "at": "2026-12-22T19:09:40Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "eb7a7a2",
+      "message": "Automation: daily checks script (stdlib only, no keys)",
+      "at": "2026-12-22T19:09:18Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "7ddf18c",
+      "message": "README for v2: shell, chat, attachments, settings",
+      "at": "2026-12-22T18:22:45Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "72d073f",
+      "message": "One header row: wordmark and version on one side, tabs on the other",
+      "at": "2026-12-22T18:22:27Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "98ad312",
+      "message": "Asset version 2.0.2",
+      "at": "2026-12-22T18:20:12Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "f21faa0",
+      "message": "Refuse attachments when the gateway route is set",
+      "at": "2026-12-22T18:19:54Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "8b21ca1",
+      "message": "Bump the v2 asset version",
+      "at": "2026-12-22T18:16:32Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "231bb6f",
+      "message": "Compact tabs so three fit and the fourth peeks",
+      "at": "2026-12-22T18:16:06Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "21a778c",
+      "message": "Single wordmark in the top bar",
+      "at": "2026-12-22T18:15:44Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "7ad3f7e",
+      "message": "Shorter provider name in the attachment note",
+      "at": "2026-12-22T18:15:26Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "c5db034",
+      "message": "v2 app shell: top bar, sections, chat composer, settings sheet",
+      "at": "2026-12-22T18:12:53Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "c533dcd",
+      "message": "v2 shell styles: top bar, chat, composer, sheets",
+      "at": "2026-12-22T18:12:31Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "6b8272e",
+      "message": "v2 shell: tabs, chat layout, settings and threads sheets, attachments",
+      "at": "2026-12-22T18:12:08Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "b4c8a17",
+      "message": "Conversation panel and saved conversations list, version 1.1.0",
+      "at": "2026-12-22T18:08:14Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "1e5f276",
+      "message": "Style the conversation turns and the thread list",
+      "at": "2026-12-22T18:07:53Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "a5eaacd",
+      "message": "Make the answer panel a real conversation with saved threads",
+      "at": "2026-12-22T18:07:34Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "780a816",
+      "message": "Bump the asset version to 1.0.3",
+      "at": "2026-12-22T18:02:44Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "da28707",
+      "message": "Start a continued table row on its own line",
+      "at": "2026-12-22T18:02:26Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "23ffe0f",
+      "message": "Raise the gateway token ceiling, add the truncated flag, and match the Arabic system prompt",
+      "at": "2026-12-22T17:58:56Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "afc7753",
+      "message": "Move the copy button under the answer and add the cut-off line",
+      "at": "2026-12-22T17:58:34Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "c5ffb50",
+      "message": "Make the copy button unmissable and style the cut-off line",
+      "at": "2026-12-22T17:58:16Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "996a89f",
+      "message": "Raise the token ceiling, add the continue flow, and set the Arabic system prompt",
+      "at": "2026-12-22T17:57:52Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "2d8776d",
+      "message": "Version the asset URLs so the model-list fix reaches phones right away",
+      "at": "2026-12-22T17:33:18Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "c5ccf99",
+      "message": "Correct the Groq fallback ids and start from a publicly priced model",
+      "at": "2026-12-22T17:30:05Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "0b97851",
+      "message": "Add the model-list note line",
+      "at": "2026-12-22T17:28:16Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "9868291",
+      "message": "Ask each provider for its own model list, with the static list as fallback",
+      "at": "2026-12-22T17:28:02Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "0fb7c99",
+      "message": "Fix the doubled word in the key status",
+      "at": "2026-12-22T17:12:18Z",
+      "author": "yy01035336255-svg"
+    }
+  ],
+  "commits_error": "",
+  "counts": {
+    "issues": 0,
+    "pulls": 0
+  },
+  "counts_error": "",
+  "ok": true
+}
