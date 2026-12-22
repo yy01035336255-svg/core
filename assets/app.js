@@ -1263,6 +1263,225 @@
     load();
   }
 
+  // لوحة جيت هاب: قراءة بس من الـ API العام، ومن غير أي مفتاح
+  function initGithubPanel() {
+    var body = $("gh-body"), updatedEl = $("gh-updated"), statusEl = $("gh-status");
+    var refreshBtn = $("gh-refresh");
+    if (!body) return;
+
+    var USER = "yy01035336255-svg";
+    var TRACKED = [
+      { repo: "core", site: "https://yy01035336255-svg.github.io/core/" },
+      { repo: "build-log", site: "https://yy01035336255-svg.github.io/build-log/" }
+    ];
+    var CACHE_KEY = "core.github";
+    var CACHE_MINUTES = 10;
+
+    function cairoWhen(iso, withTime) {
+      var date = new Date(iso);
+      if (isNaN(date.getTime())) return "";
+      var options = { timeZone: "Africa/Cairo", day: "numeric", month: "long" };
+      if (withTime) {
+        options.hour = "2-digit";
+        options.minute = "2-digit";
+      }
+      try {
+        return date.toLocaleString("ar-EG", options);
+      } catch (e) {
+        return date.toISOString();
+      }
+    }
+
+    function cached() {
+      try {
+        var raw = localStorage.getItem(CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function cache(data) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    async function api(path) {
+      var response = await fetch("https://api.github.com" + path, {
+        headers: { Accept: "application/vnd.github+json" }
+      });
+      if (response.status === 403 || response.status === 429) {
+        var limitError = new Error("rate");
+        limitError.rate = true;
+        throw limitError;
+      }
+      if (!response.ok) throw new Error("http " + response.status);
+      return response.json();
+    }
+
+    async function collect() {
+      var data = { at: new Date().toISOString(), user: USER, repos: [], tracked: [] };
+
+      var repos = await api("/users/" + USER + "/repos?sort=pushed&per_page=100");
+      data.repos = (repos || []).map(function (repo) {
+        return {
+          name: repo.name,
+          url: repo.html_url,
+          pushed_at: repo.pushed_at,
+          language: repo.language || "",
+          isPrivate: !!repo.private,
+          description: repo.description || ""
+        };
+      });
+
+      for (var i = 0; i < TRACKED.length; i++) {
+        var item = TRACKED[i];
+        var entry = { repo: item.repo, site: item.site, commits: [], issues: 0, pulls: 0, error: "" };
+        try {
+          var commits = await api("/repos/" + USER + "/" + item.repo + "/commits?per_page=10");
+          entry.commits = (commits || []).map(function (commit) {
+            var info = commit.commit || {};
+            var author = info.author || {};
+            return {
+              sha: (commit.sha || "").slice(0, 7),
+              message: (info.message || "").split("\n")[0],
+              at: author.date || ""
+            };
+          });
+        } catch (error) {
+          entry.error = error.rate ? "rate" : "http";
+        }
+        try {
+          var issues = await api("/repos/" + USER + "/" + item.repo + "/issues?state=open&per_page=100");
+          var pulls = 0;
+          (issues || []).forEach(function (issue) { if (issue.pull_request) pulls += 1; });
+          entry.issues = (issues || []).length - pulls;
+          entry.pulls = pulls;
+        } catch (error) {
+          entry.error = entry.error || (error.rate ? "rate" : "http");
+        }
+        data.tracked.push(entry);
+      }
+      return data;
+    }
+
+    function repoRow(repo) {
+      var row = el("div", "gh-repo");
+      var top = el("div", "gh-repo-top");
+      var link = el("a", "gh-repo-name", repo.name);
+      link.href = repo.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      top.appendChild(link);
+      top.appendChild(el("span", "badge-pill", repo.isPrivate ? "خاص" : "عام"));
+      row.appendChild(top);
+      var meta = [];
+      if (repo.language) meta.push(repo.language);
+      if (repo.pushed_at) meta.push("آخر دفعة: " + cairoWhen(repo.pushed_at, true));
+      if (meta.length) row.appendChild(el("div", "gh-repo-meta", meta.join(" · ")));
+      if (repo.description) row.appendChild(el("div", "gh-repo-desc", repo.description));
+      return row;
+    }
+
+    function render(data, failed) {
+      body.innerHTML = "";
+      if (updatedEl) updatedEl.textContent = data.at ? "آخر تحديث: " + cairoWhen(data.at, true) : "";
+      if (statusEl) {
+        statusEl.textContent = failed
+          ? "مش قادر أجيب بيانات جديدة من جيت هاب دلوقتي — دي آخر بيانات معروفة."
+          : "";
+        statusEl.className = failed ? "status bad" : "status";
+      }
+
+      var reposBlock = el("div", "auto-block");
+      reposBlock.appendChild(el("h3", "", "مستودعاتك"));
+      var repos = data.repos || [];
+      if (!repos.length) {
+        reposBlock.appendChild(el("p", "muted", "مفيش مستودعات ظاهرة."));
+      } else {
+        repos.forEach(function (repo) { reposBlock.appendChild(repoRow(repo)); });
+        reposBlock.appendChild(el("p", "auto-counts", "المستودعات الخاصة مش بتظهر من غير مفتاح، فالقائمة دي العامة بس."));
+      }
+      body.appendChild(reposBlock);
+
+      (data.tracked || []).forEach(function (entry) {
+        var block = el("div", "auto-block");
+        block.appendChild(el("h3", "", entry.repo));
+        var siteLine = el("div", "gh-site");
+        var siteLink = el("a", "", entry.site.replace(/^https?:\/\//, "").replace(/\/$/, ""));
+        siteLink.href = entry.site;
+        siteLink.target = "_blank";
+        siteLink.rel = "noopener";
+        siteLine.appendChild(el("span", "muted", "الموقع: "));
+        siteLine.appendChild(siteLink);
+        block.appendChild(siteLine);
+
+        if (!entry.commits.length) {
+          block.appendChild(el("p", "muted", entry.error === "rate" ? "جيت هاب مش متاح دلوقتي — التغييرات هتظهر في التحديث اللي بعده." : "مفيش تغييرات متسجلة."));
+        } else {
+          var list = el("ul", "auto-commits");
+          entry.commits.forEach(function (commit) {
+            var item = el("li");
+            item.appendChild(el("span", "commit-time", cairoWhen(commit.at, true)));
+            item.appendChild(el("span", "commit-sha", commit.sha));
+            item.appendChild(el("span", "commit-msg", commit.message || "بدون وصف"));
+            list.appendChild(item);
+          });
+          block.appendChild(list);
+        }
+
+        var counts = el("p", "auto-counts");
+        var issuesUrl = "https://github.com/" + USER + "/" + entry.repo + "/issues";
+        var pullsUrl = "https://github.com/" + USER + "/" + entry.repo + "/pulls";
+        counts.appendChild(document.createTextNode("Issues مفتوحة: " + entry.issues + " · "));
+        var pullsLink = el("a", "", "Pull requests: " + entry.pulls);
+        pullsLink.href = pullsUrl;
+        pullsLink.target = "_blank";
+        pullsLink.rel = "noopener";
+        counts.appendChild(pullsLink);
+        counts.appendChild(document.createTextNode(" · "));
+        var issuesLink = el("a", "", "شوف المهام");
+        issuesLink.href = issuesUrl;
+        issuesLink.target = "_blank";
+        issuesLink.rel = "noopener";
+        counts.appendChild(issuesLink);
+        block.appendChild(counts);
+        body.appendChild(block);
+      });
+    }
+
+    function renderEmpty() {
+      body.innerHTML = "";
+      if (updatedEl) updatedEl.textContent = "لسه مقدرتش أقرا";
+      var box = el("div", "auto-empty");
+      box.appendChild(el("p", "", "مش قادر أوصل لجيت هاب دلوقتي."));
+      box.appendChild(el("p", "muted", "دوس تحديث، ولو حد الاستخدام شغال هيرجع بعد شوية."));
+      body.appendChild(box);
+    }
+
+    async function load(force) {
+      var data = cached();
+      if (data) {
+        render(data, false);
+        if (!force && data.at && (Date.now() - new Date(data.at).getTime()) < CACHE_MINUTES * 60000) return;
+      }
+      if (refreshBtn) refreshBtn.disabled = true;
+      if (statusEl && !data) statusEl.textContent = "بجيب البيانات…";
+      try {
+        var fresh = await collect();
+        cache(fresh);
+        render(fresh, false);
+      } catch (error) {
+        if (data) render(data, true);
+        else renderEmpty();
+      } finally {
+        if (refreshBtn) refreshBtn.disabled = false;
+      }
+    }
+
+    if (refreshBtn) refreshBtn.addEventListener("click", function () { load(true); });
+    var tab = document.querySelector('.tab[data-section="github"]');
+    if (tab) tab.addEventListener("click", function () { load(false); });
+    load(false);
+  }
+
   // لوحة المحادثات المحفوظة (في شيت)
   function initThreadsPanel() {
     var list = $("history"), clearBtn = $("clear"), clearStatus = $("clear-status");
@@ -1332,6 +1551,7 @@
     initModelPanel,
     initAskPanel,
     initAutomationPanel,
+    initGithubPanel,
     initThreadsPanel
   ];
 
