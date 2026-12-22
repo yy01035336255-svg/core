@@ -39,10 +39,13 @@
       keysUrl: "https://console.groq.com/keys",
       keyName: "مفتاح Groq",
       placeholder: "gsk_...",
+      // قائمة احتياطية بس: القائمة الحقيقية بتيجي من المزوّد بعد حفظ المفتاح.
+      // الأسماء دي من كتالوج Groq النهاردة، والموديلات اللي عليها سعر معلن (متاحة للمفاتيح العادية) الأول.
       models: [
-        { id: "llama-3.3-70b-versatile", label: "Llama 3.3 — 70B (الأقوى مجاناً)" },
-        { id: "llama-3.1-8b-instant", label: "Llama 3.1 — 8B (أسرع)" },
-        { id: "gpt-oss-120b", label: "GPT-OSS — 120B" }
+        { id: "openai/gpt-oss-120b", label: "GPT-OSS 120B — قوي وسريع" },
+        { id: "openai/gpt-oss-20b", label: "GPT-OSS 20B — أسرع وأرخص" },
+        { id: "qwen/qwen3.8-27b", label: "Qwen 3.8 — 27B" },
+        { id: "llama-3.3-70b-versatile", label: "Llama 3.3 — 70B (لو متاح على حسابك)" }
       ],
       call: function (key, model, prompt) {
         return openAiShape("https://api.groq.com/openai/v1/chat/completions", key, model, prompt, "Groq");
