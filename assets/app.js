@@ -46,6 +46,16 @@
       ],
       call: function (key, model, prompt) {
         return openAiShape("https://api.groq.com/openai/v1/chat/completions", key, model, prompt, "Groq");
+      },
+      modelsUrl: function () { return "https://api.groq.com/openai/v1/models"; },
+      modelsHeaders: function (key) { return { "Authorization": "Bearer " + key }; },
+      parseModels: function (data) {
+        var list = (data && data.data) || [];
+        return list.filter(function (m) {
+          return m && m.id && m.active !== false && !/whisper|tts|guard|embed/i.test(m.id);
+        }).map(function (m) {
+          return { id: m.id, label: m.id, free: true };
+        });
       }
     },
     google: {
@@ -59,7 +69,19 @@
         { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (سريع)" },
         { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite (أخف)" }
       ],
-      call: callGemini
+      call: callGemini,
+      modelsUrl: function (key) {
+        return "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key);
+      },
+      modelsHeaders: function () { return {}; },
+      parseModels: function (data) {
+        var list = (data && data.models) || [];
+        return list.filter(function (m) {
+          return m && m.name && (m.supportedGenerationMethods || []).indexOf("generateContent") !== -1;
+        }).map(function (m) {
+          return { id: String(m.name).replace(/^models\//, ""), label: m.displayName || m.name, free: true };
+        });
+      }
     },
     openrouter_free: {
       label: "مجاني · OpenRouter Free",
@@ -75,6 +97,16 @@
       ],
       call: function (key, model, prompt) {
         return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, prompt, "OpenRouter");
+      },
+      modelsUrl: function () { return "https://openrouter.ai/api/v1/models"; },
+      modelsHeaders: function () { return {}; },
+      parseModels: function (data) {
+        var list = (data && data.data) || [];
+        return list.map(function (m) {
+          var price = (m && m.pricing) || {};
+          var free = String(price.prompt) === "0" && String(price.completion) === "0";
+          return { id: m.id, label: (m.name || m.id), free: free };
+        }).sort(function (a, b) { return (b.free ? 1 : 0) - (a.free ? 1 : 0); });
       }
     },
     openrouter: {
@@ -92,6 +124,16 @@
       ],
       call: function (key, model, prompt) {
         return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, prompt, "OpenRouter");
+      },
+      modelsUrl: function () { return "https://openrouter.ai/api/v1/models"; },
+      modelsHeaders: function () { return {}; },
+      parseModels: function (data) {
+        var list = (data && data.data) || [];
+        return list.map(function (m) {
+          var price = (m && m.pricing) || {};
+          var free = String(price.prompt) === "0" && String(price.completion) === "0";
+          return { id: m.id, label: (m.name || m.id), free: free };
+        }).sort(function (a, b) { return (b.free ? 1 : 0) - (a.free ? 1 : 0); });
       }
     }
   };
@@ -100,6 +142,47 @@
 
   // مفاتيح المزوّدين اللي مابيتحفظوش: في الذاكرة بس، وبتروح مع إعادة تحميل الصفحة.
   var sessionKeys = {};
+
+  // قوائم الموديلات اللي جاية من المزوّد نفسه. لو فشلت، بنرجع للقائمة المحفوظة.
+  var liveModels = {};
+  var modelNotes = {};
+
+  function modelsFor(providerKey) {
+    return liveModels[providerKey] || PROVIDERS[providerKey].models;
+  }
+
+  function setModelNote(providerKey, text) {
+    modelNotes[providerKey] = text || "";
+    document.dispatchEvent(new CustomEvent("core:models-changed", { detail: { provider: providerKey } }));
+  }
+
+  async function refreshModels(providerKey) {
+    var provider = PROVIDERS[providerKey];
+    if (!provider || !provider.modelsUrl) return { ok: false };
+    var key = savedKey(providerKey, provider) || "";
+    try {
+      var response = await fetch(provider.modelsUrl(key), { headers: provider.modelsHeaders(key) });
+      if (!response.ok) {
+        // مفتاح غلط = رسالة مفتاح، مش رسالة موديل
+        setModelNote(providerKey, (response.status === 401 || response.status === 403)
+          ? "المفتاح مش مقبول (" + provider.label + ") — القائمة اللي تحت محفوظة من قبل."
+          : "مش قادر أجيب قائمة الموديلات دلوقتي — دي قائمة محفوظة، واختيارك شغال عادي.");
+        return { ok: false, status: response.status };
+      }
+      var data = await response.json();
+      var models = provider.parseModels(data);
+      if (!models.length) {
+        setModelNote(providerKey, "المزوّد رجع قائمة موديلات فاضية — دي قائمة محفوظة.");
+        return { ok: false, status: 0 };
+      }
+      liveModels[providerKey] = models;
+      setModelNote(providerKey, "");
+      return { ok: true, models: models };
+    } catch (error) {
+      setModelNote(providerKey, "مش قادر أوصل للمزوّد عشان أجيب الموديلات — دي قائمة محفوظة.");
+      return { ok: false, status: -1 };
+    }
+  }
 
   /* ---------- ٣) التخزين (في المتصفح بس) ---------- */
 
@@ -190,7 +273,9 @@
       throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
     }
     if (!response.ok) {
-      throw new Error(friendlyError(response.status, providerLabel, ""));
+      var failure = new Error(friendlyError(response.status, providerLabel, ""));
+      if (response.status === 404) failure.modelMissing = true;
+      throw failure;
     }
     var data = await response.json();
     var answer = data && data.choices && data.choices[0] && data.choices[0].message
@@ -219,7 +304,9 @@
       throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
     }
     if (!response.ok) {
-      throw new Error(friendlyError(response.status, "Google AI Studio", "google"));
+      var geminiFailure = new Error(friendlyError(response.status, "Google AI Studio", "google"));
+      if (response.status === 404) geminiFailure.modelMissing = true;
+      throw geminiFailure;
     }
     var data = await response.json();
     var parts = data && data.candidates && data.candidates[0]
@@ -359,6 +446,7 @@
         // المدفوع: في الذاكرة بس، مفيش أي كتابة في المتصفح
         if (value) sessionKeys[key] = value; else delete sessionKeys[key];
         refresh();
+        if (value) document.dispatchEvent(new CustomEvent("core:key-saved"));
         return;
       }
 
@@ -373,10 +461,19 @@
         return;
       }
       refresh();
+      document.dispatchEvent(new CustomEvent("core:key-saved"));
     });
 
-    document.addEventListener("core:provider-changed", refresh);
+    document.addEventListener("core:provider-changed", function () {
+      refresh();
+      var key = currentProvider();
+      if (savedKey(key, PROVIDERS[key])) refreshModels(key);
+    });
     refresh();
+
+    // أول ما المفتاح يتحفظ، نسأل المزوّد عن الموديلات اللي المفتاح ده يقدر يستخدمها
+    document.addEventListener("core:key-saved", function () { refreshModels(currentProvider()); });
+    if (savedKey(currentProvider(), provider())) refreshModels(currentProvider());
   }
 
   // لوحة ٤: الموديل (قائمته بتتغير حسب المزوّد)
@@ -385,17 +482,30 @@
     if (!select) return;
 
     function refresh() {
-      var p = PROVIDERS[currentProvider()];
+      var key = currentProvider();
+      var p = PROVIDERS[key];
+      var models = modelsFor(key);
       var previous = select.value;
+
       select.innerHTML = "";
-      p.models.forEach(function (model) {
+      models.forEach(function (model) {
         var option = document.createElement("option");
         option.value = model.id;
-        option.textContent = model.label;
+        option.textContent = (model.free && key.indexOf("openrouter") === 0 ? "مجاني · " : "") + model.label;
         select.appendChild(option);
       });
-      if (p.models.some(function (m) { return m.id === previous; })) select.value = previous;
+      if (models.some(function (m) { return m.id === previous; })) select.value = previous;
+      // الافتراضي دايماً أول موديل شغال، عشان نفّذ مايعتمدش على اختياره
+      if (!select.value && models.length) select.value = models[0].id;
+
       if (hint) hint.textContent = "هيرد عليك: " + p.label + " — " + select.value;
+
+      var note = $("model-note");
+      if (note) {
+        var text = modelNotes[key] || "";
+        note.textContent = text;
+        note.hidden = !text;
+      }
     }
 
     select.addEventListener("change", function () {
@@ -403,6 +513,7 @@
       if (hint) hint.textContent = "هيرد عليك: " + p.label + " — " + select.value;
     });
     document.addEventListener("core:provider-changed", refresh);
+    document.addEventListener("core:models-changed", refresh);
     refresh();
   }
 
@@ -482,7 +593,12 @@
         saveHistory(list);
         document.dispatchEvent(new CustomEvent("core:history-changed"));
       } catch (error) {
-        showError(error && error.message ? error.message : "حصلت مشكلة. جرب تاني.");
+        if (error && error.modelMissing) {
+          showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من القائمة.");
+          refreshModels(providerKey);
+        } else {
+          showError(error && error.message ? error.message : "حصلت مشكلة. جرب تاني.");
+        }
       } finally {
         setLoading(false);
       }
