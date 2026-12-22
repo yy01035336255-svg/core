@@ -1,17 +1,24 @@
 name: automation
 
-# فحوصات يومية للموقع والمستودع، من غير أي مفتاح ومن غير أي تكلفة.
-# بتكتب automation/latest.json وبتعمله commit لو اتغير.
+# فحوصات ومهام مجدولة، من غير أي مفتاح ومن غير أي تكلفة.
+# ١) run_checks.py: حالة المواقع والتغييرات (بيكتب automation/latest.json)
+# ٢) run_jobs.py:   المهام المجدولة من automation/jobs.json (بريف، أخبار، متابعة صفحات…)
+# النتايج بتتعمل commit هنا، والصفحة بتقراها على طول.
 
 on:
   schedule:
-    # كل ساعة، والسكربت نفسه بيكمل بس لما تكون الساعة ٩ بتوقيت القاهرة —
-    # كده التوقيت بيفضل صح طول السنة حتى مع التوقيت الصيفي.
+    # كل ساعة، وكل سكربت بيقرر بنفسه هو محتاج يشتغل دلوقتي ولا لأ.
     - cron: "0 * * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "شغّل كل المهام دلوقتي من غير ما تستنى ميعادها"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: automation
@@ -29,17 +36,23 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run the checks
+      - name: Site checks
         run: python automation/run_checks.py
 
-      - name: Commit the result if it changed
+      - name: Scheduled jobs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_JOBS: ${{ inputs.force && '1' || '' }}
+        run: python automation/run_jobs.py
+
+      - name: Commit the results if they changed
         run: |
-          git add automation/latest.json
+          git add automation/
           if git diff --cached --quiet; then
             echo "no change — nothing to commit"
             exit 0
           fi
           git config user.name "automation"
           git config user.email "automation@users.noreply.github.com"
-          git commit -m "automation: update the daily checks"
+          git commit -m "automation: run the scheduled jobs"
           git push
