@@ -307,6 +307,8 @@
       var saved = savedKey(key, p);
 
       input.placeholder = p.placeholder;
+      // لو فيه مفتاح محفوظ، بيفضل ظاهر في الخانة (نقط) عشان مايبقاش شكلها فاضي
+      input.value = saved || "";
 
       var storageHint = $("key-storage-hint");
       var paidNote = $("paid-key-note");
@@ -319,7 +321,7 @@
 
       if (saved) {
         status.textContent = keeps
-          ? "فيه مفتاح محفوظ لـ " + p.keyName + " (" + saved.slice(0, 6) + "…)."
+          ? "محفوظ ✓ — مفتاح " + p.keyName + " (" + saved.slice(0, 6) + "…) في المتصفح ده."
           : "المفتاح شغال في الصفحة دي بس (" + saved.slice(0, 6) + "…)، ومش متحفظ.";
         status.className = "status ok";
       } else {
@@ -341,6 +343,13 @@
       });
     }
 
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+        save.click();
+      }
+    });
+
     save.addEventListener("click", function () {
       var key = currentProvider();
       var p = provider();
@@ -349,7 +358,6 @@
       if (!persists(p)) {
         // المدفوع: في الذاكرة بس، مفيش أي كتابة في المتصفح
         if (value) sessionKeys[key] = value; else delete sessionKeys[key];
-        input.value = "";
         refresh();
         return;
       }
@@ -364,7 +372,6 @@
         status.className = "status bad";
         return;
       }
-      input.value = "";
       refresh();
     });
 
@@ -409,11 +416,22 @@
     function showError(message) {
       errorEl.textContent = message;
       errorEl.hidden = false;
+      revealAnswer();
     }
 
     function clearError() {
       errorEl.hidden = true;
       errorEl.textContent = "";
+    }
+
+    function revealAnswer() {
+      var panel = $("panel-answer");
+      if (!panel) return;
+      try {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (e) {
+        panel.scrollIntoView();
+      }
     }
 
     function setAnswer(text, meta) {
@@ -458,6 +476,7 @@
 
         var at = stamp();
         setAnswer(answer, at + " · " + provider.label);
+        revealAnswer();
         var list = loadHistory();
         list.unshift({ at: at, model: provider.label + " · " + modelId, prompt: prompt, answer: answer });
         saveHistory(list);
