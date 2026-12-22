@@ -24,9 +24,9 @@ const MODELS = {
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 const DEEPSEEK_MODEL = "deepseek-chat";
-const MAX_TOKENS = 2000;
+const MAX_TOKENS = 8192; // سقف كبير عشان الردود الطويلة متتقطعش في النص
 const SYSTEM =
-  "أنت مساعد برمجي دقيق. رد بالعربي الواضح، وبكود كامل جاهز للتشغيل لما الكود مطلوب.";
+  "رد بالمصري الواضح وبشكل مباشر: من غير مقدمات طويلة ولا حشو، ولو الكود مطلوب ابعته كامل وجاهز للتشغيل. استخدم الفصحى بس لما الطلب نفسه يحتاجها (عقد، إيميل رسمي).";
 
 const ALIASES = {
   code: "ui",
@@ -108,15 +108,15 @@ async function postJson(url, payload, headers) {
   } catch {
     throw new Error(`unexpected answer from ${new URL(url).host}: ${text.slice(0, 400)}`);
   }
-  const answer = data && data.choices && data.choices[0] && data.choices[0].message
-    ? String(data.choices[0].message.content || "").trim()
-    : "";
+  const choice = data && data.choices && data.choices[0];
+  const answer = choice && choice.message ? String(choice.message.content || "").trim() : "";
   if (!answer) throw new Error(`no answer text from ${new URL(url).host}`);
-  return answer;
+  const reason = String((choice && choice.finish_reason) || "");
+  return { answer, truncated: reason === "length" || reason === "max_tokens" };
 }
 
 async function callOpenRouter(key, model, messages) {
-  const answer = await postJson(
+  const result = await postJson(
     OPENROUTER_URL,
     { model, messages, max_tokens: MAX_TOKENS, temperature: 0.2 },
     {
@@ -125,16 +125,16 @@ async function callOpenRouter(key, model, messages) {
       "X-Title": "core-gateway",
     },
   );
-  return { answer, model };
+  return { answer: result.answer, truncated: result.truncated, model };
 }
 
 async function callDeepSeek(key, messages) {
-  const answer = await postJson(
+  const result = await postJson(
     DEEPSEEK_URL,
     { model: DEEPSEEK_MODEL, messages, max_tokens: MAX_TOKENS, temperature: 0.2 },
     { Authorization: `Bearer ${key}` },
   );
-  return { answer, model: DEEPSEEK_MODEL };
+  return { answer: result.answer, truncated: result.truncated, model: DEEPSEEK_MODEL };
 }
 
 export default {
@@ -203,7 +203,11 @@ export default {
       const result = openrouterKey
         ? await callOpenRouter(openrouterKey, model, messages)
         : await callDeepSeek(deepseekKey, messages);
-      return reply({ ok: true, task, model: result.model, answer: result.answer }, 200, headers);
+      return reply(
+        { ok: true, task, model: result.model, answer: result.answer, truncated: result.truncated === true },
+        200,
+        headers,
+      );
     } catch (error) {
       return reply({ ok: false, error: String((error && error.message) || error) }, 502, headers);
     }
