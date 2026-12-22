@@ -39,7 +39,7 @@
     return MAX_TOKENS[providerKey] || 8192;
   }
   var MAX_HISTORY = 20;
-  var STORE = { provider: "core.provider", history: "core.history" };
+  var STORE = { provider: "core.provider", history: "core.history", threads: "core.threads", current: "core.current" };
 
   /* ---------- ٢) المزوّدون ----------
      كل مزوّد: label، free، keyStore (مكان تخزين المفتاح)، keysUrl،
@@ -241,6 +241,71 @@
 
   function saveHistory(list) {
     store.set(STORE.history, JSON.stringify(list.slice(0, MAX_HISTORY)));
+  }
+
+  /* ---------- ٣ب) المحادثات ----------
+     كل محادثة: { id, title, at, model, messages: [{ role, content, at }] }
+     محفوظة في المتصفح بس، والأحدث فوق.
+  ------------------------------------- */
+
+  var MAX_THREADS = 30;
+  var MAX_CONTEXT_CHARS = 24000; // سقف سياق الطلب: أقدم الرسايل بتتشال الأول
+
+  function loadThreads() {
+    try {
+      var parsed = JSON.parse(store.get(STORE.threads, "[]"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+
+  function saveThreads(list) {
+    store.set(STORE.threads, JSON.stringify(list.slice(0, MAX_THREADS)));
+  }
+
+  function currentThreadId() { return store.get(STORE.current, ""); }
+
+  function setCurrentThreadId(id) {
+    if (id) store.set(STORE.current, id);
+    else store.remove(STORE.current);
+  }
+
+  // بناخد أحدث رسايل في حدود السقف، والباقي (الأقدم) بيتشال.
+  function trimMessages(messages) {
+    var out = [];
+    var used = 0;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      var item = messages[i];
+      var size = String(item.content || "").length;
+      if (out.length && used + size > MAX_CONTEXT_CHARS) break;
+      used += size;
+      out.unshift({ role: item.role, content: item.content });
+    }
+    return out;
+  }
+
+  function titleFor(text) {
+    var clean = String(text || "").replace(/\s+/g, " ").trim();
+    return clean.length > 60 ? clean.slice(0, 60) + "…" : clean;
+  }
+
+  // تحويل "آخر الأوامر" القديمة لمحادثات، مرة واحدة بس.
+  function migrateHistory() {
+    var old = loadHistory();
+    if (!old.length || loadThreads().length) return;
+    var threads = old.slice(0, MAX_THREADS).map(function (item, index) {
+      return {
+        id: "h" + (Date.now() - index),
+        title: titleFor(item.prompt),
+        at: item.at,
+        model: item.model,
+        messages: [
+          { role: "user", content: item.prompt, at: item.at },
+          { role: "assistant", content: item.answer || "", at: item.at }
+        ]
+      };
+    });
+    saveThreads(threads);
+    store.remove(STORE.history);
   }
 
   /* ---------- ٤) الأخطاء بالعربي ---------- */
@@ -559,12 +624,16 @@
     refresh();
   }
 
-  // لوحة ٣ + ٥: الأمر والجواب
+  // لوحة ٣ + ٥: الأمر والمحادثة
   function initAskPanel() {
     var promptEl = $("prompt"), runBtn = $("run"), runStatus = $("run-status");
-    var answerEl = $("answer"), errorEl = $("error"), copyBtn = $("copy"), metaEl = $("answer-meta");
+    var threadEl = $("answer"), errorEl = $("error"), copyBtn = $("copy"), metaEl = $("answer-meta");
     var modelEl = $("model"), gatewayEl = $("gateway");
-    if (!promptEl || !runBtn || !answerEl) return;
+    var cutEl = $("cut"), continueBtn = $("continue"), newBtn = $("new-thread");
+    if (!promptEl || !runBtn || !threadEl) return;
+
+    var thread = null;
+    var lastAnswer = "";
 
     function showError(message) {
       errorEl.textContent = message;
@@ -587,26 +656,74 @@
       }
     }
 
-    function setAnswer(text, meta) {
-      answerEl.textContent = text;
-      answerEl.classList.remove("empty");
-      copyBtn.disabled = !text;
-      metaEl.textContent = meta || "";
-    }
-
     function setLoading(loading) {
       runBtn.disabled = loading;
       runBtn.innerHTML = loading ? 'بيشتغل<span class="spinner"></span>' : "نفّذ";
       runStatus.textContent = loading ? "بستنى الرد..." : "";
     }
 
-    var cutEl = $("cut"), continueBtn = $("continue");
-    var lastTurn = null;
-
     function setCut(on) {
       if (!cutEl) return;
       cutEl.hidden = !on;
       if (continueBtn) continueBtn.disabled = false;
+    }
+
+    function lastAssistantIndex() {
+      if (!thread) return -1;
+      for (var i = thread.messages.length - 1; i >= 0; i--) {
+        if (thread.messages[i].role === "assistant") return i;
+      }
+      return -1;
+    }
+
+    function renderThread() {
+      threadEl.innerHTML = "";
+      if (!thread || !thread.messages.length) {
+        threadEl.className = "answer-box empty";
+        threadEl.textContent = "لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.";
+        copyBtn.disabled = true;
+        metaEl.textContent = "";
+        setCut(false);
+        return;
+      }
+      threadEl.className = "answer-box thread";
+      thread.messages.forEach(function (message) {
+        var turn = el("div", "turn " + (message.role === "user" ? "me" : "bot"));
+        turn.appendChild(el("div", "who", message.role === "user" ? "إنت" : "الجواب"));
+        if (message.attachment) turn.appendChild(el("div", "att", message.attachment));
+        turn.appendChild(el("div", "body", message.content));
+        threadEl.appendChild(turn);
+      });
+      copyBtn.disabled = !lastAnswer;
+      var last = thread.messages[thread.messages.length - 1];
+      metaEl.textContent = (last.at || "") + (thread.model ? " · " + thread.model : "");
+      threadEl.scrollTop = threadEl.scrollHeight;
+    }
+
+    function persistThread() {
+      if (!thread) return;
+      var last = thread.messages[thread.messages.length - 1];
+      if (last && last.at) thread.at = last.at;
+      var list = loadThreads().filter(function (item) { return item.id !== thread.id; });
+      list.unshift(thread);
+      saveThreads(list);
+      setCurrentThreadId(thread.id);
+      document.dispatchEvent(new CustomEvent("core:threads-changed"));
+    }
+
+    function openThread(id) {
+      var list = loadThreads();
+      thread = null;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) thread = list[i];
+      }
+      lastAnswer = "";
+      var index = lastAssistantIndex();
+      if (index >= 0) lastAnswer = thread.messages[index].content;
+      setCurrentThreadId(thread ? thread.id : "");
+      clearError();
+      renderThread();
+      revealAnswer();
     }
 
     async function send() {
@@ -630,32 +747,31 @@
       }
 
       var modelId = modelEl && modelEl.value ? modelEl.value : (provider.models[0] && provider.models[0].id);
+      var history = trimMessages(thread ? thread.messages : []);
+      var payload = history.concat([{ role: "user", content: prompt }]);
       setLoading(true);
 
       try {
         var result = gateway
-          ? await callGateway(gateway, providerKey, prompt, [])
-          : await provider.call(key, modelId, [{ role: "user", content: prompt }], maxTokensFor(providerKey, modelId));
+          ? await callGateway(gateway, providerKey, prompt, history)
+          : await provider.call(key, modelId, payload, maxTokensFor(providerKey, modelId));
 
         var at = stamp();
-        lastTurn = {
-          prompt: prompt,
-          answer: result.text,
-          truncated: result.truncated,
-          providerKey: providerKey,
-          providerLabel: provider.label,
-          modelId: modelId,
-          gateway: gateway,
-          key: key,
-          at: at
-        };
-        setAnswer(result.text, at + " · " + provider.label);
+        if (!thread) {
+          thread = { id: "t" + Date.now(), title: titleFor(prompt), at: at, model: "", messages: [] };
+        }
+        thread.messages.push({ role: "user", content: prompt, at: at });
+        thread.messages.push({ role: "assistant", content: result.text, at: at });
+        thread.model = provider.label + " · " + modelId;
+        thread.providerKey = providerKey;
+        thread.modelId = modelId;
+        thread.gateway = gateway;
+        lastAnswer = result.text;
+        persistThread();
+        renderThread();
         setCut(result.truncated);
+        promptEl.value = "";
         revealAnswer();
-        var list = loadHistory();
-        list.unshift({ at: at, model: provider.label + " · " + modelId, prompt: prompt, answer: result.text });
-        saveHistory(list);
-        document.dispatchEvent(new CustomEvent("core:history-changed"));
       } catch (error) {
         if (error && error.modelMissing) {
           showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من القائمة.");
@@ -668,43 +784,45 @@
       }
     }
 
-    // كمّل: بنبعت اللي اتكتب لحد دلوقتي كأنه رد سابق، ونطلب منه يكمّل من نفس النقطة.
+    // كمّل: بنبعت المحادثة لحد الرد الناقص، ونطلب منه يكمّل من نفس النقطة.
     async function continueAnswer() {
-      if (!lastTurn) return;
-      var provider = PROVIDERS[lastTurn.providerKey];
+      if (!thread) return;
+      var index = lastAssistantIndex();
+      if (index < 0) return;
+      var partial = thread.messages[index].content;
       var instruction = "كمّل من آخر نقطة وقفت عندها بالظبط، من غير مقدمات ولا إعادة للي كتبته.";
-      var messages = [
-        { role: "user", content: lastTurn.prompt },
-        { role: "assistant", content: lastTurn.answer },
+      var payload = trimMessages(thread.messages.slice(0, index)).concat([
+        { role: "assistant", content: partial },
         { role: "user", content: instruction }
-      ];
+      ]);
+      var providerKey = thread.providerKey || currentProvider();
+      var provider = PROVIDERS[providerKey];
+      var modelId = thread.modelId || (modelEl && modelEl.value) || (provider.models[0] && provider.models[0].id);
+      var key = savedKey(providerKey, provider);
+      var gateway = thread.gateway !== undefined ? thread.gateway : (gatewayEl ? gatewayEl.value.trim() : "");
+
       clearError();
       setCut(false);
       setLoading(true);
       if (continueBtn) continueBtn.disabled = true;
       try {
-        var result = lastTurn.gateway
-          ? await callGateway(lastTurn.gateway, lastTurn.providerKey, instruction, messages.slice(0, 2))
-          : await provider.call(lastTurn.key, lastTurn.modelId, messages, maxTokensFor(lastTurn.providerKey, lastTurn.modelId));
-        // لو الرد جدول، السطر الجديد لازم يبدأ من أول سطر مش ملزوق في آخر سطر
-        var lastLine = lastTurn.answer.split("\n").pop() || "";
+        var result = gateway
+          ? await callGateway(gateway, providerKey, instruction, payload.slice(0, -1))
+          : await provider.call(key, modelId, payload, maxTokensFor(providerKey, modelId));
+        var lastLine = String(partial).split("\n").pop() || "";
         var joiner = lastLine.trim().charAt(0) === "|"
           ? "\n"
-          : (/[\s|]$/.test(lastTurn.answer) ? "" : "\n");
-        lastTurn.answer = lastTurn.answer + joiner + result.text;
-        lastTurn.truncated = result.truncated;
-        setAnswer(lastTurn.answer, lastTurn.at + " · " + provider.label);
+          : (/[\s|]$/.test(partial) ? "" : "\n");
+        thread.messages[index].content = partial + joiner + result.text;
+        thread.messages[index].at = stamp();
+        lastAnswer = thread.messages[index].content;
+        persistThread();
+        renderThread();
         setCut(result.truncated);
-        var list = loadHistory();
-        if (list.length && list[0].prompt === lastTurn.prompt) {
-          list[0].answer = lastTurn.answer;
-          saveHistory(list);
-        }
-        document.dispatchEvent(new CustomEvent("core:history-changed"));
       } catch (error) {
         if (error && error.modelMissing) {
           showError("الموديل ده مش متاح (" + provider.label + ") دلوقتي. بجدّد قائمة الموديلات — اختار واحد تاني من القائمة.");
-          refreshModels(lastTurn.providerKey);
+          refreshModels(providerKey);
         } else {
           showError(error && error.message ? error.message : "مش قادر أكمل. جرب تاني.");
         }
@@ -738,6 +856,18 @@
 
     runBtn.addEventListener("click", send);
     if (continueBtn) continueBtn.addEventListener("click", continueAnswer);
+    if (newBtn) {
+      newBtn.addEventListener("click", function () {
+        thread = null;
+        lastAnswer = "";
+        setCurrentThreadId("");
+        clearError();
+        setCut(false);
+        renderThread();
+        promptEl.focus();
+      });
+    }
+
     promptEl.addEventListener("keydown", function (event) {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -746,7 +876,7 @@
     });
 
     copyBtn.addEventListener("click", async function () {
-      var text = answerEl.textContent || "";
+      var text = lastAnswer || "";
       if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
@@ -761,62 +891,70 @@
       }, 2000);
     });
 
-    var list = loadHistory();
-    if (list.length && list[0].answer) {
-      setAnswer(list[0].answer, list[0].at + " · " + list[0].model);
-    }
+    document.addEventListener("core:open-thread", function (event) {
+      if (event.detail) openThread(event.detail);
+    });
+
+    var openId = currentThreadId();
+    if (openId) openThread(openId);
+    else renderThread();
   }
 
-  // لوحة السجل
-  function initHistoryPanel() {
+  // لوحة المحادثات المحفوظة
+  function initThreadsPanel() {
     var list = $("history"), clearBtn = $("clear"), clearStatus = $("clear-status");
     if (!list || !clearBtn) return;
 
     function render() {
-      var items = loadHistory();
+      var items = loadThreads();
       list.innerHTML = "";
       if (!items.length) {
-        list.appendChild(el("li", "muted", "مفيش أوامر محفوظة."));
+        list.appendChild(el("li", "muted", "مفيش محادثات محفوظة."));
         return;
       }
       items.forEach(function (item) {
-        var li = el("li");
-        li.appendChild(el("p", "q", item.at + " · " + item.model));
-        var preview = item.prompt.length > 90 ? item.prompt.slice(0, 90) + "…" : item.prompt;
-        li.appendChild(el("p", "a", preview));
-        var one = el("button", "copy-one", "انسخ");
-        one.type = "button";
-        one.addEventListener("click", async function () {
-          try {
-            await navigator.clipboard.writeText(item.answer || "");
-            one.textContent = "اتنسخ ✓";
-          } catch (e) {
-            one.textContent = "مش قادر أنسخ";
-          }
-          setTimeout(function () { one.textContent = "انسخ"; }, 2000);
+        var li = el("li", "thread-row");
+        li.appendChild(el("p", "q", item.title || "محادثة"));
+        li.appendChild(el("p", "meta", (item.at || "") + (item.model ? " · " + item.model : "")));
+        var actions = el("div", "row-actions");
+        var open = el("button", "copy-one", "افتح");
+        open.type = "button";
+        open.addEventListener("click", function (event) {
+          event.stopPropagation();
+          document.dispatchEvent(new CustomEvent("core:open-thread", { detail: item.id }));
         });
-        li.appendChild(one);
+        var remove = el("button", "ghost danger", "امسح");
+        remove.type = "button";
+        remove.addEventListener("click", function (event) {
+          event.stopPropagation();
+          var rest = loadThreads().filter(function (other) { return other.id !== item.id; });
+          saveThreads(rest);
+          if (currentThreadId() === item.id) setCurrentThreadId("");
+          render();
+          document.dispatchEvent(new CustomEvent("core:threads-changed"));
+        });
+        actions.appendChild(open);
+        actions.appendChild(remove);
+        li.appendChild(actions);
+        li.addEventListener("click", function () {
+          document.dispatchEvent(new CustomEvent("core:open-thread", { detail: item.id }));
+        });
         list.appendChild(li);
       });
     }
 
     clearBtn.addEventListener("click", function () {
-      store.remove(STORE.history);
-      var answerEl = $("answer"), copyBtn = $("copy"), metaEl = $("answer-meta");
-      if (answerEl) {
-        answerEl.textContent = "لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.";
-        answerEl.classList.add("empty");
-      }
-      if (copyBtn) copyBtn.disabled = true;
-      if (metaEl) metaEl.textContent = "";
+      store.remove(STORE.threads);
+      store.remove(STORE.current);
       render();
+      document.dispatchEvent(new CustomEvent("core:threads-changed"));
       if (clearStatus) {
-        clearStatus.textContent = "اتمسح.";
+        clearStatus.textContent = "اتمسحوا.";
         setTimeout(function () { clearStatus.textContent = ""; }, 2000);
       }
     });
 
-    document.addEventListener("core:history-changed", render);
+    document.addEventListener("core:threads-changed", render);
     render();
   }
 
@@ -827,10 +965,11 @@
     initKeyPanel,
     initModelPanel,
     initAskPanel,
-    initHistoryPanel
+    initThreadsPanel
   ];
 
   dropLegacyPaidKeys();
+  migrateHistory();
 
   PANELS.forEach(function (init) {
     try { init(); } catch (error) { console.error("panel failed", error); }
