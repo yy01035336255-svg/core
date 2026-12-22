@@ -686,7 +686,11 @@
         var result = lastTurn.gateway
           ? await callGateway(lastTurn.gateway, lastTurn.providerKey, instruction, messages.slice(0, 2))
           : await provider.call(lastTurn.key, lastTurn.modelId, messages, maxTokensFor(lastTurn.providerKey, lastTurn.modelId));
-        var joiner = /[\s|]$/.test(lastTurn.answer) ? "" : "\n";
+        // لو الرد جدول، السطر الجديد لازم يبدأ من أول سطر مش ملزوق في آخر سطر
+        var lastLine = lastTurn.answer.split("\n").pop() || "";
+        var joiner = lastLine.trim().charAt(0) === "|"
+          ? "\n"
+          : (/[\s|]$/.test(lastTurn.answer) ? "" : "\n");
         lastTurn.answer = lastTurn.answer + joiner + result.text;
         lastTurn.truncated = result.truncated;
         setAnswer(lastTurn.answer, lastTurn.at + " · " + provider.label);
