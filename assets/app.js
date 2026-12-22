@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.1.0";
+  var APP_VERSION = "3.2.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -35,6 +35,10 @@
     'list_notes() — يعرض الملاحظات المحفوظة.',
     'create_task(title, when) — ينشئ مهمة (when اختياري: بكرة، الجمعة، ٢٥ ديسمبر).',
     'list_tasks() — يعرض المهام المفتوحة.',
+    'remember(text, kind) — يحفظ حاجة في ذاكرة المستخدم (kind: project / decision / preference / person / fact).',
+    'list_memory() — يعرض اللي في الذاكرة.',
+    'forget(text) — يشيل حاجة من الذاكرة.',
+    "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده من غير شرح. لو الطلب عادي (كلام، كود، شرح، سؤال عام) جاوب عادي ومتبعتش JSON خالص. بعد ما توصلك نتيجة الأداة اكتب الجواب النهائي بالمصري وقول باختصار الأداة عملت إيه."
   ].join("\n");
 
@@ -79,8 +83,8 @@
         { id: "qwen/qwen3.8-27b", label: "Qwen 3.8 — 27B" },
         { id: "llama-3.3-70b-versatile", label: "Llama 3.3 — 70B (لو متاح على حسابك)" }
       ],
-      call: function (key, model, messages, maxTokens) {
-        return openAiShape("https://api.groq.com/openai/v1/chat/completions", key, model, messages, "Groq", maxTokens);
+      call: function (key, model, messages, maxTokens, system) {
+        return openAiShape("https://api.groq.com/openai/v1/chat/completions", key, model, messages, "Groq", maxTokens, system);
       },
       modelsUrl: function () { return "https://api.groq.com/openai/v1/models"; },
       modelsHeaders: function (key) { return { "Authorization": "Bearer " + key }; },
@@ -130,8 +134,8 @@
         { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (مجاني)" },
         { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (مجاني)" }
       ],
-      call: function (key, model, messages, maxTokens) {
-        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, messages, "OpenRouter", maxTokens);
+      call: function (key, model, messages, maxTokens, system) {
+        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, messages, "OpenRouter", maxTokens, system);
       },
       modelsUrl: function () { return "https://openrouter.ai/api/v1/models"; },
       modelsHeaders: function () { return {}; },
@@ -158,8 +162,8 @@
         { id: "anthropic/claude-sonnet-4.5", label: "Claude Sonnet — الأفضل للواجهات" },
         { id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro — للتحليل" }
       ],
-      call: function (key, model, messages, maxTokens) {
-        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, messages, "OpenRouter", maxTokens);
+      call: function (key, model, messages, maxTokens, system) {
+        return openAiShape("https://openrouter.ai/api/v1/chat/completions", key, model, messages, "OpenRouter", maxTokens, system);
       },
       modelsUrl: function () { return "https://openrouter.ai/api/v1/models"; },
       modelsHeaders: function () { return {}; },
@@ -361,10 +365,10 @@
 
   // الشكل المتوافق مع OpenAI: Groq و OpenRouter
   // بيرجع { text, truncated } — truncated معناها إن الرد وقف عند أقصى طول.
-  async function openAiShape(url, key, model, messages, providerLabel, maxTokens) {
+  async function openAiShape(url, key, model, messages, providerLabel, maxTokens, system) {
     var body = {
       model: model,
-      messages: [{ role: "system", content: SYSTEM }].concat(messages.map(function (item) {
+      messages: [{ role: "system", content: system || SYSTEM }].concat(messages.map(function (item) {
         return { role: item.role, content: item.wire || item.content };
       })),
       max_tokens: maxTokens,
@@ -411,7 +415,7 @@
   }
 
   // Google AI Studio (Gemini): شكل مختلف
-  async function callGemini(key, model, messages, maxTokens) {
+  async function callGemini(key, model, messages, maxTokens, system) {
     var url = "https://generativelanguage.googleapis.com/v1beta/models/"
       + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
     var contents = messages.map(function (item) {
@@ -433,7 +437,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: SYSTEM }] },
+          system_instruction: { parts: [{ text: system || SYSTEM }] },
           contents: contents,
           generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens }
         })
@@ -756,7 +760,10 @@
     save_note: { label: "حفظ ملاحظة", icon: "📝", run: toolSaveNote, arg: function (args) { return String(args.title || args.name || args.text || "").slice(0, 60); } },
     list_notes: { label: "عرض الملاحظات", icon: "🗒", run: toolListNotes, arg: function () { return ""; } },
     create_task: { label: "إنشاء مهمة", icon: "✅", run: toolCreateTask, arg: function (args) { return String(args.title || args.task || args.text || "").slice(0, 60); } },
-    list_tasks: { label: "عرض المهام", icon: "📋", run: toolListTasks, arg: function () { return ""; } }
+    list_tasks: { label: "عرض المهام", icon: "📋", run: toolListTasks, arg: function () { return ""; } },
+    remember: { label: "حفظ في الذاكرة", icon: "🧠", run: toolRemember, arg: function (args) { return String(args.text || args.fact || "").slice(0, 60); } },
+    list_memory: { label: "قراءة الذاكرة", icon: "🧠", run: toolListMemory, arg: function () { return ""; } },
+    forget: { label: "شيل من الذاكرة", icon: "🧹", run: toolForget, arg: function (args) { return String(args.text || args.query || "").slice(0, 40); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -831,6 +838,143 @@
     };
     logTool(entry);
     return { entry: entry, text: (outcome.ok === false ? "الأداة فشلت: " : "") + String(outcome.text || "") };
+  }
+
+  /* ---------- ٦ج) الذاكرة ----------
+     الذاكرة دي حاجات المستخدم نفسه: مشاريعه، قراراته، تفضيلاته.
+     بتتحفظ في المتصفح، وبتتحقن في أول كل رسالة للموديل، وليها أدوات
+     (remember / list_memory / forget) عشان الموديل يكتب فيها بنفسه.
+  ------------------------------------- */
+
+  var MEMORY_STORE = "core.memory";
+  var MEMORY_MAX = 120;
+  var MEMORY_PROMPT_CHARS = 4000;
+
+  var MEMORY_KINDS = {
+    project: "مشروع",
+    decision: "قرار",
+    preference: "تفضيل",
+    person: "شخص",
+    fact: "معلومة"
+  };
+
+  function memoryKindLabel(kind) {
+    return MEMORY_KINDS[kind] || MEMORY_KINDS.fact;
+  }
+
+  function loadMemory() {
+    try {
+      var parsed = JSON.parse(store.get(MEMORY_STORE, '{"facts":[]}'));
+      if (!parsed || !Array.isArray(parsed.facts)) return { facts: [], updated_at: "" };
+      return parsed;
+    } catch (e) {
+      return { facts: [], updated_at: "" };
+    }
+  }
+
+  function saveMemory(memory) {
+    memory.updated_at = new Date().toISOString();
+    memory.facts = (memory.facts || []).slice(0, MEMORY_MAX);
+    store.set(MEMORY_STORE, JSON.stringify(memory));
+    document.dispatchEvent(new CustomEvent("core:memory-changed"));
+    return memory;
+  }
+
+  function memoryStamp() {
+    try { return new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); }
+    catch (e) { return new Date().toISOString(); }
+  }
+
+  function addMemory(text, kind, source) {
+    var clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (clean.length < 3) return null;
+    var memory = loadMemory();
+    var duplicate = null;
+    memory.facts.forEach(function (item) {
+      if (!duplicate && item.text.replace(/\s+/g, " ").trim() === clean) duplicate = item;
+    });
+    if (duplicate) {
+      duplicate.at = memoryStamp();
+      duplicate.kind = MEMORY_KINDS[kind] ? kind : duplicate.kind;
+      saveMemory(memory);
+      return duplicate;
+    }
+    var fact = {
+      id: newId("m"),
+      text: clean.slice(0, 600),
+      kind: MEMORY_KINDS[kind] ? kind : "fact",
+      source: source || "يدوي",
+      at: memoryStamp()
+    };
+    memory.facts.unshift(fact);
+    saveMemory(memory);
+    return fact;
+  }
+
+  function removeMemory(id) {
+    var memory = loadMemory();
+    memory.facts = memory.facts.filter(function (item) { return item.id !== id; });
+    saveMemory(memory);
+  }
+
+  // النص اللي بيتحط في أول كل رسالة للموديل
+  function memoryPrompt() {
+    var facts = loadMemory().facts;
+    if (!facts.length) return "";
+    var lines = facts.slice(0, 40).map(function (item) {
+      return "- [" + memoryKindLabel(item.kind) + "] " + item.text;
+    });
+    var text = "ذاكرة المستخدم (حاجات هو قالها قبل كده — استخدمها في جوابك من غير ما تسأله تاني، "
+      + "ولو حاجة منها بقت غلط صحّحها بقوله):\n" + lines.join("\n");
+    return text.length > MEMORY_PROMPT_CHARS ? text.slice(0, MEMORY_PROMPT_CHARS) + "\n…" : text;
+  }
+
+  function systemFor() {
+    var memory = memoryPrompt();
+    return memory ? SYSTEM + "\n\n" + memory : SYSTEM;
+  }
+
+  // ---------- أدوات الذاكرة
+  function toolRemember(args) {
+    var text = String(args.text || args.fact || args.value || "").trim();
+    var kind = String(args.kind || args.type || "fact").trim();
+    if (!text) return { ok: false, text: "مفيش حاجة تتحفظ في الذاكرة." };
+    var fact = addMemory(text, kind, "المساعد");
+    if (!fact) return { ok: false, text: "النص قصير أوي عشان يتحفظ." };
+    return {
+      ok: true,
+      note: memoryKindLabel(fact.kind),
+      text: "اتحفظت في الذاكرة (" + memoryKindLabel(fact.kind) + "): " + fact.text
+    };
+  }
+
+  function toolListMemory() {
+    var facts = loadMemory().facts;
+    if (!facts.length) return { ok: true, text: "الذاكرة فاضية لسه." };
+    return {
+      ok: true,
+      items: facts.length,
+      note: facts.length + " حاجة",
+      text: "الذاكرة فيها " + facts.length + " حاجة:\n" + facts.slice(0, 40).map(function (item, index) {
+        return (index + 1) + ") [" + memoryKindLabel(item.kind) + "] " + item.text + " (" + item.at + ")";
+      }).join("\n")
+    };
+  }
+
+  function toolForget(args) {
+    var wanted = String(args.text || args.query || args.id || "").trim().toLowerCase();
+    if (!wanted) return { ok: false, text: "قولي إيه اللي أشيله من الذاكرة." };
+    var memory = loadMemory();
+    var before = memory.facts.length;
+    var removed = memory.facts.filter(function (item) {
+      return item.id.toLowerCase() === wanted || item.text.toLowerCase().indexOf(wanted) !== -1;
+    });
+    memory.facts = memory.facts.filter(function (item) {
+      return item.id.toLowerCase() !== wanted && item.text.toLowerCase().indexOf(wanted) === -1;
+    });
+    if (memory.facts.length === before) return { ok: false, text: "مالقيتش حاجة في الذاكرة بالشكل ده." };
+    saveMemory(memory);
+    return { ok: true, note: "اتشالت", text: "شلت " + removed.length + " حاجة من الذاكرة." };
   }
 
   /* ---------- ٧) اللوحات ---------- */
@@ -1067,7 +1211,7 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["ai", "tools", "automation", "github", "soon"];
+    var names = ["ai", "tools", "memory", "automation", "github", "soon"];
 
     function setBarHeight() {
       if (topbar) document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
@@ -1430,7 +1574,7 @@
       try {
         var result = gateway
           ? await callGateway(gateway, providerKey, instruction, payload.slice(0, -1))
-          : await provider.call(key, modelId, payload, maxTokensFor(providerKey, modelId));
+          : await provider.call(key, modelId, payload, maxTokensFor(providerKey, modelId), systemFor());
         var lastLine = String(partial).split("\n").pop() || "";
         var joiner = lastLine.trim().charAt(0) === "|" ? "\n" : (/[\s|]$/.test(partial) ? "" : "\n");
         thread.messages[index].content = partial + joiner + result.text;
@@ -1474,6 +1618,7 @@
       var steps = [];
       var result = null;
       var userText = "";
+      var system = systemFor();
       for (var i = messages.length - 1; i >= 0; i--) {
         if (messages[i].role === "user") { userText = messages[i].content; break; }
       }
@@ -1481,7 +1626,7 @@
       for (var round = 0; round <= MAX_TOOL_STEPS; round++) {
         result = job.gateway
           ? await callGateway(job.gateway, job.providerKey, userText, messages.slice(0, -1))
-          : await provider.call(key, job.modelId, messages, maxTokensFor(job.providerKey, job.modelId));
+          : await provider.call(key, job.modelId, messages, maxTokensFor(job.providerKey, job.modelId), system);
 
         var call = parseToolCall(result.text);
         if (!call && round === 0 && !steps.length) call = guessTool(userText);
@@ -2286,6 +2431,150 @@
     render();
   }
 
+  // لوحة الذاكرة: كل اللي المساعد فاكره عن المستخدم، ظاهر ومتاح للتعديل
+  function initMemoryPanel() {
+    var body = $("memory-body"), summaryEl = $("memory-summary");
+    var input = $("memory-text"), kindSelect = $("memory-kind"), addBtn = $("memory-add");
+    var statusEl = $("memory-status"), exportBtn = $("memory-export"), importBtn = $("memory-import");
+    var importBox = $("memory-import-box"), clearBtn = $("memory-clear");
+    if (!body) return;
+
+    function render() {
+      var memory = loadMemory();
+      var facts = memory.facts || [];
+      var counts = {};
+      facts.forEach(function (item) { counts[item.kind] = (counts[item.kind] || 0) + 1; });
+      if (summaryEl) {
+        summaryEl.textContent = facts.length
+          ? facts.length + " حاجة في الذاكرة · " + Object.keys(counts).map(function (kind) {
+              return memoryKindLabel(kind) + ": " + counts[kind];
+            }).join(" · ")
+          : "الذاكرة فاضية";
+      }
+      body.innerHTML = "";
+      if (!facts.length) {
+        body.appendChild(el("p", "muted", "لسه مفيش حاجة. قول للمساعد «افتكر إن…» في المحادثة، أو اكتب فوق وأضف بنفسك."));
+        return;
+      }
+      var groups = ["project", "decision", "preference", "person", "fact"];
+      groups.forEach(function (kind) {
+        var items = facts.filter(function (item) { return item.kind === kind; });
+        if (!items.length) return;
+        var block = el("div", "auto-block");
+        block.appendChild(el("h3", "", memoryKindLabel(kind)));
+        items.forEach(function (item) {
+          var row = el("div", "memory-row");
+          var text = el("div", "memory-text");
+          text.appendChild(el("span", "memory-line", item.text));
+          text.appendChild(el("span", "memory-meta", (item.source || "") + " · " + (item.at || "")));
+          row.appendChild(text);
+          var remove = el("button", "mini", "امسح");
+          remove.type = "button";
+          remove.addEventListener("click", function () {
+            removeMemory(item.id);
+            render();
+          });
+          row.appendChild(remove);
+          block.appendChild(row);
+        });
+        body.appendChild(block);
+      });
+    }
+
+    if (addBtn) {
+      addBtn.addEventListener("click", function () {
+        var text = input ? input.value.trim() : "";
+        if (!text) {
+          if (statusEl) statusEl.textContent = "اكتب الحاجة الأول.";
+          return;
+        }
+        var fact = addMemory(text, kindSelect ? kindSelect.value : "fact", "يدوي");
+        if (input) input.value = "";
+        if (statusEl) statusEl.textContent = fact ? "اتحفظت ✓" : "مش قادر أحفظها.";
+        render();
+      });
+    }
+
+    if (input) {
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && !event.isComposing) {
+          event.preventDefault();
+          if (addBtn) addBtn.click();
+        }
+      });
+    }
+
+    if (exportBtn) {
+      exportBtn.addEventListener("click", async function () {
+        var payload = JSON.stringify(loadMemory(), null, 2);
+        try {
+          await navigator.clipboard.writeText(payload);
+          if (statusEl) statusEl.textContent = "اتنسخت نسخة من الذاكرة ✓ — احتفظ بيها أو الصقها في جهاز تاني.";
+        } catch (e) {
+          if (importBox) {
+            importBox.hidden = false;
+            importBox.value = payload;
+          }
+          if (statusEl) statusEl.textContent = "مش قادر أنسخ لوحده — النسخة في الصندوق تحت، انسخها بإيدك.";
+        }
+      });
+    }
+
+    if (importBtn) {
+      importBtn.addEventListener("click", function () {
+        if (!importBox) return;
+        if (importBox.hidden) {
+          importBox.hidden = false;
+          importBox.value = "";
+          if (statusEl) statusEl.textContent = "الصق نسخة الذاكرة في الصندوق، وبعدين دوس استيراد تاني.";
+          return;
+        }
+        var raw = importBox.value.trim();
+        if (!raw) {
+          if (statusEl) statusEl.textContent = "الصندوق فاضي.";
+          return;
+        }
+        var parsed = null;
+        try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+        if (!parsed || !Array.isArray(parsed.facts)) {
+          if (statusEl) statusEl.textContent = "النص ده مش نسخة ذاكرة صالحة.";
+          return;
+        }
+        var memory = loadMemory();
+        var added = 0;
+        parsed.facts.forEach(function (item) {
+          if (!item || !item.text) return;
+          var exists = memory.facts.some(function (old) { return old.text === item.text; });
+          if (exists) return;
+          memory.facts.unshift({
+            id: newId("m"),
+            text: String(item.text).slice(0, 600),
+            kind: MEMORY_KINDS[item.kind] ? item.kind : "fact",
+            source: item.source || "مستورد",
+            at: item.at || memoryStamp()
+          });
+          added += 1;
+        });
+        saveMemory(memory);
+        importBox.hidden = true;
+        if (statusEl) statusEl.textContent = added ? "اتضاف " + added + " حاجة ✓" : "مفيش حاجة جديدة.";
+        render();
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        if (!window.confirm("تمسح كل الذاكرة؟ الخطوة دي مالهاش رجوع.")) return;
+        saveMemory({ facts: [] });
+        if (statusEl) statusEl.textContent = "الذاكرة اتمسحت.";
+        render();
+      });
+    }
+
+    document.addEventListener("core:memory-changed", render);
+    render();
+  }
+
   /* ---------- ٨) التشغيل ---------- */
   var PANELS = [
     initShell,
@@ -2296,6 +2585,7 @@
     initModelPanel,
     initAskPanel,
     initToolsPanel,
+    initMemoryPanel,
     initAutomationPanel,
     initGithubPanel,
     initThreadsPanel
