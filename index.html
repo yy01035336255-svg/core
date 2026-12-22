@@ -294,7 +294,7 @@
 
         <section class="block">
           <h3><span class="num">٥</span> الحساب والمزامنة</h3>
-          <p class="hint hint-top">سجّل دخولك بالإيميل عشان محادثاتك وذاكرتك تفضل معاك على أي جهاز. البيانات محمية في قاعدة البيانات نفسها: كل صف مربوط بصاحب الحساب، ومحدش يقدر يقرا صفوف حد تاني.</p>
+          <p class="hint hint-top">سجّل دخولك بالإيميل عشان محادثاتك وذاكرتك تفضل معاك على أي جهاز. البيانات محمية في قاعدة البيانات نفسها: كل صف مربوط بصاحب الحساب، ومحدش يقدر يقرا صفوف حد تاني — حتى لو معاه المفتاح اللي في الصفحة.</p>
           <div class="row">
             <input id="sb-email" type="email" placeholder="الإيميل" autocomplete="username" spellcheck="false">
             <input id="sb-password" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="current-password">
@@ -310,13 +310,13 @@
             <button class="ghost small" id="sb-pull" type="button">نزّل بياناتي من السحابة</button>
           </div>
           <details>
-            <summary>إعدادات سوبابيز (مرة واحدة على كل جهاز)</summary>
+            <summary>إعدادات سوبابيز (المفتاح جاهز — تقدر تغيّره)</summary>
             <div class="body">
               <label for="sb-url">رابط المشروع</label>
               <input id="sb-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://xxxx.supabase.co">
               <label for="sb-key">مفتاح النشر (publishable)</label>
               <input id="sb-key" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_...">
-              <p class="hint">المفتاح ده مش سر: الحماية كلها بتيجي من RLS في قاعدة البيانات، وكل صف مربوط بصاحب الحساب. وبرضه بيتحفظ في المتصفح بس، ومش في المستودع.</p>
+              <p class="hint">مفتاح النشر (publishable) محطوط جوه الصفحة لأنه <strong>مش سر</strong>: سوبابيز بتصممه للنشر في المتصفح، والحماية الحقيقية من RLS في قاعدة البيانات — كل صف مربوط بصاحب الحساب. اللي بيسجّل دخول هو اللي بيشوف بياناته بس.</p>
               <div class="actions">
                 <button class="ghost" id="sb-save-config" type="button">حفظ الإعدادات</button>
               </div>
