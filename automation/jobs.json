@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "timezone": "Africa/Cairo",
+  "note": "مهام الأتمتة بتتنفذ من GitHub Actions كل ساعة، والسكربت بيشغّل اللي وقته جه بس. عدّل هنا أو من تاب الأتمتة في الصفحة.",
+  "jobs": [
+    {
+      "id": "brief-daily",
+      "title": "البريف اليومي",
+      "kind": "brief",
+      "time": "08:00",
+      "enabled": true,
+      "notify": true,
+      "params": {
+        "city": "الجيزة",
+        "news": ["الذكاء الاصطناعي", "مصر"]
+      }
+    },
+    {
+      "id": "rates-daily",
+      "title": "أسعار العملات",
+      "kind": "rates",
+      "time": "12:00",
+      "enabled": true,
+      "notify": false,
+      "params": {
+        "show": ["USD", "EUR", "SAR", "AED"]
+      }
+    },
+    {
+      "id": "status-daily",
+      "title": "حالة الموقع",
+      "kind": "status",
+      "time": "09:00",
+      "enabled": true,
+      "notify": true,
+      "params": {
+        "sites": ["https://yy01035336255-svg.github.io/core/"]
+      }
+    },
+    {
+      "id": "watch-example",
+      "title": "متابعة صفحة (مثال)",
+      "kind": "page_watch",
+      "time": "10:00",
+      "enabled": false,
+      "notify": true,
+      "params": {
+        "url": "https://example.com/"
+      }
+    }
+  ]
+}
