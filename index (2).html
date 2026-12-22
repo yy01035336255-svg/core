@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f2">
+  <title>مستر يوسف — لوحة التحكم</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css?v=3.0.1">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="bar-inner">
+      <div class="brand">
+        <img class="logo" src="assets/logo.svg" alt="">
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.0.1</span>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="الأقسام">
+        <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
+        <button class="tab" data-section="tools" type="button"><span class="tab-icon">🛠</span> الأدوات</button>
+        <button class="tab" data-section="automation" type="button"><span class="tab-icon">⚙️</span> الأتمتة</button>
+        <button class="tab" data-section="github" type="button"><span class="tab-icon">🐙</span> جيت هاب</button>
+        <button class="tab" data-section="soon" type="button"><span class="tab-icon">✨</span> قريباً</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <!-- ===== قسم الذكاء الاصطناعي ===== -->
+    <section class="section section-ai" id="sec-ai" data-section="ai">
+      <div class="chat-head">
+        <button class="ghost small" id="open-threads" type="button">المحادثات</button>
+        <span class="chat-title" id="chat-title">محادثة جديدة</span>
+        <button class="ghost small" id="new-thread" type="button">محادثة جديدة</button>
+        <button class="icon-btn" id="open-settings" type="button" aria-label="الإعدادات" title="الإعدادات">⚙️</button>
+      </div>
+
+      <div class="thread" id="answer" aria-live="polite"></div>
+
+      <div class="composer-wrap">
+        <div class="chip-row" id="attach-chip" hidden>
+          <span class="chip-name" id="attach-name"></span>
+          <button class="chip-x" id="attach-clear" type="button" aria-label="شيل المرفق">✕</button>
+        </div>
+        <div class="error" id="error" role="alert" hidden></div>
+        <div class="composer">
+          <button class="icon-btn" id="attach-btn" type="button" aria-label="أرفق صورة أو ملف" title="أرفق">📎</button>
+          <textarea id="prompt" rows="1" placeholder="اكتب هنا…" enterkeyhint="send"></textarea>
+          <button class="send-btn" id="run" type="button" aria-label="ابعت">➤</button>
+        </div>
+        <div class="composer-note">
+          <span class="status" id="run-status"></span>
+          <span class="status" id="answer-meta"></span>
+        </div>
+        <input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+        <input type="file" id="file-gallery" accept="image/*" hidden>
+        <input type="file" id="file-doc" accept=".pdf,.txt,.md,.csv,.json,application/pdf,text/plain,text/markdown,text/csv,application/json" hidden>
+      </div>
+    </section>
+
+    <!-- ===== الأدوات ===== -->
+    <section class="section" id="sec-tools" data-section="tools" hidden>
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>الأدوات</h2>
+          <span class="status" id="tools-summary">بقرأ…</span>
+        </div>
+        <p class="hint hint-top">دي الحاجات اللي المساعد بيعملها بنفسه في المحادثة: بحث في الويب، قراءة ملفاتك، ملاحظات، ومهام. كل أداة بتشتغل بتظهر في المحادثة باسمها ونتيجتها، وكل اللي اتحفظ بتلاقيه هنا.</p>
+        <div class="actions">
+          <button class="ghost small" id="tools-test" type="button">جرّب البحث دلوقتي</button>
+          <span class="status" id="tools-test-status"></span>
+        </div>
+        <div id="tools-body"><p class="muted">لحظة…</p></div>
+      </div>
+    </section>
+
+    <!-- ===== الأتمتة ===== -->
+    <section class="section" id="sec-automation" data-section="automation" hidden>
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>الأتمتة</h2>
+          <span class="status" id="auto-ran">بقرأ آخر تشغيل…</span>
+        </div>
+        <p class="hint hint-top">فحوصات بتشتغل لوحدها كل يوم الساعة ٩ الصبح بتوقيت القاهرة، من غير أي مفتاح.</p>
+        <div id="auto-body">
+          <p class="muted">لحظة…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== جيت هاب ===== -->
+    <section class="section" id="sec-github" data-section="github" hidden>
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>جيت هاب</h2>
+          <span class="status" id="gh-updated">بقرأ من جيت هاب…</span>
+        </div>
+        <p class="hint hint-top">قراءة بس: مستودعاتك، آخر التغييرات، والمهام المفتوحة. من غير أي مفتاح.</p>
+        <div class="actions">
+          <button class="ghost small" id="gh-refresh" type="button">تحديث</button>
+          <span class="status" id="gh-status"></span>
+        </div>
+        <div id="gh-body">
+          <p class="muted">لحظة…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== قريباً ===== -->
+    <section class="section" id="sec-soon" data-section="soon" hidden>
+      <div class="placeholder">
+        <h2>قسم جديد</h2>
+        <p>مكان محجوز لقسم جاي، عشان النظام يفضل يكبر في نفس الشكل.</p>
+        <span class="soon">قريباً</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== قائمة المرفقات ===== -->
+  <div class="sheet-backdrop" id="attach-menu" hidden>
+    <div class="sheet sheet-small">
+      <button class="sheet-item" id="pick-camera" type="button">📷 صورة بالكاميرا</button>
+      <button class="sheet-item" id="pick-gallery" type="button">🖼 صورة من المعرض</button>
+      <button class="sheet-item" id="pick-doc" type="button">📎 ملف (PDF أو نص)</button>
+      <button class="sheet-item sheet-cancel" id="attach-cancel" type="button">إلغاء</button>
+    </div>
+  </div>
+
+  <!-- ===== الإعدادات ===== -->
+  <div class="sheet-backdrop" id="settings-sheet" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>الإعدادات</h2>
+        <button class="icon-btn" id="settings-close" type="button" aria-label="اقفل">✕</button>
+      </div>
+      <div class="sheet-body">
+
+        <section class="block">
+          <h3><span class="num">١</span> المزوّد</h3>
+          <label for="provider">مين يرد عليك</label>
+          <select id="provider"></select>
+          <p class="hint" id="provider-hint"></p>
+          <p class="note" id="free-note" hidden>المزوّد المجاني له حد استخدام يومي، وممكن يتغير أو يوقف من غير إشعار.</p>
+        </section>
+
+        <section class="block">
+          <h3><span class="num">٢</span> المفتاح</h3>
+          <p class="hint hint-top" id="key-storage-hint">المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس.</p>
+          <div class="row">
+            <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="المفتاح هنا">
+            <button class="ghost" id="save-key" type="button">حفظ</button>
+            <button class="ghost" id="clear-key" type="button">امسح المفتاح</button>
+          </div>
+          <p class="hint" id="paid-key-note" hidden>المفتاح المدفوع مش بيتحفظ، بيفضل في الصفحة دي بس، والأفضل تحطه في البوابة (gateway/worker.js) لما تحتاجه.</p>
+          <div class="actions">
+            <span class="status" id="key-status">لسه مفيش مفتاح محفوظ.</span>
+          </div>
+          <p class="hint">
+            المفتاح بتجيبه من <a id="keys-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">صفحة المفاتيح</a>.
+            ولو المزوّد مدفوع، حدد له سقف صرف صغير من نفس الصفحة.
+          </p>
+        </section>
+
+        <section class="block">
+          <h3><span class="num">٣</span> الموديل</h3>
+          <label for="model">اختار مين يرد</label>
+          <select id="model"></select>
+          <p class="hint" id="model-hint"></p>
+          <p class="hint" id="model-note" hidden></p>
+        </section>
+
+        <details>
+          <summary>متقدم: استخدم بوابة جاهزة بدل الاتصال المباشر</summary>
+          <div class="body">
+            <label for="gateway">رابط البوابة (اختياري)</label>
+            <input id="gateway" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://core-gateway.اسمك.workers.dev">
+            <p class="hint">لو حطيت رابط البوابة، الصفحة هتبعت الأمر عليها بدل ما تكلم المزوّد بنفسها — والمفتاح ساعتها بيبقى في البوابة مش في المتصفح.</p>
+          </div>
+        </details>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== المحادثات ===== -->
+  <div class="sheet-backdrop" id="threads-sheet" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>المحادثات</h2>
+        <button class="icon-btn" id="threads-close" type="button" aria-label="اقفل">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="hint hint-top">بتتحفظ في المتصفح ده بس. دوس على أي محادثة تفتحها تاني.</p>
+        <ul class="history" id="history"></ul>
+        <div class="actions">
+          <button class="ghost danger" id="clear" type="button">امسح الكل</button>
+          <span class="status" id="clear-status"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js?v=3.0.1"></script>
+</body>
+</html>
