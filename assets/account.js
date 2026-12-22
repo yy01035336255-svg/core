@@ -420,6 +420,22 @@
       });
     }
 
+    var forgotBtn = $("sb-forgot");
+    if (forgotBtn) {
+      forgotBtn.addEventListener("click", function () {
+        if (!guard()) return;
+        var email = emailEl.value.trim();
+        if (!email) { setStatus("اكتب الإيميل الأول، وبعدها دوس «نسيت كلمة السر».", "bad"); return; }
+        run(async function () {
+          await sbFetch("/auth/v1/recover", { method: "POST", body: { email: email } });
+          setStatus("اتبعتلك رسالة فيها لينك تغيير كلمة السر على " + email + ". بص في السبام كمان.", "ok");
+        }, "ببعتلك لينك");
+      });
+    }
+
+    // أي تغيير في المزوّد أو الموديل بيترفع مع الإعدادات
+    document.addEventListener("core:provider-changed", function () { sbQueueSync("settings"); });
+
     document.addEventListener("core:auth-changed", refresh);
     refresh();
 
