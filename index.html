@@ -6,7 +6,13 @@
   <meta name="theme-color" content="#f6f5f2">
   <title>مستر يوسف — لوحة التحكم</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=3.3.0">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="مستر يوسف">
+  <meta name="application-name" content="مستر يوسف">
+  <link rel="stylesheet" href="assets/styles.css?v=3.4.0">
 </head>
 <body>
 
@@ -14,7 +20,7 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.3.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.4.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
@@ -241,7 +247,17 @@
         </section>
 
         <section class="block">
-          <h3><span class="num">٤</span> الحساب والمزامنة</h3>
+          <h3><span class="num">٤</span> التطبيق على الموبايل</h3>
+          <p class="hint hint-top">تقدر تحط الصفحة كأيقونة على شاشة تليفونك، وتفتح على طول من غير شريط المتصفح.</p>
+          <ul class="auto-what">
+            <li>آيفون (سفاري): زرار المشاركة → «إضافة إلى الشاشة الرئيسية».</li>
+            <li>أندرويد (كروم): قائمة النقاط التلاتة → «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+            <li>الأيقونة والاسم عربي، والصفحة بتفتح لوحدها زي أي تطبيق.</li>
+          </ul>
+        </section>
+
+        <section class="block">
+          <h3><span class="num">٥</span> الحساب والمزامنة</h3>
           <p class="hint hint-top">سجّل دخولك بالإيميل عشان محادثاتك وذاكرتك تفضل معاك على أي جهاز. البيانات محمية في قاعدة البيانات نفسها: كل صف مربوط بصاحب الحساب، ومحدش يقدر يقرا صفوف حد تاني.</p>
           <div class="row">
             <input id="sb-email" type="email" placeholder="الإيميل" autocomplete="username" spellcheck="false">
@@ -250,6 +266,7 @@
           <div class="actions">
             <button id="sb-signin" type="button">دخول</button>
             <button class="ghost" id="sb-signup" type="button">حساب جديد</button>
+            <button class="ghost" id="sb-forgot" type="button">نسيت كلمة السر</button>
             <button class="ghost danger" id="sb-signout" type="button" hidden>خروج</button>
           </div>
           <p class="status" id="sb-status"></p>
@@ -302,7 +319,7 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.3.0"></script>
-  <script src="assets/account.js?v=3.3.0"></script>
+  <script src="assets/app.js?v=3.4.0"></script>
+  <script src="assets/account.js?v=3.4.0"></script>
 </body>
 </html>
