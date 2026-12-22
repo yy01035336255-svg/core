@@ -35,11 +35,15 @@
 
   var SB_STORE = { url: "core.sb.url", key: "core.sb.key", session: "core.sb.session", syncAt: "core.sb.sync" };
   var SB_DEFAULT_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  // مفتاح النشر (publishable): مش سر. سوبابيز بتصممه للنشر في المتصفح،
+  // والحماية الحقيقية من RLS في قاعدة البيانات — كل صف مربوط بصاحب الحساب.
+  // لو المشروع اتغير، بدّله من الإعدادات أو من هنا.
+  var SB_PUBLIC_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
 
   function sbConfig() {
     return {
       url: String(store.get(SB_STORE.url, "") || SB_DEFAULT_URL).replace(/\/+$/, ""),
-      key: store.get(SB_STORE.key, "")
+      key: store.get(SB_STORE.key, "") || SB_PUBLIC_KEY
     };
   }
 
