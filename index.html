@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.6.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.7.0">
 </head>
 <body>
 
@@ -20,7 +20,7 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.6.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.7.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
@@ -133,7 +133,7 @@
           <h2>مهمة جديدة بالعربي</h2>
           <span class="status" id="task-status"></span>
         </div>
-        <p class="hint hint-top">اكتب اللي عايزه يتعمل لوحده، زي «راقب سعر الذهب كل يوم وقولّي» أو «كل صباح ابعتلي ملخص أخبار الذهب». هفهمها، وهتشتغل على ميعادها من غير ما تفتح حاجة، والتقرير يوصلك هنا.</p>
+        <p class="hint hint-top">اكتب اللي عايزه يتعمل لوحده، زي «راقب سعر الذهب كل يوم وقولّي» أو «كل صباح ابعتلي ملخص أخبار الذهب». هفهمها، وهتشتغل لوحدها من غير ما تفتح حاجة — ممكن تتأخر لحد ٥ دقايق عن ميعادها — والتقرير يوصلك هنا.</p>
         <textarea id="task-input" rows="2" placeholder="مثال: راقب سعر الذهب كل يوم الساعة ٩ وقولّي"></textarea>
         <div class="actions">
           <button id="task-add" type="button">افهمها وضيفها</button>
@@ -141,17 +141,7 @@
         </div>
         <div id="task-preview"></div>
         <div id="task-list"><p class="muted">لحظة…</p></div>
-        <details>
-          <summary>توكن جيت هاب — عشان تشتغل لوحدها</summary>
-          <div class="body">
-            <p class="hint">من غير توكن، المهام بتتحفظ على الجهاز وبتشتغل لما تضغط «شغّلها دلوقتي». عشان تشتغل لوحدها على ميعادها والتطبيق مقفول، اعمل توكن مجاني من جيت هاب (Settings → Developer settings → Fine-grained tokens) واختار المستودع <code>core</code> وصلاحية <strong>Contents: Read and write</strong> + <strong>Actions: Read and write</strong>. التوكن بيتحفظ في المتصفح بس، مش في المستودع.</p>
-            <input id="gh-token" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
-            <div class="actions">
-              <button class="ghost small" id="gh-token-save" type="button">حفظ التوكن</button>
-              <span class="status" id="gh-token-status"></span>
-            </div>
-          </div>
-        </details>
+        <p class="hint">المهام بتتخزن في حسابك على سوبابيز، وسوبابيز نفسها بتشغّلها كل ٥ دقايق — مفيش أي توكن ولا مفتاح تظبطه. محتاج بس تكون مسجّل دخول من ⚙️.</p>
       </div>
 
       <div class="auto-card">
@@ -213,7 +203,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.6.0</span>
+          <span class="status">الإصدار الثالث · v3.7.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -389,8 +379,8 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.6.0"></script>
-  <script src="assets/account.js?v=3.6.0"></script>
-  <script src="assets/tasks.js?v=3.6.0"></script>
+  <script src="assets/app.js?v=3.7.0"></script>
+  <script src="assets/account.js?v=3.7.0"></script>
+  <script src="assets/tasks.js?v=3.7.0"></script>
 </body>
 </html>
