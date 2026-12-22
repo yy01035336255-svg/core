@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.0.0";
+  var APP_VERSION = "3.0.1";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1391,6 +1391,7 @@
           truncated: result.truncated,
           steps: result.steps && result.steps.length ? result.steps : null
         });
+        liveSteps = [];
         thread.model = provider.label + " · " + plan.modelId;
         thread.providerKey = providerKey;
         thread.modelId = plan.modelId;
