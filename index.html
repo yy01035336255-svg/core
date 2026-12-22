@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>مستر يوسف — لوحة التحكم</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=1.0.1">
+  <link rel="stylesheet" href="assets/styles.css?v=1.0.2">
 </head>
 <body>
   <div class="wrap">
@@ -76,10 +76,15 @@
       <section class="card" id="panel-answer" data-panel="answer">
         <h2><span class="num">٥</span> الجواب</h2>
         <div class="answer-box empty" id="answer" aria-live="polite">لسه مفيش جواب. اكتب أمرك فوق واضغط نفّذ.</div>
+        <div class="copy-row">
+          <button class="copy-btn" id="copy" type="button" disabled>انسخ الجواب</button>
+        </div>
+        <div class="cut" id="cut" hidden>
+          <span>الرد اتقطع في النص — وصل لأقصى طول مسموح للموديل.</span>
+          <button class="ghost" id="continue" type="button">كمّل</button>
+        </div>
         <div class="error" id="error" role="alert" hidden></div>
         <div class="actions">
-          <button class="ghost" id="copy" type="button" disabled>انسخ الجواب</button>
-          <span class="grow"></span>
           <span class="status" id="answer-meta"></span>
         </div>
 
@@ -106,6 +111,6 @@
     </main>
   </div>
 
-  <script src="assets/app.js?v=1.0.1"></script>
+  <script src="assets/app.js?v=1.0.2"></script>
 </body>
 </html>
