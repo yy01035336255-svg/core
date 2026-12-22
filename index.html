@@ -37,12 +37,13 @@
 
       <section class="card" id="panel-key" data-panel="key">
         <h2><span class="num">٢</span> المفتاح</h2>
-        <p class="hint hint-top">المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس، ومابيتبعتش لأي مكان غير المزوّد اللي اخترته. بس خد بالك: أي صفحة بتتقدم من نفس العنوان ده (yy01035336255-svg.github.io) تقدر تقرا المفتاح المحفوظ، فمتسيبش حد يستخدم المتصفح بتاعك.</p>
+        <p class="hint hint-top" id="key-storage-hint">المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس، ومابيتبعتش لأي مكان غير المزوّد اللي اخترته. بس خد بالك: أي صفحة بتتقدم من نفس العنوان ده (yy01035336255-svg.github.io) تقدر تقرا المفتاح المحفوظ، فمتسيبش حد يستخدم المتصفح بتاعك.</p>
         <div class="row">
           <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="المفتاح هنا">
           <button class="ghost" id="save-key" type="button">حفظ</button>
           <button class="ghost" id="clear-key" type="button">امسح المفتاح</button>
         </div>
+        <p class="hint" id="paid-key-note" hidden>المفتاح المدفوع مش بيتحفظ، بيفضل في الصفحة دي بس، والأفضل تحطه في البوابة (gateway/worker.js) لما تحتاجه.</p>
         <p class="hint">المفتاح المجاني أسوأ حاجة فيه إن الحصة اليومية تخلص. المفتاح المدفوع مكانه البوابة (gateway/worker.js)، مش الصفحة دي.</p>
         <div class="actions">
           <span class="status" id="key-status">لسه مفيش مفتاح محفوظ.</span>
