@@ -592,6 +592,44 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .log-label { flex: 1 1 160px; overflow-wrap: anywhere; }
 .log-note { color: var(--muted); font-size: 12px; }
 
+/* ---------- ٧ج) مركز الأتمتة ---------- */
+.tab.has-news::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d98324;
+  margin-inline-start: 6px;
+  vertical-align: 2px;
+}
+.brief-lines { margin-top: 8px; }
+.brief-para { margin: 0 0 10px; font-size: 14.5px; line-height: 1.7; }
+.brief-line { margin: 0 0 6px; font-size: 14px; color: var(--ink); }
+.brief-line:first-child { margin-top: 0; }
+.inbox-row {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.inbox-row:first-child { border-top: 0; }
+.inbox-row.new { background: linear-gradient(to left, var(--accent-soft), transparent 70%); border-radius: 10px; padding-inline: 8px; }
+.inbox-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.inbox-title { font-weight: 600; font-size: 14px; }
+.inbox-kind, .inbox-at { font-size: 12px; color: var(--muted); }
+.inbox-text { margin-top: 6px; }
+.inbox-text .brief-line, .inbox-text .brief-para { font-size: 13.5px; color: var(--muted); margin: 0 0 4px; }
+.inbox-link { font-size: 12.5px; }
+.job-row { border-top: 1px solid var(--line); padding: 10px 0; }
+.job-row:first-child { border-top: 0; }
+.job-row.off { opacity: .6; }
+.job-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.job-title { font-weight: 600; font-size: 14px; }
+.job-kind, .job-time { font-size: 12px; color: var(--muted); }
+.job-note { font-size: 12.5px; color: var(--warn); margin: 4px 0 0; }
+.job-link { font-size: 12.5px; overflow-wrap: anywhere; display: inline-block; margin-top: 4px; }
+.job-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.job-tools .mini { text-decoration: none; display: inline-block; }
+
 /* ---------- ٨) شاشات كبيرة ---------- */
 @media (min-width: 720px) {
   .bar-inner { padding: 8px 16px; gap: 18px; }
