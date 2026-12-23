@@ -117,8 +117,14 @@
   }
 
   function removeKey(id) {
+    var gone = readList().find(function (row) { return row.id === id; });
     var list = readList().filter(function (item) { return item.id !== id; });
     writeList(list);
+    // الحذف بيمسح المفتاح نفسه من المتصفح كمان، مش الصف بس
+    if (gone) {
+      var goneProvider = providerOf(gone.provider);
+      if (store.get(goneProvider.store, "") === gone.key) store.remove(goneProvider.store);
+    }
     if (readActive() === id) {
       writeActive("");
       var next = list[0];
