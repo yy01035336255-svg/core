@@ -911,3 +911,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .zip-size { flex: 0 0 auto; font-size: 11px; color: var(--muted, #7a7568); }
 .zip-view { max-height: 420px; overflow: auto; background: rgba(0,0,0,.035); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.6; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; }
 #zip-card.zip-over { outline: 2px dashed #1f7a4a; outline-offset: 4px; }
+
+/* ---------- وكيل البحث (v3.19.0) ---------- */
+.res-row { padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,.07); }
+.res-row:last-child { border-bottom: 0; }
+.res-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.res-num { font-size: 11px; color: var(--muted, #7a7568); }
+.res-title { font-size: 13px; font-weight: 600; color: #1f5f52; text-decoration: none; }
+.res-title:hover { text-decoration: underline; }
+.res-host { font-size: 11px; color: var(--muted, #7a7568); direction: ltr; }
+.res-snippet { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: #3d3a33; }
