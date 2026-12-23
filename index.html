@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.64.1">
+  <link rel="stylesheet" href="assets/styles.css?v=3.65.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.64.1</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.65.0</span>
       </div>
     </div>
   </header>
@@ -1421,7 +1421,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.64.1</span>
+          <span class="status">الإصدار الثالث · v3.65.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1508,6 +1508,7 @@
             <button class="ghost" id="save-key" type="button">حفظ</button>
             <button class="ghost" id="clear-key" type="button">امسح المفتاح</button>
           </div>
+          <p class="hint" id="brain-detect" hidden></p>
           <p class="hint" id="paid-key-note" hidden>المفتاح المدفوع مش بيتحفظ، بيفضل في الصفحة دي بس، والأفضل تحطه في البوابة (gateway/worker.js) لما تحتاجه.</p>
           <div class="actions">
             <span class="status" id="key-status">لسه مفيش مفتاح محفوظ.</span>
@@ -1527,14 +1528,22 @@
         </section>
 
         <section class="block">
-          <h3><span class="num">٤</span> موجّه الموديلات</h3>
+          <h3><span class="num">٤</span> العقل</h3>
+          <p class="hint hint-top" id="brain-who"></p>
+          <ul class="auto-what" id="brain-caps"></ul>
+          <p class="hint" id="brain-state"></p>
+          <p class="hint">مفيش أي أداة في اللوحة بتصرف فلوس أو بتنشر لوحدها — النشر والدفع بيدك إنت، بدوسة منك.</p>
+        </section>
+
+        <section class="block">
+          <h3><span class="num">٥</span> موجّه الموديلات</h3>
           <p class="hint">مكان واحد لكل المفاتيح: بيختار الموديل الأنسب لكل نوع شغل لوحده من اللي عندك — كود، كتابة، مواقع، تحليل، رسايل.</p>
           <div id="router-body"></div>
         </section>
 
 
         <section class="block">
-          <h3><span class="num">٥</span> التطبيق على الموبايل</h3>
+          <h3><span class="num">٦</span> التطبيق على الموبايل</h3>
           <p class="hint hint-top">تقدر تحط الصفحة كأيقونة على شاشة تليفونك، وتفتح على طول من غير شريط المتصفح.</p>
           <ul class="auto-what">
             <li>آيفون (سفاري): زرار المشاركة → «إضافة إلى الشاشة الرئيسية».</li>
@@ -1556,7 +1565,7 @@
         </section>
 
         <section class="block">
-          <h3><span class="num">٦</span> الحساب والمزامنة</h3>
+          <h3><span class="num">٧</span> الحساب والمزامنة</h3>
           <p class="hint hint-top">سجّل دخولك بالإيميل عشان محادثاتك وذاكرتك تفضل معاك على أي جهاز. البيانات محمية في قاعدة البيانات نفسها: كل صف مربوط بصاحب الحساب، ومحدش يقدر يقرا صفوف حد تاني — حتى لو معاه المفتاح اللي في الصفحة.</p>
           <div class="row">
             <input id="sb-email" type="email" placeholder="الإيميل" autocomplete="username" spellcheck="false">
@@ -1615,37 +1624,38 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.64.1"></script>
-  <script src="assets/dbforms.js?v=3.64.1"></script>
-  <script src="assets/serverjobs.js?v=3.64.1"></script>
-  <script src="assets/schedules.js?v=3.64.1"></script>
-  <script src="assets/converter.js?v=3.64.1"></script>
-  <script src="assets/diff.js?v=3.64.1"></script>
-  <script src="assets/linksum.js?v=3.64.1"></script>
-  <script src="assets/imagegen.js?v=3.64.1"></script>
-  <script src="assets/projectboard.js?v=3.64.1"></script>
-  <script src="assets/ocr.js?v=3.64.1"></script>
-  <script src="assets/translate.js?v=3.64.1"></script>
-  <script src="assets/editor.js?v=3.64.1"></script>
-  <script src="assets/sheets.js?v=3.64.1"></script>
-  <script src="assets/slides.js?v=3.64.1"></script>
-  <script src="assets/filemanager.js?v=3.64.1"></script>
-  <script src="assets/workspace.js?v=3.64.1"></script>
-  <script src="assets/timetrack.js?v=3.64.1"></script>
-  <script src="assets/voiceassistant.js?v=3.64.1"></script>
-  <script src="assets/backuprestore.js?v=3.64.1"></script>
-  <script src="assets/path.js?v=3.64.1"></script>
-  <script src="assets/account.js?v=3.64.1"></script>
-  <script src="assets/tasks.js?v=3.64.1"></script>
-  <script src="assets/kb.js?v=3.64.1"></script>
-  <script src="assets/guard.js?v=3.64.1"></script>
-  <script src="assets/builder.js?v=3.64.1"></script>
-  <script src="assets/monitor.js?v=3.64.1"></script>
-  <script src="assets/backup.js?v=3.64.1"></script>
-  <script src="assets/pwa.js?v=3.64.1"></script>
-  <script src="assets/push.js?v=3.64.1"></script>
-  <script src="assets/projects.js?v=3.64.1"></script>
-  <script src="assets/research.js?v=3.64.1"></script>
-  <script src="assets/home.js?v=3.64.1"></script>
+  <script src="assets/app.js?v=3.65.0"></script>
+  <script src="assets/dbforms.js?v=3.65.0"></script>
+  <script src="assets/serverjobs.js?v=3.65.0"></script>
+  <script src="assets/schedules.js?v=3.65.0"></script>
+  <script src="assets/converter.js?v=3.65.0"></script>
+  <script src="assets/diff.js?v=3.65.0"></script>
+  <script src="assets/linksum.js?v=3.65.0"></script>
+  <script src="assets/imagegen.js?v=3.65.0"></script>
+  <script src="assets/projectboard.js?v=3.65.0"></script>
+  <script src="assets/ocr.js?v=3.65.0"></script>
+  <script src="assets/translate.js?v=3.65.0"></script>
+  <script src="assets/editor.js?v=3.65.0"></script>
+  <script src="assets/sheets.js?v=3.65.0"></script>
+  <script src="assets/slides.js?v=3.65.0"></script>
+  <script src="assets/filemanager.js?v=3.65.0"></script>
+  <script src="assets/workspace.js?v=3.65.0"></script>
+  <script src="assets/timetrack.js?v=3.65.0"></script>
+  <script src="assets/voiceassistant.js?v=3.65.0"></script>
+  <script src="assets/backuprestore.js?v=3.65.0"></script>
+  <script src="assets/path.js?v=3.65.0"></script>
+  <script src="assets/brain.js?v=3.65.0"></script>
+  <script src="assets/account.js?v=3.65.0"></script>
+  <script src="assets/tasks.js?v=3.65.0"></script>
+  <script src="assets/kb.js?v=3.65.0"></script>
+  <script src="assets/guard.js?v=3.65.0"></script>
+  <script src="assets/builder.js?v=3.65.0"></script>
+  <script src="assets/monitor.js?v=3.65.0"></script>
+  <script src="assets/backup.js?v=3.65.0"></script>
+  <script src="assets/pwa.js?v=3.65.0"></script>
+  <script src="assets/push.js?v=3.65.0"></script>
+  <script src="assets/projects.js?v=3.65.0"></script>
+  <script src="assets/research.js?v=3.65.0"></script>
+  <script src="assets/home.js?v=3.65.0"></script>
 </body>
 </html>
