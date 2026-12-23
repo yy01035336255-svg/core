@@ -88,6 +88,7 @@ const REQUIRED = [
   "msg-kind", "msg-topic", "msg-lang", "msg-run", "msg-out", "msg-status",
   "site-brief", "site-run", "site-status", "site-preview", "site-preview-wrap", "site-download", "site-open",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
+  "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
 ];
 check("كل العناصر اللي الكود بيدوّر عليها موجودة", () => {
