@@ -250,7 +250,7 @@
     setStatus("دوس «نزّل نسخة» وهتلاقي ملف واحد فيه كل شغلك.", "");
   }
 
-  window.CoreBackup = {
+  window.CoreBackupRestore = {
     init: initBackupPanel,
     buildBackup: buildBackup,
     validateBackup: validateBackup,
