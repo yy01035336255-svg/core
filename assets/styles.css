@@ -2051,3 +2051,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 /* شريط التحديث — بيظهر لما يكون فيه نسخة أحدث على السيرفر */
 .update-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:8px 14px;background:#fff4e5;color:#7a3d00;font-size:13px;border-bottom:1px solid #f0d9bd}
 .update-line button{background:#7a3d00;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:700}
+.key-probe{flex-basis:100%;margin:6px 0 0;font-size:12.5px;line-height:1.7;padding:8px 10px;border-radius:10px}
+.key-probe-ok{background:#e8f5ef;color:#0f6b5c}
+.key-probe-bad{background:#fdecea;color:#b42318}
