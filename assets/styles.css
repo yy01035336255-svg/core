@@ -1436,3 +1436,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .ls-lead { font-size: 14px; line-height: 1.9; margin: 8px 0 10px; }
 .ls-points { margin: 0 0 10px; padding-inline-start: 20px; font-size: 13.5px; line-height: 1.9; }
 .ls-points li { margin-bottom: 6px; }
+
+/* ---------- مولّد الصور (v3.50.0) ---------- */
+#ig-preview { max-width: 100%; border-radius: 14px; }
