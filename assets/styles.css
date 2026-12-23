@@ -2097,6 +2097,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 /* البطاقة الرقمية (v3.85.0) */
 .code-box{margin:0;padding:12px;border:1px solid var(--line,#e5e0d4);border-radius:12px;background:#fbf8f1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.9;white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;max-height:260px;overflow:auto}
 
+/* اختيار اللونين (v3.90.0) */
+.color-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#5d6b66;white-space:nowrap}
+.color-pick input[type=color]{width:46px;height:34px;padding:0;border:1px solid #e5e0d4;border-radius:9px;background:#fff}
+
 /* الشعار (v3.86.0) */
 .wm-preview{display:flex;align-items:center;justify-content:center;padding:8px;background:#fbf8f1;border:1px dashed #e5e0d4;border-radius:12px;min-height:120px}
 .wm-preview svg{max-width:100%;height:auto}
