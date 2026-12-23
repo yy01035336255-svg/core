@@ -1,0 +1,156 @@
+/* اختبار تلقائي للتطبيق — بيشتغل على كل push (GitHub Actions) قبل النشر.
+   لو أي فحص فشل، الـ workflow بيرجّع آخر commit لوحده.
+   كل الفحوصات محلية: مفيش نت، مفيش مفاتيح، مفيش حساب. */
+
+import fs from "node:fs";
+import path from "node:path";
+import { JSDOM } from "jsdom";
+
+const ROOT = process.cwd();
+const results = [];
+function check(name, fn) {
+  try {
+    const detail = fn();
+    results.push({ name, ok: true, detail });
+    console.log(`PASS  ${name}${detail ? " — " + detail : ""}`);
+  } catch (error) {
+    results.push({ name, ok: false, detail: error.message });
+    console.log(`FAIL  ${name} — ${error.message}`);
+  }
+}
+const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
+
+const html = read("index.html");
+const app = read("assets/app.js");
+
+// ---------------------------------------------------------------- الملفات
+const localRefs = [...html.matchAll(/(?:src|href)="((?!https?:|data:|#)[^"]+)"/g)].map((m) => m[1].split("?")[0]);
+check("كل الملفات المربوطة موجودة", () => {
+  const missing = [...new Set(localRefs)].filter((rel) => rel && !exists(rel));
+  assert(!missing.length, "ناقص: " + missing.join(", "));
+  return [...new Set(localRefs)].length + " ملف";
+});
+
+// ---------------------------------------------------------------- الإصدار
+const version = (app.match(/APP_VERSION\s*=\s*"([0-9.]+)"/) || [])[1];
+check("رقم الإصدار موجود في app.js", () => { assert(version, "مفيش APP_VERSION"); return "v" + version; });
+check("نفس الرقم في شارة الصفحة", () => {
+  assert(html.includes("v" + version), "الصفحة مش فيها v" + version);
+  return "v" + version;
+});
+check("نسخة الكاش في كل الملفات المحلية = الإصدار", () => {
+  const wrong = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))\?v=([0-9.]+)"/g)].filter((m) => m[2] !== version);
+  assert(!wrong.length, "ملفات بنسخة قديمة: " + wrong.map((m) => m[1]).join(", "));
+  return "متطابقة";
+});
+
+// ---------------------------------------------------------------- الصيغة
+check("الصفحة RTL بالعربي", () => {
+  assert(/<html[^>]+lang="ar"/.test(html) && /dir="rtl"/.test(html), "lang/dir مش مظبوطين");
+  return "ar / rtl";
+});
+check("كل ملفات JS صيغتها سليمة", () => {
+  const files = fs.readdirSync(path.join(ROOT, "assets")).filter((f) => f.endsWith(".js"));
+  for (const file of files) {
+    const code = read("assets/" + file);
+    try { new Function(code); } catch (error) { throw new Error(file + ": " + error.message); }
+  }
+  return files.length + " ملف";
+});
+check("الصفحة بتتقرأ كـ DOM من غير أخطاء", () => {
+  const dom = new JSDOM(html);
+  const d = dom.window.document;
+  assert(d.querySelector("header.topbar"), "مفيش شريط علوي");
+  assert(d.querySelectorAll("section[data-section]").length >= 6, "الأقسام أقل من المتوقع");
+  assert(d.querySelectorAll(".tab").length === d.querySelectorAll("section[data-section]").length, "عدد التابات مش قد الأقسام");
+  return d.querySelectorAll(".tab").length + " تاب";
+});
+
+// ---------------------------------------------------------------- العناصر المهمة
+const REQUIRED = [
+  "version-badge", "tabs", "settings-sheet", "kb-body", "kb-save", "kb-ask", "kb-docs",
+  "task-input", "task-add", "task-list", "inbox-body", "brief-body", "changelog-body", "guard-status",
+];
+check("كل العناصر اللي الكود بيدوّر عليها موجودة", () => {
+  const dom = new JSDOM(html);
+  const missing = REQUIRED.filter((id) => !dom.window.document.getElementById(id));
+  assert(!missing.length, "ناقص: " + missing.join(", "));
+  return REQUIRED.length + " عنصر";
+});
+
+// ---------------------------------------------------------------- الأسرار
+check("مفيش مفاتيح أو أسرار في المستودع", () => {
+  const patterns = [
+    /sk-[A-Za-z0-9]{20,}/,
+    /eyJhbGciOi[A-Za-z0-9._-]{20,}/,
+    /service_role/,
+    /SUPABASE_SERVICE/,
+    /ghp_[A-Za-z0-9]{20,}/,
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  ];
+  const skip = ["node_modules", ".git", "tests"];
+  const bad = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (skip.includes(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      if (!/\.(js|mjs|html|json|css|md|yml|yaml|py|txt)$/.test(entry.name)) continue;
+      const text = fs.readFileSync(full, "utf8");
+      for (const re of patterns) {
+        if (re.test(text)) { bad.push(path.relative(ROOT, full)); break; }
+      }
+    }
+  };
+  walk(ROOT);
+  assert(!bad.length, "ملفات فيها حاجة شبه مفتاح: " + bad.join(", "));
+  return "نضيف";
+});
+
+// ---------------------------------------------------------------- التطبيق (PWA + التقطيع)
+check("manifest سليم وأيقوناته موجودة", () => {
+  const manifest = JSON.parse(read("manifest.webmanifest"));
+  assert(manifest.name && manifest.start_url, "بيانات ناقصة");
+  const icons = (manifest.icons || []).map((i) => i.src.split("?")[0]);
+  const missing = icons.filter((src) => !exists(src));
+  assert(!missing.length, "أيقونات ناقصة: " + missing.join(", "));
+  return icons.length + " أيقونة";
+});
+check("سجل التغييرات سليم وبالعربي", () => {
+  const log = JSON.parse(read("assets/changelog.json"));
+  assert(Array.isArray(log.entries) && log.entries.length, "مفيش إدخالات");
+  const newest = log.entries[0];
+  assert(newest.version === version, "أحدث إدخال " + newest.version + " مش " + version);
+  assert(/[\u0600-\u06FF]/.test(newest.title), "العنوان مش عربي");
+  for (const entry of log.entries) {
+    assert(entry.version && entry.title && entry.date, "إدخال ناقص: " + JSON.stringify(entry));
+    assert(Array.isArray(entry.changes) && entry.changes.length, "إدخال من غير تغييرات: " + entry.version);
+  }
+  return log.entries.length + " إصدار";
+});
+check("تقطيع النصوص شغال", () => {
+  const dom = new JSDOM(html, { runScripts: "outside-only" });
+  const w = dom.window;
+  w.CoreBridge = {
+    store: { get: (k, d) => d, set: () => {}, remove: () => {} },
+    $: (id) => w.document.getElementById(id),
+    el: (tag, cls, text) => { const n = w.document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; },
+  };
+  w.eval(read("assets/kb.js"));
+  const parts = w.CoreKB.split("ب".repeat(2000));
+  assert(parts.length >= 3, "النص الطويل ماتقطعش");
+  assert(parts.every((p) => p.length <= 820), "قطعة أطول من الحد");
+  assert(w.CoreKB.split("  ").length === 0, "النص الفاضي رجّع قطع");
+  return parts.length + " قطعة";
+});
+
+// ---------------------------------------------------------------- النتيجة
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} فحص ناجح`);
+if (failed.length) {
+  console.log("\nالفحوصات اللي فشلت:");
+  failed.forEach((r) => console.log(" - " + r.name + ": " + r.detail));
+  process.exit(1);
+}
