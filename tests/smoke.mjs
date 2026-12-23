@@ -109,6 +109,7 @@ const REQUIRED = [
   "board-refresh", "board-status", "board-grid", "board-attention", "board-when",
   "ocr-drop", "ocr-input", "ocr-status", "ocr-out", "ocr-actions", "ocr-preview", "ocr-preview-wrap",
   "tr-direction", "tr-input", "tr-run", "tr-status", "tr-out", "tr-actions", "tr-pick", "tr-file",
+  "ed-title", "ed-font", "ed-size", "ed-direction", "ed-toolbar", "ed-paper", "ed-print", "ed-doc", "ed-txt", "ed-reset", "ed-status", "ed-count",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
