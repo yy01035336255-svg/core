@@ -104,6 +104,7 @@ const REQUIRED = [
   "cv-drop", "cv-input", "cv-target", "cv-run", "cv-status", "cv-out", "cv-actions", "cv-preview",
   "diff-a", "diff-b", "diff-run", "diff-swap", "diff-status", "diff-out", "diff-stats", "diff-actions",
   "diff-ignore-space", "diff-ignore-case", "diff-words", "diff-file-a", "diff-file-b", "diff-pick-a", "diff-pick-b",
+  "ls-url", "ls-run", "ls-status", "ls-out", "ls-actions",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
