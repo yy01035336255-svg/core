@@ -42,7 +42,7 @@ function rateLimited(ip) {
 function cors(extra) {
   return Object.assign({
     "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Content-Type": "application/json; charset=utf-8",
   }, extra || {});
@@ -131,11 +131,88 @@ async function search(query) {
   return { ok: true, results: parseResults(html) };
 }
 
+/* ============================================================
+   مكتبة المعرفة: متجهات + إجابة
+   ------------------------------------------------------------
+   الجزء ده بيشتغل بس لما تضيف Workers AI على الوكيل ده. مفيش أي
+   مفتاح هنا — الربط نفسه هو اللي بيدّي الصلاحية.
+
+   التفعيل (٥ ضغطات في لوحة كلاودفلير):
+     1) Workers & Pages → muddy-lab-5564
+     2) Settings → Functions → Workers AI bindings → Add binding
+     3) Variable name: AI        (بالظبط كده، حروف كبيرة)
+     4) Workers AI model: اختر أي واحد (التغيير بعد كده من الكود)
+     5) Save and deploy
+
+   لو الربط مش موجود، النداءات دي بترجع 501 ورسالة واضحة، وباقي
+   الوكيل (البحث) بيفضل شغال عادي.
+   ============================================================ */
+
+const EMBED_MODEL = "@cf/google/embeddinggemma-300m"; // 768 بُعد — لازم يطابق vector(768) في سوبابيز
+const CHAT_MODEL = "@cf/google/gemma-3-12b-it";
+
+// ---------------------------------------------------------------- مكتبة المعرفة
+async function kb(request, env, pathname) {
+  if (request.method !== "POST") return json({ ok: false, error: "method" }, 405);
+
+  // ← السطر الوحيد اللي بيتغير: أول ما الـ binding يتضاف، ده بيبقى متاح
+  const AI = env.AI;
+  if (!AI) {
+    return json({
+      ok: false,
+      error: "ai_binding_missing",
+      hint: "ضيف Workers AI binding اسمه AI من Settings → Functions في لوحة كلاودفلير (٥ ضغطات).",
+    }, 501);
+  }
+
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (rateLimited(ip)) return json({ ok: false, error: "too_many_requests" }, 429);
+
+  let payload = {};
+  try { payload = await request.json(); } catch (error) { return json({ ok: false, error: "bad_json" }, 400); }
+
+  if (pathname === "/kb/embed") {
+    const texts = Array.isArray(payload.texts) ? payload.texts.map((t) => String(t || "")).filter((t) => t.trim()).slice(0, 20) : [];
+    if (!texts.length) return json({ ok: false, error: "missing_texts" }, 400);
+    try {
+      const out = await AI.run(EMBED_MODEL, { text: texts });
+      const vectors = Array.isArray(out && out.data) ? out.data : (Array.isArray(out) ? out : null);
+      if (!vectors) return json({ ok: false, error: "bad_embedding_response" }, 502);
+      return json({ ok: true, model: EMBED_MODEL, dims: vectors[0] ? vectors[0].length : 0, vectors });
+    } catch (error) {
+      return json({ ok: false, error: "embedding_failed", model: EMBED_MODEL, detail: String(error && error.message || error) }, 502);
+    }
+  }
+
+  const question = String(payload.question || "").trim();
+  const context = String(payload.context || "").trim().slice(0, 6000);
+  if (!question) return json({ ok: false, error: "missing_question" }, 400);
+  if (!context) return json({ ok: true, answer: "" });
+
+  const messages = [
+    { role: "system", content: "انت مساعد مستر يوسف. بتجاوب بالعربي المصري البسيط، وبس من المقاطع اللي جاية في السياق. لو المعلومة مش موجودة في المقاطع، قول «مفيش عندي حاجة عن ده في مكتبتك» ومتخترعش. اختصر: ٣ جمل كحد أقصى." },
+    { role: "user", content: "المقاطع من مكتبتي:\n" + context + "\n\nالسؤال: " + question },
+  ];
+  try {
+    const out = await AI.run(CHAT_MODEL, { messages, max_tokens: 400 });
+    const answer = String((out && (out.response || out.result || out.text)) || "").trim();
+    return json({ ok: true, model: CHAT_MODEL, answer });
+  } catch (error) {
+    return json({ ok: false, error: "chat_failed", model: CHAT_MODEL, detail: String(error && error.message || error) }, 502);
+  }
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: cors() });
     }
+
+    const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
+    if (pathname === "/kb/embed" || pathname === "/kb/ask") {
+      return kb(request, env, pathname);
+    }
+
     if (request.method !== "GET") return json({ ok: false, error: "method" }, 405);
 
     const url = new URL(request.url);
