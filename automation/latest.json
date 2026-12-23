@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-23T01:38:59+02:00",
-  "ran_at_utc": "2026-12-22T23:38:59+00:00",
+  "ran_at": "2026-12-23T09:47:01+02:00",
+  "ran_at_utc": "2026-12-23T07:47:01+00:00",
   "repo": "yy01035336255-svg/core",
   "sites": [
     {
@@ -8,7 +8,7 @@
       "url": "https://yy01035336255-svg.github.io/build-log/",
       "status": "ok",
       "http": 200,
-      "ms": 213,
+      "ms": 135,
       "error": ""
     },
     {
@@ -16,140 +16,199 @@
       "url": "https://yy01035336255-svg.github.io/core/",
       "status": "ok",
       "http": 200,
-      "ms": 362,
+      "ms": 179,
       "error": ""
     }
   ],
   "commits": [
     {
-      "sha": "8b554e7",
-      "message": "مهمة سعر الذهب كل ساعة (زي اللي التطبيق بيعملها)",
-      "at": "2026-12-22T23:37:40Z",
+      "sha": "f0c21c6",
+      "message": "health: 07:40 ok",
+      "at": "2026-12-23T07:40:34Z",
+      "author": "self-heal"
+    },
+    {
+      "sha": "7c3d3db",
+      "message": "v3.19.1",
+      "at": "2026-12-23T07:24:37Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "c48f376",
-      "message": "v3.6.0: مهمة جديدة بالعربي",
-      "at": "2026-12-22T23:35:40Z",
+      "sha": "9d02724",
+      "message": "v3.19.1",
+      "at": "2026-12-23T07:24:24Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "75845d0",
-      "message": "v3.6.0",
-      "at": "2026-12-22T23:35:28Z",
+      "sha": "57feb54",
+      "message": "v3.19.1",
+      "at": "2026-12-23T07:24:09Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "072ea72",
-      "message": "v3.6.0: task card styles",
-      "at": "2026-12-22T23:35:05Z",
+      "sha": "2a9b00e",
+      "message": "Add responsive styles for tabs in styles.css",
+      "at": "2026-12-23T07:23:39Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "6bfba9d",
-      "message": "v3.6.0: gold + crypto jobs, every=hour/week",
-      "at": "2026-12-22T23:34:53Z",
+      "sha": "2dcc2d3",
+      "message": "Add styles for search agent and result rows",
+      "at": "2026-12-23T06:29:19Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "22e3e44",
-      "message": "v3.6.0: مهام بالعربي بتشتغل لوحدها",
-      "at": "2026-12-22T23:34:37Z",
+      "sha": "360fe95",
+      "message": "v3.19.0: فحص عناصر البحث",
+      "at": "2026-12-23T06:28:57Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "cd4731d",
-      "message": "v3.5.1",
-      "at": "2026-12-22T23:29:42Z",
+      "sha": "e2032a2",
+      "message": "v3.19.0",
+      "at": "2026-12-23T06:28:43Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "baaedac",
-      "message": "v3.5.1",
-      "at": "2026-12-22T23:29:15Z",
+      "sha": "b285401",
+      "message": "v3.19.0: كارت وكيل البحث",
+      "at": "2026-12-23T06:28:19Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "1c1b65f",
-      "message": "v3.5.1: brand row above tabs on mobile",
-      "at": "2026-12-22T23:29:03Z",
+      "sha": "f59e765",
+      "message": "v3.19.0",
+      "at": "2026-12-23T06:28:03Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "d7f95c8",
-      "message": "v3.5.0",
-      "at": "2026-12-22T23:27:33Z",
+      "sha": "0fd3231",
+      "message": "v3.19.0: وكيل البحث",
+      "at": "2026-12-23T06:27:36Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "bc6debf",
-      "message": "v3.5.0",
-      "at": "2026-12-22T23:27:08Z",
+      "sha": "695042b",
+      "message": "Add styles for ZIP projects in styles.css",
+      "at": "2026-12-23T06:25:09Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "d4adfbe",
-      "message": "v3.5.0: mobile layout (wrapping tabs, full-screen settings, bigger ta…",
-      "at": "2026-12-22T23:26:54Z",
+      "sha": "e7ac057",
+      "message": "v3.18.0: فحص عناصر المشاريع",
+      "at": "2026-12-23T06:24:31Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "faf65c2",
-      "message": "search worker: Wikipedia fallback when DuckDuckGo refuses",
-      "at": "2026-12-22T22:58:43Z",
+      "sha": "6416cdf",
+      "message": "v3.18.0",
+      "at": "2026-12-23T06:24:17Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "bf7623a",
-      "message": "v3.4.3",
-      "at": "2026-12-22T22:48:55Z",
+      "sha": "078a9c5",
+      "message": "v3.18.0: تبويب المشاريع",
+      "at": "2026-12-23T06:23:52Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "3cca54a",
-      "message": "v3.4.3",
-      "at": "2026-12-22T22:47:52Z",
+      "sha": "f49cb40",
+      "message": "v3.18.0",
+      "at": "2026-12-23T06:23:37Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "2b7f0bd",
-      "message": "v3.4.3",
-      "at": "2026-12-22T22:47:24Z",
+      "sha": "ce29252",
+      "message": "v3.18.0: فك ZIP وعرض الملفات",
+      "at": "2026-12-23T06:23:10Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "1e0b139",
-      "message": "v3.4.3: كل لينكات سوبابيز ترجع على /core/ (استعادة كلمة السر)",
-      "at": "2026-12-22T22:47:08Z",
+      "sha": "f78d98d",
+      "message": "v3.17.0: فحص عناصر الإشعارات",
+      "at": "2026-12-23T06:21:13Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "4ff09da",
-      "message": "v3.4.2: تحديث README (حالة الحساب والاستعادة)",
-      "at": "2026-12-22T22:35:32Z",
+      "sha": "e7952bf",
+      "message": "v3.17.0",
+      "at": "2026-12-23T06:21:00Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "73155e8",
-      "message": "v3.4.2: ترقية رقم الإصدار",
-      "at": "2026-12-22T22:34:51Z",
+      "sha": "9a803e2",
+      "message": "v3.17.0: زرار إشعارات التليفون",
+      "at": "2026-12-23T06:20:46Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "8d37267",
-      "message": "v3.4.2: زر احفظ كلمة السر الجديدة + ترقية رقم الإصدار",
-      "at": "2026-12-22T22:34:07Z",
+      "sha": "f91f06f",
+      "message": "v3.17.0",
+      "at": "2026-12-23T06:20:30Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "933c5b0",
+      "message": "v3.17.0: اشتراك الإشعارات في المتصفح",
+      "at": "2026-12-23T06:20:03Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "fd89431",
+      "message": "v3.17.0: Edge Function للإشعارات",
+      "at": "2026-12-23T06:19:44Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "702ca26",
+      "message": "v3.16.0: فحص عناصر PWA",
+      "at": "2026-12-23T06:15:24Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "44b73e9",
+      "message": "v3.16.0",
+      "at": "2026-12-23T06:15:09Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "d83d643",
+      "message": "v3.16.0: زرار التثبيت وحالة الاتصال",
+      "at": "2026-12-23T06:14:56Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "f6f2562",
+      "message": "v3.16.0: إشعارات عبر عامل الخدمة",
+      "at": "2026-12-23T06:14:40Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "648027e",
+      "message": "v3.16.0: تثبيت + إشعارات",
+      "at": "2026-12-23T06:14:11Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "b64ad5a",
+      "message": "v3.16.0: عامل خدمة — فتح فوري وشغل من غير نت",
+      "at": "2026-12-23T06:13:51Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "be47279",
+      "message": "v3.15.0: فحص زرار الاسترجاع",
+      "at": "2026-12-23T06:11:15Z",
       "author": "yy01035336255-svg"
     }
   ],
-  "commits_error": "HTTP Error 403: rate limit exceeded",
+  "commits_error": "",
   "counts": {
-    "issues": 0,
+    "issues": 1,
     "pulls": 0
   },
-  "counts_error": "HTTP Error 403: rate limit exceeded",
-  "commits_source": "feed",
-  "counts_source": "previous",
-  "counts_from": "2026-12-22T23:11:47+02:00",
+  "counts_error": "",
+  "commits_source": "api",
+  "counts_source": "api",
   "ok": true
 }
