@@ -91,6 +91,7 @@ const REQUIRED = [
   "runner-code", "runner-run", "runner-out", "runner-status", "runner-clear",
   "review-code", "review-lang", "review-run", "review-status", "review-out",
   "template-grid", "template-preview", "template-preview-wrap", "template-actions", "template-status",
+  "plan-idea", "plan-run", "plan-status", "plan-out", "plan-save",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
