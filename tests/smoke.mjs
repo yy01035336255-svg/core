@@ -93,6 +93,7 @@ const REQUIRED = [
   "template-grid", "template-preview", "template-preview-wrap", "template-actions", "template-status",
   "plan-idea", "plan-run", "plan-status", "plan-out", "plan-save",
   "design-brief", "design-kind", "design-color", "design-run", "design-status", "design-preview", "design-actions",
+  "unified-q", "unified-search", "unified-ask", "unified-status", "unified-list", "unified-answer",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
