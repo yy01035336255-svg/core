@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.17.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.18.0">
 </head>
 <body>
 
@@ -20,7 +20,7 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.17.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.18.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="home" type="button"><span class="tab-icon">🏠</span> الرئيسية</button>
@@ -29,6 +29,7 @@
         <button class="tab" data-section="memory" type="button"><span class="tab-icon">🧠</span> الذاكرة</button>
         <button class="tab" data-section="automation" type="button"><span class="tab-icon">⚙️</span> الأتمتة</button>
         <button class="tab" data-section="build" type="button"><span class="tab-icon">🧱</span> البناء</button>
+        <button class="tab" data-section="zip" type="button"><span class="tab-icon">📦</span> المشاريع</button>
         <button class="tab" data-section="kb" type="button"><span class="tab-icon">📚</span> المكتبة</button>
         <button class="tab" data-section="github" type="button"><span class="tab-icon">🐙</span> جيت هاب</button>
         <button class="tab" data-section="soon" type="button"><span class="tab-icon">ℹ️</span> حول</button>
@@ -257,6 +258,30 @@
       </div>
     </section>
 
+    <!-- ===== المشاريع (ZIP) ===== -->
+    <section class="section" id="sec-zip" data-section="zip" hidden>
+      <div class="auto-card" id="zip-card">
+        <div class="auto-head">
+          <h2>مشروع من ملف ZIP</h2>
+          <span class="status" id="zip-status"></span>
+        </div>
+        <p class="hint hint-top">ارفع ملف ZIP (أو اسحبه هنا) وهو بيتفك جوه المتصفح — من غير سيرفر ومن غير أي مكتبة خارجية. تقدر تشوف أي ملف نصي، تنسخ محتواه، أو تنزّل أي ملف تاني.</p>
+        <input id="zip-input" type="file" accept=".zip,application/zip" hidden>
+        <div class="actions">
+          <button id="zip-pick" type="button">اختار ملف ZIP</button>
+        </div>
+        <div id="zip-list"><p class="muted">مفيش مشروع مفتوح. ارفع ملف ZIP وابدأ.</p></div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>الملف</h2>
+          <span class="status" id="zip-file-name"></span>
+        </div>
+        <div id="zip-view-wrap"><p class="muted">اضغط على أي ملف من القايمة فوق.</p></div>
+      </div>
+    </section>
+
     <!-- ===== المكتبة (مكتبة المعرفة) ===== -->
     <section class="section" id="sec-kb" data-section="kb" hidden>
       <div class="auto-card">
@@ -319,7 +344,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.17.0</span>
+          <span class="status">الإصدار الثالث · v3.18.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -518,16 +543,17 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.17.0"></script>
-  <script src="assets/account.js?v=3.17.0"></script>
-  <script src="assets/tasks.js?v=3.17.0"></script>
-  <script src="assets/kb.js?v=3.17.0"></script>
-  <script src="assets/guard.js?v=3.17.0"></script>
-  <script src="assets/builder.js?v=3.17.0"></script>
-  <script src="assets/monitor.js?v=3.17.0"></script>
-  <script src="assets/backup.js?v=3.17.0"></script>
-  <script src="assets/pwa.js?v=3.17.0"></script>
-  <script src="assets/push.js?v=3.17.0"></script>
-  <script src="assets/home.js?v=3.17.0"></script>
+  <script src="assets/app.js?v=3.18.0"></script>
+  <script src="assets/account.js?v=3.18.0"></script>
+  <script src="assets/tasks.js?v=3.18.0"></script>
+  <script src="assets/kb.js?v=3.18.0"></script>
+  <script src="assets/guard.js?v=3.18.0"></script>
+  <script src="assets/builder.js?v=3.18.0"></script>
+  <script src="assets/monitor.js?v=3.18.0"></script>
+  <script src="assets/backup.js?v=3.18.0"></script>
+  <script src="assets/pwa.js?v=3.18.0"></script>
+  <script src="assets/push.js?v=3.18.0"></script>
+  <script src="assets/projects.js?v=3.18.0"></script>
+  <script src="assets/home.js?v=3.18.0"></script>
 </body>
 </html>
