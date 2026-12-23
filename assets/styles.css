@@ -2094,6 +2094,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .key-ask{margin-top:10px;padding:10px 12px;border:1px solid var(--line,#e5e0d4);border-radius:12px;background:#fbf8f1}
 .key-ask-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 
+/* البطاقة الرقمية (v3.85.0) */
+.code-box{margin:0;padding:12px;border:1px solid var(--line,#e5e0d4);border-radius:12px;background:#fbf8f1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.9;white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;max-height:260px;overflow:auto}
+
 /* المخزون (v3.79.0) */
 .st-qty{min-width:70px;text-align:center;font-weight:800;font-size:14px}
 .st-qty-low{color:#b42318}
