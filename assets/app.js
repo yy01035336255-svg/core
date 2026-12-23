@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.36.0";
+  var APP_VERSION = "3.36.1";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1731,7 +1731,7 @@
         if (finished) return;
         finished = true;
         try { frame.remove(); } catch (error) {}
-        document.removeEventListener("message", onMessage);
+        window.removeEventListener("message", onMessage);
         clearTimeout(timer);
         resolve({ output: lines.join("\n").slice(0, RUN_MAX_CHARS), note: note || "" });
       }
@@ -1745,7 +1745,7 @@
       }
 
       var timer = setTimeout(function () { finish("وقفت بعد ٥ ثواني — يمكن الكود فيه لفة طويلة."); }, RUN_TIMEOUT_MS);
-      document.addEventListener("message", onMessage);
+      window.addEventListener("message", onMessage);
       frame.srcdoc = runnerHtml(code);
       document.body.appendChild(frame);
     });
