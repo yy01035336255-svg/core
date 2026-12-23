@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.79.0";
+  var APP_VERSION = "3.80.0";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -3921,31 +3921,27 @@
     function provider() { return PROVIDERS[currentProvider()]; }
 
     function refresh() {
-      var key = currentProvider();
-      var p = provider();
-      var keeps = persists(p);
-      var saved = savedKey(key, p);
+      // مفيش اختيار مزوّد في الواجهة: المفتاح اللي بيرد هو اللي بيحدد المزوّد
+      var talk = (window.CoreKeys && window.CoreKeys.chatKey) ? window.CoreKeys.chatKey() : null;
+      var p = talk ? PROVIDERS[talk.provider] : null;
+      var keeps = p ? persists(p) : true;
 
-      input.placeholder = p.placeholder;
-      // لو فيه مفتاح محفوظ، بيفضل ظاهر في الخانة (نقط) عشان مايبقاش شكلها فاضي
-      input.value = saved || "";
+      input.placeholder = "المفتاح هنا";
+      input.value = "";
 
       var storageHint = $("key-storage-hint");
       var paidNote = $("paid-key-note");
       if (storageHint) {
-        storageHint.textContent = keeps
-          ? "المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس، ومابيتبعتش لأي مكان غير المزوّد اللي اخترته. بس خد بالك: أي صفحة بتتقدم من نفس العنوان ده (yy01035336255-svg.github.io) تقدر تقرا المفتاح المحفوظ، فمتسيبش حد يستخدم المتصفح بتاعك."
-          : "المفتاح المدفوع مش بيتحفظ في المتصفح خالص. بيفضل في الذاكرة طول ما الصفحة مفتوحة، وبيتمسح أول ما تقفلها أو تعمل refresh.";
+        storageHint.textContent = "المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس، ومابيتبعتش لأي مكان غير المزوّد اللي المفتاح بتاعه. بس خد بالك: أي صفحة بتتقدم من نفس العنوان ده (yy01035336255-svg.github.io) تقدر تقرا المفتاح المحفوظ، فمتسيبش حد يستخدم المتصفح بتاعك.";
       }
       if (paidNote) paidNote.hidden = keeps;
 
-      if (saved) {
-        status.textContent = keeps
-          ? "محفوظ ✓ — " + p.keyName + " (" + saved.slice(0, 6) + "…) في المتصفح ده."
-          : "المفتاح شغال في الصفحة دي بس (" + saved.slice(0, 6) + "…)، ومش متحفظ.";
+      if (talk && p) {
+        var tail = String(talk.key || "").slice(-4);
+        status.textContent = "بيرد عليك دلوقتي: " + String(p.label).replace(/^(مجاني|مدفوع) · /, "") + " (" + tail + "…) — من اللستة تحت.";
         status.className = "status ok";
       } else {
-        status.textContent = "لسه مفيش " + p.keyName + (keeps ? " محفوظ." : " محطوط.");
+        status.textContent = "مفيش مفتاح بيرد لسه — الصق مفتاح فوق ودوس «حفظ».";
         status.className = "status";
       }
     }
@@ -3953,8 +3949,9 @@
     var clear = $("clear-key");
     if (clear) {
       clear.addEventListener("click", function () {
-        var key = currentProvider();
-        var p = provider();
+        var talk = (window.CoreKeys && window.CoreKeys.chatKey) ? window.CoreKeys.chatKey() : null;
+        var key = talk ? talk.provider : currentProvider();
+        var p = PROVIDERS[key] || provider();
         store.remove(p.keyStore);
         delete sessionKeys[key];
         input.value = "";
@@ -3970,32 +3967,8 @@
       }
     });
 
-    save.addEventListener("click", function () {
-      var key = currentProvider();
-      var p = provider();
-      var value = input.value.trim();
-
-      if (!persists(p)) {
-        // المدفوع: في الذاكرة بس، مفيش أي كتابة في المتصفح
-        if (value) sessionKeys[key] = value; else delete sessionKeys[key];
-        refresh();
-        if (value) document.dispatchEvent(new CustomEvent("core:key-saved"));
-        return;
-      }
-
-      if (!value) {
-        store.remove(p.keyStore);
-        refresh();
-        return;
-      }
-      if (!store.set(p.keyStore, value)) {
-        status.textContent = "المتصفح مش سامح بالحفظ. جرّب من غير وضع التصفح المتخفي.";
-        status.className = "status bad";
-        return;
-      }
-      refresh();
-      document.dispatchEvent(new CustomEvent("core:key-saved"));
-    });
+    // حفظ المفتاح بقى مسؤولية لستة المفاتيح (assets/keys.js): هي اللي
+    // بتتعرف على المزوّد من شكل المفتاح، وهي اللي بتختبره قبل ما يبقى هو اللي بيرد.
 
     document.addEventListener("core:provider-changed", function () {
       refresh();
