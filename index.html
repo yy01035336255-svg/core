@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.42.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.43.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.42.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.43.0</span>
       </div>
     </div>
   </header>
@@ -379,6 +379,7 @@
           <button class="section-item" data-open="designer" type="button"><span class="section-icon">🎨</span><span class="section-label">المصمّم</span></button>
           <button class="section-item" data-open="unified" type="button"><span class="section-icon">🗃️</span><span class="section-label">ذاكرة المشاريع</span></button>
           <button class="section-item" data-open="files" type="button"><span class="section-icon">📄</span><span class="section-label">قارئ الملفات</span></button>
+          <button class="section-item" data-open="serverjobs" type="button"><span class="section-icon">⏱</span><span class="section-label">مهام السيرفر</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -537,6 +538,31 @@
       </div>
     </section>
 
+    <!-- ===== مهام السيرفر ===== -->
+    <section class="section" id="sec-serverjobs" data-section="serverjobs" hidden>
+      <div class="card">
+        <h2 class="card-title">⏱ مهام السيرفر</h2>
+        <p class="hint">دي بتشتغل على السيرفر — يعني تقفل التطبيق وتقفل الموبايل وهي بتكمّل، والنتيجة مستنياك هنا. محتاجة تسجيل دخول من ⚙️.</p>
+        <div class="content-form">
+          <label for="jobs-kind">المهمة</label>
+          <select id="jobs-kind">
+            <option value="fetch_page">اقرا صفحة وطلّع نصها</option>
+            <option value="probe_url">اختبر رابط — بيرد ولا لأ وفي كام مللي</option>
+            <option value="csv_stats">اقرا CSV من لينك واحسب صفوفه ومجاميعه</option>
+            <option value="api_ping">نادي API وشوف بيرجّع إيه</option>
+          </select>
+          <label for="jobs-url">الرابط</label>
+          <input id="jobs-url" type="url" inputmode="url" placeholder="https://example.com" spellcheck="false" autocomplete="off">
+          <div class="actions">
+            <button class="primary" id="jobs-add" type="button">شغّلها على السيرفر</button>
+            <button class="ghost" id="jobs-refresh" type="button">حدّث</button>
+            <span class="status" id="jobs-status"></span>
+          </div>
+        </div>
+        <div class="jobs-list" id="jobs-list"></div>
+      </div>
+    </section>
+
     <!-- ===== قارئ الملفات ===== -->
     <section class="section" id="sec-files" data-section="files" hidden>
       <div class="card">
@@ -685,7 +711,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.42.0</span>
+          <span class="status">الإصدار الثالث · v3.43.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -879,18 +905,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.42.0"></script>
-  <script src="assets/account.js?v=3.42.0"></script>
-  <script src="assets/tasks.js?v=3.42.0"></script>
-  <script src="assets/kb.js?v=3.42.0"></script>
-  <script src="assets/guard.js?v=3.42.0"></script>
-  <script src="assets/builder.js?v=3.42.0"></script>
-  <script src="assets/monitor.js?v=3.42.0"></script>
-  <script src="assets/backup.js?v=3.42.0"></script>
-  <script src="assets/pwa.js?v=3.42.0"></script>
-  <script src="assets/push.js?v=3.42.0"></script>
-  <script src="assets/projects.js?v=3.42.0"></script>
-  <script src="assets/research.js?v=3.42.0"></script>
-  <script src="assets/home.js?v=3.42.0"></script>
+  <script src="assets/app.js?v=3.43.0"></script>
+  <script src="assets/account.js?v=3.43.0"></script>
+  <script src="assets/tasks.js?v=3.43.0"></script>
+  <script src="assets/kb.js?v=3.43.0"></script>
+  <script src="assets/guard.js?v=3.43.0"></script>
+  <script src="assets/builder.js?v=3.43.0"></script>
+  <script src="assets/monitor.js?v=3.43.0"></script>
+  <script src="assets/backup.js?v=3.43.0"></script>
+  <script src="assets/pwa.js?v=3.43.0"></script>
+  <script src="assets/push.js?v=3.43.0"></script>
+  <script src="assets/projects.js?v=3.43.0"></script>
+  <script src="assets/research.js?v=3.43.0"></script>
+  <script src="assets/home.js?v=3.43.0"></script>
 </body>
 </html>
