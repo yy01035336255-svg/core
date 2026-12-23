@@ -1354,3 +1354,29 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   font-size: 13.5px;
 }
 .unified-answer p { margin: 0 0 6px; }
+
+/* ---------- قارئ الملفات (v3.42.0) ---------- */
+.file-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 26px 16px;
+  margin: 12px 0;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  cursor: pointer;
+  text-align: center;
+}
+.file-drop.over, .file-drop:focus-visible { border-color: var(--accent); background: rgba(31, 111, 95, 0.06); }
+.file-drop-icon { font-size: 26px; }
+.file-drop-text { font-size: 14px; font-weight: 600; }
+.file-drop-sub { font-size: 12px; color: var(--muted); }
+.file-summary { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.file-table-wrap { margin-top: 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.file-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.file-table th, .file-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: start; white-space: nowrap; }
+.file-table th { background: rgba(0, 0, 0, 0.04); font-weight: 700; }
+.file-text { width: 100%; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 13.5px; line-height: 1.7; }
+#file-preview { max-width: 100%; border-radius: 12px; }
