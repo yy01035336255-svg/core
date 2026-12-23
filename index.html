@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.99.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.99.1">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1</span>
       </div>
     </div>
   </header>
@@ -40,10 +40,13 @@
         <button class="drawer-close" id="drawer-close" type="button" aria-label="قفل القايمة">✕</button>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
+        <button class="tab nav-sec nav-pin" data-open="ai" type="button"><span class="tab-icon">💬</span> المحادثة</button>
+        <button class="tab nav-sec nav-pin" id="va-tab" type="button"><span class="tab-icon">🎙</span> المساعد</button>
         <button class="tab nav-sec nav-pin" data-open="path" type="button"><span class="tab-icon">🚀</span> ابدأ مشروع</button>
+        <button class="tab nav-sec" data-open="group-work" type="button"><span class="tab-icon">💼</span> شغل</button>
         <button class="tab nav-sec" data-open="group-code" type="button"><span class="tab-icon">🧱</span> برمجة</button>
-        <button class="tab nav-sec" data-open="group-auto" type="button"><span class="tab-icon">⚙️</span> أتمتة</button>
         <button class="tab nav-sec" data-open="group-content" type="button"><span class="tab-icon">✍️</span> محتوى</button>
+        <button class="tab nav-sec" data-open="group-auto" type="button"><span class="tab-icon">⚙️</span> أتمتة</button>
       </nav>
     </aside>
   </div>
@@ -58,6 +61,21 @@
       </div>
 
       <div class="home-stats" id="home-stats"></div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>أقسام سريعة</h2>
+          <button class="ghost small" data-open="group-work" type="button">كل الأقسام</button>
+        </div>
+        <div class="section-grid">
+          <button class="section-item" data-open="stock" type="button"><span class="section-icon">📦</span><span class="section-label">المخزون</span></button>
+          <button class="section-item" data-open="invoices" type="button"><span class="section-icon">🧾</span><span class="section-label">الفواتير</span></button>
+          <button class="section-item" data-open="customers" type="button"><span class="section-icon">👥</span><span class="section-label">العملاء</span></button>
+          <button class="section-item" data-open="debts" type="button"><span class="section-icon">📕</span><span class="section-label">الديون</span></button>
+          <button class="section-item" data-open="expenses" type="button"><span class="section-icon">🧾</span><span class="section-label">المصاريف</span></button>
+          <button class="section-item" data-open="digest" type="button"><span class="section-icon">📊</span><span class="section-label">تقرير سريع</span></button>
+        </div>
+      </div>
 
       <div class="auto-card home-start">
         <div class="auto-head"><h2>ابدأ مشروع جديد</h2></div>
@@ -372,7 +390,32 @@
     </section>
 
     <!-- ===== قريباً ===== -->
-    <!-- ===== صفحات الأقسام التلاتة: كل قسم جواه بنوده ===== -->
+    <!-- ===== صفحات الأقسام: كل قسم جواه بنوده ===== -->
+    <section class="section" id="sec-group-work" data-section="group-work" hidden>
+      <div class="card">
+        <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">💼 شغل</h2></div>
+        <p class="hint">المخزون والفواتير والفلوس والمواعيد — كل اللي بيخص الشغل اليومي.</p>
+        <div class="day-summary" id="summary-work" hidden></div>
+        <div class="section-grid">
+          <button class="section-item" data-open="stock" type="button"><span class="section-icon">📦</span><span class="section-label">المخزون</span></button>
+          <button class="section-item" data-open="invoices" type="button"><span class="section-icon">🧾</span><span class="section-label">الفواتير</span></button>
+          <button class="section-item" data-open="customers" type="button"><span class="section-icon">👥</span><span class="section-label">سجل العملاء</span></button>
+          <button class="section-item" data-open="debts" type="button"><span class="section-icon">📕</span><span class="section-label">دفتر الديون</span></button>
+          <button class="section-item" data-open="expenses" type="button"><span class="section-icon">🧾</span><span class="section-label">المصاريف</span></button>
+          <button class="section-item" data-open="suppliers" type="button"><span class="section-icon">⚖️</span><span class="section-label">أسعار الموردين</span></button>
+          <button class="section-item" data-open="wages" type="button"><span class="section-icon">💵</span><span class="section-label">حاسبة الأجور</span></button>
+          <button class="section-item" data-open="delivery" type="button"><span class="section-icon">🛵</span><span class="section-label">التوصيل</span></button>
+          <button class="section-item" data-open="shopping" type="button"><span class="section-icon">🛒</span><span class="section-label">قايمة التسوق</span></button>
+          <button class="section-item" data-open="reminders" type="button"><span class="section-icon">⏰</span><span class="section-label">المواعيد</span></button>
+          <button class="section-item" data-open="discount" type="button"><span class="section-icon">🏷</span><span class="section-label">الخصومات</span></button>
+          <button class="section-item" data-open="pricing" type="button"><span class="section-icon">🧮</span><span class="section-label">حاسبة التكاليف</span></button>
+          <button class="section-item" data-open="budget" type="button"><span class="section-icon">🧮</span><span class="section-label">ميزانية الشهر</span></button>
+          <button class="section-item" data-open="installments" type="button"><span class="section-icon">💳</span><span class="section-label">حاسبة الأقساط</span></button>
+          <button class="section-item" data-open="catalog" type="button"><span class="section-icon">🏷</span><span class="section-label">كتالوج الأسعار</span></button>
+          <button class="section-item" data-open="digest" type="button"><span class="section-icon">📊</span><span class="section-label">تقرير سريع</span></button>
+        </div>
+      </div>
+    </section>
     <section class="section" id="sec-group-code" data-section="group-code" hidden>
       <div class="card">
         <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">🧱 برمجة</h2></div>
@@ -382,27 +425,7 @@
           <button class="section-item" data-open="build" type="button"><span class="section-icon">🔨</span><span class="section-label">البناء</span></button>
           <button class="section-item" data-open="zip" type="button"><span class="section-icon">📦</span><span class="section-label">المشاريع</span></button>
           <button class="section-item" data-open="github" type="button"><span class="section-icon">🐙</span><span class="section-label">جيت هاب</span></button>
-          <button class="section-item" data-open="tools" type="button"><span class="section-icon">🛠</span><span class="section-label">الأدوات</span></button>
           <button class="section-item" data-open="path" type="button"><span class="section-icon">🚀</span><span class="section-label">ابدأ مشروع</span></button>
-          <button class="section-item" data-open="pricing" type="button"><span class="section-icon">🧮</span><span class="section-label">حاسبة التكاليف</span></button>
-          <button class="section-item" data-open="invoices" type="button"><span class="section-icon">🧾</span><span class="section-label">الفواتير</span></button>
-          <button class="section-item" data-open="catalog" type="button"><span class="section-icon">🏷</span><span class="section-label">كتالوج الأسعار</span></button>
-          <button class="section-item" data-open="stock" type="button"><span class="section-icon">📦</span><span class="section-label">المخزون</span></button>
-          <button class="section-item" data-open="customers" type="button"><span class="section-icon">👥</span><span class="section-label">سجل العملاء</span></button>
-          <button class="section-item" data-open="debts" type="button"><span class="section-icon">📕</span><span class="section-label">دفتر الديون</span></button>
-          <button class="section-item" data-open="installments" type="button"><span class="section-icon">💳</span><span class="section-label">حاسبة الأقساط</span></button>
-          <button class="section-item" data-open="budget" type="button"><span class="section-icon">🧮</span><span class="section-label">ميزانية الشهر</span></button>
-          <button class="section-item" data-open="vcard" type="button"><span class="section-icon">💼</span><span class="section-label">بطاقة عمل</span></button>
-          <button class="section-item" data-open="wordmark" type="button"><span class="section-icon">✒️</span><span class="section-label">مولّد شعار</span></button>
-          <button class="section-item" data-open="shareimage" type="button"><span class="section-icon">🖼</span><span class="section-label">صورة عرض</span></button>
-          <button class="section-item" data-open="discount" type="button"><span class="section-icon">🏷</span><span class="section-label">الخصومات</span></button>
-          <button class="section-item" data-open="suppliers" type="button"><span class="section-icon">⚖️</span><span class="section-label">أسعار الموردين</span></button>
-          <button class="section-item" data-open="digest" type="button"><span class="section-icon">📊</span><span class="section-label">تقرير سريع</span></button>
-          <button class="section-item" data-open="wages" type="button"><span class="section-icon">💵</span><span class="section-label">حاسبة الأجور</span></button>
-          <button class="section-item" data-open="delivery" type="button"><span class="section-icon">🛵</span><span class="section-label">التوصيل</span></button>
-          <button class="section-item" data-open="reminders" type="button"><span class="section-icon">⏰</span><span class="section-label">المواعيد</span></button>
-          <button class="section-item" data-open="expenses" type="button"><span class="section-icon">🧾</span><span class="section-label">المصاريف</span></button>
-          <button class="section-item" data-open="shopping" type="button"><span class="section-icon">🛒</span><span class="section-label">قايمة التسوق</span></button>
           <button class="section-item" data-open="site" type="button"><span class="section-icon">🌐</span><span class="section-label">مولّد مواقع</span></button>
           <button class="section-item" data-open="api" type="button"><span class="section-icon">🔌</span><span class="section-label">مولّد API</span></button>
           <button class="section-item" data-open="runner" type="button"><span class="section-icon">▶️</span><span class="section-label">المشغّل</span></button>
@@ -410,56 +433,57 @@
           <button class="section-item" data-open="planner" type="button"><span class="section-icon">🗂️</span><span class="section-label">المخطّط</span></button>
           <button class="section-item" data-open="designer" type="button"><span class="section-icon">🎨</span><span class="section-label">المصمّم</span></button>
           <button class="section-item" data-open="unified" type="button"><span class="section-icon">🗃️</span><span class="section-label">ذاكرة المشاريع</span></button>
-          <button class="section-item" data-open="files" type="button"><span class="section-icon">📄</span><span class="section-label">قارئ الملفات</span></button>
-          <button class="section-item" data-open="serverjobs" type="button"><span class="section-icon">⏱</span><span class="section-label">مهام السيرفر</span></button>
+          <button class="section-item" data-open="workspace" type="button"><span class="section-icon">🧩</span><span class="section-label">مساحة المشروع</span></button>
+          <button class="section-item" data-open="board" type="button"><span class="section-icon">📊</span><span class="section-label">لوحة المشاريع</span></button>
+          <button class="section-item" data-open="tools" type="button"><span class="section-icon">🛠</span><span class="section-label">الأدوات</span></button>
           <button class="section-item" data-open="mydb" type="button"><span class="section-icon">🗄️</span><span class="section-label">قاعدة بياناتي</span></button>
           <button class="section-item" data-open="forms" type="button"><span class="section-icon">📝</span><span class="section-label">فورمات</span></button>
           <button class="section-item" data-open="schedules" type="button"><span class="section-icon">🗓</span><span class="section-label">الجدولة</span></button>
           <button class="section-item" data-open="converter" type="button"><span class="section-icon">🔄</span><span class="section-label">المحوّل</span></button>
           <button class="section-item" data-open="diff" type="button"><span class="section-icon">🧾</span><span class="section-label">المقارنة</span></button>
-          <button class="section-item" data-open="linksum" type="button"><span class="section-icon">🔗</span><span class="section-label">ملخّص اللينكات</span></button>
-          <button class="section-item" data-open="imagegen" type="button"><span class="section-icon">🖼</span><span class="section-label">مولّد الصور</span></button>
-          <button class="section-item" data-open="board" type="button"><span class="section-icon">📊</span><span class="section-label">لوحة المشاريع</span></button>
-          <button class="section-item" data-open="ocr" type="button"><span class="section-icon">🔤</span><span class="section-label">قارئ الصور (OCR)</span></button>
-          <button class="section-item" data-open="translate" type="button"><span class="section-icon">🌐</span><span class="section-label">الترجمة</span></button>
+          <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
+          <button class="section-item" data-open="files" type="button"><span class="section-icon">📄</span><span class="section-label">قارئ الملفات</span></button>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="sec-group-content" data-section="group-content" hidden>
+      <div class="card">
+        <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">✍️ محتوى</h2></div>
+        <p class="hint">الكتابة والمستندات والصور — من الفكرة للنشر.</p>
+        <div class="day-summary" id="summary-content" hidden></div>
+        <div class="section-grid">
+          <button class="section-item" data-open="kb" type="button"><span class="section-icon">📚</span><span class="section-label">المكتبة</span></button>
+          <button class="section-item" data-open="content" type="button"><span class="section-icon">✍️</span><span class="section-label">محتوى</span></button>
           <button class="section-item" data-open="editor" type="button"><span class="section-icon">📝</span><span class="section-label">محرر المستندات</span></button>
           <button class="section-item" data-open="sheets" type="button"><span class="section-icon">🧮</span><span class="section-label">جداول إلكترونية</span></button>
           <button class="section-item" data-open="slides" type="button"><span class="section-icon">📽</span><span class="section-label">عروض تقديمية</span></button>
           <button class="section-item" data-open="filemanager" type="button"><span class="section-icon">🗂</span><span class="section-label">مدير الملفات</span></button>
-          <button class="section-item" data-open="workspace" type="button"><span class="section-icon">🧩</span><span class="section-label">مساحة المشروع</span></button>
+          <button class="section-item" data-open="imagegen" type="button"><span class="section-icon">🖼</span><span class="section-label">مولّد الصور</span></button>
+          <button class="section-item" data-open="linksum" type="button"><span class="section-icon">🔗</span><span class="section-label">ملخّص اللينكات</span></button>
+          <button class="section-item" data-open="translate" type="button"><span class="section-icon">🌐</span><span class="section-label">الترجمة</span></button>
+          <button class="section-item" data-open="ocr" type="button"><span class="section-icon">🔤</span><span class="section-label">قارئ الصور (OCR)</span></button>
+          <button class="section-item" data-open="wordmark" type="button"><span class="section-icon">✒️</span><span class="section-label">مولّد شعار</span></button>
+          <button class="section-item" data-open="vcard" type="button"><span class="section-icon">💼</span><span class="section-label">بطاقة عمل</span></button>
+          <button class="section-item" data-open="shareimage" type="button"><span class="section-icon">🖼</span><span class="section-label">صورة عرض</span></button>
           <button class="section-item" data-open="timetrack" type="button"><span class="section-icon">⏱</span><span class="section-label">تتبّع الوقت</span></button>
-          <button class="section-item" data-open="voiceassistant" type="button"><span class="section-icon">🎙</span><span class="section-label">المساعد الصوتي</span></button>
-          <button class="section-item" data-open="backuprestore" type="button"><span class="section-icon">💾</span><span class="section-label">نسخة احتياطية</span></button>
-          <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
     </section>
-
     <section class="section" id="sec-group-auto" data-section="group-auto" hidden>
       <div class="card">
         <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">⚙️ أتمتة</h2></div>
-        <p class="hint">المهام اللي بتشتغل لوحدها، والمراقبة، والذاكرة.</p>
+        <p class="hint">المهام اللي بتشتغل لوحدها، والمراقبة، والذاكرة، والمساعد.</p>
         <div class="day-summary" id="summary-auto" hidden></div>
         <div class="section-grid">
           <button class="section-item" data-open="automation" type="button"><span class="section-icon">🔁</span><span class="section-label">الأتمتة</span></button>
           <button class="section-item" data-open="memory" type="button"><span class="section-icon">🧠</span><span class="section-label">الذاكرة</span></button>
           <button class="section-item" data-open="messages" type="button"><span class="section-icon">✉️</span><span class="section-label">رسايل وإيميلات</span></button>
+          <button class="section-item" data-open="serverjobs" type="button"><span class="section-icon">⏱</span><span class="section-label">مهام السيرفر</span></button>
+          <button class="section-item" data-open="backuprestore" type="button"><span class="section-icon">💾</span><span class="section-label">نسخة احتياطية</span></button>
+          <button class="section-item" data-open="voiceassistant" type="button"><span class="section-icon">🎙</span><span class="section-label">المساعد الصوتي</span></button>
         </div>
       </div>
     </section>
-
-    <section class="section" id="sec-group-content" data-section="group-content" hidden>
-      <div class="card">
-        <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">✍️ محتوى</h2></div>
-        <p class="hint">أدوات الكتابة والنشر — لسه بتتبني.</p>
-        <div class="day-summary" id="summary-content" hidden></div>
-        <div class="section-grid">
-          <button class="section-item" data-open="kb" type="button"><span class="section-icon">📚</span><span class="section-label">المكتبة</span></button>
-          <button class="section-item" data-open="content" type="button"><span class="section-icon">✍️</span><span class="section-label">محتوى</span></button>
-        </div>
-      </div>
-    </section>
-
     <!-- ===== محتوى: أدوات الكتابة ===== -->
     <section class="section" id="sec-content" data-section="content" hidden>
       <div class="card">
@@ -1275,20 +1299,8 @@
     <section class="section" id="sec-voiceassistant" data-section="voiceassistant" hidden>
       <div class="card">
         <h2 class="card-title">🎙 المساعد الصوتي</h2>
-        <p class="hint">اتكلم وهو ينفّذ: يفتح الأقسام، يضيف مهام وملاحظات، يشغّل المؤقّت، ويقولك وقتك. لو فيه مفتاح موديل في ⚙️ بيفهم كلام حر («بعت ٣ كيلو كنافة لعم أحمد وخدت منه ٢٠٠ ولسه عليه ٥٠»)، ومن غير مفتاح بيفهم الأوامر الجاهزة على جهازك — الصوت من المتصفح نفسه.</p>
-        <p class="hint va-note" id="va-note" hidden></p>
-        <div class="va-controls">
-          <button class="primary" id="va-mic" type="button">🎤 اتكلم</button>
-          <button class="mini" id="va-mute" type="button">🔊 الصوت شغال</button>
-          <button class="mini" id="va-help" type="button">❓ بتعرف تعمل إيه</button>
-          <button class="mini" id="va-clear" type="button">🧹 امسح الشات</button>
-        </div>
-        <div class="va-inline">
-          <input id="va-text" type="text" maxlength="400" placeholder="أو اكتب الأمر هنا… مثال: افتح الترجمة">
-          <button class="mini" id="va-send" type="button">➤ نفّذ</button>
-        </div>
-        <span class="status" id="va-status"></span>
-        <div class="va-log" id="va-log" role="log" aria-live="polite"></div>
+        <p class="hint">المساعد بقى زرار ثابت تحت في كل شاشة — دوس عليه وهو يفتح فوق اللي إنت فيه من غير ما تسيبه. ونفس الزرار موجود في قايمة الأقسام فوق.</p>
+        <button class="primary" id="va-open-here" type="button">🎙 افتح المساعد</button>
       </div>
     </section>
 
@@ -1981,7 +1993,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.99.0</span>
+          <span class="status">الإصدار الثالث · v3.99.1</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -2190,59 +2202,90 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.99.0"></script>
-  <script src="assets/dbforms.js?v=3.99.0"></script>
-  <script src="assets/serverjobs.js?v=3.99.0"></script>
-  <script src="assets/schedules.js?v=3.99.0"></script>
-  <script src="assets/converter.js?v=3.99.0"></script>
-  <script src="assets/diff.js?v=3.99.0"></script>
-  <script src="assets/linksum.js?v=3.99.0"></script>
-  <script src="assets/imagegen.js?v=3.99.0"></script>
-  <script src="assets/projectboard.js?v=3.99.0"></script>
-  <script src="assets/ocr.js?v=3.99.0"></script>
-  <script src="assets/translate.js?v=3.99.0"></script>
-  <script src="assets/editor.js?v=3.99.0"></script>
-  <script src="assets/sheets.js?v=3.99.0"></script>
-  <script src="assets/slides.js?v=3.99.0"></script>
-  <script src="assets/filemanager.js?v=3.99.0"></script>
-  <script src="assets/workspace.js?v=3.99.0"></script>
-  <script src="assets/timetrack.js?v=3.99.0"></script>
-  <script src="assets/modelbrain.js?v=3.99.0"></script>
-  <script src="assets/voiceassistant.js?v=3.99.0"></script>
-  <script src="assets/backuprestore.js?v=3.99.0"></script>
-  <script src="assets/path.js?v=3.99.0"></script>
-  <script src="assets/brain.js?v=3.99.0"></script>
-  <script src="assets/keys.js?v=3.99.0"></script>
-  <script src="assets/pricing.js?v=3.99.0"></script>
-  <script src="assets/invoices.js?v=3.99.0"></script>
-  <script src="assets/catalog.js?v=3.99.0"></script>
-  <script src="assets/stock.js?v=3.99.0"></script>
-  <script src="assets/customers.js?v=3.99.0"></script>
-  <script src="assets/debts.js?v=3.99.0"></script>
-  <script src="assets/installments.js?v=3.99.0"></script>
-  <script src="assets/budget.js?v=3.99.0"></script>
-  <script src="assets/vcard.js?v=3.99.0"></script>
-  <script src="assets/wordmark.js?v=3.99.0"></script>
-  <script src="assets/shareimage.js?v=3.99.0"></script>
-  <script src="assets/discount.js?v=3.99.0"></script>
-  <script src="assets/suppliers.js?v=3.99.0"></script>
-  <script src="assets/digest.js?v=3.99.0"></script>
-  <script src="assets/wages.js?v=3.99.0"></script>
-  <script src="assets/delivery.js?v=3.99.0"></script>
-  <script src="assets/reminders.js?v=3.99.0"></script>
-  <script src="assets/expenses.js?v=3.99.0"></script>
-  <script src="assets/shopping.js?v=3.99.0"></script>
-  <script src="assets/account.js?v=3.99.0"></script>
-  <script src="assets/tasks.js?v=3.99.0"></script>
-  <script src="assets/kb.js?v=3.99.0"></script>
-  <script src="assets/guard.js?v=3.99.0"></script>
-  <script src="assets/builder.js?v=3.99.0"></script>
-  <script src="assets/monitor.js?v=3.99.0"></script>
-  <script src="assets/backup.js?v=3.99.0"></script>
-  <script src="assets/pwa.js?v=3.99.0"></script>
-  <script src="assets/push.js?v=3.99.0"></script>
-  <script src="assets/projects.js?v=3.99.0"></script>
-  <script src="assets/research.js?v=3.99.0"></script>
-  <script src="assets/home.js?v=3.99.0"></script>
+  <!-- ===== المساعد الصوتي: لوحة بتفتح من أي مكان ===== -->
+  <div class="va-sheet-backdrop" id="va-sheet" hidden>
+    <div class="va-sheet-card" role="dialog" aria-modal="true" aria-label="المساعد الصوتي">
+      <div class="va-sheet-head">
+        <span class="va-sheet-title">🎙 المساعد الصوتي</span>
+        <button class="va-sheet-close" id="va-close" type="button" aria-label="اقفل المساعد">✕</button>
+      </div>
+      <div class="va-sheet-body">
+        <p class="hint va-desc">اتكلم وهو ينفّذ: يفتح الأقسام، يضيف مهام وملاحظات، يشغّل المؤقّت، ويقولك وقتك. لو فيه مفتاح موديل في ⚙️ بيفهم كلام حر («بعت ٣ كيلو كنافة لعم أحمد وخدت منه ٢٠٠ ولسه عليه ٥٠»)، ومن غير مفتاح بيفهم الأوامر الجاهزة على جهازك — الصوت من المتصفح نفسه.</p>
+        <p class="hint va-note" id="va-note" hidden></p>
+        <div class="va-controls">
+          <button class="primary" id="va-mic" type="button">🎤 اتكلم</button>
+          <button class="mini" id="va-mute" type="button">🔊 الصوت شغال</button>
+          <button class="mini" id="va-help" type="button">❓ بتعرف تعمل إيه</button>
+          <button class="mini" id="va-clear" type="button">🧹 امسح الشات</button>
+        </div>
+        <div class="va-inline">
+          <input id="va-text" type="text" maxlength="400" placeholder="اكتب الأمر هنا… مثال: الديون كام">
+          <button class="mini" id="va-send" type="button">➤ نفّذ</button>
+        </div>
+        <span class="status" id="va-status"></span>
+        <div class="va-log" id="va-log" role="log" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="va-fab" id="va-fab" type="button" aria-label="المساعد الصوتي" title="المساعد الصوتي" aria-haspopup="dialog" aria-expanded="false">
+    <span class="va-fab-ico">🎙</span><span class="va-fab-txt">المساعد</span>
+  </button>
+
+  <script defer src="assets/app.js?v=3.99.1"></script>
+  <script defer src="assets/dbforms.js?v=3.99.1"></script>
+  <script defer src="assets/serverjobs.js?v=3.99.1"></script>
+  <script defer src="assets/schedules.js?v=3.99.1"></script>
+  <script defer src="assets/converter.js?v=3.99.1"></script>
+  <script defer src="assets/diff.js?v=3.99.1"></script>
+  <script defer src="assets/linksum.js?v=3.99.1"></script>
+  <script defer src="assets/imagegen.js?v=3.99.1"></script>
+  <script defer src="assets/projectboard.js?v=3.99.1"></script>
+  <script defer src="assets/ocr.js?v=3.99.1"></script>
+  <script defer src="assets/translate.js?v=3.99.1"></script>
+  <script defer src="assets/editor.js?v=3.99.1"></script>
+  <script defer src="assets/sheets.js?v=3.99.1"></script>
+  <script defer src="assets/slides.js?v=3.99.1"></script>
+  <script defer src="assets/filemanager.js?v=3.99.1"></script>
+  <script defer src="assets/workspace.js?v=3.99.1"></script>
+  <script defer src="assets/timetrack.js?v=3.99.1"></script>
+  <script defer src="assets/modelbrain.js?v=3.99.1"></script>
+  <script defer src="assets/voiceassistant.js?v=3.99.1"></script>
+  <script defer src="assets/backuprestore.js?v=3.99.1"></script>
+  <script defer src="assets/path.js?v=3.99.1"></script>
+  <script defer src="assets/brain.js?v=3.99.1"></script>
+  <script defer src="assets/keys.js?v=3.99.1"></script>
+  <script defer src="assets/pricing.js?v=3.99.1"></script>
+  <script defer src="assets/invoices.js?v=3.99.1"></script>
+  <script defer src="assets/catalog.js?v=3.99.1"></script>
+  <script defer src="assets/stock.js?v=3.99.1"></script>
+  <script defer src="assets/customers.js?v=3.99.1"></script>
+  <script defer src="assets/debts.js?v=3.99.1"></script>
+  <script defer src="assets/installments.js?v=3.99.1"></script>
+  <script defer src="assets/budget.js?v=3.99.1"></script>
+  <script defer src="assets/vcard.js?v=3.99.1"></script>
+  <script defer src="assets/wordmark.js?v=3.99.1"></script>
+  <script defer src="assets/shareimage.js?v=3.99.1"></script>
+  <script defer src="assets/discount.js?v=3.99.1"></script>
+  <script defer src="assets/suppliers.js?v=3.99.1"></script>
+  <script defer src="assets/digest.js?v=3.99.1"></script>
+  <script defer src="assets/wages.js?v=3.99.1"></script>
+  <script defer src="assets/delivery.js?v=3.99.1"></script>
+  <script defer src="assets/reminders.js?v=3.99.1"></script>
+  <script defer src="assets/expenses.js?v=3.99.1"></script>
+  <script defer src="assets/shopping.js?v=3.99.1"></script>
+  <script defer src="assets/account.js?v=3.99.1"></script>
+  <script defer src="assets/tasks.js?v=3.99.1"></script>
+  <script defer src="assets/kb.js?v=3.99.1"></script>
+  <script defer src="assets/guard.js?v=3.99.1"></script>
+  <script defer src="assets/builder.js?v=3.99.1"></script>
+  <script defer src="assets/monitor.js?v=3.99.1"></script>
+  <script defer src="assets/backup.js?v=3.99.1"></script>
+  <script defer src="assets/pwa.js?v=3.99.1"></script>
+  <script defer src="assets/push.js?v=3.99.1"></script>
+  <script defer src="assets/projects.js?v=3.99.1"></script>
+  <script defer src="assets/research.js?v=3.99.1"></script>
+  <script defer src="assets/home.js?v=3.99.1"></script>
 </body>
 </html>
+
