@@ -42,6 +42,16 @@
       navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function (reg) {
         registration = reg;
         window.CorePWA.registration = reg;
+        try { reg.update(); } catch (error) {}
+        // لو نسخة جديدة من عامل الخدمة خدت مكان القديمة: نعمل refresh مرة واحدة بس
+        // عشان أحدث ملفات (وآخر رقم إصدار) تظهر من غير ما حد يعمل حاجة.
+        if (!window.__coreSwReloaded) {
+          navigator.serviceWorker.addEventListener("controllerchange", function () {
+            if (window.__coreSwReloaded) return;
+            window.__coreSwReloaded = true;
+            window.location.reload();
+          });
+        }
         if (standalone()) hint("التطبيق متثبت على الشاشة ✓");
         else if (!installBtn) hint("التطبيق جاهز يتثبت على الشاشة من قائمة المتصفح.");
       }).catch(function (error) {
