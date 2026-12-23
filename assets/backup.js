@@ -121,11 +121,110 @@
     }
   }
 
+  function insert(path, rows) {
+    if (!rows || !rows.length) return Promise.resolve(0);
+    var s = session();
+    var url = String(store.get("core.sb.url", "") || SB_URL).replace(/\/+$/, "");
+    return fetch(url + path, {
+      method: "POST",
+      headers: {
+        "apikey": store.get("core.sb.key", "") || SB_KEY,
+        "Authorization": "Bearer " + s.access_token,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify(rows)
+    }).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status + " (" + path + ")");
+      return rows.length;
+    });
+  }
+
+  async function restore(bundle) {
+    if (!bundle || bundle.kind !== "backup") throw new Error("الملف مش نسخة احتياطية من التطبيق.");
+    var s = session();
+    if (!s) throw new Error("سجّل دخولك من ⚙️ الأول عشان الاسترجاع يتحفظ في حسابك.");
+    var user = s.user.id;
+    var counts = { tasks: 0, reports: 0, docs: 0, chunks: 0, local: 0 };
+
+    var tasks = (bundle.cloud && bundle.cloud.tasks) || [];
+    if (tasks.length) {
+      counts.tasks = await insert("/rest/v1/watch_tasks", tasks.map(function (row) {
+        return { user_id: user, title: row.title, kind: row.kind, params: row.params || {}, every: row.every || "day", at_time: row.at_time || "09:00", enabled: row.enabled !== false, notify: row.notify !== false };
+      }));
+    }
+
+    var reports = (bundle.cloud && bundle.cloud.reports) || [];
+    if (reports.length) {
+      counts.reports = await insert("/rest/v1/watch_reports", reports.map(function (row) {
+        return { user_id: user, title: row.title, kind: row.kind, body: row.body };
+      }));
+    }
+
+    var docs = (bundle.cloud && bundle.cloud.docs) || [];
+    var chunks = (bundle.cloud && bundle.cloud.chunks) || [];
+    if (docs.length) {
+      var order = [];
+      for (var i = 0; i < docs.length; i++) {
+        var created = await insert("/rest/v1/kb_docs", [{ user_id: user, title: docs[i].title, source: docs[i].source || "restore", body: docs[i].body }]);
+        counts.docs += created;
+        order.push(docs[i].id);
+      }
+      var base = String(store.get("core.sb.url", "") || SB_URL).replace(/\/+$/, "");
+      var fresh = await (await fetch(base + "/rest/v1/kb_docs?select=id&order=created_at.desc&limit=" + docs.length, {
+        headers: { "apikey": store.get("core.sb.key", "") || SB_KEY, "Authorization": "Bearer " + s.access_token }
+      })).json();
+      var map = {};
+      if (Array.isArray(fresh)) {
+        for (var j = 0; j < docs.length && j < fresh.length; j++) map[order[j]] = fresh[fresh.length - 1 - j].id;
+      }
+      var rows = chunks.filter(function (chunk) { return map[chunk.doc_id]; }).map(function (chunk) {
+        return { user_id: user, doc_id: map[chunk.doc_id], ord: chunk.ord || 0, text: chunk.text };
+      });
+      if (rows.length) counts.chunks = await insert("/rest/v1/kb_chunks", rows);
+    }
+
+    var local = bundle.local || {};
+    Object.keys(local).forEach(function (key) {
+      if (SKIP_KEYS.some(function (re) { return re.test(key); })) return;
+      try { localStorage.setItem(key, local[key]); counts.local++; } catch (e) {}
+    });
+    return counts;
+  }
+
+  function pickFile() {
+    var input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json,.json";
+    input.addEventListener("change", async function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (statusEl) { statusEl.textContent = "بقرا الملف…"; statusEl.className = "status"; }
+      try {
+        var text = await file.text();
+        var bundle = JSON.parse(text);
+        var counts = await restore(bundle);
+        if (statusEl) {
+          statusEl.textContent = "رجعت ✓ — " + counts.tasks + " مهمة، " + counts.reports + " تقرير، " + counts.docs + " مستند، " + counts.chunks + " قطعة، " + counts.local + " إعداد محلي.";
+          statusEl.className = "status ok";
+        }
+      } catch (error) {
+        if (statusEl) {
+          statusEl.textContent = "الاسترجاع ماقدرش يكمل: " + error.message;
+          statusEl.className = "status bad";
+        }
+      }
+    });
+    input.click();
+  }
+
   function init() {
     statusEl = $("backup-status");
     var btn = $("backup-download");
+    var restoreBtn = $("backup-restore");
     if (!btn) return;
     btn.addEventListener("click", run);
+    if (restoreBtn) restoreBtn.addEventListener("click", pickFile);
     var last = store.get("core.backup.last", "");
     if (statusEl && last) {
       var date = new Date(last);
@@ -139,5 +238,5 @@
 
   try { init(); } catch (error) { console.error("backup failed", error); }
 
-  window.CoreBackup = { collect: collect, download: download, run: run };
+  window.CoreBackup = { collect: collect, download: download, run: run, restore: restore };
 })();
