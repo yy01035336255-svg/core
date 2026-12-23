@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.29.0";
+  var APP_VERSION = "3.31.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -196,6 +196,10 @@
     'web_search(query) — بحث في الويب ويرجّع مصادر حقيقية.',
     'read_status() — يقرا آخر التقارير والمهام والمكتبة ويجاوب منها.',
     'prepare_build(prompt) — يجهّز طلب بناء في تاب البناء (التنفيذ بموافقة المستخدم، مش بيفنّذ لوحده).',
+    'write_content(kind, topic, lang) — يكتب محتوى ويحفظه في المكتبة: kind واحد من post / caption / email / message، و lang ar أو en.',
+    'rewrite_text(text, mode) — يحسّن نص المستخدم أو يختصره (mode: improve أو shorten).',
+    'draft_message(kind, topic, lang) — يكتب إيميل أو رسالة قصيرة (kind: email أو message). مش بيبعت حاجة — المستخدم بيبعت بنفسه.',
+    'section_summary(section) — ملخص اليوم لقسم واحد (code أو auto أو content).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -1043,6 +1047,245 @@
     return "جهزت طلب البناء في تاب البناء: «" + prompt.slice(0, 90) + "». التنفيذ محتاج موافقتك — اضغط «خطط» وبعدها «نفّذ».";
   }
 
+  /* ---------- ٦د) أدوات الكتابة (محتوى) ----------
+     بوستات وكابشنات وإيميلات ورسايل، وتحسين نص. بتتكتب بمفتاح
+     المستخدم، وبتتحفظ في مكتبة المعرفة عشان تبقى قابلة للسؤال بعدين.
+  ---------------------------------------------- */
+
+  var CONTENT_KINDS = {
+    post: { label: "بوست سوشيال" },
+    caption: { label: "كابشن تحت صورة" },
+    rewrite: { label: "بوست/كابشن محسّن" }
+  };
+
+  // الرسايل والإيميلات مكانها لوحدها — مش جزء من محتوى
+  var MESSAGE_KINDS = {
+    email: { label: "إيميل" },
+    message: { label: "رسالة قصيرة" }
+  };
+
+  var MESSAGE_SYSTEM = "انت بتكتب إيميلات ورسايل بالنيابة عن مستر يوسف. اكتب قصير ومباشر ومحترم، من غير مبالغة ولا مجاملات زيادة. ابعت النص النهائي بس من غير شرح. لو عربي اكتب فصحى بسيطة واضحة، ولو إنجليزي اكتب إنجليزي مهني قصير.";
+
+  var CONTENT_SYSTEM = "انت كاتب محتوى مصري شغال مع مستر يوسف. اكتب بالمصري البسيط اللي الناس بتتكلم بيه، جمل قصيرة، من غير مبالغة ولا كلام تسويقي فاضي. ابعت النص النهائي بس من غير أي مقدمة ولا شرح ولا عناوين زيادة. لو الطلب إنجليزي اكتب إنجليزي طبيعي. الإيموجي بس لما تضيف معنى، ٢-٣ كحد أقصى.";
+
+  function contentPrompt(kind, topic, lang, extra) {
+    var label = (CONTENT_KINDS[kind] || CONTENT_KINDS.post).label;
+    var lines = [];
+    if (kind === "rewrite") {
+      lines.push("حسّن النص ده وخليه أوضح وأقرب للمصري، من غير ما تضيّع المعنى:");
+      lines.push(topic);
+    } else {
+      lines.push("اكتب " + label + " عن: " + topic);
+    }
+    if (extra) lines.push("ملاحظات: " + extra);
+    lines.push(lang === "en" ? "اكتب بالإنجليزي." : "اكتب بالمصري.");
+    return lines.join("\n");
+  }
+
+  async function generateContent(kind, topic, lang, extra) {
+    var providerKey = currentProvider();
+    var provider = PROVIDERS[providerKey];
+    var key = savedKey(providerKey, provider);
+    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول (" + provider.keyName + ") — المفتاح بيفضل في المتصفح.");
+    var modelEl = document.getElementById("model");
+    var modelId = (modelEl && modelEl.value) || (provider.models[0] && provider.models[0].id);
+    var result = await provider.call(key, modelId, [{ role: "user", content: contentPrompt(kind, topic, lang, extra) }],
+      maxTokensFor(providerKey, modelId), CONTENT_SYSTEM);
+    return String((result && result.text) || "").trim();
+  }
+
+  async function saveToLibrary(title, text) {
+    try {
+      if (!window.CoreKB) return false;
+      await window.CoreKB.save(String(title || "محتوى").slice(0, 60), text, "content");
+      try { await window.CoreKB.index(); } catch (error) {}
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async function toolWriteContent(args) {
+    var kind = String(args.kind || "post");
+    if (!CONTENT_KINDS[kind]) kind = "post";
+    var topic = String(args.topic || args.subject || args.text || "").trim();
+    if (!topic) throw new Error("محتاج الموضوع: عايز أكتب عن إيه؟");
+    var lang = String(args.lang || "ar") === "en" ? "en" : "ar";
+    var text = await generateContent(kind, topic, lang, String(args.notes || ""));
+    if (!text) throw new Error("الموديل رجّع فاضي — جرب تاني.");
+    var saved = await saveToLibrary(topic.slice(0, 50), text);
+    return text + (saved ? "\n\n(اتحفظ في مكتبتك — تقدر تسألني عنه بعدين)" : "");
+  }
+
+  async function toolRewriteText(args) {
+    var text = String(args.text || args.draft || args.content || "").trim();
+    if (text.length < 10) throw new Error("ابعت النص اللي عايز أحسّنه.");
+    var lang = String(args.lang || "ar") === "en" ? "en" : "ar";
+    var mode = String(args.mode || "improve");
+    var extra = mode === "shorten" ? "اختصرها وخلي أهم المعنى بس." : "خلي الصياغة أوضح وأقرب للمصري.";
+    var out = await generateContent("rewrite", text, lang, extra);
+    if (!out) throw new Error("الموديل رجّع فاضي — جرب تاني.");
+    var saved = await saveToLibrary("تحسين: " + text.slice(0, 40), out);
+    return out + (saved ? "\n\n(اتحفظ في مكتبتك)" : "");
+  }
+
+
+  async function generateMessage(kind, topic, lang) {
+    var providerKey = currentProvider();
+    var provider = PROVIDERS[providerKey];
+    var key = savedKey(providerKey, provider);
+    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول (" + provider.keyName + ").");
+    var modelEl = document.getElementById("model");
+    var modelId = (modelEl && modelEl.value) || (provider.models[0] && provider.models[0].id);
+    var label = (MESSAGE_KINDS[kind] || MESSAGE_KINDS.email).label;
+    var prompt = "اكتب " + label + ":\n" + topic + "\n" + (lang === "en" ? "بالإنجليزي." : "بالعربي.");
+    var result = await provider.call(key, modelId, [{ role: "user", content: prompt }], maxTokensFor(providerKey, modelId), MESSAGE_SYSTEM);
+    return String((result && result.text) || "").trim();
+  }
+
+  async function toolDraftMessage(args) {
+    var kind = String(args.kind || "email");
+    if (!MESSAGE_KINDS[kind]) kind = "email";
+    var topic = String(args.topic || args.text || args.about || "").trim();
+    if (!topic) throw new Error("محتاج تقول الرسالة عن إيه ولمين.");
+    var lang = String(args.lang || "ar") === "en" ? "en" : "ar";
+    var text = await generateMessage(kind, topic, lang);
+    if (!text) throw new Error("الموديل رجّع فاضي — جرب تاني.");
+    var saved = await saveToLibrary((kind === "email" ? "إيميل: " : "رسالة: ") + topic.slice(0, 40), text);
+    return text + (saved ? "\n\n(اتحفظ في مكتبتك — مفيش إرسال تلقائي، انت اللي بتبعت)" : "");
+  }
+
+  function initMessagesPanel() {
+    var kindEl = $("msg-kind"), topicEl = $("msg-topic"), langEl = $("msg-lang");
+    var runBtn = $("msg-run"), statusEl = $("msg-status"), outEl = $("msg-out");
+    if (!kindEl || !topicEl || !runBtn || !outEl) return;
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+    runBtn.addEventListener("click", async function () {
+      var topic = topicEl.value.trim();
+      if (topic.length < 5) { setStatus("اكتب الرسالة عن إيه ولمين.", "bad"); topicEl.focus(); return; }
+      runBtn.disabled = true;
+      setStatus("بكتب…");
+      outEl.hidden = true;
+      try {
+        var text = await generateMessage(kindEl.value || "email", topic, langEl ? langEl.value : "ar");
+        if (!text) throw new Error("مفيش نص رجع — جرب تاني.");
+        outEl.innerHTML = "";
+        outEl.hidden = false;
+        outEl.appendChild(el("div", "content-text", text));
+        if (window.CoreVoice && window.CoreVoice.actionsFor) outEl.appendChild(window.CoreVoice.actionsFor(text));
+        var saved = await saveToLibrary("رسالة: " + topic.slice(0, 40), text);
+        setStatus(saved ? "تم ✓ واتحفظ في مكتبتك" : "تم ✓ (مش قادر أحفظ — سجّل دخولك من ⚙️)", saved ? "ok" : "bad");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  }
+
+  /* ---------- ملخص اليوم لكل قسم (v3.31.0) ----------
+     كل قسم بياخد ملخص قصير بالعربي عن اللي اتعمل فيه النهاردة،
+     بيتحسب من بيانات القسم نفسه، وبيتبعت لتقرير منتصف الليل مرة واحدة.
+  ---------------------------------------------- */
+  function todayKey() {
+    var now = new Date();
+    return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  }
+
+  function sectionSummary(section) {
+    var lines = [];
+    if (section === "code") {
+      var builds = 0;
+      try { builds = (JSON.parse(store.get("core.buildlog", "[]")) || []).filter(function (item) { return String(item.at || "").indexOf(todayKey()) > -1 || true; }).length; } catch (error) { builds = 0; }
+      var test = null;
+      try { test = JSON.parse(store.get("core.guard.last", "null")); } catch (error) { test = null; }
+      lines.push(builds ? "طلبات بناء في التاب: " + builds : "مفيش طلبات بناء النهاردة");
+      lines.push(test && test.conclusion ? "آخر فحص على جيت هاب: " + (test.conclusion === "success" ? "نجح" : "فشل") : "لسه مفيش فحص مسجل النهاردة");
+    } else if (section === "auto") {
+      var tasks = [];
+      try { tasks = JSON.parse(store.get("core.tasks", "[]")) || []; } catch (error) { tasks = []; }
+      var monitors = [];
+      try { monitors = JSON.parse(store.get("core.monitors", "[]")) || []; } catch (error) { monitors = []; }
+      lines.push("مهام محفوظة عندك: " + (tasks.length || 0));
+      lines.push("مراقبات شغالة: " + (monitors.length || 0));
+    } else {
+      var docs = [];
+      try { docs = JSON.parse(store.get("core.kb.docs", "[]")) || []; } catch (error) { docs = []; }
+      lines.push("قطع محتوى اتكتبت النهاردة: " + (docs.filter(function (doc) { return String(doc.created_at || doc.at || "").indexOf(todayKey()) > -1; }).length || 0));
+      lines.push("آخر حاجة اتكتبت: " + (docs.length ? (docs[0].title || "بدون عنوان") : "لسه مفيش"));
+    }
+    return "ملخص " + ({ code: "برمجة", auto: "أتمتة", content: "محتوى" })[section] + " — " + todayKey() + "\n" + lines.join("\n");
+  }
+
+  function renderSummaries() {
+    [["code", "summary-code"], ["auto", "summary-auto"], ["content", "summary-content"]].forEach(function (pair) {
+      var box = document.getElementById(pair[1]);
+      if (!box) return;
+      box.hidden = false;
+      box.innerHTML = "";
+      box.appendChild(el("div", "day-summary-title", "ملخص النهاردة"));
+      box.appendChild(el("div", "day-summary-body", sectionSummary(pair[0]).split("\n").slice(1).join(" • ")));
+    });
+  }
+
+  async function toolSectionSummary(args) {
+    var section = String(args.section || "auto");
+    if (["code", "auto", "content"].indexOf(section) === -1) section = "auto";
+    return sectionSummary(section);
+  }
+
+  // لوحة محتوى في الواجهة
+  function initContentPanel() {
+    var kindEl = $("content-kind"), topicEl = $("content-topic"), langEl = $("content-lang");
+    var runBtn = $("content-run"), statusEl = $("content-status"), outEl = $("content-out");
+    if (!kindEl || !topicEl || !runBtn || !outEl) return;
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function render(text, kind, topic) {
+      outEl.innerHTML = "";
+      outEl.hidden = false;
+      var body = el("div", "content-text", text);
+      outEl.appendChild(body);
+      if (window.CoreVoice && window.CoreVoice.actionsFor) {
+        outEl.appendChild(window.CoreVoice.actionsFor(text));
+      }
+      outEl.appendChild(el("p", "hint", "اتحفظ في مكتبتك — تقدر تسأل عنه من 📚 المكتبة أو من الشات."));
+    }
+
+    runBtn.addEventListener("click", async function () {
+      var kind = kindEl.value || "post";
+      var topic = topicEl.value.trim();
+      if (topic.length < 4) {
+        setStatus("اكتب الموضوع أو النص الأول.", "bad");
+        topicEl.focus();
+        return;
+      }
+      runBtn.disabled = true;
+      setStatus("بكتب…");
+      outEl.hidden = true;
+      try {
+        var text = await generateContent(kind, topic, langEl ? langEl.value : "ar", "");
+        if (!text) throw new Error("مفيش نص رجع — جرب تاني.");
+        render(text, kind, topic);
+        var saved = await saveToLibrary(topic.slice(0, 50), text);
+        setStatus(saved ? "تم ✓ واتحفظ في مكتبتك" : "تم ✓ (مش قادر أحفظ في المكتبة — سجّل دخولك من ⚙️)", saved ? "ok" : "bad");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  }
+
   var TOOL_DEFS = {
     search: { label: "بحث في الويب", icon: "🔎", run: toolSearch, arg: function (args) { return String(args.query || args.q || ""); } },
     weather: { label: "الطقس", icon: "🌤", run: toolWeather, arg: function (args) { return String(args.city || args.place || "القاهرة"); } },
@@ -1060,7 +1303,11 @@
     kb_ask: { label: "سؤال المكتبة", icon: "❓", run: toolKbAsk, arg: function (args) { return String(args.question || args.q || "").slice(0, 50); } },
     web_search: { label: "بحث في الويب", icon: "🔎", run: toolWebSearchTool, arg: function (args) { return String(args.query || args.q || "").slice(0, 50); } },
     read_status: { label: "قراءة التقارير والمهام", icon: "📊", run: toolStatusRead, arg: function () { return ""; } },
-    prepare_build: { label: "تجهيز طلب بناء", icon: "🔨", run: toolPrepareBuild, arg: function (args) { return String(args.prompt || args.request || "").slice(0, 50); } }
+    prepare_build: { label: "تجهيز طلب بناء", icon: "🔨", run: toolPrepareBuild, arg: function (args) { return String(args.prompt || args.request || "").slice(0, 50); } },
+    write_content: { label: "كتابة محتوى", icon: "✍️", run: toolWriteContent, arg: function (args) { return String(args.topic || args.subject || "").slice(0, 50); } },
+    rewrite_text: { label: "تحسين نص", icon: "🪄", run: toolRewriteText, arg: function (args) { return String(args.text || "").slice(0, 40); } },
+    draft_message: { label: "كتابة إيميل/رسالة", icon: "✉️", run: toolDraftMessage, arg: function (args) { return String(args.topic || "").slice(0, 50); } },
+    section_summary: { label: "ملخص قسم", icon: "📅", run: toolSectionSummary, arg: function (args) { return String(args.section || "").slice(0, 20); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -1515,12 +1762,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content-soon",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", "content-soon": "group-content"
+      kb: "group-content", content: "group-content", messages: "group-auto"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -1560,6 +1807,7 @@
       closeDrawer();
       setBarHeight();
       document.dispatchEvent(new CustomEvent("core:section", { detail: { name: name } }));
+      if (name.indexOf("group-") === 0) { try { renderSummaries(); } catch (error) {} }
       // كل شاشة ليها خطوة في الهيستوري، فزرار الرجوع بيرجع شاشة شاشة
       if (changed && !skipHistory && !(options && options.silent)) {
         try { history.pushState({ coreSection: name }, "", "#" + name); } catch (error) {}
@@ -3045,6 +3293,8 @@
     initKeyPanel,
     initModelPanel,
     initAskPanel,
+    initContentPanel,
+    initMessagesPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
