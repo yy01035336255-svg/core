@@ -96,6 +96,8 @@ const REQUIRED = [
   "unified-q", "unified-search", "unified-ask", "unified-status", "unified-list", "unified-answer",
   "file-drop", "file-input", "file-mode", "file-status", "file-summary", "file-table", "file-text", "file-actions", "file-preview",
   "jobs-kind", "jobs-url", "jobs-add", "jobs-refresh", "jobs-status", "jobs-list",
+  "db-name", "db-columns", "db-create", "db-refresh", "db-status", "db-tables", "db-open", "db-title",
+  "db-row-fields", "db-add-row", "db-filter", "db-csv", "db-row-status", "db-rows", "db-rows-wrap", "db-stats",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
