@@ -1551,3 +1551,70 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   .ed-paper { padding: 28px 20px; min-height: 620px; }
   .ed-setup { grid-template-columns: 1fr; }
 }
+
+/* ---------- الجداول الإلكترونية (v3.55.0) ---------- */
+.sh-bar { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; }
+.sh-label {
+  min-width: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-weight: 700;
+  font-size: 12.5px;
+  text-align: center;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+}
+.sh-formula { flex: 1 1 auto; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 13px; direction: ltr; text-align: left; }
+.sh-actions { flex-wrap: wrap; }
+.sh-grid-wrap {
+  overflow: auto;
+  max-height: 62vh;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  margin-top: 4px;
+}
+.sh-table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.sh-table th, .sh-table td { border: 1px solid #e8e6e0; padding: 0; }
+.sh-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f2f1ed;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  height: 26px;
+  min-width: 92px;
+}
+.sh-table .sh-row {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: #f2f1ed;
+  font-size: 11.5px;
+  color: var(--muted);
+  width: 44px;
+  min-width: 44px;
+  text-align: center;
+}
+.sh-table .sh-corner { background: #eae8e3; width: 44px; min-width: 44px; }
+.sh-cell {
+  width: 100%;
+  border: 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+}
+.sh-cell:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: #fff; }
+.sh-cell.sh-active { background: rgba(15, 107, 92, 0.05); }
+.sh-cell.sh-formula-cell { color: #0b5c8a; font-weight: 600; }
+.sh-cell.sh-error-cell { color: var(--err); font-weight: 600; }
+@media (max-width: 720px) {
+  .sh-table thead th { min-width: 78px; }
+  .sh-grid-wrap { max-height: 55vh; }
+}
