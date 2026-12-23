@@ -2108,6 +2108,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 /* صورة العرض (v3.87.0) */
 .share-canvas{display:block;margin:0 auto;width:100%;max-width:420px;height:auto;border-radius:14px;border:1px solid #e5e0d4;background:#fbf8f1}
 
+/* قايمة التسوق (v3.97.0) */
+.sl-done .price-name{text-decoration:line-through;color:#8a8378}
+
 /* المخزون (v3.79.0) */
 .st-qty{min-width:70px;text-align:center;font-weight:800;font-size:14px}
 .st-qty-low{color:#b42318}
