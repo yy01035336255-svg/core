@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.15.0";
+  var APP_VERSION = "3.16.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1899,11 +1899,13 @@
       var newest = unread[0];
       if (!newest || newest.id === lastSeen) return;
       store.set(SEEN_KEY, newest.id);
+      var text = (newest.title || "") + ": " + String(newest.text || "").slice(0, 120);
+      if (window.CorePWA && window.CorePWA.notify) {
+        window.CorePWA.notify("مستر يوسف — تنبيه جديد", text, newest.id);
+        return;
+      }
       try {
-        new Notification("مستر يوسف — تنبيه جديد", {
-          body: (newest.title || "") + ": " + String(newest.text || "").slice(0, 120),
-          tag: newest.id
-        });
+        new Notification("مستر يوسف — تنبيه جديد", { body: text, tag: newest.id });
       } catch (e) {}
     }
 
