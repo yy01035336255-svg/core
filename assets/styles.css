@@ -903,3 +903,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 @media (max-width: 719px) { .mon-row-inputs { flex-direction: column; } .mon-row-inputs select { width: 100%; } }
 .home-stat.home-note strong { font-size: 15px; }
 .home-stat.home-note { grid-column: 1 / -1; }
+
+/* ---------- المشاريع ZIP (v3.18.0) ---------- */
+.zip-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.zip-row:last-child { border-bottom: 0; }
+.zip-name { flex: 1 1 auto; min-width: 0; text-align: start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: #1f5f52; text-decoration: underline; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; }
+.zip-size { flex: 0 0 auto; font-size: 11px; color: var(--muted, #7a7568); }
+.zip-view { max-height: 420px; overflow: auto; background: rgba(0,0,0,.035); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.6; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; }
+#zip-card.zip-over { outline: 2px dashed #1f7a4a; outline-offset: 4px; }
