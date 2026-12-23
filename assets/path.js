@@ -127,82 +127,100 @@
     } catch (error) { return null; }
   }
 
-  var PUBLIC_BUCKET = "sites-public";
+  /* ---------- النشر على GitHub Pages (في مستودع صاحبه) ---------- */
+  var GH_OWNER = "yy01035336255-svg";
+  var GH_REPO = "core";
+  var GH_BRANCH = "main";
+  var GH_PAGES = "https://yy01035336255-svg.github.io/core";
+  var GH_TOKEN_KEY = "path.gh.token";
+
+  function ghToken() {
+    var value = store.get(GH_TOKEN_KEY, "");
+    return value ? String(value) : "";
+  }
+
+  function setGhToken(token) {
+    var clean = String(token || "").trim();
+    if (!clean) { store.remove(GH_TOKEN_KEY); return false; }
+    store.set(GH_TOKEN_KEY, clean);
+    return true;
+  }
+
+  function ghHeaders(token) {
+    return {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    };
+  }
+
+  function ghCheck(token) {
+    var headers = ghHeaders(token);
+    return fetch("https://api.github.com/user", { headers: headers }).then(function (response) {
+      if (response.status === 401) throw new Error("المفتاح مش مقبول — اتأكد إنك نسخته كامل.");
+      if (!response.ok) throw new Error("مش قادر أتأكد من المفتاح — جرّب تاني.");
+      return response.json();
+    }).then(function (user) {
+      return fetch("https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO, { headers: headers }).then(function (response) {
+        if (!response.ok) throw new Error("المفتاح مش عنده وصول للمستودع بتاعك — اختار " + GH_REPO + " وقت إنشاء المفتاح.");
+        return { login: user && user.login ? user.login : "" };
+      });
+    });
+  }
+
+  function toBase64(text) {
+    try {
+      return btoa(unescape(encodeURIComponent(text)));
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function ghPathOf(slug) {
+    return "sites/" + slug + ".html";
+  }
 
   function publish(html, name, isPublic) {
-    var live = session();
-    if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول عشان الموقع يبقى ليك انت."));
-    var path = live.user.id + "/" + name + ".html";
-    var bucket = isPublic ? PUBLIC_BUCKET : "sites";
-    function upload(key) {
-      return fetch(SITE_HOST + "/storage/v1/object/" + bucket + "/" + key, {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + live.access_token,
-          "Content-Type": "text/html; charset=utf-8",
-          "x-upsert": "true"
-        },
-        body: html
-      });
-    }
-    return upload(path).then(function (response) {
-      if (response.status === 400) {
-        path = live.user.id + "/site-" + Date.now().toString(36) + ".html";
-        return upload(path);
-      }
-      return response;
+    var token = ghToken();
+    if (!token) return Promise.reject(new Error("محتاج تحط مفتاح جيت هاب مرة واحدة عشان يبقى فيه لينك."));
+    var path = ghPathOf(name);
+    var body = {
+      message: "site: " + name,
+      content: toBase64(html),
+      branch: GH_BRANCH
+    };
+    return fetch("https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path, {
+      method: "PUT",
+      headers: ghHeaders(token),
+      body: JSON.stringify(body)
     }).then(function (response) {
-      if (!response.ok) {
-        try { console.error("publish upload failed", response.status); } catch (error) {}
-        throw new Error("مش قادر أحفظ الموقع — جرّب تاني بعد شوية.");
-      }
-      return fetch(SITE_HOST + "/functions/v1/site", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + live.access_token, "Content-Type": "application/json" },
-        body: JSON.stringify({ name: path, is_public: isPublic === true })
-      });
-    }).then(function (register) {
-      if (!register.ok) throw new Error("الموقع اتحفظ بس مش قادر أسجّله — جرّب تاني.");
-      return {
-        path: path,
-        bucket: bucket,
-        url: isPublic ? SITE_HOST + "/storage/v1/object/public/" + PUBLIC_BUCKET + "/" + path : "",
-        isPublic: isPublic === true
-      };
+      if (response.status === 401 || response.status === 403) throw new Error("المفتاح مش مسموح له يكتب في المستودع — اتأكد إن صلاحية Contents = Read and write.");
+      if (!response.ok && response.status !== 422) throw new Error("مش قادر أنشر الموقع — جرّب تاني بعد شوية.");
+      return { path: path, url: GH_PAGES + "/" + path, isPublic: true };
     });
   }
 
   function unpublish(path) {
-    var live = session();
-    if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول."));
+    var token = ghToken();
+    if (!token) return Promise.reject(new Error("محتاج مفتاح جيت هاب الأول."));
     if (!path) return Promise.reject(new Error("مفيش موقع منشور."));
-    function drop(bucket) {
-      return fetch(SITE_HOST + "/storage/v1/object/" + bucket + "/" + path, {
+    var headers = ghHeaders(token);
+    var api = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path;
+    return fetch(api + "?ref=" + GH_BRANCH, { headers: headers }).then(function (response) {
+      if (response.status === 404) return { sha: "" };
+      if (!response.ok) throw new Error("مش قادر أوصل للملف — جرّب تاني.");
+      return response.json();
+    }).then(function (file) {
+      if (!file || !file.sha) return { removed: true };
+      return fetch(api, {
         method: "DELETE",
-        headers: { "Authorization": "Bearer " + live.access_token }
+        headers: headers,
+        body: JSON.stringify({ message: "site removed: " + path, sha: file.sha, branch: GH_BRANCH })
       }).then(function (response) {
         if (!response.ok && response.status !== 404) throw new Error("مش قادر أقفل الموقع — جرّب تاني.");
-        return true;
+        return { removed: true };
       });
-    }
-    return drop(PUBLIC_BUCKET).then(function () { return drop("sites"); }).then(function () {
-      return { removed: true };
-    });
-  }
-
-  function makePrivate(path) {
-    var live = session();
-    if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول."));
-    return fetch(SITE_HOST + "/storage/v1/object/" + PUBLIC_BUCKET + "/" + path, {
-      method: "DELETE",
-      headers: { "Authorization": "Bearer " + live.access_token }
-    }).then(function (response) {
-      if (!response.ok && response.status !== 404) throw new Error("مش قادر أقفل اللينك — جرّب تاني.");
-      return fetch(SITE_HOST + "/functions/v1/site", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + live.access_token, "Content-Type": "application/json" },
-        body: JSON.stringify({ name: path, is_public: false })
-      }).then(function () { return { isPublic: false }; });
     });
   }
 
@@ -352,6 +370,29 @@
       return signedIn;
     }
 
+    function showTokenPanel(show) {
+      var wrap = $("pt-token-wrap");
+      if (!wrap) return;
+      wrap.hidden = !show;
+      if (show) {
+        var field = $("pt-token");
+        if (field && !field.value) field.value = "";
+        var wrapEl = wrap;
+        if (wrapEl.scrollIntoView) { try { wrapEl.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (error) { /* مفيش */ } }
+      }
+    }
+
+    function refreshTokenState() {
+      var has = !!ghToken();
+      var clearBtn = $("pt-token-clear");
+      if (clearBtn) clearBtn.hidden = !has;
+      var note = $("pt-token-state");
+      if (note) {
+        note.textContent = has ? "المفتاح محفوظ على جهازك ✓" : "لسه مفيش مفتاح محفوظ.";
+        note.className = "hint" + (has ? " pt-ok" : "");
+      }
+    }
+
     function refreshLink() {
       if (linkEl) linkEl.value = project.url || "";
       var row = $("pt-link-row");
@@ -453,10 +494,25 @@
     if (publishBtn) {
       publishBtn.addEventListener("click", function () {
         if (!project.html) { setStatus("اعمل الموقع الأول.", "bad"); showStep(1); return; }
-        if (!refreshAuthNote()) { setStatus("سجّل دخولك من ⚙️ الأول — بعدها اللينك بيبقى ليك انت بس.", "bad"); return; }
-        publishBtn.disabled = true;
         var wantPublic = !!($("pt-public-now") && $("pt-public-now").checked);
-        setStatus(wantPublic ? "بينشر…" : "بيحفظ…", "ok");
+        if (!wantPublic) {
+          project.url = "";
+          project.path = "";
+          project.isPublic = false;
+          save();
+          syncWorkspace(project);
+          refreshLink();
+          showStep(4);
+          setStatus("الموقع جاهز ومحفوظ عندك ✓ — مفيش لينك لحد دلوقتي، وتقدر تعمل لينك في أي وقت.", "ok");
+          return;
+        }
+        if (!ghToken()) {
+          showTokenPanel(true);
+          setStatus("عشان يبقى فيه لينك، محتاج مفتاح جيت هاب مرة واحدة — الخطوات تحت.", "bad");
+          return;
+        }
+        publishBtn.disabled = true;
+        setStatus("بينشر…", "ok");
         publish(project.html, slugify(project.name), wantPublic).then(function (result) {
           project.url = result.url;
           project.path = result.path;
@@ -465,7 +521,7 @@
           syncWorkspace(project);
           refreshLink();
           showStep(4);
-          setStatus(wantPublic ? "الموقع اتنشر ✓ — اللينك تحت." : "الموقع اتحفظ على حسابك ✓ — ومفيش لينك يفتح لحد.", "ok");
+          setStatus("الموقع اتنشر ✓ — اللينك تحت، وبيبقى شغال خلال دقيقة تقريبًا.", "ok");
         }).catch(function (error) {
           setStatus(String((error && error.message) || "النشر فشل — جرّب تاني."), "bad");
         }).then(function () { publishBtn.disabled = false; });
@@ -489,14 +545,18 @@
     var publicEl = $("pt-public");
     if (publicEl) {
       publicEl.addEventListener("change", function () {
-        if (!project.path) { publicEl.checked = false; setStatus("احفظ الموقع الأول بعدين تقرر.", "bad"); return; }
         var warn = $("pt-public-warn");
         if (warn) warn.hidden = !publicEl.checked;
-        if (!refreshAuthNote()) { setStatus("محتاج تسجّل دخولك الأول.", "bad"); return; }
-        setStatus("بنحدّث الخصوصية…", "ok");
+        if (publicEl.checked && !ghToken()) {
+          publicEl.checked = false;
+          showTokenPanel(true);
+          setStatus("محتاج مفتاح جيت هاب مرة واحدة عشان اللينك — الخطوات تحت.", "bad");
+          return;
+        }
+        setStatus("بنحدّث…", "ok");
         var action = publicEl.checked
-          ? publish(project.html, project.path.split("/").pop().replace(/\.html$/, ""), true)
-          : makePrivate(project.path).then(function () { return { url: "", path: project.path, isPublic: false }; });
+          ? publish(project.html, project.path ? project.path.split("/").pop().replace(/\.html$/, "") : slugify(project.name), true)
+          : unpublish(project.path).then(function () { return { url: "", path: "", isPublic: false }; });
         action.then(function (result) {
           project.url = result.url;
           project.path = result.path;
@@ -504,7 +564,7 @@
           save();
           syncWorkspace(project);
           refreshLink();
-          setStatus(result.isPublic ? "بقى عام — أي حد معاه اللينك يفتحه." : "بقى مقفول — اللينك اتشال، والموقع محفوظ على حسابك.", "ok");
+          setStatus(result.isPublic ? "بقى فيه لينك — أي حد معاه اللينك يفتحه، وبيشتغل خلال دقيقة." : "اللينك اتشال — مفيش حد يفتح الموقع دلوقتي.", "ok");
         }).catch(function (error) {
           publicEl.checked = !publicEl.checked;
           setStatus(String((error && error.message) || "مش قادر أغيّر الخصوصية."), "bad");
@@ -540,6 +600,41 @@
       });
     }
 
+    var tokenSave = $("pt-token-save");
+    if (tokenSave) {
+      tokenSave.addEventListener("click", function () {
+        var field = $("pt-token");
+        var value = field ? String(field.value || "").trim() : "";
+        var tStatus = $("pt-token-status");
+        function tokenMsg(text, tone) {
+          if (!tStatus) return;
+          tStatus.textContent = text;
+          tStatus.className = "status" + (tone ? " " + tone : "");
+        }
+        if (value.length < 20) { tokenMsg("الصق المفتاح كامل — بيبدأ بـ github_pat_ أو ghp_.", "bad"); return; }
+        tokenMsg("بتأكد من المفتاح…", "ok");
+        ghCheck(value).then(function (info) {
+          setGhToken(value);
+          refreshTokenState();
+          showTokenPanel(false);
+          tokenMsg("", "");
+          setStatus("المفتاح اتظبط ✓ — دوس انشر تاني.", "ok");
+          if (field) field.value = "";
+        }).catch(function (error) {
+          tokenMsg(String((error && error.message) || "المفتاح مش مقبول."), "bad");
+        });
+      });
+    }
+
+    var tokenClear = $("pt-token-clear");
+    if (tokenClear) {
+      tokenClear.addEventListener("click", function () {
+        setGhToken("");
+        refreshTokenState();
+        setStatus("المفتاح اتشال من جهازك.", "ok");
+      });
+    }
+
     /* ---------- استرجاع ---------- */
     var had = load();
     if (had) {
@@ -560,6 +655,7 @@
       setStatus("ابدأ باسم المشروع، وبعدين سطرين عن اللي بتقدمه.", "");
     }
     refreshAuthNote();
+    refreshTokenState();
   }
 
   window.CorePath = {
@@ -567,7 +663,11 @@
     buildSite: buildSite,
     publish: publish,
     unpublish: unpublish,
-    makePrivate: makePrivate,
+    ghToken: ghToken,
+    setGhToken: setGhToken,
+    ghCheck: ghCheck,
+    toBase64: toBase64,
+    GH_TOKEN_KEY: GH_TOKEN_KEY,
     esc: esc,
     splitPoints: splitPoints,
     digitsOnly: digitsOnly,
