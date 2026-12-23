@@ -392,6 +392,15 @@
 
     var project = { step: 1, name: "", pitch: "", phone: "", style: "calm", html: "", url: "", path: "", isPublic: false, workspaceId: "" };
 
+    // رقم التواصل بيتبعت بس لو هو كتبه بنفسه. الحقل الفاضي يفضل فاضي،
+    // والأوتوفيل بتاع المتصفح مابيحطش رقمه في مشروع من غير ما يطلبه.
+    var phoneTouched = false;
+    if (phoneEl) phoneEl.addEventListener("input", function () { phoneTouched = true; });
+    function readPhone() {
+      if (!phoneTouched) return String(project.phone || "").slice(0, 20);
+      return digitsOnly(phoneEl ? phoneEl.value : "").slice(0, 20);
+    }
+
     function setStatus(text, tone) {
       if (!statusEl) return;
       statusEl.textContent = text || "";
@@ -536,7 +545,7 @@
       if (pitch.length < 10) { setStatus("اكتب سطرين عن اللي بتقدمه — ١٠ حروف على الأقل.", "bad"); showStep(1); pitchEl.focus(); return false; }
       project.name = name.slice(0, 120);
       project.pitch = pitch.slice(0, 2000);
-      project.phone = digitsOnly(phoneEl ? phoneEl.value : "").slice(0, 20);
+      project.phone = readPhone();
       project.html = buildSite(project);
       save();
       syncWorkspace(project);
@@ -557,7 +566,7 @@
       if (pitch.length < 10) { setStatus("اكتب سطرين عن اللي بتقدمه.", "bad"); pitchEl.focus(); return; }
       project.name = name.slice(0, 120);
       project.pitch = pitch.slice(0, 2000);
-      project.phone = digitsOnly(phoneEl ? phoneEl.value : "").slice(0, 20);
+      project.phone = readPhone();
       save();
       syncWorkspace(project);
       renderStyles();
