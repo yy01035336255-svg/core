@@ -60,6 +60,18 @@
       || usable.filter(function (row) { return row.tested === true; })[0]
       || usable[0] || null;
     if (chosen) return { provider: chosen.provider, key: String(chosen.key).trim(), label: FREE[chosen.provider].label, from: "list" };
+    // CoreKeys لسه ما اتحمّلش؟ بنقرا اللستة من المخزن مباشرة
+    try {
+      var raw = store.get("core.keys.v1", "");
+      if (raw) {
+        var saved = JSON.parse(raw);
+        if (Array.isArray(saved)) {
+          var direct = saved.filter(function (row) { return row && !row.bad && row.key && FREE[row.provider]; });
+          var pick = direct.filter(function (row) { return row.id === activeId; })[0] || direct[0] || null;
+          if (pick) return { provider: pick.provider, key: String(pick.key).trim(), label: FREE[pick.provider].label, from: "list" };
+        }
+      }
+    } catch (error) { /* اللستة مش موجودة */ }
     for (var provider in LEGACY) {
       var value = "";
       try { value = String(store.get(LEGACY[provider], "") || "").trim(); } catch (error) { value = ""; }
