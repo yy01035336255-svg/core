@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.34.0";
+  var APP_VERSION = "3.36.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -202,6 +202,7 @@
     'section_summary(section) — ملخص اليوم لقسم واحد (code أو auto أو content).',
     'make_site(brief) — يعمل موقع كامل في ملف HTML واحد من وصف بالعربي، ويحفظه في المكتبة.',
     'mini_api(action, title, slug, payload) — يعمل API جاهزة أو يضيف صف بيانات أو يعرض قائمة APIs (action: create / add / list).',
+    'run_code(code) — يشغّل كود JavaScript في صندوق معزول ويرجّع المخرجات (حسابات، تحويل بيانات، تجربة أفكار).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -1350,7 +1351,7 @@
 
   var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
 
-  async function publishSite(html, name) {
+  async function publishSite(html, name, makePublic) {
     var session = null;
     try { session = JSON.parse(store.get("core.sb.session", "")); } catch (error) { session = null; }
     if (!session || !session.access_token || !session.user) throw new Error("سجّل دخولك من ⚙️ الأول عشان تنشر وتاخد لينك.");
@@ -1364,8 +1365,15 @@
       },
       body: html
     });
-    if (!response.ok) throw new Error("النشر فشل (HTTP " + response.status + ") — جرب تاني.");
-    return SITE_HOST + "/functions/v1/site?name=" + encodeURIComponent(path);
+    if (!response.ok) throw new Error("الحفظ فشل (HTTP " + response.status + ") — جرب تاني.");
+    // تسجيل الموقع: مقفول افتراضياً، والعام اختيار صريح
+    var register = await fetch(SITE_HOST + "/functions/v1/site", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: path, is_public: makePublic === true })
+    });
+    if (!register.ok) throw new Error("اتحفظ بس مش قادر أسجّله — جرب تاني.");
+    return { url: SITE_HOST + "/functions/v1/site?name=" + encodeURIComponent(path), isPublic: makePublic === true, path: path };
   }
 
   function downloadHtml(html, name) {
@@ -1393,10 +1401,10 @@
     if (saved) lines.push("(الكود اتحفظ في مكتبتك كمان)");
     if (args && (args.publish === true || String(args.publish) === "true")) {
       try {
-        var live = await publishSite(html);
-        store.set("core.site.published", live);
-        lines.push("اتنشر ✓ — افتحه من «🌐 مولّد مواقع» بزرار «افتح الموقع».");
-      } catch (error) { lines.push("النشر محتاج تسجيل دخول من ⚙️."); }
+        var live = await publishSite(html, null, false);
+        store.set("core.site.published", live.url);
+        lines.push("اتحفظ على حسابه ومقفول — معاينته من «🌐 مولّد مواقع».");
+      } catch (error) { lines.push("الحفظ محتاج تسجيل دخول من ⚙️."); }
     }
     return lines.join("\n");
   }
@@ -1404,8 +1412,9 @@
   function initSitePanel() {
     var briefEl = $("site-brief"), runBtn = $("site-run"), statusEl = $("site-status");
     var wrapEl = $("site-preview-wrap"), frameEl = $("site-preview");
-    var downBtn = $("site-download"), openBtn = $("site-open");
+    var downBtn = $("site-download");
     var publishBtn = $("site-publish"), liveEl = $("site-live");
+    var publicWrap = $("site-public-wrap"), publicEl = $("site-public"), publicWarn = $("site-public-warn");
     if (!briefEl || !runBtn || !frameEl) return;
     var lastHtml = "";
 
@@ -1420,8 +1429,8 @@
       frameEl.srcdoc = html;
       wrapEl.hidden = false;
       if (downBtn) downBtn.hidden = false;
-      if (openBtn) openBtn.hidden = false;
       if (publishBtn) publishBtn.hidden = false;
+      if (publicWrap) publicWrap.hidden = false;
       if (liveEl) liveEl.hidden = true;
     }
 
@@ -1453,26 +1462,34 @@
       if (!downloadHtml(lastHtml, "site-" + Date.now())) setStatus("المتصفح مش راضي ينزّل الملف — جرّب «افتح في تاب».", "bad");
     });
 
+    if (publicEl) publicEl.addEventListener("change", function () {
+      if (publicWarn) publicWarn.hidden = !publicEl.checked;
+    });
+
     if (publishBtn) publishBtn.addEventListener("click", async function () {
       if (!lastHtml) return;
       publishBtn.disabled = true;
-      setStatus("بنشر…");
+      setStatus(publicEl && publicEl.checked ? "بنشر للعام…" : "بحفظ نسخة مقفولة…");
       try {
-        var link = await publishSite(lastHtml);
+        var published = await publishSite(lastHtml, null, !!(publicEl && publicEl.checked));
+        var link = published.url;
         try { store.set("core.site.published", link); } catch (error) {}
-        // اللينك بيتسجل جوه التطبيق — مش بيتعرض كـ URL خام
         if (liveEl) {
           liveEl.hidden = false;
           liveEl.innerHTML = "";
-          liveEl.appendChild(el("span", "site-live-label", "الموقع منشور ✓ — بيتفتح من هنا"));
-          var openLive = el("button", "mini primary", "افتح الموقع");
-          openLive.type = "button";
-          openLive.addEventListener("click", function () {
-            try { window.open(link, "_blank", "noopener"); } catch (error) {}
-          });
-          liveEl.appendChild(openLive);
+          liveEl.appendChild(el("span", "site-live-label", published.isPublic
+            ? "الموقع منشور للعام — أي حد معاه اللينك يقدر يفتحه"
+            : "الموقع اتحفظ على حسابك ومقفول — انت بس اللي تقدر تفتحه"));
+          if (published.isPublic) {
+            var openLive = el("button", "mini primary", "افتح الموقع");
+            openLive.type = "button";
+            openLive.addEventListener("click", function () {
+              try { window.open(link, "_blank", "noopener"); } catch (error) {}
+            });
+            liveEl.appendChild(openLive);
+          }
         }
-        setStatus("اتنشر ✓", "ok");
+        setStatus(published.isPublic ? "اتنشر للعام ✓" : "اتحفظ مقفول ✓", "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "النشر فشل.", "bad");
       } finally {
@@ -1597,6 +1614,19 @@
             setStatus(rowStatus, "الصف هيتضاف على: " + item.slug);
           });
           actions.appendChild(pick);
+          var toggle = el("button", "mini", item.is_public ? "🔓 عام — اقفله" : "🔒 مقفول — افتحه للعام");
+          toggle.type = "button";
+          toggle.addEventListener("click", async function () {
+            var makePublic = !item.is_public;
+            if (makePublic && !window.confirm("لو فتحتها للعام، أي حد معاه اللينك يقدر يقرا بيانات الـ API دي. متأكد؟")) return;
+            try {
+              await miniApiCall("POST", "", { action: "visibility", slug: item.slug, is_public: makePublic });
+              loadList();
+            } catch (error) {
+              setStatus(statusEl, error && error.message ? error.message : "مش رادر أغيّر الحالة.", "bad");
+            }
+          });
+          actions.appendChild(toggle);
           var copy = el("button", "mini", "📋 انسخ اللينك");
           copy.type = "button";
           copy.addEventListener("click", function () {
@@ -1663,6 +1693,107 @@
       if (event && event.detail && event.detail.name === "api") loadList();
     });
     loadList();
+  }
+
+
+  /* ---------- ٦ح) المشغّل: تنفيذ كود من جوه التطبيق (v3.35.0) ----------
+     الكود بيشتغل في iframe معزول (sandbox بدون same-origin): مش شايف
+     الصفحة ولا حساب المستخدم ولا مفاتيحه، وبمهلة ٥ ثواني وبحد مخرجات.
+  ---------------------------------------------- */
+
+  var RUN_TIMEOUT_MS = 5000;
+  var RUN_MAX_CHARS = 6000;
+
+  function runnerHtml(code) {
+    var safe = String(code || "");
+    return "<!doctype html><html><head><meta charset='utf-8'></head><body><script>" +
+      "var out = [];" +
+      "function send(kind, text) { try { parent.postMessage({ runner: true, kind: kind, text: String(text) }, '*'); } catch (e) {} }" +
+      "function fmt(v) { try { if (typeof v === 'string') return v; return JSON.stringify(v); } catch (e) { return String(v); } }" +
+      "['log','info','warn','error'].forEach(function (level) { console[level] = function () { send(level, Array.prototype.slice.call(arguments).map(fmt).join(' ')); }; });" +
+      "try {" +
+      "  var result = (function () {\n" + safe.replace(/<\/script/gi, "<\\/script") + "\n})();" +
+      "  if (typeof result !== 'undefined') send('result', fmt(result));" +
+      "  send('done', '');" +
+      "} catch (error) { send('error', (error && error.message) || String(error)); send('done', ''); }" +
+      "<\/script></body></html>";
+  }
+
+  function runInSandbox(code) {
+    return new Promise(function (resolve) {
+      var frame = document.createElement("iframe");
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.style.display = "none";
+      var lines = [];
+      var finished = false;
+
+      function finish(note) {
+        if (finished) return;
+        finished = true;
+        try { frame.remove(); } catch (error) {}
+        document.removeEventListener("message", onMessage);
+        clearTimeout(timer);
+        resolve({ output: lines.join("\n").slice(0, RUN_MAX_CHARS), note: note || "" });
+      }
+
+      function onMessage(event) {
+        var data = event && event.data;
+        if (!data || data.runner !== true) return;
+        if (data.kind === "done") { finish(""); return; }
+        var prefix = data.kind === "error" ? "✗ " : (data.kind === "result" ? "→ " : "");
+        lines.push(prefix + data.text);
+      }
+
+      var timer = setTimeout(function () { finish("وقفت بعد ٥ ثواني — يمكن الكود فيه لفة طويلة."); }, RUN_TIMEOUT_MS);
+      document.addEventListener("message", onMessage);
+      frame.srcdoc = runnerHtml(code);
+      document.body.appendChild(frame);
+    });
+  }
+
+  async function toolRunCode(args) {
+    var code = String(args.code || args.js || args.script || "").trim();
+    if (!code) throw new Error("محتاج الكود اللي أشغّله.");
+    if (code.length > 8000) throw new Error("الكود طويل — خليه أقل من ٨٠٠٠ حرف.");
+    var result = await runInSandbox(code);
+    var text = result.output || "(مفيش مخرجات)";
+    return text + (result.note ? "\n(" + result.note + ")" : "");
+  }
+
+  function initRunnerPanel() {
+    var codeEl = $("runner-code"), runBtn = $("runner-run"), clearBtn = $("runner-clear");
+    var statusEl = $("runner-status"), outEl = $("runner-out");
+    if (!codeEl || !runBtn || !outEl) return;
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    runBtn.addEventListener("click", async function () {
+      var code = codeEl.value.trim();
+      if (!code) { setStatus("اكتب كود الأول.", "bad"); codeEl.focus(); return; }
+      runBtn.disabled = true;
+      setStatus("بشغّل…");
+      outEl.hidden = false;
+      outEl.textContent = "";
+      try {
+        var result = await runInSandbox(code);
+        outEl.textContent = result.output || "(مفيش مخرجات)";
+        setStatus(result.note ? result.note : "خلص ✓", result.note ? "bad" : "ok");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "مش راضي يشغّل.", "bad");
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    if (clearBtn) clearBtn.addEventListener("click", function () {
+      outEl.textContent = "";
+      outEl.hidden = true;
+      setStatus("");
+    });
   }
 
   /* ---------- ملخص اليوم لكل قسم (v3.31.0) ----------
@@ -1787,7 +1918,8 @@
     draft_message: { label: "كتابة إيميل/رسالة", icon: "✉️", run: toolDraftMessage, arg: function (args) { return String(args.topic || "").slice(0, 50); } },
     section_summary: { label: "ملخص قسم", icon: "📅", run: toolSectionSummary, arg: function (args) { return String(args.section || "").slice(0, 20); } },
     make_site: { label: "مولّد مواقع", icon: "🌐", run: toolMakeSite, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
-    mini_api: { label: "مولّد API", icon: "🔌", run: toolMiniApi, arg: function (args) { return String(args.action || "list") + " " + String(args.slug || args.title || "").slice(0, 30); } }
+    mini_api: { label: "مولّد API", icon: "🔌", run: toolMiniApi, arg: function (args) { return String(args.action || "list") + " " + String(args.slug || args.title || "").slice(0, 30); } },
+    run_code: { label: "تشغيل كود", icon: "▶️", run: toolRunCode, arg: function (args) { return String(args.code || "").slice(0, 40); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -2242,12 +2374,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -3778,6 +3910,7 @@
     initSitePanel,
     initApiPanel,
     initRouterPanel,
+    initRunnerPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
