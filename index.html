@@ -1528,7 +1528,13 @@
           <div class="actions">
             <span class="status" id="key-status">لسه مفيش مفتاح محفوظ.</span>
           </div>
+          <label for="key-role" class="hint">المفتاح ده بتاع إيه؟</label>
+          <select id="key-role">
+            <option value="chat">للكلام — هو اللي بيرد عليّا في المحادثة</option>
+            <option value="projects">للمشاريع — الشغل بيستخدمه جوه اللوحة</option>
+          </select>
           <div class="keys-list" id="keys-list"></div>
+          <p class="hint warn-line">المفتاح اللي بيتحط في صفحة منشورة بيبقى مقروء لأي حد يفتح الصفحة، لأن الصفحة HTML عام. عشان كده مفاتيح المشاريع بتشتغل جوه اللوحة بس، ومفيش مفتاح بيتحط في أي صفحة بتتنشر.</p>
           <p class="hint">مفتاح واحد بس بيرد في المرة الواحدة، والباقي مستني دوره — تقدر تبدّل بينهم في أي وقت. التبديل التلقائي لما مفتاح يخلص حده اليومي لسه مش موجود.</p>
           <p class="hint">
             المفتاح بتجيبه من <a id="keys-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">صفحة المفاتيح</a>.
