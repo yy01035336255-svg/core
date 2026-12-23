@@ -202,10 +202,20 @@
 
   async function load() {
     var report = { tasks: { all: [], active: [] }, reports: [], docs: 0, db: "مش متاح", worker: "…", test: null };
+    // حالة الموقع وآخر اختبار مش محتاجين تسجيل دخول — بنجيبهم على طول
+    try { report.health = await siteHealth(); } catch (error) {}
+    try { report.test = await lastTest(); } catch (error) {}
+
     if (!session()) {
       render(report);
       var stats = $("home-stats");
-      if (stats) { stats.innerHTML = ""; stats.appendChild(el("p", "muted", "سجّل دخولك من ⚙️ عشان تشوف أرقامك هنا.")); }
+      if (stats) {
+        stats.innerHTML = "";
+        var note = el("div", "home-stat home-note");
+        note.appendChild(el("strong", "", "—"));
+        note.appendChild(el("span", "", "سجّل دخولك من ⚙️ عشان تشوف أرقامك"));
+        stats.appendChild(note);
+      }
       return;
     }
     try {
