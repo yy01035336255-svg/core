@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.39.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.40.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.39.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.40.0</span>
       </div>
     </div>
   </header>
@@ -376,6 +376,7 @@
           <button class="section-item" data-open="runner" type="button"><span class="section-icon">▶️</span><span class="section-label">المشغّل</span></button>
           <button class="section-item" data-open="review" type="button"><span class="section-icon">🔍</span><span class="section-label">مراجع الكود</span></button>
           <button class="section-item" data-open="planner" type="button"><span class="section-icon">🗂️</span><span class="section-label">المخطّط</span></button>
+          <button class="section-item" data-open="designer" type="button"><span class="section-icon">🎨</span><span class="section-label">المصمّم</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -534,6 +535,35 @@
       </div>
     </section>
 
+    <!-- ===== المصمّم ===== -->
+    <section class="section" id="sec-designer" data-section="designer" hidden>
+      <div class="card">
+        <h2 class="card-title">🎨 المصمّم</h2>
+        <p class="hint">اوصف الشاشة اللي في دماغك بالعربي، وهو يطلعلك واجهة كاملة تشتغل لوحدها — عربي وموبايل أولاً. شوفها، نزّلها، أو كمّل عليها.</p>
+        <div class="content-form">
+          <label for="design-brief">الوصف</label>
+          <textarea id="design-brief" rows="4" placeholder="مثلاً: شاشة تسجيل دخول بسيطة فيها إيميل وباسورد وزرار، وتحتها لينك «نسيت الباسورد»"></textarea>
+          <label for="design-kind">نوع الشاشة</label>
+          <select id="design-kind">
+            <option value="form">فورم / تسجيل</option>
+            <option value="dashboard">لوحة أرقام</option>
+            <option value="card">كارت منتج</option>
+            <option value="list">قائمة / جدول</option>
+          </select>
+          <label for="design-color">اللون الأساسي</label>
+          <input id="design-color" type="color" value="#1f6f5f">
+          <div class="actions">
+            <button class="primary" id="design-run" type="button">اعمل الواجهة</button>
+            <span class="status" id="design-status"></span>
+          </div>
+        </div>
+        <div class="site-preview" id="design-preview-wrap" hidden>
+          <iframe id="design-preview" title="معاينة الواجهة" sandbox="allow-scripts allow-forms"></iframe>
+        </div>
+        <div class="msg-tools" id="design-actions" hidden></div>
+      </div>
+    </section>
+
     <!-- ===== المخطّط ===== -->
     <section class="section" id="sec-planner" data-section="planner" hidden>
       <div class="card">
@@ -597,7 +627,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.39.0</span>
+          <span class="status">الإصدار الثالث · v3.40.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -791,18 +821,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.39.0"></script>
-  <script src="assets/account.js?v=3.39.0"></script>
-  <script src="assets/tasks.js?v=3.39.0"></script>
-  <script src="assets/kb.js?v=3.39.0"></script>
-  <script src="assets/guard.js?v=3.39.0"></script>
-  <script src="assets/builder.js?v=3.39.0"></script>
-  <script src="assets/monitor.js?v=3.39.0"></script>
-  <script src="assets/backup.js?v=3.39.0"></script>
-  <script src="assets/pwa.js?v=3.39.0"></script>
-  <script src="assets/push.js?v=3.39.0"></script>
-  <script src="assets/projects.js?v=3.39.0"></script>
-  <script src="assets/research.js?v=3.39.0"></script>
-  <script src="assets/home.js?v=3.39.0"></script>
+  <script src="assets/app.js?v=3.40.0"></script>
+  <script src="assets/account.js?v=3.40.0"></script>
+  <script src="assets/tasks.js?v=3.40.0"></script>
+  <script src="assets/kb.js?v=3.40.0"></script>
+  <script src="assets/guard.js?v=3.40.0"></script>
+  <script src="assets/builder.js?v=3.40.0"></script>
+  <script src="assets/monitor.js?v=3.40.0"></script>
+  <script src="assets/backup.js?v=3.40.0"></script>
+  <script src="assets/pwa.js?v=3.40.0"></script>
+  <script src="assets/push.js?v=3.40.0"></script>
+  <script src="assets/projects.js?v=3.40.0"></script>
+  <script src="assets/research.js?v=3.40.0"></script>
+  <script src="assets/home.js?v=3.40.0"></script>
 </body>
 </html>
