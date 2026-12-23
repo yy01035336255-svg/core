@@ -114,16 +114,15 @@
     });
   }
 
-  // ---------------------------------------------------------------- الوكيل (Workers AI)
+  // ---------------------------------------------------------------- الموديل (مفتاحه من ⚙️)
+  var GOOGLE = "https://generativelanguage.googleapis.com/v1beta";
+  var MODEL_CACHE = "core.kb.gmodels";
+
   var WORKER_DEFAULT = "https://muddy-lab-5564.yy01035336255.workers.dev";
 
   function workerUrl() {
     var value = store.get("core.search.proxy", "") || store.get("core.kb.worker", "") || WORKER_DEFAULT;
     return String(value || "").replace(/\/+$/, "");
-  }
-
-  function workerMissing() {
-    return new Error("الجزء ده محتاج Workers AI على الوكيل بتاعك. الخطوات في README — قسم «تفعيل Workers AI».");
   }
 
   function authHeaders() {
@@ -136,9 +135,127 @@
     return new Error("جلسة الدخول خلصت — سجّل دخولك من ⚙️ تاني، وبعدها جرّب.");
   }
 
+  function googleKey() { return store.get("core.key.google", ""); }
+  function groqKey() { return store.get("core.key.groq", ""); }
+
+  async function googleModels(key) {
+    try {
+      var cached = JSON.parse(store.get(MODEL_CACHE, ""));
+      if (cached && cached.at && Date.now() - cached.at < 86400000 && cached.tail === key.slice(-6)) return cached.models;
+    } catch (e) {}
+    var response = await fetch(GOOGLE + "/models?key=" + encodeURIComponent(key));
+    if (!response.ok) throw new Error("مفتاح Google مش مقبول (HTTP " + response.status + "). جرّب تحفظه تاني في ⚙️.");
+    var data = await response.json();
+    var models = (data.models || []).map(function (m) {
+      return { name: String(m.name || "").replace(/^models\//, ""), methods: m.supportedGenerationMethods || [] };
+    });
+    store.set(MODEL_CACHE, JSON.stringify({ at: Date.now(), tail: key.slice(-6), models: models }));
+    return models;
+  }
+
+  function normalize(vec) {
+    var sum = 0;
+    for (var i = 0; i < vec.length; i++) sum += vec[i] * vec[i];
+    var norm = Math.sqrt(sum) || 1;
+    var out = new Array(vec.length);
+    for (var j = 0; j < vec.length; j++) out[j] = vec[j] / norm;
+    return out;
+  }
+
+  async function embedViaGoogle(texts) {
+    var key = googleKey();
+    var models = await googleModels(key);
+    var canEmbed = models.filter(function (m) { return m.methods.indexOf("embedContent") > -1; });
+    var pick = canEmbed.find(function (m) { return m.name === "gemini-embedding-001"; }) || canEmbed[0];
+    if (!pick) throw new Error("مفيش موديل إمبدنج على مفتاح Google ده.");
+    var vectors = [];
+    for (var i = 0; i < texts.length; i += 16) {
+      var chunk = texts.slice(i, i + 16);
+      var body = {
+        requests: chunk.map(function (text) {
+          return { model: "models/" + pick.name, content: { parts: [{ text: text }] }, outputDimensionality: 768 };
+        })
+      };
+      var response = await fetch(GOOGLE + "/models/" + pick.name + ":batchEmbedContents?key=" + encodeURIComponent(key), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) {
+        var detail = "";
+        try { detail = (await response.json()).error.message || ""; } catch (e) {}
+        throw new Error("الإمبدنج فشل (HTTP " + response.status + ")" + (detail ? ": " + detail.slice(0, 80) : ""));
+      }
+      var data = await response.json();
+      (data.embeddings || []).forEach(function (item) { vectors.push(normalize(item.values || [])); });
+    }
+    return vectors;
+  }
+
+  async function askViaGoogle(question, context) {
+    var key = googleKey();
+    var models = await googleModels(key);
+    var canGen = models.filter(function (m) { return m.methods.indexOf("generateContent") > -1; });
+    var preferred = (document.getElementById("model") || {}).value;
+    var pick = canGen.find(function (m) { return m.name === preferred; })
+      || canGen.find(function (m) { return /flash/i.test(m.name); })
+      || canGen[0];
+    if (!pick) throw new Error("مفيش موديل إجابة على مفتاح Google ده.");
+    var body = {
+      systemInstruction: { parts: [{ text: "انت مساعد مستر يوسف. بتجاوب بالعربي المصري البسيط، وبس من المقاطع اللي في السياق. لو المعلومة مش موجودة، قول «مفيش عندي حاجة عن ده في مكتبتك» ومتخترعش. ٣ جمل كحد أقصى." }] },
+      contents: [{ role: "user", parts: [{ text: "المقاطع من مكتبتي:\n" + context + "\n\nالسؤال: " + question }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 400 }
+    };
+    var response = await fetch(GOOGLE + "/models/" + pick.name + ":generateContent?key=" + encodeURIComponent(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!response.ok) throw new Error("الإجابة فشلت (HTTP " + response.status + ")");
+    var data = await response.json();
+    var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+    return parts.map(function (p) { return p.text || ""; }).join("").trim();
+  }
+
+  async function askViaGroq(question, context) {
+    var key = groqKey();
+    var response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-120b",
+        messages: [
+          { role: "system", content: "جاوب بالعربي المصري من المقاطع دي بس، ومتخترعش. ٣ جمل كحد أقصى." },
+          { role: "user", content: "المقاطع:\n" + context + "\n\nالسؤال: " + question }
+        ],
+        temperature: 0.2,
+        max_tokens: 400
+      })
+    });
+    if (!response.ok) throw new Error("Groq: HTTP " + response.status);
+    var data = await response.json();
+    return String((((data.choices || [])[0] || {}).message || {}).content || "").trim();
+  }
+
+  function noModel() {
+    return new Error("محتاج مفتاح موديل مجاني في ⚙️ (Google AI Studio أو Groq) — المفتاح بيفضل في المتصفح.");
+  }
+
   async function embed(texts) {
+    if (googleKey()) return await embedViaGoogle(texts);
+    if (workerUrl()) return await embedViaWorker(texts);
+    throw noModel();
+  }
+
+  async function askModel(question, context) {
+    if (googleKey()) return await askViaGoogle(question, context);
+    if (groqKey()) return await askViaGroq(question, context);
+    if (workerUrl()) return await askViaWorker(question, context);
+    throw noModel();
+  }
+
+  async function embedViaWorker(texts) {
     var base = workerUrl();
-    if (!base) throw workerMissing();
     if (!sbSession()) throw sessionError();
     var response = await fetch(base + "/kb/embed", {
       method: "POST",
@@ -146,20 +263,15 @@
       body: JSON.stringify({ texts: texts })
     });
     if (response.status === 401) throw sessionError();
-    if (response.status === 501) throw workerMissing();
-    if (!response.ok) {
-      throw new Error("الوكيل مردّش متجهات (" + response.status + "). اتأكد إن Workers AI متفعّل.");
-    }
+    if (response.status === 501) throw new Error("الوكيل لسه محتاج تفعيل Workers AI.");
+    if (!response.ok) throw new Error("الوكيل مردّش متجهات (" + response.status + ").");
     var data = await response.json();
-    if (!data || !Array.isArray(data.vectors) || data.vectors.length !== texts.length) {
-      throw new Error("الوكيل رجّع رد مش مفهوم — جرّب تاني.");
-    }
+    if (!data || !Array.isArray(data.vectors)) throw new Error("رد الوكيل مش مفهوم.");
     return data.vectors;
   }
 
-  async function askModel(question, context) {
+  async function askViaWorker(question, context) {
     var base = workerUrl();
-    if (!base) throw workerMissing();
     if (!sbSession()) throw sessionError();
     var response = await fetch(base + "/kb/ask", {
       method: "POST",
@@ -167,8 +279,7 @@
       body: JSON.stringify({ question: question, context: context })
     });
     if (response.status === 401) throw sessionError();
-    if (response.status === 429) throw new Error("وصلت لحد الاستعمال دلوقتي — جرّب بعد شوية.");
-    if (response.status === 501) throw workerMissing();
+    if (response.status === 501) throw new Error("الوكيل لسه محتاج تفعيل Workers AI.");
     if (!response.ok) throw new Error("الوكيل مردّش إجابة (" + response.status + ").");
     var data = await response.json();
     return (data && data.answer) || "";
@@ -377,7 +488,7 @@
 
     if (indexBtn) {
       indexBtn.addEventListener("click", async function () {
-        setStatus("بفهرس… (بيحتاج Workers AI متفعّل)");
+        setStatus("بفهرس بمفتاح Google…");
         try {
           var done = await indexPending();
           setStatus(done ? "اتفهرست " + done + " قطعة ✓" : "مفيش قطع جديدة محتاجة فهرسة.", "ok");
