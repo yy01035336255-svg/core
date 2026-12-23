@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.84.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.85.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.84.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.85.0</span>
       </div>
     </div>
   </header>
@@ -392,6 +392,7 @@
           <button class="section-item" data-open="debts" type="button"><span class="section-icon">📕</span><span class="section-label">دفتر الديون</span></button>
           <button class="section-item" data-open="installments" type="button"><span class="section-icon">💳</span><span class="section-label">حاسبة الأقساط</span></button>
           <button class="section-item" data-open="budget" type="button"><span class="section-icon">🧮</span><span class="section-label">ميزانية الشهر</span></button>
+          <button class="section-item" data-open="vcard" type="button"><span class="section-icon">💼</span><span class="section-label">بطاقة عمل</span></button>
           <button class="section-item" data-open="site" type="button"><span class="section-icon">🌐</span><span class="section-label">مولّد مواقع</span></button>
           <button class="section-item" data-open="api" type="button"><span class="section-icon">🔌</span><span class="section-label">مولّد API</span></button>
           <button class="section-item" data-open="runner" type="button"><span class="section-icon">▶️</span><span class="section-label">المشغّل</span></button>
@@ -749,6 +750,39 @@
         <div class="auto-card">
           <div class="auto-head"><h3>بنود الشهر</h3></div>
           <div id="bud-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== بطاقة عمل رقمية ===== -->
+    <section class="section" id="sec-vcard" data-section="vcard" hidden>
+      <div class="card">
+        <h2 class="card-title">💼 بطاقة عمل رقمية</h2>
+        <p class="hint">بياناتك هنا، وتنزّل بطاقة .vcf — أي حد يفتحها على الموبايل بتتضاف عنده في جهات الاتصال على طول.</p>
+        <div class="row">
+          <input id="vc-name" type="text" placeholder="اسمك" aria-label="الاسم">
+          <input id="vc-title" type="text" placeholder="وظيفتك (اختياري)" aria-label="الوظيفة">
+        </div>
+        <div class="row">
+          <input id="vc-org" type="text" placeholder="اسم النشاط أو الشركة (اختياري)" aria-label="النشاط">
+          <input id="vc-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="الموبايل (اختياري)" aria-label="الموبايل">
+        </div>
+        <div class="row">
+          <input id="vc-email" type="email" inputmode="email" autocomplete="off" placeholder="الإيميل (اختياري)" aria-label="الإيميل">
+          <input id="vc-site" type="text" inputmode="url" autocomplete="off" placeholder="الموقع أو اللينك (اختياري)" aria-label="الموقع">
+        </div>
+        <div class="row">
+          <input id="vc-address" type="text" placeholder="العنوان (اختياري)" aria-label="العنوان">
+        </div>
+        <div class="actions">
+          <button class="primary" id="vc-build" type="button">كوّن البطاقة</button>
+          <button class="mini" id="vc-download" type="button" disabled>⬇️ نزّل البطاقة</button>
+          <button class="mini" id="vc-copy" type="button" disabled>📋 انسخ</button>
+          <span class="status" id="vc-status"></span>
+        </div>
+        <div class="auto-card">
+          <div class="auto-head"><h3>البطاقة</h3></div>
+          <pre class="code-box" id="vc-preview"></pre>
         </div>
       </div>
     </section>
@@ -1681,7 +1715,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.84.0</span>
+          <span class="status">الإصدار الثالث · v3.85.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1890,47 +1924,48 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.84.0"></script>
-  <script src="assets/dbforms.js?v=3.84.0"></script>
-  <script src="assets/serverjobs.js?v=3.84.0"></script>
-  <script src="assets/schedules.js?v=3.84.0"></script>
-  <script src="assets/converter.js?v=3.84.0"></script>
-  <script src="assets/diff.js?v=3.84.0"></script>
-  <script src="assets/linksum.js?v=3.84.0"></script>
-  <script src="assets/imagegen.js?v=3.84.0"></script>
-  <script src="assets/projectboard.js?v=3.84.0"></script>
-  <script src="assets/ocr.js?v=3.84.0"></script>
-  <script src="assets/translate.js?v=3.84.0"></script>
-  <script src="assets/editor.js?v=3.84.0"></script>
-  <script src="assets/sheets.js?v=3.84.0"></script>
-  <script src="assets/slides.js?v=3.84.0"></script>
-  <script src="assets/filemanager.js?v=3.84.0"></script>
-  <script src="assets/workspace.js?v=3.84.0"></script>
-  <script src="assets/timetrack.js?v=3.84.0"></script>
-  <script src="assets/voiceassistant.js?v=3.84.0"></script>
-  <script src="assets/backuprestore.js?v=3.84.0"></script>
-  <script src="assets/path.js?v=3.84.0"></script>
-  <script src="assets/brain.js?v=3.84.0"></script>
-  <script src="assets/keys.js?v=3.84.0"></script>
-  <script src="assets/pricing.js?v=3.84.0"></script>
-  <script src="assets/invoices.js?v=3.84.0"></script>
-  <script src="assets/catalog.js?v=3.84.0"></script>
-  <script src="assets/stock.js?v=3.84.0"></script>
-  <script src="assets/customers.js?v=3.84.0"></script>
-  <script src="assets/debts.js?v=3.84.0"></script>
-  <script src="assets/installments.js?v=3.84.0"></script>
-  <script src="assets/budget.js?v=3.84.0"></script>
-  <script src="assets/account.js?v=3.84.0"></script>
-  <script src="assets/tasks.js?v=3.84.0"></script>
-  <script src="assets/kb.js?v=3.84.0"></script>
-  <script src="assets/guard.js?v=3.84.0"></script>
-  <script src="assets/builder.js?v=3.84.0"></script>
-  <script src="assets/monitor.js?v=3.84.0"></script>
-  <script src="assets/backup.js?v=3.84.0"></script>
-  <script src="assets/pwa.js?v=3.84.0"></script>
-  <script src="assets/push.js?v=3.84.0"></script>
-  <script src="assets/projects.js?v=3.84.0"></script>
-  <script src="assets/research.js?v=3.84.0"></script>
-  <script src="assets/home.js?v=3.84.0"></script>
+  <script src="assets/app.js?v=3.85.0"></script>
+  <script src="assets/dbforms.js?v=3.85.0"></script>
+  <script src="assets/serverjobs.js?v=3.85.0"></script>
+  <script src="assets/schedules.js?v=3.85.0"></script>
+  <script src="assets/converter.js?v=3.85.0"></script>
+  <script src="assets/diff.js?v=3.85.0"></script>
+  <script src="assets/linksum.js?v=3.85.0"></script>
+  <script src="assets/imagegen.js?v=3.85.0"></script>
+  <script src="assets/projectboard.js?v=3.85.0"></script>
+  <script src="assets/ocr.js?v=3.85.0"></script>
+  <script src="assets/translate.js?v=3.85.0"></script>
+  <script src="assets/editor.js?v=3.85.0"></script>
+  <script src="assets/sheets.js?v=3.85.0"></script>
+  <script src="assets/slides.js?v=3.85.0"></script>
+  <script src="assets/filemanager.js?v=3.85.0"></script>
+  <script src="assets/workspace.js?v=3.85.0"></script>
+  <script src="assets/timetrack.js?v=3.85.0"></script>
+  <script src="assets/voiceassistant.js?v=3.85.0"></script>
+  <script src="assets/backuprestore.js?v=3.85.0"></script>
+  <script src="assets/path.js?v=3.85.0"></script>
+  <script src="assets/brain.js?v=3.85.0"></script>
+  <script src="assets/keys.js?v=3.85.0"></script>
+  <script src="assets/pricing.js?v=3.85.0"></script>
+  <script src="assets/invoices.js?v=3.85.0"></script>
+  <script src="assets/catalog.js?v=3.85.0"></script>
+  <script src="assets/stock.js?v=3.85.0"></script>
+  <script src="assets/customers.js?v=3.85.0"></script>
+  <script src="assets/debts.js?v=3.85.0"></script>
+  <script src="assets/installments.js?v=3.85.0"></script>
+  <script src="assets/budget.js?v=3.85.0"></script>
+  <script src="assets/vcard.js?v=3.85.0"></script>
+  <script src="assets/account.js?v=3.85.0"></script>
+  <script src="assets/tasks.js?v=3.85.0"></script>
+  <script src="assets/kb.js?v=3.85.0"></script>
+  <script src="assets/guard.js?v=3.85.0"></script>
+  <script src="assets/builder.js?v=3.85.0"></script>
+  <script src="assets/monitor.js?v=3.85.0"></script>
+  <script src="assets/backup.js?v=3.85.0"></script>
+  <script src="assets/pwa.js?v=3.85.0"></script>
+  <script src="assets/push.js?v=3.85.0"></script>
+  <script src="assets/projects.js?v=3.85.0"></script>
+  <script src="assets/research.js?v=3.85.0"></script>
+  <script src="assets/home.js?v=3.85.0"></script>
 </body>
 </html>
