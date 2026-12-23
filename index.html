@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.31.1">
+  <link rel="stylesheet" href="assets/styles.css?v=3.32.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.31.1</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.32.0</span>
       </div>
     </div>
   </header>
@@ -371,6 +371,8 @@
           <button class="section-item" data-open="zip" type="button"><span class="section-icon">📦</span><span class="section-label">المشاريع</span></button>
           <button class="section-item" data-open="github" type="button"><span class="section-icon">🐙</span><span class="section-label">جيت هاب</span></button>
           <button class="section-item" data-open="tools" type="button"><span class="section-icon">🛠</span><span class="section-label">الأدوات</span></button>
+          <button class="section-item" data-open="site" type="button"><span class="section-icon">🌐</span><span class="section-label">مولّد مواقع</span></button>
+          <button class="section-item" data-open="api" type="button"><span class="section-icon">🔌</span><span class="section-label">مولّد API</span></button>
         </div>
       </div>
     </section>
@@ -428,6 +430,55 @@
       </div>
     </section>
 
+    <!-- ===== مولّد مواقع: مشروع بيطلّع موقع شغّال ===== -->
+    <section class="section" id="sec-site" data-section="site" hidden>
+      <div class="card">
+        <h2 class="card-title">🌐 مولّد مواقع</h2>
+        <p class="hint">اوصف الموقع اللي عايزه بالعربي، وهو يطلّعلك موقع كامل في ملف واحد — تشوفه هنا، تنزّله، أو تفتحه في تاب. من غير أي استضافة ولا فلوس.</p>
+        <div class="content-form">
+          <label for="site-brief">الموقع بتاع إيه؟</label>
+          <textarea id="site-brief" rows="4" placeholder="مثلاً: صفحة شخصية لمستر يوسف فيها نبذة، مشاريعه، وزر تواصل على واتساب — ألوان هادية وموبايل أولاً"></textarea>
+          <div class="actions">
+            <button class="primary" id="site-run" type="button">اعمل الموقع</button>
+            <button class="ghost" id="site-download" type="button" hidden>نزّل الملف</button>
+            <button class="ghost" id="site-open" type="button" hidden>افتح في تاب</button>
+            <span class="status" id="site-status"></span>
+          </div>
+        </div>
+        <div class="site-preview" id="site-preview-wrap" hidden>
+          <iframe id="site-preview" title="معاينة الموقع" sandbox="allow-scripts allow-forms allow-popups"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== مولّد API: مشروع بيطلّع API شغّالة ===== -->
+    <section class="section" id="sec-api" data-section="api" hidden>
+      <div class="card">
+        <h2 class="card-title">🔌 مولّد API</h2>
+        <p class="hint">اعمل API بسرعة: تسمّيها وتاخد لينك جاهز يرجّع بياناتك JSON لأي حد أو أي برنامج. القراءة مفتوحة باللينك، والكتابة بجلسة دخولك بس.</p>
+        <div class="content-form">
+          <label for="api-title">اسم الـ API</label>
+          <input id="api-title" type="text" placeholder="مثلاً: قائمة أسعاري">
+          <label for="api-slug">الاسم في اللينك (حروف إنجليزي وأرقام وشرطات)</label>
+          <input id="api-slug" type="text" placeholder="prices" spellcheck="false" autocomplete="off">
+          <div class="actions">
+            <button class="primary" id="api-create" type="button">اعمل API</button>
+            <button class="ghost" id="api-refresh" type="button">حدّث القائمة</button>
+            <span class="status" id="api-status"></span>
+          </div>
+        </div>
+        <div class="api-list" id="api-list"></div>
+        <div class="content-form" id="api-add-wrap" hidden>
+          <label for="api-row">أضف صف بيانات (JSON) للـ API المختارة</label>
+          <textarea id="api-row" rows="3" placeholder='{"name":"قهوة","price":45}'></textarea>
+          <div class="actions">
+            <button class="primary" id="api-add-row" type="button">أضف الصف</button>
+            <span class="status" id="api-row-status"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== رسايل وإيميلات: مكان مستقل عن محتوى ===== -->
     <section class="section" id="sec-messages" data-section="messages" hidden>
       <div class="card">
@@ -459,7 +510,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.31.1</span>
+          <span class="status">الإصدار الثالث · v3.32.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -646,18 +697,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.31.1"></script>
-  <script src="assets/account.js?v=3.31.1"></script>
-  <script src="assets/tasks.js?v=3.31.1"></script>
-  <script src="assets/kb.js?v=3.31.1"></script>
-  <script src="assets/guard.js?v=3.31.1"></script>
-  <script src="assets/builder.js?v=3.31.1"></script>
-  <script src="assets/monitor.js?v=3.31.1"></script>
-  <script src="assets/backup.js?v=3.31.1"></script>
-  <script src="assets/pwa.js?v=3.31.1"></script>
-  <script src="assets/push.js?v=3.31.1"></script>
-  <script src="assets/projects.js?v=3.31.1"></script>
-  <script src="assets/research.js?v=3.31.1"></script>
-  <script src="assets/home.js?v=3.31.1"></script>
+  <script src="assets/app.js?v=3.32.0"></script>
+  <script src="assets/account.js?v=3.32.0"></script>
+  <script src="assets/tasks.js?v=3.32.0"></script>
+  <script src="assets/kb.js?v=3.32.0"></script>
+  <script src="assets/guard.js?v=3.32.0"></script>
+  <script src="assets/builder.js?v=3.32.0"></script>
+  <script src="assets/monitor.js?v=3.32.0"></script>
+  <script src="assets/backup.js?v=3.32.0"></script>
+  <script src="assets/pwa.js?v=3.32.0"></script>
+  <script src="assets/push.js?v=3.32.0"></script>
+  <script src="assets/projects.js?v=3.32.0"></script>
+  <script src="assets/research.js?v=3.32.0"></script>
+  <script src="assets/home.js?v=3.32.0"></script>
 </body>
 </html>
