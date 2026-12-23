@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.43.0";
+  var APP_VERSION = "3.44.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -209,6 +209,7 @@
     'project_memory(query) — يدوّر في ذاكرة المشاريع الموحّدة (مواقع، واجهات، خطط، مراجعات) ويرجّع اللي لقاه.',
     'read_file_data(name) — يعرض نص الملفات اللي المستخدم قراها في قارئ الملفات (من غير اسم: قائمة الملفات).',
     'server_job(url, kind) — يحط مهمة على السيرفر تكمل بعد ما التطبيق يتقفل (kind: fetch_page / probe_url / csv_stats / api_ping).',
+    'small_db(action, name, columns, data) — قاعدة بياناته الصغيرة: list_tables / create_table / add_row.',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -2163,6 +2164,302 @@
 
 
 
+
+  /* ---------- ٦ع) قاعدة بياناتي (v3.44.0) ----------
+     المستخدم بيعمل جداوله بنفسه (اسم + أعمدة بأنواع)، يملا صفوف،
+     يدوّر، وينزّل CSV. كله على حسابه بـ RLS — مفيش أي وصول عام.
+  ---------------------------------------------- */
+
+  var DB_TYPES = { "نص": "text", "رقم": "number", "تاريخ": "date", "صح-غلط": "bool", "صح/غلط": "bool", text: "text", number: "number", date: "date", bool: "bool" };
+
+  async function dbCall(payload) {
+    var session = jobsSession();
+    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الجداول تشتغل.");
+    var response = await fetch(SITE_HOST + "/functions/v1/smalldb", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    var data = await response.json().catch(function () { return null; });
+    if (!response.ok) {
+      var reason = data && data.error ? data.error : "HTTP " + response.status;
+      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      throw new Error("السيرفر رفض الطلب (" + reason + ")");
+    }
+    return data || {};
+  }
+
+  function parseColumnsSpec(spec) {
+    return String(spec || "").split(/[,،]/).map(function (part) {
+      var bits = part.split(":");
+      var label = String(bits[0] || "").trim();
+      var typeRaw = String(bits[1] || "نص").trim();
+      if (!label) return null;
+      var type = DB_TYPES[typeRaw] || DB_TYPES[typeRaw.toLowerCase()] || "text";
+      return { key: label.replace(/\s+/g, "_").toLowerCase(), label: label, type: type };
+    }).filter(Boolean).slice(0, 12);
+  }
+
+  function initMyDbPanel() {
+    var nameEl = $("db-name"), colsEl = $("db-columns"), createBtn = $("db-create");
+    var refreshBtn = $("db-refresh"), statusEl = $("db-status");
+    var tablesEl = $("db-tables"), openEl = $("db-open"), titleEl = $("db-title");
+    var fieldsEl = $("db-row-fields"), addRowBtn = $("db-add-row"), filterEl = $("db-filter");
+    var csvBtn = $("db-csv"), rowStatusEl = $("db-row-status"), rowsWrap = $("db-rows-wrap"), rowsEl = $("db-rows"), statsEl = $("db-stats");
+    if (!createBtn || !tablesEl) return;
+    var active = null;
+    var currentRows = [];
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function setRowStatus(text, tone) {
+      if (!rowStatusEl) return;
+      rowStatusEl.textContent = text || "";
+      rowStatusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function renderTables(tables) {
+      tablesEl.innerHTML = "";
+      if (!tables || !tables.length) {
+        tablesEl.appendChild(el("p", "hint", "مفيش جداول لسه. اعمل أول جدول من فوق."));
+        return;
+      }
+      tables.forEach(function (table) {
+        var row = el("button", "db-table-card" + (active && active.id === table.id ? " active" : ""));
+        row.type = "button";
+        row.appendChild(el("span", "db-table-name", table.name));
+        row.appendChild(el("span", "db-table-meta", (table.columns || []).length + " عمود · " + (table.row_count || 0) + " صف"));
+        row.addEventListener("click", function () { openTable(table); });
+        tablesEl.appendChild(row);
+      });
+    }
+
+    function renderFields(table) {
+      fieldsEl.innerHTML = "";
+      (table.columns || []).forEach(function (column) {
+        var wrap = el("div", "db-field");
+        var label = document.createElement("label");
+        label.textContent = column.label;
+        label.setAttribute("for", "db-f-" + column.key);
+        var input = document.createElement("input");
+        input.id = "db-f-" + column.key;
+        input.type = column.type === "number" ? "number" : column.type === "date" ? "date" : column.type === "bool" ? "checkbox" : "text";
+        input.setAttribute("data-key", column.key);
+        input.setAttribute("data-type", column.type);
+        wrap.appendChild(label);
+        wrap.appendChild(input);
+        fieldsEl.appendChild(wrap);
+      });
+    }
+
+    function renderRows() {
+      if (!rowsEl) return;
+      rowsEl.innerHTML = "";
+      var columns = (active && active.columns) || [];
+      if (!currentRows.length) {
+        if (rowsWrap) rowsWrap.hidden = true;
+        return;
+      }
+      if (rowsWrap) rowsWrap.hidden = false;
+      var head = document.createElement("tr");
+      columns.forEach(function (column) {
+        var th = document.createElement("th");
+        th.textContent = column.label;
+        head.appendChild(th);
+      });
+      var actions = document.createElement("th");
+      actions.textContent = "";
+      head.appendChild(actions);
+      rowsEl.appendChild(head);
+
+      currentRows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        columns.forEach(function (column) {
+          var td = document.createElement("td");
+          var value = row.data ? row.data[column.key] : "";
+          td.textContent = value === true ? "أيوه" : value === false ? "لأ" : String(value == null ? "" : value);
+          tr.appendChild(td);
+        });
+        var cell = document.createElement("td");
+        var del = el("button", "mini", "🗑");
+        del.type = "button";
+        del.addEventListener("click", async function () {
+          try {
+            await dbCall({ action: "delete_row", id: row.id, table_id: active.id });
+            await loadRows();
+            setRowStatus("اتشال ✓", "ok");
+          } catch (error) { setRowStatus(error.message, "bad"); }
+        });
+        cell.appendChild(del);
+        tr.appendChild(cell);
+        rowsEl.appendChild(tr);
+      });
+    }
+
+    async function loadStats() {
+      if (!statsEl || !active) return;
+      try {
+        var data = await dbCall({ action: "stats", table_id: active.id });
+        var parts = ["عدد الصفوف: " + data.rows];
+        Object.keys(data.numeric || {}).forEach(function (label) {
+          var item = data.numeric[label];
+          parts.push(label + ": " + Math.round(item.sum * 100) / 100);
+        });
+        statsEl.textContent = parts.join(" · ");
+        statsEl.hidden = false;
+      } catch (error) { statsEl.hidden = true; }
+    }
+
+    async function loadRows() {
+      if (!active) return;
+      var data = await dbCall({ action: "list_rows", table_id: active.id });
+      currentRows = data.rows || [];
+      var needle = filterEl ? filterEl.value.trim().toLowerCase() : "";
+      if (needle) {
+        currentRows = currentRows.filter(function (row) {
+          return JSON.stringify(row.data || {}).toLowerCase().indexOf(needle) > -1;
+        });
+      }
+      renderRows();
+      await loadStats();
+    }
+
+    async function openTable(table) {
+      active = table;
+      if (titleEl) titleEl.textContent = "📋 " + table.name;
+      if (openEl) openEl.hidden = false;
+      renderFields(table);
+      setRowStatus("");
+      try { await loadRows(); } catch (error) { setRowStatus(error.message, "bad"); }
+      renderTables(await dbCall({ action: "list_tables" }).then(function (data) { return data.tables || []; }).catch(function () { return [table]; }));
+    }
+
+    async function loadTables() {
+      if (!jobsSession()) {
+        tablesEl.innerHTML = "";
+        tablesEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف جداولك."));
+        return;
+      }
+      try {
+        var data = await dbCall({ action: "list_tables" });
+        renderTables(data.tables || []);
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "مش قادر أجيب الجداول.", "bad");
+      }
+    }
+
+    createBtn.addEventListener("click", async function () {
+      var name = (nameEl && nameEl.value || "").trim();
+      var columns = parseColumnsSpec(colsEl && colsEl.value);
+      if (!name) { setStatus("اكتب اسم الجدول.", "bad"); return; }
+      if (!columns.length) { setStatus("اكتب عمود واحد على الأقل — مثلاً «البند:نص».", "bad"); return; }
+      createBtn.disabled = true;
+      setStatus("بعمل الجدول…");
+      try {
+        var data = await dbCall({ action: "create_table", name: name, columns: columns });
+        if (nameEl) nameEl.value = "";
+        if (colsEl) colsEl.value = "";
+        setStatus("الجدول اتعمل ✓", "ok");
+        await loadTables();
+        if (data.table) await openTable(data.table);
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "مش قادر أعمل الجدول.", "bad");
+      } finally {
+        createBtn.disabled = false;
+      }
+    });
+
+    if (addRowBtn) {
+      addRowBtn.addEventListener("click", async function () {
+        if (!active) return;
+        var data = {};
+        fieldsEl.querySelectorAll("input").forEach(function (input) {
+          var key = input.getAttribute("data-key");
+          var type = input.getAttribute("data-type");
+          data[key] = type === "bool" ? input.checked : input.value;
+        });
+        addRowBtn.disabled = true;
+        setRowStatus("بضيف…");
+        try {
+          await dbCall({ action: "add_row", table_id: active.id, data: data });
+          fieldsEl.querySelectorAll("input").forEach(function (input) {
+            if (input.type === "checkbox") input.checked = false; else input.value = "";
+          });
+          await loadRows();
+          await loadTables();
+          setRowStatus("اتضاف ✓", "ok");
+        } catch (error) {
+          setRowStatus(error && error.message ? error.message : "مش قادر أضيف الصف.", "bad");
+        } finally {
+          addRowBtn.disabled = false;
+        }
+      });
+    }
+
+    if (filterEl) {
+      filterEl.addEventListener("input", function () { loadRows().catch(function () {}); });
+    }
+
+    if (csvBtn) {
+      csvBtn.addEventListener("click", function () {
+        if (!active || !currentRows.length) { setRowStatus("مفيش صفوف تنزّلها.", "bad"); return; }
+        var columns = active.columns || [];
+        var lines = [columns.map(function (column) { return column.label; }).join(",")];
+        currentRows.forEach(function (row) {
+          lines.push(columns.map(function (column) {
+            var value = row.data ? row.data[column.key] : "";
+            var text = value === true ? "أيوه" : value === false ? "لأ" : String(value == null ? "" : value);
+            return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+          }).join(","));
+        });
+        var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = active.name + ".csv";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        setRowStatus("اتنزّل ✓", "ok");
+      });
+    }
+
+    if (refreshBtn) refreshBtn.addEventListener("click", function () { loadTables(); if (active) loadRows().catch(function () {}); });
+    document.addEventListener("core:section", function (event) {
+      if (event && event.detail && event.detail.name === "mydb") loadTables();
+    });
+    document.addEventListener("core:auth-changed", function () { loadTables(); });
+    loadTables();
+  }
+
+  async function toolSmallDb(args) {
+    var action = String(args.action || "list_tables");
+    if (action === "create_table") {
+      var columns = parseColumnsSpec(args.columns || "");
+      if (!columns.length) throw new Error("اكتب الأعمدة بالشكل «الاسم:نص, المبلغ:رقم».");
+      var created = await dbCall({ action: "create_table", name: String(args.name || "جدول"), columns: columns });
+      return "الجدول «" + (created.table && created.table.name ? created.table.name : args.name) + "» اتعمل — تقدر تملاوه من قسم 🗄️ قاعدة بياناتي.";
+    }
+    if (action === "add_row") {
+      var tables = await dbCall({ action: "list_tables" });
+      var list = tables.tables || [];
+      var target = list.find(function (table) { return table.name === String(args.name || ""); }) || list[0];
+      if (!target) throw new Error("مفيش جداول لسه — اعمل جدول الأول.");
+      var payload = args.data && typeof args.data === "object" ? args.data : {};
+      await dbCall({ action: "add_row", table_id: target.id, data: payload });
+      return "الصف اتضاف في جدول «" + target.name + "».";
+    }
+    var all = await dbCall({ action: "list_tables" });
+    var rows = all.tables || [];
+    if (!rows.length) return "مفيش جداول لسه في قاعدة بياناتك.";
+    return rows.map(function (table) { return "• " + table.name + " — " + (table.columns || []).length + " عمود · " + (table.row_count || 0) + " صف"; }).join("\n");
+  }
+
   /* ---------- ٦س) مهام السيرفر (v3.43.0) ----------
      المهمة بتتحط في طابور على سوبابيز، والـ cron بيشغّلها كل دقيقة
      حتى لو التطبيق مقفول. الحالة والنتيجة بتيجي هنا لما يفتح تاني.
@@ -3273,7 +3570,8 @@
     make_ui: { label: "تصميم واجهة", icon: "🎨", run: toolMakeUi, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
     project_memory: { label: "ذاكرة المشاريع", icon: "🗃️", run: toolProjectMemory, arg: function (args) { return String(args.query || args.q || "").slice(0, 40); } },
     read_file_data: { label: "قراءة ملف مرفوع", icon: "📄", run: toolReadFileData, arg: function (args) { return String(args.name || args.file || "").slice(0, 40); } },
-    server_job: { label: "مهمة على السيرفر", icon: "⏱", run: toolServerJob, arg: function (args) { return String(args.url || "").slice(0, 50); } }
+    server_job: { label: "مهمة على السيرفر", icon: "⏱", run: toolServerJob, arg: function (args) { return String(args.url || "").slice(0, 50); } },
+    small_db: { label: "قاعدة بياناتي", icon: "🗄️", run: toolSmallDb, arg: function (args) { return String(args.action || "list_tables"); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -3728,12 +4026,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -5272,6 +5570,7 @@
     initUnifiedPanel,
     initFilesPanel,
     initServerJobsPanel,
+    initMyDbPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
