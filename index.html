@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.29.0">
+  <link rel="stylesheet" href="assets/styles.css?v3.31.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.29.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.30.0</span>
       </div>
     </div>
   </header>
@@ -365,6 +365,7 @@
       <div class="card">
         <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">🧱 برمجة</h2></div>
         <p class="hint">كل أدوات الشغل والكود هنا. اختار اللي عايزه.</p>
+        <div class="day-summary" id="summary-code" hidden></div>
         <div class="section-grid">
           <button class="section-item" data-open="build" type="button"><span class="section-icon">🔨</span><span class="section-label">البناء</span></button>
           <button class="section-item" data-open="zip" type="button"><span class="section-icon">📦</span><span class="section-label">المشاريع</span></button>
@@ -378,9 +379,11 @@
       <div class="card">
         <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">⚙️ أتمتة</h2></div>
         <p class="hint">المهام اللي بتشتغل لوحدها، والمراقبة، والذاكرة.</p>
+        <div class="day-summary" id="summary-auto" hidden></div>
         <div class="section-grid">
           <button class="section-item" data-open="automation" type="button"><span class="section-icon">🔁</span><span class="section-label">الأتمتة</span></button>
           <button class="section-item" data-open="memory" type="button"><span class="section-icon">🧠</span><span class="section-label">الذاكرة</span></button>
+          <button class="section-item" data-open="messages" type="button"><span class="section-icon">✉️</span><span class="section-label">رسايل وإيميلات</span></button>
         </div>
       </div>
     </section>
@@ -389,19 +392,66 @@
       <div class="card">
         <div class="section-head"><button class="back-btn" data-back="1" type="button">→ رجوع</button><h2 class="card-title">✍️ محتوى</h2></div>
         <p class="hint">أدوات الكتابة والنشر — لسه بتتبني.</p>
+        <div class="day-summary" id="summary-content" hidden></div>
         <div class="section-grid">
           <button class="section-item" data-open="kb" type="button"><span class="section-icon">📚</span><span class="section-label">المكتبة</span></button>
-          <button class="section-item" data-open="content-soon" type="button"><span class="section-icon">⏳</span><span class="section-label">قريب</span></button>
+          <button class="section-item" data-open="content" type="button"><span class="section-icon">✍️</span><span class="section-label">محتوى</span></button>
         </div>
       </div>
     </section>
 
-    <!-- ===== محتوى: مكان جاهز لأدوات الكتابة والنشر ===== -->
-    <section class="section" id="sec-content-soon" data-section="content-soon" hidden>
+    <!-- ===== محتوى: أدوات الكتابة ===== -->
+    <section class="section" id="sec-content" data-section="content" hidden>
       <div class="card">
         <h2 class="card-title">✍️ محتوى</h2>
-        <p class="hint">القسم ده فاضي دلوقتي — جاهز ومستني أدواته. لما توصلك أدوات الكتابة والنشر، هتلاقيها هنا في نفس الشريط.</p>
-        <p class="placeholder"><strong>قريب</strong><br>مفيش أدوات محتوى لسه. المكتبة والذكاء الاصطناعي موجودين تحت نفس القسم مؤقتاً.</p>
+        <p class="hint">اكتب بوست أو كابشن أو إيميل أو رسالة، أو حسّن نص عندك. كل حاجة بتتحفظ في مكتبتك، وتقدر تنسخها أو تشاركها.</p>
+        <div class="content-form">
+          <label for="content-kind">نوع المحتوى</label>
+          <select id="content-kind">
+            <option value="post">بوست سوشيال</option>
+            <option value="caption">كابشن تحت صورة</option>
+            <option value="rewrite">تحسين أو تلخيص بوست/كابشن</option>
+          </select>
+          <label for="content-topic">الموضوع أو النص</label>
+          <textarea id="content-topic" rows="4" placeholder="مثلاً: بوست عن إني خلّصت أول نسخة من تطبيقي"></textarea>
+          <label for="content-lang">اللغة</label>
+          <select id="content-lang">
+            <option value="ar">عربي (مصري)</option>
+            <option value="en">إنجليزي</option>
+          </select>
+          <div class="actions">
+            <button class="primary" id="content-run" type="button">اكتب</button>
+            <span class="status" id="content-status"></span>
+          </div>
+        </div>
+        <div class="content-out" id="content-out" hidden></div>
+      </div>
+    </section>
+
+    <!-- ===== رسايل وإيميلات: مكان مستقل عن محتوى ===== -->
+    <section class="section" id="sec-messages" data-section="messages" hidden>
+      <div class="card">
+        <h2 class="card-title">✉️ رسايل وإيميلات</h2>
+        <p class="hint">إيميل أو رسالة قصيرة — بتتكتب بصياغة محترمة، وبتتحفظ في مكتبتك. مفيش إرسال تلقائي: هو بيبعت بنفسه.</p>
+        <div class="content-form">
+          <label for="msg-kind">النوع</label>
+          <select id="msg-kind">
+            <option value="email">إيميل</option>
+            <option value="message">رسالة قصيرة (واتساب/تلجرام)</option>
+          </select>
+          <label for="msg-topic">مين ومحتاج إيه</label>
+          <textarea id="msg-topic" rows="4" placeholder="مثلاً: إيميل لصاحب الشغل أشكره على الاجتماع وأطلب تأجيل التسليم لأسبوع"></textarea>
+          <label for="msg-lang">اللغة</label>
+          <select id="msg-lang">
+            <option value="ar">عربي</option>
+            <option value="en">إنجليزي</option>
+          </select>
+          <div class="actions">
+            <button class="primary" id="msg-run" type="button">اكتب</button>
+            <span class="status" id="msg-status"></span>
+          </div>
+        </div>
+        <div class="content-out" id="msg-out" hidden></div>
       </div>
     </section>
 
@@ -409,7 +459,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.29.0</span>
+          <span class="status">الإصدار الثالث · v3.30.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -596,18 +646,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.29.0"></script>
-  <script src="assets/account.js?v=3.29.0"></script>
-  <script src="assets/tasks.js?v=3.29.0"></script>
-  <script src="assets/kb.js?v=3.29.0"></script>
-  <script src="assets/guard.js?v=3.29.0"></script>
-  <script src="assets/builder.js?v=3.29.0"></script>
-  <script src="assets/monitor.js?v=3.29.0"></script>
-  <script src="assets/backup.js?v=3.29.0"></script>
-  <script src="assets/pwa.js?v=3.29.0"></script>
-  <script src="assets/push.js?v=3.29.0"></script>
-  <script src="assets/projects.js?v=3.29.0"></script>
-  <script src="assets/research.js?v=3.29.0"></script>
-  <script src="assets/home.js?v=3.29.0"></script>
+  <script src="assets/app.js?v3.31.0"></script>
+  <script src="assets/account.js?v3.31.0"></script>
+  <script src="assets/tasks.js?v3.31.0"></script>
+  <script src="assets/kb.js?v3.31.0"></script>
+  <script src="assets/guard.js?v3.31.0"></script>
+  <script src="assets/builder.js?v3.31.0"></script>
+  <script src="assets/monitor.js?v3.31.0"></script>
+  <script src="assets/backup.js?v3.31.0"></script>
+  <script src="assets/pwa.js?v3.31.0"></script>
+  <script src="assets/push.js?v3.31.0"></script>
+  <script src="assets/projects.js?v3.31.0"></script>
+  <script src="assets/research.js?v3.31.0"></script>
+  <script src="assets/home.js?v3.31.0"></script>
 </body>
 </html>
