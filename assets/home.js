@@ -17,7 +17,7 @@
   var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
   var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
   var WORKER = "https://muddy-lab-5564.yy01035336255.workers.dev";
-  var REPO = "yy01035336255-svg/core";
+  var REPO = (window.CoreRepo && window.CoreRepo.owner) ? window.CoreRepo.owner + "/" + window.CoreRepo.repo : "yy01035336255-svg/core";
 
   function session() {
     try {
