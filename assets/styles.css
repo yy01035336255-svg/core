@@ -921,3 +921,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .res-title:hover { text-decoration: underline; }
 .res-host { font-size: 11px; color: var(--muted, #7a7568); direction: ltr; }
 .res-snippet { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: #3d3a33; }
+
+/* ---------- شريط التابات مع الأقسام الكتير (v3.19.1) ---------- */
+@media (min-width: 720px) {
+  .tabs { flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+  .tab { white-space: nowrap; }
+}
