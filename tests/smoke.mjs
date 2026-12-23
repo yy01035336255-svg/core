@@ -102,6 +102,8 @@ const REQUIRED = [
   "fm-toggle", "fm-copy", "fm-csv", "fm-row-status", "fm-warn", "fm-rows", "fm-rows-wrap",
   "sch-kind", "sch-url", "sch-every", "sch-time", "sch-add", "sch-refresh", "sch-status", "sch-list",
   "cv-drop", "cv-input", "cv-target", "cv-run", "cv-status", "cv-out", "cv-actions", "cv-preview",
+  "diff-a", "diff-b", "diff-run", "diff-swap", "diff-status", "diff-out", "diff-stats", "diff-actions",
+  "diff-ignore-space", "diff-ignore-case", "diff-words", "diff-file-a", "diff-file-b", "diff-pick-a", "diff-pick-b",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
