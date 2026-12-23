@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.24.1";
+  var APP_VERSION = "3.25.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1317,6 +1317,40 @@
     var modelEl = $("model"), gatewayEl = $("gateway");
     var newBtn = $("new-thread"), titleEl = $("chat-title");
     var chipRow = $("attach-chip"), chipName = $("attach-name"), chipClear = $("attach-clear");
+    var micBtn = $("mic-btn");
+    var listening = false;
+    if (micBtn && window.CoreVoice && window.CoreVoice.canDictate) {
+      micBtn.style.display = "";
+      micBtn.addEventListener("click", function () {
+        if (listening) return;
+        listening = true;
+        micBtn.classList.add("recording");
+        if (runStatus) { runStatus.textContent = "بسمعك… اتكلم"; runStatus.className = "status"; }
+        var started = window.CoreVoice.dictate({
+          onText: function (text) {
+            if (!text) return;
+            promptEl.value = (promptEl.value ? promptEl.value.replace(/\s+$/, "") + " " : "") + text;
+            promptEl.focus();
+          },
+          onError: function (code) {
+            if (runStatus) {
+              runStatus.textContent = code === "not-allowed" ? "الميكروفون مقفول — اسمح له من إعدادات المتصفح." : "الصوت مش راضي يشتغل دلوقتي.";
+              runStatus.className = "status bad";
+            }
+          },
+          onEnd: function () {
+            listening = false;
+            micBtn.classList.remove("recording");
+            if (runStatus && runStatus.textContent === "بسمعك… اتكلم") { runStatus.textContent = ""; }
+          }
+        });
+        if (!started) {
+          listening = false;
+          micBtn.classList.remove("recording");
+          micBtn.style.display = "none";
+        }
+      });
+    }
     var cameraInput = $("file-camera"), galleryInput = $("file-gallery"), docInput = $("file-doc");
     if (!promptEl || !runBtn || !threadEl) return;
 
@@ -1418,16 +1452,20 @@
         if (message.attachment) row.appendChild(el("div", "att", "📎 " + message.attachment));
         row.appendChild(el("div", "bubble", message.content));
         if (message.note) row.appendChild(el("div", "msg-note", message.note));
-        if (message.role === "assistant") {
-          var tools = el("div", "msg-tools");
-          tools.appendChild(copyButton(message.content));
-          if (message.truncated) {
-            var more = el("button", "mini primary", "كمّل");
-            more.type = "button";
-            more.addEventListener("click", function () { continueAnswer(index); });
-            tools.appendChild(more);
-            tools.appendChild(el("span", "cut-note", "الرد اتقطع في النص"));
-          }
+        if (window.CoreVoice && window.CoreVoice.actionsFor) {
+          row.appendChild(window.CoreVoice.actionsFor(message.content));
+        } else {
+          var plain = el("div", "msg-tools");
+          plain.appendChild(copyButton(message.content));
+          row.appendChild(plain);
+        }
+        if (message.role === "assistant" && message.truncated) {
+          var tools = el("div", "msg-tools msg-tools-more");
+          var more = el("button", "mini primary", "كمّل");
+          more.type = "button";
+          more.addEventListener("click", function () { continueAnswer(index); });
+          tools.appendChild(more);
+          tools.appendChild(el("span", "cut-note", "الرد اتقطع في النص"));
           row.appendChild(tools);
         }
         threadEl.appendChild(row);
@@ -2671,4 +2709,155 @@
   PANELS.forEach(function (init) {
     try { init(); } catch (error) { console.error("panel failed", error); }
   });
+})();
+
+/* ============================================================
+   مستر يوسف — الصوت (v3.25.0)
+   ------------------------------------------------------------
+   كله من المتصفح، من غير أي مفتاح ولا تكلفة:
+   - 🎙️ تحويل الكلام لنص عربي (Web Speech API) — النص بيتحط في
+     الخانة قبل الإرسال عشان تراجعه.
+   - 🔊 اسمع: speechSynthesis بصوت عربي لو الجهاز فيه واحد.
+   - 📋 انسخ، 📤 شارك (Web Share API).
+   اللي مش مدعوم على الجهاز بيختفي بدل ما يفشل.
+   ============================================================ */
+
+(function () {
+  "use strict";
+
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var synth = window.speechSynthesis || null;
+  var canShare = !!(navigator && typeof navigator.share === "function");
+
+  function arabicVoice() {
+    if (!synth || typeof synth.getVoices !== "function") return null;
+    var voices = synth.getVoices() || [];
+    for (var i = 0; i < voices.length; i++) {
+      var lang = String(voices[i].lang || "").toLowerCase();
+      if (lang.indexOf("ar") === 0) return voices[i];
+    }
+    return null;
+  }
+
+  function speak(text) {
+    if (!synth || !text) return false;
+    try {
+      synth.cancel();
+      var utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
+      var voice = arabicVoice();
+      utterance.lang = voice ? voice.lang : "ar-EG";
+      if (voice) utterance.voice = voice;
+      utterance.rate = 1;
+      synth.speak(utterance);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function stopSpeaking() {
+    if (synth) { try { synth.cancel(); } catch (error) {} }
+  }
+
+  // بترجّع false لو المتصفح مش داعم، عشان الزرار يتشال
+  function dictate(handlers) {
+    if (!Recognition) return false;
+    var options = handlers || {};
+    var rec = new Recognition();
+    rec.lang = "ar-EG";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = function (event) {
+      var text = "";
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        text += event.results[i][0].transcript;
+      }
+      if (options.onText) options.onText(String(text || "").trim());
+    };
+    rec.onerror = function (event) { if (options.onError) options.onError(event && event.error); };
+    rec.onend = function () { if (options.onEnd) options.onEnd(); };
+    try {
+      rec.start();
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function share(text) {
+    if (!canShare) return Promise.resolve(false);
+    return navigator.share({ text: String(text || "") }).then(function () { return true; })
+      .catch(function () { return false; });
+  }
+
+  // أزرار تحت أي رسالة: اسمع / انسخ / شارك — اللي مش مدعوم مبيظهرش
+  function actionsFor(text, doc) {
+    var d = doc || document;
+    var box = d.createElement("div");
+    box.className = "msg-tools";
+    var value = String(text || "");
+
+    if (synth) {
+      var hear = d.createElement("button");
+      hear.type = "button";
+      hear.className = "mini voice-hear";
+      hear.textContent = "🔊 اسمع";
+      hear.addEventListener("click", function () {
+        if (hear.getAttribute("data-playing") === "1") {
+          stopSpeaking();
+          hear.setAttribute("data-playing", "0");
+          hear.textContent = "🔊 اسمع";
+          return;
+        }
+        if (!speak(value)) { hear.remove(); return; }
+        hear.setAttribute("data-playing", "1");
+        hear.textContent = "⏹ وقّف";
+        setTimeout(function () {
+          hear.setAttribute("data-playing", "0");
+          hear.textContent = "🔊 اسمع";
+        }, Math.min(60000, Math.max(1500, value.length * 90)));
+      });
+      box.appendChild(hear);
+    }
+
+    var copy = d.createElement("button");
+    copy.type = "button";
+    copy.className = "mini voice-copy";
+    copy.textContent = "📋 انسخ";
+    copy.addEventListener("click", function () {
+      var done = function (ok) {
+        copy.textContent = ok ? "اتنسخ ✓" : "مش قادر أنسخ";
+        setTimeout(function () { copy.textContent = "📋 انسخ"; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(function () { done(true); }, function () { done(false); });
+      } else {
+        done(false);
+      }
+    });
+    box.appendChild(copy);
+
+    if (canShare) {
+      var send = d.createElement("button");
+      send.type = "button";
+      send.className = "mini voice-share";
+      send.textContent = "📤 شارك";
+      send.addEventListener("click", function () { share(value); });
+      box.appendChild(send);
+    }
+
+    return box;
+  }
+
+  window.CoreVoice = {
+    canDictate: !!Recognition,
+    canSpeak: !!synth,
+    canShare: canShare,
+    dictate: dictate,
+    speak: speak,
+    stopSpeaking: stopSpeaking,
+    share: share,
+    actionsFor: actionsFor
+  };
 })();
