@@ -126,6 +126,7 @@ const REQUIRED = [
   "pt-step-1", "pt-step-2", "pt-step-3", "pt-step-4", "pt-built-note", "pt-preview", "pt-edit", "pt-download", "pt-publish",
   "pt-auth-note", "pt-open-settings", "pt-link", "pt-copy", "pt-public", "pt-public-warn", "pt-edit-2", "pt-take-down",
   "pt-public-now", "pt-public-now-warn", "pt-link-row", "pt-done-note",
+  "pt-token-wrap", "pt-token", "pt-token-save", "pt-token-clear", "pt-token-status", "pt-token-state",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
