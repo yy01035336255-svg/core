@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.63.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.64.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.63.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.64.0</span>
       </div>
     </div>
   </header>
@@ -639,8 +639,27 @@
             <button class="mini" id="pt-download" type="button">⬇️ نزّل نسخة</button>
             <button class="primary pt-next" id="pt-publish" type="button">احفظ الموقع</button>
           </div>
-          <p class="hint warn-line" id="pt-auth-note" hidden>عشان اللينك يبقى ليك انت بس، محتاج تسجّل دخولك مرة واحدة من الإعدادات (إيميل وباسورد). بعدها كل حاجة تبقى بضغطة.</p>
-          <div class="actions" id="pt-open-settings-wrap">
+          <div class="pt-token" id="pt-token-wrap" hidden>
+            <h3 class="ws-sub">اللينك محتاج مفتاح جيت هاب — مرة واحدة بس</h3>
+            <ol class="pt-token-steps">
+              <li>افتح صفحة المفاتيح من هنا: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">إنشاء مفتاح جديد</a>.</li>
+              <li>اسم المفتاح: أي اسم — مثال «لوحة مستر يوسف».</li>
+              <li>Repository access: اختار <b>Only select repositories</b> وبعدها <b>core</b> بس.</li>
+              <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. مش محتاج أي صلاحية تانية.</li>
+              <li>Expiration: اختار المدة اللي تريحك، ودوس <b>Generate token</b>، وانسخ المفتاح.</li>
+              <li>ارجع هنا، الصقه في الخانة، ودوس «احفظ المفتاح».</li>
+            </ol>
+            <input id="pt-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+            <div class="actions">
+              <button class="mini" id="pt-token-save" type="button">احفظ المفتاح</button>
+              <button class="mini" id="pt-token-clear" type="button" hidden>امسح المفتاح من جهازي</button>
+              <span class="status" id="pt-token-status"></span>
+            </div>
+            <p class="hint" id="pt-token-state">لسه مفيش مفتاح محفوظ.</p>
+            <p class="hint">المفتاح بيتحفظ في المتصفح على جهازك بس — مش بيتبعت لأي مكان غير جيت هاب نفسه، ومش بيتكتب في المستودع. تقدر تمسحه في أي وقت من هنا.</p>
+          </div>
+          <p class="hint warn-line" id="pt-auth-note" hidden>عشان يبقى فيه لينك، محتاج مفتاح جيت هاب مرة واحدة — الخطوات بتظهر تحت.</p>
+          <div class="actions" id="pt-open-settings-wrap" hidden>
             <button class="mini" id="pt-open-settings" type="button">⚙️ افتح الإعدادات</button>
           </div>
         </div>
@@ -653,9 +672,9 @@
           </div>
           <label class="switch-line pt-public-line" for="pt-public">
             <input type="checkbox" id="pt-public">
-            <span>خلّي الموقع عام — أي حد معاه اللينك يقدر يفتحه</span>
+            <span>فيه لينك يفتح لأي حد — أي حد معاه اللينك يقدر يفتح الموقع</span>
           </label>
-          <p class="hint warn-line" id="pt-public-warn" hidden>لو سيبته مقفول، الموقع يبقى ليك انت بس. لو فتحته، أي حد يوصله اللينك يشوفه — تقدر تقفله في أي وقت.</p>
+          <p class="hint warn-line" id="pt-public-warn" hidden>اللينك عام بطبيعته: أي حد يوصله اللينك (أو يفتح المستودع) يقدر يشوف الصفحة. تقدر تقفله في أي وقت وهيرجع «مفيش لينك».</p>
           <div class="actions pt-actions">
             <button class="mini" id="pt-edit-2" type="button">✏️ عدّل الموقع</button>
             <button class="mini" id="pt-take-down" type="button">🚫 اقفل النشر</button>
@@ -1402,7 +1421,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.63.0</span>
+          <span class="status">الإصدار الثالث · v3.64.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1596,37 +1615,37 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.63.0"></script>
-  <script src="assets/dbforms.js?v=3.63.0"></script>
-  <script src="assets/serverjobs.js?v=3.63.0"></script>
-  <script src="assets/schedules.js?v=3.63.0"></script>
-  <script src="assets/converter.js?v=3.63.0"></script>
-  <script src="assets/diff.js?v=3.63.0"></script>
-  <script src="assets/linksum.js?v=3.63.0"></script>
-  <script src="assets/imagegen.js?v=3.63.0"></script>
-  <script src="assets/projectboard.js?v=3.63.0"></script>
-  <script src="assets/ocr.js?v=3.63.0"></script>
-  <script src="assets/translate.js?v=3.63.0"></script>
-  <script src="assets/editor.js?v=3.63.0"></script>
-  <script src="assets/sheets.js?v=3.63.0"></script>
-  <script src="assets/slides.js?v=3.63.0"></script>
-  <script src="assets/filemanager.js?v=3.63.0"></script>
-  <script src="assets/workspace.js?v=3.63.0"></script>
-  <script src="assets/timetrack.js?v=3.63.0"></script>
-  <script src="assets/voiceassistant.js?v=3.63.0"></script>
-  <script src="assets/backuprestore.js?v=3.63.0"></script>
-  <script src="assets/path.js?v=3.63.0"></script>
-  <script src="assets/account.js?v=3.63.0"></script>
-  <script src="assets/tasks.js?v=3.63.0"></script>
-  <script src="assets/kb.js?v=3.63.0"></script>
-  <script src="assets/guard.js?v=3.63.0"></script>
-  <script src="assets/builder.js?v=3.63.0"></script>
-  <script src="assets/monitor.js?v=3.63.0"></script>
-  <script src="assets/backup.js?v=3.63.0"></script>
-  <script src="assets/pwa.js?v=3.63.0"></script>
-  <script src="assets/push.js?v=3.63.0"></script>
-  <script src="assets/projects.js?v=3.63.0"></script>
-  <script src="assets/research.js?v=3.63.0"></script>
-  <script src="assets/home.js?v=3.63.0"></script>
+  <script src="assets/app.js?v=3.64.0"></script>
+  <script src="assets/dbforms.js?v=3.64.0"></script>
+  <script src="assets/serverjobs.js?v=3.64.0"></script>
+  <script src="assets/schedules.js?v=3.64.0"></script>
+  <script src="assets/converter.js?v=3.64.0"></script>
+  <script src="assets/diff.js?v=3.64.0"></script>
+  <script src="assets/linksum.js?v=3.64.0"></script>
+  <script src="assets/imagegen.js?v=3.64.0"></script>
+  <script src="assets/projectboard.js?v=3.64.0"></script>
+  <script src="assets/ocr.js?v=3.64.0"></script>
+  <script src="assets/translate.js?v=3.64.0"></script>
+  <script src="assets/editor.js?v=3.64.0"></script>
+  <script src="assets/sheets.js?v=3.64.0"></script>
+  <script src="assets/slides.js?v=3.64.0"></script>
+  <script src="assets/filemanager.js?v=3.64.0"></script>
+  <script src="assets/workspace.js?v=3.64.0"></script>
+  <script src="assets/timetrack.js?v=3.64.0"></script>
+  <script src="assets/voiceassistant.js?v=3.64.0"></script>
+  <script src="assets/backuprestore.js?v=3.64.0"></script>
+  <script src="assets/path.js?v=3.64.0"></script>
+  <script src="assets/account.js?v=3.64.0"></script>
+  <script src="assets/tasks.js?v=3.64.0"></script>
+  <script src="assets/kb.js?v=3.64.0"></script>
+  <script src="assets/guard.js?v=3.64.0"></script>
+  <script src="assets/builder.js?v=3.64.0"></script>
+  <script src="assets/monitor.js?v=3.64.0"></script>
+  <script src="assets/backup.js?v=3.64.0"></script>
+  <script src="assets/pwa.js?v=3.64.0"></script>
+  <script src="assets/push.js?v=3.64.0"></script>
+  <script src="assets/projects.js?v=3.64.0"></script>
+  <script src="assets/research.js?v=3.64.0"></script>
+  <script src="assets/home.js?v=3.64.0"></script>
 </body>
 </html>
