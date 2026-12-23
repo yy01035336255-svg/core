@@ -80,6 +80,29 @@
     return readList().filter(function (row) { return roleOf(row) === "projects"; });
   }
 
+  // المفتاح اللي بعده بنفس الدور — للتبديل لما الحد يخلص أو المزوّد يرفض
+  function nextWithRole(role, currentProviderKey) {
+    var list = readList().filter(function (row) { return roleOf(row) === role; });
+    var other = list.find(function (row) { return row.provider !== currentProviderKey; });
+    return other || null;
+  }
+
+  // للكلام: بنفعّل مفتاح كلام تاني وبنرجّع مزوّده
+  function fallbackChat(currentProviderKey) {
+    var next = nextWithRole("chat", currentProviderKey);
+    if (!next) return null;
+    activate(next.id);
+    return { providerKey: next.provider, label: providerOf(next.provider).label };
+  }
+
+  function note(text) {
+    var el = $("keys-project");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "hint warn-line";
+    setTimeout(function () { render(); }, 6000);
+  }
+
   function setRole(id, role) {
     var list = readList();
     var item = list.find(function (row) { return row.id === id; });
@@ -387,6 +410,9 @@
     findBySpoken: findBySpoken,
     detect: detectProvider,
     setRole: setRole,
+    nextWithRole: nextWithRole,
+    fallbackChat: fallbackChat,
+    note: note,
     chatKey: chatKey,
     projectKeys: projectKeys,
     roleOf: roleOf,
