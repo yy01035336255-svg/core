@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.68.4";
+  var APP_VERSION = "3.69.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1177,9 +1177,38 @@
     };
   }
 
+  // مفتاح الشغل: بناخد من مفاتيح دورها «للمشاريع» الأول (المجاني قبل المدفوع)
+  function projectPick() {
+    try {
+      var list = (window.CoreKeys && window.CoreKeys.projectKeys) ? window.CoreKeys.projectKeys() : [];
+      if (!list.length) return null;
+      var known = list.filter(function (item) { return !!PROVIDERS[item.provider]; });
+      var freeFirst = known.filter(function (item) { return PROVIDERS[item.provider].free; })
+        .concat(known.filter(function (item) { return !PROVIDERS[item.provider].free; }));
+      var chosen = freeFirst[0];
+      if (!chosen) return null;
+      var provider = PROVIDERS[chosen.provider];
+      return {
+        providerKey: chosen.provider,
+        provider: provider,
+        model: (provider.models[0] && provider.models[0].id) || "",
+        key: chosen.key,
+        free: !!provider.free,
+        viaProjectKey: true
+      };
+    } catch (error) { return null; }
+  }
+
+  // سطح صغير للتشخيص والاختبار: مين هيرد على شغل المشاريع
+  window.CoreRouting = {
+    projectPick: function () { return projectPick(); },
+    routeFor: function (task) { return routeFor(task); }
+  };
+
   async function askTask(task, prompt, system, maxTokens) {
-    var pick = routeFor(task);
-    var key = savedKey(pick.providerKey, pick.provider);
+    var project = projectPick();
+    var pick = project || routeFor(task);
+    var key = project ? project.key : savedKey(pick.providerKey, pick.provider);
     if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول — أي مزوّد، وأنا أختار الأنسب.");
     var result = await pick.provider.call(key, pick.model, [{ role: "user", content: prompt }],
       maxTokens || maxTokensFor(pick.providerKey, pick.model), system);
