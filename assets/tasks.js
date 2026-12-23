@@ -153,7 +153,7 @@
       job.title = "متابعة صفحة";
     } else if (has(text, ["موقعي", "التطبيق", "حاله الموقع", "شغال"])) {
       job.kind = "status";
-      job.params.sites = ["https://yy01035336255-svg.github.io/core/"];
+      job.params.sites = [(window.CoreRepo && window.CoreRepo.pagesBase) || "https://yy01035336255-svg.github.io/core/"];
       job.title = "حالة الموقع";
     } else {
       return {
