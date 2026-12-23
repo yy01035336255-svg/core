@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.10.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.11.0">
 </head>
 <body>
 
@@ -20,9 +20,10 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.10.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.11.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
+        <button class="tab" data-section="home" type="button"><span class="tab-icon">🏠</span> الرئيسية</button>
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
         <button class="tab" data-section="tools" type="button"><span class="tab-icon">🛠</span> الأدوات</button>
         <button class="tab" data-section="memory" type="button"><span class="tab-icon">🧠</span> الذاكرة</button>
@@ -36,6 +37,34 @@
   </header>
 
   <main class="content">
+
+    <!-- ===== الرئيسية: كل حاجة في شاشة واحدة ===== -->
+    <section class="section section-home" id="sec-home" data-section="home">
+      <div class="home-hero">
+        <h1 class="home-hi">أهلاً يا مستر يوسف 👋</h1>
+        <p class="home-sub" id="home-at">لحظة…</p>
+      </div>
+
+      <div class="home-stats" id="home-stats"></div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>آخر تقرير</h2>
+          <button class="ghost small" id="home-refresh" type="button">تحديث</button>
+        </div>
+        <div id="home-latest"><p class="muted">لحظة…</p></div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head"><h2>إيه اللي جاي</h2></div>
+        <div id="home-tasks"><p class="muted">لحظة…</p></div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head"><h2>حالة كل حاجة</h2></div>
+        <div id="home-health"><p class="muted">لحظة…</p></div>
+      </div>
+    </section>
 
     <!-- ===== قسم الذكاء الاصطناعي ===== -->
     <section class="section section-ai" id="sec-ai" data-section="ai">
@@ -270,7 +299,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.10.0</span>
+          <span class="status">الإصدار الثالث · v3.11.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -453,11 +482,12 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.10.0"></script>
-  <script src="assets/account.js?v=3.10.0"></script>
-  <script src="assets/tasks.js?v=3.10.0"></script>
-  <script src="assets/kb.js?v=3.10.0"></script>
-  <script src="assets/guard.js?v=3.10.0"></script>
-  <script src="assets/builder.js?v=3.10.0"></script>
+  <script src="assets/app.js?v=3.11.0"></script>
+  <script src="assets/account.js?v=3.11.0"></script>
+  <script src="assets/tasks.js?v=3.11.0"></script>
+  <script src="assets/kb.js?v=3.11.0"></script>
+  <script src="assets/guard.js?v=3.11.0"></script>
+  <script src="assets/builder.js?v=3.11.0"></script>
+  <script src="assets/home.js?v=3.11.0"></script>
 </body>
 </html>
