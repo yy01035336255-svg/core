@@ -1,0 +1,306 @@
+/* ============================================================
+   مستر يوسف — المفاتيح (v3.68.0)
+   ------------------------------------------------------------
+   المفاتيح بقت لستة: كل مفتاح صف لوحده، بمزوّده وآخر جزء منه،
+   ومجاني ولا مدفوع، وزرارين: «استخدم» و«احذف».
+   المفتاح النشط هو اللي بيرد، والباقي مستني — مفيش أكتر من واحد
+   بيرد في نفس الوقت.
+   المفاتيح بتتحفظ في المتصفح على جهازه بس، ومش بتتبعت لأي مكان
+   غير المزوّد نفسه.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var B = window.CoreBridge;
+  if (!B) return;
+
+  var $ = B.$;
+  var store = B.store;
+
+  var LIST_KEY = "core.keys.v1";
+  var ACTIVE_KEY = "core.keys.active";
+  var PROVIDER_KEY = "core.provider";
+
+  // المزوّدون اللي مفاتيحهم بتتحفظ على الجهاز (المدفوع بيفضل في الصفحة بس)
+  var PROVIDERS = {
+    groq: { label: "Groq", mark: "⚡", free: true, store: "core.key.groq", keys: ["جروق", "groq", "جروج"] },
+    google: { label: "Gemini", mark: "✨", free: true, store: "core.key.google", keys: ["جوجل", "gemini", "جيميناي", "جيميني"] },
+    openrouter_free: { label: "OpenRouter", mark: "🧭", free: true, store: "core.key.openrouter_free", keys: ["اوبن راوتر", "openrouter", "راوتر"] },
+    deepseek: { label: "DeepSeek", mark: "🐋", free: false, store: "core.key.deepseek", keys: ["ديب سيك", "deepseek"] },
+    anthropic: { label: "Claude", mark: "🎭", free: false, store: "core.key.anthropic", keys: ["كلود", "claude", "انثروبيك", "anthropic"] }
+  };
+
+  function normalize(text) {
+    return String(text == null ? "" : text).toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[^\u0600-\u06FFa-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+
+  function readList() {
+    try {
+      var raw = store.get(LIST_KEY, "");
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) { return []; }
+  }
+
+  function writeList(list) { store.set(LIST_KEY, JSON.stringify(list.slice(0, 20))); }
+
+  function readActive() { return store.get(ACTIVE_KEY, ""); }
+  function writeActive(id) { if (id) store.set(ACTIVE_KEY, id); else store.remove(ACTIVE_KEY); }
+
+  function providerOf(id) { return PROVIDERS[id] || { label: id || "مزوّد", mark: "🔑", free: false }; }
+
+  function mask(key) {
+    var value = String(key || "");
+    if (value.length <= 8) return "…";
+    return "…" + value.slice(-4);
+  }
+
+  function idFor(provider, key) {
+    return provider + ":" + String(key || "").slice(-6);
+  }
+
+  function detectProvider(key) {
+    var value = String(key || "").trim();
+    if (/^gsk_/i.test(value)) return "groq";
+    if (/^AIza/i.test(value)) return "google";
+    if (/^sk-or-/i.test(value)) return "openrouter_free";
+    if (/^sk-ant-/i.test(value)) return "anthropic";
+    if (/^sk-[A-Za-z0-9_-]{16,}$/.test(value)) return "deepseek";
+    return "";
+  }
+
+  function addKey(provider, key) {
+    var value = String(key || "").trim();
+    if (!value) return null;
+    var providerId = PROVIDERS[provider] ? provider : detectProvider(value);
+    if (!providerId) return null;
+    var list = readList();
+    var id = idFor(providerId, value);
+    if (!list.some(function (item) { return item.id === id; })) {
+      list.unshift({ id: id, provider: providerId, key: value, added: Date.now() });
+      writeList(list);
+      render();
+    }
+    return id;
+  }
+
+  function removeKey(id) {
+    var list = readList().filter(function (item) { return item.id !== id; });
+    writeList(list);
+    if (readActive() === id) {
+      writeActive("");
+      var next = list[0];
+      if (next) activate(next.id);
+      else render();
+    } else {
+      render();
+    }
+  }
+
+  // تفعيل مفتاح: بنكتبه في نفس مكان التطبيق القديم عشان كل حاجة تكمل زي ما هي
+  function activate(id) {
+    var item = readList().find(function (row) { return row.id === id; });
+    if (!item) return null;
+    var provider = providerOf(item.provider);
+    store.set(provider.store, item.key);
+    store.set(PROVIDER_KEY, item.provider);
+    writeActive(item.id);
+    var select = $("provider");
+    if (select) {
+      select.value = item.provider;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    render();
+    return { label: provider.label, mark: provider.mark, free: provider.free, model: currentModel() };
+  }
+
+  function currentModel() {
+    var select = $("model");
+    return select && select.value ? select.value : "";
+  }
+
+  function findBySpoken(text) {
+    var wanted = normalize(text).replace(/^مفتاح\s+/, "").replace(/\s+بتاعي$/, "").trim();
+    if (!wanted) return null;
+    var list = readList();
+    for (var i = 0; i < list.length; i++) {
+      var provider = providerOf(list[i].provider);
+      var names = [normalize(provider.label)].concat((PROVIDERS[list[i].provider] || {}).keys || []);
+      if (names.some(function (name) { return name && (wanted.indexOf(name) > -1 || name.indexOf(wanted) > -1); })) {
+        return list[i];
+      }
+    }
+    return null;
+  }
+
+  // بينفّذ أمر «استخدم مفتاح كذا» من المساعد الصوتي
+  function useSpoken(text) {
+    var found = findBySpoken(text);
+    if (!found) {
+      var names = readList().map(function (row) { return providerOf(row.provider).label; });
+      return { ok: false, message: names.length
+        ? "عندك مفاتيح: " + names.join("، ") + ". قول «استخدم مفتاح» واسم المزوّد."
+        : "مفيش مفاتيح محفوظة لسه — ضيف مفتاح من الإعدادات الأول." };
+    }
+    var result = activate(found.id);
+    if (!result) return { ok: false, message: "مش قادر أفعّل المفتاح ده." };
+    return {
+      ok: true,
+      label: result.label,
+      free: result.free,
+      message: "بقى بيرد عليك مفتاح " + result.label + (result.free ? " — مجاني" : " — مدفوع") +
+        (result.model ? "، والموديل " + result.model : "") + "."
+    };
+  }
+
+  function setModelSpoken(text) {
+    var wanted = normalize(text).replace(/^موديل\s+/, "").trim();
+    if (!wanted) return { ok: false, message: "قول اسم الموديل بعد «غيّر الموديل»." };
+    var select = $("model");
+    if (!select) return { ok: false, message: "قائمة الموديلات مش موجودة." };
+    var options = Array.prototype.slice.call(select.options);
+    var hit = options.find(function (option) { return normalize(option.value) === wanted; })
+      || options.find(function (option) { return normalize(option.value).indexOf(wanted) > -1; })
+      || options.find(function (option) { return normalize(option.textContent).indexOf(wanted) > -1; });
+    if (!hit) return { ok: false, message: "مفيش موديل بالاسم ده في القائمة الحالية. افتح الإعدادات وشوف الأسماء." };
+    select.value = hit.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    return { ok: true, message: "بقى بيرد عليك موديل " + hit.value + "." };
+  }
+
+  function whoAnswers() {
+    var id = readActive();
+    var item = readList().find(function (row) { return row.id === id; });
+    var provider = item ? providerOf(item.provider) : providerOf(store.get(PROVIDER_KEY, ""));
+    var model = currentModel();
+    return {
+      ok: true,
+      message: "بيرد عليك " + provider.label + (item ? (provider.free ? " — مجاني" : " — مدفوع") : " — من غير مفتاح محفوظ") +
+        (model ? "، موديل " + model : "") + "."
+    };
+  }
+
+  function render() {
+    var body = $("keys-list");
+    if (!body) return;
+    var list = readList();
+    var active = readActive();
+    body.innerHTML = "";
+
+    if (!list.length) {
+      var empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "لسه مفيش مفاتيح محفوظة. الصق مفتاح فوق ودوس «احفظ» — هيظهر هنا كصف لوحده.";
+      body.appendChild(empty);
+      return;
+    }
+
+    list.forEach(function (item) {
+      var provider = providerOf(item.provider);
+      var row = document.createElement("div");
+      row.className = "key-row" + (item.id === active ? " key-row-on" : "");
+
+      var mark = document.createElement("span");
+      mark.className = "key-mark";
+      mark.textContent = provider.mark;
+
+      var main = document.createElement("div");
+      main.className = "key-main";
+      var name = document.createElement("span");
+      name.className = "key-name";
+      name.textContent = provider.label;
+      var meta = document.createElement("span");
+      meta.className = "key-meta";
+      meta.textContent = (provider.free ? "مجاني" : "مدفوع") + " · " + mask(item.key);
+      main.appendChild(name);
+      main.appendChild(meta);
+
+      var actions = document.createElement("div");
+      actions.className = "key-actions";
+      if (item.id === active) {
+        var badge = document.createElement("span");
+        badge.className = "key-active";
+        badge.textContent = "شغال دلوقتي";
+        actions.appendChild(badge);
+      } else {
+        var useBtn = document.createElement("button");
+        useBtn.type = "button";
+        useBtn.className = "mini";
+        useBtn.textContent = "استخدم";
+        useBtn.addEventListener("click", function () { activate(item.id); });
+        actions.appendChild(useBtn);
+      }
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "mini danger";
+      delBtn.textContent = "احذف";
+      delBtn.addEventListener("click", function () { removeKey(item.id); });
+      actions.appendChild(delBtn);
+
+      row.appendChild(mark);
+      row.appendChild(main);
+      row.appendChild(actions);
+      body.appendChild(row);
+    });
+  }
+
+  function init() {
+    render();
+    var save = $("save-key");
+    var input = $("key");
+    if (save && input && !save.dataset.keysBound) {
+      save.dataset.keysBound = "1";
+      save.addEventListener("click", function () {
+        setTimeout(function () {
+          var value = String(input.value || "").trim();
+          if (!value) return;
+          var select = $("provider");
+          var id = addKey(select ? select.value : "", value);
+          if (!id) return;
+          writeActive(id);
+          render();
+        }, 30);
+      });
+    }
+    var clear = $("clear-key");
+    if (clear && !clear.dataset.keysBound) {
+      clear.dataset.keysBound = "1";
+      clear.addEventListener("click", function () {
+        setTimeout(function () {
+          var active = readActive();
+          if (active) removeKey(active);
+          else render();
+        }, 30);
+      });
+    }
+    var select = $("provider");
+    if (select && !select.dataset.keysWatch) {
+      select.dataset.keysWatch = "1";
+      select.addEventListener("change", function () { setTimeout(render, 0); });
+    }
+  }
+
+  window.CoreKeys = {
+    init: init,
+    render: render,
+    list: readList,
+    add: addKey,
+    remove: removeKey,
+    activate: activate,
+    activeId: readActive,
+    useSpoken: useSpoken,
+    setModelSpoken: setModelSpoken,
+    whoAnswers: whoAnswers,
+    findBySpoken: findBySpoken,
+    detect: detectProvider,
+    mask: mask
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else setTimeout(init, 0);
+})();
