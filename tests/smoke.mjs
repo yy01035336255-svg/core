@@ -138,7 +138,7 @@ const REQUIRED = [
   "pt-public-now", "pt-public-now-warn", "pt-link-row", "pt-done-note",
   "pt-token-wrap", "pt-token", "pt-token-save", "pt-token-clear", "pt-token-status", "pt-token-state",
   "brain-who", "brain-caps", "brain-state", "brain-detect",
-  "pt-orders", "pt-orders-note", "pt-see-orders", "pt-install", "keys-list", "key-role", "key-ask", "key-ask-row", "update-line", "update-now", "home-start-path", "pr-name", "pr-material", "pr-calc", "pr-save", "pr-list", "pr-result", "inv-client", "inv-rows", "inv-total", "inv-save", "inv-add-row", "inv-list", "cat-name", "cat-price", "cat-add", "cat-list", "cat-preview", "cat-copy", "st-name", "st-qty", "st-min", "st-add", "st-list", "st-low",
+  "pt-orders", "pt-orders-note", "pt-see-orders", "pt-install", "keys-list", "key-role", "key-ask", "key-ask-row", "update-line", "update-now", "home-start-path", "pr-name", "pr-material", "pr-calc", "pr-save", "pr-list", "pr-result", "inv-client", "inv-rows", "inv-total", "inv-save", "inv-add-row", "inv-list", "cat-name", "cat-price", "cat-add", "cat-list", "cat-preview", "cat-copy", "st-name", "st-qty", "st-min", "st-add", "st-list", "st-low", "cu-name", "cu-phone", "cu-note", "cu-add", "cu-copy", "cu-search", "cu-list", "cu-count", "cu-status",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
