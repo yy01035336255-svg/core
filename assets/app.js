@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.69.0";
+  var APP_VERSION = "3.70.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1177,6 +1177,25 @@
     };
   }
 
+  // هل الخطأ معناه إن المفتاح خلص حده أو المزوّد رفض؟ (وقتها نبدّل مفتاح)
+  function isCapOrRefusal(error) {
+    var status = error && (error.status || error.statusCode);
+    if (status === 429 || status === 401 || status === 403 || status === 402) return true;
+    var text = String((error && (error.message || error.error)) || error || "").toLowerCase();
+    return /rate.?limit|quota|too many|insufficient|credit|exceeded|unauthor|401|402|403|429/.test(text)
+      || /الحصة|خلصت|حد الاستخدام|الطلبات كتير|مش مسموح|مرفوض/.test(String((error && (error.message || error.error)) || error || ""));
+  }
+
+  function projectCandidates() {
+    var list = (window.CoreKeys && window.CoreKeys.projectKeys) ? window.CoreKeys.projectKeys() : [];
+    return list.filter(function (item) { return !!PROVIDERS[item.provider]; })
+      .map(function (item) {
+        var provider = PROVIDERS[item.provider];
+        return { providerKey: item.provider, provider: provider, model: (provider.models[0] && provider.models[0].id) || "", key: item.key, free: !!provider.free };
+      })
+      .sort(function (a, b) { return (b.free ? 1 : 0) - (a.free ? 1 : 0); });
+  }
+
   // مفتاح الشغل: بناخد من مفاتيح دورها «للمشاريع» الأول (المجاني قبل المدفوع)
   function projectPick() {
     try {
@@ -1202,17 +1221,36 @@
   // سطح صغير للتشخيص والاختبار: مين هيرد على شغل المشاريع
   window.CoreRouting = {
     projectPick: function () { return projectPick(); },
-    routeFor: function (task) { return routeFor(task); }
+    routeFor: function (task) { return routeFor(task); },
+    askTask: function (task, prompt) { return askTask(task, prompt, "", 200); }
   };
 
   async function askTask(task, prompt, system, maxTokens) {
-    var project = projectPick();
-    var pick = project || routeFor(task);
-    var key = project ? project.key : savedKey(pick.providerKey, pick.provider);
-    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول — أي مزوّد، وأنا أختار الأنسب.");
-    var result = await pick.provider.call(key, pick.model, [{ role: "user", content: prompt }],
-      maxTokens || maxTokensFor(pick.providerKey, pick.model), system);
-    return String((result && result.text) || "").trim();
+    var candidates = projectCandidates();
+    if (!candidates.length) {
+      var pick = routeFor(task);
+      candidates = [{ providerKey: pick.providerKey, provider: pick.provider, model: pick.model, key: savedKey(pick.providerKey, pick.provider), free: !!pick.provider.free }];
+    }
+    var tried = [];
+    var lastError = null;
+    for (var i = 0; i < candidates.length; i++) {
+      var option = candidates[i];
+      if (!option.key) continue;
+      tried.push(option.providerKey);
+      try {
+        var result = await option.provider.call(option.key, option.model, [{ role: "user", content: prompt }],
+          maxTokens || maxTokensFor(option.providerKey, option.model), system);
+        if (i > 0 && window.CoreKeys && window.CoreKeys.note) {
+          window.CoreKeys.note("مفتاح " + (candidates[0].provider.label || candidates[0].providerKey) + " مش شغال دلوقتي — بدّلت على " + (option.provider.label || option.providerKey) + " وكمّلت الشغل.");
+        }
+        return String((result && result.text) || "").trim();
+      } catch (error) {
+        lastError = error;
+        if (!isCapOrRefusal(error)) throw error;
+      }
+    }
+    if (!tried.length) throw new Error("محتاج مفتاح موديل في ⚙️ الأول — أي مزوّد، وأنا أختار الأنسب.");
+    throw new Error("كل مفاتيح المشاريع رفضت أو خلص حدها (" + tried.join("، ") + ") — جرّب تاني بعد شوية أو ضيف مفتاح تاني.");
   }
 
   function initRouterPanel() {
@@ -4430,12 +4468,32 @@
       setLoading(true);
 
       try {
-        var result = await runToolLoop({
-          providerKey: providerKey,
-          modelId: plan.modelId,
-          gateway: gateway,
-          payload: trimMessages(thread.messages)
-        });
+        var result;
+        try {
+          result = await runToolLoop({
+            providerKey: providerKey,
+            modelId: plan.modelId,
+            gateway: gateway,
+            payload: trimMessages(thread.messages)
+          });
+        } catch (chatError) {
+          var alt = (!gateway && isCapOrRefusal(chatError) && window.CoreKeys && window.CoreKeys.fallbackChat)
+            ? window.CoreKeys.fallbackChat(providerKey)
+            : null;
+          if (!alt) throw chatError;
+          providerKey = alt.providerKey;
+          provider = PROVIDERS[providerKey];
+          var altModel = (provider.models[0] && provider.models[0].id) || plan.modelId;
+          var switchNote = "مفتاح " + (PROVIDERS[alt.providerKey] ? alt.label : alt.providerKey) + " بقى هو اللي بيرد — المفتاح اللي قبله خلص حده أو رفض الطلب.";
+          if (window.CoreKeys && window.CoreKeys.note) window.CoreKeys.note(switchNote);
+          if (runStatus) runStatus.textContent = switchNote;
+          result = await runToolLoop({
+            providerKey: providerKey,
+            modelId: altModel,
+            gateway: "",
+            payload: trimMessages(thread.messages)
+          });
+        }
 
         thread.messages.push({
           role: "assistant",
