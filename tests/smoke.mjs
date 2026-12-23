@@ -111,6 +111,8 @@ const REQUIRED = [
   "tr-direction", "tr-input", "tr-run", "tr-status", "tr-out", "tr-actions", "tr-pick", "tr-file",
   "ed-title", "ed-font", "ed-size", "ed-direction", "ed-toolbar", "ed-paper", "ed-print", "ed-doc", "ed-txt", "ed-reset", "ed-status", "ed-count",
   "sh-grid", "sh-formula", "sh-cell-label", "sh-add-row", "sh-add-col", "sh-sample", "sh-file", "sh-pick", "sh-csv-out", "sh-clear", "sh-status", "sh-stats",
+  "sl-list", "sl-add", "sl-dup", "sl-delete", "sl-up", "sl-down", "sl-title", "sl-body", "sl-notes", "sl-layout",
+  "sl-preview", "sl-prev", "sl-next", "sl-present", "sl-print", "sl-save", "sl-file", "sl-pick", "sl-new", "sl-status", "sl-count", "sl-stage",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
