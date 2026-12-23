@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.15.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.16.0">
 </head>
 <body>
 
@@ -20,7 +20,7 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.15.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.16.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="home" type="button"><span class="tab-icon">🏠</span> الرئيسية</button>
@@ -319,7 +319,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.15.0</span>
+          <span class="status">الإصدار الثالث · v3.16.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -428,7 +428,13 @@
             <li>آيفون (سفاري): زرار المشاركة → «إضافة إلى الشاشة الرئيسية».</li>
             <li>أندرويد (كروم): قائمة النقاط التلاتة → «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
             <li>الأيقونة والاسم عربي، والصفحة بتفتح لوحدها زي أي تطبيق.</li>
+            <li>الواجهة بتفتح من غير نت بعد أول زيارة، والإشعارات بتوصل من المتصفح.</li>
           </ul>
+          <div class="actions">
+            <button class="ghost small" id="install-app" type="button" hidden>ثبّت التطبيق على الشاشة</button>
+            <span class="status" id="net-status"></span>
+          </div>
+          <p class="status" id="install-hint"></p>
         </section>
 
         <section class="block">
@@ -506,14 +512,15 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.15.0"></script>
-  <script src="assets/account.js?v=3.15.0"></script>
-  <script src="assets/tasks.js?v=3.15.0"></script>
-  <script src="assets/kb.js?v=3.15.0"></script>
-  <script src="assets/guard.js?v=3.15.0"></script>
-  <script src="assets/builder.js?v=3.15.0"></script>
-  <script src="assets/monitor.js?v=3.15.0"></script>
-  <script src="assets/backup.js?v=3.15.0"></script>
-  <script src="assets/home.js?v=3.15.0"></script>
+  <script src="assets/app.js?v=3.16.0"></script>
+  <script src="assets/account.js?v=3.16.0"></script>
+  <script src="assets/tasks.js?v=3.16.0"></script>
+  <script src="assets/kb.js?v=3.16.0"></script>
+  <script src="assets/guard.js?v=3.16.0"></script>
+  <script src="assets/builder.js?v=3.16.0"></script>
+  <script src="assets/monitor.js?v=3.16.0"></script>
+  <script src="assets/backup.js?v=3.16.0"></script>
+  <script src="assets/pwa.js?v=3.16.0"></script>
+  <script src="assets/home.js?v=3.16.0"></script>
 </body>
 </html>
