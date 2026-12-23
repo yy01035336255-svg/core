@@ -107,6 +107,7 @@ const REQUIRED = [
   "ls-url", "ls-run", "ls-status", "ls-out", "ls-actions",
   "ig-prompt", "ig-mode", "ig-size", "ig-run", "ig-status", "ig-preview", "ig-preview-wrap", "ig-actions",
   "board-refresh", "board-status", "board-grid", "board-attention", "board-when",
+  "ocr-drop", "ocr-input", "ocr-status", "ocr-out", "ocr-actions", "ocr-preview", "ocr-preview-wrap",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
