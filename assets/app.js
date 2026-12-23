@@ -1962,7 +1962,7 @@
     }
     steps.push({ text: "راجع الكود وشيل أي غلط", type: "review", detail: "" });
     steps.push({ text: "جرّب النسخة الأولى وعدّل اللي مش عاجبك", type: "note", detail: "افتح كل حاجة، دوّر على اللي مكسور، وارجع عدّل." });
-    return { title: String(idea || "").trim().slice(0, 60) || "خطة مشروع", steps: steps.slice(0, 6) };
+    return { title: "خطة مشروعك", steps: steps.slice(0, 6) };
   }
 
   async function makePlan(idea) {
