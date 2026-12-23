@@ -151,9 +151,87 @@ async function search(query) {
 const EMBED_MODEL = "@cf/google/embeddinggemma-300m"; // 768 بُعد — لازم يطابق vector(768) في سوبابيز
 const CHAT_MODEL = "@cf/google/gemma-3-12b-it";
 
+// التحقق من الحساب: الوكيل بيسأل سوبابيز «الجلسة دي بتاعة مين؟» قبل أي شغل.
+// المفتاح ده مفتاح النشر العام (نفس اللي في الصفحة) — مش سر، وبيتحكم بيه RLS.
+const SUPABASE_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+
+// حدود الاستعمال لكل مستخدم (نافذة ساعة + يوم)
+const LIMITS = {
+  embed: { hour: 60, day: 600 },
+  ask: { hour: 30, day: 200 },
+};
+const MAX_TEXTS = 12;
+const MAX_TEXT_CHARS = 1500;
+const MAX_TOTAL_CHARS = 9000;
+const MAX_QUESTION_CHARS = 400;
+const MAX_CONTEXT_CHARS = 6000;
+
+const userHits = new Map();     // userId -> { hour: [], day: [] }
+const tokenCache = new Map();   // tokenHash -> { userId, exp }
+
+async function sha1(text) {
+  const data = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-1", data);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// بترجع { userId } أو { error } — مفيش أي مسار بيشتغل من غير جلسة موثّقة
+async function verifySession(request) {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  if (!match) return { error: "missing_token", status: 401 };
+  const token = match[1].trim();
+  if (token.length < 20 || token.length > 4000) return { error: "bad_token", status: 401 };
+
+  const hash = await sha1(token);
+  const cached = tokenCache.get(hash);
+  if (cached && cached.exp > Date.now()) return { userId: cached.userId };
+  if (tokenCache.size > 2000) tokenCache.clear();
+
+  let response;
+  try {
+    response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      method: "GET",
+      headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + token },
+    });
+  } catch (error) {
+    return { error: "auth_unreachable", status: 503 };
+  }
+  if (!response.ok) return { error: "invalid_session", status: 401 };
+  let user = null;
+  try { user = await response.json(); } catch (error) { user = null; }
+  if (!user || !user.id) return { error: "invalid_session", status: 401 };
+
+  tokenCache.set(hash, { userId: user.id, exp: Date.now() + 60 * 1000 });
+  return { userId: user.id };
+}
+
+// حد استعمال صريح لكل مستخدم
+function overLimit(userId, bucket) {
+  const now = Date.now();
+  const entry = userHits.get(userId) || { hour: [], day: [] };
+  entry.hour = entry.hour.filter((t) => t > now - 3600 * 1000);
+  entry.day = entry.day.filter((t) => t > now - 24 * 3600 * 1000);
+  const limit = LIMITS[bucket] || LIMITS.embed;
+  if (entry.hour.length >= limit.hour) { userHits.set(userId, entry); return "hour"; }
+  if (entry.day.length >= limit.day) { userHits.set(userId, entry); return "day"; }
+  entry.hour.push(now);
+  entry.day.push(now);
+  if (userHits.size > 5000) userHits.clear();
+  userHits.set(userId, entry);
+  return null;
+}
+
 // ---------------------------------------------------------------- مكتبة المعرفة
 async function kb(request, env, pathname) {
   if (request.method !== "POST") return json({ ok: false, error: "method" }, 405);
+
+  // ١) لازم جلسة موثّقة من سوبابيز — من غيرها مفيش أي استهلاك للموديل
+  const session = await verifySession(request);
+  if (session.error) {
+    return json({ ok: false, error: session.error, hint: "سجّل دخولك من ⚙️ في التطبيق." }, session.status || 401);
+  }
 
   // ← السطر الوحيد اللي بيتغير: أول ما الـ binding يتضاف، ده بيبقى متاح
   const AI = env.AI;
@@ -161,18 +239,26 @@ async function kb(request, env, pathname) {
     return json({
       ok: false,
       error: "ai_binding_missing",
-      hint: "ضيف Workers AI binding اسمه AI من Settings → Functions في لوحة كلاودفلير (٥ ضغطات).",
+      hint: "ضيف Workers AI binding اسمه AI من Settings → Functions في لوحة كلاودفلير.",
     }, 501);
   }
 
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  if (rateLimited(ip)) return json({ ok: false, error: "too_many_requests" }, 429);
+  // ٢) حد استعمال لكل مستخدم (مش لكل IP)
+  const bucket = pathname === "/kb/ask" ? "ask" : "embed";
+  const exceeded = overLimit(session.userId, bucket);
+  if (exceeded) {
+    return json({ ok: false, error: "limit_reached", window: exceeded, hint: "جرّب تاني بعد شوية." }, 429);
+  }
 
   let payload = {};
   try { payload = await request.json(); } catch (error) { return json({ ok: false, error: "bad_json" }, 400); }
 
   if (pathname === "/kb/embed") {
-    const texts = Array.isArray(payload.texts) ? payload.texts.map((t) => String(t || "")).filter((t) => t.trim()).slice(0, 20) : [];
+    let texts = Array.isArray(payload.texts)
+      ? payload.texts.map((t) => String(t || "").slice(0, MAX_TEXT_CHARS)).filter((t) => t.trim()).slice(0, MAX_TEXTS)
+      : [];
+    const totalChars = texts.reduce((sum, t) => sum + t.length, 0);
+    if (totalChars > MAX_TOTAL_CHARS) return json({ ok: false, error: "too_much_text", limit: MAX_TOTAL_CHARS }, 413);
     if (!texts.length) return json({ ok: false, error: "missing_texts" }, 400);
     try {
       const out = await AI.run(EMBED_MODEL, { text: texts });
@@ -184,8 +270,8 @@ async function kb(request, env, pathname) {
     }
   }
 
-  const question = String(payload.question || "").trim();
-  const context = String(payload.context || "").trim().slice(0, 6000);
+  const question = String(payload.question || "").trim().slice(0, MAX_QUESTION_CHARS);
+  const context = String(payload.context || "").trim().slice(0, MAX_CONTEXT_CHARS);
   if (!question) return json({ ok: false, error: "missing_question" }, 400);
   if (!context) return json({ ok: true, answer: "" });
 
