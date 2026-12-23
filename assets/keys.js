@@ -290,7 +290,24 @@
     });
   }
 
+  // أول مرة: بنحوّل أي مفتاح محفوظ من قبل لصف في اللستة (اللي شغال دلوقتي يبقى «للكلام»)
+  function migrate() {
+    if (readList().length) return;
+    var current = store.get(PROVIDER_KEY, "");
+    var seeded = [];
+    Object.keys(PROVIDERS).forEach(function (id) {
+      var saved = store.get(PROVIDERS[id].store, "");
+      if (!saved) return;
+      seeded.push({ id: idFor(id, saved), provider: id, key: saved, role: id === current ? "chat" : "projects", added: Date.now() });
+    });
+    if (!seeded.length) return;
+    seeded.sort(function (a, b) { return (a.role === "chat" ? -1 : 1) - (b.role === "chat" ? -1 : 1); });
+    writeList(seeded);
+    writeActive(seeded[0].id);
+  }
+
   function init() {
+    migrate();
     render();
     var save = $("save-key");
     var input = $("key");
