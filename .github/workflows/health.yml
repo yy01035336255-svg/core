@@ -1,0 +1,69 @@
+name: health
+
+# مراقبة ذاتية: كل نص ساعة بيفحص الموقع المنشور والوكيل، بيسجّل الحالة في
+# assets/health.json (الصفحة بتقراها)، ولو الموقع واقع أو قديم بيحاول يصلّحه
+# لوحده: بيشغّل الفحص/النشر تاني ويعمل commit فاضي يحرّك نشر Pages.
+# مفيش أي مفتاح سرّي — GITHUB_TOKEN بيجي من جيت هاب نفسه.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: افحص الموقع والوكيل
+        run: |
+          set -u
+          SITE="https://yy01035336255-svg.github.io/core/"
+          WORKER="https://muddy-lab-5564.yy01035336255.workers.dev"
+          CODE=$(curl -sS -o /tmp/index.html -w "%{http_code}" --max-time 25 "$SITE?cb=$GITHUB_RUN_ID" 2>/dev/null || echo 000)
+          MAIN_VER=$(grep -o 'APP_VERSION = "[0-9.]*"' assets/app.js | head -1 | grep -o '[0-9.]*')
+          LIVE_VER=$(grep -o 'v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*' /tmp/index.html 2>/dev/null | head -1 | tr -d 'v')
+          EMB=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 25 -X POST -H 'Content-Type: application/json' -d '{"texts":["x"]}' "$WORKER/kb/embed" 2>/dev/null || echo 000)
+          STATUS="ok"; NOTE="كله تمام"
+          if [ "$CODE" != "200" ]; then STATUS="down"; NOTE="الموقع رجع $CODE"; fi
+          if [ "$STATUS" = "ok" ] && [ -n "$LIVE_VER" ] && [ "$LIVE_VER" != "$MAIN_VER" ]; then STATUS="stale"; NOTE="الموقع على $LIVE_VER وmain على $MAIN_VER"; fi
+          mkdir -p assets
+          printf '{"checked_at":"%s","site_code":"%s","live_version":"%s","main_version":"%s","worker_embed":"%s","status":"%s","note":"%s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CODE" "$LIVE_VER" "$MAIN_VER" "$EMB" "$STATUS" "$NOTE" > assets/health.json
+          cat assets/health.json
+          echo "status=$STATUS" >> "$GITHUB_ENV"
+
+      - name: إصلاح تلقائي لو الموقع واقع أو قديم
+        if: env.status == 'down' || env.status == 'stale'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "محاولة إصلاح تلقائي…"
+          gh workflow run guard.yml || true
+          git config user.name "self-heal"
+          git config user.email "actions@users.noreply.github.com"
+          git commit --allow-empty -m "selfheal: إعادة نشر تلقائي $(date -u +%H:%M)"
+          git push origin HEAD:main || true
+
+      - name: سجّل الحالة في المستودع
+        run: |
+          git config user.name "self-heal"
+          git config user.email "actions@users.noreply.github.com"
+          git add assets/health.json
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "health: $(date -u +%H:%M) ${{ env.status }}"
+            git push origin HEAD:main || true
+          fi
