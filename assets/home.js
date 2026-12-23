@@ -113,6 +113,7 @@
         body: JSON.stringify({ texts: ["اختبار"] })
       });
       if (response.status === 501) return "missing";
+      if (response.status === 401) return "protected";
       if (!response.ok) return "error";
       var data = await response.json();
       return data && data.vectors && data.vectors.length ? "ok" : "error";
@@ -188,9 +189,11 @@
           report.health.note && report.health.status !== "ok" ? report.health.note : when(report.health.checked_at)));
       }
       healthEl.appendChild(healthRow("المكتبة", report.docs + " مستند", "ok"));
-      var workerText = report.worker === "ok" ? "شغال" : (report.worker === "missing" ? "محتاج تفعيل" : "مش متاح");
-      healthEl.appendChild(healthRow("الموديل على كلاودفلير", workerText, report.worker === "ok" ? "ok" : "warn",
-        report.worker === "missing" ? "٥ ضغطات في لوحة كلاودفلير" : ""));
+      var workerText = report.worker === "ok" ? "شغال"
+        : (report.worker === "missing" ? "محتاج تفعيل"
+        : (report.worker === "protected" ? "شغال (محمي)" : "مش متاح"));
+      healthEl.appendChild(healthRow("الموديل على كلاودفلير", workerText, report.worker === "ok" || report.worker === "protected" ? "ok" : "warn",
+        report.worker === "missing" ? "٥ ضغطات في لوحة كلاودفلير" : (report.worker === "protected" ? "بيشتغل بجلسة دخول بس" : "")));
       var test = report.test;
       var testText = !test ? "لسه" : (test.conclusion === "success" ? "نجح" : (test.conclusion === "failure" ? "فشل ورجع لوحده" : (test.status || "")));
       healthEl.appendChild(healthRow("آخر اختبار على جيت هاب", testText, test && test.conclusion === "success" ? "ok" : (test && test.conclusion === "failure" ? "bad" : "warn"),
