@@ -126,14 +126,26 @@
     return new Error("الجزء ده محتاج Workers AI على الوكيل بتاعك. الخطوات في README — قسم «تفعيل Workers AI».");
   }
 
+  function authHeaders() {
+    var session = sbSession();
+    if (!session || !session.access_token) return { "Content-Type": "application/json" };
+    return { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token };
+  }
+
+  function sessionError() {
+    return new Error("جلسة الدخول خلصت — سجّل دخولك من ⚙️ تاني، وبعدها جرّب.");
+  }
+
   async function embed(texts) {
     var base = workerUrl();
     if (!base) throw workerMissing();
+    if (!sbSession()) throw sessionError();
     var response = await fetch(base + "/kb/embed", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ texts: texts })
     });
+    if (response.status === 401) throw sessionError();
     if (response.status === 501) throw workerMissing();
     if (!response.ok) {
       throw new Error("الوكيل مردّش متجهات (" + response.status + "). اتأكد إن Workers AI متفعّل.");
@@ -148,11 +160,14 @@
   async function askModel(question, context) {
     var base = workerUrl();
     if (!base) throw workerMissing();
+    if (!sbSession()) throw sessionError();
     var response = await fetch(base + "/kb/ask", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ question: question, context: context })
     });
+    if (response.status === 401) throw sessionError();
+    if (response.status === 429) throw new Error("وصلت لحد الاستعمال دلوقتي — جرّب بعد شوية.");
     if (response.status === 501) throw workerMissing();
     if (!response.ok) throw new Error("الوكيل مردّش إجابة (" + response.status + ").");
     var data = await response.json();
