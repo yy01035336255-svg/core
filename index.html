@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.57.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.58.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.57.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.58.0</span>
       </div>
     </div>
   </header>
@@ -394,6 +394,7 @@
           <button class="section-item" data-open="sheets" type="button"><span class="section-icon">🧮</span><span class="section-label">جداول إلكترونية</span></button>
           <button class="section-item" data-open="slides" type="button"><span class="section-icon">📽</span><span class="section-label">عروض تقديمية</span></button>
           <button class="section-item" data-open="filemanager" type="button"><span class="section-icon">🗂</span><span class="section-label">مدير الملفات</span></button>
+          <button class="section-item" data-open="workspace" type="button"><span class="section-icon">🧩</span><span class="section-label">مساحة المشروع</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -581,6 +582,68 @@
 
 
 
+
+
+    <!-- ===== مساحة المشروع ===== -->
+    <section class="section" id="sec-workspace" data-section="workspace" hidden>
+      <div class="card">
+        <h2 class="card-title">🧩 مساحة المشروع</h2>
+        <p class="hint">كل مشروع في مكان واحد: الاسم والفكرة، شيك ليست للمهام، ملاحظات، ولينكات — والنشاط بيترتب لوحده. الحفظ على جهازك، والتصدير JSON أو Markdown.</p>
+        <div class="ws-wrap">
+          <div class="ws-side">
+            <div class="actions ws-side-actions">
+              <button class="mini" id="ws-new" type="button">➕ مشروع</button>
+              <button class="mini" id="ws-delete" type="button">🗑 امسح</button>
+            </div>
+            <div class="ws-list" id="ws-list"></div>
+            <p class="hint" id="ws-count">١ مشروع</p>
+          </div>
+          <div class="ws-main">
+            <div class="content-form">
+              <label for="ws-name">اسم المشروع</label>
+              <input id="ws-name" type="text" maxlength="120" placeholder="مثال: موقع المطعم">
+              <label for="ws-brief">الفكرة في سطرين</label>
+              <textarea id="ws-brief" rows="3" placeholder="مين العميل، بيعمل إيه، وعايز إيه بالظبط؟"></textarea>
+            </div>
+            <p class="ws-progress" id="ws-progress">خلصت ٠ من ٠ مهمة · ٠%</p>
+            <div class="content-form">
+              <label for="ws-task-input">مهمة جديدة</label>
+              <div class="ws-inline">
+                <input id="ws-task-input" type="text" maxlength="300" placeholder="مثال: اكتب صفحة الأسعار">
+                <button class="mini" id="ws-task-add" type="button">➕ ضيف</button>
+              </div>
+            </div>
+            <div class="ws-tasks" id="ws-tasks"></div>
+            <div class="content-form">
+              <label for="ws-note-input">ملاحظة</label>
+              <div class="ws-inline">
+                <input id="ws-note-input" type="text" maxlength="2000" placeholder="حاجة عايز تفتكرها">
+                <button class="mini" id="ws-note-add" type="button">➕ سجّل</button>
+              </div>
+            </div>
+            <div class="ws-notes" id="ws-notes"></div>
+            <div class="content-form">
+              <label for="ws-link-url">لينك مرتبط بالمشروع</label>
+              <div class="ws-inline ws-inline-3">
+                <input id="ws-link-label" type="text" maxlength="120" placeholder="اسم اللينك">
+                <input id="ws-link-url" type="url" maxlength="600" placeholder="https://…">
+                <button class="mini" id="ws-link-add" type="button">➕ ضيف</button>
+              </div>
+            </div>
+            <div class="ws-links" id="ws-links"></div>
+            <h3 class="ws-sub">النشاط</h3>
+            <div class="ws-timeline" id="ws-timeline"></div>
+            <div class="actions ws-actions">
+              <button class="mini" id="ws-export-json" type="button">⬇️ JSON</button>
+              <button class="mini" id="ws-export-md" type="button">⬇️ Markdown</button>
+              <input id="ws-import" type="file" accept=".json,application/json" hidden>
+              <button class="mini" id="ws-import-pick" type="button">📎 حمّل مشروع</button>
+              <span class="status" id="ws-status"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- ===== مدير الملفات ===== -->
     <section class="section" id="sec-filemanager" data-section="filemanager" hidden>
@@ -1172,7 +1235,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.57.0</span>
+          <span class="status">الإصدار الثالث · v3.58.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1366,32 +1429,33 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.57.0"></script>
-  <script src="assets/dbforms.js?v=3.57.0"></script>
-  <script src="assets/serverjobs.js?v=3.57.0"></script>
-  <script src="assets/schedules.js?v=3.57.0"></script>
-  <script src="assets/converter.js?v=3.57.0"></script>
-  <script src="assets/diff.js?v=3.57.0"></script>
-  <script src="assets/linksum.js?v=3.57.0"></script>
-  <script src="assets/imagegen.js?v=3.57.0"></script>
-  <script src="assets/projectboard.js?v=3.57.0"></script>
-  <script src="assets/ocr.js?v=3.57.0"></script>
-  <script src="assets/translate.js?v=3.57.0"></script>
-  <script src="assets/editor.js?v=3.57.0"></script>
-  <script src="assets/sheets.js?v=3.57.0"></script>
-  <script src="assets/slides.js?v=3.57.0"></script>
-  <script src="assets/filemanager.js?v=3.57.0"></script>
-  <script src="assets/account.js?v=3.57.0"></script>
-  <script src="assets/tasks.js?v=3.57.0"></script>
-  <script src="assets/kb.js?v=3.57.0"></script>
-  <script src="assets/guard.js?v=3.57.0"></script>
-  <script src="assets/builder.js?v=3.57.0"></script>
-  <script src="assets/monitor.js?v=3.57.0"></script>
-  <script src="assets/backup.js?v=3.57.0"></script>
-  <script src="assets/pwa.js?v=3.57.0"></script>
-  <script src="assets/push.js?v=3.57.0"></script>
-  <script src="assets/projects.js?v=3.57.0"></script>
-  <script src="assets/research.js?v=3.57.0"></script>
-  <script src="assets/home.js?v=3.57.0"></script>
+  <script src="assets/app.js?v=3.58.0"></script>
+  <script src="assets/dbforms.js?v=3.58.0"></script>
+  <script src="assets/serverjobs.js?v=3.58.0"></script>
+  <script src="assets/schedules.js?v=3.58.0"></script>
+  <script src="assets/converter.js?v=3.58.0"></script>
+  <script src="assets/diff.js?v=3.58.0"></script>
+  <script src="assets/linksum.js?v=3.58.0"></script>
+  <script src="assets/imagegen.js?v=3.58.0"></script>
+  <script src="assets/projectboard.js?v=3.58.0"></script>
+  <script src="assets/ocr.js?v=3.58.0"></script>
+  <script src="assets/translate.js?v=3.58.0"></script>
+  <script src="assets/editor.js?v=3.58.0"></script>
+  <script src="assets/sheets.js?v=3.58.0"></script>
+  <script src="assets/slides.js?v=3.58.0"></script>
+  <script src="assets/filemanager.js?v=3.58.0"></script>
+  <script src="assets/workspace.js?v=3.58.0"></script>
+  <script src="assets/account.js?v=3.58.0"></script>
+  <script src="assets/tasks.js?v=3.58.0"></script>
+  <script src="assets/kb.js?v=3.58.0"></script>
+  <script src="assets/guard.js?v=3.58.0"></script>
+  <script src="assets/builder.js?v=3.58.0"></script>
+  <script src="assets/monitor.js?v=3.58.0"></script>
+  <script src="assets/backup.js?v=3.58.0"></script>
+  <script src="assets/pwa.js?v=3.58.0"></script>
+  <script src="assets/push.js?v=3.58.0"></script>
+  <script src="assets/projects.js?v=3.58.0"></script>
+  <script src="assets/research.js?v=3.58.0"></script>
+  <script src="assets/home.js?v=3.58.0"></script>
 </body>
 </html>
