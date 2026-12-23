@@ -12,16 +12,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.25.1">
+  <link rel="stylesheet" href="assets/styles.css?v=3.27.0">
 </head>
 <body>
 
   <header class="topbar">
     <div class="bar-inner">
       <button class="menu-btn" id="menu-toggle" type="button" aria-label="الأقسام" aria-expanded="false">☰</button>
+      <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.25.1</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.27.0</span>
       </div>
     </div>
   </header>
@@ -34,21 +35,9 @@
         <button class="drawer-close" id="drawer-close" type="button" aria-label="قفل القايمة">✕</button>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
-        <button class="tab" data-section="home" data-group="home" type="button"><span class="tab-icon">🏠</span> الرئيسية</button>
-        <button class="tab" data-section="ai" data-group="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
-        <div class="drawer-group-label">✍️ محتوى</div>
-        <button class="tab" data-section="kb" data-group="content" type="button"><span class="tab-icon">📚</span> المكتبة</button>
-        <button class="tab" data-section="content-soon" data-group="content" type="button"><span class="tab-icon">✍️</span> قريب</button>
-        <div class="drawer-group-label">🧱 برمجة</div>
-        <button class="tab" data-section="build" data-group="code" type="button"><span class="tab-icon">🧱</span> البناء</button>
-        <button class="tab" data-section="zip" data-group="code" type="button"><span class="tab-icon">📦</span> المشاريع</button>
-        <button class="tab" data-section="github" data-group="code" type="button"><span class="tab-icon">🐙</span> جيت هاب</button>
-        <button class="tab" data-section="tools" data-group="code" type="button"><span class="tab-icon">🛠</span> الأدوات</button>
-        <div class="drawer-group-label">⚙️ أتمتة</div>
-        <button class="tab" data-section="automation" data-group="auto" type="button"><span class="tab-icon">⚙️</span> الأتمتة</button>
-        <button class="tab" data-section="memory" data-group="auto" type="button"><span class="tab-icon">🧠</span> الذاكرة</button>
-        <div class="drawer-group-label">ℹ️ تاني</div>
-        <button class="tab" data-section="soon" data-group="about" type="button"><span class="tab-icon">ℹ️</span> حول</button>
+        <button class="tab nav-sec" data-open="group-code" type="button"><span class="tab-icon">🧱</span> برمجة</button>
+        <button class="tab nav-sec" data-open="group-auto" type="button"><span class="tab-icon">⚙️</span> أتمتة</button>
+        <button class="tab nav-sec" data-open="group-content" type="button"><span class="tab-icon">✍️</span> محتوى</button>
       </nav>
     </aside>
   </div>
@@ -371,6 +360,42 @@
     </section>
 
     <!-- ===== قريباً ===== -->
+    <!-- ===== صفحات الأقسام التلاتة: كل قسم جواه بنوده ===== -->
+    <section class="section" id="sec-group-code" data-section="group-code" hidden>
+      <div class="card">
+        <h2 class="card-title">🧱 برمجة</h2>
+        <p class="hint">كل أدوات الشغل والكود هنا. اختار اللي عايزه.</p>
+        <div class="section-grid">
+          <button class="section-item" data-open="build" type="button"><span class="section-icon">🔨</span><span class="section-label">البناء</span></button>
+          <button class="section-item" data-open="zip" type="button"><span class="section-icon">📦</span><span class="section-label">المشاريع</span></button>
+          <button class="section-item" data-open="github" type="button"><span class="section-icon">🐙</span><span class="section-label">جيت هاب</span></button>
+          <button class="section-item" data-open="tools" type="button"><span class="section-icon">🛠</span><span class="section-label">الأدوات</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-group-auto" data-section="group-auto" hidden>
+      <div class="card">
+        <h2 class="card-title">⚙️ أتمتة</h2>
+        <p class="hint">المهام اللي بتشتغل لوحدها، والمراقبة، والذاكرة.</p>
+        <div class="section-grid">
+          <button class="section-item" data-open="automation" type="button"><span class="section-icon">🔁</span><span class="section-label">الأتمتة</span></button>
+          <button class="section-item" data-open="memory" type="button"><span class="section-icon">🧠</span><span class="section-label">الذاكرة</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-group-content" data-section="group-content" hidden>
+      <div class="card">
+        <h2 class="card-title">✍️ محتوى</h2>
+        <p class="hint">أدوات الكتابة والنشر — لسه بتتبني.</p>
+        <div class="section-grid">
+          <button class="section-item" data-open="kb" type="button"><span class="section-icon">📚</span><span class="section-label">المكتبة</span></button>
+          <button class="section-item" data-open="content-soon" type="button"><span class="section-icon">⏳</span><span class="section-label">قريب</span></button>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== محتوى: مكان جاهز لأدوات الكتابة والنشر ===== -->
     <section class="section" id="sec-content-soon" data-section="content-soon" hidden>
       <div class="card">
@@ -384,7 +409,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.25.1</span>
+          <span class="status">الإصدار الثالث · v3.27.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -448,7 +473,10 @@
     <div class="sheet">
       <div class="sheet-head">
         <h2>الإعدادات</h2>
-        <button class="icon-btn" id="settings-close" type="button" aria-label="اقفل">✕</button>
+        <span class="sheet-head-actions">
+          <button class="icon-btn" id="about-btn" type="button" aria-label="حول" title="حول">ℹ️</button>
+          <button class="icon-btn" id="settings-close" type="button" aria-label="اقفل">✕</button>
+        </span>
       </div>
       <div class="sheet-body">
 
@@ -568,18 +596,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.25.1"></script>
-  <script src="assets/account.js?v=3.25.1"></script>
-  <script src="assets/tasks.js?v=3.25.1"></script>
-  <script src="assets/kb.js?v=3.25.1"></script>
-  <script src="assets/guard.js?v=3.25.1"></script>
-  <script src="assets/builder.js?v=3.25.1"></script>
-  <script src="assets/monitor.js?v=3.25.1"></script>
-  <script src="assets/backup.js?v=3.25.1"></script>
-  <script src="assets/pwa.js?v=3.25.1"></script>
-  <script src="assets/push.js?v=3.25.1"></script>
-  <script src="assets/projects.js?v=3.25.1"></script>
-  <script src="assets/research.js?v=3.25.1"></script>
-  <script src="assets/home.js?v=3.25.1"></script>
+  <script src="assets/app.js?v=3.27.0"></script>
+  <script src="assets/account.js?v=3.27.0"></script>
+  <script src="assets/tasks.js?v=3.27.0"></script>
+  <script src="assets/kb.js?v=3.27.0"></script>
+  <script src="assets/guard.js?v=3.27.0"></script>
+  <script src="assets/builder.js?v=3.27.0"></script>
+  <script src="assets/monitor.js?v=3.27.0"></script>
+  <script src="assets/backup.js?v=3.27.0"></script>
+  <script src="assets/pwa.js?v=3.27.0"></script>
+  <script src="assets/push.js?v=3.27.0"></script>
+  <script src="assets/projects.js?v=3.27.0"></script>
+  <script src="assets/research.js?v=3.27.0"></script>
+  <script src="assets/home.js?v=3.27.0"></script>
 </body>
 </html>
