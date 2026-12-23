@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.9.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.10.0">
 </head>
 <body>
 
@@ -20,13 +20,14 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.9.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.10.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
         <button class="tab" data-section="tools" type="button"><span class="tab-icon">🛠</span> الأدوات</button>
         <button class="tab" data-section="memory" type="button"><span class="tab-icon">🧠</span> الذاكرة</button>
         <button class="tab" data-section="automation" type="button"><span class="tab-icon">⚙️</span> الأتمتة</button>
+        <button class="tab" data-section="build" type="button"><span class="tab-icon">🧱</span> البناء</button>
         <button class="tab" data-section="kb" type="button"><span class="tab-icon">📚</span> المكتبة</button>
         <button class="tab" data-section="github" type="button"><span class="tab-icon">🐙</span> جيت هاب</button>
         <button class="tab" data-section="soon" type="button"><span class="tab-icon">ℹ️</span> حول</button>
@@ -181,6 +182,32 @@
       </div>
     </section>
 
+    <!-- ===== وكيل البناء ===== -->
+    <section class="section" id="sec-build" data-section="build" hidden>
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>وكيل البناء</h2>
+          <span class="status" id="build-status"></span>
+        </div>
+        <p class="hint hint-top">اكتب اللي عايز يتعمل في التطبيق بالعربي — «ضيف كارت أسعار الذهب»، «خلي التنبيهات تبان فوق» — والوكيل يخطط، يكتب الملفات، ويبعتها للطابور. GitHub Actions بيطبّقها ويختبرها؛ لو الاختبار فشل، مفيش نشر خالص.</p>
+        <textarea id="build-input" rows="3" placeholder="مثال: ضيف في تاب الرئيسية كارت صغير فيه سعر الدولار والذهب"></textarea>
+        <div class="actions">
+          <button id="build-plan-btn" type="button">خطّط</button>
+          <button class="ghost small" id="build-apply" type="button" disabled>نفّذ</button>
+        </div>
+        <div id="build-plan"></div>
+        <p class="hint">المسارات المسموحة: index.html و assets/*.js و assets/*.css. ممنوع أي حاجة في .github أو gateway أو automation — يعني الوكيل عمره ما يقدر يلمس المفاتيح ولا النشر نفسه.</p>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>طلباتك</h2>
+          <span class="status">آخر ١٠</span>
+        </div>
+        <div id="build-list"><p class="muted">لحظة…</p></div>
+      </div>
+    </section>
+
     <!-- ===== المكتبة (مكتبة المعرفة) ===== -->
     <section class="section" id="sec-kb" data-section="kb" hidden>
       <div class="auto-card">
@@ -243,7 +270,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.9.0</span>
+          <span class="status">الإصدار الثالث · v3.10.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -426,10 +453,11 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.9.0"></script>
-  <script src="assets/account.js?v=3.9.0"></script>
-  <script src="assets/tasks.js?v=3.9.0"></script>
-  <script src="assets/kb.js?v=3.9.0"></script>
-  <script src="assets/guard.js?v=3.9.0"></script>
+  <script src="assets/app.js?v=3.10.0"></script>
+  <script src="assets/account.js?v=3.10.0"></script>
+  <script src="assets/tasks.js?v=3.10.0"></script>
+  <script src="assets/kb.js?v=3.10.0"></script>
+  <script src="assets/guard.js?v=3.10.0"></script>
+  <script src="assets/builder.js?v=3.10.0"></script>
 </body>
 </html>
