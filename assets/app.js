@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.70.0";
+  var APP_VERSION = "3.70.1";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1183,7 +1183,7 @@
     if (status === 429 || status === 401 || status === 403 || status === 402) return true;
     var text = String((error && (error.message || error.error)) || error || "").toLowerCase();
     return /rate.?limit|quota|too many|insufficient|credit|exceeded|unauthor|401|402|403|429/.test(text)
-      || /الحصة|خلصت|حد الاستخدام|الطلبات كتير|مش مسموح|مرفوض/.test(String((error && (error.message || error.error)) || error || ""));
+      || /الحصة|خلصت|حد الاستخدام|الطلبات كتير|مش مسموح|مرفوض|مش مقبول|مش صحيح|غير صالح|مش متاح|مش شغال/.test(String((error && (error.message || error.error)) || error || ""));
   }
 
   function projectCandidates() {
