@@ -6,7 +6,7 @@
    الكاش بيتحدث لوحده مع كل إصدار، ومفيش أي بيانات حساب بتتخزن هنا.
    ============================================================ */
 
-var CACHE = "youssef-shell-v1";
+var CACHE = "youssef-shell-v2";
 var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.css", "assets/logo.svg"];
 
 self.addEventListener("install", function (event) {
@@ -51,17 +51,18 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  // ملفات: من الكاش فوراً مع تحديث في الخلفية
+  // ملفات: الشبكة الأول (عشان أي إصدار جديد يظهر على طول)، والكاش لو مفيش نت
   event.respondWith(
-    caches.match(request).then(function (cached) {
-      var network = fetch(request).then(function (response) {
-        if (response && response.ok) {
-          var copy = response.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
-        }
-        return response;
-      }).catch(function () { return cached; });
-      return cached || network;
+    fetch(request).then(function (response) {
+      if (response && response.ok) {
+        var copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+      }
+      return response;
+    }).catch(function () {
+      return caches.match(request).then(function (cached) {
+        return cached || Response.error();
+      });
     })
   );
 });
