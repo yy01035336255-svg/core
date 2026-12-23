@@ -1202,3 +1202,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   font: inherit;
   font-size: 14px;
 }
+
+/* hidden لازم يغلب أي display على العنصر (v3.32.1) */
+[hidden] { display: none !important; }
