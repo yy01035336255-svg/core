@@ -1130,3 +1130,37 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   .section-grid { gap: 6px; }
   .section-item { padding: 14px 12px; font-size: 15px; min-height: 50px; }
 }
+
+/* ---------- أدوات الكتابة (v3.30.0) ---------- */
+.content-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.content-form label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.content-form select,
+.content-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, #2b2a26);
+}
+.content-out {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.content-text { white-space: pre-wrap; font-size: 14.5px; line-height: 1.75; }
+
+/* ---------- ملخص اليوم لكل قسم (v3.31.0) ---------- */
+.day-summary {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.02);
+}
+.day-summary-title { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.day-summary-body { font-size: 13px; line-height: 1.7; }
