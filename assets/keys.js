@@ -1,5 +1,5 @@
 /* ============================================================
-   مستر يوسف — المفاتيح (v3.68.0)
+   مستر يوسف — المفاتيح (v3.80.0)
    ------------------------------------------------------------
    المفاتيح بقت لستة: كل مفتاح صف لوحده، بمزوّده وآخر جزء منه،
    ومجاني ولا مدفوع، وزرارين: «استخدم» و«احذف».
@@ -37,11 +37,11 @@
   }
 
   var PROVIDERS = {
-    groq: { label: "Groq", mark: "⚡", free: true, store: "core.key.groq", keys: ["جروق", "groq", "جروج"] },
-    google: { label: "Gemini", mark: "✨", free: true, store: "core.key.google", keys: ["جوجل", "gemini", "جيميناي", "جيميني"] },
-    openrouter_free: { label: "OpenRouter", mark: "🧭", free: true, store: "core.key.openrouter_free", keys: ["اوبن راوتر", "openrouter", "راوتر"] },
-    deepseek: { label: "DeepSeek", mark: "🐋", free: false, store: "core.key.deepseek", keys: ["ديب سيك", "deepseek"] },
-    anthropic: { label: "Claude", mark: "🎭", free: false, store: "core.key.anthropic", keys: ["كلود", "claude", "انثروبيك", "anthropic"] }
+    groq: { label: "Groq", mark: "⚡", free: true, store: "core.key.groq", keysUrl: "https://console.groq.com/keys", keys: ["جروق", "groq", "جروج"] },
+    google: { label: "Gemini", mark: "✨", free: true, store: "core.key.google", keysUrl: "https://aistudio.google.com/apikey", keys: ["جوجل", "gemini", "جيميناي", "جيميني"] },
+    openrouter_free: { label: "OpenRouter", mark: "🧭", free: true, store: "core.key.openrouter_free", keysUrl: "https://openrouter.ai/keys", keys: ["اوبن راوتر", "openrouter", "راوتر"] },
+    deepseek: { label: "DeepSeek", mark: "🐋", free: false, store: "core.key.deepseek", keysUrl: "https://platform.deepseek.com/api_keys", keys: ["ديب سيك", "deepseek"] },
+    anthropic: { label: "Claude", mark: "🎭", free: false, store: "core.key.anthropic", keysUrl: "https://console.anthropic.com/settings/keys", keys: ["كلود", "claude", "انثروبيك", "anthropic"] }
   };
 
   function normalize(text) {
@@ -82,16 +82,27 @@
   function roleLabel(item) { return roleOf(item) === "projects" ? "للمشاريع" : "للكلام"; }
 
   // المفتاح اللي بيرد في المحادثة: أول مفتاح دوره «للكلام» والنشط
+  // اللي بيرد لازم يكون عدّى اختباره فعلًا: مفتاح مش متجرب مابيردش
   function chatKey() {
+    var list = readList().filter(function (row) { return !row.bad && row.tested === true; });
     var active = readActive();
-    var item = readList().find(function (row) { return row.id === active && roleOf(row) === "chat"; });
+    var item = list.find(function (row) { return row.id === active && roleOf(row) === "chat"; });
     if (item) return item;
-    return readList().find(function (row) { return roleOf(row) === "chat"; }) || null;
+    return list.find(function (row) { return roleOf(row) === "chat"; }) || null;
+  }
+
+  // أقرب مفتاح كلام حتى لو لسه متجربش — بيتجرب أول ما الصفحة تفتح
+  function talkCandidate() {
+    var list = readList().filter(function (row) { return !row.bad; });
+    var active = readActive();
+    var item = list.find(function (row) { return row.id === active && roleOf(row) === "chat"; });
+    if (item) return item;
+    return list.find(function (row) { return roleOf(row) === "chat"; }) || null;
   }
 
   // مفاتيح الشغل: دي اللي بتستخدمها المشاريع جوه اللوحة، ومش بتتبعت لأي صفحة منشورة
   function projectKeys() {
-    return readList().filter(function (row) { return roleOf(row) === "projects"; });
+    return readList().filter(function (row) { return roleOf(row) === "projects" && !row.bad; });
   }
 
   // المفتاح اللي بعده بنفس الدور — للتبديل لما الحد يخلص أو المزوّد يرفض
@@ -134,7 +145,8 @@
     if (/^AIza/i.test(value)) return "google";
     if (/^sk-or-/i.test(value)) return "openrouter_free";
     if (/^sk-ant-/i.test(value)) return "anthropic";
-    if (/^sk-[A-Za-z0-9_-]{16,}$/.test(value)) return "deepseek";
+    // «sk-» لوحدها مش كفاية: ممكن تكون DeepSeek أو OpenAI أو غيرهم،
+    // والتخمين الغلط بيخلي الاختبار يرفض مفتاح سليم. بنسأل بدل ما نخمّن.
     return "";
   }
 
@@ -145,11 +157,17 @@
     if (!providerId) return null;
     var list = readList();
     var id = idFor(providerId, value);
-    if (!list.some(function (item) { return item.id === id; })) {
-      list.unshift({ id: id, provider: providerId, key: value, role: role === "projects" ? "projects" : "chat", added: Date.now() });
+    var existing = list.find(function (item) { return item.id === id; });
+    if (existing) {
+      // نفس المفتاح اتحفظ تاني: بنمسح عنه علامة «مرفوض» ونعيد اختباره
+      existing.bad = false;
       writeList(list);
       render();
+      return id;
     }
+    list.unshift({ id: id, provider: providerId, key: value, role: role === "projects" ? "projects" : "chat", added: Date.now() });
+    writeList(list);
+    render();
     return id;
   }
 
@@ -176,6 +194,15 @@
   function activate(id) {
     var item = readList().find(function (row) { return row.id === id; });
     if (!item) return null;
+    if (item.bad) {
+      note("المفتاح ده فشل اختباره — مش هيرد عليك. اختبره تاني أو غيّره.");
+      return null;
+    }
+    if (roleOf(item) !== "projects" && item.tested !== true) {
+      note("بختبر المفتاح الأول — لو عدّى هيبقى هو اللي بيرد.");
+      verify(item.id);
+      return null;
+    }
     if (roleOf(item) === "projects") {
       render();
       return { label: providerOf(item.provider).label, mark: providerOf(item.provider).mark, free: providerOf(item.provider).free, model: "", role: "projects" };
@@ -184,11 +211,9 @@
     store.set(provider.store, item.key);
     store.set(PROVIDER_KEY, item.provider);
     writeActive(item.id);
-    var select = $("provider");
-    if (select) {
-      select.value = item.provider;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    }
+    setKeysLink(item.provider);
+    // مفيش اختيار مزوّد في الواجهة: بنبلّغ باقي اللوحة بالمزوّد اللي المفتاح بتاعه
+    document.dispatchEvent(new CustomEvent("core:provider-changed", { detail: { key: item.provider } }));
     render();
     return { label: provider.label, mark: provider.mark, free: provider.free, model: currentModel() };
   }
@@ -323,6 +348,16 @@
         badge.className = "key-active";
         badge.textContent = "شغال دلوقتي";
         actions.appendChild(badge);
+      } else if (item.bad) {
+        var refused = document.createElement("span");
+        refused.className = "key-meta key-warn";
+        refused.textContent = "مرفوض — مش بيرد";
+        actions.appendChild(refused);
+      } else if (item.tested !== true) {
+        var fresh = document.createElement("span");
+        fresh.className = "key-meta";
+        fresh.textContent = "لسه متجربش";
+        actions.appendChild(fresh);
       } else if (roleOf(item) === "projects") {
         var ready = document.createElement("span");
         ready.className = "key-meta";
@@ -341,18 +376,7 @@
       testBtn.className = "mini";
       testBtn.textContent = probeState[item.id] && probeState[item.id].busy ? "بختبر…" : "اختبر المفتاح";
       testBtn.disabled = !!(probeState[item.id] && probeState[item.id].busy);
-      testBtn.addEventListener("click", function () {
-        if (!window.CoreProbe) { probeState[item.id] = { message: "الاختبار مش متاح دلوقتي." }; render(); return; }
-        probeState[item.id] = { busy: true };
-        render();
-        window.CoreProbe.test(item.provider, item.key).then(function (result) {
-          probeState[item.id] = { ok: !!result.ok, message: result.message };
-          render();
-        }).catch(function (error) {
-          probeState[item.id] = { ok: false, message: String((error && error.message) || "الاختبار فشل.") };
-          render();
-        });
-      });
+      testBtn.addEventListener("click", function () { verify(item.id); });
       actions.appendChild(testBtn);
 
       var copyBtn = document.createElement("button");
@@ -445,31 +469,34 @@
 
   function init() {
     migrate();
-    // لو مفتاح الكلام في اللستة لمزوّد تاني غير المختار في الإعدادات، بنظبّط الاختيار عليه
+    // مفيش اختيار مزوّد في الواجهة: مفتاح الكلام هو اللي بيحدد المزوّد
     var talk = chatKey();
     if (talk && store.get(PROVIDER_KEY, "") !== talk.provider) {
       store.set(PROVIDER_KEY, talk.provider);
-      var sel = $("provider");
-      if (sel) { sel.value = talk.provider; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+      document.dispatchEvent(new CustomEvent("core:provider-changed", { detail: { key: talk.provider } }));
     }
+    if (talk) setKeysLink(talk.provider);
     render();
+    renderAsk();
+    // أي مفتاح محفوظ من قبل ومعدّاش اختبار: بنختبره مرة واحدة على مزوّده هو،
+    // ومش بيرد غير لما يعدّي. الاختبار بيروح لمزوّد واحد بس: مزوّد المفتاح.
+    var fresh = talkCandidate();
+    if (fresh && fresh.tested !== true) verify(fresh.id);
     var save = $("save-key");
     var input = $("key");
     if (save && input && !save.dataset.keysBound) {
       save.dataset.keysBound = "1";
       save.addEventListener("click", function () {
-        setTimeout(function () {
-          var value = String(input.value || "").trim();
-          if (!value) return;
-          var select = $("provider");
-          var roleEl = $("key-role");
-          var role = roleEl ? roleEl.value : "chat";
-          var id = addKey(select ? select.value : "", value, role);
-          if (!id) return;
-          // «الشغال دلوقتي» معناه المفتاح اللي بيرد في الكلام — مفاتيح المشاريع مش بتاخد العلامة دي
-          if (role !== "projects") writeActive(id);
-          render();
-        }, 30);
+        var value = String(input.value || "").trim();
+        if (!value) { note("الصق المفتاح في الخانة الأول."); return; }
+        var roleEl = $("key-role");
+        var role = roleEl ? roleEl.value : "chat";
+        var provider = detectProvider(value);
+        if (!provider) { askProvider(value, role); return; }
+        var id = addKey(provider, value, role);
+        if (!id) { note("مش قادر أحفظ المفتاح ده."); return; }
+        input.value = "";
+        verify(id);
       });
     }
     var clear = $("clear-key");
@@ -483,11 +510,99 @@
         }, 30);
       });
     }
-    var select = $("provider");
-    if (select && !select.dataset.keysWatch) {
-      select.dataset.keysWatch = "1";
-      select.addEventListener("change", function () { setTimeout(render, 0); });
+  }
+
+  // ===== المفتاح اللي شكله مش معروف: بنسأل، مش بنخمّن =====
+  var pending = null;
+
+  function setKeysLink(providerId) {
+    var link = $("keys-link");
+    var provider = PROVIDERS[providerId];
+    if (!link || !provider || !provider.keysUrl) return;
+    link.href = provider.keysUrl;
+    link.textContent = "صفحة مفاتيح " + provider.label;
+  }
+
+  function askProvider(value, role) {
+    pending = { key: String(value || "").trim(), role: role === "projects" ? "projects" : "chat" };
+    renderAsk();
+  }
+
+  function renderAsk() {
+    var box = $("key-ask"), row = $("key-ask-row");
+    if (!box || !row) return;
+    if (!pending) { box.hidden = true; row.innerHTML = ""; return; }
+    row.innerHTML = "";
+    Object.keys(PROVIDERS).forEach(function (id) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mini";
+      btn.textContent = PROVIDERS[id].label;
+      btn.addEventListener("click", function () {
+        var waiting = pending;
+        pending = null;
+        renderAsk();
+        if (!waiting) return;
+        var input = $("key");
+        if (input) input.value = "";
+        var newId = addKey(id, waiting.key, waiting.role);
+        if (newId) verify(newId);
+      });
+      row.appendChild(btn);
+    });
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "mini";
+    cancel.textContent = "إلغاء";
+    cancel.addEventListener("click", function () { pending = null; renderAsk(); });
+    row.appendChild(cancel);
+    box.hidden = false;
+  }
+
+  // الاختبار هو اللي بيقرر: مفتاح فشل اختباره مابيردش
+  function verify(id) {
+    var item = readList().find(function (row) { return row.id === id; });
+    if (!item) return;
+    if (!window.CoreProbe) {
+      probeState[id] = { ok: false, message: "الاختبار مش متاح دلوقتي." };
+      render();
+      return;
     }
+    probeState[id] = { busy: true };
+    render();
+    var done = function (result) { finishVerify(id, result || {}); };
+    try {
+      window.CoreProbe.test(item.provider, item.key).then(done).catch(function (error) {
+        done({ ok: false, message: String((error && error.message) || "الاختبار فشل.") });
+      });
+    } catch (error) {
+      done({ ok: false, message: "الاختبار مش متاح دلوقتي." });
+    }
+  }
+
+  function finishVerify(id, result) {
+    var list = readList();
+    var item = list.find(function (row) { return row.id === id; });
+    if (!item) return;
+    var status = result.status;
+    var rejected = status === 401 || status === 403;
+    var unreachable = !result.ok && !status;
+    // المرفوض من المزوّد = مفتاح مش نافع. «مفيش نت» مش رفض، فبنسيبه للاختبار الجاي.
+    item.bad = rejected || (!result.ok && !unreachable);
+    var message = result.message || (result.ok ? "المفتاح شغال ✓" : "المفتاح مش شغال.");
+    if (item.bad) {
+      if (readActive() === id) {
+        writeActive("");
+        var provider = providerOf(item.provider);
+        if (store.get(provider.store, "") === item.key) store.remove(provider.store);
+      }
+      message += " — مش هيرد عليك لحد ما يعدّي الاختبار.";
+    }
+    if (result.ok) item.tested = true;
+    writeList(list);
+    probeState[id] = { ok: !!result.ok, message: message };
+    if (result.ok && roleOf(item) !== "projects") activate(id);
+    else render();
   }
 
   window.CoreKeys = {
@@ -507,7 +622,10 @@
     nextWithRole: nextWithRole,
     fallbackChat: fallbackChat,
     note: note,
+    verify: verify,
+    ask: askProvider,
     chatKey: chatKey,
+    talkCandidate: talkCandidate,
     projectKeys: projectKeys,
     roleOf: roleOf,
     mask: mask
