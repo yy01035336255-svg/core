@@ -77,6 +77,7 @@ const REQUIRED = [
   "mon-url", "mon-needle", "mon-every", "mon-add", "mon-list", "mon-status",
   "backup-download", "backup-status", "backup-restore",
   "install-app", "install-hint", "net-status", "push-enable", "push-disable", "push-status",
+  "zip-input", "zip-pick", "zip-status", "zip-list", "zip-view-wrap",
 ];
 check("كل العناصر اللي الكود بيدوّر عليها موجودة", () => {
   const dom = new JSDOM(html);
