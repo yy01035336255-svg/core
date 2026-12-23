@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.94.0";
+  var APP_VERSION = "3.95.0";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -2651,6 +2651,10 @@
     if (window.CoreDelivery) window.CoreDelivery.init();
   }
 
+  function initRemindersPanel() {
+    if (window.CoreReminders) window.CoreReminders.init();
+  }
+
   function initBrainPanel() {
     if (window.CoreBrain) window.CoreBrain.init();
   }
@@ -4142,12 +4146,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code", linksum: "group-code", imagegen: "group-code", board: "group-code", ocr: "group-code", translate: "group-code", editor: "group-code", sheets: "group-code", slides: "group-code", filemanager: "group-code", workspace: "group-code", timetrack: "group-code", voiceassistant: "group-code", backuprestore: "group-code", path: "group-code", pricing: "group-code", invoices: "group-code", catalog: "group-code", stock: "group-code", customers: "group-code", debts: "group-code", installments: "group-code", budget: "group-code", vcard: "group-code", wordmark: "group-code", shareimage: "group-code", discount: "group-code", suppliers: "group-code", digest: "group-code", wages: "group-code", delivery: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code", linksum: "group-code", imagegen: "group-code", board: "group-code", ocr: "group-code", translate: "group-code", editor: "group-code", sheets: "group-code", slides: "group-code", filemanager: "group-code", workspace: "group-code", timetrack: "group-code", voiceassistant: "group-code", backuprestore: "group-code", path: "group-code", pricing: "group-code", invoices: "group-code", catalog: "group-code", stock: "group-code", customers: "group-code", debts: "group-code", installments: "group-code", budget: "group-code", vcard: "group-code", wordmark: "group-code", shareimage: "group-code", discount: "group-code", suppliers: "group-code", digest: "group-code", wages: "group-code", delivery: "group-code", reminders: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -5750,6 +5754,7 @@
     initDigestPanel,
     initWagesPanel,
     initDeliveryPanel,
+    initRemindersPanel,
     initBrainPanel,
     initKeysPanel,
     initToolsPanel,
