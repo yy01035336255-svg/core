@@ -63,10 +63,11 @@
   }
 
   function slugify(name) {
-    var base = String(name || "site").trim().toLowerCase()
-      .replace(/[^a-z0-9\u0600-\u06FF]+/g, "-")
+    // مفتاح التخزين لازم يكون حروف لاتينية وأرقام بس — الاسم العربي بيظهر في الصفحة نفسها
+    var base = String(name || "").trim().toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 40);
+      .slice(0, 32);
     return (base || "site") + "-" + Date.now().toString(36);
   }
 
@@ -130,16 +131,29 @@
     var live = session();
     if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول عشان اللينك يبقى ليك انت."));
     var path = live.user.id + "/" + name + ".html";
-    return fetch(SITE_HOST + "/storage/v1/object/sites/" + path, {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + live.access_token,
-        "Content-Type": "text/html; charset=utf-8",
-        "x-upsert": "true"
-      },
-      body: html
+    function upload(key) {
+      return fetch(SITE_HOST + "/storage/v1/object/sites/" + key, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + live.access_token,
+          "Content-Type": "text/html; charset=utf-8",
+          "x-upsert": "true"
+        },
+        body: html
+      });
+    }
+    return upload(path).then(function (response) {
+      if (response.status === 400) {
+        // الاسم اترفض من التخزين — بنجرب اسم بسيط قبل ما نقول إنه فشل
+        path = live.user.id + "/site-" + Date.now().toString(36) + ".html";
+        return upload(path);
+      }
+      return response;
     }).then(function (response) {
-      if (!response.ok) throw new Error("مش قادر أحفظ الموقع — جرّب تاني بعد شوية.");
+      if (!response.ok) {
+        try { console.error("publish upload failed", response.status); } catch (error) {}
+        throw new Error("مش قادر أحفظ الموقع — جرّب تاني بعد شوية.");
+      }
       return fetch(SITE_HOST + "/functions/v1/site", {
         method: "POST",
         headers: { "Authorization": "Bearer " + live.access_token, "Content-Type": "application/json" },
