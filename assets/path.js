@@ -127,12 +127,15 @@
     } catch (error) { return null; }
   }
 
+  var PUBLIC_BUCKET = "sites-public";
+
   function publish(html, name, isPublic) {
     var live = session();
-    if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول عشان اللينك يبقى ليك انت."));
+    if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول عشان الموقع يبقى ليك انت."));
     var path = live.user.id + "/" + name + ".html";
+    var bucket = isPublic ? PUBLIC_BUCKET : "sites";
     function upload(key) {
-      return fetch(SITE_HOST + "/storage/v1/object/sites/" + key, {
+      return fetch(SITE_HOST + "/storage/v1/object/" + bucket + "/" + key, {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + live.access_token,
@@ -144,7 +147,6 @@
     }
     return upload(path).then(function (response) {
       if (response.status === 400) {
-        // الاسم اترفض من التخزين — بنجرب اسم بسيط قبل ما نقول إنه فشل
         path = live.user.id + "/site-" + Date.now().toString(36) + ".html";
         return upload(path);
       }
@@ -161,7 +163,12 @@
       });
     }).then(function (register) {
       if (!register.ok) throw new Error("الموقع اتحفظ بس مش قادر أسجّله — جرّب تاني.");
-      return { path: path, url: SITE_HOST + "/functions/v1/site?name=" + encodeURIComponent(path), isPublic: isPublic === true };
+      return {
+        path: path,
+        bucket: bucket,
+        url: isPublic ? SITE_HOST + "/storage/v1/object/public/" + PUBLIC_BUCKET + "/" + path : "",
+        isPublic: isPublic === true
+      };
     });
   }
 
@@ -169,12 +176,33 @@
     var live = session();
     if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول."));
     if (!path) return Promise.reject(new Error("مفيش موقع منشور."));
-    return fetch(SITE_HOST + "/storage/v1/object/sites/" + path, {
+    function drop(bucket) {
+      return fetch(SITE_HOST + "/storage/v1/object/" + bucket + "/" + path, {
+        method: "DELETE",
+        headers: { "Authorization": "Bearer " + live.access_token }
+      }).then(function (response) {
+        if (!response.ok && response.status !== 404) throw new Error("مش قادر أقفل الموقع — جرّب تاني.");
+        return true;
+      });
+    }
+    return drop(PUBLIC_BUCKET).then(function () { return drop("sites"); }).then(function () {
+      return { removed: true };
+    });
+  }
+
+  function makePrivate(path) {
+    var live = session();
+    if (!live) return Promise.reject(new Error("محتاج تسجّل دخولك الأول."));
+    return fetch(SITE_HOST + "/storage/v1/object/" + PUBLIC_BUCKET + "/" + path, {
       method: "DELETE",
       headers: { "Authorization": "Bearer " + live.access_token }
     }).then(function (response) {
-      if (!response.ok && response.status !== 404) throw new Error("مش قادر أقفل الموقع — جرّب تاني.");
-      return { removed: true };
+      if (!response.ok && response.status !== 404) throw new Error("مش قادر أقفل اللينك — جرّب تاني.");
+      return fetch(SITE_HOST + "/functions/v1/site", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + live.access_token, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: path, is_public: false })
+      }).then(function () { return { isPublic: false }; });
     });
   }
 
@@ -307,18 +335,37 @@
     function refreshAuthNote() {
       var signedIn = !!session();
       if (authNote) authNote.hidden = signedIn;
-      var settingsBtn = $("pt-open-settings");
+      var publicNow = $("pt-public-now");
+    if (publicNow) {
+      publicNow.addEventListener("change", function () {
+        var warnNow = $("pt-public-now-warn");
+        if (warnNow) warnNow.hidden = !publicNow.checked;
+        var btn = $("pt-publish");
+        if (btn) btn.textContent = publicNow.checked ? "انشر وخد اللينك" : "احفظ الموقع";
+        project.isPublic = publicNow.checked;
+        save();
+      });
+    }
+
+    var settingsBtn = $("pt-open-settings");
       if (settingsBtn) settingsBtn.hidden = signedIn;
       return signedIn;
     }
 
     function refreshLink() {
-      if (!linkEl) return;
-      linkEl.value = project.url || "";
+      if (linkEl) linkEl.value = project.url || "";
+      var row = $("pt-link-row");
+      if (row) row.hidden = !project.url;
       var pub = $("pt-public");
       if (pub) pub.checked = !!project.isPublic;
       var warn = $("pt-public-warn");
       if (warn) warn.hidden = !project.isPublic;
+      var done = $("pt-done-note");
+      if (done) {
+        done.textContent = project.url
+          ? "ده لينك موقعك — شغال على أي متصفح. تقدر تقفله في أي وقت."
+          : "الموقع محفوظ على حسابك ومقفول — مفيش لينك يفتح لحد دلوقتي. فعّل الخيار تحت لو عايز لينك.";
+      }
     }
 
     function build() {
@@ -408,8 +455,9 @@
         if (!project.html) { setStatus("اعمل الموقع الأول.", "bad"); showStep(1); return; }
         if (!refreshAuthNote()) { setStatus("سجّل دخولك من ⚙️ الأول — بعدها اللينك بيبقى ليك انت بس.", "bad"); return; }
         publishBtn.disabled = true;
-        setStatus("بينشر…", "ok");
-        publish(project.html, slugify(project.name), project.isPublic).then(function (result) {
+        var wantPublic = !!($("pt-public-now") && $("pt-public-now").checked);
+        setStatus(wantPublic ? "بينشر…" : "بيحفظ…", "ok");
+        publish(project.html, slugify(project.name), wantPublic).then(function (result) {
           project.url = result.url;
           project.path = result.path;
           project.isPublic = result.isPublic;
@@ -417,7 +465,7 @@
           syncWorkspace(project);
           refreshLink();
           showStep(4);
-          setStatus("الموقع اتنشر ✓ — اللينك تحت، ومقفول على حسابك.", "ok");
+          setStatus(wantPublic ? "الموقع اتنشر ✓ — اللينك تحت." : "الموقع اتحفظ على حسابك ✓ — ومفيش لينك يفتح لحد.", "ok");
         }).catch(function (error) {
           setStatus(String((error && error.message) || "النشر فشل — جرّب تاني."), "bad");
         }).then(function () { publishBtn.disabled = false; });
@@ -441,18 +489,22 @@
     var publicEl = $("pt-public");
     if (publicEl) {
       publicEl.addEventListener("change", function () {
-        if (!project.url) { publicEl.checked = false; setStatus("انشر الأول بعدين تقرر.", "bad"); return; }
+        if (!project.path) { publicEl.checked = false; setStatus("احفظ الموقع الأول بعدين تقرر.", "bad"); return; }
         var warn = $("pt-public-warn");
         if (warn) warn.hidden = !publicEl.checked;
         if (!refreshAuthNote()) { setStatus("محتاج تسجّل دخولك الأول.", "bad"); return; }
         setStatus("بنحدّث الخصوصية…", "ok");
-        publish(project.html, project.path.split("/").pop().replace(/\.html$/, ""), publicEl.checked).then(function (result) {
+        var action = publicEl.checked
+          ? publish(project.html, project.path.split("/").pop().replace(/\.html$/, ""), true)
+          : makePrivate(project.path).then(function () { return { url: "", path: project.path, isPublic: false }; });
+        action.then(function (result) {
           project.url = result.url;
           project.path = result.path;
           project.isPublic = result.isPublic;
           save();
+          syncWorkspace(project);
           refreshLink();
-          setStatus(result.isPublic ? "بقى عام — أي حد معاه اللينك يفتحه." : "بقى مقفول — انت بس اللي تفتحه.", "ok");
+          setStatus(result.isPublic ? "بقى عام — أي حد معاه اللينك يفتحه." : "بقى مقفول — اللينك اتشال، والموقع محفوظ على حسابك.", "ok");
         }).catch(function (error) {
           publicEl.checked = !publicEl.checked;
           setStatus(String((error && error.message) || "مش قادر أغيّر الخصوصية."), "bad");
@@ -515,6 +567,7 @@
     buildSite: buildSite,
     publish: publish,
     unpublish: unpublish,
+    makePrivate: makePrivate,
     esc: esc,
     splitPoints: splitPoints,
     digitsOnly: digitsOnly,
