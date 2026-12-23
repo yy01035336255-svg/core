@@ -1261,3 +1261,17 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   font-weight: 600;
 }
 .warn-line { color: #b3261e; }
+
+/* ---------- مراجع الكود (v3.37.0) ---------- */
+.review-out { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.review-notes {
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  line-height: 1.8;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.review-fixed { display: flex; flex-direction: column; gap: 8px; }
+.review-fixed-title { font-size: 12.5px; font-weight: 700; color: var(--muted); }
