@@ -121,6 +121,7 @@ const REQUIRED = [
   "tt-label", "tt-toggle", "tt-elapsed", "tt-status", "tt-today", "tt-week", "tt-all",
   "tt-m-label", "tt-m-start", "tt-m-end", "tt-m-add", "tt-list", "tt-days", "tt-clear",
   "va-mic", "va-text", "va-send", "va-log", "va-status", "va-note", "va-mute", "va-clear", "va-help",
+  "bk-export", "bk-file", "bk-pick", "bk-status", "bk-last", "bk-size", "bk-secrets", "bk-preview", "bk-list", "bk-restore", "bk-cancel",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
