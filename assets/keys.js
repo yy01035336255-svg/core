@@ -319,9 +319,11 @@
           if (!value) return;
           var select = $("provider");
           var roleEl = $("key-role");
-          var id = addKey(select ? select.value : "", value, roleEl ? roleEl.value : "chat");
+          var role = roleEl ? roleEl.value : "chat";
+          var id = addKey(select ? select.value : "", value, role);
           if (!id) return;
-          writeActive(id);
+          // «الشغال دلوقتي» معناه المفتاح اللي بيرد في الكلام — مفاتيح المشاريع مش بتاخد العلامة دي
+          if (role !== "projects") writeActive(id);
           render();
         }, 30);
       });
