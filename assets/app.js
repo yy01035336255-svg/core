@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.33.1";
+  var APP_VERSION = "3.34.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1347,6 +1347,27 @@
     return html;
   }
 
+
+  var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+
+  async function publishSite(html, name) {
+    var session = null;
+    try { session = JSON.parse(store.get("core.sb.session", "")); } catch (error) { session = null; }
+    if (!session || !session.access_token || !session.user) throw new Error("سجّل دخولك من ⚙️ الأول عشان تنشر وتاخد لينك.");
+    var path = session.user.id + "/" + (name || ("site-" + Date.now())) + ".html";
+    var response = await fetch(SITE_HOST + "/storage/v1/object/sites/" + path, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + session.access_token,
+        "Content-Type": "text/html; charset=utf-8",
+        "x-upsert": "true"
+      },
+      body: html
+    });
+    if (!response.ok) throw new Error("النشر فشل (HTTP " + response.status + ") — جرب تاني.");
+    return SITE_HOST + "/functions/v1/site?name=" + encodeURIComponent(path);
+  }
+
   function downloadHtml(html, name) {
     try {
       var blob = new Blob([html], { type: "text/html;charset=utf-8" });
@@ -1368,14 +1389,23 @@
     var html = await generateSite(brief);
     var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html);
     try { store.set("core.site.last", html); } catch (error) {}
-    return "الموقع جاهز (" + Math.round(html.length / 1024) + " كيلو) — افتح «🌐 مولّد مواقع» من قسم برمجة تلاقيه في المعاينة، وتقدر تنزّله بزرار."
-      + (saved ? "\n(الكود اتحفظ في مكتبتك كمان)" : "");
+    var lines = ["الموقع جاهز (" + Math.round(html.length / 1024) + " كيلو) — افتح «🌐 مولّد مواقع» من قسم برمجة تلاقيه في المعاينة، وتقدر تنزّله."];
+    if (saved) lines.push("(الكود اتحفظ في مكتبتك كمان)");
+    if (args && (args.publish === true || String(args.publish) === "true")) {
+      try {
+        var live = await publishSite(html);
+        store.set("core.site.published", live);
+        lines.push("اتنشر ✓ — افتحه من «🌐 مولّد مواقع» بزرار «افتح الموقع».");
+      } catch (error) { lines.push("النشر محتاج تسجيل دخول من ⚙️."); }
+    }
+    return lines.join("\n");
   }
 
   function initSitePanel() {
     var briefEl = $("site-brief"), runBtn = $("site-run"), statusEl = $("site-status");
     var wrapEl = $("site-preview-wrap"), frameEl = $("site-preview");
     var downBtn = $("site-download"), openBtn = $("site-open");
+    var publishBtn = $("site-publish"), liveEl = $("site-live");
     if (!briefEl || !runBtn || !frameEl) return;
     var lastHtml = "";
 
@@ -1391,6 +1421,8 @@
       wrapEl.hidden = false;
       if (downBtn) downBtn.hidden = false;
       if (openBtn) openBtn.hidden = false;
+      if (publishBtn) publishBtn.hidden = false;
+      if (liveEl) liveEl.hidden = true;
     }
 
     try {
@@ -1419,6 +1451,33 @@
     if (downBtn) downBtn.addEventListener("click", function () {
       if (!lastHtml) return;
       if (!downloadHtml(lastHtml, "site-" + Date.now())) setStatus("المتصفح مش راضي ينزّل الملف — جرّب «افتح في تاب».", "bad");
+    });
+
+    if (publishBtn) publishBtn.addEventListener("click", async function () {
+      if (!lastHtml) return;
+      publishBtn.disabled = true;
+      setStatus("بنشر…");
+      try {
+        var link = await publishSite(lastHtml);
+        try { store.set("core.site.published", link); } catch (error) {}
+        // اللينك بيتسجل جوه التطبيق — مش بيتعرض كـ URL خام
+        if (liveEl) {
+          liveEl.hidden = false;
+          liveEl.innerHTML = "";
+          liveEl.appendChild(el("span", "site-live-label", "الموقع منشور ✓ — بيتفتح من هنا"));
+          var openLive = el("button", "mini primary", "افتح الموقع");
+          openLive.type = "button";
+          openLive.addEventListener("click", function () {
+            try { window.open(link, "_blank", "noopener"); } catch (error) {}
+          });
+          liveEl.appendChild(openLive);
+        }
+        setStatus("اتنشر ✓", "ok");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "النشر فشل.", "bad");
+      } finally {
+        publishBtn.disabled = false;
+      }
     });
 
     if (openBtn) openBtn.addEventListener("click", function () {
