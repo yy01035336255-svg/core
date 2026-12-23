@@ -78,6 +78,7 @@ const REQUIRED = [
   "backup-download", "backup-status", "backup-restore",
   "install-app", "install-hint", "net-status", "push-enable", "push-disable", "push-status",
   "zip-input", "zip-pick", "zip-status", "zip-list", "zip-view-wrap",
+  "res-input", "res-go", "res-status", "res-results", "res-summary",
 ];
 check("كل العناصر اللي الكود بيدوّر عليها موجودة", () => {
   const dom = new JSDOM(html);
