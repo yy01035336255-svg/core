@@ -2047,3 +2047,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .key-warn{color:#b42318;font-weight:700;flex-basis:100%;margin-top:6px}
 .key-row{flex-wrap:wrap}
 .key-actions{flex-wrap:wrap;row-gap:6px;justify-content:flex-end}
+
+/* شريط التحديث — بيظهر لما يكون فيه نسخة أحدث على السيرفر */
+.update-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:8px 14px;background:#fff4e5;color:#7a3d00;font-size:13px;border-bottom:1px solid #f0d9bd}
+.update-line button{background:#7a3d00;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:700}
