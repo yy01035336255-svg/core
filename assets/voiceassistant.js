@@ -78,6 +78,18 @@
 
     if (/^(امسح|فضي|نضف) (الشات|المحادثه|الكلام)$/.test(text)) return { intent: "clear", arg: "", raw: "" };
     if (/^(ساعدني|مساعده|بتعرف تعمل ايه|ايه اللي تعرفه)$/.test(text)) return { intent: "help", arg: "", raw: "" };
+    // تبديل المفتاح أو الموديل بالكلام
+    var modelMatch = text.match(/^(?:غير|بدل|حول)\s+(?:الموديل|المودل)\s*(?:الي|ل|علي)?\s*(.+)$/)
+      || text.match(/^(?:استخدم|اختار|شغل)\s+(?:موديل|الموديل)\s+(.+)$/);
+    if (modelMatch) return { intent: "use-model", arg: modelMatch[1].trim(), raw: modelMatch[1].trim() };
+
+    if (/(مين|ايه|ايهو)\s+(بيرد|شغال|المفتاح|الموديل)/.test(text) || /^المفتاح الشغال$/.test(text)) {
+      return { intent: "brain-status", arg: "", raw: "" };
+    }
+
+    var keyMatch = text.match(/^(?:استخدم|فعل|شغل|بدل علي|بدل الي|حول علي|خليك علي)\s+(?:مفتاح\s+)?(.+)$/);
+    if (keyMatch) return { intent: "use-key", arg: keyMatch[1].trim(), raw: keyMatch[1].trim() };
+
     if (/^(اسكت|اقفل الصوت|مش عايز صوت)$/.test(text)) return { intent: "mute", arg: "", raw: "" };
     if (/^(اتكلم|شغل الصوت|افتح الصوت)$/.test(text)) return { intent: "unmute", arg: "", raw: "" };
 
@@ -253,8 +265,28 @@
         return intent;
       }
 
+      if (intent === "use-key") {
+        if (!window.CoreKeys) { reply("لستة المفاتيح مش متاحة دلوقتي."); return "no-keys"; }
+        var switched = window.CoreKeys.useSpoken(arg);
+        reply(switched.message);
+        return switched.ok ? "key-switched" : "no-key";
+      }
+
+      if (intent === "use-model") {
+        if (!window.CoreKeys) { reply("لستة المفاتيح مش متاحة دلوقتي."); return "no-keys"; }
+        var modelResult = window.CoreKeys.setModelSpoken(arg);
+        reply(modelResult.message);
+        return modelResult.ok ? "model-switched" : "no-model";
+      }
+
+      if (intent === "brain-status") {
+        if (!window.CoreKeys) { reply("مش قادر أقرا المفاتيح دلوقتي."); return "no-keys"; }
+        reply(window.CoreKeys.whoAnswers().message);
+        return "brain-status";
+      }
+
       if (intent === "help") {
-        reply("بأعرف: افتح <قسم>، ضيف مهمة <كلام>، سجل ملاحظة <كلام>، ابدأ الوقت، وقّف الوقت، وقتي النهاردة، وامسح الشات.");
+        reply("بأعرف: افتح <قسم>، ضيف مهمة <كلام>، سجل ملاحظة <كلام>، استخدم مفتاح <اسم المزوّد>، غير الموديل <اسم>، مين بيرد عليّا، ابدأ الوقت، وقّف الوقت، وقتي النهاردة، وامسح الشات.");
         return "help";
       }
 
