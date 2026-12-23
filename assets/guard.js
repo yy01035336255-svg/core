@@ -93,9 +93,6 @@
     renderStatus();
     var tab = document.querySelector('.tab[data-section="soon"]');
     if (tab) tab.addEventListener("click", function () { renderStatus(); });
-    document.addEventListener("core:section", function (event) {
-      if (event && event.detail && event.detail.name === "soon") renderStatus();
-    });
   }
 
   try { init(); } catch (error) { console.error("guard failed", error); }
