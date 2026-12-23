@@ -56,6 +56,36 @@
     }
   }
 
+  // فحص الإصدار من غير ما نعتمد على عامل الخدمة خالص:
+  // بنجيب رقم النسخة اللي على السيرفر (no-store) ونقارنه بالرقم اللي شغال قدامنا.
+  // لو مختلف: ريفريش واحد. لو فضل مختلف بعد الريفريش: بنعرض سطر التحديث بدل ما نلف في حلقة.
+  function versionCheck() {
+    var current = (window.APP_VERSION_RUNNING || "").trim();
+    if (!current) return;
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        var remote = data && String(data.version || "").trim();
+        if (!remote || remote === current) return;
+        var tried = "";
+        try { tried = sessionStorage.getItem("core.reloadFor") || ""; } catch (error) {}
+        if (tried === remote) {
+          updateLine(true);
+          return;
+        }
+        try { sessionStorage.setItem("core.reloadFor", remote); } catch (error) {}
+        updateLine(true);
+        window.location.reload();
+      })
+      .catch(function () {});
+  }
+
+  window.addEventListener("load", function () { setTimeout(versionCheck, 1200); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) versionCheck();
+  });
+  setInterval(function () { if (!document.hidden) versionCheck(); }, 5 * 60 * 1000);
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).then(function (reg) {
