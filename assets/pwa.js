@@ -36,19 +36,67 @@
     netStatus.className = "status" + (kind ? " " + kind : "");
   }
 
-  // ١) عامل الخدمة
+  // ١) عامل الخدمة — وده كمان اللي بيخلّي أي تحديث يوصل لوحده
+  function updateLine(show) {
+    var line = document.getElementById("update-line");
+    if (line) line.hidden = !show;
+  }
+
+  function takeOver(worker) {
+    try { worker.postMessage({ type: "skip-waiting" }); } catch (error) {}
+  }
+
+  function checkForUpdate() {
+    if (!registration) return;
+    try { registration.update(); } catch (error) {}
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      // فيه نسخة جديدة مستنية — بنخليها تاخد المكان، والريفريش بيحصل مرة واحدة تحت
+      takeOver(registration.waiting);
+      updateLine(true);
+    }
+  }
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function (reg) {
+      navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).then(function (reg) {
         registration = reg;
         window.CorePWA.registration = reg;
         try { reg.update(); } catch (error) {}
-        // لو نسخة جديدة من عامل الخدمة خدت مكان القديمة: نعمل refresh مرة واحدة بس
-        // عشان أحدث ملفات (وآخر رقم إصدار) تظهر من غير ما حد يعمل حاجة.
+
+        reg.addEventListener("updatefound", function () {
+          var worker = reg.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", function () {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) {
+              // نسخة أحدث اتنصّبت — بنعرض سطر ونخليها تاخد المكان
+              updateLine(true);
+              takeOver(worker);
+            }
+          });
+        });
+
+        // أول ما عامل جديد يمسك الصفحة: ريفريش واحد بس، والرقم اللي في الشارة يبقى هو اللي شغال فعلاً
         if (!window.__coreSwReloaded) {
           navigator.serviceWorker.addEventListener("controllerchange", function () {
             if (window.__coreSwReloaded) return;
             window.__coreSwReloaded = true;
+            try { sessionStorage.setItem("core.sw.reloaded", String(Date.now())); } catch (error) {}
+            window.location.reload();
+          });
+        }
+
+        // فحص التحديث كل ما يرجع للتطبيق، وكل نص ساعة وهو مفتوح
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) checkForUpdate();
+        });
+        setInterval(checkForUpdate, 30 * 60 * 1000);
+
+        var updateBtn = document.getElementById("update-now");
+        if (updateBtn) {
+          updateBtn.addEventListener("click", function () {
+            try { sessionStorage.removeItem("core.sw.reloaded"); } catch (error) {}
+            window.__coreSwReloaded = false;
+            if (registration && registration.waiting) takeOver(registration.waiting);
             window.location.reload();
           });
         }
