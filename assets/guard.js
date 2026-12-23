@@ -15,7 +15,7 @@
   var $ = B.$;
   var el = B.el;
 
-  var REPO = "yy01035336255-svg/core";
+  var REPO = (window.CoreRepo && window.CoreRepo.owner) ? window.CoreRepo.owner + "/" + window.CoreRepo.repo : "yy01035336255-svg/core";
   var WORKFLOW = "guard.yml";
   var statusEl, listEl;
 
@@ -93,6 +93,9 @@
     renderStatus();
     var tab = document.querySelector('.tab[data-section="soon"]');
     if (tab) tab.addEventListener("click", function () { renderStatus(); });
+    document.addEventListener("core:section", function (event) {
+      if (event && event.detail && event.detail.name === "soon") renderStatus();
+    });
   }
 
   try { init(); } catch (error) { console.error("guard failed", error); }
