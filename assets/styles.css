@@ -2069,3 +2069,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .price-name{font-weight:700;font-size:14px}
 .price-meta{font-size:12px;color:#7b7669}
 .price-tag{font-weight:800;color:#0f6b5c;font-size:14px}
+
+/* الفواتير (v3.77.0) */
+.inv-row{display:grid;grid-template-columns:1fr 70px 90px 34px;gap:6px;margin-bottom:6px;align-items:center}
+.inv-row input{width:100%;padding:10px;border:1px solid var(--line,#e5e0d4);border-radius:10px;font:inherit;background:#fff}
+.inv-row-del{padding:8px 0}
+.inv-total-line{display:inline-block;margin-inline-end:12px;font-size:13px;color:#5d6b66}
+.inv-total-final{display:block;margin-top:6px;font-size:22px;font-weight:800;color:#0f6b5c}
+.inv-print-wrap{display:none}
+@media print{
+  body *{visibility:hidden}
+  .inv-print-wrap, .inv-print-wrap *{visibility:visible}
+  .inv-print-wrap{display:block;position:absolute;inset:0;padding:24px;background:#fff;color:#000}
+  .inv-print table{width:100%;border-collapse:collapse;margin:12px 0}
+  .inv-print th,.inv-print td{border:1px solid #999;padding:8px;text-align:start;font-size:13px}
+  .inv-print-total{font-size:18px;font-weight:800}
+}
