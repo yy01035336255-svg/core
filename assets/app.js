@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.23.0";
+  var APP_VERSION = "3.24.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1239,41 +1239,36 @@
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
     var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content-soon"];
-    var groups = document.querySelectorAll(".group-btn");
-    var tabsNav = document.getElementById("tabs");
-    var GROUP_OF = {
-      home: "home", soon: "about",
-      build: "code", zip: "code", github: "code", tools: "code",
-      automation: "auto", memory: "auto",
-      ai: "ai", kb: "content", "content-soon": "content"
-    };
-    var FIRST_OF = { code: "build", auto: "automation", content: "kb" };
+    var drawer = document.getElementById("nav-drawer");
+    var menuBtn = document.getElementById("menu-toggle");
+    var closeBtn = document.getElementById("drawer-close");
 
     function setBarHeight() {
       if (topbar) document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
     }
 
-    function setGroup(group) {
-      Array.prototype.forEach.call(groups, function (btn) {
-        btn.classList.toggle("active", btn.getAttribute("data-group") === group);
-      });
-      var inline = group === "code" || group === "auto" || group === "content";
-      if (tabsNav) tabsNav.hidden = !inline;
-      Array.prototype.forEach.call(tabs, function (tab) {
-        tab.hidden = tab.getAttribute("data-group") !== group;
-      });
+    function openDrawer() {
+      if (!drawer) return;
+      drawer.hidden = false;
+      if (menuBtn) menuBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeDrawer() {
+      if (!drawer) return;
+      drawer.hidden = true;
+      if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
     }
 
     function show(name) {
-      if (names.indexOf(name) === -1) name = "home";
+      if (names.indexOf(name) === -1) name = "ai";
       Array.prototype.forEach.call(sections, function (section) {
         section.hidden = section.getAttribute("data-section") !== name;
       });
       Array.prototype.forEach.call(tabs, function (tab) {
         tab.classList.toggle("active", tab.getAttribute("data-section") === name);
       });
-      setGroup(GROUP_OF[name] || "home");
       store.set("core.tab", name);
+      closeDrawer();
       setBarHeight();
     }
 
@@ -1281,22 +1276,21 @@
       tab.addEventListener("click", function () { show(tab.getAttribute("data-section")); });
     });
 
-    Array.prototype.forEach.call(groups, function (btn) {
-      btn.addEventListener("click", function () {
-        var group = btn.getAttribute("data-group");
-        if (group === "ai") { show("ai"); return; }
-        if (group === "home" || group === "about") {
-          var target = document.querySelector('.tab[data-section="' + (group === "home" ? "home" : "soon") + '"]');
-          if (target) { target.dispatchEvent(new Event("click")); return; }
-          show(group === "home" ? "home" : "soon");
-          return;
-        }
-        show(FIRST_OF[group] || "home");
+    if (menuBtn) {
+      menuBtn.addEventListener("click", function () {
+        if (drawer && drawer.hidden) openDrawer();
+        else closeDrawer();
       });
+    }
+    if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+    if (drawer) drawer.addEventListener("click", function (event) { if (event.target === drawer) closeDrawer(); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && drawer && !drawer.hidden) closeDrawer();
     });
+
     window.addEventListener("resize", setBarHeight);
     setBarHeight();
-    show("home"); // كل فتحة جديدة بتبدأ من الرئيسية
+    show("ai"); // المحادثة هي الشاشة الأولى
   }
 
   function initSheets() {
