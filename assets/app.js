@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.22.1";
+  var APP_VERSION = "3.23.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1245,9 +1245,9 @@
       home: "home", soon: "about",
       build: "code", zip: "code", github: "code", tools: "code",
       automation: "auto", memory: "auto",
-      ai: "content", kb: "content", "content-soon": "content"
+      ai: "ai", kb: "content", "content-soon": "content"
     };
-    var FIRST_OF = { code: "build", auto: "automation", content: "ai" };
+    var FIRST_OF = { code: "build", auto: "automation", content: "kb" };
 
     function setBarHeight() {
       if (topbar) document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
@@ -1284,6 +1284,7 @@
     Array.prototype.forEach.call(groups, function (btn) {
       btn.addEventListener("click", function () {
         var group = btn.getAttribute("data-group");
+        if (group === "ai") { show("ai"); return; }
         if (group === "home" || group === "about") {
           var target = document.querySelector('.tab[data-section="' + (group === "home" ? "home" : "soon") + '"]');
           if (target) { target.dispatchEvent(new Event("click")); return; }
