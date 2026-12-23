@@ -830,3 +830,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .log-new { background: rgba(31, 122, 74, .045); border-radius: 10px; padding: 10px 12px; }
 .status.ok { color: #1f7a4a; }
 .status.bad { color: #b3261e; }
+
+/* ---------- وكيل البناء (v3.10.0) ---------- */
+.build-plan {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(0, 0, 0, .08);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .02);
+}
+.build-summary { margin: 0 0 8px; font-weight: 600; font-size: 13px; }
+.build-file { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-size: 12px; }
+.build-path { font-family: ui-monospace, monospace; direction: ltr; }
+.build-size { color: var(--muted, #7a7568); }
+.build-row { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(0, 0, 0, .07); }
+.build-row:last-child { border-bottom: 0; }
+.build-prompt { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.build-status { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .06); }
+.build-applied { background: rgba(31, 122, 74, .14); color: #1f7a4a; }
+.build-failed { background: rgba(179, 38, 30, .12); color: #b3261e; }
+.build-queued { background: rgba(180, 130, 20, .14); color: #8a6410; }
