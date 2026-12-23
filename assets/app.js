@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.42.0";
+  var APP_VERSION = "3.43.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -208,6 +208,7 @@
     'make_ui(brief, kind, color) — يعمل واجهة HTML كاملة من وصف بالعربي (kind: form / dashboard / card / list)، ويحطها في قسم المصمّم.',
     'project_memory(query) — يدوّر في ذاكرة المشاريع الموحّدة (مواقع، واجهات، خطط، مراجعات) ويرجّع اللي لقاه.',
     'read_file_data(name) — يعرض نص الملفات اللي المستخدم قراها في قارئ الملفات (من غير اسم: قائمة الملفات).',
+    'server_job(url, kind) — يحط مهمة على السيرفر تكمل بعد ما التطبيق يتقفل (kind: fetch_page / probe_url / csv_stats / api_ping).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -2161,6 +2162,142 @@
 
 
 
+
+  /* ---------- ٦س) مهام السيرفر (v3.43.0) ----------
+     المهمة بتتحط في طابور على سوبابيز، والـ cron بيشغّلها كل دقيقة
+     حتى لو التطبيق مقفول. الحالة والنتيجة بتيجي هنا لما يفتح تاني.
+     القراءة/الكتابة بجلسة المستخدم بس (RLS) — مفيش أي وصول عام.
+  ---------------------------------------------- */
+
+  var JOBS_KINDS = {
+    fetch_page: { label: "اقرا صفحة", icon: "📖" },
+    probe_url: { label: "اختبر رابط", icon: "🔎" },
+    csv_stats: { label: "إحصائيات CSV", icon: "📊" },
+    api_ping: { label: "نداء API", icon: "🔌" }
+  };
+
+  function jobsSession() {
+    try {
+      var session = JSON.parse(store.get("core.sb.session", ""));
+      return session && session.access_token ? session : null;
+    } catch (error) { return null; }
+  }
+
+  async function jobsCall(payload) {
+    var session = jobsSession();
+    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان المهام تشتغل على السيرفر.");
+    var response = await fetch(SITE_HOST + "/functions/v1/jobs", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    var data = await response.json().catch(function () { return null; });
+    if (!response.ok) {
+      var reason = data && data.error ? data.error : "HTTP " + response.status;
+      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      throw new Error("السيرفر رفض الطلب (" + reason + ")");
+    }
+    return data || {};
+  }
+
+  function jobsAgo(iso) {
+    if (!iso) return "";
+    var when = new Date(iso).getTime();
+    if (!when) return "";
+    var minutes = Math.round((Date.now() - when) / 60000);
+    if (minutes < 1) return "دلوقتي";
+    if (minutes < 60) return "من " + minutes + " دقيقة";
+    var hours = Math.round(minutes / 60);
+    if (hours < 24) return "من " + hours + " ساعة";
+    return "من " + Math.round(hours / 24) + " يوم";
+  }
+
+  function initServerJobsPanel() {
+    var kindEl = $("jobs-kind"), urlEl = $("jobs-url"), addBtn = $("jobs-add");
+    var refreshBtn = $("jobs-refresh"), statusEl = $("jobs-status"), listEl = $("jobs-list");
+    if (!addBtn || !listEl) return;
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function render(jobs) {
+      listEl.innerHTML = "";
+      if (!jobs || !jobs.length) {
+        listEl.appendChild(el("p", "hint", "مفيش مهام لسه. حط رابط واضغط «شغّلها على السيرفر»."));
+        return;
+      }
+      jobs.forEach(function (job) {
+        var row = el("div", "job-row");
+        var head = el("div", "job-head");
+        var meta = JOBS_KINDS[job.kind] || { label: job.kind, icon: "•" };
+        head.appendChild(el("span", "job-chip", meta.icon + " " + meta.label));
+        head.appendChild(el("span", "job-state job-" + String(job.status || "queued"), job.status === "done" ? "خلصت ✓" : job.status === "failed" ? "فشلت" : job.status === "running" ? "بتشتغل دلوقتي" : "في الطابور"));
+        head.appendChild(el("span", "job-when", jobsAgo(job.created_at)));
+        row.appendChild(head);
+        row.appendChild(el("div", "job-url", String((job.params && job.params.url) || "")));
+        if (job.result) {
+          var out = el("pre", "job-result");
+          out.textContent = String(job.result).slice(0, 1200);
+          row.appendChild(out);
+        }
+        if (job.error) row.appendChild(el("div", "job-error", String(job.error)));
+        listEl.appendChild(row);
+      });
+    }
+
+    async function refresh(quiet) {
+      if (!jobsSession()) {
+        listEl.innerHTML = "";
+        listEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف مهامك على السيرفر."));
+        return;
+      }
+      if (!quiet) setStatus("بجيب الحالة…");
+      try {
+        var data = await jobsCall({ action: "list" });
+        render(data.jobs || []);
+        if (!quiet) setStatus("");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "مش قادر أجيب المهام.", "bad");
+      }
+    }
+
+    addBtn.addEventListener("click", async function () {
+      var url = (urlEl && urlEl.value || "").trim();
+      if (!/^https?:\/\//i.test(url)) { setStatus("اكتب رابط كامل يبدأ بـ https://", "bad"); if (urlEl) urlEl.focus(); return; }
+      addBtn.disabled = true;
+      setStatus("بحطها في الطابور…");
+      try {
+        await jobsCall({ action: "enqueue", kind: kindEl ? kindEl.value : "fetch_page", params: { url: url } });
+        if (urlEl) urlEl.value = "";
+        setStatus("دخلت الطابور ✓ — هتشتغل في خلال دقيقة، وتلاقي النتيجة هنا حتى لو قفلت التطبيق.", "ok");
+        await refresh(true);
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "مش قادر أحط المهمة.", "bad");
+      } finally {
+        addBtn.disabled = false;
+      }
+    });
+
+    if (refreshBtn) refreshBtn.addEventListener("click", function () { refresh(false); });
+    document.addEventListener("core:section", function (event) {
+      if (event && event.detail && event.detail.name === "serverjobs") refresh(true);
+    });
+    document.addEventListener("core:auth-changed", function () { refresh(true); });
+    refresh(true);
+  }
+
+  async function toolServerJob(args) {
+    var url = String(args.url || "").trim();
+    if (!/^https?:\/\//i.test(url)) throw new Error("ابعت رابط كامل يبدأ بـ https://");
+    var kind = String(args.kind || "fetch_page");
+    if (!JOBS_KINDS[kind]) kind = "fetch_page";
+    await jobsCall({ action: "enqueue", kind: kind, params: { url: url } });
+    return "المهمة دخلت طابور السيرفر — هتشتغل في خلال دقيقة وتلاقي النتيجة في «⏱ مهام السيرفر» حتى لو قفلت التطبيق.";
+  }
+
   /* ---------- ٦ن) قارئ الملفات (v3.42.0) ----------
      PDF / شيت / CSV / نص / صورة → نص وبيانات نضيفة. كل الحساب في
      المتصفح: الملف مبيطلعش من الجهاز. مكتبات PDF والشيتات بتتحمّل
@@ -3135,7 +3272,8 @@
     make_plan: { label: "تخطيط مشروع", icon: "🗂️", run: toolMakePlan, arg: function (args) { return String(args.idea || args.prompt || "").slice(0, 50); } },
     make_ui: { label: "تصميم واجهة", icon: "🎨", run: toolMakeUi, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
     project_memory: { label: "ذاكرة المشاريع", icon: "🗃️", run: toolProjectMemory, arg: function (args) { return String(args.query || args.q || "").slice(0, 40); } },
-    read_file_data: { label: "قراءة ملف مرفوع", icon: "📄", run: toolReadFileData, arg: function (args) { return String(args.name || args.file || "").slice(0, 40); } }
+    read_file_data: { label: "قراءة ملف مرفوع", icon: "📄", run: toolReadFileData, arg: function (args) { return String(args.name || args.file || "").slice(0, 40); } },
+    server_job: { label: "مهمة على السيرفر", icon: "⏱", run: toolServerJob, arg: function (args) { return String(args.url || "").slice(0, 50); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -3590,12 +3728,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -5133,6 +5271,7 @@
     initDesignerPanel,
     initUnifiedPanel,
     initFilesPanel,
+    initServerJobsPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
