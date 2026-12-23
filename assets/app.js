@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.31.0";
+  var APP_VERSION = "3.32.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -200,6 +200,8 @@
     'rewrite_text(text, mode) — يحسّن نص المستخدم أو يختصره (mode: improve أو shorten).',
     'draft_message(kind, topic, lang) — يكتب إيميل أو رسالة قصيرة (kind: email أو message). مش بيبعت حاجة — المستخدم بيبعت بنفسه.',
     'section_summary(section) — ملخص اليوم لقسم واحد (code أو auto أو content).',
+    'make_site(brief) — يعمل موقع كامل في ملف HTML واحد من وصف بالعربي، ويحفظه في المكتبة.',
+    'mini_api(action, title, slug, payload) — يعمل API جاهزة أو يضيف صف بيانات أو يعرض قائمة APIs (action: create / add / list).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -1187,6 +1189,295 @@
     });
   }
 
+
+  /* ---------- ٦هـ) مولّد مواقع (v3.32.0) ----------
+     بيكتب موقع كامل في ملف HTML واحد (CSS و JS جواه)، بيتعرض هنا
+     في معاينة، وينزل بزرار أو يفتح في تاب. من غير استضافة ولا فلوس.
+  ---------------------------------------------- */
+
+  var SITE_SYSTEM = "انت بتكتب مواقع كاملة لمستر يوسف. رجّع ملف HTML واحد بس: <!doctype html> في الأول و</html> في الآخر، وCSS و JavaScript جواه في <style> و <script>، من غير أي ملفات خارجية ومن غير أي مكتبة من CDN ومن غير صور من النت (استخدم إيموجي أو SVG جواه). الموقع عربي RTL، موبايل أولاً، ألوان هادية، وواضح وسريع. من غير أي شرح حوالين الكود ومن غير ```.";
+
+  function sitePrompt(brief) {
+    return "اعمل موقع كامل عن ده:\n" + brief + "\n\nلازم يكون ملف واحد جاهز يفتح في المتصفح على طول، ومحتواه حقيقي (مش Placeholder) وبيشتغل من غير نت.";
+  }
+
+  async function generateSite(brief) {
+    var providerKey = currentProvider();
+    var provider = PROVIDERS[providerKey];
+    var key = savedKey(providerKey, provider);
+    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول (" + provider.keyName + ").");
+    var modelEl = document.getElementById("model");
+    var modelId = (modelEl && modelEl.value) || (provider.models[0] && provider.models[0].id);
+    var result = await provider.call(key, modelId, [{ role: "user", content: sitePrompt(brief) }], maxTokensFor(providerKey, modelId), SITE_SYSTEM);
+    var html = String((result && result.text) || "").trim();
+    html = html.replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/i, "").trim();
+    if (html.indexOf("<") !== 0) {
+      var start = html.indexOf("<");
+      if (start > -1) html = html.slice(start);
+    }
+    if (html.length < 80 || html.toLowerCase().indexOf("<html") === -1) throw new Error("الموقع اللي رجع مش كامل — جرب تاني بوصف أوضح.");
+    return html;
+  }
+
+  function downloadHtml(html, name) {
+    try {
+      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = (name || "site") + ".html";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      return true;
+    } catch (error) { return false; }
+  }
+
+  async function toolMakeSite(args) {
+    var brief = String(args.brief || args.description || args.topic || args.text || "").trim();
+    if (brief.length < 8) throw new Error("اوصف الموقع عايز إيه بالتفصيل.");
+    var html = await generateSite(brief);
+    var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html);
+    try { store.set("core.site.last", html); } catch (error) {}
+    return "الموقع جاهز (" + Math.round(html.length / 1024) + " كيلو) — افتح «🌐 مولّد مواقع» من قسم برمجة تلاقيه في المعاينة، وتقدر تنزّله بزرار."
+      + (saved ? "\n(الكود اتحفظ في مكتبتك كمان)" : "");
+  }
+
+  function initSitePanel() {
+    var briefEl = $("site-brief"), runBtn = $("site-run"), statusEl = $("site-status");
+    var wrapEl = $("site-preview-wrap"), frameEl = $("site-preview");
+    var downBtn = $("site-download"), openBtn = $("site-open");
+    if (!briefEl || !runBtn || !frameEl) return;
+    var lastHtml = "";
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function show(html) {
+      lastHtml = html;
+      frameEl.srcdoc = html;
+      wrapEl.hidden = false;
+      if (downBtn) downBtn.hidden = false;
+      if (openBtn) openBtn.hidden = false;
+    }
+
+    try {
+      var cached = store.get("core.site.last", "");
+      if (cached && cached.indexOf("<html") > -1) show(cached);
+    } catch (error) {}
+
+    runBtn.addEventListener("click", async function () {
+      var brief = briefEl.value.trim();
+      if (brief.length < 8) { setStatus("اوصف الموقع الأول: عايز إيه وفيه إيه.", "bad"); briefEl.focus(); return; }
+      runBtn.disabled = true;
+      setStatus("بكتب الموقع…");
+      try {
+        var html = await generateSite(brief);
+        show(html);
+        store.set("core.site.last", html);
+        var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html);
+        setStatus(saved ? "جاهز ✓ واتحفظ في مكتبتك" : "جاهز ✓ (مش قادر أحفظ في المكتبة)", saved ? "ok" : "bad");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    if (downBtn) downBtn.addEventListener("click", function () {
+      if (!lastHtml) return;
+      if (!downloadHtml(lastHtml, "site-" + Date.now())) setStatus("المتصفح مش راضي ينزّل الملف — جرّب «افتح في تاب».", "bad");
+    });
+
+    if (openBtn) openBtn.addEventListener("click", function () {
+      if (!lastHtml) return;
+      try {
+        var blob = new Blob([lastHtml], { type: "text/html;charset=utf-8" });
+        window.open(URL.createObjectURL(blob), "_blank");
+      } catch (error) { setStatus("مش قادر أفتح تاب جديد.", "bad"); }
+    });
+  }
+
+
+  /* ---------- ٦و) مولّد API (v3.32.0) ----------
+     كل API بتاخد لينك ثابت بيرجّع JSON، والقراءة مفتوحة والكتابة
+     بجلسة المستخدم بس. الشغل كله على سوبابيز — مجاني.
+  ---------------------------------------------- */
+
+  var MINI_API_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/mini-api";
+
+  function miniApiSession() {
+    try {
+      var parsed = JSON.parse(store.get("core.sb.session", ""));
+      return parsed && parsed.access_token ? parsed : null;
+    } catch (error) { return null; }
+  }
+
+  async function miniApiCall(method, query, body) {
+    var session = miniApiSession();
+    var headers = { "Content-Type": "application/json" };
+    if (session) headers.Authorization = "Bearer " + session.access_token;
+    var response = await fetch(MINI_API_URL + (query || ""), {
+      method: method,
+      headers: headers,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    var data = null;
+    try { data = await response.json(); } catch (error) { data = null; }
+    if (!response.ok) {
+      var reason = (data && data.error) || ("HTTP " + response.status);
+      if (reason === "slug_taken") throw new Error("الاسم في اللينك مستخدم — اختار اسم تاني.");
+      if (reason === "unauthorized") throw new Error("سجّل دخولك من ⚙️ الأول.");
+      if (reason === "slug_short") throw new Error("الاسم في اللينك لازم ٣ حروف على الأقل.");
+      throw new Error("مش راضي يتم: " + reason);
+    }
+    return data;
+  }
+
+  function apiEndpoint(slug) { return MINI_API_URL + "?slug=" + encodeURIComponent(slug); }
+
+  async function toolMiniApi(args) {
+    var action = String(args.action || "list");
+    if (action === "create") {
+      var title = String(args.title || "").trim();
+      var slug = String(args.slug || title).toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+      if (!title || slug.length < 3) throw new Error("محتاج اسم للـ API (ويفضل اسم إنجليزي قصير للينك).");
+      await miniApiCall("POST", "", { action: "create", title: title, slug: slug });
+      return "الـ API اتعملت. اللينك: " + apiEndpoint(slug) + "\nتقدر تضيف صفوف من «🔌 مولّد API» في قسم برمجة.";
+    }
+    if (action === "add") {
+      var slug2 = String(args.slug || "").trim();
+      if (!slug2) throw new Error("محتاج اسم الـ API في اللينك.");
+      var payload = args.payload && typeof args.payload === "object" ? args.payload : {};
+      if (!Object.keys(payload).length) throw new Error("محتاج البيانات اللي تتضاف (JSON).");
+      await miniApiCall("POST", "", { slug: slug2, payload: payload });
+      return "اتضاف صف للـ API: " + apiEndpoint(slug2);
+    }
+    var list = await miniApiCall("GET", "?mine=1");
+    var apis = (list && list.apis) || [];
+    if (!apis.length) return "مفيش APIs لسه — اقدر أعمللك واحدة، قوللي اسمها.";
+    return apis.map(function (item) { return "• " + item.title + " — " + apiEndpoint(item.slug) + " (" + item.rows + " صف)"; }).join("\n");
+  }
+
+  function initApiPanel() {
+    var titleEl = $("api-title"), slugEl = $("api-slug"), createBtn = $("api-create"), refreshBtn = $("api-refresh");
+    var statusEl = $("api-status"), listEl = $("api-list");
+    var addWrap = $("api-add-wrap"), rowEl = $("api-row"), addBtn = $("api-add-row"), rowStatus = $("api-row-status");
+    if (!titleEl || !createBtn || !listEl) return;
+    var selected = "";
+
+    function setStatus(node, text, tone) {
+      if (!node) return;
+      node.textContent = text || "";
+      node.className = "status" + (tone ? " " + tone : "");
+    }
+
+    async function loadList() {
+      if (!miniApiSession()) {
+        listEl.innerHTML = "";
+        listEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف APIs بتاعتك."));
+        return;
+      }
+      setStatus(statusEl, "بجيب القائمة…");
+      try {
+        var data = await miniApiCall("GET", "?mine=1");
+        var apis = (data && data.apis) || [];
+        listEl.innerHTML = "";
+        if (!apis.length) {
+          listEl.appendChild(el("p", "hint", "مفيش APIs لسه — اعمل واحدة من فوق."));
+          setStatus(statusEl, "");
+          return;
+        }
+        apis.forEach(function (item) {
+          var row = el("div", "api-row");
+          row.appendChild(el("div", "api-name", item.title + " · " + item.rows + " صف"));
+          var link = el("a", "api-link", apiEndpoint(item.slug));
+          link.href = apiEndpoint(item.slug);
+          link.target = "_blank";
+          link.rel = "noopener";
+          row.appendChild(link);
+          var actions = el("div", "msg-tools");
+          var pick = el("button", "mini", "أضف صف هنا");
+          pick.type = "button";
+          pick.addEventListener("click", function () {
+            selected = item.slug;
+            if (addWrap) addWrap.hidden = false;
+            if (rowEl) rowEl.focus();
+            setStatus(rowStatus, "الصف هيتضاف على: " + item.slug);
+          });
+          actions.appendChild(pick);
+          var copy = el("button", "mini", "📋 انسخ اللينك");
+          copy.type = "button";
+          copy.addEventListener("click", function () {
+            var text = apiEndpoint(item.slug);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(function () {
+                copy.textContent = "اتنسخ ✓";
+                setTimeout(function () { copy.textContent = "📋 انسخ اللينك"; }, 1800);
+              }, function () {});
+            }
+          });
+          actions.appendChild(copy);
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+        setStatus(statusEl, "");
+      } catch (error) {
+        setStatus(statusEl, error && error.message ? error.message : "مش قادر أجيب القائمة.", "bad");
+      }
+    }
+
+    createBtn.addEventListener("click", async function () {
+      var title = titleEl.value.trim();
+      var slug = slugEl.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+      if (!title) { setStatus(statusEl, "اكتب اسم الـ API الأول.", "bad"); titleEl.focus(); return; }
+      if (slug.length < 3) { setStatus(statusEl, "الاسم في اللينك لازم ٣ حروف على الأقل (إنجليزي).", "bad"); slugEl.focus(); return; }
+      createBtn.disabled = true;
+      setStatus(statusEl, "بعمل الـ API…");
+      try {
+        await miniApiCall("POST", "", { action: "create", title: title, slug: slug });
+        setStatus(statusEl, "اتعملت ✓ — اللينك: " + apiEndpoint(slug), "ok");
+        titleEl.value = "";
+        slugEl.value = "";
+        loadList();
+      } catch (error) {
+        setStatus(statusEl, error && error.message ? error.message : "مش راضي يعملها.", "bad");
+      } finally {
+        createBtn.disabled = false;
+      }
+    });
+
+    if (addBtn) addBtn.addEventListener("click", async function () {
+      if (!selected) { setStatus(rowStatus, "اختار API من القائمة الأول.", "bad"); return; }
+      var raw = rowEl.value.trim();
+      if (!raw) { setStatus(rowStatus, "اكتب الصف بصيغة JSON.", "bad"); return; }
+      var payload;
+      try { payload = JSON.parse(raw); } catch (error) { setStatus(rowStatus, "الـ JSON مش مظبوط — راجع الأقواس والعلامات.", "bad"); return; }
+      addBtn.disabled = true;
+      setStatus(rowStatus, "بضيف…");
+      try {
+        await miniApiCall("POST", "", { slug: selected, payload: payload });
+        setStatus(rowStatus, "اتضاف ✓", "ok");
+        rowEl.value = "";
+        loadList();
+      } catch (error) {
+        setStatus(rowStatus, error && error.message ? error.message : "مش راضي يضيف.", "bad");
+      } finally {
+        addBtn.disabled = false;
+      }
+    });
+
+    if (refreshBtn) refreshBtn.addEventListener("click", loadList);
+    document.addEventListener("core:section", function (event) {
+      if (event && event.detail && event.detail.name === "api") loadList();
+    });
+    loadList();
+  }
+
   /* ---------- ملخص اليوم لكل قسم (v3.31.0) ----------
      كل قسم بياخد ملخص قصير بالعربي عن اللي اتعمل فيه النهاردة،
      بيتحسب من بيانات القسم نفسه، وبيتبعت لتقرير منتصف الليل مرة واحدة.
@@ -1307,7 +1598,9 @@
     write_content: { label: "كتابة محتوى", icon: "✍️", run: toolWriteContent, arg: function (args) { return String(args.topic || args.subject || "").slice(0, 50); } },
     rewrite_text: { label: "تحسين نص", icon: "🪄", run: toolRewriteText, arg: function (args) { return String(args.text || "").slice(0, 40); } },
     draft_message: { label: "كتابة إيميل/رسالة", icon: "✉️", run: toolDraftMessage, arg: function (args) { return String(args.topic || "").slice(0, 50); } },
-    section_summary: { label: "ملخص قسم", icon: "📅", run: toolSectionSummary, arg: function (args) { return String(args.section || "").slice(0, 20); } }
+    section_summary: { label: "ملخص قسم", icon: "📅", run: toolSectionSummary, arg: function (args) { return String(args.section || "").slice(0, 20); } },
+    make_site: { label: "مولّد مواقع", icon: "🌐", run: toolMakeSite, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
+    mini_api: { label: "مولّد API", icon: "🔌", run: toolMiniApi, arg: function (args) { return String(args.action || "list") + " " + String(args.slug || args.title || "").slice(0, 30); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -1762,12 +2055,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -3295,6 +3588,8 @@
     initAskPanel,
     initContentPanel,
     initMessagesPanel,
+    initSitePanel,
+    initApiPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
