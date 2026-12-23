@@ -1,0 +1,50 @@
+name: builder
+
+# وكيل البناء: بياخد الطلبات من طابور build_queue في سوبابيز (قراءة بس)،
+# بيكتب الملفات، بيشغّل الفحص، ولو عدّى بيدفع على main (فالصفحة بتتنشر).
+# لو الفحص فشل، مفيش دفع خالص — يعني مفيش نشر.
+# مفيش أي مفتاح سرّي هنا: المفتاح اللي مستخدم هو نفس المفتاح العام اللي في الصفحة.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: builder
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: اقرا الطابور واكتب الملفات
+        id: queue
+        run: node tests/apply-queue.mjs
+      - name: ثبّت أدوات الفحص
+        if: steps.queue.outcome == 'success'
+        run: npm install jsdom@24 --no-save --no-audit --no-fund
+      - name: افحص قبل النشر
+        if: steps.queue.outcome == 'success'
+        run: node tests/smoke.mjs
+      - name: ادفع لو الفحص عدّى
+        if: steps.queue.outcome == 'success' && success()
+        run: |
+          if git diff --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git config user.name "build-agent"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "build: تعديلات وكيل البناء ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git push origin HEAD:main
