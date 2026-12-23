@@ -1,9 +1,12 @@
 /* ============================================================
-   مستر يوسف — المساعد الصوتي (v3.98.0)
+   مستر يوسف — المساعد الصوتي (v3.99.0)
    ------------------------------------------------------------
    بتتكلم وهو بيفهم: يفتح الأقسام، يضيف مهام وملاحظات، يشغّل
-   المؤقّت، ويقولك وقته. الفهم محلي على الجهاز (مطابقة أوامر)،
-   والصوت من المتصفح نفسه — مفيش مفتاح ولا سيرفر.
+   المؤقّت، ويقولك وقته.
+   طبقتين فهم: (١) عقل الموديل في modelbrain.js — لو فيه مفتاح
+   محفوظ في ⚙️ بيفهم الكلام الحر؛ (٢) الفهم المحلي هنا — مطابقة
+   أوامر على الجهاز، بيشتغل من غير مفتاح ومن غير نت ودايمًا موجود
+   كخطة احتياطية. الصوت من المتصفح نفسه.
    ============================================================ */
 
 (function () {
@@ -255,6 +258,19 @@
     } catch (error) { return false; }
   }
 
+  // مين بيفهم دلوقتي: عقل الموديل ولا الفهم المحلي — بنقولها صريحة في نفس القسم
+  function brainLine() {
+    var brain = window.CoreModelBrain;
+    if (!brain) return "⚙️ فهم محلي على الجهاز: أوامر جاهزة بس — من غير مفتاح ومن غير نت.";
+    var info = brain.enabled() ? brain.savedKey() : null;
+    if (info) {
+      var name = String(info.provider || "المزوّد");
+      if (name === "openrouter_free") name = "OpenRouter";
+      return "🧠 عقل الموديل شغال على " + name + " — بيفهم أي كلام حر. جملتك بتتبعت للمزوّد صاحب المفتاح بس، ومحليًا مفيش حاجة بتتخزن.";
+    }
+    return "⚙️ فهم محلي على الجهاز: أوامر جاهزة بس (من غير مفتاح ومن غير نت). عشان يفهم أي كلام حر، حط مفتاح مجاني في ⚙️ الإعدادات.";
+  }
+
   function initVoicePanel() {
     var micEl = $("va-mic"), textEl = $("va-text"), sendEl = $("va-send");
     var logEl = $("va-log"), statusEl = $("va-status"), noteEl = $("va-note");
@@ -305,9 +321,60 @@
       } catch (error) { return null; }
     }
 
+    // صفوف المخزون — بنلاقي الصنف بالاسم وبندوس + أو − زي ما إيدك بتعمل بالظبط
+    function findStockRow(name) {
+      var wanted = normalize(name);
+      if (!wanted) return null;
+      var rows = Array.prototype.slice.call(document.querySelectorAll("#st-list .price-row"));
+      var exact = rows.filter(function (row) {
+        var label = row.querySelector(".price-name");
+        return label && normalize(label.textContent) === wanted;
+      })[0];
+      if (exact) return exact;
+      return rows.filter(function (row) {
+        var label = row.querySelector(".price-name");
+        var text = label ? normalize(label.textContent) : "";
+        return text && (text.indexOf(wanted) > -1 || wanted.indexOf(text) > -1);
+      })[0] || null;
+    }
+
+    function stockQtyOf(name) {
+      if (!window.CoreStock) return null;
+      var wanted = normalize(name);
+      var item = window.CoreStock.load().filter(function (row) { return normalize(row.name) === wanted; })[0];
+      return item ? item : null;
+    }
+
+    function adjustStock(name, delta) {
+      if (!window.CoreStock) return { ok: false, message: "المخزون مش متاح دلوقتي." };
+      if (!delta) return { ok: false, message: "الكمية لازم تكون أكبر من صفر." };
+      if (!findStockRow(name)) return { ok: false, message: "مش لاقي «" + name + "» في المخزون — ضيفه الأول." };
+      var sign = delta < 0 ? "−" : "+";
+      var steps = Math.abs(delta);
+      for (var i = 0; i < steps; i++) {
+        var row = findStockRow(name);
+        if (!row) break;
+        var button = Array.prototype.slice.call(row.querySelectorAll("button")).filter(function (b) {
+          return String(b.textContent || "").trim() === sign;
+        })[0];
+        if (!button) break;
+        button.click();
+      }
+      var item = stockQtyOf(name);
+      var unit = item && item.unit ? " " + item.unit : "";
+      var left = item ? item.qty : "?";
+      return {
+        ok: true,
+        message: (delta < 0 ? "خصمت " : "ضفت ") + arNum(steps) + " من " + name + " — باقي " + arNum(left) + unit + "."
+      };
+    }
+
     function execute(parsed) {
       var intent = parsed.intent;
       var arg = parsed.arg;
+      var F = parsed.fields || null;
+      if (F && F.text) arg = F.text;
+      if (F && F.section) arg = F.section;
 
       if (intent === "empty") { setStatus("مسمعتش حاجة — جرّب تاني.", "bad"); return "مسمعتش حاجة — جرّب تاني."; }
 
@@ -406,7 +473,7 @@
       }
 
       if (intent === "stock-add") {
-        var bits = parseStock(arg);
+        var bits = F || parseStock(arg);
         if (!bits.name) { reply("قول اسم الصنف بعد «ضيف صنف»."); return "no-arg"; }
         openSection("stock");
         var nEl = $("st-name"), qEl = $("st-qty"), mEl = $("st-min"), uEl = $("st-unit"), aEl = $("st-add");
@@ -421,8 +488,17 @@
         return "stock-added";
       }
 
+      if (intent === "stock-out" || intent === "stock-in") {
+        var move = F || parseStock(arg);
+        if (!move.name || move.qty == null) { reply("قول الصنف والكمية، مثال: بعت ٣ كيلو كنافة."); return "no-arg"; }
+        openSection("stock");
+        var moved = adjustStock(move.name, intent === "stock-out" ? -Math.round(move.qty) : Math.round(move.qty));
+        reply(moved.message);
+        return moved.ok ? intent : "no-stock";
+      }
+
       if (intent === "customer-add") {
-        var person = parseCustomer(arg);
+        var person = F || parseCustomer(arg);
         if (!person.name) { reply("قول اسم العميل بعد «ضيف عميل»."); return "no-arg"; }
         openSection("customers");
         var cnEl = $("cu-name"), cpEl = $("cu-phone"), caEl = $("cu-add");
@@ -436,7 +512,7 @@
       }
 
       if (intent === "debt-add") {
-        var debt = parseDebt(arg);
+        var debt = F || parseDebt(arg);
         if (!debt.name || debt.amount == null) { reply("قول الاسم والمبلغ، مثال: سجل دين عم صابر ٢٠٠ عليّا."); return "no-arg"; }
         openSection("debts");
         var dnEl = $("debt-name"), daEl = $("debt-amount"), ddEl = $("debt-dir"), dbEl = $("debt-add");
@@ -451,7 +527,7 @@
       }
 
       if (intent === "expense-add") {
-        var exp = parseExpense(arg);
+        var exp = F || parseExpense(arg);
         if (exp.amount == null) { reply("قول المبلغ، مثال: سجل مصروف ٥٠ أكل."); return "no-arg"; }
         openSection("expenses");
         var eaEl = $("ex-amount"), enEl = $("ex-note"), exAdd = $("ex-add");
@@ -465,7 +541,10 @@
       }
 
       if (intent === "reminder-add") {
-        var rem = parseReminder(arg);
+        var rem = F || parseReminder(arg);
+        if (F) {
+          rem.offset = rem.date === isoDate(2) ? 2 : rem.date === isoDate(1) ? 1 : rem.date === isoDate(0) ? 0 : -1;
+        }
         if (!rem.title) { reply("قول الميعاد، مثال: فكرني بكرة الساعة ٥ مقابلة المورد."); return "no-arg"; }
         openSection("reminders");
         var rtEl = $("rm-title"), rdEl = $("rm-date"), rtmEl = $("rm-time"), raEl = $("rm-add");
@@ -474,12 +553,12 @@
         if (rdEl) rdEl.value = rem.date;
         if (rtmEl) rtmEl.value = rem.time || "";
         raEl.click();
-        reply("فكرتك: " + rem.title + " — " + (rem.offset === 2 ? "بعد بكرة" : rem.offset === 1 ? "بكرة" : "النهاردة") + (rem.time ? " الساعة " + arNum(rem.time.slice(0, 2)) : "") + ".");
+        reply("فكرتك: " + rem.title + " — " + (rem.offset === 2 ? "بعد بكرة" : rem.offset === 1 ? "بكرة" : rem.offset === 0 ? "النهاردة" : rem.date) + (rem.time ? " الساعة " + arNum(rem.time.slice(0, 2)) : "") + ".");
         return "reminder-added";
       }
 
       if (intent === "shopping-add") {
-        var shop = parseStock(arg);
+        var shop = F || parseStock(arg);
         if (!shop.name) { reply("قول الحاجة بعد «ضيف للتسوق»."); return "no-arg"; }
         openSection("shopping");
         var siEl = $("sl-item"), sqEl = $("sl-qty"), saEl = $("sl-add");
@@ -529,11 +608,18 @@
       if (intent === "discount-calc") {
         if (!window.CoreDiscount) { reply("حاسبة الخصم مش متاحة دلوقتي."); return "no-panel"; }
         var dNums = numbersIn(arg);
-        if (dNums.length < 2) { reply("قول الخصم والسعر، مثال: احسب خصم ٢٠ على ٣٠٠."); return "no-arg"; }
-        var dPercent = /في الميه|بالميه|%/ .test(arg) || dNums[0] <= 100;
-        var dMode = dPercent ? "percent" : "amount";
-        var dPrice = dPercent ? dNums[1] : dNums[1];
-        var dValue = dNums[0];
+        var dMode, dPrice, dValue;
+        if (F && F.price != null && F.value != null) {
+          dPrice = F.price;
+          dValue = F.value;
+          dMode = F.mode === "amount" ? "amount" : "percent";
+        } else {
+          if (dNums.length < 2) { reply("قول الخصم والسعر، مثال: احسب خصم ٢٠ على ٣٠٠."); return "no-arg"; }
+          var dPercent = /في الميه|بالميه|%/ .test(arg) || dNums[0] <= 100;
+          dMode = dPercent ? "percent" : "amount";
+          dPrice = dNums[1];
+          dValue = dNums[0];
+        }
         var dRes = window.CoreDiscount.calc(dPrice, dMode, dValue);
         openSection("discount");
         var dpEl = $("dc-price"), dvEl = $("dc-value"), dmEl = $("dc-mode"), dcEl = $("dc-calc");
@@ -548,11 +634,18 @@
       if (intent === "installment-calc") {
         if (!window.CoreInstallments) { reply("حاسبة الأقساط مش متاحة دلوقتي."); return "no-panel"; }
         var iNums = numbersIn(arg);
-        if (iNums.length < 2) { reply("قول المبلغ وعدد الشهور، مثال: احسب قسط ١٢٠٠٠ على ١٢ شهر."); return "no-arg"; }
-        var iAmount = iNums[0], iMonths = iNums[1];
-        var iRate = 0;
-        var rateMatch = enDigits(arg).match(/(?:فايده|فايدة|فايده)\s*(\d+(?:[.,]\d+)?)/);
-        if (rateMatch) iRate = Number(rateMatch[1].replace(",", "."));
+        var iAmount, iMonths, iRate = 0;
+        if (F && F.amount != null && F.months != null) {
+          iAmount = F.amount;
+          iMonths = F.months;
+          if (F.rate != null) iRate = F.rate;
+        } else {
+          if (iNums.length < 2) { reply("قول المبلغ وعدد الشهور، مثال: احسب قسط ١٢٠٠٠ على ١٢ شهر."); return "no-arg"; }
+          iAmount = iNums[0];
+          iMonths = iNums[1];
+          var rateMatch = enDigits(arg).match(/(?:فايده|فايدة|فايده)\s*(\d+(?:[.,]\d+)?)/);
+          if (rateMatch) iRate = Number(rateMatch[1].replace(",", "."));
+        }
         var plan = window.CoreInstallments.plan(iAmount, 0, iMonths, iRate);
         openSection("installments");
         var iaEl = $("inst-amount"), imEl = $("inst-months"), irEl = $("inst-rate"), icEl = $("inst-calc");
@@ -565,7 +658,13 @@
       }
 
       if (intent === "help") {
-        reply("بأعرف: افتح <قسم>، ضيف صنف <اسم وكمية>، ضيف عميل <اسم ورقم>، سجل دين <اسم ومبلغ>، سجل مصروف <مبلغ وكلام>، فكرني <ميعاد>، ضيف للتسوق <حاجة>، المخزون ناقص إيه، الديون كام، مصروف النهاردة كام، التقرير، احسب خصم <نسبة> على <سعر>، احسب قسط <مبلغ> على <شهور>، ضيف مهمة، سجل ملاحظة، استخدم مفتاح، غير الموديل، مين بيرد عليّا، ابدأ الوقت، وقّف الوقت، وامسح الشات.");
+        var helpText = "بأعرف: افتح <قسم>، ضيف صنف <اسم وكمية>، ضيف عميل <اسم ورقم>، سجل دين <اسم ومبلغ>، سجل مصروف <مبلغ وكلام>، فكرني <ميعاد>، ضيف للتسوق <حاجة>، المخزون ناقص إيه، الديون كام، مصروف النهاردة كام، التقرير، احسب خصم <نسبة> على <سعر>، احسب قسط <مبلغ> على <شهور>، ضيف مهمة، سجل ملاحظة، استخدم مفتاح، غير الموديل، مين بيرد عليّا، ابدأ الوقت، وقّف الوقت، وامسح الشات.";
+        if (window.CoreModelBrain && window.CoreModelBrain.enabled()) {
+          helpText += " وفيه عقل موديل شغال: قول أي حاجة عادي — «بعت ٣ كيلو كنافة لعم أحمد وخدت منه ٢٠٠ ولسه عليه ٥٠» — وأنا أفهمها وأنفّذها.";
+        } else {
+          helpText += " عشان أفهم كلام حر مش أوامر، حط مفتاح مجاني في ⚙️ الإعدادات — والكلام المحلي شغال زي ما هو.";
+        }
+        reply(helpText);
         return "help";
       }
 
@@ -573,14 +672,53 @@
       return "unknown";
     }
 
+    // الفهم المحلي — الخطة الاحتياطية اللي بتشتغل دايمًا (من غير مفتاح ومن غير نت)
+    function runLocal(text) {
+      var parsed = parseCommand(text);
+      var outcome = execute(parsed);
+      return { parsed: parsed, outcome: outcome, engine: "local" };
+    }
+
+    function shortReason(message) {
+      var m = String(message || "");
+      if (/مفتاح/.test(m)) return "مفيش مفتاح محفوظ";
+      if (/نت|اتصال|network|fetch/i.test(m)) return "مفيش نت";
+      if (/401|403|مرفوض|unauthor/i.test(m)) return "المفتاح مرفوض";
+      if (/JSON/.test(m)) return "رد غريب";
+      if (/429|حد/.test(m)) return "الحد خلص";
+      return "الموديل مش راح";
+    }
+
     function handleText(raw, opts) {
       var text = String(raw == null ? "" : raw).trim();
       if (!text) return null;
       if (!(opts && opts.quiet)) addLine("user", text);
-      var parsed = parseCommand(text);
-      var outcome = execute(parsed);
       if (textEl) textEl.value = "";
-      return { parsed: parsed, outcome: outcome };
+
+      var brain = window.CoreModelBrain;
+      if (brain && brain.enabled()) {
+        setStatus("🧠 بيفهم كلامك…", "ok");
+        return brain.understand(text).then(function (plan) {
+          var actions = (plan && plan.actions) || [];
+          if (!actions.length) {
+            if (plan && plan.say) {
+              setStatus("🧠 الموديل رد — مش أمر.", "");
+              reply(plan.say);
+              return { engine: "model", outcome: "said" };
+            }
+            return runLocal(text);
+          }
+          setStatus("🧠 الموديل فهم — نفّذت " + arNum(actions.length) + (actions.length === 1 ? " أمر." : " أوامر."), "ok");
+          actions.forEach(function (action) { execute(action); });
+          return { engine: "model", outcome: "done", actions: actions };
+        }).catch(function (error) {
+          setStatus("الموديل مش راح (" + shortReason(error && error.message) + ") — نفّذت بالفهم المحلي.", "bad");
+          return runLocal(text);
+        });
+      }
+
+      setStatus("⚙️ فهم محلي — من غير مفتاح.", "");
+      return runLocal(text);
     }
 
     function startListening() {
@@ -663,18 +801,19 @@
     }
 
     if (noteEl) {
+      var lines = [brainLine()];
       if (!Recognition) {
-        noteEl.textContent = "المتصفح ده مش فيه تعرّف على الكلام — الصندوق اللي تحت شغال عادي ويفهم نفس الأوامر.";
-        noteEl.hidden = false;
+        lines.push("المتصفح ده مش فيه تعرّف على الكلام — الصندوق اللي تحت شغال عادي ويفهم نفس الأوامر.");
       } else if (!hasArabicVoice()) {
-        noteEl.textContent = "المتصفح فيه تعرّف كلام، بس مفيش صوت عربي متثبّت على الجهاز — هفهمك وأرد عليك كتابة، وممكن تسمع لو ثبّتت صوت عربي.";
-        noteEl.hidden = false;
-      } else {
-        noteEl.hidden = true;
+        lines.push("المتصفح فيه تعرّف كلام، بس مفيش صوت عربي متثبّت على الجهاز — هفهمك وأرد عليك كتابة، وممكن تسمع لو ثبّتت صوت عربي.");
       }
+      noteEl.textContent = lines.join(" ");
+      noteEl.hidden = false;
     }
 
-    addLine("bot", "أهلًا — اتكلم أو اكتب. جرّب: افتح الترجمة، أو ضيف مهمة اكتب المنيو، أو وقتي النهارده.");
+    addLine("bot", window.CoreModelBrain && window.CoreModelBrain.enabled()
+      ? "أهلًا — اتكلم عادي، هفهم كلامك. جرّب: «بعت ٣ كيلو كنافة لعم أحمد وخدت منه ٢٠٠ ولسه عليه ٥٠»."
+      : "أهلًا — اتكلم أو اكتب. جرّب: افتح الترجمة، أو ضيف مهمة اكتب المنيو، أو وقتي النهارده. (فهم الكلام الحر محتاج مفتاح مجاني في ⚙️.)");
     setStatus(Recognition ? "دوس «اتكلم» وابدأ." : "اكتب أمرك في الصندوق — التعرّف على الكلام مش متاح هنا.", Recognition ? "" : "bad");
   }
 
