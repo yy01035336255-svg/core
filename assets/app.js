@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.44.0";
+  var APP_VERSION = "3.45.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -210,6 +210,7 @@
     'read_file_data(name) — يعرض نص الملفات اللي المستخدم قراها في قارئ الملفات (من غير اسم: قائمة الملفات).',
     'server_job(url, kind) — يحط مهمة على السيرفر تكمل بعد ما التطبيق يتقفل (kind: fetch_page / probe_url / csv_stats / api_ping).',
     'small_db(action, name, columns, data) — قاعدة بياناته الصغيرة: list_tables / create_table / add_row.',
+    'forms(action, name, fields) — فورمات: list_forms / create_form (الحقول «اسم:نوع*»).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -2165,17 +2166,19 @@
 
 
 
-  /* ---------- ٦ع) قاعدة بياناتي (v3.44.0) ----------
-     المستخدم بيعمل جداوله بنفسه (اسم + أعمدة بأنواع)، يملا صفوف،
-     يدوّر، وينزّل CSV. كله على حسابه بـ RLS — مفيش أي وصول عام.
+
+  /* ---------- ٦ف) فورمات (v3.45.0) ----------
+     المستخدم بيعمل فورم وياخد لينك، والردود بتتجمع في قاعدة البيانات
+     وتنزل CSV. الفورم بيبدأ مقفول — الفتح اختيار صريح، ومحدش يقدر
+     يقرا الردود من غير حساب صاحب الفورم.
   ---------------------------------------------- */
 
-  var DB_TYPES = { "نص": "text", "رقم": "number", "تاريخ": "date", "صح-غلط": "bool", "صح/غلط": "bool", text: "text", number: "number", date: "date", bool: "bool" };
+  var FORM_TYPES = { "نص": "text", "رقم": "number", "ايميل": "email", "إيميل": "email", "تليفون": "tel", "تاريخ": "date", "طويل": "long", text: "text", number: "number", email: "email", tel: "tel", date: "date", long: "long" };
 
-  async function dbCall(payload) {
+  async function formCall(payload) {
     var session = jobsSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الجداول تشتغل.");
-    var response = await fetch(SITE_HOST + "/functions/v1/smalldb", {
+    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الفورمات تشتغل.");
+    var response = await fetch(SITE_HOST + "/functions/v1/forms", {
       method: "POST",
       headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -2189,26 +2192,32 @@
     return data || {};
   }
 
-  function parseColumnsSpec(spec) {
+  function parseFormFields(spec) {
     return String(spec || "").split(/[,،]/).map(function (part) {
-      var bits = part.split(":");
+      var required = part.indexOf("*") > -1;
+      var clean = part.replace(/\*/g, "");
+      var bits = clean.split(":");
       var label = String(bits[0] || "").trim();
-      var typeRaw = String(bits[1] || "نص").trim();
       if (!label) return null;
-      var type = DB_TYPES[typeRaw] || DB_TYPES[typeRaw.toLowerCase()] || "text";
-      return { key: label.replace(/\s+/g, "_").toLowerCase(), label: label, type: type };
+      var typeRaw = String(bits[1] || "نص").trim();
+      var type = FORM_TYPES[typeRaw] || FORM_TYPES[typeRaw.toLowerCase()] || "text";
+      return { key: label.replace(/\s+/g, "_").toLowerCase(), label: label, type: type, required: required };
     }).filter(Boolean).slice(0, 12);
   }
 
-  function initMyDbPanel() {
-    var nameEl = $("db-name"), colsEl = $("db-columns"), createBtn = $("db-create");
-    var refreshBtn = $("db-refresh"), statusEl = $("db-status");
-    var tablesEl = $("db-tables"), openEl = $("db-open"), titleEl = $("db-title");
-    var fieldsEl = $("db-row-fields"), addRowBtn = $("db-add-row"), filterEl = $("db-filter");
-    var csvBtn = $("db-csv"), rowStatusEl = $("db-row-status"), rowsWrap = $("db-rows-wrap"), rowsEl = $("db-rows"), statsEl = $("db-stats");
-    if (!createBtn || !tablesEl) return;
+  function formLink(slug) {
+    return SITE_HOST + "/functions/v1/forms?slug=" + encodeURIComponent(slug);
+  }
+
+  function initFormsPanel() {
+    var nameEl = $("fm-name"), fieldsEl = $("fm-fields"), createBtn = $("fm-create");
+    var refreshBtn = $("fm-refresh"), statusEl = $("fm-status"), listEl = $("fm-list");
+    var openEl = $("fm-open"), titleEl = $("fm-title"), toggleBtn = $("fm-toggle");
+    var copyBtn = $("fm-copy"), csvBtn = $("fm-csv"), rowStatusEl = $("fm-row-status");
+    var warnEl = $("fm-warn"), rowsWrap = $("fm-rows-wrap"), rowsEl = $("fm-rows");
+    if (!createBtn || !listEl) return;
     var active = null;
-    var currentRows = [];
+    var currentSubs = [];
 
     function setStatus(text, tone) {
       if (!statusEl) return;
@@ -2222,205 +2231,164 @@
       rowStatusEl.className = "status" + (tone ? " " + tone : "");
     }
 
-    function renderTables(tables) {
-      tablesEl.innerHTML = "";
-      if (!tables || !tables.length) {
-        tablesEl.appendChild(el("p", "hint", "مفيش جداول لسه. اعمل أول جدول من فوق."));
+    function renderList(forms) {
+      listEl.innerHTML = "";
+      if (!forms || !forms.length) {
+        listEl.appendChild(el("p", "hint", "مفيش فورمات لسه. اعمل أول واحد من فوق."));
         return;
       }
-      tables.forEach(function (table) {
-        var row = el("button", "db-table-card" + (active && active.id === table.id ? " active" : ""));
-        row.type = "button";
-        row.appendChild(el("span", "db-table-name", table.name));
-        row.appendChild(el("span", "db-table-meta", (table.columns || []).length + " عمود · " + (table.row_count || 0) + " صف"));
-        row.addEventListener("click", function () { openTable(table); });
-        tablesEl.appendChild(row);
+      forms.forEach(function (form) {
+        var card = el("button", "db-table-card" + (active && active.id === form.id ? " active" : ""));
+        card.type = "button";
+        card.appendChild(el("span", "db-table-name", form.name));
+        card.appendChild(el("span", "db-table-meta", (form.submissions || 0) + " رد · " + (form.is_open ? "مفتوح" : "مقفول")));
+        card.addEventListener("click", function () { openForm(form); });
+        listEl.appendChild(card);
       });
     }
 
-    function renderFields(table) {
-      fieldsEl.innerHTML = "";
-      (table.columns || []).forEach(function (column) {
-        var wrap = el("div", "db-field");
-        var label = document.createElement("label");
-        label.textContent = column.label;
-        label.setAttribute("for", "db-f-" + column.key);
-        var input = document.createElement("input");
-        input.id = "db-f-" + column.key;
-        input.type = column.type === "number" ? "number" : column.type === "date" ? "date" : column.type === "bool" ? "checkbox" : "text";
-        input.setAttribute("data-key", column.key);
-        input.setAttribute("data-type", column.type);
-        wrap.appendChild(label);
-        wrap.appendChild(input);
-        fieldsEl.appendChild(wrap);
-      });
-    }
-
-    function renderRows() {
-      if (!rowsEl) return;
+    function renderSubs() {
+      if (!rowsEl || !active) return;
       rowsEl.innerHTML = "";
-      var columns = (active && active.columns) || [];
-      if (!currentRows.length) {
+      var fields = active.fields || [];
+      if (!currentSubs.length) {
         if (rowsWrap) rowsWrap.hidden = true;
         return;
       }
       if (rowsWrap) rowsWrap.hidden = false;
       var head = document.createElement("tr");
-      columns.forEach(function (column) {
+      fields.forEach(function (field) {
         var th = document.createElement("th");
-        th.textContent = column.label;
+        th.textContent = field.label;
         head.appendChild(th);
       });
-      var actions = document.createElement("th");
-      actions.textContent = "";
-      head.appendChild(actions);
+      var when = document.createElement("th");
+      when.textContent = "الوقت";
+      head.appendChild(when);
       rowsEl.appendChild(head);
-
-      currentRows.forEach(function (row) {
+      currentSubs.forEach(function (sub) {
         var tr = document.createElement("tr");
-        columns.forEach(function (column) {
+        fields.forEach(function (field) {
           var td = document.createElement("td");
-          var value = row.data ? row.data[column.key] : "";
-          td.textContent = value === true ? "أيوه" : value === false ? "لأ" : String(value == null ? "" : value);
+          td.textContent = String((sub.data && sub.data[field.key]) || "");
           tr.appendChild(td);
         });
-        var cell = document.createElement("td");
-        var del = el("button", "mini", "🗑");
-        del.type = "button";
-        del.addEventListener("click", async function () {
-          try {
-            await dbCall({ action: "delete_row", id: row.id, table_id: active.id });
-            await loadRows();
-            setRowStatus("اتشال ✓", "ok");
-          } catch (error) { setRowStatus(error.message, "bad"); }
-        });
-        cell.appendChild(del);
-        tr.appendChild(cell);
+        var td = document.createElement("td");
+        td.textContent = jobsAgo(sub.created_at);
+        tr.appendChild(td);
         rowsEl.appendChild(tr);
       });
     }
 
-    async function loadStats() {
-      if (!statsEl || !active) return;
-      try {
-        var data = await dbCall({ action: "stats", table_id: active.id });
-        var parts = ["عدد الصفوف: " + data.rows];
-        Object.keys(data.numeric || {}).forEach(function (label) {
-          var item = data.numeric[label];
-          parts.push(label + ": " + Math.round(item.sum * 100) / 100);
-        });
-        statsEl.textContent = parts.join(" · ");
-        statsEl.hidden = false;
-      } catch (error) { statsEl.hidden = true; }
-    }
-
-    async function loadRows() {
+    async function loadSubs() {
       if (!active) return;
-      var data = await dbCall({ action: "list_rows", table_id: active.id });
-      currentRows = data.rows || [];
-      var needle = filterEl ? filterEl.value.trim().toLowerCase() : "";
-      if (needle) {
-        currentRows = currentRows.filter(function (row) {
-          return JSON.stringify(row.data || {}).toLowerCase().indexOf(needle) > -1;
-        });
-      }
-      renderRows();
-      await loadStats();
+      var data = await formCall({ action: "list_submissions", id: active.id });
+      currentSubs = data.submissions || [];
+      renderSubs();
     }
 
-    async function openTable(table) {
-      active = table;
-      if (titleEl) titleEl.textContent = "📋 " + table.name;
+    async function openForm(form) {
+      active = form;
+      if (titleEl) titleEl.textContent = "📝 " + form.name;
       if (openEl) openEl.hidden = false;
-      renderFields(table);
+      if (toggleBtn) toggleBtn.textContent = form.is_open ? "اقفل الفورم" : "افتح الفورم";
+      if (copyBtn) copyBtn.hidden = !form.is_open;
+      if (warnEl) warnEl.hidden = !form.is_open;
       setRowStatus("");
-      try { await loadRows(); } catch (error) { setRowStatus(error.message, "bad"); }
-      renderTables(await dbCall({ action: "list_tables" }).then(function (data) { return data.tables || []; }).catch(function () { return [table]; }));
+      try {
+        await loadSubs();
+        await loadForms();
+      } catch (error) { setRowStatus(error.message, "bad"); }
     }
 
-    async function loadTables() {
+    async function loadForms() {
       if (!jobsSession()) {
-        tablesEl.innerHTML = "";
-        tablesEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف جداولك."));
+        listEl.innerHTML = "";
+        listEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف فورماتك."));
         return;
       }
       try {
-        var data = await dbCall({ action: "list_tables" });
-        renderTables(data.tables || []);
+        var data = await formCall({ action: "list_forms" });
+        renderList(data.forms || []);
       } catch (error) {
-        setStatus(error && error.message ? error.message : "مش قادر أجيب الجداول.", "bad");
+        setStatus(error && error.message ? error.message : "مش قادر أجيب الفورمات.", "bad");
       }
     }
 
     createBtn.addEventListener("click", async function () {
       var name = (nameEl && nameEl.value || "").trim();
-      var columns = parseColumnsSpec(colsEl && colsEl.value);
-      if (!name) { setStatus("اكتب اسم الجدول.", "bad"); return; }
-      if (!columns.length) { setStatus("اكتب عمود واحد على الأقل — مثلاً «البند:نص».", "bad"); return; }
+      var fields = parseFormFields(fieldsEl && fieldsEl.value);
+      if (!name) { setStatus("اكتب اسم الفورم.", "bad"); return; }
+      if (!fields.length) { setStatus("اكتب حقل واحد على الأقل — مثلاً «الاسم:نص*».", "bad"); return; }
       createBtn.disabled = true;
-      setStatus("بعمل الجدول…");
+      setStatus("بعمل الفورم…");
       try {
-        var data = await dbCall({ action: "create_table", name: name, columns: columns });
+        var data = await formCall({ action: "create_form", name: name, fields: fields });
         if (nameEl) nameEl.value = "";
-        if (colsEl) colsEl.value = "";
-        setStatus("الجدول اتعمل ✓", "ok");
-        await loadTables();
-        if (data.table) await openTable(data.table);
+        if (fieldsEl) fieldsEl.value = "";
+        setStatus("الفورم اتعمل ✓ — مقفول لحد ما تفتحه.", "ok");
+        await loadForms();
+        if (data.form) await openForm(data.form);
       } catch (error) {
-        setStatus(error && error.message ? error.message : "مش قادر أعمل الجدول.", "bad");
+        setStatus(error && error.message ? error.message : "مش قادر أعمل الفورم.", "bad");
       } finally {
         createBtn.disabled = false;
       }
     });
 
-    if (addRowBtn) {
-      addRowBtn.addEventListener("click", async function () {
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", async function () {
         if (!active) return;
-        var data = {};
-        fieldsEl.querySelectorAll("input").forEach(function (input) {
-          var key = input.getAttribute("data-key");
-          var type = input.getAttribute("data-type");
-          data[key] = type === "bool" ? input.checked : input.value;
-        });
-        addRowBtn.disabled = true;
-        setRowStatus("بضيف…");
+        var open = !active.is_open;
+        toggleBtn.disabled = true;
+        setRowStatus(open ? "بفتح…" : "بقفل…");
         try {
-          await dbCall({ action: "add_row", table_id: active.id, data: data });
-          fieldsEl.querySelectorAll("input").forEach(function (input) {
-            if (input.type === "checkbox") input.checked = false; else input.value = "";
-          });
-          await loadRows();
-          await loadTables();
-          setRowStatus("اتضاف ✓", "ok");
+          var data = await formCall({ action: "toggle", id: active.id, open: open });
+          active = data.form || active;
+          toggleBtn.textContent = active.is_open ? "اقفل الفورم" : "افتح الفورم";
+          if (copyBtn) copyBtn.hidden = !active.is_open;
+          if (warnEl) warnEl.hidden = !active.is_open;
+          await loadForms();
+          setRowStatus(active.is_open ? "اتفتح ✓ — انسخ اللينك وابعته" : "اتقفل ✓ — مش بياخد ردود", "ok");
         } catch (error) {
-          setRowStatus(error && error.message ? error.message : "مش قادر أضيف الصف.", "bad");
+          setRowStatus(error && error.message ? error.message : "مش قادر أغيّر الحالة.", "bad");
         } finally {
-          addRowBtn.disabled = false;
+          toggleBtn.disabled = false;
         }
       });
     }
 
-    if (filterEl) {
-      filterEl.addEventListener("input", function () { loadRows().catch(function () {}); });
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        if (!active) return;
+        try {
+          navigator.clipboard.writeText(formLink(active.slug));
+          setRowStatus("اللينك اتنسخ ✓", "ok");
+        } catch (error) {
+          setRowStatus(formLink(active.slug));
+        }
+      });
     }
 
     if (csvBtn) {
       csvBtn.addEventListener("click", function () {
-        if (!active || !currentRows.length) { setRowStatus("مفيش صفوف تنزّلها.", "bad"); return; }
-        var columns = active.columns || [];
-        var lines = [columns.map(function (column) { return column.label; }).join(",")];
-        currentRows.forEach(function (row) {
-          lines.push(columns.map(function (column) {
-            var value = row.data ? row.data[column.key] : "";
-            var text = value === true ? "أيوه" : value === false ? "لأ" : String(value == null ? "" : value);
+        if (!active) return;
+        if (!currentSubs.length) { setRowStatus("مفيش ردود تنزّلها.", "bad"); return; }
+        var fields = active.fields || [];
+        var lines = [fields.map(function (field) { return field.label; }).concat(["الوقت"]).join(",")];
+        currentSubs.forEach(function (sub) {
+          var cells = fields.map(function (field) {
+            var text = String((sub.data && sub.data[field.key]) || "");
             return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-          }).join(","));
+          });
+          cells.push(new Date(sub.created_at).toISOString());
+          lines.push(cells.join(","));
         });
         var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
         var url = URL.createObjectURL(blob);
         var link = document.createElement("a");
         link.href = url;
-        link.download = active.name + ".csv";
+        link.download = active.name + "-ردود.csv";
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -2429,170 +2397,57 @@
       });
     }
 
-    if (refreshBtn) refreshBtn.addEventListener("click", function () { loadTables(); if (active) loadRows().catch(function () {}); });
+    if (refreshBtn) refreshBtn.addEventListener("click", function () { loadForms(); if (active) loadSubs().catch(function () {}); });
     document.addEventListener("core:section", function (event) {
-      if (event && event.detail && event.detail.name === "mydb") loadTables();
+      if (event && event.detail && event.detail.name === "forms") loadForms();
     });
-    document.addEventListener("core:auth-changed", function () { loadTables(); });
-    loadTables();
+    document.addEventListener("core:auth-changed", function () { loadForms(); });
+    loadForms();
+  }
+
+  async function toolForms(args) {
+    var action = String(args.action || "list_forms");
+    if (action === "create_form") {
+      var fields = parseFormFields(args.fields || "");
+      if (!fields.length) throw new Error("اكتب الحقول بالشكل «الاسم:نص*, الإيميل:إيميل».");
+      var created = await formCall({ action: "create_form", name: String(args.name || "فورم"), fields: fields });
+      return "الفورم «" + (created.form && created.form.name ? created.form.name : args.name) + "» اتعمل ومقفول. تفتحه وتاخد اللينك من قسم 📝 فورمات.";
+    }
+    var data = await formCall({ action: "list_forms" });
+    var list = data.forms || [];
+    if (!list.length) return "مفيش فورمات لسه.";
+    return list.map(function (form) { return "• " + form.name + " — " + (form.submissions || 0) + " رد · " + (form.is_open ? "مفتوح" : "مقفول"); }).join("\n");
+  }
+
+  /* ---------- ٦ع/٦ف) قاعدة بياناتي وفورمات — في assets/dbforms.js ---------- */
+
+  function initMyDbPanel() {
+    if (window.CoreDbForms) window.CoreDbForms.initMyDb();
+  }
+
+  function initFormsPanel() {
+    if (window.CoreDbForms) window.CoreDbForms.initForms();
   }
 
   async function toolSmallDb(args) {
-    var action = String(args.action || "list_tables");
-    if (action === "create_table") {
-      var columns = parseColumnsSpec(args.columns || "");
-      if (!columns.length) throw new Error("اكتب الأعمدة بالشكل «الاسم:نص, المبلغ:رقم».");
-      var created = await dbCall({ action: "create_table", name: String(args.name || "جدول"), columns: columns });
-      return "الجدول «" + (created.table && created.table.name ? created.table.name : args.name) + "» اتعمل — تقدر تملاوه من قسم 🗄️ قاعدة بياناتي.";
-    }
-    if (action === "add_row") {
-      var tables = await dbCall({ action: "list_tables" });
-      var list = tables.tables || [];
-      var target = list.find(function (table) { return table.name === String(args.name || ""); }) || list[0];
-      if (!target) throw new Error("مفيش جداول لسه — اعمل جدول الأول.");
-      var payload = args.data && typeof args.data === "object" ? args.data : {};
-      await dbCall({ action: "add_row", table_id: target.id, data: payload });
-      return "الصف اتضاف في جدول «" + target.name + "».";
-    }
-    var all = await dbCall({ action: "list_tables" });
-    var rows = all.tables || [];
-    if (!rows.length) return "مفيش جداول لسه في قاعدة بياناتك.";
-    return rows.map(function (table) { return "• " + table.name + " — " + (table.columns || []).length + " عمود · " + (table.row_count || 0) + " صف"; }).join("\n");
+    if (!window.CoreDbForms) throw new Error("قاعدة البيانات مش محمّلة — حدّث الصفحة.");
+    return await window.CoreDbForms.toolSmallDb(args);
   }
 
-  /* ---------- ٦س) مهام السيرفر (v3.43.0) ----------
-     المهمة بتتحط في طابور على سوبابيز، والـ cron بيشغّلها كل دقيقة
-     حتى لو التطبيق مقفول. الحالة والنتيجة بتيجي هنا لما يفتح تاني.
-     القراءة/الكتابة بجلسة المستخدم بس (RLS) — مفيش أي وصول عام.
-  ---------------------------------------------- */
-
-  var JOBS_KINDS = {
-    fetch_page: { label: "اقرا صفحة", icon: "📖" },
-    probe_url: { label: "اختبر رابط", icon: "🔎" },
-    csv_stats: { label: "إحصائيات CSV", icon: "📊" },
-    api_ping: { label: "نداء API", icon: "🔌" }
-  };
-
-  function jobsSession() {
-    try {
-      var session = JSON.parse(store.get("core.sb.session", ""));
-      return session && session.access_token ? session : null;
-    } catch (error) { return null; }
+  async function toolForms(args) {
+    if (!window.CoreDbForms) throw new Error("الفورمات مش محمّلة — حدّث الصفحة.");
+    return await window.CoreDbForms.toolForms(args);
   }
 
-  async function jobsCall(payload) {
-    var session = jobsSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان المهام تشتغل على السيرفر.");
-    var response = await fetch(SITE_HOST + "/functions/v1/jobs", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    var data = await response.json().catch(function () { return null; });
-    if (!response.ok) {
-      var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
-      throw new Error("السيرفر رفض الطلب (" + reason + ")");
-    }
-    return data || {};
-  }
-
-  function jobsAgo(iso) {
-    if (!iso) return "";
-    var when = new Date(iso).getTime();
-    if (!when) return "";
-    var minutes = Math.round((Date.now() - when) / 60000);
-    if (minutes < 1) return "دلوقتي";
-    if (minutes < 60) return "من " + minutes + " دقيقة";
-    var hours = Math.round(minutes / 60);
-    if (hours < 24) return "من " + hours + " ساعة";
-    return "من " + Math.round(hours / 24) + " يوم";
-  }
+  /* ---------- ٦س) مهام السيرفر — في assets/serverjobs.js ---------- */
 
   function initServerJobsPanel() {
-    var kindEl = $("jobs-kind"), urlEl = $("jobs-url"), addBtn = $("jobs-add");
-    var refreshBtn = $("jobs-refresh"), statusEl = $("jobs-status"), listEl = $("jobs-list");
-    if (!addBtn || !listEl) return;
-
-    function setStatus(text, tone) {
-      if (!statusEl) return;
-      statusEl.textContent = text || "";
-      statusEl.className = "status" + (tone ? " " + tone : "");
-    }
-
-    function render(jobs) {
-      listEl.innerHTML = "";
-      if (!jobs || !jobs.length) {
-        listEl.appendChild(el("p", "hint", "مفيش مهام لسه. حط رابط واضغط «شغّلها على السيرفر»."));
-        return;
-      }
-      jobs.forEach(function (job) {
-        var row = el("div", "job-row");
-        var head = el("div", "job-head");
-        var meta = JOBS_KINDS[job.kind] || { label: job.kind, icon: "•" };
-        head.appendChild(el("span", "job-chip", meta.icon + " " + meta.label));
-        head.appendChild(el("span", "job-state job-" + String(job.status || "queued"), job.status === "done" ? "خلصت ✓" : job.status === "failed" ? "فشلت" : job.status === "running" ? "بتشتغل دلوقتي" : "في الطابور"));
-        head.appendChild(el("span", "job-when", jobsAgo(job.created_at)));
-        row.appendChild(head);
-        row.appendChild(el("div", "job-url", String((job.params && job.params.url) || "")));
-        if (job.result) {
-          var out = el("pre", "job-result");
-          out.textContent = String(job.result).slice(0, 1200);
-          row.appendChild(out);
-        }
-        if (job.error) row.appendChild(el("div", "job-error", String(job.error)));
-        listEl.appendChild(row);
-      });
-    }
-
-    async function refresh(quiet) {
-      if (!jobsSession()) {
-        listEl.innerHTML = "";
-        listEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف مهامك على السيرفر."));
-        return;
-      }
-      if (!quiet) setStatus("بجيب الحالة…");
-      try {
-        var data = await jobsCall({ action: "list" });
-        render(data.jobs || []);
-        if (!quiet) setStatus("");
-      } catch (error) {
-        setStatus(error && error.message ? error.message : "مش قادر أجيب المهام.", "bad");
-      }
-    }
-
-    addBtn.addEventListener("click", async function () {
-      var url = (urlEl && urlEl.value || "").trim();
-      if (!/^https?:\/\//i.test(url)) { setStatus("اكتب رابط كامل يبدأ بـ https://", "bad"); if (urlEl) urlEl.focus(); return; }
-      addBtn.disabled = true;
-      setStatus("بحطها في الطابور…");
-      try {
-        await jobsCall({ action: "enqueue", kind: kindEl ? kindEl.value : "fetch_page", params: { url: url } });
-        if (urlEl) urlEl.value = "";
-        setStatus("دخلت الطابور ✓ — هتشتغل في خلال دقيقة، وتلاقي النتيجة هنا حتى لو قفلت التطبيق.", "ok");
-        await refresh(true);
-      } catch (error) {
-        setStatus(error && error.message ? error.message : "مش قادر أحط المهمة.", "bad");
-      } finally {
-        addBtn.disabled = false;
-      }
-    });
-
-    if (refreshBtn) refreshBtn.addEventListener("click", function () { refresh(false); });
-    document.addEventListener("core:section", function (event) {
-      if (event && event.detail && event.detail.name === "serverjobs") refresh(true);
-    });
-    document.addEventListener("core:auth-changed", function () { refresh(true); });
-    refresh(true);
+    if (window.CoreServerJobs) window.CoreServerJobs.init();
   }
 
   async function toolServerJob(args) {
-    var url = String(args.url || "").trim();
-    if (!/^https?:\/\//i.test(url)) throw new Error("ابعت رابط كامل يبدأ بـ https://");
-    var kind = String(args.kind || "fetch_page");
-    if (!JOBS_KINDS[kind]) kind = "fetch_page";
-    await jobsCall({ action: "enqueue", kind: kind, params: { url: url } });
-    return "المهمة دخلت طابور السيرفر — هتشتغل في خلال دقيقة وتلاقي النتيجة في «⏱ مهام السيرفر» حتى لو قفلت التطبيق.";
+    if (!window.CoreServerJobs) throw new Error("مهام السيرفر مش محمّلة — حدّث الصفحة.");
+    return await window.CoreServerJobs.tool(args);
   }
 
   /* ---------- ٦ن) قارئ الملفات (v3.42.0) ----------
@@ -3571,7 +3426,8 @@
     project_memory: { label: "ذاكرة المشاريع", icon: "🗃️", run: toolProjectMemory, arg: function (args) { return String(args.query || args.q || "").slice(0, 40); } },
     read_file_data: { label: "قراءة ملف مرفوع", icon: "📄", run: toolReadFileData, arg: function (args) { return String(args.name || args.file || "").slice(0, 40); } },
     server_job: { label: "مهمة على السيرفر", icon: "⏱", run: toolServerJob, arg: function (args) { return String(args.url || "").slice(0, 50); } },
-    small_db: { label: "قاعدة بياناتي", icon: "🗄️", run: toolSmallDb, arg: function (args) { return String(args.action || "list_tables"); } }
+    small_db: { label: "قاعدة بياناتي", icon: "🗄️", run: toolSmallDb, arg: function (args) { return String(args.action || "list_tables"); } },
+    forms: { label: "فورمات", icon: "📝", run: toolForms, arg: function (args) { return String(args.action || "list_forms"); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -4026,12 +3882,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -5571,6 +5427,7 @@
     initFilesPanel,
     initServerJobsPanel,
     initMyDbPanel,
+    initFormsPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
