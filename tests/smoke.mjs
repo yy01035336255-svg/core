@@ -76,6 +76,7 @@ const REQUIRED = [
   "home-stats", "home-latest", "home-tasks", "home-health", "home-at",
   "mon-url", "mon-needle", "mon-every", "mon-add", "mon-list", "mon-status",
   "backup-download", "backup-status", "backup-restore",
+  "install-app", "install-hint", "net-status",
 ];
 check("كل العناصر اللي الكود بيدوّر عليها موجودة", () => {
   const dom = new JSDOM(html);
