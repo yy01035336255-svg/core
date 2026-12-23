@@ -150,7 +150,6 @@
 
     if (tasksEl) {
       tasksEl.innerHTML = "";
-      tasksEl.appendChild(el("h3", "", "المهام الجاية"));
       if (!report.tasks.active.length) {
         tasksEl.appendChild(el("p", "muted", "مفيش مهام شغالة. ضيف واحدة من «الأتمتة»."));
       } else {
@@ -168,7 +167,6 @@
 
     if (healthEl) {
       healthEl.innerHTML = "";
-      healthEl.appendChild(el("h3", "", "حالة كل حاجة"));
       var signedIn = !!session();
       healthEl.appendChild(healthRow("الحساب", signedIn ? "داخل" : "مش داخل", signedIn ? "ok" : "warn", signedIn ? "" : "سجّل من ⚙️"));
       healthEl.appendChild(healthRow("سوبابيز", report.db, report.db === "متصل" ? "ok" : "bad"));
