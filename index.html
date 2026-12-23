@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.56.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.57.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.56.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.57.0</span>
       </div>
     </div>
   </header>
@@ -393,6 +393,7 @@
           <button class="section-item" data-open="editor" type="button"><span class="section-icon">📝</span><span class="section-label">محرر المستندات</span></button>
           <button class="section-item" data-open="sheets" type="button"><span class="section-icon">🧮</span><span class="section-label">جداول إلكترونية</span></button>
           <button class="section-item" data-open="slides" type="button"><span class="section-icon">📽</span><span class="section-label">عروض تقديمية</span></button>
+          <button class="section-item" data-open="filemanager" type="button"><span class="section-icon">🗂</span><span class="section-label">مدير الملفات</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -579,6 +580,36 @@
 
 
 
+
+
+    <!-- ===== مدير الملفات ===== -->
+    <section class="section" id="sec-filemanager" data-section="filemanager" hidden>
+      <div class="card">
+        <h2 class="card-title">🗂 مدير الملفات</h2>
+        <p class="hint">ملفاتك على جهازك: اسحب ملفات هنا أو اختارها، وشوفها، ونزّلها، وغيّر اسمها، وامسحها. التخزين جوه المتصفح على جهازك — مفيش ملف بيطلع من عندك.</p>
+        <div class="file-drop" id="mf-drop">
+          <input id="mf-input" type="file" multiple hidden>
+          <span class="file-drop-icon">📥</span>
+          <span class="file-drop-text">اسحب ملفات هنا أو دوس تختار</span>
+          <span class="file-drop-sub">أي نوع — صور، PDF، نصوص، ملفات مضغوطة</span>
+        </div>
+        <div class="actions mf-toolbar">
+          <button class="mini" id="mf-pick" type="button">📎 اختار ملفات</button>
+          <input id="mf-search" type="search" class="mf-search" placeholder="دوّر بالاسم أو النوع…">
+          <button class="mini" id="mf-clear" type="button">🧹 امسح الكل</button>
+          <span class="status" id="mf-status"></span>
+        </div>
+        <div class="mf-list" id="mf-list"></div>
+        <p class="hint" id="mf-stats">٠ ملف</p>
+        <div class="mf-preview-wrap" id="mf-preview-wrap" hidden>
+          <div class="mf-preview-head">
+            <span class="hint">معاينة</span>
+            <button class="mini" id="mf-preview-close" type="button">✕ اقفل</button>
+          </div>
+          <div id="mf-preview"></div>
+        </div>
+      </div>
+    </section>
 
     <!-- ===== العروض التقديمية ===== -->
     <section class="section" id="sec-slides" data-section="slides" hidden>
@@ -1141,7 +1172,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.56.0</span>
+          <span class="status">الإصدار الثالث · v3.57.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1335,31 +1366,32 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.56.0"></script>
-  <script src="assets/dbforms.js?v=3.56.0"></script>
-  <script src="assets/serverjobs.js?v=3.56.0"></script>
-  <script src="assets/schedules.js?v=3.56.0"></script>
-  <script src="assets/converter.js?v=3.56.0"></script>
-  <script src="assets/diff.js?v=3.56.0"></script>
-  <script src="assets/linksum.js?v=3.56.0"></script>
-  <script src="assets/imagegen.js?v=3.56.0"></script>
-  <script src="assets/projectboard.js?v=3.56.0"></script>
-  <script src="assets/ocr.js?v=3.56.0"></script>
-  <script src="assets/translate.js?v=3.56.0"></script>
-  <script src="assets/editor.js?v=3.56.0"></script>
-  <script src="assets/sheets.js?v=3.56.0"></script>
-  <script src="assets/slides.js?v=3.56.0"></script>
-  <script src="assets/account.js?v=3.56.0"></script>
-  <script src="assets/tasks.js?v=3.56.0"></script>
-  <script src="assets/kb.js?v=3.56.0"></script>
-  <script src="assets/guard.js?v=3.56.0"></script>
-  <script src="assets/builder.js?v=3.56.0"></script>
-  <script src="assets/monitor.js?v=3.56.0"></script>
-  <script src="assets/backup.js?v=3.56.0"></script>
-  <script src="assets/pwa.js?v=3.56.0"></script>
-  <script src="assets/push.js?v=3.56.0"></script>
-  <script src="assets/projects.js?v=3.56.0"></script>
-  <script src="assets/research.js?v=3.56.0"></script>
-  <script src="assets/home.js?v=3.56.0"></script>
+  <script src="assets/app.js?v=3.57.0"></script>
+  <script src="assets/dbforms.js?v=3.57.0"></script>
+  <script src="assets/serverjobs.js?v=3.57.0"></script>
+  <script src="assets/schedules.js?v=3.57.0"></script>
+  <script src="assets/converter.js?v=3.57.0"></script>
+  <script src="assets/diff.js?v=3.57.0"></script>
+  <script src="assets/linksum.js?v=3.57.0"></script>
+  <script src="assets/imagegen.js?v=3.57.0"></script>
+  <script src="assets/projectboard.js?v=3.57.0"></script>
+  <script src="assets/ocr.js?v=3.57.0"></script>
+  <script src="assets/translate.js?v=3.57.0"></script>
+  <script src="assets/editor.js?v=3.57.0"></script>
+  <script src="assets/sheets.js?v=3.57.0"></script>
+  <script src="assets/slides.js?v=3.57.0"></script>
+  <script src="assets/filemanager.js?v=3.57.0"></script>
+  <script src="assets/account.js?v=3.57.0"></script>
+  <script src="assets/tasks.js?v=3.57.0"></script>
+  <script src="assets/kb.js?v=3.57.0"></script>
+  <script src="assets/guard.js?v=3.57.0"></script>
+  <script src="assets/builder.js?v=3.57.0"></script>
+  <script src="assets/monitor.js?v=3.57.0"></script>
+  <script src="assets/backup.js?v=3.57.0"></script>
+  <script src="assets/pwa.js?v=3.57.0"></script>
+  <script src="assets/push.js?v=3.57.0"></script>
+  <script src="assets/projects.js?v=3.57.0"></script>
+  <script src="assets/research.js?v=3.57.0"></script>
+  <script src="assets/home.js?v=3.57.0"></script>
 </body>
 </html>
