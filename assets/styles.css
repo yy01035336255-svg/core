@@ -1323,3 +1323,34 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 }
 .plan-chip { font-size: 11.5px; color: var(--muted); }
 .plan-step-text { font-size: 14px; line-height: 1.7; }
+
+/* ---------- ذاكرة المشاريع (v3.41.0) ---------- */
+.unified-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.mem-row {
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mem-head { display: flex; align-items: center; gap: 8px; }
+.mem-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(31, 111, 95, 0.1);
+  color: var(--accent);
+  flex: none;
+}
+.mem-title { font-size: 14px; font-weight: 600; }
+.mem-date { font-size: 12px; color: var(--muted); }
+.unified-answer {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.035);
+  font-size: 13.5px;
+}
+.unified-answer p { margin: 0 0 6px; }
