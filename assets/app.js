@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.74.4";
+  var APP_VERSION = "3.74.5";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -1221,7 +1221,14 @@
 
   // اختبار مفتاح: طلب صغير جدًا للمزوّد، وترجمة الرد لعربي واضح
   function probeMessage(status, detail, label) {
-    var raw = String(detail || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    var text = String(detail || "").trim();
+    // لو المزوّد رجّع JSON، بنطلع الرسالة اللي جواه بس بدل ما نعرض الكود كله
+    try {
+      var parsed = JSON.parse(text);
+      var inner = parsed && (parsed.error && (parsed.error.message || parsed.error) || parsed.message || parsed.detail);
+      if (inner && typeof inner === "string") text = inner;
+    } catch (error) {}
+    var raw = text.replace(/\s+/g, " ").trim().slice(0, 100);
     var base;
     if (status === 401 || status === 403) base = "المفتاح مرفوض: يا إما مش منسوخ كامل، يا إما اتقفل أو مش مفعّل من عند " + label + ".";
     else if (status === 429) base = "خلص الحد المجاني بتاع " + label + " دلوقتي — استنى شوية (أو بكرة لو الحد يومي).";
