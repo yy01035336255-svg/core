@@ -203,10 +203,11 @@
   }
 
   /* ---------- النشر على GitHub Pages (في مستودع صاحبه) ---------- */
-  var GH_OWNER = "yy01035336255-svg";
-  var GH_REPO = "core";
+  // من نفس مكان الإعدادات اللي في app.js — مش سطر مكرر هنا
+  var GH_OWNER = (window.CoreRepo && window.CoreRepo.owner) || "yy01035336255-svg";
+  var GH_REPO = (window.CoreRepo && window.CoreRepo.repo) || "core";
   var GH_BRANCH = "main";
-  var GH_PAGES = "https://yy01035336255-svg.github.io/core";
+  var GH_PAGES = (window.CoreRepo && window.CoreRepo.pagesBase) ? window.CoreRepo.pagesBase.replace(/\/$/, "") : "https://yy01035336255-svg.github.io/core";
   var GH_TOKEN_KEY = "path.gh.token";
 
   function ghToken() {
