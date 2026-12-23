@@ -169,9 +169,22 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.90.0";
+  var APP_VERSION = "3.91.0";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
+
+  /* ---------- مكان المستودع: المكان الوحيد في المشروع ----------
+     لو اسم الحساب على جيت هاب اتغيّر، السطر اللي تحت ده هو الوحيد
+     اللي بيتغيّر — كل اللينكات وطلبات جيت هاب بتتبني منه.
+     وممكن كمان يتحط قبل تحميل app.js من غير ما نلمس الكود:
+       window.CoreRepo = { owner: "اسم-جديد", repo: "core" };
+  ------------------------------------------------------------ */
+  var CORE_REPO = window.CoreRepo && window.CoreRepo.owner ? window.CoreRepo : { owner: "yy01035336255-svg", repo: "core" };
+  CORE_REPO.repo = CORE_REPO.repo || "core";
+  CORE_REPO.pagesBase = CORE_REPO.pagesBase || ("https://" + CORE_REPO.owner + ".github.io/" + CORE_REPO.repo + "/");
+  CORE_REPO.repoUrl = "https://github.com/" + CORE_REPO.owner + "/" + CORE_REPO.repo;
+  CORE_REPO.pagesHost = CORE_REPO.owner + ".github.io";
+  window.CoreRepo = CORE_REPO;
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
   var BASE_SYSTEM = "رد بالمصري الواضح وبشكل مباشر: من غير مقدمات طويلة ولا حشو، ولو الكود مطلوب ابعته كامل وجاهز للتشغيل. استخدم الفصحى بس لما الطلب نفسه يحتاجها (عقد، إيميل رسمي).";
@@ -3912,6 +3925,9 @@
   function initVersionBadge() {
     var badge = $("version-badge");
     if (badge) badge.textContent = APP_VERSION_LABEL + " · v" + APP_VERSION;
+    // لينك المستودع من نفس مكان الإعدادات
+    var link = $("repo-link");
+    if (link) link.href = CORE_REPO.repoUrl;
   }
 
   // لوحة ١: المزوّد
@@ -3968,7 +3984,7 @@
       var storageHint = $("key-storage-hint");
       var paidNote = $("paid-key-note");
       if (storageHint) {
-        storageHint.textContent = "المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس، ومابيتبعتش لأي مكان غير المزوّد اللي المفتاح بتاعه. بس خد بالك: أي صفحة بتتقدم من نفس العنوان ده (yy01035336255-svg.github.io) تقدر تقرا المفتاح المحفوظ، فمتسيبش حد يستخدم المتصفح بتاعك.";
+        storageHint.textContent = "المفتاح بيتحفظ في المتصفح ده، على الجهاز ده بس، ومابيتبعتش لأي مكان غير المزوّد اللي المفتاح بتاعه. بس خد بالك: أي صفحة بتتقدم من نفس العنوان ده (" + CORE_REPO.pagesHost + ") تقدر تقرا المفتاح المحفوظ، فمتسيبش حد يستخدم المتصفح بتاعك.";
       }
       if (paidNote) paidNote.hidden = keeps;
 
@@ -4799,8 +4815,8 @@
 
     var READ_KEY = "core.inbox.read";
     var SEEN_KEY = "core.inbox.seen";
-    var JOBS_URL = "https://github.com/yy01035336255-svg/core/blob/main/automation/jobs.json";
-    var JOBS_EDIT = "https://github.com/yy01035336255-svg/core/edit/main/automation/jobs.json";
+    var JOBS_URL = CORE_REPO.repoUrl + "/blob/main/automation/jobs.json";
+    var JOBS_EDIT = CORE_REPO.repoUrl + "/edit/main/automation/jobs.json";
 
     var KIND_LABEL = {
       brief: "بريف يومي",
@@ -5077,10 +5093,10 @@
     var refreshBtn = $("gh-refresh");
     if (!body) return;
 
-    var USER = "yy01035336255-svg";
+    var USER = CORE_REPO.owner;
     var TRACKED = [
-      { repo: "core", site: "https://yy01035336255-svg.github.io/core/" },
-      { repo: "build-log", site: "https://yy01035336255-svg.github.io/build-log/" }
+      { repo: CORE_REPO.repo, site: CORE_REPO.pagesBase },
+      { repo: "build-log", site: "https://" + CORE_REPO.owner + ".github.io/build-log/" }
     ];
     var CACHE_KEY = "core.github";
     var CACHE_MINUTES = 10;
