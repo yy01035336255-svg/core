@@ -138,7 +138,7 @@ const REQUIRED = [
   "pt-public-now", "pt-public-now-warn", "pt-link-row", "pt-done-note",
   "pt-token-wrap", "pt-token", "pt-token-save", "pt-token-clear", "pt-token-status", "pt-token-state",
   "brain-who", "brain-caps", "brain-state", "brain-detect",
-  "pt-orders", "pt-orders-note", "pt-see-orders", "pt-install", "keys-list", "key-role", "update-line", "update-now",
+  "pt-orders", "pt-orders-note", "pt-see-orders", "pt-install", "keys-list", "key-role", "update-line", "update-now", "home-start-path",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
