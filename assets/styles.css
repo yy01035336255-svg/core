@@ -2046,3 +2046,4 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .key-mark svg{display:block}
 .key-warn{color:#b42318;font-weight:700;flex-basis:100%;margin-top:6px}
 .key-row{flex-wrap:wrap}
+.key-actions{flex-wrap:wrap;row-gap:6px;justify-content:flex-end}
