@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.41.0";
+  var APP_VERSION = "3.42.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -207,6 +207,7 @@
     'make_plan(idea) — ياخد فكرة بالعربي ويطلع خطة مرقّمة (٤–٦ خطوات) ويحطها في قسم المخطّط، وكل خطوة قابلة للتنفيذ من هناك.',
     'make_ui(brief, kind, color) — يعمل واجهة HTML كاملة من وصف بالعربي (kind: form / dashboard / card / list)، ويحطها في قسم المصمّم.',
     'project_memory(query) — يدوّر في ذاكرة المشاريع الموحّدة (مواقع، واجهات، خطط، مراجعات) ويرجّع اللي لقاه.',
+    'read_file_data(name) — يعرض نص الملفات اللي المستخدم قراها في قارئ الملفات (من غير اسم: قائمة الملفات).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -2159,6 +2160,326 @@
 
 
 
+
+  /* ---------- ٦ن) قارئ الملفات (v3.42.0) ----------
+     PDF / شيت / CSV / نص / صورة → نص وبيانات نضيفة. كل الحساب في
+     المتصفح: الملف مبيطلعش من الجهاز. مكتبات PDF والشيتات بتتحمّل
+     من CDN وقت الحاجة بس (lazy)، ولو النت مقطوع بنقول للمستخدم.
+  ---------------------------------------------- */
+
+  var PDF_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs";
+  var PDF_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs";
+  var XLSX_CDN = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+
+  function detectDelimiter(text) {
+    var firstLine = String(text || "").split(/\r?\n/)[0] || "";
+    var counts = { ",": (firstLine.match(/,/g) || []).length, ";": (firstLine.match(/;/g) || []).length, "\t": (firstLine.match(/\t/g) || []).length };
+    var best = ",";
+    Object.keys(counts).forEach(function (key) { if (counts[key] > counts[best]) best = key; });
+    return best;
+  }
+
+  function parseCsv(text, delimiter) {
+    var delim = delimiter || detectDelimiter(text);
+    var rows = [];
+    var row = [];
+    var field = "";
+    var quoted = false;
+    var source = String(text || "").replace(/^\uFEFF/, "");
+    for (var i = 0; i < source.length; i++) {
+      var ch = source.charAt(i);
+      if (quoted) {
+        if (ch === '"') {
+          if (source.charAt(i + 1) === '"') { field += '"'; i++; }
+          else quoted = false;
+        } else field += ch;
+        continue;
+      }
+      if (ch === '"') { quoted = true; continue; }
+      if (ch === delim) { row.push(field); field = ""; continue; }
+      if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; continue; }
+      if (ch === "\r") continue;
+      field += ch;
+    }
+    if (field.length || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(function (cells) { return cells.some(function (cell) { return String(cell).trim() !== ""; }); });
+  }
+
+  function rowsToCsv(rows) {
+    return rows.map(function (cells) {
+      return cells.map(function (cell) {
+        var value = String(cell == null ? "" : cell);
+        return /[",\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+      }).join(",");
+    }).join("\n");
+  }
+
+  function readAsText(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || "")); };
+      reader.onerror = function () { reject(new Error("مش قادر أقرا الملف.")); };
+      reader.readAsText(file);
+    });
+  }
+
+  function readAsArrayBuffer(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(new Error("مش قادر أقرا الملف.")); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  async function loadPdfLib() {
+    if (window.pdfjsLib) return window.pdfjsLib;
+    var lib = await import(PDF_CDN);
+    lib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
+    window.pdfjsLib = lib;
+    return lib;
+  }
+
+  async function loadXlsxLib() {
+    if (window.XLSX) return window.XLSX;
+    await new Promise(function (resolve, reject) {
+      var tag = document.createElement("script");
+      tag.src = XLSX_CDN;
+      tag.onload = resolve;
+      tag.onerror = function () { reject(new Error("مش قادر أجيب قارئ الشيتات — محتاج نت أول مرة.")); };
+      document.head.appendChild(tag);
+    });
+    if (!window.XLSX) throw new Error("قارئ الشيتات مش اتحمّل.");
+    return window.XLSX;
+  }
+
+  async function readPdfText(file) {
+    var lib;
+    try { lib = await loadPdfLib(); }
+    catch (error) { throw new Error("قارئ PDF محتاج نت أول مرة عشان يتحمّل. جرّب تاني والنت شغّال."); }
+    var buffer = await readAsArrayBuffer(file);
+    var doc = await lib.getDocument({ data: new Uint8Array(buffer) }).promise;
+    var pages = [];
+    for (var pageNo = 1; pageNo <= doc.numPages; pageNo++) {
+      var page = await doc.getPage(pageNo);
+      var content = await page.getTextContent();
+      var line = content.items.map(function (item) { return item.str; }).join(" ").replace(/\s+/g, " ").trim();
+      pages.push(line);
+    }
+    return { pages: doc.numPages, text: pages.join("\n\n") };
+  }
+
+  async function readSheetRows(file) {
+    var lib;
+    try { lib = await loadXlsxLib(); }
+    catch (error) { throw new Error("قارئ الشيتات محتاج نت أول مرة عشان يتحمّل. جرّب تاني والنت شغّال."); }
+    var buffer = await readAsArrayBuffer(file);
+    var book = lib.read(new Uint8Array(buffer), { type: "array" });
+    var sheet = book.Sheets[book.SheetNames[0]];
+    return lib.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
+  }
+
+  function renderTable(rows) {
+    var table = $("file-table");
+    if (!table) return;
+    table.innerHTML = "";
+    var limit = Math.min(rows.length, 50);
+    for (var r = 0; r < limit; r++) {
+      var tr = document.createElement("tr");
+      (rows[r] || []).forEach(function (cell, index) {
+        var node = document.createElement(r === 0 ? "th" : "td");
+        node.textContent = String(cell == null ? "" : cell);
+        if (index === 0) node.className = "file-first";
+        tr.appendChild(node);
+      });
+      table.appendChild(tr);
+    }
+  }
+
+  function initFilesPanel() {
+    var drop = $("file-drop"), input = $("file-input"), modeEl = $("file-mode");
+    var statusEl = $("file-status"), summaryEl = $("file-summary");
+    var tableWrap = $("file-table-wrap"), textEl = $("file-text");
+    var previewWrap = $("file-preview-wrap"), previewEl = $("file-preview"), actions = $("file-actions");
+    if (!drop || !input) return;
+    var last = { name: "", text: "", rows: null, csv: "" };
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function sizeLabel(bytes) {
+      if (bytes > 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " ميجا";
+      if (bytes > 1024) return Math.round(bytes / 1024) + " كيلو";
+      return bytes + " بايت";
+    }
+
+    function showActions() {
+      if (!actions) return;
+      actions.hidden = false;
+      actions.innerHTML = "";
+
+      if (last.text) {
+        var copy = el("button", "mini", "📋 انسخ النص");
+        copy.type = "button";
+        copy.addEventListener("click", function () {
+          try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ ✓", "ok"); }
+          catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
+        });
+        actions.appendChild(copy);
+
+        var save = el("button", "mini primary", "💾 احفظه في مكتبتك");
+        save.type = "button";
+        save.addEventListener("click", async function () {
+          var saved = await saveToLibrary("ملف: " + last.name.slice(0, 45), last.text, "content");
+          setStatus(saved ? "اتحفظ في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
+        });
+        actions.appendChild(save);
+      }
+
+      if (last.csv) {
+        var csvCopy = el("button", "mini", "📋 انسخ CSV");
+        csvCopy.type = "button";
+        csvCopy.addEventListener("click", function () {
+          try { navigator.clipboard.writeText(last.csv); setStatus("اتنسخ ✓", "ok"); }
+          catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
+        });
+        actions.appendChild(csvCopy);
+
+        var dl = el("button", "mini", "⬇️ نزّل CSV");
+        dl.type = "button";
+        dl.addEventListener("click", function () {
+          var blob = new Blob([last.csv], { type: "text/csv;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = (last.name.replace(/\.[^.]+$/, "") || "table") + ".csv";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        });
+        actions.appendChild(dl);
+      }
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      last = { name: file.name || "ملف", text: "", rows: null, csv: "" };
+      setStatus("بقرا الملف…");
+      if (tableWrap) tableWrap.hidden = true;
+      if (textEl) { textEl.hidden = true; textEl.value = ""; }
+      if (previewWrap) previewWrap.hidden = true;
+      if (actions) actions.hidden = true;
+      if (summaryEl) summaryEl.hidden = false;
+
+      var name = String(file.name || "").toLowerCase();
+      var type = String(file.type || "");
+      var mode = modeEl ? modeEl.value : "auto";
+      var summary = ["📄 " + (file.name || "ملف"), sizeLabel(file.size || 0)];
+
+      try {
+        if (type.indexOf("image/") === 0) {
+          if (previewWrap && previewEl) {
+            try { previewEl.src = URL.createObjectURL(file); } catch (error) { previewEl.removeAttribute("src"); }
+            previewWrap.hidden = false;
+          }
+          summary.push(type.replace("image/", "").toUpperCase());
+          if (summaryEl) summaryEl.textContent = summary.join(" · ");
+          setStatus("دي صورة — معاينة بس. استخراج نص من الصور محتاج مفتاح موديل بصري (لسه).", "ok");
+          return;
+        }
+
+        var isSheet = /\.(xlsx|xls|csv|tsv)$/.test(name);
+        var isPdf = /\.pdf$/.test(name) || type === "application/pdf";
+
+        if (isPdf) {
+          var pdf = await readPdfText(file);
+          last.text = pdf.text;
+          summary.push(pdf.pages + " صفحة");
+          if (textEl) { textEl.value = pdf.text; textEl.hidden = false; }
+        } else if (isSheet && /\.(xlsx|xls)$/.test(name)) {
+          var sheetRows = await readSheetRows(file);
+          last.rows = sheetRows;
+          last.csv = rowsToCsv(sheetRows);
+          last.text = last.csv;
+          summary.push(sheetRows.length + " صف · " + ((sheetRows[0] || []).length) + " عمود");
+          renderTable(sheetRows);
+          if (tableWrap) tableWrap.hidden = false;
+        } else if (isSheet) {
+          var raw = await readAsText(file);
+          var rows = parseCsv(raw, /\.tsv$/.test(name) ? "\t" : undefined);
+          last.rows = rows;
+          last.csv = rowsToCsv(rows);
+          last.text = last.csv;
+          summary.push(rows.length + " صف · " + ((rows[0] || []).length) + " عمود");
+          if (mode === "text") {
+            if (textEl) { textEl.value = raw; textEl.hidden = false; }
+            last.text = raw;
+          } else {
+            renderTable(rows);
+            if (tableWrap) tableWrap.hidden = false;
+          }
+        } else {
+          var plain = await readAsText(file);
+          last.text = plain;
+          var lines = plain.split(/\r?\n/).length;
+          summary.push(lines + " سطر");
+          if (textEl) { textEl.value = plain; textEl.hidden = false; }
+        }
+
+        if (summaryEl) summaryEl.textContent = summary.join(" · ");
+        showActions();
+        setStatus("تم ✓ — الملف اتقرا جوه جهازك.", "ok");
+      } catch (error) {
+        if (summaryEl) summaryEl.hidden = true;
+        setStatus(error && error.message ? error.message : "مش قادر أقرا الملف ده.", "bad");
+      }
+    }
+
+    drop.addEventListener("click", function () { input.click(); });
+    drop.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); input.click(); }
+    });
+    drop.setAttribute("tabindex", "0");
+    drop.setAttribute("role", "button");
+
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (file) handleFile(file);
+    });
+
+    ["dragenter", "dragover"].forEach(function (kind) {
+      drop.addEventListener(kind, function (event) {
+        event.preventDefault();
+        drop.classList.add("over");
+      });
+    });
+    ["dragleave", "drop"].forEach(function (kind) {
+      drop.addEventListener(kind, function (event) {
+        event.preventDefault();
+        drop.classList.remove("over");
+      });
+    });
+    drop.addEventListener("drop", function (event) {
+      var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file) handleFile(file);
+    });
+  }
+
+  async function toolReadFileData(args) {
+    var name = String(args.name || args.file || "").trim();
+    var rows = CoreMemory.all().filter(function (row) { return row.title.indexOf("ملف:") === 0; });
+    if (!name) {
+      if (!rows.length) return "مفيش ملفات اتقرت لسه. افتح قسم 📄 قارئ الملفات وحمّل ملف.";
+      return rows.slice(0, 5).map(function (row) { return "• " + row.title; }).join("\n");
+    }
+    var hit = rows.find(function (row) { return row.title.indexOf(name) > -1; });
+    return hit ? hit.body.slice(0, 600) : "مفيش ملف بالاسم ده في ذاكرة المشاريع.";
+  }
+
   /* ---------- ٦م) ذاكرة المشاريع الموحّدة (v3.41.0) ----------
      كل المشاريع الصغيرة بتحفظ في نفس المكان: مواقع، APIs، واجهات،
      خطط، مراجعات. المحلي بيشتغل من غير تسجيل دخول، ولو المكتبة
@@ -2813,7 +3134,8 @@
     review_code: { label: "مراجعة كود", icon: "🔍", run: toolReviewCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
     make_plan: { label: "تخطيط مشروع", icon: "🗂️", run: toolMakePlan, arg: function (args) { return String(args.idea || args.prompt || "").slice(0, 50); } },
     make_ui: { label: "تصميم واجهة", icon: "🎨", run: toolMakeUi, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
-    project_memory: { label: "ذاكرة المشاريع", icon: "🗃️", run: toolProjectMemory, arg: function (args) { return String(args.query || args.q || "").slice(0, 40); } }
+    project_memory: { label: "ذاكرة المشاريع", icon: "🗃️", run: toolProjectMemory, arg: function (args) { return String(args.query || args.q || "").slice(0, 40); } },
+    read_file_data: { label: "قراءة ملف مرفوع", icon: "📄", run: toolReadFileData, arg: function (args) { return String(args.name || args.file || "").slice(0, 40); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -3268,12 +3590,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -4810,6 +5132,7 @@
     initPlannerPanel,
     initDesignerPanel,
     initUnifiedPanel,
+    initFilesPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
