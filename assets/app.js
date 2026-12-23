@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.72.2";
+  var APP_VERSION = "3.73.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1217,6 +1217,55 @@
       };
     } catch (error) { return null; }
   }
+
+  // اختبار مفتاح: طلب صغير جدًا للمزوّد، وترجمة الرد لعربي واضح
+  function probeMessage(status, detail, label) {
+    var raw = String(detail || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    var base;
+    if (status === 401 || status === 403) base = "المفتاح مرفوض: يا إما مش منسوخ كامل، يا إما اتقفل أو مش مفعّل من عند " + label + ".";
+    else if (status === 429) base = "خلص الحد المجاني بتاع " + label + " دلوقتي — استنى شوية (أو بكرة لو الحد يومي).";
+    else if (status === 402) base = "الحساب عند " + label + " مش عليه رصيد كفاية.";
+    else if (status === 404) base = "المفتاح مقبول بس العنوان مش موجود عند " + label + " — جرّب تاني بعد شوية.";
+    else if (status >= 500) base = label + " نفسه واقع دلوقتي — المشكلة مش في مفتاحك.";
+    else base = label + " رفض الطلب (كود " + status + ").";
+    return raw ? base + " رسالة المزوّد: «" + raw + "»" : base;
+  }
+
+  async function probeKey(providerKey, key) {
+    var provider = PROVIDERS[providerKey];
+    if (!provider) return { ok: false, message: "مزوّد مش معروف." };
+    if (!key) return { ok: false, message: "مفيش مفتاح في الصف ده." };
+    var label = String(provider.label || providerKey).replace(/^(مجاني|مدفوع) · /, "");
+    var url = provider.modelsUrl ? provider.modelsUrl() : "";
+    if (url) {
+      var response = null;
+      try {
+        response = await fetch(url, { headers: provider.modelsHeaders ? provider.modelsHeaders(key) : {} });
+      } catch (error) {
+        return { ok: false, message: "مفيش نت أو " + label + " مش راد — جرّب تاني." };
+      }
+      if (response.ok) {
+        var data = null;
+        try { data = await response.json(); } catch (error) { data = null; }
+        var models = (provider.parseModels && data) ? provider.parseModels(data) : [];
+        var first = (models && models[0] && models[0].id) || (provider.models[0] && provider.models[0].id) || "";
+        return { ok: true, model: first, message: "المفتاح شغال ✓" + (first ? " — أول موديل متاح: " + first : "") };
+      }
+      var detail = "";
+      try { detail = await response.text(); } catch (error) {}
+      return { ok: false, status: response.status, message: probeMessage(response.status, detail, label) };
+    }
+    // مزوّد مش عنده قايمة موديلات: بنجرب نداء صغير جدًا
+    try {
+      var model = (provider.models[0] && provider.models[0].id) || "";
+      var result = await provider.call(key, model, [{ role: "user", content: "قول: تمام" }], 16, "");
+      return { ok: true, model: model, message: "المفتاح شغال ✓ — رد: «" + String((result && result.text) || "").slice(0, 40) + "»" };
+    } catch (error) {
+      return { ok: false, message: String((error && error.message) || label + " رفض الطلب.") };
+    }
+  }
+
+  window.CoreProbe = { test: function (providerKey, key) { return probeKey(providerKey, key); } };
 
   // سطح صغير للتشخيص والاختبار: مين هيرد على شغل المشاريع
   window.CoreRouting = {
