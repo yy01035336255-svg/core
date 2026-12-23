@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.0";
+  var APP_VERSION = "3.99.1";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -3602,7 +3602,17 @@
 
   function sectionSummary(section) {
     var lines = [];
-    if (section === "code") {
+    if (section === "work") {
+      var d = null;
+      try { d = window.CoreDigest && window.CoreDigest.collect ? window.CoreDigest.collect() : null; } catch (error) { d = null; }
+      if (d) {
+        lines.push((d.lowStock || []).length ? "مخزون قرب يخلص: " + d.lowStock.length : "المخزون تمام");
+        lines.push("ديون ليّا " + Math.round(Number(d.forMe) || 0) + " · عليّا " + Math.round(Number(d.onMe) || 0));
+        lines.push("عملاء: " + (d.customers || 0) + " · باقي الميزانية: " + Math.round(Number(d.left) || 0) + " ج.م");
+      } else {
+        lines.push("افتح «تقرير سريع» تشوف ملخص الشغل");
+      }
+    } else if (section === "code") {
       var builds = 0;
       try { builds = (JSON.parse(store.get("core.buildlog", "[]")) || []).filter(function (item) { return String(item.at || "").indexOf(todayKey()) > -1 || true; }).length; } catch (error) { builds = 0; }
       var test = null;
@@ -3622,11 +3632,11 @@
       lines.push("قطع محتوى اتكتبت النهاردة: " + (docs.filter(function (doc) { return String(doc.created_at || doc.at || "").indexOf(todayKey()) > -1; }).length || 0));
       lines.push("آخر حاجة اتكتبت: " + (docs.length ? (docs[0].title || "بدون عنوان") : "لسه مفيش"));
     }
-    return "ملخص " + ({ code: "برمجة", auto: "أتمتة", content: "محتوى" })[section] + " — " + todayKey() + "\n" + lines.join("\n");
+    return "ملخص " + ({ work: "شغل", code: "برمجة", auto: "أتمتة", content: "محتوى" })[section] + " — " + todayKey() + "\n" + lines.join("\n");
   }
 
   function renderSummaries() {
-    [["code", "summary-code"], ["auto", "summary-auto"], ["content", "summary-content"]].forEach(function (pair) {
+    [["work", "summary-work"], ["code", "summary-code"], ["auto", "summary-auto"], ["content", "summary-content"]].forEach(function (pair) {
       var box = document.getElementById(pair[1]);
       if (!box) return;
       box.hidden = false;
@@ -3638,7 +3648,7 @@
 
   async function toolSectionSummary(args) {
     var section = String(args.section || "auto");
-    if (["code", "auto", "content"].indexOf(section) === -1) section = "auto";
+    if (["work", "code", "auto", "content"].indexOf(section) === -1) section = "auto";
     return sectionSummary(section);
   }
 
@@ -4155,11 +4165,28 @@
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
     var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders", "expenses", "shopping",
-      "group-code", "group-auto", "group-content"];
+      "group-work", "group-code", "group-auto", "group-content"];
+    // كل قسم تابع لأنهي صفحة — الترتيب ده هو اللي بيحدد التاب النشط
     var GROUP_OF_SECTION = {
-      build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
-      automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code", linksum: "group-code", imagegen: "group-code", board: "group-code", ocr: "group-code", translate: "group-code", editor: "group-code", sheets: "group-code", slides: "group-code", filemanager: "group-code", workspace: "group-code", timetrack: "group-code", voiceassistant: "group-code", backuprestore: "group-code", path: "group-code", pricing: "group-code", invoices: "group-code", catalog: "group-code", stock: "group-code", customers: "group-code", debts: "group-code", installments: "group-code", budget: "group-code", vcard: "group-code", wordmark: "group-code", shareimage: "group-code", discount: "group-code", suppliers: "group-code", digest: "group-code", wages: "group-code", delivery: "group-code", reminders: "group-code", expenses: "group-code", shopping: "group-code"
+      // 💼 شغل
+      stock: "group-work", invoices: "group-work", customers: "group-work", debts: "group-work",
+      expenses: "group-work", suppliers: "group-work", wages: "group-work", delivery: "group-work",
+      shopping: "group-work", reminders: "group-work", discount: "group-work", pricing: "group-work",
+      budget: "group-work", installments: "group-work", catalog: "group-work", digest: "group-work",
+      // 🧱 برمجة
+      build: "group-code", zip: "group-code", github: "group-code", path: "group-code", site: "group-code",
+      api: "group-code", runner: "group-code", review: "group-code", planner: "group-code", designer: "group-code",
+      unified: "group-code", workspace: "group-code", board: "group-code", tools: "group-code", mydb: "group-code",
+      forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code",
+      templates: "group-code", files: "group-code",
+      // ✍️ محتوى
+      kb: "group-content", content: "group-content", editor: "group-content", sheets: "group-content",
+      slides: "group-content", filemanager: "group-content", imagegen: "group-content", linksum: "group-content",
+      translate: "group-content", ocr: "group-content", wordmark: "group-content", vcard: "group-content",
+      shareimage: "group-content", timetrack: "group-content",
+      // ⚙️ أتمتة
+      automation: "group-auto", memory: "group-auto", messages: "group-auto", serverjobs: "group-auto",
+      backuprestore: "group-auto", voiceassistant: "group-auto"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -4223,7 +4250,11 @@
     });
 
     Array.prototype.forEach.call(tabs, function (tab) {
-      tab.addEventListener("click", function () { show(tab.getAttribute("data-open")); });
+      tab.addEventListener("click", function () {
+        var target = tab.getAttribute("data-open");
+        if (!target) return; // زرار المساعد بيفتح اللوحة بنفسه
+        show(target);
+      });
     });
 
     // أي زرار في الصفحة بيقول data-open="اسم القسم" بيفتحه — بنود الأقسام كلها بتشتغل كده
@@ -5781,3 +5812,4 @@
     try { init(); } catch (error) { console.error("panel failed", error); }
   });
 })();
+
