@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.27.0";
+  var APP_VERSION = "3.28.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -189,8 +189,20 @@
     'remember(text, kind) — يحفظ حاجة في ذاكرة المستخدم (kind: project / decision / preference / person / fact).',
     'list_memory() — يعرض اللي في الذاكرة.',
     'forget(text) — يشيل حاجة من الذاكرة.',
+    'add_automation_task(text) — يضيف مهمة أتمتة حقيقية في تاب الأتمتة (كل يوم / كل ساعة / كل أسبوع، وبوقت محدد لو الطلب فيه وقت).',
+    'add_watch(url, needle, every) — يضيف مراقبة لينك: أي تغيير في الصفحة، أو ظهور كلمة معينة (needle). every: hour أو day.',
+    'kb_add(title, text) — يحفظ نص في مكتبة المعرفة ويفهرسه عشان يبقى قابل للسؤال.',
+    'kb_ask(question) — يسأل مكتبة المعرفة ويجاوب من نصوص المستخدم بس.',
+    'web_search(query) — بحث في الويب ويرجّع مصادر حقيقية.',
+    'read_status() — يقرا آخر التقارير والمهام والمكتبة ويجاوب منها.',
+    'prepare_build(prompt) — يجهّز طلب بناء في تاب البناء (التنفيذ بموافقة المستخدم، مش بيفنّذ لوحده).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
-    "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده من غير شرح. لو الطلب عادي (كلام، كود، شرح، سؤال عام) جاوب عادي ومتبعتش JSON خالص. بعد ما توصلك نتيجة الأداة اكتب الجواب النهائي بالمصري وقول باختصار الأداة عملت إيه."
+    "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
+    "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
+    "بعد ما توصلك نتيجة الأداة: اكتب الجواب النهائي بالمصري وقول باختصار إيه اللي اتعمل فعلاً.",
+    "أي حاجة بتمسح أو بتلغي: اسأل المستخدم الأول واستنى موافقته الصريحة، ومتنفّذش أداة مسح من غيره.",
+    "لو الطلب مش من ضمن الأدوات دي (مثلاً تعديل الكود، شراء، حجز، إرسال إيميل): قول بصراحة «مش قادر أعمل ده من هنا» واقترح أقرب حاجة متاحة — متخترعش ومتقولش إنك عملت حاجة معملتهاش.",
+    "لو الطلب عادي (كلام، كود، شرح، سؤال عام) جاوب عادي ومتبعتش JSON خالص."
   ].join("\n");
 
   var SYSTEM = BASE_SYSTEM + "\n\n" + TOOL_PROMPT;
@@ -930,6 +942,107 @@
     };
   }
 
+  /* ---------- ٦ج) أدوات التطبيق (v3.28.0) ----------
+     الشات بينفّذ مش بس يتكلم: بيضيف مهمة أتمتة، بيضيف مراقبة،
+     بيحفظ في مكتبة المعرفة ويسألها، بيدور في الويب، بيقرا التقارير
+     والمهام، وبيجهّز طلب بناء (والتنفيذ بموافقة المستخدم).
+  ---------------------------------------------- */
+
+  function needModule(module, label) {
+    if (!module) throw new Error(label + " مش محمّلة في الصفحة — اعمل refresh وجرب تاني.");
+    return module;
+  }
+
+  async function toolAutomationTask(args) {
+    var raw = String(args.text || args.request || args.title || "").trim();
+    if (!raw) throw new Error("محتاج وصف المهمة: مثلاً «راقب سعر الذهب كل يوم ٩ الصبح وقولّي».");
+    var tasks = needModule(window.CoreTasks, "الأتمتة");
+    var job = tasks.parse(raw);
+    if (!job || job.error) throw new Error((job && job.error) || "مش فاهم المهمة، اكتبها بصيغة أوضح.");
+    await tasks.add(job);
+    return "اتضافت مهمة أتمتة: " + tasks.describe(job);
+  }
+
+  async function toolAddWatch(args) {
+    var url = String(args.url || args.link || "").trim();
+    if (!/^https?:\/\//i.test(url)) throw new Error("محتاج لينك كامل بيبدأ بـ http أو https.");
+    var monitor = needModule(window.CoreMonitor, "المراقبة");
+    var needle = String(args.needle || args.word || "").trim();
+    var every = String(args.every || "day") === "hour" ? "hour" : "day";
+    var clean = monitor.cleanUrl ? monitor.cleanUrl(url) : url;
+    await monitor.add(clean, needle, every);
+    return "بقيت بتابع " + clean + (needle ? " وأي ظهور لكلمة «" + needle + "»" : " وأي تغيير في الصفحة")
+      + " — بفحص كل " + (every === "hour" ? "ساعة" : "يوم") + "، والتنبيه بيوصلك هنا.";
+  }
+
+  async function toolKbAdd(args) {
+    var text = String(args.text || args.body || args.content || "").trim();
+    if (text.length < 10) throw new Error("النص قصير جداً — اكتب النص اللي عايز تحفظه.");
+    var title = String(args.title || "").trim() || text.slice(0, 40);
+    var kb = needModule(window.CoreKB, "المكتبة");
+    await kb.save(title, text, "chat");
+    var indexed = 0;
+    try { indexed = await kb.index(); } catch (error) { indexed = 0; }
+    return "اتحفظ في مكتبتك: «" + title + "»"
+      + (indexed ? " واتفهرس (" + indexed + " قطعة) فبقى قابل للسؤال بالمعنى." : " — الفهرسة محتاجة مفتاح Google في ⚙️، والبحث بالكلمات شغال.");
+  }
+
+  async function toolKbAsk(args) {
+    var question = String(args.question || args.q || args.text || "").trim();
+    if (!question) throw new Error("اكتب السؤال اللي عايز تسأله لمكتبتك.");
+    var kb = needModule(window.CoreKB, "المكتبة");
+    var result = await kb.ask(question);
+    var answer = (result && result.answer) || "";
+    if (answer) return answer;
+    var chunks = (result && result.chunks) || [];
+    if (chunks.length) {
+      return "أقرب حاجة في مكتبتك:\n" + chunks.slice(0, 3).map(function (chunk, index) {
+        return "[" + (index + 1) + "] " + String(chunk.body || "").slice(0, 200);
+      }).join("\n");
+    }
+    return "مفيش حاجة في مكتبتك عن السؤال ده.";
+  }
+
+  async function toolWebSearchTool(args) {
+    var query = String(args.query || args.q || "").trim();
+    if (!query) throw new Error("اكتب اللي عايز أدور عليه.");
+    var research = needModule(window.CoreResearch, "البحث");
+    var list = await research.search(query);
+    if (!list || !list.length) throw new Error("مفيش نتايج للبحث ده.");
+    return list.slice(0, 5).map(function (item, index) {
+      return (index + 1) + ") " + (item.title || item.url || "") + "\n" + String(item.snippet || "").slice(0, 220) + "\n" + (item.url || "");
+    }).join("\n\n");
+  }
+
+  async function toolStatusRead() {
+    var home = needModule(window.CoreHome, "الرئيسية");
+    var report = (await home.load()) || {};
+    var lines = [];
+    var tasks = (report.tasks && report.tasks.all) || [];
+    lines.push(tasks.length ? "المهام (" + tasks.length + "):" : "مفيش مهام شغالة.");
+    tasks.slice(0, 5).forEach(function (task) { lines.push("• " + (task.title || "مهمة") + (task.enabled === false ? " (موقوفة)" : "")); });
+    var reports = report.reports || [];
+    if (reports.length) {
+      lines.push("آخر التقارير:");
+      reports.slice(0, 3).forEach(function (item) {
+        lines.push("• " + (item.title || "تقرير") + " — " + String(item.body || "").slice(0, 220));
+      });
+    } else lines.push("مفيش تقارير لسه.");
+    if (report.docs !== undefined && report.docs !== null) lines.push("المكتبة: " + report.docs + " مستند");
+    return lines.join("\n");
+  }
+
+  async function toolPrepareBuild(args) {
+    var prompt = String(args.prompt || args.request || args.text || "").trim();
+    if (prompt.length < 8) throw new Error("اكتب طلب البناء بالتفصيل: عايز إيه بالظبط.");
+    var input = document.getElementById("build-input");
+    if (!input) throw new Error("تاب البناء مش موجود في الصفحة.");
+    input.value = prompt;
+    var opener = document.querySelector('[data-open="build"]');
+    if (opener) opener.click();
+    return "جهزت طلب البناء في تاب البناء: «" + prompt.slice(0, 90) + "». التنفيذ محتاج موافقتك — اضغط «خطط» وبعدها «نفّذ».";
+  }
+
   var TOOL_DEFS = {
     search: { label: "بحث في الويب", icon: "🔎", run: toolSearch, arg: function (args) { return String(args.query || args.q || ""); } },
     weather: { label: "الطقس", icon: "🌤", run: toolWeather, arg: function (args) { return String(args.city || args.place || "القاهرة"); } },
@@ -940,7 +1053,14 @@
     list_tasks: { label: "عرض المهام", icon: "📋", run: toolListTasks, arg: function () { return ""; } },
     remember: { label: "حفظ في الذاكرة", icon: "🧠", run: toolRemember, arg: function (args) { return String(args.text || args.fact || "").slice(0, 60); } },
     list_memory: { label: "قراءة الذاكرة", icon: "🧠", run: toolListMemory, arg: function () { return ""; } },
-    forget: { label: "شيل من الذاكرة", icon: "🧹", run: toolForget, arg: function (args) { return String(args.text || args.query || "").slice(0, 40); } }
+    forget: { label: "شيل من الذاكرة", icon: "🧹", run: toolForget, arg: function (args) { return String(args.text || args.query || "").slice(0, 40); } },
+    add_automation_task: { label: "إضافة مهمة أتمتة", icon: "🔁", run: toolAutomationTask, arg: function (args) { return String(args.text || args.request || args.title || "").slice(0, 50); } },
+    add_watch: { label: "إضافة مراقبة", icon: "👁", run: toolAddWatch, arg: function (args) { return String(args.url || args.link || "").slice(0, 50); } },
+    kb_add: { label: "حفظ في المكتبة", icon: "📚", run: toolKbAdd, arg: function (args) { return String(args.title || "").slice(0, 50); } },
+    kb_ask: { label: "سؤال المكتبة", icon: "❓", run: toolKbAsk, arg: function (args) { return String(args.question || args.q || "").slice(0, 50); } },
+    web_search: { label: "بحث في الويب", icon: "🔎", run: toolWebSearchTool, arg: function (args) { return String(args.query || args.q || "").slice(0, 50); } },
+    read_status: { label: "قراءة التقارير والمهام", icon: "📊", run: toolStatusRead, arg: function () { return ""; } },
+    prepare_build: { label: "تجهيز طلب بناء", icon: "🔨", run: toolPrepareBuild, arg: function (args) { return String(args.prompt || args.request || "").slice(0, 50); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -950,13 +1070,16 @@
     var fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
     if (fenced) raw = fenced[1].trim();
     var candidate = raw;
+    var pre = "";
     if (candidate.charAt(0) !== "{") {
       var lines = candidate.split("\n").map(function (line) { return line.trim(); });
       var only = null;
-      lines.forEach(function (line) {
-        if (!only && line.charAt(0) === "{" && line.charAt(line.length - 1) === "}") only = line;
+      var at = -1;
+      lines.forEach(function (line, index) {
+        if (!only && line.charAt(0) === "{" && line.charAt(line.length - 1) === "}") { only = line; at = index; }
       });
       if (!only) return null;
+      pre = lines.slice(0, at).filter(function (line) { return line && line.charAt(0) !== "{"; }).join(" ").trim();
       candidate = only;
     }
     var parsed;
@@ -965,7 +1088,7 @@
     var name = parsed.tool || parsed.action || parsed.name || (parsed.call && parsed.call.name);
     if (!name || !TOOL_DEFS[String(name)]) return null;
     var args = parsed.args || parsed.arguments || parsed.params || (parsed.call && parsed.call.args) || {};
-    return { tool: String(name), args: args && typeof args === "object" ? args : {} };
+    return { tool: String(name), args: args && typeof args === "object" ? args : {}, pre: pre };
   }
 
   // شبكة أمان: لو الموديل مدّاش أداة والطلب واضح إنه أمر، بننفذ الأمر بنفسنا مرة واحدة
@@ -1003,6 +1126,9 @@
     } catch (error) {
       outcome = { ok: false, text: "الأداة وقعت: " + (error && error.message ? error.message : "خطأ غير معروف") };
     }
+    // الأدوات القديمة بترجّع كائن، والجديدة بترجّع نص — بنوحّد الشكل هنا
+    if (typeof outcome === "string") outcome = { ok: true, text: outcome };
+    if (!outcome || typeof outcome !== "object") outcome = { ok: true, text: String(outcome || "") };
     var entry = {
       tool: call.tool,
       label: def.label,
@@ -1910,6 +2036,13 @@
             ? "نفّذت " + steps.length + " أداة. نتيجة آخرها: " + (steps.length ? steps[steps.length - 1].note : "")
             : result.text;
           return { text: finalText, truncated: result.truncated, steps: steps };
+        }
+
+        // «هعمل كذا» الأول، وبعدها الأداة، وبعدها إيه اللي اتعمل
+        if (call.pre && thread) {
+          thread.messages.push({ role: "assistant", content: call.pre, at: stamp(), note: "" });
+          persistThread();
+          renderThread();
         }
 
         var outcome = await runToolCall(call);
@@ -2853,6 +2986,14 @@
   }
 
   // جسر لملف الحساب (assets/account.js): بيعرّض الأدوات المشتركة وبيستقبل إشارات المزامنة
+  // واجهة الأدوات — بتستخدمها الفحوصات الآلية وبتخلي إضافة أداة سهلة
+  window.CoreTools = {
+    defs: TOOL_DEFS,
+    parse: parseToolCall,
+    run: runToolCall,
+    names: function () { return Object.keys(TOOL_DEFS); }
+  };
+
   window.CoreBridge = {
     store: store,
     $: $,
