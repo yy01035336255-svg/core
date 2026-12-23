@@ -22,6 +22,20 @@
   var PROVIDER_KEY = "core.provider";
 
   // المزوّدون اللي مفاتيحهم بتتحفظ على الجهاز (المدفوع بيفضل في الصفحة بس)
+
+  // علامة كل مزوّد مرسومة جوه الملف نفسه (SVG) — بتشتغل أوفلاين ومفيش أي طلب لبره
+  var MARKS = {
+    groq: "<svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><path fill='#f55036' d='M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3 6.9 3.8-3.1 1.7-3.8-2.1-3.8 2.1L5.1 8.1 12 4.3ZM5 10.1l3 1.7v3.5l-3-1.7v-3.5Zm5 1.1 2 1.1v4.4l-2 1.1v-6.6Zm9-1.1v3.5l-3 1.7v-3.5l3-1.7Z'/></svg>",
+    google: "<svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><defs><linearGradient id='gm' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#4285f4'/><stop offset='.5' stop-color='#9b72cb'/><stop offset='1' stop-color='#d96570'/></linearGradient></defs><path fill='url(#gm)' d='M12 1.8c.6 3.9 2.4 6.4 5.9 7.4 1 .3 2 .4 3.1.4v.8c-4.3.4-7.1 2.2-8.2 5.7-.3 1-.4 2-.4 3.1h-.8c-.4-4.3-2.2-7.1-5.7-8.2-1-.3-2-.4-3.1-.4v-.8c4.3-.4 7.1-2.2 8.2-5.7.3-1 .4-2 .4-3.1h.6Z'/></svg>",
+    openrouter_free: "<svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><path fill='#6467f2' d='M3 8h6.2l2.6 3-2.6 3H3l3-3-3-3Zm18 0-3 3 3 3h-6.2l-2.6-3 2.6-3H21Z'/><circle cx='12' cy='11' r='2' fill='#6467f2'/></svg>",
+    deepseek: "<svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><path fill='#4d6bfe' d='M4 14c2.5-1 4-3 4.5-5.5C9 6 10.5 4.5 13 4c3.5-.7 6.5 1.5 7 5 .3 2.2-.6 4.2-2.2 5.5-1.4 1.1-3.2 1.5-5 1.2-1.4-.2-2.4-1-3.3-2-1 1.2-2.4 2-4 2.2L4 14Z'/><circle cx='15.6' cy='9.4' r='1.1' fill='#fff'/></svg>",
+    anthropic: "<svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><path fill='#c96442' d='M7.2 4h2.6l5.2 12.1h-2.5L11.3 13H7.4l-1.2 3.1H3.7L7.2 4Zm1.3 2.4L7 10.8h3.6L8.5 6.4Z'/><path fill='#c96442' d='M15.6 4h2.4v12.1h-2.4z'/></svg>"
+  };
+
+  function markFor(providerId) {
+    return MARKS[providerId] || "<svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><circle cx='12' cy='12' r='9' fill='#7b7669'/></svg>";
+  }
+
   var PROVIDERS = {
     groq: { label: "Groq", mark: "⚡", free: true, store: "core.key.groq", keys: ["جروق", "groq", "جروج"] },
     google: { label: "Gemini", mark: "✨", free: true, store: "core.key.google", keys: ["جوجل", "gemini", "جيميناي", "جيميني"] },
@@ -262,6 +276,8 @@
     el.className = "hint pt-ok";
   }
 
+  var pendingDelete = "";
+
   function render() {
     projectLine();
     var body = $("keys-list");
@@ -286,7 +302,7 @@
 
       var mark = document.createElement("span");
       mark.className = "key-mark";
-      mark.textContent = provider.mark;
+      mark.innerHTML = markFor(item.provider);
 
       var main = document.createElement("div");
       main.className = "key-main";
@@ -319,6 +335,28 @@
         useBtn.addEventListener("click", function () { activate(item.id); });
         actions.appendChild(useBtn);
       }
+      var copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "mini";
+      copyBtn.textContent = "انسخ";
+      copyBtn.addEventListener("click", function () {
+        var done = function () { copyBtn.textContent = "اتنسخ ✓"; setTimeout(function () { copyBtn.textContent = "انسخ"; }, 2000); };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(item.key).then(done, function () { copyBtn.textContent = "مش مسموح"; });
+          } else {
+            var temp = document.createElement("textarea");
+            temp.value = item.key;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+            done();
+          }
+        } catch (error) { copyBtn.textContent = "مش مسموح"; }
+      });
+      actions.appendChild(copyBtn);
+
       var roleBtn = document.createElement("button");
       roleBtn.type = "button";
       roleBtn.className = "mini";
@@ -329,9 +367,30 @@
       var delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "mini danger";
-      delBtn.textContent = "احذف";
-      delBtn.addEventListener("click", function () { removeKey(item.id); });
+      if (pendingDelete === item.id) {
+        delBtn.textContent = "أيوة، امسح " + provider.label;
+        delBtn.addEventListener("click", function () { pendingDelete = ""; removeKey(item.id); });
+      } else {
+        delBtn.textContent = "احذف";
+        delBtn.addEventListener("click", function () {
+          pendingDelete = item.id;
+          render();
+          setTimeout(function () { if (pendingDelete === item.id) { pendingDelete = ""; render(); } }, 6000);
+        });
+      }
       actions.appendChild(delBtn);
+      if (pendingDelete === item.id) {
+        var cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "mini";
+        cancelBtn.textContent = "إلغاء";
+        cancelBtn.addEventListener("click", function () { pendingDelete = ""; render(); });
+        actions.appendChild(cancelBtn);
+        var warn = document.createElement("span");
+        warn.className = "key-meta key-warn";
+        warn.textContent = "هيتمسح مفتاح " + provider.label + " خالص";
+        row.appendChild(warn);
+      }
 
       row.appendChild(mark);
       row.appendChild(main);
