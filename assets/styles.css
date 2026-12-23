@@ -2054,3 +2054,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .key-probe{flex-basis:100%;margin:6px 0 0;font-size:12.5px;line-height:1.7;padding:8px 10px;border-radius:10px}
 .key-probe-ok{background:#e8f5ef;color:#0f6b5c}
 .key-probe-bad{background:#fdecea;color:#b42318}
+
+/* اختصار «ابدأ مشروع» فوق قايمة الأقسام + كارت في الرئيسية */
+.nav-pin{background:#0f6b5c;color:#fff;font-weight:800}
+.home-start .primary{width:100%;margin-top:8px}
