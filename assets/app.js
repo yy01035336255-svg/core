@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.38.0";
+  var APP_VERSION = "3.39.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -204,6 +204,7 @@
     'mini_api(action, title, slug, payload) — يعمل API جاهزة أو يضيف صف بيانات أو يعرض قائمة APIs (action: create / add / list).',
     'run_code(code) — يشغّل كود JavaScript في صندوق معزول ويرجّع المخرجات (حسابات، تحويل بيانات، تجربة أفكار).',
     'review_code(code, lang) — يراجع كود المستخدم ويقول المشاكل الحقيقية ويرجّع نسخة مصلّحة.',
+    'make_plan(idea) — ياخد فكرة بالعربي ويطلع خطة مرقّمة (٤–٦ خطوات) ويحطها في قسم المخطّط، وكل خطوة قابلة للتنفيذ من هناك.',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -1132,10 +1133,11 @@
     write: ["anthropic:claude-sonnet-4-5", "google:gemini-2.5-flash", "groq:openai/gpt-oss-120b"],
     site: ["google:gemini-2.5-flash", "anthropic:claude-sonnet-4-5", "groq:openai/gpt-oss-120b"],
     analyze: ["google:gemini-2.5-flash", "deepseek:deepseek-reasoner", "groq:openai/gpt-oss-120b"],
-    message: ["google:gemini-2.5-flash", "anthropic:claude-haiku-4-5", "groq:openai/gpt-oss-120b"]
+    message: ["google:gemini-2.5-flash", "anthropic:claude-haiku-4-5", "groq:openai/gpt-oss-120b"],
+    plan: ["google:gemini-2.5-flash", "deepseek:deepseek-chat", "anthropic:claude-sonnet-4-5", "groq:openai/gpt-oss-120b"]
   };
 
-  var TASK_LABELS = { code: "كود", write: "كتابة محتوى", site: "مواقع", analyze: "تحليل", message: "إيميلات ورسايل" };
+  var TASK_LABELS = { code: "كود", write: "كتابة محتوى", site: "مواقع", analyze: "تحليل", message: "إيميلات ورسايل", plan: "تخطيط" };
 
   function routeFor(task) {
     var pinned = store.get("core.route." + task, "");
@@ -1498,13 +1500,6 @@
       }
     });
 
-    if (openBtn) openBtn.addEventListener("click", function () {
-      if (!lastHtml) return;
-      try {
-        var blob = new Blob([lastHtml], { type: "text/html;charset=utf-8" });
-        window.open(URL.createObjectURL(blob), "_blank");
-      } catch (error) { setStatus("مش قادر أفتح تاب جديد.", "bad"); }
-    });
   }
 
 
@@ -1888,6 +1883,269 @@
   }
 
 
+
+  /* ---------- ٦ك) المخطّط (v3.39.0) ----------
+     فكرة بالعربي → خطة مرقّمة → كل خطوة مهمة بتتنفّذ فعلاً من جوه
+     التطبيق: كود في المشغّل، موقع في مولّد المواقع، API في مولّد
+     الـAPI، مراجعة في مراجع الكود، متابعة في تاب الأتمتة.
+     لو مفيش مفتاح موديل، بيطلع خطة مبدئية من غير AI بدل ما يقف.
+  ---------------------------------------------- */
+
+  var PLAN_SYSTEM = [
+    "إنت بتخطط مشاريع صغيرة لشخص بيشتغل من موبايله، ومش بيحب الكلام الكتير.",
+    "رجّع JSON بس، من غير أي شرح قبله أو بعده، بالشكل ده:",
+    '{"title":"عنوان قصير للخطة","steps":[{"text":"خطوة واحدة واضحة بالعامية المصرية","type":"site","detail":"وصف تفصيلي أو كود أو بريف لو محتاج"}]}',
+    "من ٤ لـ ٦ خطوات، مرتّبة من الأول للآخر، وكل خطوة تبدأ بفعل.",
+    "type لازم يكون واحد من: site (صفحة/موقع)، api (واجهة بيانات)، code (كود أو حساب)، review (مراجعة كود)، watch (متابعة دورية لسعر أو خبر)، note (شغل يدوي).",
+    "detail: لو الخطوة موقع اكتب بريف عربي كامل يتبني منه؛ لو كود اكتب كود JavaScript شغّال؛ لو API اكتب شكل البيانات؛ غير كده سطر توضيحي.",
+    "مفيش مقدمات ولا تحذيرات ولا أسئلة. JSON بس."
+  ].join("\n");
+
+  var PLAN_TYPES = {
+    site: { label: "موقع", icon: "🌐" },
+    api: { label: "API", icon: "🔌" },
+    code: { label: "كود", icon: "▶️" },
+    review: { label: "مراجعة", icon: "🔍" },
+    watch: { label: "متابعة", icon: "👁" },
+    note: { label: "شغل يدوي", icon: "📝" }
+  };
+
+  function guessStepType(text) {
+    var t = String(text || "");
+    if (/api|واجهة برمج|اندبوينت|endpoint/i.test(t)) return "api";
+    if (/موقع|صفحه|صفحة|لاندنج|هبوط/.test(t)) return "site";
+    if (/مراجع|راجع الكود|تست|اختبار/.test(t)) return "review";
+    if (/راقب|متابعه|متابعة|كل يوم|كل ساعه|سعر|اخبار|أخبار/.test(t)) return "watch";
+    if (/كود|داله|دالة|سكربت|احسب|حساب|function/.test(t)) return "code";
+    return "note";
+  }
+
+  function splitPlan(answer) {
+    var raw = String(answer || "").trim();
+    var fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced) raw = fenced[1].trim();
+    var start = raw.indexOf("{");
+    var end = raw.lastIndexOf("}");
+    if (start === -1 || end <= start) return { title: "", steps: [] };
+    var parsed;
+    try { parsed = JSON.parse(raw.slice(start, end + 1)); } catch (error) { return { title: "", steps: [] }; }
+    var steps = Array.isArray(parsed.steps) ? parsed.steps : [];
+    var clean = [];
+    steps.forEach(function (step) {
+      var text = String((step && (step.text || step.title || step.step)) || "").trim();
+      if (!text) return;
+      var type = String((step && step.type) || "").toLowerCase();
+      if (!PLAN_TYPES[type]) type = guessStepType(text);
+      clean.push({ text: text, type: type, detail: String((step && (step.detail || step.description)) || "").trim() });
+    });
+    return { title: String(parsed.title || "").trim(), steps: clean.slice(0, 8) };
+  }
+
+  function localPlan(idea) {
+    var text = String(idea || "");
+    var steps = [{ text: "حدّد الهدف في سطر والجمهور اللي بتكلمه", type: "note", detail: "اكتب في سطر واحد: المشروع ده بيعمل إيه ولمين." }];
+    var wantsSite = /موقع|صفحه|صفحة|لاندنج|هبوط/.test(text);
+    var wantsApi = /api|واجهة برمج|بيانات/i.test(text);
+    var wantsCode = /كود|سكربت|احسب|حساب|دالة/.test(text);
+    var wantsWatch = /راقب|متابعة|كل يوم|كل ساعة|سعر|أخبار/.test(text);
+    if (wantsSite || (!wantsApi && !wantsCode && !wantsWatch)) {
+      steps.push({ text: "ابنِ الصفحة الأولى", type: "site", detail: String(idea || "").slice(0, 300) || "صفحة بسيطة بالعربي فيها الهدف وزر تواصل." });
+    }
+    if (wantsApi) {
+      steps.push({ text: "اعمل API للبيانات", type: "api", detail: "قائمة بيانات بسيطة تتقرا من التطبيق." });
+    }
+    if (wantsCode) {
+      steps.push({ text: "اكتب الجزء الحسابي وشغّله", type: "code", detail: "// جرّب الحساب هنا\nconst total = [45, 65, 30].reduce((a, b) => a + b, 0);\nconsole.log('المجموع', total);" });
+    }
+    if (wantsWatch) {
+      steps.push({ text: "حدّد حاجة تتابعها كل يوم", type: "watch", detail: "راقب سعر الذهب كل يوم وقولّي" });
+    }
+    steps.push({ text: "راجع الكود وشيل أي غلط", type: "review", detail: "" });
+    steps.push({ text: "جرّب النسخة الأولى وعدّل اللي مش عاجبك", type: "note", detail: "افتح كل حاجة، دوّر على اللي مكسور، وارجع عدّل." });
+    return { title: String(idea || "").trim().slice(0, 60) || "خطة مشروع", steps: steps.slice(0, 6) };
+  }
+
+  async function makePlan(idea) {
+    try {
+      var answer = await askTask("plan", "الفكرة: " + idea + "\n\nاعمل الخطة.", PLAN_SYSTEM, 1600);
+      var plan = splitPlan(answer);
+      if (plan.steps.length >= 2) return plan;
+    } catch (error) { /* مفيش مفتاح — الخطة المبدئية */ }
+    return localPlan(idea);
+  }
+
+  function planToText(plan) {
+    var lines = [plan.title || "خطة"];
+    plan.steps.forEach(function (step, index) {
+      lines.push((index + 1) + ". " + step.text + " [" + (PLAN_TYPES[step.type] || PLAN_TYPES.note).label + "]");
+    });
+    return lines.join("\n");
+  }
+
+  function planState() {
+    try { return JSON.parse(store.get("core.plan.state", "") || "null"); } catch (error) { return null; }
+  }
+
+  function savePlanState(state) {
+    try { store.set("core.plan.state", JSON.stringify(state)); } catch (error) {}
+  }
+
+  function runPlanStep(step) {
+    if (step.type === "site") {
+      var brief = $("site-brief");
+      if (brief) brief.value = step.detail || step.text;
+      var siteOpen = document.querySelector('[data-open="site"]');
+      if (siteOpen) siteOpen.click();
+      var siteRun = $("site-run");
+      if (siteRun) siteRun.click();
+      return "بتبني الموقع…";
+    }
+    if (step.type === "api") {
+      var apiTitle = $("api-title");
+      if (apiTitle && !apiTitle.value) apiTitle.value = step.text.slice(0, 40);
+      var apiOpen = document.querySelector('[data-open="api"]');
+      if (apiOpen) apiOpen.click();
+      return "مولّد الـAPI اتفتح — اكتب الاسم والسلَج واضغط «اعمل API».";
+    }
+    if (step.type === "code") {
+      var runnerCode = $("runner-code");
+      if (runnerCode) runnerCode.value = step.detail || step.text;
+      var runnerOpen = document.querySelector('[data-open="runner"]');
+      if (runnerOpen) runnerOpen.click();
+      var runnerRun = $("runner-run");
+      if (runnerRun) runnerRun.click();
+      return "بيتشغّل في المشغّل…";
+    }
+    if (step.type === "review") {
+      var reviewCode = $("review-code");
+      if (reviewCode && !reviewCode.value && step.detail) reviewCode.value = step.detail;
+      var reviewOpen = document.querySelector('[data-open="review"]');
+      if (reviewOpen) reviewOpen.click();
+      return "مراجع الكود اتفتح — الزق الكود واضغط «راجع».";
+    }
+    if (step.type === "watch") {
+      var taskInput = $("task-input");
+      if (taskInput) taskInput.value = step.detail || step.text;
+      var autoOpen = document.querySelector('[data-open="automation"]');
+      if (autoOpen) autoOpen.click();
+      var taskAdd = $("task-add");
+      if (taskAdd) taskAdd.click();
+      return "المتابعة اتحطت في تاب الأتمتة — راجعها واضغط حفظ.";
+    }
+    return "الخطوة دي شغل يدوي — علّم عليها لما تخلص.";
+  }
+
+  var planRenderHook = null;
+
+  function initPlannerPanel() {
+    var ideaEl = $("plan-idea"), runBtn = $("plan-run"), saveBtn = $("plan-save");
+    var statusEl = $("plan-status"), outEl = $("plan-out");
+    if (!ideaEl || !runBtn || !outEl) return;
+
+    var state = planState();
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function counter() {
+      var done = state.steps.filter(function (step) { return step.done; }).length;
+      var line = outEl.querySelector(".plan-counter");
+      if (line) line.textContent = done + " من " + state.steps.length + " خلصوا";
+    }
+
+    function render() {
+      outEl.innerHTML = "";
+      if (!state || !state.steps || !state.steps.length) { outEl.hidden = true; if (saveBtn) saveBtn.hidden = true; return; }
+      outEl.hidden = false;
+      if (saveBtn) saveBtn.hidden = false;
+      outEl.appendChild(el("div", "plan-title", state.title || "خطة"));
+      outEl.appendChild(el("p", "plan-counter", ""));
+
+      state.steps.forEach(function (step, index) {
+        var row = el("div", "plan-step" + (step.done ? " done" : ""));
+        var box = document.createElement("input");
+        box.type = "checkbox";
+        box.className = "plan-check";
+        box.checked = !!step.done;
+        box.addEventListener("change", function () {
+          step.done = box.checked;
+          row.className = "plan-step" + (step.done ? " done" : "");
+          savePlanState(state);
+          counter();
+        });
+        row.appendChild(box);
+
+        var body = el("div", "plan-step-body");
+        var head = el("div", "plan-step-head");
+        var meta = PLAN_TYPES[step.type] || PLAN_TYPES.note;
+        head.appendChild(el("span", "plan-num", String(index + 1)));
+        head.appendChild(el("span", "plan-chip", meta.icon + " " + meta.label));
+        body.appendChild(head);
+        body.appendChild(el("div", "plan-step-text", step.text));
+        row.appendChild(body);
+
+        if (step.type !== "note") {
+          var go = el("button", "mini", "▶️ نفّذها");
+          go.type = "button";
+          go.addEventListener("click", function () {
+            var message = runPlanStep(step);
+            setStatus(message, "ok");
+          });
+          row.appendChild(go);
+        }
+        outEl.appendChild(row);
+      });
+
+      counter();
+    }
+
+    runBtn.addEventListener("click", async function () {
+      var idea = ideaEl.value.trim();
+      if (idea.length < 8) { setStatus("اكتب فكرتك في سطرين الأول.", "bad"); ideaEl.focus(); return; }
+      runBtn.disabled = true;
+      setStatus("بفكر…");
+      try {
+        var plan = await makePlan(idea);
+        state = { idea: idea, title: plan.title || idea.slice(0, 60), steps: plan.steps.map(function (step) { return { text: step.text, type: step.type, detail: step.detail, done: false }; }) };
+        savePlanState(state);
+        render();
+        setStatus("الخطة جاهزة — كل خطوة ليها زرار تنفيذ.", "ok");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    if (saveBtn) {
+      saveBtn.addEventListener("click", async function () {
+        if (!state) return;
+        var saved = await saveToLibrary("خطة: " + String(state.title || "").slice(0, 40), planToText(state));
+        setStatus(saved ? "اتحفظت في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
+      });
+    }
+
+    planRenderHook = function () {
+      var fresh = planState();
+      if (fresh) { state = fresh; ideaEl.value = state.idea || ideaEl.value; render(); }
+    };
+
+    if (state) { ideaEl.value = state.idea || ""; render(); }
+  }
+
+  async function toolMakePlan(args) {
+    var idea = String(args.idea || args.prompt || args.request || args.text || "").trim();
+    if (idea.length < 8) throw new Error("اكتب الفكرة الأول عشان أخططها.");
+    var plan = await makePlan(idea);
+    var state = { idea: idea, title: plan.title || idea.slice(0, 60), steps: plan.steps.map(function (step) { return { text: step.text, type: step.type, detail: step.detail, done: false }; }) };
+    savePlanState(state);
+    if (planRenderHook) planRenderHook();
+    return planToText(state) + "\n\n(الخطة اتحطت في قسم 🗂️ المخطّط — تقدر تنفّذ أي خطوة من هناك.)";
+  }
+
   /* ---------- ٦ي) مكتبة القوالب (v3.38.0) ----------
      هياكل جاهزة (صفحة كاملة في ملف واحد) يبدأ منها المستخدم بدل
      الصفحة البيضاء. كلها جواه التطبيق: معاينة معزولة، تنزيل، وتعديل
@@ -2131,7 +2389,8 @@
     make_site: { label: "مولّد مواقع", icon: "🌐", run: toolMakeSite, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
     mini_api: { label: "مولّد API", icon: "🔌", run: toolMiniApi, arg: function (args) { return String(args.action || "list") + " " + String(args.slug || args.title || "").slice(0, 30); } },
     run_code: { label: "تشغيل كود", icon: "▶️", run: toolRunCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
-    review_code: { label: "مراجعة كود", icon: "🔍", run: toolReviewCode, arg: function (args) { return String(args.code || "").slice(0, 40); } }
+    review_code: { label: "مراجعة كود", icon: "🔍", run: toolReviewCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
+    make_plan: { label: "تخطيط مشروع", icon: "🗂️", run: toolMakePlan, arg: function (args) { return String(args.idea || args.prompt || "").slice(0, 50); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -2586,12 +2845,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -4125,6 +4384,7 @@
     initRunnerPanel,
     initReviewPanel,
     initTemplatesPanel,
+    initPlannerPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
