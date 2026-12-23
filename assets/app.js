@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.72.0";
+  var APP_VERSION = "3.72.1";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -4419,18 +4419,24 @@
         return;
       }
 
-      var providerKey = currentProvider();
+      // المحادثة بتاخد مفتاحها من اللستة: المفتاح اللي دوره «للكلام» — مش من إعداد مزوّد قديم
+      var talkKey = (window.CoreKeys && window.CoreKeys.chatKey) ? window.CoreKeys.chatKey() : null;
+      var providerKey = talkKey ? talkKey.provider : currentProvider();
       var provider = PROVIDERS[providerKey];
       var gateway = gatewayEl ? gatewayEl.value.trim() : "";
-      var key = savedKey(providerKey, provider);
+      var key = talkKey ? talkKey.key : savedKey(providerKey, provider);
 
       if (!gateway && !key) {
-        showError("مفيش " + provider.keyName + " لسه. افتح الإعدادات (⚙️) وحطه، وبعدها ابعت.");
+        showError("مفيش مفتاح دوره «للكلام» في اللستة. افتح الإعدادات (⚙️) ← المفاتيح، وضيف مفتاح واختار له «للكلام»، وبعدها ابعت.");
         return;
       }
 
       var att = attachment;
-      var plan = att ? planAttachment(providerKey, att) : { modelId: modelEl.value, note: "" };
+      var providerModels = (provider.models || []).map(function (m) { return m.id; });
+      var chosenModel = modelEl && modelEl.value && providerModels.indexOf(modelEl.value) > -1
+        ? modelEl.value
+        : (providerModels[0] || (modelEl ? modelEl.value : ""));
+      var plan = att ? planAttachment(providerKey, att) : { modelId: chosenModel, note: "" };
       if (plan.error) {
         showError(plan.error);
         return;
