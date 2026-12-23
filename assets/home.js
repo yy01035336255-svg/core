@@ -97,6 +97,14 @@
     return data && data.workflow_runs && data.workflow_runs[0];
   }
 
+  async function siteHealth() {
+    try {
+      var response = await fetch("assets/health.json?cb=" + Date.now());
+      if (!response.ok) return null;
+      return await response.json();
+    } catch (e) { return null; }
+  }
+
   async function workerReady() {
     try {
       var response = await fetch(WORKER + "/kb/embed", {
@@ -174,6 +182,11 @@
       var signedIn = !!session();
       healthEl.appendChild(healthRow("الحساب", signedIn ? "داخل" : "مش داخل", signedIn ? "ok" : "warn", signedIn ? "" : "سجّل من ⚙️"));
       healthEl.appendChild(healthRow("سوبابيز", report.db, report.db === "متصل" ? "ok" : "bad"));
+      if (report.health) {
+        var hs = report.health.status === "ok" ? "شغال" : (report.health.status === "stale" ? "نشر متأخر" : "واقع");
+        healthEl.appendChild(healthRow("الموقع المنشور", hs, report.health.status === "ok" ? "ok" : (report.health.status === "stale" ? "warn" : "bad"),
+          report.health.note && report.health.status !== "ok" ? report.health.note : when(report.health.checked_at)));
+      }
       healthEl.appendChild(healthRow("المكتبة", report.docs + " مستند", "ok"));
       var workerText = report.worker === "ok" ? "شغال" : (report.worker === "missing" ? "محتاج تفعيل" : "مش متاح");
       healthEl.appendChild(healthRow("الموديل على كلاودفلير", workerText, report.worker === "ok" ? "ok" : "warn",
@@ -203,6 +216,7 @@
     try { report.docs = await loadDocs(); } catch (error) {}
     try { report.test = await lastTest(); } catch (error) {}
     try { report.worker = await workerReady(); } catch (error) { report.worker = "error"; }
+    try { report.health = await siteHealth(); } catch (error) {}
     render(report);
   }
 
