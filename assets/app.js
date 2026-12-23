@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.61.0";
+  var APP_VERSION = "3.61.1";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -2443,7 +2443,7 @@
   }
 
   function initBackupRestorePanel() {
-    if (window.CoreBackup) window.CoreBackup.init();
+    if (window.CoreBackupRestore) window.CoreBackupRestore.init();
   }
 
   function initOcrPanel() {
