@@ -90,7 +90,9 @@
   }
 
   function refreshCard() {
-    var provider = readProvider();
+    // لو مفيش مزوّد محفوظ، بنعرض اللي القائمة مختاراه فعلاً (التطبيق بيبدأ بمزوّد افتراضي)
+    var selectEl = $("provider");
+    var provider = readProvider() || (selectEl && selectEl.value) || "";
     var who = $("brain-who"), capsEl = $("brain-caps"), stateEl = $("brain-state");
     var hasKey = false;
     try {
