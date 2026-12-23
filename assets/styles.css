@@ -2040,3 +2040,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .key-meta{font-size:12px;color:#7b7669}
 .key-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .key-active{font-size:12px;color:#0f6b5c;font-weight:700;white-space:nowrap}
+
+/* صفوف المفاتيح: علامة SVG + تأكيد الحذف */
+.key-mark{display:flex;align-items:center;justify-content:center;width:22px;height:22px}
+.key-mark svg{display:block}
+.key-warn{color:#b42318;font-weight:700;flex-basis:100%;margin-top:6px}
+.key-row{flex-wrap:wrap}
