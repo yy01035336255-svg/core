@@ -119,25 +119,7 @@
   var GOOGLE = "https://generativelanguage.googleapis.com/v1beta";
   var MODEL_CACHE = "core.kb.gmodels";
 
-  var WORKER_DEFAULT = "https://muddy-lab-5564.yy01035336255.workers.dev";
-
-  function workerUrl() {
-    var value = store.get("core.search.proxy", "") || store.get("core.kb.worker", "") || WORKER_DEFAULT;
-    return String(value || "").replace(/\/+$/, "");
-  }
-
-  function authHeaders() {
-    var session = sbSession();
-    if (!session || !session.access_token) return { "Content-Type": "application/json" };
-    return { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token };
-  }
-
-  function sessionError() {
-    return new Error("جلسة الدخول خلصت — سجّل دخولك من ⚙️ تاني، وبعدها جرّب.");
-  }
-
   function googleKey() { return store.get("core.key.google", ""); }
-  function groqKey() { return store.get("core.key.groq", ""); }
 
   async function googleModels(key) {
     try {
@@ -218,72 +200,18 @@
     return parts.map(function (p) { return p.text || ""; }).join("").trim();
   }
 
-  async function askViaGroq(question, context) {
-    var key = groqKey();
-    var response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        messages: [
-          { role: "system", content: "جاوب بالعربي المصري من المقاطع دي بس، ومتخترعش. ٣ جمل كحد أقصى." },
-          { role: "user", content: "المقاطع:\n" + context + "\n\nالسؤال: " + question }
-        ],
-        temperature: 0.2,
-        max_tokens: 400
-      })
-    });
-    if (!response.ok) throw new Error("Groq: HTTP " + response.status);
-    var data = await response.json();
-    return String((((data.choices || [])[0] || {}).message || {}).content || "").trim();
-  }
-
   function noModel() {
-    return new Error("محتاج مفتاح موديل مجاني في ⚙️ (Google AI Studio أو Groq) — المفتاح بيفضل في المتصفح.");
+    return new Error("محتاج مفتاح Google في ⚙️ (من Google AI Studio، مجاني) — المفتاح بيفضل في المتصفح.");
   }
 
   async function embed(texts) {
-    if (googleKey()) return await embedViaGoogle(texts);
-    if (workerUrl()) return await embedViaWorker(texts);
-    throw noModel();
+    if (!googleKey()) throw noModel();
+    return await embedViaGoogle(texts);
   }
 
   async function askModel(question, context) {
-    if (googleKey()) return await askViaGoogle(question, context);
-    if (groqKey()) return await askViaGroq(question, context);
-    if (workerUrl()) return await askViaWorker(question, context);
-    throw noModel();
-  }
-
-  async function embedViaWorker(texts) {
-    var base = workerUrl();
-    if (!sbSession()) throw sessionError();
-    var response = await fetch(base + "/kb/embed", {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify({ texts: texts })
-    });
-    if (response.status === 401) throw sessionError();
-    if (response.status === 501) throw new Error("الوكيل لسه محتاج تفعيل Workers AI.");
-    if (!response.ok) throw new Error("الوكيل مردّش متجهات (" + response.status + ").");
-    var data = await response.json();
-    if (!data || !Array.isArray(data.vectors)) throw new Error("رد الوكيل مش مفهوم.");
-    return data.vectors;
-  }
-
-  async function askViaWorker(question, context) {
-    var base = workerUrl();
-    if (!sbSession()) throw sessionError();
-    var response = await fetch(base + "/kb/ask", {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify({ question: question, context: context })
-    });
-    if (response.status === 401) throw sessionError();
-    if (response.status === 501) throw new Error("الوكيل لسه محتاج تفعيل Workers AI.");
-    if (!response.ok) throw new Error("الوكيل مردّش إجابة (" + response.status + ").");
-    var data = await response.json();
-    return (data && data.answer) || "";
+    if (!googleKey()) throw noModel();
+    return await askViaGoogle(question, context);
   }
 
   // ---------------------------------------------------------------- الحفظ
