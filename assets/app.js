@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.37.0";
+  var APP_VERSION = "3.38.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1887,6 +1887,126 @@
     });
   }
 
+
+  /* ---------- ٦ي) مكتبة القوالب (v3.38.0) ----------
+     هياكل جاهزة (صفحة كاملة في ملف واحد) يبدأ منها المستخدم بدل
+     الصفحة البيضاء. كلها جواه التطبيق: معاينة معزولة، تنزيل، وتعديل
+     بالذكاء الاصطناعي في مولّد المواقع.
+  ---------------------------------------------- */
+
+  function shell(title, inner) {
+    return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
+      "<meta name='viewport' content='width=device-width, initial-scale=1'>" +
+      "<title>" + title + "</title><style>" +
+      ":root{--bg:#faf8f2;--card:#fff;--ink:#2b2a26;--muted:#7a7568;--line:#e6e0d4;--accent:#1f6f5f}" +
+      "*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8}" +
+      ".wrap{max-width:760px;margin:0 auto;padding:24px 18px 56px}" +
+      "h1{font-size:26px;margin:0 0 8px}h2{font-size:19px;margin:28px 0 10px}" +
+      "p{margin:0 0 12px;color:#3d3a33}.muted{color:var(--muted);font-size:13px}" +
+      ".card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}" +
+      ".btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:11px 18px;border-radius:12px;font-weight:600;border:0;font:inherit}" +
+      ".btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}" +
+      "ul{padding-inline-start:20px;margin:0 0 12px}li{margin-bottom:6px}" +
+      "input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}" +
+      "label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}" +
+      "footer{margin-top:32px;font-size:12px;color:var(--muted);text-align:center}" +
+      "</style></head><body><div class='wrap'>" + inner + "</div></body></html>";
+  }
+
+  var TEMPLATES = [
+    {
+      id: "personal",
+      title: "صفحة شخصية",
+      desc: "نبذة، أعمالك، وزر تواصل",
+      html: shell("صفحة شخصية", "<h1>مستر يوسف</h1><p class='muted'>بابني حاجات صغيرة على النت</p><div class='card'><h2>عنّي</h2><p>سطرين عن شغلك وخبرتك، واللي بتعمله دلوقتي.</p></div><div class='card'><h2>أعمالي</h2><ul><li>مشروع أول — سطر بيشرحه</li><li>مشروع تاني — سطر بيشرحه</li></ul></div><a class='btn' href='https://wa.me/201000000000'>تواصل معايا</a><footer>© كل الحقوق محفوظة</footer>")
+    },
+    {
+      id: "landing",
+      title: "صفحة هبوط",
+      desc: "منتج واحد وزر شراء",
+      html: shell("صفحة هبوط", "<h1>اسم المنتج</h1><p>وعد واحد واضح بيحل مشكلة العميل في سطر.</p><div class='card'><h2>إيه اللي هتكسبه</h2><ul><li>ميزة أولى بفايدة مباشرة</li><li>ميزة تانية بفايدة مباشرة</li><li>ميزة تالتة بفايدة مباشرة</li></ul><a class='btn' href='#buy'>اطلبه دلوقتي</a></div><div class='card' id='buy'><h2>السعر</h2><p>١٤٩ جنيه — دفعة واحدة.</p><a class='btn' href='https://wa.me/201000000000'>اطلب على واتساب</a></div>")
+    },
+    {
+      id: "menu",
+      title: "منيو مطعم",
+      desc: "أقسام وأسعار",
+      html: shell("المنيو", "<h1>المنيو</h1><p class='muted'>كل يوم من ٩ الصبح لـ ١٢ بالليل</p><div class='card'><h2>مشروبات</h2><ul><li>قهوة تركي — ٣٥</li><li>لاتيه — ٤٥</li><li>شاي — ٢٠</li></ul></div><div class='card'><h2>أكل</h2><ul><li>فول وطعمية — ٤٠</li><li>ساندوتش فراخ — ٦٥</li></ul></div>")
+    },
+    {
+      id: "dashboard",
+      title: "لوحة أرقام",
+      desc: "أرقام بسيطة بخطوات",
+      html: shell("لوحة أرقام", "<h1>لوحة الأرقام</h1><div class='card'><h2>إجمالي الشهر</h2><p style='font-size:32px;margin:0'>١٢٤٬٥٠٠</p><p class='muted'>+١٢٪ عن الشهر اللي فات</p></div><div class='card'><h2>أعلى بنود</h2><ul><li>مبيعات — ٨٤٬٠٠٠</li><li>خدمات — ٣٠٬٥٠٠</li><li>أخرى — ١٠٬٠٠٠</li></ul></div>")
+    },
+    {
+      id: "contact",
+      title: "فورم تواصل",
+      desc: "اسم وإيميل ورسالة",
+      html: shell("تواصل", "<h1>كلّمني</h1><p>ابعت رسالتك وهرد عليك في أقرب وقت.</p><div class='card'><form onsubmit=\"event.preventDefault();this.nextElementSibling.hidden=false\"><label>الاسم</label><input required><label>الإيميل</label><input type='email' required><label>رسالتك</label><textarea rows='4' required></textarea><p style='margin-top:12px'><button class='btn'>ابعت</button></p></form><p hidden>وصلت ✓ — هرد عليك قريب.</p></div>")
+    },
+    {
+      id: "thanks",
+      title: "صفحة شكر",
+      desc: "تأكيد بعد أي طلب",
+      html: shell("شكراً", "<h1>شكراً يا صديقي 👋</h1><p>استلمت طلبك وهبدأ فيه على طول. هتلاقي رد مني على نفس الوسيلة اللي كلّمتني منها.</p><div class='card'><h2>الخطوة اللي بعدها</h2><ul><li>هجهز أول نسخة</li><li>هبعتلك تراجعها</li><li>نعدّل اللي تحبه</li></ul></div><a class='btn ghost' href='./'>رجوع</a>")
+    }
+  ];
+
+  function initTemplatesPanel() {
+    var grid = $("template-grid"), wrap = $("template-preview-wrap"), frame = $("template-preview");
+    var actions = $("template-actions"), statusEl = $("template-status");
+    if (!grid || !frame) return;
+    var current = null;
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function pick(template) {
+      current = template;
+      frame.srcdoc = template.html;
+      wrap.hidden = false;
+      actions.hidden = false;
+      actions.innerHTML = "";
+
+      var download = el("button", "mini", "⬇️ نزّل القالب");
+      download.type = "button";
+      download.addEventListener("click", function () {
+        if (!downloadHtml(template.html, template.id)) setStatus("مش قادر ينزّل الملف.", "bad");
+      });
+      actions.appendChild(download);
+
+      var edit = el("button", "mini primary", "✨ عدّله بالذكاء الاصطناعي");
+      edit.type = "button";
+      edit.addEventListener("click", function () {
+        var brief = $("site-brief");
+        if (brief) brief.value = "ابدأ من قالب «" + template.title + "» وعدّله: " + template.desc + " — حافظ على نفس الروح البسيطة.";
+        var opener = document.querySelector('[data-open="site"]');
+        if (opener) opener.click();
+        setStatus("القالب اتحط في مولّد المواقع — اكتب التعديل اللي عايزه واضغط «اعمل الموقع».");
+      });
+      actions.appendChild(edit);
+
+      if (window.CoreVoice && window.CoreVoice.actionsFor) actions.appendChild(window.CoreVoice.actionsFor(template.html));
+      setStatus("معاينة «" + template.title + "» — قالب كامل في ملف واحد.");
+    }
+
+    TEMPLATES.forEach(function (template) {
+      var card = el("button", "template-card");
+      card.type = "button";
+      card.appendChild(el("span", "template-title", template.title));
+      card.appendChild(el("span", "template-desc", template.desc));
+      card.addEventListener("click", function () { pick(template); });
+      grid.appendChild(card);
+    });
+
+    document.addEventListener("core:section", function (event) {
+      if (event && event.detail && event.detail.name === "templates" && !current) pick(TEMPLATES[0]);
+    });
+  }
+
   /* ---------- ملخص اليوم لكل قسم (v3.31.0) ----------
      كل قسم بياخد ملخص قصير بالعربي عن اللي اتعمل فيه النهاردة،
      بيتحسب من بيانات القسم نفسه، وبيتبعت لتقرير منتصف الليل مرة واحدة.
@@ -2466,12 +2586,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -4004,6 +4124,7 @@
     initRouterPanel,
     initRunnerPanel,
     initReviewPanel,
+    initTemplatesPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
