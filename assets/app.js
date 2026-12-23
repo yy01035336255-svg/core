@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.11.0";
+  var APP_VERSION = "3.11.1";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1261,7 +1261,7 @@
     });
     window.addEventListener("resize", setBarHeight);
     setBarHeight();
-    show(store.get("core.tab", "home"));
+    show("home"); // كل فتحة جديدة بتبدأ من الرئيسية
   }
 
   function initSheets() {
