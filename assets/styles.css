@@ -1966,3 +1966,66 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .bk-row input { width: 16px; height: 16px; accent-color: var(--accent); }
 .bk-name { flex: 1 1 auto; }
 .bk-meta { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- المسار: من فكرة للينك (v3.62.0) ---------- */
+.pt-card { max-width: 720px; }
+.pt-steps {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 10px;
+  counter-reset: pt;
+}
+.pt-steps li {
+  flex: 1 1 0;
+  text-align: center;
+  font-size: 12px;
+  padding: 7px 4px;
+  border-radius: 10px;
+  background: #f2f1ed;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.pt-steps li.pt-step-on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.pt-steps li.pt-step-done { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent); }
+.pt-step { margin-top: 12px; }
+.pt-label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
+#pt-name, #pt-pitch, #pt-phone, .pt-link-row input { width: 100%; }
+.pt-next { min-width: 132px; }
+.pt-styles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 8px 0 12px; }
+.pt-style {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pt-style-on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px rgba(15, 107, 92, 0.12); }
+.pt-dot { width: 18px; height: 18px; border-radius: 50%; display: block; }
+.pt-style-name { font-weight: 700; font-size: 13.5px; }
+.pt-style-hint { font-size: 11.5px; color: var(--muted); }
+.pt-preview-wrap {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+#pt-preview { width: 100%; height: 420px; border: 0; display: block; }
+.pt-actions { flex-wrap: wrap; }
+.pt-link-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.pt-link-row input { flex: 1 1 auto; min-width: 0; direction: ltr; text-align: left; font-size: 12.5px; }
+.pt-link-row .primary { flex: 0 0 auto; }
+.pt-public-line { margin-top: 6px; }
+@media (max-width: 620px) {
+  #pt-preview { height: 300px; }
+  .pt-next { width: 100%; }
+  .pt-actions .mini, .pt-actions .primary { flex: 1 1 46%; }
+}
