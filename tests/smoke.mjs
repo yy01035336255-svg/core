@@ -64,8 +64,14 @@ check("الصفحة بتتقرأ كـ DOM من غير أخطاء", () => {
   const d = dom.window.document;
   assert(d.querySelector("header.topbar"), "مفيش شريط علوي");
   assert(d.querySelectorAll("section[data-section]").length >= 6, "الأقسام أقل من المتوقع");
-  assert(d.querySelectorAll(".tab").length === d.querySelectorAll("section[data-section]").length, "عدد التابات مش قد الأقسام");
-  return d.querySelectorAll(".tab").length + " تاب";
+  const sections = [...d.querySelectorAll("section[data-section]")].map((s) => s.getAttribute("data-section"));
+  assert(sections.length >= 6, "الأقسام أقل من المتوقع");
+  const targets = [...d.querySelectorAll("[data-open]")].map((b) => b.getAttribute("data-open"));
+  const orphans = targets.filter((name) => sections.indexOf(name) === -1);
+  assert(!orphans.length, "زرار بيفتح قسم مش موجود: " + orphans.join(", "));
+  const unreachable = sections.filter((name) => name !== "ai" && targets.indexOf(name) === -1 && name !== "home" && name !== "soon" && name !== "group-code" && name !== "group-auto" && name !== "group-content");
+  assert(!unreachable.length, "أقسام مفيش حاجة بتفتحها: " + unreachable.join(", "));
+  return sections.length + " قسم";
 });
 
 // ---------------------------------------------------------------- العناصر المهمة
