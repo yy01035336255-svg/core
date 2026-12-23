@@ -806,3 +806,27 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   .kb-ask-row { flex-direction: column; }
   .kb-ask-row button { width: 100%; }
 }
+
+/* ---------- سجل التغييرات وحالة الاختبار (v3.9.0) ---------- */
+.log-item {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, .07);
+}
+.log-item:last-child { border-bottom: 0; }
+.log-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.log-head strong { font-size: 14px; }
+.log-date { color: var(--muted, #7a7568); font-size: 12px; }
+.log-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(31, 122, 74, .12);
+  color: #1f7a4a;
+}
+.log-title { margin: 0 0 6px; font-weight: 600; font-size: 13px; }
+.log-changes { margin: 0; padding-inline-start: 18px; }
+.log-changes li { font-size: 13px; line-height: 1.65; color: #3d3a33; }
+.log-new { background: rgba(31, 122, 74, .045); border-radius: 10px; padding: 10px 12px; }
+.status.ok { color: #1f7a4a; }
+.status.bad { color: #b3261e; }
