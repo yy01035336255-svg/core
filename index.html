@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.45.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.46.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.45.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.46.0</span>
       </div>
     </div>
   </header>
@@ -382,6 +382,7 @@
           <button class="section-item" data-open="serverjobs" type="button"><span class="section-icon">⏱</span><span class="section-label">مهام السيرفر</span></button>
           <button class="section-item" data-open="mydb" type="button"><span class="section-icon">🗄️</span><span class="section-label">قاعدة بياناتي</span></button>
           <button class="section-item" data-open="forms" type="button"><span class="section-icon">📝</span><span class="section-label">فورمات</span></button>
+          <button class="section-item" data-open="schedules" type="button"><span class="section-icon">🗓</span><span class="section-label">الجدولة</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -537,6 +538,39 @@
           </div>
         </div>
         <div class="review-out" id="review-out" hidden></div>
+      </div>
+    </section>
+
+    <!-- ===== الجدولة ===== -->
+    <section class="section" id="sec-schedules" data-section="schedules" hidden>
+      <div class="card">
+        <h2 class="card-title">🗓 الجدولة</h2>
+        <p class="hint">خلّي أداة تشتغل لوحدها على ميعاد — كل يوم أو كل أسبوع أو كل ساعة — من غير ما تفتح التطبيق. النتيجة بتوصلك في ⏱ مهام السيرفر.</p>
+        <div class="content-form">
+          <label for="sch-kind">الأداة</label>
+          <select id="sch-kind">
+            <option value="probe_url">اختبر رابط — بيرد ولا لأ وفي كام مللي</option>
+            <option value="fetch_page">اقرا صفحة وطلّع نصها</option>
+            <option value="csv_stats">اقرا CSV من لينك واحسب صفوفه</option>
+            <option value="api_ping">نادي API وشوف بيرجّع إيه</option>
+          </select>
+          <label for="sch-url">الرابط</label>
+          <input id="sch-url" type="url" inputmode="url" placeholder="https://example.com" spellcheck="false" autocomplete="off">
+          <label for="sch-every">كل قد إيه</label>
+          <select id="sch-every">
+            <option value="daily">كل يوم</option>
+            <option value="weekly">كل أسبوع</option>
+            <option value="hourly">كل ساعة</option>
+          </select>
+          <label for="sch-time">الساعة (بتوقيت القاهرة)</label>
+          <input id="sch-time" type="time" value="09:00">
+          <div class="actions">
+            <button class="primary" id="sch-add" type="button">ضيف الجدولة</button>
+            <button class="ghost" id="sch-refresh" type="button">حدّث</button>
+            <span class="status" id="sch-status"></span>
+          </div>
+        </div>
+        <div class="jobs-list" id="sch-list"></div>
       </div>
     </section>
 
@@ -780,7 +814,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.45.0</span>
+          <span class="status">الإصدار الثالث · v3.46.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -974,20 +1008,21 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.45.0"></script>
-  <script src="assets/dbforms.js?v=3.45.0"></script>
-  <script src="assets/serverjobs.js?v=3.45.0"></script>
-  <script src="assets/account.js?v=3.45.0"></script>
-  <script src="assets/tasks.js?v=3.45.0"></script>
-  <script src="assets/kb.js?v=3.45.0"></script>
-  <script src="assets/guard.js?v=3.45.0"></script>
-  <script src="assets/builder.js?v=3.45.0"></script>
-  <script src="assets/monitor.js?v=3.45.0"></script>
-  <script src="assets/backup.js?v=3.45.0"></script>
-  <script src="assets/pwa.js?v=3.45.0"></script>
-  <script src="assets/push.js?v=3.45.0"></script>
-  <script src="assets/projects.js?v=3.45.0"></script>
-  <script src="assets/research.js?v=3.45.0"></script>
-  <script src="assets/home.js?v=3.45.0"></script>
+  <script src="assets/app.js?v=3.46.0"></script>
+  <script src="assets/dbforms.js?v=3.46.0"></script>
+  <script src="assets/serverjobs.js?v=3.46.0"></script>
+  <script src="assets/schedules.js?v=3.46.0"></script>
+  <script src="assets/account.js?v=3.46.0"></script>
+  <script src="assets/tasks.js?v=3.46.0"></script>
+  <script src="assets/kb.js?v=3.46.0"></script>
+  <script src="assets/guard.js?v=3.46.0"></script>
+  <script src="assets/builder.js?v=3.46.0"></script>
+  <script src="assets/monitor.js?v=3.46.0"></script>
+  <script src="assets/backup.js?v=3.46.0"></script>
+  <script src="assets/pwa.js?v=3.46.0"></script>
+  <script src="assets/push.js?v=3.46.0"></script>
+  <script src="assets/projects.js?v=3.46.0"></script>
+  <script src="assets/research.js?v=3.46.0"></script>
+  <script src="assets/home.js?v=3.46.0"></script>
 </body>
 </html>
