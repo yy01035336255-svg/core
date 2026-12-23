@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.34.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.36.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.34.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.36.0</span>
       </div>
     </div>
   </header>
@@ -373,6 +373,7 @@
           <button class="section-item" data-open="tools" type="button"><span class="section-icon">🛠</span><span class="section-label">الأدوات</span></button>
           <button class="section-item" data-open="site" type="button"><span class="section-icon">🌐</span><span class="section-label">مولّد مواقع</span></button>
           <button class="section-item" data-open="api" type="button"><span class="section-icon">🔌</span><span class="section-label">مولّد API</span></button>
+          <button class="section-item" data-open="runner" type="button"><span class="section-icon">▶️</span><span class="section-label">المشغّل</span></button>
         </div>
       </div>
     </section>
@@ -441,11 +442,15 @@
           <div class="actions">
             <button class="primary" id="site-run" type="button">اعمل الموقع</button>
             <button class="ghost" id="site-download" type="button" hidden>نزّل الملف</button>
-            <button class="ghost" id="site-open" type="button" hidden>افتح في تاب</button>
-            <button class="primary" id="site-publish" type="button" hidden>🚀 انشر وخد لينك</button>
+            <button class="primary" id="site-publish" type="button" hidden>احفظ نسخة على حسابك</button>
             <span class="status" id="site-status"></span>
           </div>
         </div>
+        <label class="switch-line" id="site-public-wrap" hidden>
+          <input type="checkbox" id="site-public">
+          <span>خلّي الموقع متاح لأي حد معاه اللينك</span>
+        </label>
+        <p class="hint warn-line" id="site-public-warn" hidden>لو فعّلت الخيار ده، أي حد يوصله اللينك يقدر يقرا الموقع. سايبه مقفول يبقى لك انت بس.</p>
         <p class="site-live" id="site-live" hidden></p>
         <div class="site-preview" id="site-preview-wrap" hidden>
           <iframe id="site-preview" title="معاينة الموقع" sandbox="allow-scripts allow-forms allow-popups"></iframe>
@@ -469,6 +474,7 @@
             <span class="status" id="api-status"></span>
           </div>
         </div>
+        <p class="hint">الافتراضي إن كل API مقفولة: قراءتها بجلستك بس. لو فتحتها للعام، أي حد معاه اللينك يقدر يقرا بياناتها.</p>
         <div class="api-list" id="api-list"></div>
         <div class="content-form" id="api-add-wrap" hidden>
           <label for="api-row">أضف صف بيانات (JSON) للـ API المختارة</label>
@@ -478,6 +484,24 @@
             <span class="status" id="api-row-status"></span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ===== المشغّل: تنفيذ كود من التطبيق ===== -->
+    <section class="section" id="sec-runner" data-section="runner" hidden>
+      <div class="card">
+        <h2 class="card-title">▶️ المشغّل</h2>
+        <p class="hint">اكتب كود JavaScript وشغّله من هنا على طول — بحسابات، تحويل بيانات، تجربة أفكار. بيشتغل في صندوق معزول جوه الصفحة، بمهلة ٥ ثواني، ومش بيوصل لحسابك ولا لملفاتك.</p>
+        <div class="content-form">
+          <label for="runner-code">الكود</label>
+          <textarea id="runner-code" rows="8" spellcheck="false" dir="ltr" placeholder="const prices = [45, 20, 30];&#10;const total = prices.reduce((a, b) => a + b, 0);&#10;console.log('المجموع', total);"></textarea>
+          <div class="actions">
+            <button class="primary" id="runner-run" type="button">شغّل</button>
+            <button class="ghost" id="runner-clear" type="button">امسح النتيجة</button>
+            <span class="status" id="runner-status"></span>
+          </div>
+        </div>
+        <pre class="runner-out" id="runner-out" hidden></pre>
       </div>
     </section>
 
@@ -512,7 +536,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.34.0</span>
+          <span class="status">الإصدار الثالث · v3.36.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -706,18 +730,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.34.0"></script>
-  <script src="assets/account.js?v=3.34.0"></script>
-  <script src="assets/tasks.js?v=3.34.0"></script>
-  <script src="assets/kb.js?v=3.34.0"></script>
-  <script src="assets/guard.js?v=3.34.0"></script>
-  <script src="assets/builder.js?v=3.34.0"></script>
-  <script src="assets/monitor.js?v=3.34.0"></script>
-  <script src="assets/backup.js?v=3.34.0"></script>
-  <script src="assets/pwa.js?v=3.34.0"></script>
-  <script src="assets/push.js?v=3.34.0"></script>
-  <script src="assets/projects.js?v=3.34.0"></script>
-  <script src="assets/research.js?v=3.34.0"></script>
-  <script src="assets/home.js?v=3.34.0"></script>
+  <script src="assets/app.js?v=3.36.0"></script>
+  <script src="assets/account.js?v=3.36.0"></script>
+  <script src="assets/tasks.js?v=3.36.0"></script>
+  <script src="assets/kb.js?v=3.36.0"></script>
+  <script src="assets/guard.js?v=3.36.0"></script>
+  <script src="assets/builder.js?v=3.36.0"></script>
+  <script src="assets/monitor.js?v=3.36.0"></script>
+  <script src="assets/backup.js?v=3.36.0"></script>
+  <script src="assets/pwa.js?v=3.36.0"></script>
+  <script src="assets/push.js?v=3.36.0"></script>
+  <script src="assets/projects.js?v=3.36.0"></script>
+  <script src="assets/research.js?v=3.36.0"></script>
+  <script src="assets/home.js?v=3.36.0"></script>
 </body>
 </html>
