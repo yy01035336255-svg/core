@@ -64,6 +64,33 @@
     return provider + ":" + String(key || "").slice(-6);
   }
 
+  function roleOf(item) { return item && item.role === "projects" ? "projects" : "chat"; }
+  function roleLabel(item) { return roleOf(item) === "projects" ? "للمشاريع" : "للكلام"; }
+
+  // المفتاح اللي بيرد في المحادثة: أول مفتاح دوره «للكلام» والنشط
+  function chatKey() {
+    var active = readActive();
+    var item = readList().find(function (row) { return row.id === active && roleOf(row) === "chat"; });
+    if (item) return item;
+    return readList().find(function (row) { return roleOf(row) === "chat"; }) || null;
+  }
+
+  // مفاتيح الشغل: دي اللي بتستخدمها المشاريع جوه اللوحة، ومش بتتبعت لأي صفحة منشورة
+  function projectKeys() {
+    return readList().filter(function (row) { return roleOf(row) === "projects"; });
+  }
+
+  function setRole(id, role) {
+    var list = readList();
+    var item = list.find(function (row) { return row.id === id; });
+    if (!item) return null;
+    item.role = role === "projects" ? "projects" : "chat";
+    writeList(list);
+    if (item.role === "chat" && !readActive()) writeActive(id);
+    render();
+    return item;
+  }
+
   function detectProvider(key) {
     var value = String(key || "").trim();
     if (/^gsk_/i.test(value)) return "groq";
@@ -74,7 +101,7 @@
     return "";
   }
 
-  function addKey(provider, key) {
+  function addKey(provider, key, role) {
     var value = String(key || "").trim();
     if (!value) return null;
     var providerId = PROVIDERS[provider] ? provider : detectProvider(value);
@@ -82,7 +109,7 @@
     var list = readList();
     var id = idFor(providerId, value);
     if (!list.some(function (item) { return item.id === id; })) {
-      list.unshift({ id: id, provider: providerId, key: value, added: Date.now() });
+      list.unshift({ id: id, provider: providerId, key: value, role: role === "projects" ? "projects" : "chat", added: Date.now() });
       writeList(list);
       render();
     }
@@ -106,6 +133,10 @@
   function activate(id) {
     var item = readList().find(function (row) { return row.id === id; });
     if (!item) return null;
+    if (roleOf(item) === "projects") {
+      render();
+      return { label: providerOf(item.provider).label, mark: providerOf(item.provider).mark, free: providerOf(item.provider).free, model: "", role: "projects" };
+    }
     var provider = providerOf(item.provider);
     store.set(provider.store, item.key);
     store.set(PROVIDER_KEY, item.provider);
@@ -146,6 +177,9 @@
       return { ok: false, message: names.length
         ? "عندك مفاتيح: " + names.join("، ") + ". قول «استخدم مفتاح» واسم المزوّد."
         : "مفيش مفاتيح محفوظة لسه — ضيف مفتاح من الإعدادات الأول." };
+    }
+    if (roleOf(found) === "projects") {
+      return { ok: false, message: "مفتاح " + providerOf(found.provider).label + " دوره «للمشاريع» — بيستخدمه الشغل جوه اللوحة، ومش بيرد في الكلام. لو عايزه للكلام، غيّر دوره من الإعدادات." };
     }
     var result = activate(found.id);
     if (!result) return { ok: false, message: "مش قادر أفعّل المفتاح ده." };
@@ -216,7 +250,7 @@
       name.textContent = provider.label;
       var meta = document.createElement("span");
       meta.className = "key-meta";
-      meta.textContent = (provider.free ? "مجاني" : "مدفوع") + " · " + mask(item.key);
+      meta.textContent = (provider.free ? "مجاني" : "مدفوع") + " · " + roleLabel(item) + " · " + mask(item.key);
       main.appendChild(name);
       main.appendChild(meta);
 
@@ -235,6 +269,13 @@
         useBtn.addEventListener("click", function () { activate(item.id); });
         actions.appendChild(useBtn);
       }
+      var roleBtn = document.createElement("button");
+      roleBtn.type = "button";
+      roleBtn.className = "mini";
+      roleBtn.textContent = roleOf(item) === "projects" ? "خليه للكلام" : "خليه للمشاريع";
+      roleBtn.addEventListener("click", function () { setRole(item.id, roleOf(item) === "projects" ? "chat" : "projects"); });
+      actions.appendChild(roleBtn);
+
       var delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "mini danger";
@@ -260,7 +301,8 @@
           var value = String(input.value || "").trim();
           if (!value) return;
           var select = $("provider");
-          var id = addKey(select ? select.value : "", value);
+          var roleEl = $("key-role");
+          var id = addKey(select ? select.value : "", value, roleEl ? roleEl.value : "chat");
           if (!id) return;
           writeActive(id);
           render();
@@ -298,6 +340,10 @@
     whoAnswers: whoAnswers,
     findBySpoken: findBySpoken,
     detect: detectProvider,
+    setRole: setRole,
+    chatKey: chatKey,
+    projectKeys: projectKeys,
+    roleOf: roleOf,
     mask: mask
   };
 
