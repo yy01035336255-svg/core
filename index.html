@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.7.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.8.0">
 </head>
 <body>
 
@@ -20,13 +20,14 @@
     <div class="bar-inner">
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.7.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.8.0</span>
       </div>
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button class="tab" data-section="ai" type="button"><span class="tab-icon">🧠</span> الذكاء الاصطناعي</button>
         <button class="tab" data-section="tools" type="button"><span class="tab-icon">🛠</span> الأدوات</button>
         <button class="tab" data-section="memory" type="button"><span class="tab-icon">🧠</span> الذاكرة</button>
         <button class="tab" data-section="automation" type="button"><span class="tab-icon">⚙️</span> الأتمتة</button>
+        <button class="tab" data-section="kb" type="button"><span class="tab-icon">📚</span> المكتبة</button>
         <button class="tab" data-section="github" type="button"><span class="tab-icon">🐙</span> جيت هاب</button>
         <button class="tab" data-section="soon" type="button"><span class="tab-icon">ℹ️</span> حول</button>
       </nav>
@@ -180,6 +181,45 @@
       </div>
     </section>
 
+    <!-- ===== المكتبة (مكتبة المعرفة) ===== -->
+    <section class="section" id="sec-kb" data-section="kb" hidden>
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>ضيف نص للمكتبة</h2>
+          <span class="status" id="kb-status"></span>
+        </div>
+        <p class="hint hint-top">الصق أي نص عايزه — ملاحظات، صفحة من كتاب، قرار، إيميل — واتحفظ في حسابك. هتتقطع لوحدها وتتقسم لأجزاء صغيرة عشان أقدر أدور فيها وأجيب لك المكان بالظبط.</p>
+        <input id="kb-title" type="text" placeholder="عنوان (اختياري)" autocomplete="off">
+        <textarea id="kb-body" rows="6" placeholder="الصق النص هنا…"></textarea>
+        <div class="actions">
+          <button id="kb-save" type="button">احفظ في المكتبة</button>
+          <button class="ghost small" id="kb-index" type="button">افهرس الجديد</button>
+        </div>
+        <p class="hint">«الفهرسة» بتحوّل كل قطعة لرقم (متجه) عشان البحث بالمعنى يشتغل، وبتتم على الوكيل بتاعك على كلاودفلير — من غير أي مفتاح في الصفحة. لحد ما تفعّل Workers AI، الحفظ والبحث بالكلمات شغالين عادي.</p>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>اسأل مكتبتك</h2>
+          <span class="status" id="kb-ask-hint">بيجاوب من نصوصك بس</span>
+        </div>
+        <p class="hint hint-top">اسأل بأي صيغة، وهجيب أقرب الأجزاء من مكتبتك وأجاوب منها. لو مفيش حاجة مطابقة، هقولك إن مفيش — مش هخترع.</p>
+        <div class="kb-ask-row">
+          <input id="kb-ask-input" type="text" placeholder="مثال: إيه اللي اتفقنا عليه في اجتماع المشروع؟" autocomplete="off">
+          <button id="kb-ask" type="button">اسأل</button>
+        </div>
+        <div id="kb-answer"></div>
+      </div>
+
+      <div class="auto-card">
+        <div class="auto-head">
+          <h2>مستنداتك</h2>
+          <span class="status" id="kb-count"></span>
+        </div>
+        <div id="kb-docs"><p class="muted">لحظة…</p></div>
+      </div>
+    </section>
+
     <!-- ===== جيت هاب ===== -->
     <section class="section" id="sec-github" data-section="github" hidden>
       <div class="auto-card">
@@ -203,7 +243,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.7.0</span>
+          <span class="status">الإصدار الثالث · v3.8.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -379,8 +419,9 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.7.0"></script>
-  <script src="assets/account.js?v=3.7.0"></script>
-  <script src="assets/tasks.js?v=3.7.0"></script>
+  <script src="assets/app.js?v=3.8.0"></script>
+  <script src="assets/account.js?v=3.8.0"></script>
+  <script src="assets/tasks.js?v=3.8.0"></script>
+  <script src="assets/kb.js?v=3.8.0"></script>
 </body>
 </html>
