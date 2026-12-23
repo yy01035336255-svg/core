@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.61.1";
+  var APP_VERSION = "3.62.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -2446,6 +2446,10 @@
     if (window.CoreBackupRestore) window.CoreBackupRestore.init();
   }
 
+  function initPathPanel() {
+    if (window.CorePath) window.CorePath.init();
+  }
+
   function initOcrPanel() {
     if (window.CoreOcr) window.CoreOcr.init();
   }
@@ -3953,12 +3957,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code", linksum: "group-code", imagegen: "group-code", board: "group-code", ocr: "group-code", translate: "group-code", editor: "group-code", sheets: "group-code", slides: "group-code", filemanager: "group-code", workspace: "group-code", timetrack: "group-code", voiceassistant: "group-code", backuprestore: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code", linksum: "group-code", imagegen: "group-code", board: "group-code", ocr: "group-code", translate: "group-code", editor: "group-code", sheets: "group-code", slides: "group-code", filemanager: "group-code", workspace: "group-code", timetrack: "group-code", voiceassistant: "group-code", backuprestore: "group-code", path: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -5518,6 +5522,7 @@
     initTimeTrackPanel,
     initVoiceAssistantPanel,
     initBackupRestorePanel,
+    initPathPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
