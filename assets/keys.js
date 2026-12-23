@@ -262,6 +262,11 @@
         badge.className = "key-active";
         badge.textContent = "شغال دلوقتي";
         actions.appendChild(badge);
+      } else if (roleOf(item) === "projects") {
+        var ready = document.createElement("span");
+        ready.className = "key-meta";
+        ready.textContent = "متاح للمشاريع";
+        actions.appendChild(ready);
       } else {
         var useBtn = document.createElement("button");
         useBtn.type = "button";
