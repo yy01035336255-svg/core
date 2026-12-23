@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.96.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.97.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.96.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.97.0</span>
       </div>
     </div>
   </header>
@@ -402,6 +402,7 @@
           <button class="section-item" data-open="delivery" type="button"><span class="section-icon">🛵</span><span class="section-label">التوصيل</span></button>
           <button class="section-item" data-open="reminders" type="button"><span class="section-icon">⏰</span><span class="section-label">المواعيد</span></button>
           <button class="section-item" data-open="expenses" type="button"><span class="section-icon">🧾</span><span class="section-label">المصاريف</span></button>
+          <button class="section-item" data-open="shopping" type="button"><span class="section-icon">🛒</span><span class="section-label">قايمة التسوق</span></button>
           <button class="section-item" data-open="site" type="button"><span class="section-icon">🌐</span><span class="section-label">مولّد مواقع</span></button>
           <button class="section-item" data-open="api" type="button"><span class="section-icon">🔌</span><span class="section-label">مولّد API</span></button>
           <button class="section-item" data-open="runner" type="button"><span class="section-icon">▶️</span><span class="section-label">المشغّل</span></button>
@@ -1025,6 +1026,29 @@
         <div class="auto-card">
           <div class="auto-head"><h3>مصاريفي</h3></div>
           <div id="ex-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== قايمة التسوق ===== -->
+    <section class="section" id="sec-shopping" data-section="shopping" hidden>
+      <div class="card">
+        <h2 class="card-title">🛒 قايمة التسوق</h2>
+        <p class="hint">حاجة كل مرة، وعلّم عليها لما تشتريها، والباقي بيفضل في القايمة لحد ما تخلص.</p>
+        <div class="row">
+          <input id="sl-item" type="text" placeholder="الحاجة (سكر، زيت…)" aria-label="الحاجة">
+          <input id="sl-qty" type="text" placeholder="الكمية (اختياري)" aria-label="الكمية">
+        </div>
+        <div class="actions">
+          <button class="primary" id="sl-add" type="button">ضيف</button>
+          <button class="mini" id="sl-clear" type="button">امسح اللي اتشترى</button>
+          <button class="mini" id="sl-copy" type="button">📋 انسخ القايمة</button>
+          <span class="status" id="sl-status"></span>
+        </div>
+        <div class="auto-card">
+          <div class="auto-head"><h3>القايمة</h3></div>
+          <p class="hint" id="sl-count"></p>
+          <div id="sl-list"></div>
         </div>
       </div>
     </section>
@@ -1957,7 +1981,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.96.0</span>
+          <span class="status">الإصدار الثالث · v3.97.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -2166,57 +2190,58 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.96.0"></script>
-  <script src="assets/dbforms.js?v=3.96.0"></script>
-  <script src="assets/serverjobs.js?v=3.96.0"></script>
-  <script src="assets/schedules.js?v=3.96.0"></script>
-  <script src="assets/converter.js?v=3.96.0"></script>
-  <script src="assets/diff.js?v=3.96.0"></script>
-  <script src="assets/linksum.js?v=3.96.0"></script>
-  <script src="assets/imagegen.js?v=3.96.0"></script>
-  <script src="assets/projectboard.js?v=3.96.0"></script>
-  <script src="assets/ocr.js?v=3.96.0"></script>
-  <script src="assets/translate.js?v=3.96.0"></script>
-  <script src="assets/editor.js?v=3.96.0"></script>
-  <script src="assets/sheets.js?v=3.96.0"></script>
-  <script src="assets/slides.js?v=3.96.0"></script>
-  <script src="assets/filemanager.js?v=3.96.0"></script>
-  <script src="assets/workspace.js?v=3.96.0"></script>
-  <script src="assets/timetrack.js?v=3.96.0"></script>
-  <script src="assets/voiceassistant.js?v=3.96.0"></script>
-  <script src="assets/backuprestore.js?v=3.96.0"></script>
-  <script src="assets/path.js?v=3.96.0"></script>
-  <script src="assets/brain.js?v=3.96.0"></script>
-  <script src="assets/keys.js?v=3.96.0"></script>
-  <script src="assets/pricing.js?v=3.96.0"></script>
-  <script src="assets/invoices.js?v=3.96.0"></script>
-  <script src="assets/catalog.js?v=3.96.0"></script>
-  <script src="assets/stock.js?v=3.96.0"></script>
-  <script src="assets/customers.js?v=3.96.0"></script>
-  <script src="assets/debts.js?v=3.96.0"></script>
-  <script src="assets/installments.js?v=3.96.0"></script>
-  <script src="assets/budget.js?v=3.96.0"></script>
-  <script src="assets/vcard.js?v=3.96.0"></script>
-  <script src="assets/wordmark.js?v=3.96.0"></script>
-  <script src="assets/shareimage.js?v=3.96.0"></script>
-  <script src="assets/discount.js?v=3.96.0"></script>
-  <script src="assets/suppliers.js?v=3.96.0"></script>
-  <script src="assets/digest.js?v=3.96.0"></script>
-  <script src="assets/wages.js?v=3.96.0"></script>
-  <script src="assets/delivery.js?v=3.96.0"></script>
-  <script src="assets/reminders.js?v=3.96.0"></script>
-  <script src="assets/expenses.js?v=3.96.0"></script>
-  <script src="assets/account.js?v=3.96.0"></script>
-  <script src="assets/tasks.js?v=3.96.0"></script>
-  <script src="assets/kb.js?v=3.96.0"></script>
-  <script src="assets/guard.js?v=3.96.0"></script>
-  <script src="assets/builder.js?v=3.96.0"></script>
-  <script src="assets/monitor.js?v=3.96.0"></script>
-  <script src="assets/backup.js?v=3.96.0"></script>
-  <script src="assets/pwa.js?v=3.96.0"></script>
-  <script src="assets/push.js?v=3.96.0"></script>
-  <script src="assets/projects.js?v=3.96.0"></script>
-  <script src="assets/research.js?v=3.96.0"></script>
-  <script src="assets/home.js?v=3.96.0"></script>
+  <script src="assets/app.js?v=3.97.0"></script>
+  <script src="assets/dbforms.js?v=3.97.0"></script>
+  <script src="assets/serverjobs.js?v=3.97.0"></script>
+  <script src="assets/schedules.js?v=3.97.0"></script>
+  <script src="assets/converter.js?v=3.97.0"></script>
+  <script src="assets/diff.js?v=3.97.0"></script>
+  <script src="assets/linksum.js?v=3.97.0"></script>
+  <script src="assets/imagegen.js?v=3.97.0"></script>
+  <script src="assets/projectboard.js?v=3.97.0"></script>
+  <script src="assets/ocr.js?v=3.97.0"></script>
+  <script src="assets/translate.js?v=3.97.0"></script>
+  <script src="assets/editor.js?v=3.97.0"></script>
+  <script src="assets/sheets.js?v=3.97.0"></script>
+  <script src="assets/slides.js?v=3.97.0"></script>
+  <script src="assets/filemanager.js?v=3.97.0"></script>
+  <script src="assets/workspace.js?v=3.97.0"></script>
+  <script src="assets/timetrack.js?v=3.97.0"></script>
+  <script src="assets/voiceassistant.js?v=3.97.0"></script>
+  <script src="assets/backuprestore.js?v=3.97.0"></script>
+  <script src="assets/path.js?v=3.97.0"></script>
+  <script src="assets/brain.js?v=3.97.0"></script>
+  <script src="assets/keys.js?v=3.97.0"></script>
+  <script src="assets/pricing.js?v=3.97.0"></script>
+  <script src="assets/invoices.js?v=3.97.0"></script>
+  <script src="assets/catalog.js?v=3.97.0"></script>
+  <script src="assets/stock.js?v=3.97.0"></script>
+  <script src="assets/customers.js?v=3.97.0"></script>
+  <script src="assets/debts.js?v=3.97.0"></script>
+  <script src="assets/installments.js?v=3.97.0"></script>
+  <script src="assets/budget.js?v=3.97.0"></script>
+  <script src="assets/vcard.js?v=3.97.0"></script>
+  <script src="assets/wordmark.js?v=3.97.0"></script>
+  <script src="assets/shareimage.js?v=3.97.0"></script>
+  <script src="assets/discount.js?v=3.97.0"></script>
+  <script src="assets/suppliers.js?v=3.97.0"></script>
+  <script src="assets/digest.js?v=3.97.0"></script>
+  <script src="assets/wages.js?v=3.97.0"></script>
+  <script src="assets/delivery.js?v=3.97.0"></script>
+  <script src="assets/reminders.js?v=3.97.0"></script>
+  <script src="assets/expenses.js?v=3.97.0"></script>
+  <script src="assets/shopping.js?v=3.97.0"></script>
+  <script src="assets/account.js?v=3.97.0"></script>
+  <script src="assets/tasks.js?v=3.97.0"></script>
+  <script src="assets/kb.js?v=3.97.0"></script>
+  <script src="assets/guard.js?v=3.97.0"></script>
+  <script src="assets/builder.js?v=3.97.0"></script>
+  <script src="assets/monitor.js?v=3.97.0"></script>
+  <script src="assets/backup.js?v=3.97.0"></script>
+  <script src="assets/pwa.js?v=3.97.0"></script>
+  <script src="assets/push.js?v=3.97.0"></script>
+  <script src="assets/projects.js?v=3.97.0"></script>
+  <script src="assets/research.js?v=3.97.0"></script>
+  <script src="assets/home.js?v=3.97.0"></script>
 </body>
 </html>
