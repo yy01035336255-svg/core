@@ -901,3 +901,5 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .mon-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mon-meta { font-size: 12px; color: var(--muted, #7a7568); }
 @media (max-width: 719px) { .mon-row-inputs { flex-direction: column; } .mon-row-inputs select { width: 100%; } }
+.home-stat.home-note strong { font-size: 15px; }
+.home-stat.home-note { grid-column: 1 / -1; }
