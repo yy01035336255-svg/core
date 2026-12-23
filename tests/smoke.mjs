@@ -89,6 +89,7 @@ const REQUIRED = [
   "site-brief", "site-run", "site-status", "site-preview", "site-preview-wrap", "site-download",
   "site-publish", "site-live", "site-public", "site-public-wrap", "site-public-warn",
   "runner-code", "runner-run", "runner-out", "runner-status", "runner-clear",
+  "review-code", "review-lang", "review-run", "review-status", "review-out",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
