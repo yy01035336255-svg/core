@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.28.0";
+  var APP_VERSION = "3.29.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1542,7 +1542,10 @@
       if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
     }
 
-    function show(name) {
+    var currentSection = "";
+    var skipHistory = false;
+
+    function show(name, options) {
       if (names.indexOf(name) === -1) name = "ai";
       Array.prototype.forEach.call(sections, function (section) {
         section.hidden = section.getAttribute("data-section") !== name;
@@ -1551,11 +1554,33 @@
       Array.prototype.forEach.call(tabs, function (tab) {
         tab.classList.toggle("active", tab.getAttribute("data-open") === current);
       });
+      var changed = currentSection !== name;
+      currentSection = name;
       store.set("core.tab", name);
       closeDrawer();
       setBarHeight();
       document.dispatchEvent(new CustomEvent("core:section", { detail: { name: name } }));
+      // كل شاشة ليها خطوة في الهيستوري، فزرار الرجوع بيرجع شاشة شاشة
+      if (changed && !skipHistory && !(options && options.silent)) {
+        try { history.pushState({ coreSection: name }, "", "#" + name); } catch (error) {}
+      }
     }
+
+    // رجوع المتصفح/الموبايل: شاشة شاشة، ومن الشات بيخرج من التطبيق
+    window.addEventListener("popstate", function (event) {
+      var state = event.state && event.state.coreSection;
+      skipHistory = true;
+      show(state || "ai", { silent: true });
+      skipHistory = false;
+    });
+
+    document.addEventListener("click", function (event) {
+      var back = event.target && event.target.closest ? event.target.closest("[data-back]") : null;
+      if (!back) return;
+      event.preventDefault();
+      if (history.length > 1) history.back();
+      else { skipHistory = true; show("ai", { silent: true }); skipHistory = false; }
+    });
 
     Array.prototype.forEach.call(tabs, function (tab) {
       tab.addEventListener("click", function () { show(tab.getAttribute("data-open")); });
@@ -1596,7 +1621,10 @@
 
     window.addEventListener("resize", setBarHeight);
     setBarHeight();
+    skipHistory = true;
     show("ai"); // المحادثة هي الشاشة الأولى
+    skipHistory = false;
+    try { history.replaceState({ coreSection: "ai" }, "", location.pathname + location.search); } catch (error) {}
   }
 
   function initSheets() {
