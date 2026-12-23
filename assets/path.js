@@ -18,6 +18,13 @@
   var KEY = "path.project.v1";
   var WS_KEY = "workspace.projects.v1";
   var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  var FORMS_URL = SITE_HOST + "/functions/v1/forms";
+  var ORDER_FIELDS = [
+    { key: "name", label: "الاسم", type: "text", required: true },
+    { key: "phone", label: "الموبايل", type: "tel", required: true },
+    { key: "order", label: "الطلب أو الحجز", type: "long", required: true },
+    { key: "note", label: "ملاحظات (اختياري)", type: "text", required: false }
+  ];
 
   var STYLES = {
     calm: {
@@ -87,6 +94,20 @@
     var contact = whatsapp
       ? "<a class='cta' href='" + whatsapp + "' rel='noopener noreferrer' target='_blank'>كلّمنا على واتساب</a>"
       : "<p class='muted'>ضيف رقم واتساب من اللوحة عشان يظهر زر التواصل.</p>";
+    var orders = "";
+    if (p.takesOrders) {
+      var slugValue = p.formSlug ? esc(p.formSlug) : "";
+      orders = "<section class='wrap' id='order'><h2 class='h2'>اطلب أو احجز</h2>" +
+        "<form class='order' method='POST' action='" + FORMS_URL + "?slug=" + encodeURIComponent(slugValue) + "'>" +
+        "<input type='hidden' name='action' value='submit'>" +
+        "<label>الاسم<input name='name' required></label>" +
+        "<label>الموبايل<input name='phone' type='tel' required></label>" +
+        "<label>الطلب أو الحجز<textarea name='order' rows='3' required></textarea></label>" +
+        "<label>ملاحظات (اختياري)<input name='note'></label>" +
+        "<button type='submit'>ابعت الطلب</button>" +
+        (p.formSlug ? "" : "<p class='muted small'>الفورم بيشتغل بعد ما تنشر الموقع.</p>") +
+        "</form></section>\n";
+    }
     return "<!doctype html>\n<html lang='ar' dir='rtl'>\n<head>\n" +
       "<meta charset='utf-8'>\n" +
       "<meta name='viewport' content='width=device-width, initial-scale=1'>\n" +
@@ -107,6 +128,12 @@
       ".card h3{margin:0;font-size:16px}\n" +
       ".muted{color:" + style.muted + "}\n" +
       "footer{border-top:1px solid " + style.line + ";padding:22px 0;color:" + style.muted + ";font-size:13px}\n" +
+      ".h2{font-size:20px;margin:0 0 12px}\n" +
+      ".order{display:grid;gap:10px;background:" + style.card + ";border:1px solid " + style.line + ";border-radius:14px;padding:16px}\n" +
+      ".order label{display:grid;gap:6px;font-size:13px;color:" + style.muted + "}\n" +
+      ".order input,.order textarea{width:100%;padding:12px;border:1px solid " + style.line + ";border-radius:10px;font:inherit;background:#fff;color:#111}\n" +
+      ".order button{padding:13px;border:0;border-radius:12px;background:" + style.accent + ";color:#fff;font:inherit;font-weight:700}\n" +
+      ".small{font-size:12px}\n" +
       "</style>\n</head>\n<body>\n" +
       "<header><div class='wrap'>\n" +
       "<h1>" + esc(name) + "</h1>\n" +
@@ -114,6 +141,7 @@
       contact + "\n" +
       "</div></header>\n" +
       "<section class='wrap'><div class='grid'>" + cards + "</div></section>\n" +
+      orders +
       "<footer><div class='wrap'>© " + arNum(new Date().getFullYear()) + " " + esc(name) + " — كل الحقوق محفوظة.</div></footer>\n" +
       "</body>\n</html>";
   }
@@ -175,6 +203,50 @@
     } catch (error) {
       return "";
     }
+  }
+
+  /* ---------- الطلبات: نفس نظام الفورمات الموجود في اللوحة ---------- */
+  function createOrderForm(project) {
+    var sess = session();
+    if (!sess) {
+      return Promise.reject(new Error("عشان الموقع ياخد طلبات، محتاج تدخل بحسابك المجاني في اللوحة مرة واحدة (الإعدادات ← الحساب والمزامنة) وبعدها ارجع انشر."));
+    }
+    var name = String(project.name || "مشروعي").slice(0, 50) + " — طلبات";
+    return fetch(FORMS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + sess.access_token },
+      body: JSON.stringify({ action: "create_form", name: name, slug: slugify(project.name), fields: ORDER_FIELDS })
+    }).then(function (response) {
+      if (response.status === 401) throw new Error("الحساب محتاج تسجيل دخول تاني — ادخل من الإعدادات وجرب.");
+      if (!response.ok) throw new Error("مش قادر أجهّز الفورم — جرّب تاني.");
+      return response.json();
+    }).then(function (data) {
+      var form = data && data.form;
+      if (!form || !form.slug) throw new Error("مش قادر أجهّز الفورم — جرّب تاني.");
+      return fetch(FORMS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + sess.access_token },
+        body: JSON.stringify({ action: "toggle", id: form.id, open: true })
+      }).then(function () {
+        return { slug: form.slug, id: form.id };
+      });
+    });
+  }
+
+  function ensureOrderForm(project) {
+    if (project.formSlug) return Promise.resolve({ slug: project.formSlug, id: project.formId || "" });
+    return createOrderForm(project).then(function (form) {
+      project.formSlug = form.slug;
+      project.formId = form.id;
+      save();
+      return form;
+    });
+  }
+
+  function openFormsSection() {
+    var item = document.querySelector('.section-item[data-open="forms"]');
+    if (item) { item.click(); return true; }
+    return false;
   }
 
   function ghPathOf(slug) {
@@ -513,8 +585,17 @@
           return;
         }
         publishBtn.disabled = true;
-        setStatus("بينشر…", "ok");
-        publish(project.html, slugify(project.name), wantPublic).then(function (result) {
+        setStatus(project.takesOrders ? "بجهّز الفورم وبينشر…" : "بينشر…", "ok");
+        var ready = project.takesOrders
+          ? ensureOrderForm(project).then(function () {
+              project.html = buildSite(project);
+              save();
+              refreshPreview();
+            })
+          : Promise.resolve();
+        ready.then(function () {
+          return publish(project.html, slugify(project.name), wantPublic);
+        }).then(function (result) {
           project.url = result.url;
           project.path = result.path;
           project.isPublic = result.isPublic;
@@ -522,10 +603,35 @@
           syncWorkspace(project);
           refreshLink();
           showStep(4);
-          setStatus("الموقع اتنشر ✓ — اللينك تحت، وبيبقى شغال خلال دقيقة تقريبًا.", "ok");
+          var ordersBtn = $("pt-see-orders");
+          if (ordersBtn) ordersBtn.hidden = !project.formSlug;
+          setStatus(project.formSlug
+            ? "الموقع اتنشر ✓ والفورم شغال — أي طلب جديد هيظهر في «فورمات» عندك."
+            : "الموقع اتنشر ✓ — اللينك تحت، وبيبقى شغال خلال دقيقة تقريبًا.", "ok");
         }).catch(function (error) {
           setStatus(String((error && error.message) || "النشر فشل — جرّب تاني."), "bad");
         }).then(function () { publishBtn.disabled = false; });
+      });
+    }
+
+    var ordersSwitch = $("pt-orders");
+    if (ordersSwitch) {
+      ordersSwitch.addEventListener("change", function () {
+        project.takesOrders = ordersSwitch.checked;
+        var note = $("pt-orders-note");
+        if (note) note.hidden = false;
+        save();
+        if (project.html) {
+          project.html = buildSite(project);
+          refreshPreview();
+        }
+      });
+    }
+
+    var seeOrders = $("pt-see-orders");
+    if (seeOrders) {
+      seeOrders.addEventListener("click", function () {
+        if (!openFormsSection()) setStatus("الطلبات في قسم «فورمات» جوه اللوحة.", "");
       });
     }
 
@@ -638,6 +744,9 @@
       refreshPreview();
       refreshLink();
       refreshAuthNote();
+      if (ordersSwitch) ordersSwitch.checked = !!project.takesOrders;
+      var ordersBtn = $("pt-see-orders");
+      if (ordersBtn) ordersBtn.hidden = !project.formSlug;
       if (project.step === 4 && project.url) showStep(4);
       else if (project.html) showStep(3);
       else showStep(1);
