@@ -308,5 +308,6 @@ python3 -m http.server 8000
 | ١٢ | مهام السيرفر | v3.43.0 | قسم برمجة → ⏱ مهام السيرفر | `https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/jobs` (بجلسة صاحب الحساب بس) |
 | ١٣ | قاعدة بياناتي | v3.44.0 | قسم برمجة → 🗄️ قاعدة بياناتي | `https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/smalldb` (بجلسة صاحب الحساب بس) |
 | ١٤ | فورمات | v3.45.0 | قسم برمجة → 📝 فورمات | `https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/forms?slug=<slug>` (مقفول افتراضياً، بيتفتح باختياره) |
+| ١٥ | الجدولة | v3.46.0 | قسم برمجة → 🗓 الجدولة | `https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/schedules` (بجلسة صاحب الحساب بس) |
 
 قواعد: كل مشروع بيتفتح من جوه التطبيق (مفيش لينكات خام للمستخدم)، والخصوصية هي الأصل — أي لينك عام بيبقى غير مُعلن ومحدش بيشوفه غير صاحبه.
