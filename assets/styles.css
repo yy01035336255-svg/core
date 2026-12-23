@@ -2117,3 +2117,119 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .st-row-low{background:#fff6f5}
 .st-low-title{margin:0 0 6px;font-weight:800;color:#b42318;font-size:14px}
 .st-low-row{font-size:13.5px;line-height:1.9;color:#26251f}
+
+
+/* ---------- المساعد الصوتي: زرار ثابت + لوحة بتفتح من أي مكان (v3.99.0) ---------- */
+.va-fab {
+  position: fixed;
+  inset-inline-start: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 55;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 10px 24px rgba(15, 107, 92, 0.28);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: bottom 0.18s ease, transform 0.12s ease;
+}
+.va-fab:active { transform: scale(0.96); }
+.va-fab-ico { font-size: 18px; line-height: 1; }
+/* في شاشة المحادثة: الزرار يطلع فوق صندوق الكتابة */
+body.va-fab-up .va-fab { bottom: calc(98px + env(safe-area-inset-bottom)); }
+
+.va-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(16, 20, 18, 0.42);
+}
+.va-sheet-backdrop[hidden] { display: none; }
+.va-sheet-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+.va-sheet-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.va-sheet-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+.va-sheet-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.va-sheet-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
+}
+.va-sheet-body .va-log { max-height: 42dvh; }
+body.va-sheet-open { overflow: hidden; }
+
+/* شبكة الأقسام: عمودين على الموبايل بدل قايمة طويلة، وتلاتة على الشاشة الكبيرة */
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.section-grid .section-item { min-width: 0; }
+.section-grid .section-label { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 720px) {
+  .section-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* قايمة الأقسام: بنود ثابتة الطول، مش متمدّدة على طول الشاشة */
+.drawer #tabs { justify-content: flex-start; gap: 6px; }
+.drawer .tab { flex: 0 0 auto; width: 100%; justify-content: flex-start; }
+.drawer .tab.nav-pin { font-weight: 700; }
+.drawer .tab:not(.nav-pin):not(.active) {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+  font-size: 14.5px;
+  padding: 12px;
+}
+.drawer .tab .tab-icon { font-size: 17px; }
+
+/* الزرار الثابت ميتغطّاش آخر بند في أي شاشة */
+body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
+
+@media (min-width: 640px) {
+  .va-sheet-backdrop { align-items: center; padding: 20px; }
+  .va-sheet-card { border-radius: 20px; border-bottom: 1px solid var(--line); }
+  .va-fab-txt { font-size: 14px; }
+}
