@@ -417,6 +417,13 @@
 
   function init() {
     migrate();
+    // لو مفتاح الكلام في اللستة لمزوّد تاني غير المختار في الإعدادات، بنظبّط الاختيار عليه
+    var talk = chatKey();
+    if (talk && store.get(PROVIDER_KEY, "") !== talk.provider) {
+      store.set(PROVIDER_KEY, talk.provider);
+      var sel = $("provider");
+      if (sel) { sel.value = talk.provider; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
     render();
     var save = $("save-key");
     var input = $("key");
