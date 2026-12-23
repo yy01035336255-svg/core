@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.60.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.61.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.60.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.61.0</span>
       </div>
     </div>
   </header>
@@ -397,6 +397,7 @@
           <button class="section-item" data-open="workspace" type="button"><span class="section-icon">🧩</span><span class="section-label">مساحة المشروع</span></button>
           <button class="section-item" data-open="timetrack" type="button"><span class="section-icon">⏱</span><span class="section-label">تتبّع الوقت</span></button>
           <button class="section-item" data-open="voiceassistant" type="button"><span class="section-icon">🎙</span><span class="section-label">المساعد الصوتي</span></button>
+          <button class="section-item" data-open="backuprestore" type="button"><span class="section-icon">💾</span><span class="section-label">نسخة احتياطية</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -587,6 +588,35 @@
 
 
 
+
+
+    <!-- ===== نسخة احتياطية ===== -->
+    <section class="section" id="sec-backuprestore" data-section="backuprestore" hidden>
+      <div class="card">
+        <h2 class="card-title">💾 نسخة احتياطية</h2>
+        <p class="hint">ملف واحد فيه كل شغلك: المشاريع والمهام، الوقت، الجداول، المستندات، العروض، والذاكرة. نزّله، وخليه عندك — وترجّعه في أي وقت، وتختار اللي ترجّعه بالظبط.</p>
+        <div class="actions bk-actions">
+          <button class="primary" id="bk-export" type="button">⬇️ نزّل نسخة</button>
+          <input id="bk-file" type="file" accept=".json,application/json" hidden>
+          <button class="mini" id="bk-pick" type="button">📎 حمّل نسخة للاسترجاع</button>
+          <span class="status" id="bk-status"></span>
+        </div>
+        <p class="hint" id="bk-last">لسه معملتش نسخة.</p>
+        <p class="hint" id="bk-size"></p>
+        <label class="bk-secret-line" for="bk-secrets">
+          <input id="bk-secrets" type="checkbox">
+          <span>اشمل إعدادات المزوّد — <b>مش مستحسن</b>: الملف هيبقى فيه مفاتيحك، وساعتها خليه عندك بس ومتبعتوش لأي حد.</span>
+        </label>
+        <div class="bk-preview" id="bk-preview" hidden>
+          <h3 class="ws-sub">اللي في النسخة</h3>
+          <div class="bk-list" id="bk-list"></div>
+          <div class="actions">
+            <button class="primary" id="bk-restore" type="button">♻️ استرجع المحدد</button>
+            <button class="mini" id="bk-cancel" type="button">إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- ===== المساعد الصوتي ===== -->
     <section class="section" id="sec-voiceassistant" data-section="voiceassistant" hidden>
@@ -1298,7 +1328,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.60.0</span>
+          <span class="status">الإصدار الثالث · v3.61.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1492,35 +1522,36 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.60.0"></script>
-  <script src="assets/dbforms.js?v=3.60.0"></script>
-  <script src="assets/serverjobs.js?v=3.60.0"></script>
-  <script src="assets/schedules.js?v=3.60.0"></script>
-  <script src="assets/converter.js?v=3.60.0"></script>
-  <script src="assets/diff.js?v=3.60.0"></script>
-  <script src="assets/linksum.js?v=3.60.0"></script>
-  <script src="assets/imagegen.js?v=3.60.0"></script>
-  <script src="assets/projectboard.js?v=3.60.0"></script>
-  <script src="assets/ocr.js?v=3.60.0"></script>
-  <script src="assets/translate.js?v=3.60.0"></script>
-  <script src="assets/editor.js?v=3.60.0"></script>
-  <script src="assets/sheets.js?v=3.60.0"></script>
-  <script src="assets/slides.js?v=3.60.0"></script>
-  <script src="assets/filemanager.js?v=3.60.0"></script>
-  <script src="assets/workspace.js?v=3.60.0"></script>
-  <script src="assets/timetrack.js?v=3.60.0"></script>
-  <script src="assets/voiceassistant.js?v=3.60.0"></script>
-  <script src="assets/account.js?v=3.60.0"></script>
-  <script src="assets/tasks.js?v=3.60.0"></script>
-  <script src="assets/kb.js?v=3.60.0"></script>
-  <script src="assets/guard.js?v=3.60.0"></script>
-  <script src="assets/builder.js?v=3.60.0"></script>
-  <script src="assets/monitor.js?v=3.60.0"></script>
-  <script src="assets/backup.js?v=3.60.0"></script>
-  <script src="assets/pwa.js?v=3.60.0"></script>
-  <script src="assets/push.js?v=3.60.0"></script>
-  <script src="assets/projects.js?v=3.60.0"></script>
-  <script src="assets/research.js?v=3.60.0"></script>
-  <script src="assets/home.js?v=3.60.0"></script>
+  <script src="assets/app.js?v=3.61.0"></script>
+  <script src="assets/dbforms.js?v=3.61.0"></script>
+  <script src="assets/serverjobs.js?v=3.61.0"></script>
+  <script src="assets/schedules.js?v=3.61.0"></script>
+  <script src="assets/converter.js?v=3.61.0"></script>
+  <script src="assets/diff.js?v=3.61.0"></script>
+  <script src="assets/linksum.js?v=3.61.0"></script>
+  <script src="assets/imagegen.js?v=3.61.0"></script>
+  <script src="assets/projectboard.js?v=3.61.0"></script>
+  <script src="assets/ocr.js?v=3.61.0"></script>
+  <script src="assets/translate.js?v=3.61.0"></script>
+  <script src="assets/editor.js?v=3.61.0"></script>
+  <script src="assets/sheets.js?v=3.61.0"></script>
+  <script src="assets/slides.js?v=3.61.0"></script>
+  <script src="assets/filemanager.js?v=3.61.0"></script>
+  <script src="assets/workspace.js?v=3.61.0"></script>
+  <script src="assets/timetrack.js?v=3.61.0"></script>
+  <script src="assets/voiceassistant.js?v=3.61.0"></script>
+  <script src="assets/backuprestore.js?v=3.61.0"></script>
+  <script src="assets/account.js?v=3.61.0"></script>
+  <script src="assets/tasks.js?v=3.61.0"></script>
+  <script src="assets/kb.js?v=3.61.0"></script>
+  <script src="assets/guard.js?v=3.61.0"></script>
+  <script src="assets/builder.js?v=3.61.0"></script>
+  <script src="assets/monitor.js?v=3.61.0"></script>
+  <script src="assets/backup.js?v=3.61.0"></script>
+  <script src="assets/pwa.js?v=3.61.0"></script>
+  <script src="assets/push.js?v=3.61.0"></script>
+  <script src="assets/projects.js?v=3.61.0"></script>
+  <script src="assets/research.js?v=3.61.0"></script>
+  <script src="assets/home.js?v=3.61.0"></script>
 </body>
 </html>
