@@ -239,6 +239,9 @@
     document.addEventListener("core:auth-changed", load);
     var tab = document.querySelector('.tab[data-section="home"]');
     if (tab) tab.addEventListener("click", load);
+    document.addEventListener("core:section", function (event) {
+      if (event && event.detail && event.detail.name === "home") load();
+    });
   }
 
   try { init(); } catch (error) { console.error("home failed", error); }
