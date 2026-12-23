@@ -118,6 +118,8 @@ const REQUIRED = [
   "ws-list", "ws-new", "ws-delete", "ws-name", "ws-brief", "ws-task-input", "ws-task-add", "ws-tasks",
   "ws-note-input", "ws-note-add", "ws-notes", "ws-link-label", "ws-link-url", "ws-link-add", "ws-links",
   "ws-status", "ws-count", "ws-progress", "ws-timeline", "ws-export-json", "ws-export-md", "ws-import", "ws-import-pick",
+  "tt-label", "tt-toggle", "tt-elapsed", "tt-status", "tt-today", "tt-week", "tt-all",
+  "tt-m-label", "tt-m-start", "tt-m-end", "tt-m-add", "tt-list", "tt-days", "tt-clear",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
