@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.25.1";
+  var APP_VERSION = "3.27.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1389,7 +1389,13 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content-soon"];
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content-soon",
+      "group-code", "group-auto", "group-content"];
+    var GROUP_OF_SECTION = {
+      build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
+      automation: "group-auto", memory: "group-auto",
+      kb: "group-content", "content-soon": "group-content"
+    };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
     var closeBtn = document.getElementById("drawer-close");
@@ -1415,17 +1421,40 @@
       Array.prototype.forEach.call(sections, function (section) {
         section.hidden = section.getAttribute("data-section") !== name;
       });
+      var current = GROUP_OF_SECTION[name] || name;
       Array.prototype.forEach.call(tabs, function (tab) {
-        tab.classList.toggle("active", tab.getAttribute("data-section") === name);
+        tab.classList.toggle("active", tab.getAttribute("data-open") === current);
       });
       store.set("core.tab", name);
       closeDrawer();
       setBarHeight();
+      document.dispatchEvent(new CustomEvent("core:section", { detail: { name: name } }));
     }
 
     Array.prototype.forEach.call(tabs, function (tab) {
-      tab.addEventListener("click", function () { show(tab.getAttribute("data-section")); });
+      tab.addEventListener("click", function () { show(tab.getAttribute("data-open")); });
     });
+
+    // أي زرار في الصفحة بيقول data-open="اسم القسم" بيفتحه — بنود الأقسام كلها بتشتغل كده
+    document.addEventListener("click", function (event) {
+      var trigger = event.target && event.target.closest ? event.target.closest("[data-open]") : null;
+      if (!trigger || !trigger.getAttribute) return;
+      var target = trigger.getAttribute("data-open");
+      if (!target || names.indexOf(target) === -1) return;
+      event.preventDefault();
+      show(target);
+    });
+
+    var homeBtn = document.getElementById("home-btn");
+    if (homeBtn) homeBtn.addEventListener("click", function () { show("home"); });
+    var aboutBtn = document.getElementById("about-btn");
+    if (aboutBtn) {
+      aboutBtn.addEventListener("click", function () {
+        var sheet = document.getElementById("settings-sheet");
+        if (sheet) sheet.hidden = true;
+        show("soon");
+      });
+    }
 
     if (menuBtn) {
       menuBtn.addEventListener("click", function () {
