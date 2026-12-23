@@ -6,7 +6,7 @@
    الكاش بيتحدث لوحده مع كل إصدار، ومفيش أي بيانات حساب بتتخزن هنا.
    ============================================================ */
 
-var CACHE = "youssef-shell-v2";
+var CACHE = "youssef-shell-v3";
 var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.css", "assets/logo.svg"];
 
 self.addEventListener("install", function (event) {
@@ -17,6 +17,11 @@ self.addEventListener("install", function (event) {
       }));
     }).then(function () { return self.skipWaiting(); })
   );
+});
+
+// التطبيق بيطلب من العامل الجديد ياخد المكان على طول
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "skip-waiting") self.skipWaiting();
 });
 
 self.addEventListener("activate", function (event) {
@@ -38,7 +43,8 @@ self.addEventListener("fetch", function (event) {
   // صفحات: الشبكة الأول، ولو مفيش نت نرجّع الصفحة المحفوظة
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then(function (response) {
+      // no-store: الصفحة تيجي من الشبكة دايمًا لو فيه نت، عشان أي إصدار جديد يظهر فورًا
+      fetch(new Request(request, { cache: "no-store" })).then(function (response) {
         var copy = response.clone();
         caches.open(CACHE).then(function (cache) { cache.put("index.html", copy); });
         return response;
