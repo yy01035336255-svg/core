@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.49.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.50.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.49.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.50.0</span>
       </div>
     </div>
   </header>
@@ -386,6 +386,7 @@
           <button class="section-item" data-open="converter" type="button"><span class="section-icon">🔄</span><span class="section-label">المحوّل</span></button>
           <button class="section-item" data-open="diff" type="button"><span class="section-icon">🧾</span><span class="section-label">المقارنة</span></button>
           <button class="section-item" data-open="linksum" type="button"><span class="section-icon">🔗</span><span class="section-label">ملخّص اللينكات</span></button>
+          <button class="section-item" data-open="imagegen" type="button"><span class="section-icon">🖼</span><span class="section-label">مولّد الصور</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -541,6 +542,37 @@
           </div>
         </div>
         <div class="review-out" id="review-out" hidden></div>
+      </div>
+    </section>
+
+    <!-- ===== مولّد الصور ===== -->
+    <section class="section" id="sec-imagegen" data-section="imagegen" hidden>
+      <div class="card">
+        <h2 class="card-title">🖼 مولّد الصور</h2>
+        <p class="hint">اكتب وصف الصورة. «تصميم محلي» بيشتغل على طول من غير أي مفتاح (بوستر بألوان وأشكال ونص)، و«صورة بالـAI» بيشتغل لو حاطط مفتاح Google في ⚙️.</p>
+        <div class="content-form">
+          <label for="ig-prompt">الوصف</label>
+          <textarea id="ig-prompt" rows="3" placeholder="مثلاً: بوستر هادي عن القهوة المختصة، ألوان بني وذهبي"></textarea>
+          <label for="ig-mode">الطريقة</label>
+          <select id="ig-mode">
+            <option value="local">تصميم محلي (شغال على طول)</option>
+            <option value="ai">صورة بالـAI (محتاج مفتاح Google)</option>
+          </select>
+          <label for="ig-size">المقاس</label>
+          <select id="ig-size">
+            <option value="1080x1080">مربع ١٠٨٠×١٠٨٠</option>
+            <option value="1080x1350">طولي ١٠٨٠×١٣٥٠</option>
+            <option value="1200x630">لينك ١٢٠٠×٦٣٠</option>
+          </select>
+          <div class="actions">
+            <button class="primary" id="ig-run" type="button">اعمل الصورة</button>
+            <span class="status" id="ig-status"></span>
+          </div>
+        </div>
+        <div class="site-preview" id="ig-preview-wrap" hidden>
+          <img id="ig-preview" alt="الصورة">
+        </div>
+        <div class="msg-tools" id="ig-actions" hidden></div>
       </div>
     </section>
 
@@ -903,7 +935,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.49.0</span>
+          <span class="status">الإصدار الثالث · v3.50.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1097,24 +1129,25 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.49.0"></script>
-  <script src="assets/dbforms.js?v=3.49.0"></script>
-  <script src="assets/serverjobs.js?v=3.49.0"></script>
-  <script src="assets/schedules.js?v=3.49.0"></script>
-  <script src="assets/converter.js?v=3.49.0"></script>
-  <script src="assets/diff.js?v=3.49.0"></script>
-  <script src="assets/linksum.js?v=3.49.0"></script>
-  <script src="assets/account.js?v=3.49.0"></script>
-  <script src="assets/tasks.js?v=3.49.0"></script>
-  <script src="assets/kb.js?v=3.49.0"></script>
-  <script src="assets/guard.js?v=3.49.0"></script>
-  <script src="assets/builder.js?v=3.49.0"></script>
-  <script src="assets/monitor.js?v=3.49.0"></script>
-  <script src="assets/backup.js?v=3.49.0"></script>
-  <script src="assets/pwa.js?v=3.49.0"></script>
-  <script src="assets/push.js?v=3.49.0"></script>
-  <script src="assets/projects.js?v=3.49.0"></script>
-  <script src="assets/research.js?v=3.49.0"></script>
-  <script src="assets/home.js?v=3.49.0"></script>
+  <script src="assets/app.js?v=3.50.0"></script>
+  <script src="assets/dbforms.js?v=3.50.0"></script>
+  <script src="assets/serverjobs.js?v=3.50.0"></script>
+  <script src="assets/schedules.js?v=3.50.0"></script>
+  <script src="assets/converter.js?v=3.50.0"></script>
+  <script src="assets/diff.js?v=3.50.0"></script>
+  <script src="assets/linksum.js?v=3.50.0"></script>
+  <script src="assets/imagegen.js?v=3.50.0"></script>
+  <script src="assets/account.js?v=3.50.0"></script>
+  <script src="assets/tasks.js?v=3.50.0"></script>
+  <script src="assets/kb.js?v=3.50.0"></script>
+  <script src="assets/guard.js?v=3.50.0"></script>
+  <script src="assets/builder.js?v=3.50.0"></script>
+  <script src="assets/monitor.js?v=3.50.0"></script>
+  <script src="assets/backup.js?v=3.50.0"></script>
+  <script src="assets/pwa.js?v=3.50.0"></script>
+  <script src="assets/push.js?v=3.50.0"></script>
+  <script src="assets/projects.js?v=3.50.0"></script>
+  <script src="assets/research.js?v=3.50.0"></script>
+  <script src="assets/home.js?v=3.50.0"></script>
 </body>
 </html>
