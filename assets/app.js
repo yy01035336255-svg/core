@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.40.0";
+  var APP_VERSION = "3.41.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -206,6 +206,7 @@
     'review_code(code, lang) — يراجع كود المستخدم ويقول المشاكل الحقيقية ويرجّع نسخة مصلّحة.',
     'make_plan(idea) — ياخد فكرة بالعربي ويطلع خطة مرقّمة (٤–٦ خطوات) ويحطها في قسم المخطّط، وكل خطوة قابلة للتنفيذ من هناك.',
     'make_ui(brief, kind, color) — يعمل واجهة HTML كاملة من وصف بالعربي (kind: form / dashboard / card / list)، ويحطها في قسم المصمّم.',
+    'project_memory(query) — يدوّر في ذاكرة المشاريع الموحّدة (مواقع، واجهات، خطط، مراجعات) ويرجّع اللي لقاه.',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -1243,10 +1244,13 @@
     return await askTask("write", contentPrompt(kind, topic, lang, extra), CONTENT_SYSTEM);
   }
 
-  async function saveToLibrary(title, text) {
+  async function saveToLibrary(title, text, kind) {
+    var cleanTitle = String(title || "محتوى").slice(0, 60);
+    var type = MEMORY_TYPES[kind] ? kind : "content";
+    if (type === "content") CoreMemory.add(type, cleanTitle, text);
     try {
       if (!window.CoreKB) return false;
-      await window.CoreKB.save(String(title || "محتوى").slice(0, 60), text, "content");
+      await window.CoreKB.save(cleanTitle, text, type);
       try { await window.CoreKB.index(); } catch (error) {}
       return true;
     } catch (error) {
@@ -1399,7 +1403,8 @@
     var brief = String(args.brief || args.description || args.topic || args.text || "").trim();
     if (brief.length < 8) throw new Error("اوصف الموقع عايز إيه بالتفصيل.");
     var html = await generateSite(brief);
-    var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html);
+    CoreMemory.add("site", "موقع: " + brief.slice(0, 50), html);
+    var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html, "site");
     try { store.set("core.site.last", html); } catch (error) {}
     var lines = ["الموقع جاهز (" + Math.round(html.length / 1024) + " كيلو) — افتح «🌐 مولّد مواقع» من قسم برمجة تلاقيه في المعاينة، وتقدر تنزّله."];
     if (saved) lines.push("(الكود اتحفظ في مكتبتك كمان)");
@@ -1450,9 +1455,10 @@
       setStatus("بكتب الموقع…");
       try {
         var html = await generateSite(brief);
+        CoreMemory.add("site", "موقع: " + brief.slice(0, 50), html);
         show(html);
         store.set("core.site.last", html);
-        var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html);
+        var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html, "site");
         setStatus(saved ? "جاهز ✓ واتحفظ في مكتبتك" : "جاهز ✓ (مش قادر أحفظ في المكتبة)", saved ? "ok" : "bad");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
@@ -1822,8 +1828,9 @@
     var codeText = String(args.code || args.text || "").trim();
     if (codeText.length < 10) throw new Error("ابعت الكود اللي عايز أراجعه.");
     var answer = await reviewCode(codeText, String(args.lang || "auto"));
+    CoreMemory.add("review", "مراجعة كود: " + codeText.slice(0, 40), answer);
     var parts = splitReview(answer);
-    var saved = await saveToLibrary("مراجعة كود: " + codeText.slice(0, 40), answer);
+    var saved = await saveToLibrary("مراجعة كود: " + codeText.slice(0, 40), answer, "review");
     var out = parts.notes || answer;
     if (parts.fixed) out += "\n\nالكود المصلّح:\n" + parts.fixed;
     if (saved) out += "\n\n(المراجعة اتحفظت في مكتبتك)";
@@ -1873,7 +1880,8 @@
           box.appendChild(actions);
           outEl.appendChild(box);
         }
-        var saved = await saveToLibrary("مراجعة كود: " + codeText.slice(0, 40), answer);
+        CoreMemory.add("review", "مراجعة كود: " + codeText.slice(0, 40), answer);
+        var saved = await saveToLibrary("مراجعة كود: " + codeText.slice(0, 40), answer, "review");
         setStatus(saved ? "تم ✓ واتحفظت في مكتبتك" : "تم ✓", "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
@@ -2112,6 +2120,7 @@
         var plan = await makePlan(idea);
         state = { idea: idea, title: plan.title || idea.slice(0, 60), steps: plan.steps.map(function (step) { return { text: step.text, type: step.type, detail: step.detail, done: false }; }) };
         savePlanState(state);
+        CoreMemory.add("plan", "خطة: " + String(state.title || "").slice(0, 50), planToText(state));
         render();
         setStatus("الخطة جاهزة — كل خطوة ليها زرار تنفيذ.", "ok");
       } catch (error) {
@@ -2124,7 +2133,7 @@
     if (saveBtn) {
       saveBtn.addEventListener("click", async function () {
         if (!state) return;
-        var saved = await saveToLibrary("خطة: " + String(state.title || "").slice(0, 40), planToText(state));
+        var saved = await saveToLibrary("خطة: " + String(state.title || "").slice(0, 40), planToText(state), "plan");
         setStatus(saved ? "اتحفظت في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
       });
     }
@@ -2143,10 +2152,212 @@
     var plan = await makePlan(idea);
     var state = { idea: idea, title: plan.title || idea.slice(0, 60), steps: plan.steps.map(function (step) { return { text: step.text, type: step.type, detail: step.detail, done: false }; }) };
     savePlanState(state);
+    CoreMemory.add("plan", "خطة: " + String(state.title || "").slice(0, 50), planToText(state));
     if (planRenderHook) planRenderHook();
     return planToText(state) + "\n\n(الخطة اتحطت في قسم 🗂️ المخطّط — تقدر تنفّذ أي خطوة من هناك.)";
   }
 
+
+
+  /* ---------- ٦م) ذاكرة المشاريع الموحّدة (v3.41.0) ----------
+     كل المشاريع الصغيرة بتحفظ في نفس المكان: مواقع، APIs، واجهات،
+     خطط، مراجعات. المحلي بيشتغل من غير تسجيل دخول، ولو المكتبة
+     متوصّلة بيتحفظ فيها كمان بنوعه، فتقدر تسأل عنه بالكلام.
+  ---------------------------------------------- */
+
+  var MEMORY_TYPES = { site: "موقع", api: "API", ui: "واجهة", plan: "خطة", review: "مراجعة", content: "محتوى", template: "قالب" };
+
+  var CoreMemory = {
+    key: "core.memory.items",
+    all: function () {
+      try {
+        var rows = JSON.parse(store.get(this.key, "[]") || "[]");
+        return Array.isArray(rows) ? rows : [];
+      } catch (error) { return []; }
+    },
+    add: function (kind, title, body) {
+      var type = MEMORY_TYPES[kind] ? kind : "content";
+      var item = {
+        id: "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        kind: type,
+        title: String(title || "").slice(0, 80),
+        body: String(body || "").slice(0, 12000),
+        at: Date.now()
+      };
+      var rows = this.all().filter(function (row) { return !(row.title === item.title && row.kind === item.kind); });
+      rows.unshift(item);
+      try { store.set(this.key, JSON.stringify(rows.slice(0, 80))); } catch (error) {}
+      try { document.dispatchEvent(new CustomEvent("core:memory-added")); } catch (error) {}
+      return item;
+    },
+    search: function (query) {
+      var needle = String(query || "").trim().toLowerCase();
+      if (!needle) return this.all();
+      var words = needle.split(/\s+/).filter(function (w) { return w.length > 1; });
+      return this.all().filter(function (row) {
+        var hay = (row.title + " " + row.body + " " + (MEMORY_TYPES[row.kind] || "")).toLowerCase();
+        return words.every(function (word) { return hay.indexOf(word) > -1; });
+      });
+    }
+  };
+
+  function memoryDate(ts) {
+    try {
+      var when = new Date(ts);
+      return when.toLocaleDateString("ar-EG", { day: "numeric", month: "short" }) + " · " + when.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    } catch (error) { return ""; }
+  }
+
+  function memoryOpen(item) {
+    if (item.kind === "plan") {
+      var opener = document.querySelector('[data-open="planner"]');
+      if (opener) opener.click();
+      return;
+    }
+    if (item.kind === "site" || item.kind === "ui" || item.kind === "template") {
+      var wrap = $("unified-preview-wrap"), frame = $("unified-preview");
+      if (wrap && frame) { frame.srcdoc = item.body; wrap.hidden = false; }
+      return;
+    }
+    var reviewOpen = document.querySelector('[data-open="review"]');
+    if (item.kind === "review" && reviewOpen) reviewOpen.click();
+  }
+
+  function initUnifiedPanel() {
+    var listEl = $("unified-list"), qEl = $("unified-q"), searchBtn = $("unified-search");
+    var askBtn = $("unified-ask"), statusEl = $("unified-status"), answerEl = $("unified-answer");
+    var wrap = $("unified-preview-wrap"), frame = $("unified-preview");
+    if (!listEl) return;
+    var remote = [];
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function rowsToShow() {
+      var local = qEl && qEl.value.trim() ? CoreMemory.search(qEl.value) : CoreMemory.all();
+      var seen = {};
+      local.forEach(function (row) { seen[row.title] = true; });
+      var extra = remote.filter(function (doc) { return !seen[doc.title]; }).map(function (doc) {
+        return { kind: MEMORY_TYPES[doc.source] ? doc.source : "content", title: doc.title, body: "", at: doc.created_at, remote: true };
+      });
+      return local.concat(extra);
+    }
+
+    function render() {
+      var rows = rowsToShow();
+      listEl.innerHTML = "";
+      if (!rows.length) {
+        listEl.appendChild(el("p", "hint", "لسه مفيش حاجة متخزّنة. اعمل موقع أو واجهة أو خطة وهو هيظهر هنا لوحده."));
+        return;
+      }
+      rows.slice(0, 40).forEach(function (item) {
+        var row = el("div", "mem-row");
+        var head = el("div", "mem-head");
+        head.appendChild(el("span", "mem-chip", MEMORY_TYPES[item.kind] || "حاجة"));
+        head.appendChild(el("span", "mem-title", item.title));
+        row.appendChild(head);
+        row.appendChild(el("div", "mem-date", memoryDate(item.at) + (item.remote ? " · من مكتبتك" : "")));
+
+        var tools = el("div", "msg-tools");
+        if (item.body) {
+          var open = el("button", "mini", "👁 شوف");
+          open.type = "button";
+          open.addEventListener("click", function () { memoryOpen(item); if (item.kind !== "site" && item.kind !== "ui") setStatus("اتفتح في قسمه."); });
+          tools.appendChild(open);
+
+          var copy = el("button", "mini", "📋 انسخ");
+          copy.type = "button";
+          copy.addEventListener("click", function () {
+            try { navigator.clipboard.writeText(item.body); setStatus("اتنسخ ✓", "ok"); }
+            catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
+          });
+          tools.appendChild(copy);
+
+          if (item.kind === "site" || item.kind === "ui" || item.kind === "template") {
+            var dl = el("button", "mini", "⬇️ نزّل");
+            dl.type = "button";
+            dl.addEventListener("click", function () { downloadHtml(item.body, item.kind); });
+            tools.appendChild(dl);
+          }
+        }
+        row.appendChild(tools);
+        listEl.appendChild(row);
+      });
+      if (!qEl || !qEl.value.trim()) setStatus(rows.length + " حاجة محفوظة");
+    }
+
+    function loadRemote() {
+      if (!window.CoreKB || !window.CoreKB.list) return;
+      window.CoreKB.list().then(function (docs) {
+        remote = Array.isArray(docs) ? docs : [];
+        render();
+      }).catch(function () {});
+    }
+
+    if (searchBtn) {
+      searchBtn.addEventListener("click", function () {
+        render();
+        var count = rowsToShow().length;
+        setStatus(count ? count + " نتيجة" : "مفيش حاجة بالكلام ده", count ? "ok" : "bad");
+      });
+    }
+    if (qEl) {
+      qEl.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") { event.preventDefault(); if (searchBtn) searchBtn.click(); }
+      });
+    }
+    if (askBtn) {
+      askBtn.addEventListener("click", async function () {
+        var question = (qEl && qEl.value.trim()) || "";
+        if (question.length < 3) { setStatus("اكتب سؤالك الأول.", "bad"); return; }
+        askBtn.disabled = true;
+        setStatus("بدور…");
+        if (answerEl) answerEl.hidden = true;
+        try {
+          var answer = "";
+          if (window.CoreKB && window.CoreKB.ask) {
+            try { answer = await window.CoreKB.ask(question); } catch (error) { answer = ""; }
+          }
+          if (!answer) {
+            var hits = CoreMemory.search(question).slice(0, 5);
+            answer = hits.length
+              ? "مفيش مفتاح موديل دلوقتي، فدي اللي لقيته بالكلمات:\n" + hits.map(function (hit) { return "• " + hit.title + " (" + (MEMORY_TYPES[hit.kind] || "حاجة") + ")"; }).join("\n")
+              : "مفيش حاجة في ذاكرة المشاريع عن ده لسه.";
+          }
+          if (answerEl) {
+            answerEl.innerHTML = "";
+            String(answer).split("\n").forEach(function (line) { if (line.trim()) answerEl.appendChild(el("p", "", line)); });
+            answerEl.hidden = false;
+          }
+          setStatus("");
+        } catch (error) {
+          setStatus("حصلت مشكلة في السؤال.", "bad");
+        } finally {
+          askBtn.disabled = false;
+        }
+      });
+    }
+
+    document.addEventListener("core:section", function (event) {
+      if (event && event.detail && event.detail.name === "unified") { loadRemote(); render(); }
+    });
+    document.addEventListener("core:memory-added", function () { render(); });
+
+    render();
+    loadRemote();
+  }
+
+  function toolProjectMemory(args) {
+    var query = String(args.query || args.q || args.text || "").trim();
+    var rows = query ? CoreMemory.search(query) : CoreMemory.all();
+    if (!rows.length) return query ? "مفيش حاجة في ذاكرة المشاريع عن «" + query + "»." : "ذاكرة المشاريع فاضية لسه.";
+    return rows.slice(0, 8).map(function (row) {
+      return "• " + row.title + " — " + (MEMORY_TYPES[row.kind] || "حاجة") + " (" + memoryDate(row.at) + ")";
+    }).join("\n");
+  }
 
   /* ---------- ٦ل) المصمّم (v3.40.0) ----------
      وصف بالعربي → واجهة HTML/CSS كاملة في ملف واحد، عربي RTL وموبايل
@@ -2303,7 +2514,7 @@
       var save = el("button", "mini", "💾 احفظها في مكتبتك");
       save.type = "button";
       save.addEventListener("click", async function () {
-        var saved = await saveToLibrary("واجهة: " + (briefEl.value.trim().slice(0, 40) || "شاشة"), html);
+        var saved = await saveToLibrary("واجهة: " + (briefEl.value.trim().slice(0, 40) || "شاشة"), html, "ui");
         setStatus(saved ? "اتحفظت في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
       });
       actions.appendChild(save);
@@ -2329,6 +2540,7 @@
       setStatus("برسم…");
       try {
         var html = await makeDesign(brief, kindEl ? kindEl.value : "form", (colorEl && colorEl.value) || "#1f6f5f");
+        CoreMemory.add("ui", "واجهة: " + brief.slice(0, 50), html);
         show(html);
         setStatus("الواجهة جاهزة — شوفها تحت.", "ok");
       } catch (error) {
@@ -2347,7 +2559,7 @@
     var color = String(args.color || "#1f6f5f");
     if (!/^#[0-9a-f]{6}$/i.test(color)) color = "#1f6f5f";
     var html = await makeDesign(brief, kind, color);
-    var saved = await saveToLibrary("واجهة: " + brief.slice(0, 40), html);
+    var saved = await saveToLibrary("واجهة: " + brief.slice(0, 40), html, "ui");
     var briefEl = $("design-brief");
     if (briefEl) briefEl.value = brief;
     var opener = document.querySelector('[data-open="designer"]');
@@ -2600,7 +2812,8 @@
     run_code: { label: "تشغيل كود", icon: "▶️", run: toolRunCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
     review_code: { label: "مراجعة كود", icon: "🔍", run: toolReviewCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
     make_plan: { label: "تخطيط مشروع", icon: "🗂️", run: toolMakePlan, arg: function (args) { return String(args.idea || args.prompt || "").slice(0, 50); } },
-    make_ui: { label: "تصميم واجهة", icon: "🎨", run: toolMakeUi, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } }
+    make_ui: { label: "تصميم واجهة", icon: "🎨", run: toolMakeUi, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
+    project_memory: { label: "ذاكرة المشاريع", icon: "🗃️", run: toolProjectMemory, arg: function (args) { return String(args.query || args.q || "").slice(0, 40); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -3055,12 +3268,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -4596,6 +4809,7 @@
     initTemplatesPanel,
     initPlannerPanel,
     initDesignerPanel,
+    initUnifiedPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
