@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.53.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.54.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.53.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.54.0</span>
       </div>
     </div>
   </header>
@@ -390,6 +390,7 @@
           <button class="section-item" data-open="board" type="button"><span class="section-icon">📊</span><span class="section-label">لوحة المشاريع</span></button>
           <button class="section-item" data-open="ocr" type="button"><span class="section-icon">🔤</span><span class="section-label">قارئ الصور (OCR)</span></button>
           <button class="section-item" data-open="translate" type="button"><span class="section-icon">🌐</span><span class="section-label">الترجمة</span></button>
+          <button class="section-item" data-open="editor" type="button"><span class="section-icon">📝</span><span class="section-label">محرر المستندات</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -571,6 +572,64 @@
         </div>
         <textarea id="tr-out" class="file-text" rows="8" spellcheck="false" placeholder="الترجمة تظهر هنا" hidden></textarea>
         <div class="msg-tools" id="tr-actions" hidden></div>
+      </div>
+    </section>
+
+
+    <!-- ===== محرر المستندات ===== -->
+    <section class="section" id="sec-editor" data-section="editor" hidden>
+      <div class="card">
+        <h2 class="card-title">📝 محرر المستندات → PDF</h2>
+        <p class="hint">اكتب مستندك على صفحة A4 زي ما هيطلع بالظبط، وبعدين دوس طباعة واختار «حفظ كـ PDF» — الصفحة بتطلع نضيفة من غير أي حاجة من التطبيق. وينفع كمان تنزّله Word (.doc) أو نص (.txt). كل حاجة بتتحفظ على جهازك لوحده، ومفيش حاجة بتطلع منه.</p>
+        <div class="content-form ed-setup">
+          <label for="ed-title">عنوان المستند</label>
+          <input id="ed-title" type="text" maxlength="120" placeholder="مثال: تقرير أسبوعي">
+          <label for="ed-font">الخط</label>
+          <select id="ed-font">
+            <option value="Tahoma">Tahoma</option>
+            <option value="Arial">Arial</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Courier New">Courier New</option>
+            <option value="Georgia">Georgia</option>
+          </select>
+          <label for="ed-size">حجم الخط</label>
+          <select id="ed-size">
+            <option value="13">١٣</option>
+            <option value="16" selected>١٦</option>
+            <option value="18">١٨</option>
+            <option value="22">٢٢</option>
+          </select>
+          <label for="ed-direction">اتجاه الصفحة</label>
+          <select id="ed-direction">
+            <option value="rtl" selected>من اليمين</option>
+            <option value="ltr">من الشمال</option>
+          </select>
+        </div>
+        <div class="ed-toolbar" id="ed-toolbar" role="toolbar" aria-label="أدوات التنسيق">
+          <button class="mini" type="button" data-ed-cmd="bold" title="عريض"><b>B</b></button>
+          <button class="mini" type="button" data-ed-cmd="italic" title="مايل"><i>I</i></button>
+          <button class="mini" type="button" data-ed-cmd="underline" title="تحته خط"><u>U</u></button>
+          <button class="mini" type="button" data-ed-cmd="h1">عنوان ١</button>
+          <button class="mini" type="button" data-ed-cmd="h2">عنوان ٢</button>
+          <button class="mini" type="button" data-ed-cmd="p">نص عادي</button>
+          <button class="mini" type="button" data-ed-cmd="ul">• قايمة</button>
+          <button class="mini" type="button" data-ed-cmd="ol">١. قايمة</button>
+          <button class="mini" type="button" data-ed-cmd="quote">اقتباس</button>
+          <button class="mini" type="button" data-ed-cmd="table">جدول</button>
+          <button class="mini" type="button" data-ed-cmd="hr">خط فاصل</button>
+          <button class="mini" type="button" data-ed-cmd="clear">امسح التنسيق</button>
+        </div>
+        <div class="ed-paper-wrap">
+          <div class="ed-paper" id="ed-paper" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="محتوى المستند" dir="rtl"></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="ed-print" type="button">🖨 اطبع / احفظ PDF</button>
+          <button class="mini" id="ed-doc" type="button">⬇️ نزّل Word (.doc)</button>
+          <button class="mini" id="ed-txt" type="button">⬇️ نزّل نص (.txt)</button>
+          <button class="mini" id="ed-reset" type="button">🧹 مستند جديد</button>
+          <span class="status" id="ed-status"></span>
+        </div>
+        <p class="hint" id="ed-count">٠ كلمة · ٠ حرف</p>
       </div>
     </section>
 
@@ -1001,7 +1060,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.53.0</span>
+          <span class="status">الإصدار الثالث · v3.54.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1195,28 +1254,29 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.53.0"></script>
-  <script src="assets/dbforms.js?v=3.53.0"></script>
-  <script src="assets/serverjobs.js?v=3.53.0"></script>
-  <script src="assets/schedules.js?v=3.53.0"></script>
-  <script src="assets/converter.js?v=3.53.0"></script>
-  <script src="assets/diff.js?v=3.53.0"></script>
-  <script src="assets/linksum.js?v=3.53.0"></script>
-  <script src="assets/imagegen.js?v=3.53.0"></script>
-  <script src="assets/projectboard.js?v=3.53.0"></script>
-  <script src="assets/ocr.js?v=3.53.0"></script>
-  <script src="assets/translate.js?v=3.53.0"></script>
-  <script src="assets/account.js?v=3.53.0"></script>
-  <script src="assets/tasks.js?v=3.53.0"></script>
-  <script src="assets/kb.js?v=3.53.0"></script>
-  <script src="assets/guard.js?v=3.53.0"></script>
-  <script src="assets/builder.js?v=3.53.0"></script>
-  <script src="assets/monitor.js?v=3.53.0"></script>
-  <script src="assets/backup.js?v=3.53.0"></script>
-  <script src="assets/pwa.js?v=3.53.0"></script>
-  <script src="assets/push.js?v=3.53.0"></script>
-  <script src="assets/projects.js?v=3.53.0"></script>
-  <script src="assets/research.js?v=3.53.0"></script>
-  <script src="assets/home.js?v=3.53.0"></script>
+  <script src="assets/app.js?v=3.54.0"></script>
+  <script src="assets/dbforms.js?v=3.54.0"></script>
+  <script src="assets/serverjobs.js?v=3.54.0"></script>
+  <script src="assets/schedules.js?v=3.54.0"></script>
+  <script src="assets/converter.js?v=3.54.0"></script>
+  <script src="assets/diff.js?v=3.54.0"></script>
+  <script src="assets/linksum.js?v=3.54.0"></script>
+  <script src="assets/imagegen.js?v=3.54.0"></script>
+  <script src="assets/projectboard.js?v=3.54.0"></script>
+  <script src="assets/ocr.js?v=3.54.0"></script>
+  <script src="assets/translate.js?v=3.54.0"></script>
+  <script src="assets/editor.js?v=3.54.0"></script>
+  <script src="assets/account.js?v=3.54.0"></script>
+  <script src="assets/tasks.js?v=3.54.0"></script>
+  <script src="assets/kb.js?v=3.54.0"></script>
+  <script src="assets/guard.js?v=3.54.0"></script>
+  <script src="assets/builder.js?v=3.54.0"></script>
+  <script src="assets/monitor.js?v=3.54.0"></script>
+  <script src="assets/backup.js?v=3.54.0"></script>
+  <script src="assets/pwa.js?v=3.54.0"></script>
+  <script src="assets/push.js?v=3.54.0"></script>
+  <script src="assets/projects.js?v=3.54.0"></script>
+  <script src="assets/research.js?v=3.54.0"></script>
+  <script src="assets/home.js?v=3.54.0"></script>
 </body>
 </html>
