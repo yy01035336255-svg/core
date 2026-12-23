@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.38.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.39.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.38.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.39.0</span>
       </div>
     </div>
   </header>
@@ -375,6 +375,7 @@
           <button class="section-item" data-open="api" type="button"><span class="section-icon">🔌</span><span class="section-label">مولّد API</span></button>
           <button class="section-item" data-open="runner" type="button"><span class="section-icon">▶️</span><span class="section-label">المشغّل</span></button>
           <button class="section-item" data-open="review" type="button"><span class="section-icon">🔍</span><span class="section-label">مراجع الكود</span></button>
+          <button class="section-item" data-open="planner" type="button"><span class="section-icon">🗂️</span><span class="section-label">المخطّط</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -533,6 +534,24 @@
       </div>
     </section>
 
+    <!-- ===== المخطّط ===== -->
+    <section class="section" id="sec-planner" data-section="planner" hidden>
+      <div class="card">
+        <h2 class="card-title">🗂️ المخطّط</h2>
+        <p class="hint">اكتب فكرتك بالعربي، وهو يطلعلك خطة مرقّمة — وكل خطوة مهمة تقدر تنفّذها من هنا على طول، مش كلام بس.</p>
+        <div class="content-form">
+          <label for="plan-idea">الفكرة</label>
+          <textarea id="plan-idea" rows="4" placeholder="مثلاً: عايز صفحة أعرض فيها شغلي، وAPI صغير بأسعاري، وحاجة تتابع أسعار الذهب وتقولّي كل يوم"></textarea>
+          <div class="actions">
+            <button class="primary" id="plan-run" type="button">اعمل الخطة</button>
+            <button class="ghost" id="plan-save" type="button" hidden>💾 احفظها في مكتبتك</button>
+            <span class="status" id="plan-status"></span>
+          </div>
+        </div>
+        <div class="plan-out" id="plan-out" hidden></div>
+      </div>
+    </section>
+
     <!-- ===== مكتبة القوالب ===== -->
     <section class="section" id="sec-templates" data-section="templates" hidden>
       <div class="card">
@@ -578,7 +597,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.38.0</span>
+          <span class="status">الإصدار الثالث · v3.39.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -772,18 +791,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.38.0"></script>
-  <script src="assets/account.js?v=3.38.0"></script>
-  <script src="assets/tasks.js?v=3.38.0"></script>
-  <script src="assets/kb.js?v=3.38.0"></script>
-  <script src="assets/guard.js?v=3.38.0"></script>
-  <script src="assets/builder.js?v=3.38.0"></script>
-  <script src="assets/monitor.js?v=3.38.0"></script>
-  <script src="assets/backup.js?v=3.38.0"></script>
-  <script src="assets/pwa.js?v=3.38.0"></script>
-  <script src="assets/push.js?v=3.38.0"></script>
-  <script src="assets/projects.js?v=3.38.0"></script>
-  <script src="assets/research.js?v=3.38.0"></script>
-  <script src="assets/home.js?v=3.38.0"></script>
+  <script src="assets/app.js?v=3.39.0"></script>
+  <script src="assets/account.js?v=3.39.0"></script>
+  <script src="assets/tasks.js?v=3.39.0"></script>
+  <script src="assets/kb.js?v=3.39.0"></script>
+  <script src="assets/guard.js?v=3.39.0"></script>
+  <script src="assets/builder.js?v=3.39.0"></script>
+  <script src="assets/monitor.js?v=3.39.0"></script>
+  <script src="assets/backup.js?v=3.39.0"></script>
+  <script src="assets/pwa.js?v=3.39.0"></script>
+  <script src="assets/push.js?v=3.39.0"></script>
+  <script src="assets/projects.js?v=3.39.0"></script>
+  <script src="assets/research.js?v=3.39.0"></script>
+  <script src="assets/home.js?v=3.39.0"></script>
 </body>
 </html>
