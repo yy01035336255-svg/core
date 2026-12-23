@@ -87,6 +87,7 @@ const REQUIRED = [
   "content-kind", "content-topic", "content-lang", "content-run", "content-out", "content-status",
   "msg-kind", "msg-topic", "msg-lang", "msg-run", "msg-out", "msg-status",
   "site-brief", "site-run", "site-status", "site-preview", "site-preview-wrap", "site-download", "site-open",
+  "site-publish", "site-live",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
