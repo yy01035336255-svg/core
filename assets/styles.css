@@ -1007,6 +1007,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   justify-content: center;
   cursor: pointer;
 }
+.drawer-backdrop[hidden] { display: none !important; }
 .drawer-backdrop {
   position: fixed;
   inset: 0;
