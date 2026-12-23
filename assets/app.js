@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.32.1";
+  var APP_VERSION = "3.33.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -290,6 +290,42 @@
           return { id: String(m.name).replace(/^models\//, ""), label: m.displayName || m.name, free: true };
         });
       }
+    },
+    deepseek: {
+      label: "DeepSeek (بمفتاحك)",
+      free: false,
+      keyStore: "core.key.deepseek",
+      keysUrl: "https://platform.deepseek.com/api_keys",
+      keyName: "مفتاح DeepSeek",
+      placeholder: "sk-...",
+      models: [
+        { id: "deepseek-chat", label: "DeepSeek Chat (سريع)" },
+        { id: "deepseek-reasoner", label: "DeepSeek Reasoner (تفكير أعمق)" }
+      ],
+      call: function (key, model, messages, maxTokens, system) {
+        return openAiShape("https://api.deepseek.com/chat/completions", key, model, messages, "DeepSeek", maxTokens, system);
+      },
+      modelsUrl: function () { return "https://api.deepseek.com/models"; },
+      modelsHeaders: function (key) { return { "Authorization": "Bearer " + key }; },
+      parseModels: function (data) {
+        return ((data && data.data) || []).map(function (m) { return { id: m.id, label: m.id }; });
+      }
+    },
+    anthropic: {
+      label: "Claude (بمفتاحك)",
+      free: false,
+      keyStore: "core.key.anthropic",
+      keysUrl: "https://console.anthropic.com/settings/keys",
+      keyName: "مفتاح Anthropic",
+      placeholder: "sk-ant-...",
+      models: [
+        { id: "claude-sonnet-4-5", label: "Claude Sonnet 4.5" },
+        { id: "claude-haiku-4-5", label: "Claude Haiku 4.5 (سريع)" }
+      ],
+      call: callClaude,
+      modelsUrl: function () { return ""; },
+      modelsHeaders: function () { return {}; },
+      parseModels: function () { return []; }
     },
     openrouter_free: {
       label: "مجاني · OpenRouter Free",
@@ -628,6 +664,38 @@
     if (!text) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
     var reason = String((candidate && candidate.finishReason) || "");
     return { text: text, truncated: reason === "MAX_TOKENS" };
+  }
+
+
+  // Anthropic (Claude): شكل مختلف عن OpenAI
+  async function callClaude(key, model, messages, maxTokens, system) {
+    var response;
+    try {
+      response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
+        },
+        body: JSON.stringify({
+          model: model,
+          max_tokens: Math.min(maxTokens || 4096, 8192),
+          system: system || SYSTEM,
+          messages: (messages || []).filter(function (item) { return !item.parts; }).map(function (item) {
+            return { role: item.role === "assistant" ? "assistant" : "user", content: String(item.content || "") };
+          })
+        })
+      });
+    } catch (networkError) {
+      throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
+    }
+    if (!response.ok) throw new Error(friendlyError(response.status, "Anthropic", "anthropic"));
+    var data = await response.json();
+    var text = ((data && data.content) || []).map(function (part) { return part.text || ""; }).join("").trim();
+    if (!text) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
+    return { text: text, truncated: data && data.stop_reason === "max_tokens" };
   }
 
   /* ---------- ٦) أدوات صغيرة ---------- */
@@ -1049,6 +1117,88 @@
     return "جهزت طلب البناء في تاب البناء: «" + prompt.slice(0, 90) + "». التنفيذ محتاج موافقتك — اضغط «خطط» وبعدها «نفّذ».";
   }
 
+
+  /* ---------- ٦ز) موجّه الموديلات (v3.33.0) ----------
+     مكان واحد للمفاتيح: كل نوع شغل (كود، كتابة، مواقع، تحليل، رسايل)
+     بيلاقي الموديل الأنسب من المفاتيح اللي المستخدم حاططها. مفيش مفتاح؟
+     بيرجع للمزوّد المختار في الإعدادات. أي مفتاح جديد (DeepSeek/Claude)
+     بيتقرا لوحده أول ما يتحفظ.
+  ---------------------------------------------- */
+
+  var TASK_ROUTES = {
+    code: ["deepseek:deepseek-chat", "anthropic:claude-sonnet-4-5", "google:gemini-2.5-flash", "groq:openai/gpt-oss-120b"],
+    write: ["anthropic:claude-sonnet-4-5", "google:gemini-2.5-flash", "groq:openai/gpt-oss-120b"],
+    site: ["google:gemini-2.5-flash", "anthropic:claude-sonnet-4-5", "groq:openai/gpt-oss-120b"],
+    analyze: ["google:gemini-2.5-flash", "deepseek:deepseek-reasoner", "groq:openai/gpt-oss-120b"],
+    message: ["google:gemini-2.5-flash", "anthropic:claude-haiku-4-5", "groq:openai/gpt-oss-120b"]
+  };
+
+  var TASK_LABELS = { code: "كود", write: "كتابة محتوى", site: "مواقع", analyze: "تحليل", message: "إيميلات ورسايل" };
+
+  function routeFor(task) {
+    var pinned = store.get("core.route." + task, "");
+    if (pinned && pinned.indexOf(":") > -1) {
+      var cut = pinned.indexOf(":");
+      var pinnedKey = pinned.slice(0, cut);
+      var pinnedModel = pinned.slice(cut + 1);
+      if (PROVIDERS[pinnedKey] && savedKey(pinnedKey, PROVIDERS[pinnedKey])) {
+        return { providerKey: pinnedKey, provider: PROVIDERS[pinnedKey], model: pinnedModel, pinned: true };
+      }
+    }
+    var chain = TASK_ROUTES[task] || TASK_ROUTES.write;
+    for (var i = 0; i < chain.length; i++) {
+      var cut2 = chain[i].indexOf(":");
+      var providerKey = chain[i].slice(0, cut2);
+      var modelId = chain[i].slice(cut2 + 1);
+      var provider = PROVIDERS[providerKey];
+      if (provider && savedKey(providerKey, provider)) {
+        return { providerKey: providerKey, provider: provider, model: modelId, pinned: false };
+      }
+    }
+    var fallbackKey = currentProvider();
+    var fallback = PROVIDERS[fallbackKey];
+    return {
+      providerKey: fallbackKey,
+      provider: fallback,
+      model: (fallback.models[0] && fallback.models[0].id) || "",
+      pinned: false,
+      fallback: true
+    };
+  }
+
+  async function askTask(task, prompt, system, maxTokens) {
+    var pick = routeFor(task);
+    var key = savedKey(pick.providerKey, pick.provider);
+    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول — أي مزوّد، وأنا أختار الأنسب.");
+    var result = await pick.provider.call(key, pick.model, [{ role: "user", content: prompt }],
+      maxTokens || maxTokensFor(pick.providerKey, pick.model), system);
+    return String((result && result.text) || "").trim();
+  }
+
+  function initRouterPanel() {
+    var box = $("router-body");
+    if (!box) return;
+    function render() {
+      box.innerHTML = "";
+      Object.keys(TASK_ROUTES).forEach(function (task) {
+        var pick = routeFor(task);
+        var row = el("div", "router-row");
+        row.appendChild(el("span", "router-task", TASK_LABELS[task] || task));
+        var value = pick.fallback
+          ? "محتاج مفتاح — دلوقتي بيستخدم " + (pick.provider.label || pick.providerKey)
+          : (pick.provider.label || pick.providerKey) + " · " + pick.model;
+        row.appendChild(el("span", "router-model", value));
+        box.appendChild(row);
+      });
+      box.appendChild(el("p", "hint", "لو حطيت مفتاح DeepSeek أو Claude في ⚙️، الشغل التقيل هيروح عليه لوحده من غير ما تختار."));
+    }
+    render();
+    document.addEventListener("core:auth-changed", render);
+    document.addEventListener("core:models-changed", render);
+    var settings = $("settings-sheet");
+    if (settings) settings.addEventListener("click", render);
+  }
+
   /* ---------- ٦د) أدوات الكتابة (محتوى) ----------
      بوستات وكابشنات وإيميلات ورسايل، وتحسين نص. بتتكتب بمفتاح
      المستخدم، وبتتحفظ في مكتبة المعرفة عشان تبقى قابلة للسؤال بعدين.
@@ -1085,15 +1235,7 @@
   }
 
   async function generateContent(kind, topic, lang, extra) {
-    var providerKey = currentProvider();
-    var provider = PROVIDERS[providerKey];
-    var key = savedKey(providerKey, provider);
-    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول (" + provider.keyName + ") — المفتاح بيفضل في المتصفح.");
-    var modelEl = document.getElementById("model");
-    var modelId = (modelEl && modelEl.value) || (provider.models[0] && provider.models[0].id);
-    var result = await provider.call(key, modelId, [{ role: "user", content: contentPrompt(kind, topic, lang, extra) }],
-      maxTokensFor(providerKey, modelId), CONTENT_SYSTEM);
-    return String((result && result.text) || "").trim();
+    return await askTask("write", contentPrompt(kind, topic, lang, extra), CONTENT_SYSTEM);
   }
 
   async function saveToLibrary(title, text) {
@@ -1133,16 +1275,9 @@
 
 
   async function generateMessage(kind, topic, lang) {
-    var providerKey = currentProvider();
-    var provider = PROVIDERS[providerKey];
-    var key = savedKey(providerKey, provider);
-    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول (" + provider.keyName + ").");
-    var modelEl = document.getElementById("model");
-    var modelId = (modelEl && modelEl.value) || (provider.models[0] && provider.models[0].id);
     var label = (MESSAGE_KINDS[kind] || MESSAGE_KINDS.email).label;
     var prompt = "اكتب " + label + ":\n" + topic + "\n" + (lang === "en" ? "بالإنجليزي." : "بالعربي.");
-    var result = await provider.call(key, modelId, [{ role: "user", content: prompt }], maxTokensFor(providerKey, modelId), MESSAGE_SYSTEM);
-    return String((result && result.text) || "").trim();
+    return await askTask("message", prompt, MESSAGE_SYSTEM);
   }
 
   async function toolDraftMessage(args) {
@@ -1202,14 +1337,7 @@
   }
 
   async function generateSite(brief) {
-    var providerKey = currentProvider();
-    var provider = PROVIDERS[providerKey];
-    var key = savedKey(providerKey, provider);
-    if (!key) throw new Error("محتاج مفتاح موديل في ⚙️ الأول (" + provider.keyName + ").");
-    var modelEl = document.getElementById("model");
-    var modelId = (modelEl && modelEl.value) || (provider.models[0] && provider.models[0].id);
-    var result = await provider.call(key, modelId, [{ role: "user", content: sitePrompt(brief) }], maxTokensFor(providerKey, modelId), SITE_SYSTEM);
-    var html = String((result && result.text) || "").trim();
+    var html = String(await askTask("site", sitePrompt(brief), SITE_SYSTEM) || "").trim();
     html = html.replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/i, "").trim();
     if (html.indexOf("<") !== 0) {
       var start = html.indexOf("<");
@@ -3590,6 +3718,7 @@
     initMessagesPanel,
     initSitePanel,
     initApiPanel,
+    initRouterPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
