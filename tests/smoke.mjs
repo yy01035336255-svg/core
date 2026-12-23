@@ -94,6 +94,7 @@ const REQUIRED = [
   "plan-idea", "plan-run", "plan-status", "plan-out", "plan-save",
   "design-brief", "design-kind", "design-color", "design-run", "design-status", "design-preview", "design-actions",
   "unified-q", "unified-search", "unified-ask", "unified-status", "unified-list", "unified-answer",
+  "file-drop", "file-input", "file-mode", "file-status", "file-summary", "file-table", "file-text", "file-actions", "file-preview",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
