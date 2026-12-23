@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.55.0";
+  var APP_VERSION = "3.56.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -2422,6 +2422,10 @@
     if (window.CoreSheets) window.CoreSheets.init();
   }
 
+  function initSlidesPanel() {
+    if (window.CoreSlides) window.CoreSlides.init();
+  }
+
   function initOcrPanel() {
     if (window.CoreOcr) window.CoreOcr.init();
   }
@@ -3929,12 +3933,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code", linksum: "group-code", imagegen: "group-code", board: "group-code", ocr: "group-code", translate: "group-code", editor: "group-code", sheets: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code", converter: "group-code", diff: "group-code", linksum: "group-code", imagegen: "group-code", board: "group-code", ocr: "group-code", translate: "group-code", editor: "group-code", sheets: "group-code", slides: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -5488,6 +5492,7 @@
     initTranslatePanel,
     initEditorPanel,
     initSheetsPanel,
+    initSlidesPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
