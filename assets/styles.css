@@ -760,3 +760,49 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .task-report { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
 .task-report-head { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .task-report-line { margin: 0 0 4px; font-size: 14px; }
+
+/* ---------- المكتبة (v3.8.0) ---------- */
+.kb-ask-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 10px;
+}
+.kb-ask-row input { flex: 1 1 auto; min-width: 0; }
+.kb-ask-row button { flex: 0 0 auto; }
+
+.kb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, .07);
+}
+.kb-row:last-child { border-bottom: 0; }
+.kb-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.kb-meta { flex: 0 0 auto; color: var(--muted, #7a7568); font-size: 12px; }
+
+.kb-answer {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .035);
+}
+.kb-answer .kb-line { margin: 0 0 6px; line-height: 1.7; }
+.kb-answer .kb-line:last-child { margin-bottom: 0; }
+
+.kb-refs { margin-top: 12px; }
+.kb-refs h3 { font-size: 13px; margin: 0 0 8px; color: var(--muted, #7a7568); font-weight: 600; }
+.kb-ref {
+  padding: 10px 12px;
+  border: 1px solid rgba(0, 0, 0, .08);
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.kb-ref-head { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.kb-ref-text { margin: 0; font-size: 13px; line-height: 1.65; color: #3d3a33; }
+
+@media (max-width: 719px) {
+  .kb-ask-row { flex-direction: column; }
+  .kb-ask-row button { width: 100%; }
+}
