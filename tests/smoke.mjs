@@ -106,6 +106,7 @@ const REQUIRED = [
   "diff-ignore-space", "diff-ignore-case", "diff-words", "diff-file-a", "diff-file-b", "diff-pick-a", "diff-pick-b",
   "ls-url", "ls-run", "ls-status", "ls-out", "ls-actions",
   "ig-prompt", "ig-mode", "ig-size", "ig-run", "ig-status", "ig-preview", "ig-preview-wrap", "ig-actions",
+  "board-refresh", "board-status", "board-grid", "board-attention", "board-when",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
