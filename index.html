@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.62.1">
+  <link rel="stylesheet" href="assets/styles.css?v=3.63.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.62.1</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.63.0</span>
       </div>
     </div>
   </header>
@@ -629,10 +629,15 @@
           <div class="pt-preview-wrap">
             <iframe id="pt-preview" title="معاينة الموقع" sandbox=""></iframe>
           </div>
+          <label class="switch-line pt-public-line" for="pt-public-now">
+            <input type="checkbox" id="pt-public-now">
+            <span>عايز لينك يفتح لأي حد؟ خلّي الموقع عام</span>
+          </label>
+          <p class="hint warn-line" id="pt-public-now-warn" hidden>لو خلّيته عام، أي حد معاه اللينك يشوف الموقع. لو سيبته مقفول، الموقع بيتحفظ على حسابك ومفيش لينك يفتح لحد — وتقدر تخليه عام بعدين.</p>
           <div class="actions pt-actions">
             <button class="mini" id="pt-edit" type="button">✏️ عدّل الكلام</button>
             <button class="mini" id="pt-download" type="button">⬇️ نزّل نسخة</button>
-            <button class="primary pt-next" id="pt-publish" type="button">انشر وخد اللينك</button>
+            <button class="primary pt-next" id="pt-publish" type="button">احفظ الموقع</button>
           </div>
           <p class="hint warn-line" id="pt-auth-note" hidden>عشان اللينك يبقى ليك انت بس، محتاج تسجّل دخولك مرة واحدة من الإعدادات (إيميل وباسورد). بعدها كل حاجة تبقى بضغطة.</p>
           <div class="actions" id="pt-open-settings-wrap">
@@ -641,8 +646,8 @@
         </div>
 
         <div class="pt-step" id="pt-step-4" hidden>
-          <p class="hint">ده لينك موقعك — شغال على أي متصفح، ومقفول على حسابك انت.</p>
-          <div class="pt-link-row">
+          <p class="hint" id="pt-done-note">ده لينك موقعك — شغال على أي متصفح.</p>
+          <div class="pt-link-row" id="pt-link-row" hidden>
             <input id="pt-link" type="text" readonly aria-label="لينك الموقع">
             <button class="primary" id="pt-copy" type="button">انسخ</button>
           </div>
@@ -1397,7 +1402,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.62.1</span>
+          <span class="status">الإصدار الثالث · v3.63.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -1591,37 +1596,37 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.62.1"></script>
-  <script src="assets/dbforms.js?v=3.62.1"></script>
-  <script src="assets/serverjobs.js?v=3.62.1"></script>
-  <script src="assets/schedules.js?v=3.62.1"></script>
-  <script src="assets/converter.js?v=3.62.1"></script>
-  <script src="assets/diff.js?v=3.62.1"></script>
-  <script src="assets/linksum.js?v=3.62.1"></script>
-  <script src="assets/imagegen.js?v=3.62.1"></script>
-  <script src="assets/projectboard.js?v=3.62.1"></script>
-  <script src="assets/ocr.js?v=3.62.1"></script>
-  <script src="assets/translate.js?v=3.62.1"></script>
-  <script src="assets/editor.js?v=3.62.1"></script>
-  <script src="assets/sheets.js?v=3.62.1"></script>
-  <script src="assets/slides.js?v=3.62.1"></script>
-  <script src="assets/filemanager.js?v=3.62.1"></script>
-  <script src="assets/workspace.js?v=3.62.1"></script>
-  <script src="assets/timetrack.js?v=3.62.1"></script>
-  <script src="assets/voiceassistant.js?v=3.62.1"></script>
-  <script src="assets/backuprestore.js?v=3.62.1"></script>
-  <script src="assets/path.js?v=3.62.1"></script>
-  <script src="assets/account.js?v=3.62.1"></script>
-  <script src="assets/tasks.js?v=3.62.1"></script>
-  <script src="assets/kb.js?v=3.62.1"></script>
-  <script src="assets/guard.js?v=3.62.1"></script>
-  <script src="assets/builder.js?v=3.62.1"></script>
-  <script src="assets/monitor.js?v=3.62.1"></script>
-  <script src="assets/backup.js?v=3.62.1"></script>
-  <script src="assets/pwa.js?v=3.62.1"></script>
-  <script src="assets/push.js?v=3.62.1"></script>
-  <script src="assets/projects.js?v=3.62.1"></script>
-  <script src="assets/research.js?v=3.62.1"></script>
-  <script src="assets/home.js?v=3.62.1"></script>
+  <script src="assets/app.js?v=3.63.0"></script>
+  <script src="assets/dbforms.js?v=3.63.0"></script>
+  <script src="assets/serverjobs.js?v=3.63.0"></script>
+  <script src="assets/schedules.js?v=3.63.0"></script>
+  <script src="assets/converter.js?v=3.63.0"></script>
+  <script src="assets/diff.js?v=3.63.0"></script>
+  <script src="assets/linksum.js?v=3.63.0"></script>
+  <script src="assets/imagegen.js?v=3.63.0"></script>
+  <script src="assets/projectboard.js?v=3.63.0"></script>
+  <script src="assets/ocr.js?v=3.63.0"></script>
+  <script src="assets/translate.js?v=3.63.0"></script>
+  <script src="assets/editor.js?v=3.63.0"></script>
+  <script src="assets/sheets.js?v=3.63.0"></script>
+  <script src="assets/slides.js?v=3.63.0"></script>
+  <script src="assets/filemanager.js?v=3.63.0"></script>
+  <script src="assets/workspace.js?v=3.63.0"></script>
+  <script src="assets/timetrack.js?v=3.63.0"></script>
+  <script src="assets/voiceassistant.js?v=3.63.0"></script>
+  <script src="assets/backuprestore.js?v=3.63.0"></script>
+  <script src="assets/path.js?v=3.63.0"></script>
+  <script src="assets/account.js?v=3.63.0"></script>
+  <script src="assets/tasks.js?v=3.63.0"></script>
+  <script src="assets/kb.js?v=3.63.0"></script>
+  <script src="assets/guard.js?v=3.63.0"></script>
+  <script src="assets/builder.js?v=3.63.0"></script>
+  <script src="assets/monitor.js?v=3.63.0"></script>
+  <script src="assets/backup.js?v=3.63.0"></script>
+  <script src="assets/pwa.js?v=3.63.0"></script>
+  <script src="assets/push.js?v=3.63.0"></script>
+  <script src="assets/projects.js?v=3.63.0"></script>
+  <script src="assets/research.js?v=3.63.0"></script>
+  <script src="assets/home.js?v=3.63.0"></script>
 </body>
 </html>
