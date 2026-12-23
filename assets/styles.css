@@ -1730,3 +1730,61 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   .sl-wrap { grid-template-columns: 1fr; }
   .sl-list { max-height: 180px; }
 }
+
+/* ---------- مدير الملفات (v3.57.0) ---------- */
+.mf-toolbar { flex-wrap: wrap; gap: 8px; align-items: center; }
+.mf-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+}
+.mf-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.mf-empty { margin: 4px 0; }
+.mf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.mf-icon { font-size: 18px; }
+.mf-main { flex: 1 1 auto; min-width: 0; }
+.mf-name { font-weight: 700; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.mf-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.mf-preview-wrap {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  background: #fff;
+}
+.mf-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mf-preview-title { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; color: var(--muted); }
+.mf-preview-img { max-width: 100%; border-radius: 10px; display: block; }
+.mf-preview-text {
+  margin: 0;
+  max-height: 340px;
+  overflow: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: #f7f6f3;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.mf-drop-active { border-color: var(--accent) !important; background: var(--accent-soft) !important; }
+@media (max-width: 720px) {
+  .mf-row { flex-wrap: wrap; }
+  .mf-actions { width: 100%; justify-content: flex-end; }
+}
