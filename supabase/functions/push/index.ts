@@ -129,25 +129,36 @@ Deno.serve(async (req) => {
   let sent = 0, failed = 0, removed = 0;
 
   for (const sub of list) {
-    const reports = await sb("/rest/v1/watch_reports?select=id,title,body,created_at&user_id=eq." + sub.user_id + "&created_at=gte." + since + "&order=created_at.desc&limit=1");
-    const report = Array.isArray(reports.data) ? reports.data[0] : null;
-    if (!report) continue;
+    // بنجيب آخر ٤ تقارير مش متبعتة، مش واحد بس — عشان ملخصات الأقسام
+    // (برمجة/أتمتة/محتوى) توصل كلها في نفس الليلة مش واحد بس.
+    const reports = await sb("/rest/v1/watch_reports?select=id,title,body,created_at&user_id=eq." + sub.user_id + "&created_at=gte." + since + "&order=created_at.desc&limit=4");
+    const recent = Array.isArray(reports.data) ? reports.data : [];
+    if (!recent.length) continue;
 
-    const logged = await sb("/rest/v1/push_log?select=id&user_id=eq." + sub.user_id + "&report_id=eq." + report.id + "&limit=1");
-    if (Array.isArray(logged.data) && logged.data.length) continue;
+    const ids = recent.map((row: any) => row.id).join(",");
+    const logged = await sb("/rest/v1/push_log?select=report_id&user_id=eq." + sub.user_id + "&report_id=in.(" + ids + ")");
+    const done = new Set((Array.isArray(logged.data) ? logged.data : []).map((row: any) => row.report_id));
 
-    let outcome;
-    try { outcome = await sendOne(sub, report); }
-    catch (error) { outcome = { status: 0, ok: false }; }
+    let thisRun = 0;
+    for (const report of recent) {
+      if (done.has(report.id)) continue;
+      if (thisRun >= 3) break;
 
-    await sb("/rest/v1/push_log", { method: "POST", headers: { "Prefer": "return=minimal" }, body: JSON.stringify({ user_id: sub.user_id, report_id: report.id, status: String(outcome.status) }) });
+      let outcome;
+      try { outcome = await sendOne(sub, report); }
+      catch (error) { outcome = { status: 0, ok: false }; }
 
-    if (outcome.ok) sent++;
-    else {
-      failed++;
-      if (outcome.status === 404 || outcome.status === 410) {
-        await sb("/rest/v1/push_subs?endpoint=eq." + encodeURIComponent(sub.endpoint), { method: "DELETE" });
-        removed++;
+      await sb("/rest/v1/push_log", { method: "POST", headers: { "Prefer": "return=minimal" }, body: JSON.stringify({ user_id: sub.user_id, report_id: report.id, status: String(outcome.status) }) });
+
+      thisRun++;
+      if (outcome.ok) sent++;
+      else {
+        failed++;
+        if (outcome.status === 404 || outcome.status === 410) {
+          await sb("/rest/v1/push_subs?endpoint=eq." + encodeURIComponent(sub.endpoint), { method: "DELETE" });
+          removed++;
+          break;
+        }
       }
     }
   }
