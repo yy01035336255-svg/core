@@ -72,6 +72,8 @@ check("الصفحة بتتقرأ كـ DOM من غير أخطاء", () => {
 const REQUIRED = [
   "version-badge", "tabs", "settings-sheet", "kb-body", "kb-save", "kb-ask", "kb-docs",
   "task-input", "task-add", "task-list", "inbox-body", "brief-body", "changelog-body", "guard-status",
+  "build-input", "build-plan-btn", "build-apply", "build-list",
+  "home-stats", "home-latest", "home-tasks", "home-health", "home-at",
 ];
 check("كل العناصر اللي الكود بيدوّر عليها موجودة", () => {
   const dom = new JSDOM(html);
