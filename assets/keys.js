@@ -368,7 +368,7 @@
       delBtn.type = "button";
       delBtn.className = "mini danger";
       if (pendingDelete === item.id) {
-        delBtn.textContent = "أيوة، امسح " + provider.label;
+        delBtn.textContent = "أيوة امسح";
         delBtn.addEventListener("click", function () { pendingDelete = ""; removeKey(item.id); });
       } else {
         delBtn.textContent = "احذف";
