@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.39.0";
+  var APP_VERSION = "3.40.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -205,6 +205,7 @@
     'run_code(code) — يشغّل كود JavaScript في صندوق معزول ويرجّع المخرجات (حسابات، تحويل بيانات، تجربة أفكار).',
     'review_code(code, lang) — يراجع كود المستخدم ويقول المشاكل الحقيقية ويرجّع نسخة مصلّحة.',
     'make_plan(idea) — ياخد فكرة بالعربي ويطلع خطة مرقّمة (٤–٦ خطوات) ويحطها في قسم المخطّط، وكل خطوة قابلة للتنفيذ من هناك.',
+    'make_ui(brief, kind, color) — يعمل واجهة HTML كاملة من وصف بالعربي (kind: form / dashboard / card / list)، ويحطها في قسم المصمّم.',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -2146,6 +2147,214 @@
     return planToText(state) + "\n\n(الخطة اتحطت في قسم 🗂️ المخطّط — تقدر تنفّذ أي خطوة من هناك.)";
   }
 
+
+  /* ---------- ٦ل) المصمّم (v3.40.0) ----------
+     وصف بالعربي → واجهة HTML/CSS كاملة في ملف واحد، عربي RTL وموبايل
+     أولاً. معاينة معزولة جوه التطبيق، تنزيل، حفظ في المكتبة، وتكملة
+     على نفس الواجهة في مولّد المواقع. لو مفيش مفتاح، بتبني واجهة
+     مبدئية من قوالب جاهزة بدل ما تقف.
+  ---------------------------------------------- */
+
+  var DESIGN_KINDS = {
+    form: { label: "فورم / تسجيل" },
+    dashboard: { label: "لوحة أرقام" },
+    card: { label: "كارت منتج" },
+    list: { label: "قائمة / جدول" }
+  };
+
+  var DESIGN_SYSTEM = [
+    "إنت مصمم واجهات. بتاخد وصف بالعربي وترجّعه HTML كامل في ملف واحد.",
+    "قواعد صارمة:",
+    "1) رجّع كود HTML بس — من غير أي شرح قبله أو بعده ومن غير ```.",
+    "2) الصفحة كلها RTL وبالعربي (dir='rtl' lang='ar')، والـ CSS جوه <style> في نفس الملف.",
+    "3) موبايل أولاً: max-width 480px في النص، أزرار مريحة للإصبع، من غير أي ملف خارجي ولا خطوط من النت ولا صور من برّه.",
+    "4) استخدم اللون الأساسي اللي هيوصلك في المتغيّر --accent، وخلفية فاتحة هادية، وحواف مدوّرة.",
+    "5) الفورم يشتغل من غير سيرفر: الزرار يظهر رسالة تأكيد بسيطة.",
+    "6) من غير كلام فلسفي ولا تعليقات كتير. كود نضيف وقابل للقراءة."
+  ].join("\n");
+
+  function designPrompt(brief, kind, color) {
+    return [
+      "نوع الشاشة: " + ((DESIGN_KINDS[kind] || DESIGN_KINDS.form).label),
+      "اللون الأساسي: " + color,
+      "الوصف: " + brief,
+      "",
+      "اعمل الواجهة كاملة في ملف HTML واحد."
+    ].join("\n");
+  }
+
+  function stripHtmlAnswer(answer) {
+    var raw = String(answer || "").trim();
+    var fenced = raw.match(/```(?:html)?\s*([\s\S]*?)```/i);
+    if (fenced) raw = fenced[1].trim();
+    var at = raw.toLowerCase().indexOf("<!doctype");
+    if (at === -1) at = raw.toLowerCase().indexOf("<html");
+    if (at > 0) raw = raw.slice(at);
+    var end = raw.toLowerCase().lastIndexOf("</html>");
+    if (end > -1) raw = raw.slice(0, end + 7);
+    return raw.trim();
+  }
+
+  function uiShell(title, color, inner) {
+    return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
+      "<meta name='viewport' content='width=device-width, initial-scale=1'>" +
+      "<title>" + title + "</title><style>" +
+      ":root{--accent:" + color + ";--bg:#f7f6f2;--card:#fff;--ink:#26251f;--muted:#7b7669;--line:#e5e0d4}" +
+      "*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8}" +
+      ".screen{max-width:480px;margin:0 auto;padding:22px 18px 44px}" +
+      "h1{font-size:22px;margin:0 0 6px}h2{font-size:16px;margin:0 0 8px}" +
+      ".sub{color:var(--muted);font-size:13px;margin:0 0 18px}" +
+      ".card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px}" +
+      "label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}" +
+      "input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}" +
+      ".btn{display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;background:var(--accent);color:#fff;font:inherit;font-weight:700}" +
+      ".link{display:block;text-align:center;margin-top:12px;font-size:13px;color:var(--accent);text-decoration:none}" +
+      ".row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}" +
+      ".row:last-child{border-bottom:0}" +
+      ".big{font-size:30px;font-weight:800;margin:0}" +
+      ".pill{display:inline-block;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.05);color:var(--muted)}" +
+      ".thumb{width:100%;height:130px;border-radius:14px;background:linear-gradient(135deg,var(--accent),rgba(0,0,0,.15))}" +
+      ".ok{display:none;margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.05);font-size:13px}" +
+      "</style></head><body><div class='screen'>" + inner + "</div></body></html>";
+  }
+
+  function localDesign(kind, brief, color) {
+    var text = String(brief || "").trim();
+    var title = text ? text.slice(0, 46) : "شاشة جديدة";
+    if (kind === "dashboard") {
+      return uiShell("لوحة أرقام", color,
+        "<h1>لوحة الأرقام</h1><p class='sub'>" + title + "</p>" +
+        "<div class='card'><span class='pill'>إجمالي الشهر</span><p class='big'>١٢٤٬٥٠٠</p><span class='pill'>+١٢٪ عن الشهر اللي فات</span></div>" +
+        "<div class='card'><h2>أعلى البنود</h2>" +
+        "<div class='row'><span>مبيعات</span><b>٨٤٬٠٠٠</b></div>" +
+        "<div class='row'><span>خدمات</span><b>٣٠٬٥٠٠</b></div>" +
+        "<div class='row'><span>أخرى</span><b>١٠٬٠٠٠</b></div></div>" +
+        "<div class='card'><h2>ملاحظة</h2><p class='sub' style='margin:0'>الأرقام دي نموذج — اربطها ببياناتك الحقيقية بعدين.</p></div>");
+    }
+    if (kind === "card") {
+      return uiShell("كارت منتج", color,
+        "<h1>كارت منتج</h1><p class='sub'>" + title + "</p>" +
+        "<div class='card'><div class='thumb'></div><h2 style='margin-top:12px'>اسم المنتج</h2>" +
+        "<p class='sub'>سطر بيشرح المنتج وفايدته في جملة.</p>" +
+        "<p class='big' style='font-size:22px'>١٤٩ جنيه</p>" +
+        "<button class='btn' type='button' onclick=\"this.nextElementSibling.style.display='block'\">اطلبه دلوقتي</button>" +
+        "<p class='ok'>وصل الطلب ✓ — هنتواصل معاك على واتساب.</p></div>" +
+        "<div class='card'><h2>التفاصيل</h2><div class='row'><span>التوصيل</span><b>٢–٤ أيام</b></div>" +
+        "<div class='row'><span>الدفع</span><b>عند الاستلام</b></div></div>");
+    }
+    if (kind === "list") {
+      return uiShell("قائمة", color,
+        "<h1>القائمة</h1><p class='sub'>" + title + "</p>" +
+        "<div class='card'>" +
+        "<div class='row'><span>العنصر الأول</span><span class='pill'>شغّال</span></div>" +
+        "<div class='row'><span>العنصر التاني</span><span class='pill'>شغّال</span></div>" +
+        "<div class='row'><span>العنصر التالت</span><span class='pill'>متوقف</span></div>" +
+        "<div class='row'><span>العنصر الرابع</span><span class='pill'>شغّال</span></div></div>" +
+        "<button class='btn' type='button' onclick=\"this.nextElementSibling.style.display='block'\">أضف عنصر</button>" +
+        "<p class='ok'>النموذج ده للعرض — ضيف اللي بعده من بياناتك.</p>");
+    }
+    return uiShell("فورم", color,
+      "<h1>تسجيل الدخول</h1><p class='sub'>" + title + "</p>" +
+      "<div class='card'><form onsubmit=\"event.preventDefault();this.querySelector('.ok').style.display='block'\">" +
+      "<label for='a'>الإيميل</label><input id='a' type='email' placeholder='name@example.com' required>" +
+      "<label for='b'>الباسورد</label><input id='b' type='password' placeholder='••••••••' required>" +
+      "<button class='btn' type='submit'>دخول</button>" +
+      "<p class='ok'>تم ✓ — النسخة دي للعرض بس، مفيش سيرفر.</p>" +
+      "</form><a class='link' href='#' onclick='return false'>نسيت الباسورد؟</a></div>");
+  }
+
+  async function makeDesign(brief, kind, color) {
+    var answer = "";
+    try {
+      answer = await askTask("site", designPrompt(brief, kind, color), DESIGN_SYSTEM, 4096);
+    } catch (error) { answer = ""; }
+    var html = stripHtmlAnswer(answer);
+    if (html && html.indexOf("<") > -1 && html.length > 200) return html;
+    return localDesign(kind, brief, color);
+  }
+
+  function initDesignerPanel() {
+    var briefEl = $("design-brief"), kindEl = $("design-kind"), colorEl = $("design-color");
+    var runBtn = $("design-run"), statusEl = $("design-status");
+    var wrap = $("design-preview-wrap"), frame = $("design-preview"), actions = $("design-actions");
+    if (!briefEl || !runBtn || !frame) return;
+    var current = "";
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    function show(html) {
+      current = html;
+      frame.srcdoc = html;
+      wrap.hidden = false;
+      actions.hidden = false;
+      actions.innerHTML = "";
+
+      var download = el("button", "mini", "⬇️ نزّل الواجهة");
+      download.type = "button";
+      download.addEventListener("click", function () {
+        if (!downloadHtml(html, "ui")) setStatus("مش قادر ينزّل الملف.", "bad");
+      });
+      actions.appendChild(download);
+
+      var save = el("button", "mini", "💾 احفظها في مكتبتك");
+      save.type = "button";
+      save.addEventListener("click", async function () {
+        var saved = await saveToLibrary("واجهة: " + (briefEl.value.trim().slice(0, 40) || "شاشة"), html);
+        setStatus(saved ? "اتحفظت في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
+      });
+      actions.appendChild(save);
+
+      var cont = el("button", "mini primary", "✨ كمّلها في مولّد المواقع");
+      cont.type = "button";
+      cont.addEventListener("click", function () {
+        var siteBrief = $("site-brief");
+        if (siteBrief) siteBrief.value = "كمّل على الواجهة دي: " + (briefEl.value.trim() || "شاشة") + " — نفس اللون " + ((colorEl && colorEl.value) || "#1f6f5f") + " ونفس الروح البسيطة.";
+        var opener = document.querySelector('[data-open="site"]');
+        if (opener) opener.click();
+        setStatus("الواجهة اتحطت في مولّد المواقع — اكتب اللي عايز تزوّده.");
+      });
+      actions.appendChild(cont);
+
+      if (window.CoreVoice && window.CoreVoice.actionsFor) actions.appendChild(window.CoreVoice.actionsFor(html));
+    }
+
+    runBtn.addEventListener("click", async function () {
+      var brief = briefEl.value.trim();
+      if (brief.length < 6) { setStatus("اوصف الشاشة الأول في سطر.", "bad"); briefEl.focus(); return; }
+      runBtn.disabled = true;
+      setStatus("برسم…");
+      try {
+        var html = await makeDesign(brief, kindEl ? kindEl.value : "form", (colorEl && colorEl.value) || "#1f6f5f");
+        show(html);
+        setStatus("الواجهة جاهزة — شوفها تحت.", "ok");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  }
+
+  async function toolMakeUi(args) {
+    var brief = String(args.brief || args.description || args.prompt || "").trim();
+    if (brief.length < 6) throw new Error("اوصف الشاشة الأول: عايز إيه بالظبط؟");
+    var kind = String(args.kind || "form");
+    if (!DESIGN_KINDS[kind]) kind = "form";
+    var color = String(args.color || "#1f6f5f");
+    if (!/^#[0-9a-f]{6}$/i.test(color)) color = "#1f6f5f";
+    var html = await makeDesign(brief, kind, color);
+    var saved = await saveToLibrary("واجهة: " + brief.slice(0, 40), html);
+    var briefEl = $("design-brief");
+    if (briefEl) briefEl.value = brief;
+    var opener = document.querySelector('[data-open="designer"]');
+    if (opener) opener.click();
+    return "عملت الواجهة وحطّيتها في قسم 🎨 المصمّم (" + (DESIGN_KINDS[kind]).label + "). افتح القسم تشوفها وتنزّلها." + (saved ? " واتحفظت في مكتبتك." : "");
+  }
+
   /* ---------- ٦ي) مكتبة القوالب (v3.38.0) ----------
      هياكل جاهزة (صفحة كاملة في ملف واحد) يبدأ منها المستخدم بدل
      الصفحة البيضاء. كلها جواه التطبيق: معاينة معزولة، تنزيل، وتعديل
@@ -2390,7 +2599,8 @@
     mini_api: { label: "مولّد API", icon: "🔌", run: toolMiniApi, arg: function (args) { return String(args.action || "list") + " " + String(args.slug || args.title || "").slice(0, 30); } },
     run_code: { label: "تشغيل كود", icon: "▶️", run: toolRunCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
     review_code: { label: "مراجعة كود", icon: "🔍", run: toolReviewCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
-    make_plan: { label: "تخطيط مشروع", icon: "🗂️", run: toolMakePlan, arg: function (args) { return String(args.idea || args.prompt || "").slice(0, 50); } }
+    make_plan: { label: "تخطيط مشروع", icon: "🗂️", run: toolMakePlan, arg: function (args) { return String(args.idea || args.prompt || "").slice(0, 50); } },
+    make_ui: { label: "تصميم واجهة", icon: "🎨", run: toolMakeUi, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -2845,12 +3055,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -4385,6 +4595,7 @@
     initReviewPanel,
     initTemplatesPanel,
     initPlannerPanel,
+    initDesignerPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
