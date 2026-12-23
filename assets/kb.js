@@ -385,6 +385,7 @@
       }
     }
     renderAnswer(question, chunks, answer);
+    return { answer: answer, chunks: chunks };
   }
 
   function init() {
