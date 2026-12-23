@@ -225,7 +225,22 @@
     };
   }
 
+  function projectLine() {
+    var el = $("keys-project");
+    if (!el) return;
+    var list = projectKeys();
+    if (!list.length) {
+      el.textContent = "شغل المشاريع لسه بياخد من مفتاح الكلام — ضيف مفتاح دوره «للمشاريع» لو عايز الشغل يبقى على مفتاح لوحده.";
+      el.className = "hint";
+      return;
+    }
+    var provider = providerOf(list[0].provider);
+    el.textContent = "شغل المشاريع بياخد من مفتاح " + provider.label + (provider.free ? " (مجاني)" : " (مدفوع)") + "، ومفتاح الكلام مابيتلمسش.";
+    el.className = "hint pt-ok";
+  }
+
   function render() {
+    projectLine();
     var body = $("keys-list");
     if (!body) return;
     var list = readList();
