@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.45.0";
+  var APP_VERSION = "3.46.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -211,6 +211,7 @@
     'server_job(url, kind) — يحط مهمة على السيرفر تكمل بعد ما التطبيق يتقفل (kind: fetch_page / probe_url / csv_stats / api_ping).',
     'small_db(action, name, columns, data) — قاعدة بياناته الصغيرة: list_tables / create_table / add_row.',
     'forms(action, name, fields) — فورمات: list_forms / create_form (الحقول «اسم:نوع*»).',
+    'schedule_tool(url, kind, every, at_time) — يجدول أداة تشتغل لوحدها (every: hourly / daily / weekly).',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -2405,6 +2406,15 @@
     loadForms();
   }
 
+  function initSchedulesPanel() {
+    if (window.CoreSchedules) window.CoreSchedules.init();
+  }
+
+  async function toolSchedule(args) {
+    if (!window.CoreSchedules) throw new Error("الجدولة مش محمّلة — حدّث الصفحة.");
+    return await window.CoreSchedules.tool(args);
+  }
+
   async function toolForms(args) {
     var action = String(args.action || "list_forms");
     if (action === "create_form") {
@@ -3427,7 +3437,8 @@
     read_file_data: { label: "قراءة ملف مرفوع", icon: "📄", run: toolReadFileData, arg: function (args) { return String(args.name || args.file || "").slice(0, 40); } },
     server_job: { label: "مهمة على السيرفر", icon: "⏱", run: toolServerJob, arg: function (args) { return String(args.url || "").slice(0, 50); } },
     small_db: { label: "قاعدة بياناتي", icon: "🗄️", run: toolSmallDb, arg: function (args) { return String(args.action || "list_tables"); } },
-    forms: { label: "فورمات", icon: "📝", run: toolForms, arg: function (args) { return String(args.action || "list_forms"); } }
+    forms: { label: "فورمات", icon: "📝", run: toolForms, arg: function (args) { return String(args.action || "list_forms"); } },
+    schedule_tool: { label: "جدولة أداة", icon: "🗓", run: toolSchedule, arg: function (args) { return String(args.url || "").slice(0, 50); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -3882,12 +3893,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code", templates: "group-code", planner: "group-code", designer: "group-code", unified: "group-code", files: "group-code", serverjobs: "group-code", mydb: "group-code", forms: "group-code", schedules: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -5428,6 +5439,7 @@
     initServerJobsPanel,
     initMyDbPanel,
     initFormsPanel,
+    initSchedulesPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
