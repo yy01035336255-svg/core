@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.36.1";
+  var APP_VERSION = "3.37.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -203,6 +203,7 @@
     'make_site(brief) — يعمل موقع كامل في ملف HTML واحد من وصف بالعربي، ويحفظه في المكتبة.',
     'mini_api(action, title, slug, payload) — يعمل API جاهزة أو يضيف صف بيانات أو يعرض قائمة APIs (action: create / add / list).',
     'run_code(code) — يشغّل كود JavaScript في صندوق معزول ويرجّع المخرجات (حسابات، تحويل بيانات، تجربة أفكار).',
+    'review_code(code, lang) — يراجع كود المستخدم ويقول المشاكل الحقيقية ويرجّع نسخة مصلّحة.',
     "لو المستخدم قال «افتكر إن…» أو حكى عن مشروعه أو قراره أو تفضيله أو حد يخصه، احفظه بأداة remember من غير ما تسأله.",
     "قواعد مهمة: أداة واحدة في المرة، والسطر JSON لوحده في آخر الرد من غير أي شرح بعده.",
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
@@ -1796,6 +1797,96 @@
     });
   }
 
+
+  /* ---------- ٦ط) مراجع الكود (v3.37.0) ----------
+     بيلاقي الغلط في الكود ويطلع نسخة مصلّحة، وبعدها تتشغّل في المشغّل
+     أو تتحفظ في المكتبة. كله بمفتاح المستخدم ومفيش أي حاجة بره التطبيق.
+  ---------------------------------------------- */
+
+  var REVIEW_SYSTEM = "انت مراجع كود صارم ومفيد. قواعدك: (١) اذكر الغلط الحقيقي بس — منطق، حدود مصفوفة، تعامل مع الأخطاء، أمان، أداء — من غير فلسفة ولا اقتراحات شكلية. (٢) لكل مشكلة: سطر واحد بيقول المشكلة فين وإيه أثرها. (٣) بعد المشاكل، اكتب الكود المصلّح كامل بين ``` ولغة الكود. (٤) لو الكود سليم، قول «مفيش مشاكل حقيقية» ولسه اكتب النسخة النهائية. (٥) بالعربي المصري البسيط في الشرح، والكود زي ما هو بلغته.";
+
+  function reviewPrompt(codeText, lang) {
+    var label = lang && lang !== "auto" ? lang : "اكتشف اللغة بنفسك";
+    return "راجع الكود ده (اللغة: " + label + "):\n\n```\n" + codeText + "\n```";
+  }
+
+  function splitReview(text) {
+    var raw = String(text || "");
+    var match = raw.match(/```[a-zA-Z0-9+#-]*\s*([\s\S]*?)```/);
+    var fixed = match ? match[1].trim() : "";
+    var notes = match ? raw.replace(match[0], "").trim() : raw.trim();
+    return { notes: notes, fixed: fixed };
+  }
+
+  async function reviewCode(codeText, lang) {
+    return await askTask("code", reviewPrompt(codeText, lang), REVIEW_SYSTEM, 4096);
+  }
+
+  async function toolReviewCode(args) {
+    var codeText = String(args.code || args.text || "").trim();
+    if (codeText.length < 10) throw new Error("ابعت الكود اللي عايز أراجعه.");
+    var answer = await reviewCode(codeText, String(args.lang || "auto"));
+    var parts = splitReview(answer);
+    var saved = await saveToLibrary("مراجعة كود: " + codeText.slice(0, 40), answer);
+    var out = parts.notes || answer;
+    if (parts.fixed) out += "\n\nالكود المصلّح:\n" + parts.fixed;
+    if (saved) out += "\n\n(المراجعة اتحفظت في مكتبتك)";
+    return out;
+  }
+
+  function initReviewPanel() {
+    var codeEl = $("review-code"), langEl = $("review-lang"), runBtn = $("review-run");
+    var statusEl = $("review-status"), outEl = $("review-out");
+    if (!codeEl || !runBtn || !outEl) return;
+
+    function setStatus(text, tone) {
+      if (!statusEl) return;
+      statusEl.textContent = text || "";
+      statusEl.className = "status" + (tone ? " " + tone : "");
+    }
+
+    runBtn.addEventListener("click", async function () {
+      var codeText = codeEl.value.trim();
+      if (codeText.length < 10) { setStatus("الصق الكود الأول.", "bad"); codeEl.focus(); return; }
+      runBtn.disabled = true;
+      setStatus("براجع…");
+      outEl.hidden = true;
+      try {
+        var answer = await reviewCode(codeText, langEl ? langEl.value : "auto");
+        var parts = splitReview(answer);
+        outEl.innerHTML = "";
+        outEl.hidden = false;
+        outEl.appendChild(el("div", "review-notes", parts.notes || answer));
+        if (parts.fixed) {
+          var box = el("div", "review-fixed");
+          box.appendChild(el("div", "review-fixed-title", "الكود المصلّح"));
+          box.appendChild(el("pre", "runner-out", parts.fixed));
+          var actions = el("div", "msg-tools");
+          var runIt = el("button", "mini primary", "▶️ شغّله في المشغّل");
+          runIt.type = "button";
+          runIt.addEventListener("click", function () {
+            var runnerCode = $("runner-code");
+            if (runnerCode) runnerCode.value = parts.fixed;
+            var opener = document.querySelector('[data-open="runner"]');
+            if (opener) opener.click();
+          });
+          actions.appendChild(runIt);
+          if (window.CoreVoice && window.CoreVoice.actionsFor) {
+            actions.appendChild(window.CoreVoice.actionsFor(parts.fixed));
+          }
+          box.appendChild(actions);
+          outEl.appendChild(box);
+        }
+        var saved = await saveToLibrary("مراجعة كود: " + codeText.slice(0, 40), answer);
+        setStatus(saved ? "تم ✓ واتحفظت في مكتبتك" : "تم ✓", "ok");
+      } catch (error) {
+        setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  }
+
   /* ---------- ملخص اليوم لكل قسم (v3.31.0) ----------
      كل قسم بياخد ملخص قصير بالعربي عن اللي اتعمل فيه النهاردة،
      بيتحسب من بيانات القسم نفسه، وبيتبعت لتقرير منتصف الليل مرة واحدة.
@@ -1919,7 +2010,8 @@
     section_summary: { label: "ملخص قسم", icon: "📅", run: toolSectionSummary, arg: function (args) { return String(args.section || "").slice(0, 20); } },
     make_site: { label: "مولّد مواقع", icon: "🌐", run: toolMakeSite, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
     mini_api: { label: "مولّد API", icon: "🔌", run: toolMiniApi, arg: function (args) { return String(args.action || "list") + " " + String(args.slug || args.title || "").slice(0, 30); } },
-    run_code: { label: "تشغيل كود", icon: "▶️", run: toolRunCode, arg: function (args) { return String(args.code || "").slice(0, 40); } }
+    run_code: { label: "تشغيل كود", icon: "▶️", run: toolRunCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
+    review_code: { label: "مراجعة كود", icon: "🔍", run: toolReviewCode, arg: function (args) { return String(args.code || "").slice(0, 40); } }
   };
 
   // الموديل بيكتب الأداة كسطر JSON، وهنا بنقراه بحنية: كود بلوك، أو سطر لوحده، أو نص حواليه
@@ -2374,12 +2466,12 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner",
+    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review",
       "group-code", "group-auto", "group-content"];
     var GROUP_OF_SECTION = {
       build: "group-code", zip: "group-code", github: "group-code", tools: "group-code",
       automation: "group-auto", memory: "group-auto",
-      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code"
+      kb: "group-content", content: "group-content", messages: "group-auto", site: "group-code", api: "group-code", runner: "group-code", review: "group-code"
     };
     var drawer = document.getElementById("nav-drawer");
     var menuBtn = document.getElementById("menu-toggle");
@@ -3911,6 +4003,7 @@
     initApiPanel,
     initRouterPanel,
     initRunnerPanel,
+    initReviewPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
