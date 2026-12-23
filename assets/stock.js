@@ -1,0 +1,199 @@
+/* ============================================================
+   مستر يوسف — متابعة المخزون (v3.79.0)
+   ------------------------------------------------------------
+   كميات الأصناف، حد أدنى للتنبيه، وزيادة/خصم بضغطة.
+   ولما حاجة تقرب تخلص، بتظهر في قايمة «قرب يخلص» وتقدر تنسخها.
+   كله على الجهاز: مفيش نت ولا مفتاح.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var B = window.CoreBridge;
+  if (!B) return;
+
+  var $ = B.$;
+  var store = B.store;
+  var KEY = "stock.items.v1";
+
+  function fmt(value) {
+    var n = Number(value) || 0;
+    try { return n.toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
+    catch (error) { return String(n); }
+  }
+
+  function load() {
+    try {
+      var parsed = JSON.parse(store.get(KEY, "[]"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) { return []; }
+  }
+
+  function save(list) { store.set(KEY, JSON.stringify(list.slice(0, 200))); }
+
+  function setStatus(text, tone) {
+    var el = $("st-status");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "status" + (tone ? " " + tone : "");
+  }
+
+  function isLow(item) { return Number(item.qty) <= Number(item.min || 0); }
+
+  function lowList(list) { return list.filter(isLow); }
+
+  function restockText(list) {
+    var low = lowList(list);
+    if (!low.length) return "";
+    return "*محتاج أطلب:*\n" + low.map(function (item) {
+      return "• " + item.name + " — باقي " + fmt(item.qty) + (item.unit ? " " + item.unit : "");
+    }).join("\n");
+  }
+
+  function render() {
+    var list = load();
+    var box = $("st-list");
+    var lowBox = $("st-low");
+    if (!box) return;
+
+    if (lowBox) {
+      var low = lowList(list);
+      lowBox.innerHTML = "";
+      if (low.length) {
+        var title = document.createElement("p");
+        title.className = "st-low-title";
+        title.textContent = "⚠️ قرب يخلص (" + fmt(low.length) + ")";
+        lowBox.appendChild(title);
+        low.forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "st-low-row";
+          row.textContent = item.name + " — باقي " + fmt(item.qty) + (item.unit ? " " + item.unit : "") + " (الحد " + fmt(item.min) + ")";
+          lowBox.appendChild(row);
+        });
+        var copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "mini";
+        copy.textContent = "📋 انسخ قايمة الطلب";
+        copy.addEventListener("click", function () {
+          var text = restockText(load());
+          var done = function () { setStatus("قايمة الطلب اتنسخت ✓", "ok"); };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
+              return;
+            }
+            var temp = document.createElement("textarea");
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+            done();
+          } catch (error) { setStatus("المتصفح مش سامح بالنسخ.", "bad"); }
+        });
+        lowBox.appendChild(copy);
+      } else if (list.length) {
+        var ok = document.createElement("p");
+        ok.className = "hint";
+        ok.textContent = "كل حاجة فوق الحد الأدنى ✓";
+        lowBox.appendChild(ok);
+      }
+      lowBox.hidden = !list.length;
+    }
+
+    box.innerHTML = "";
+    if (!list.length) {
+      var empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "لسه مفيش أصناف. اكتب اسم وكمية وحد أدنى، ودوس «ضيف الصنف».";
+      box.appendChild(empty);
+      return;
+    }
+
+    list.forEach(function (item, index) {
+      var row = document.createElement("div");
+      row.className = "price-row" + (isLow(item) ? " st-row-low" : "");
+
+      var main = document.createElement("div");
+      main.className = "price-main";
+      var name = document.createElement("span");
+      name.className = "price-name";
+      name.textContent = item.name;
+      var meta = document.createElement("span");
+      meta.className = "price-meta";
+      meta.textContent = "حد أدنى " + fmt(item.min) + (item.unit ? " " + item.unit : "");
+      main.appendChild(name);
+      main.appendChild(meta);
+
+      var minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "mini";
+      minus.textContent = "−";
+      minus.addEventListener("click", function () { change(index, -1); });
+
+      var qty = document.createElement("span");
+      qty.className = "st-qty" + (isLow(item) ? " st-qty-low" : "");
+      qty.textContent = fmt(item.qty) + (item.unit ? " " + item.unit : "");
+
+      var plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "mini";
+      plus.textContent = "+";
+      plus.addEventListener("click", function () { change(index, 1); });
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "mini danger";
+      del.textContent = "احذف";
+      del.addEventListener("click", function () {
+        var next = load();
+        next.splice(index, 1);
+        save(next);
+        render();
+        setStatus("اتمسح «" + item.name + "».", "ok");
+      });
+
+      row.appendChild(main);
+      row.appendChild(minus);
+      row.appendChild(qty);
+      row.appendChild(plus);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function change(index, delta) {
+    var list = load();
+    if (!list[index]) return;
+    list[index].qty = Math.max(0, Number(list[index].qty || 0) + delta);
+    save(list);
+    render();
+  }
+
+  function init() {
+    var add = $("st-add");
+    if (!add) return;
+    if (!add.dataset.bound) {
+      add.dataset.bound = "1";
+      add.addEventListener("click", function () {
+        var name = (($("st-name") || {}).value || "").trim();
+        var qty = parseFloat(($("st-qty") || {}).value);
+        var min = parseFloat(($("st-min") || {}).value);
+        var unit = (($("st-unit") || {}).value || "").trim();
+        if (!name) { setStatus("اكتب اسم الصنف الأول.", "bad"); return; }
+        if (!isFinite(qty)) { setStatus("اكتب الكمية الحالية.", "bad"); return; }
+        var list = load();
+        list.unshift({ name: name, qty: qty, min: isFinite(min) ? min : 0, unit: unit });
+        save(list);
+        ["st-name", "st-qty", "st-min", "st-unit"].forEach(function (id) { if ($(id)) $(id).value = ""; });
+        render();
+        setStatus("اتضاف «" + name + "».", "ok");
+      });
+    }
+    render();
+  }
+
+  window.CoreStock = { init: init, load: load, isLow: isLow, restockText: restockText };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else setTimeout(init, 0);
+})();
