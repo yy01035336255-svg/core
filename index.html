@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.css?v=3.41.0">
+  <link rel="stylesheet" href="assets/styles.css?v=3.42.0">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.41.0</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.42.0</span>
       </div>
     </div>
   </header>
@@ -378,6 +378,7 @@
           <button class="section-item" data-open="planner" type="button"><span class="section-icon">🗂️</span><span class="section-label">المخطّط</span></button>
           <button class="section-item" data-open="designer" type="button"><span class="section-icon">🎨</span><span class="section-label">المصمّم</span></button>
           <button class="section-item" data-open="unified" type="button"><span class="section-icon">🗃️</span><span class="section-label">ذاكرة المشاريع</span></button>
+          <button class="section-item" data-open="files" type="button"><span class="section-icon">📄</span><span class="section-label">قارئ الملفات</span></button>
           <button class="section-item" data-open="templates" type="button"><span class="section-icon">🧩</span><span class="section-label">مكتبة القوالب</span></button>
         </div>
       </div>
@@ -536,6 +537,40 @@
       </div>
     </section>
 
+    <!-- ===== قارئ الملفات ===== -->
+    <section class="section" id="sec-files" data-section="files" hidden>
+      <div class="card">
+        <h2 class="card-title">📄 قارئ الملفات</h2>
+        <p class="hint">حطّ PDF أو شيت أو صورة أو ملف نص — ويطلعلك النص والبيانات نضيفة. كل ده جوه متصفحك: الملف مبيطلعش من جهازك ولا بيتحفظ على أي سيرفر.</p>
+        <div class="file-drop" id="file-drop">
+          <input id="file-input" type="file" hidden>
+          <span class="file-drop-icon">📎</span>
+          <span class="file-drop-text">دوس هنا أو اسحب الملف وارميه</span>
+          <span class="file-drop-sub">PDF · XLSX · CSV · TSV · JSON · TXT · صور</span>
+        </div>
+        <div class="content-form">
+          <label for="file-mode">عايز إيه من الملف؟</label>
+          <select id="file-mode">
+            <option value="auto">اكتشف لوحدك</option>
+            <option value="text">نص نضيف</option>
+            <option value="table">جدول بيانات</option>
+          </select>
+          <div class="actions">
+            <span class="status" id="file-status"></span>
+          </div>
+        </div>
+        <div class="file-summary" id="file-summary" hidden></div>
+        <div class="site-preview" id="file-preview-wrap" hidden>
+          <img id="file-preview" alt="معاينة الملف">
+        </div>
+        <div class="file-table-wrap" id="file-table-wrap" hidden>
+          <table class="file-table" id="file-table"></table>
+        </div>
+        <textarea id="file-text" class="file-text" rows="10" placeholder="النص المستخرج هيظهر هنا — وتقدر تعدّله." hidden></textarea>
+        <div class="msg-tools" id="file-actions" hidden></div>
+      </div>
+    </section>
+
     <!-- ===== ذاكرة المشاريع ===== -->
     <section class="section" id="sec-unified" data-section="unified" hidden>
       <div class="card">
@@ -650,7 +685,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار الثالث · v3.41.0</span>
+          <span class="status">الإصدار الثالث · v3.42.0</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -844,18 +879,18 @@
     </div>
   </div>
 
-  <script src="assets/app.js?v=3.41.0"></script>
-  <script src="assets/account.js?v=3.41.0"></script>
-  <script src="assets/tasks.js?v=3.41.0"></script>
-  <script src="assets/kb.js?v=3.41.0"></script>
-  <script src="assets/guard.js?v=3.41.0"></script>
-  <script src="assets/builder.js?v=3.41.0"></script>
-  <script src="assets/monitor.js?v=3.41.0"></script>
-  <script src="assets/backup.js?v=3.41.0"></script>
-  <script src="assets/pwa.js?v=3.41.0"></script>
-  <script src="assets/push.js?v=3.41.0"></script>
-  <script src="assets/projects.js?v=3.41.0"></script>
-  <script src="assets/research.js?v=3.41.0"></script>
-  <script src="assets/home.js?v=3.41.0"></script>
+  <script src="assets/app.js?v=3.42.0"></script>
+  <script src="assets/account.js?v=3.42.0"></script>
+  <script src="assets/tasks.js?v=3.42.0"></script>
+  <script src="assets/kb.js?v=3.42.0"></script>
+  <script src="assets/guard.js?v=3.42.0"></script>
+  <script src="assets/builder.js?v=3.42.0"></script>
+  <script src="assets/monitor.js?v=3.42.0"></script>
+  <script src="assets/backup.js?v=3.42.0"></script>
+  <script src="assets/pwa.js?v=3.42.0"></script>
+  <script src="assets/push.js?v=3.42.0"></script>
+  <script src="assets/projects.js?v=3.42.0"></script>
+  <script src="assets/research.js?v=3.42.0"></script>
+  <script src="assets/home.js?v=3.42.0"></script>
 </body>
 </html>
