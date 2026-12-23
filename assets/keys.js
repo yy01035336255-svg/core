@@ -223,7 +223,8 @@
     var body = $("keys-list");
     if (!body) return;
     var list = readList();
-    var active = readActive();
+    var chat = chatKey();
+    var active = chat ? chat.id : "";
     body.innerHTML = "";
 
     if (!list.length) {
