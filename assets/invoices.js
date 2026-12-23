@@ -1,0 +1,252 @@
+/* ============================================================
+   مستر يوسف — مولّد الفواتير (v3.77.0)
+   ------------------------------------------------------------
+   فاتورة ببنود، خصم، وضريبة اختيارية، وطباعة/حفظ PDF من المتصفح.
+   كل حاجة على الجهاز: مفيش نت، مفيش حساب، مفيش مفتاح.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var B = window.CoreBridge;
+  if (!B) return;
+
+  var $ = B.$;
+  var store = B.store;
+  var KEY = "invoices.v1";
+
+  function fmt(value) {
+    var n = Number(value) || 0;
+    var rounded = Math.round(n * 100) / 100;
+    try { return rounded.toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
+    catch (error) { return String(rounded); }
+  }
+
+  function arNum(value) {
+    return String(value).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; });
+  }
+
+  function load() {
+    try {
+      var parsed = JSON.parse(store.get(KEY, "[]"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) { return []; }
+  }
+
+  function save(list) { store.set(KEY, JSON.stringify(list.slice(0, 80))); }
+
+  function today() {
+    try { return new Date().toLocaleDateString("ar-EG"); }
+    catch (error) { return new Date().toISOString().slice(0, 10); }
+  }
+
+  function nextNumber(list) {
+    var max = 0;
+    list.forEach(function (item) {
+      var n = parseInt(String(item.number || "").replace(/\D/g, ""), 10);
+      if (isFinite(n) && n > max) max = n;
+    });
+    return max + 1;
+  }
+
+  function readRows() {
+    var rows = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#inv-rows .inv-row"), function (row) {
+      var name = row.querySelector(".inv-item-name").value.trim();
+      var qty = parseFloat(row.querySelector(".inv-item-qty").value) || 0;
+      var price = parseFloat(row.querySelector(".inv-item-price").value) || 0;
+      if (!name && !qty && !price) return;
+      rows.push({ name: name || "بند", qty: qty || 1, price: price });
+    });
+    return rows;
+  }
+
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  function compute(rows, discountPercent, taxPercent) {
+    var subtotal = rows.reduce(function (sum, row) { return sum + row.qty * row.price; }, 0);
+    var discount = subtotal * (Math.min(Math.max(discountPercent || 0, 0), 100) / 100);
+    var afterDiscount = subtotal - discount;
+    var tax = afterDiscount * (Math.min(Math.max(taxPercent || 0, 0), 100) / 100);
+    return {
+      subtotal: round2(subtotal),
+      discount: round2(discount),
+      tax: round2(tax),
+      total: round2(afterDiscount + tax)
+    };
+  }
+
+  function setStatus(text, tone) {
+    var el = $("inv-status");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "status" + (tone ? " " + tone : "");
+  }
+
+  function addRow(values) {
+    var box = $("inv-rows");
+    if (!box) return;
+    var row = document.createElement("div");
+    row.className = "inv-row";
+    row.innerHTML = "<input class='inv-item-name' type='text' placeholder='البند' aria-label='البند'>" +
+      "<input class='inv-item-qty' type='number' inputmode='decimal' placeholder='كمية' aria-label='الكمية'>" +
+      "<input class='inv-item-price' type='number' inputmode='decimal' placeholder='سعر' aria-label='السعر'>" +
+      "<button class='mini danger inv-row-del' type='button'>✕</button>";
+    var data = values || {};
+    row.querySelector(".inv-item-name").value = data.name || "";
+    row.querySelector(".inv-item-qty").value = data.qty || 1;
+    row.querySelector(".inv-item-price").value = data.price || "";
+    row.querySelector(".inv-row-del").addEventListener("click", function () {
+      row.remove();
+      refreshTotal();
+    });
+    box.appendChild(row);
+  }
+
+  function refreshTotal() {
+    var rows = readRows();
+    var discount = parseFloat(($("inv-discount") || {}).value) || 0;
+    var tax = parseFloat(($("inv-tax") || {}).value) || 0;
+    var result = compute(rows, discount, tax);
+    var box = $("inv-total");
+    if (box) {
+      box.innerHTML = "<span class='inv-total-line'>المجموع: " + fmt(result.subtotal) + " ج.م</span>" +
+        (result.discount ? "<span class='inv-total-line'>الخصم: " + fmt(result.discount) + " ج.م</span>" : "") +
+        (result.tax ? "<span class='inv-total-line'>الضريبة: " + fmt(result.tax) + " ج.م</span>" : "") +
+        "<span class='inv-total-final'>الإجمالي: " + fmt(result.total) + " ج.م</span>";
+    }
+    return result;
+  }
+
+  function renderList() {
+    var box = $("inv-list");
+    if (!box) return;
+    var list = load();
+    box.innerHTML = "";
+    if (!list.length) {
+      var empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "لسه مفيش فواتير محفوظة.";
+      box.appendChild(empty);
+      return;
+    }
+    list.forEach(function (item, index) {
+      var row = document.createElement("div");
+      row.className = "price-row";
+      var main = document.createElement("div");
+      main.className = "price-main";
+      var name = document.createElement("span");
+      name.className = "price-name";
+      name.textContent = "فاتورة " + arNum(item.number) + " — " + (item.client || "من غير اسم");
+      var meta = document.createElement("span");
+      meta.className = "price-meta";
+      meta.textContent = item.date + " · " + (item.rows ? item.rows.length : 0) + " بند";
+      main.appendChild(name);
+      main.appendChild(meta);
+      var tag = document.createElement("span");
+      tag.className = "price-tag";
+      tag.textContent = fmt(item.total) + " ج.م";
+      var open = document.createElement("button");
+      open.type = "button";
+      open.className = "mini";
+      open.textContent = "افتح";
+      open.addEventListener("click", function () {
+        if ($("inv-client")) $("inv-client").value = item.client || "";
+        if ($("inv-discount")) $("inv-discount").value = item.discount || 0;
+        if ($("inv-tax")) $("inv-tax").value = item.taxPercent || 0;
+        var rowsBox = $("inv-rows");
+        if (rowsBox) rowsBox.innerHTML = "";
+        (item.rows || []).forEach(function (line) { addRow(line); });
+        refreshTotal();
+        setStatus("فتحت فاتورة " + arNum(item.number) + ".", "ok");
+      });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "mini danger";
+      del.textContent = "احذف";
+      del.addEventListener("click", function () {
+        var next = load();
+        next.splice(index, 1);
+        save(next);
+        renderList();
+        setStatus("اتمسحت الفاتورة.", "ok");
+      });
+      row.appendChild(main);
+      row.appendChild(tag);
+      row.appendChild(open);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function printInvoice() {
+    var list = load();
+    var rows = readRows();
+    if (!rows.length) { setStatus("ضيف بند واحد على الأقل الأول.", "bad"); return; }
+    var result = refreshTotal();
+    var client = ($("inv-client") || {}).value || "";
+    var number = ($("inv-number") || {}).value || nextNumber(list);
+    var html = "<div class='inv-print'><h1>فاتورة " + arNum(number) + "</h1>" +
+      "<p>التاريخ: " + today() + (client ? " · العميل: " + client : "") + "</p>" +
+      "<table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>" +
+      rows.map(function (row) {
+        return "<tr><td>" + row.name + "</td><td>" + fmt(row.qty) + "</td><td>" + fmt(row.price) + "</td><td>" + fmt(row.qty * row.price) + "</td></tr>";
+      }).join("") +
+      "</tbody></table><p class='inv-print-total'>الإجمالي: " + fmt(result.total) + " ج.م</p></div>";
+    var box = $("inv-print");
+    if (box) box.innerHTML = html;
+    try { window.print(); } catch (error) { setStatus("الطباعة مش متاحة في المتصفح ده.", "bad"); }
+  }
+
+  function init() {
+    var addBtn = $("inv-add-row"), saveBtn = $("inv-save"), printBtn = $("inv-print-btn");
+    if (!addBtn) return;
+    if (!addBtn.dataset.bound) {
+      addBtn.dataset.bound = "1";
+      addBtn.addEventListener("click", function () { addRow(); refreshTotal(); });
+      ["inv-discount", "inv-tax"].forEach(function (id) {
+        var el = $(id);
+        if (el) el.addEventListener("input", refreshTotal);
+      });
+      var rowsBox = $("inv-rows");
+      if (rowsBox) rowsBox.addEventListener("input", refreshTotal);
+      if (!rowsBox || !rowsBox.children.length) { addRow(); addRow(); }
+    }
+    if (saveBtn && !saveBtn.dataset.bound) {
+      saveBtn.dataset.bound = "1";
+      saveBtn.addEventListener("click", function () {
+        var rows = readRows();
+        if (!rows.length) { setStatus("مفيش بنود تحفظها.", "bad"); return; }
+        var list = load();
+        var discount = parseFloat(($("inv-discount") || {}).value) || 0;
+        var taxPercent = parseFloat(($("inv-tax") || {}).value) || 0;
+        var result = compute(rows, discount, taxPercent);
+        var number = ($("inv-number") || {}).value || nextNumber(list);
+        list.unshift({
+          number: number,
+          client: ($("inv-client") || {}).value || "",
+          date: today(),
+          rows: rows,
+          discount: discount,
+          taxPercent: taxPercent,
+          total: result.total
+        });
+        save(list);
+        renderList();
+        if ($("inv-number")) $("inv-number").value = nextNumber(list);
+        setStatus("اتحفظت فاتورة " + arNum(number) + " بإجمالي " + fmt(result.total) + " ج.م.", "ok");
+      });
+    }
+    if (printBtn && !printBtn.dataset.bound) {
+      printBtn.dataset.bound = "1";
+      printBtn.addEventListener("click", printInvoice);
+    }
+    if ($("inv-number")) $("inv-number").value = nextNumber(load());
+    renderList();
+    refreshTotal();
+  }
+
+  window.CoreInvoices = { init: init, compute: compute, load: load };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else setTimeout(init, 0);
+})();
