@@ -2056,5 +2056,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .key-probe-bad{background:#fdecea;color:#b42318}
 
 /* اختصار «ابدأ مشروع» فوق قايمة الأقسام + كارت في الرئيسية */
-.nav-pin{background:#0f6b5c;color:#fff;font-weight:800}
+.tabs .tab.nav-pin{background:#0f6b5c;color:#fff;font-weight:800;border-color:#0f6b5c}
+.tabs .tab.nav-pin .tab-icon{filter:none}
+.tabs .tab.nav-pin.active{background:#0b5347;color:#fff}
 .home-start .primary{width:100%;margin-top:8px}
