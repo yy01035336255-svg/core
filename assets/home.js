@@ -159,6 +159,10 @@
           var meta = [];
           if (task.next_run) meta.push("الجاية " + when(task.next_run));
           if (task.last_run) meta.push("آخر تشغيل " + when(task.last_run));
+          if (!meta.length && task.every) {
+            var every = { hour: "كل ساعة", day: "كل يوم", week: "كل أسبوع" }[task.every] || ("كل " + task.every);
+            meta.push(every + (task.at_time ? " الساعة " + task.at_time : ""));
+          }
           row.appendChild(el("span", "home-task-meta", meta.join(" · ") || (task.schedule || "")));
           tasksEl.appendChild(row);
         });
