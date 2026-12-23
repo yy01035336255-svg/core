@@ -100,6 +100,8 @@ const REQUIRED = [
   "db-row-fields", "db-add-row", "db-filter", "db-csv", "db-row-status", "db-rows", "db-rows-wrap", "db-stats",
   "fm-name", "fm-fields", "fm-create", "fm-refresh", "fm-status", "fm-list", "fm-open", "fm-title",
   "fm-toggle", "fm-copy", "fm-csv", "fm-row-status", "fm-warn", "fm-rows", "fm-rows-wrap",
+  "sch-kind", "sch-url", "sch-every", "sch-time", "sch-add", "sch-refresh", "sch-status", "sch-list",
+  "cv-drop", "cv-input", "cv-target", "cv-run", "cv-status", "cv-out", "cv-actions", "cv-preview",
   "api-title", "api-slug", "api-create", "api-refresh", "api-status", "api-list", "api-row", "api-add-row",
   "router-body",
   "res-input", "res-go", "res-status", "res-results", "res-summary",
