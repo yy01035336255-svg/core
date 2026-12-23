@@ -351,10 +351,14 @@
     }
 
     function refreshAuthNote() {
-      var signedIn = !!session();
-      if (authNote) authNote.hidden = signedIn;
+      if (authNote) authNote.hidden = true;
+      var settingsBtn = $("pt-open-settings");
+      if (settingsBtn) settingsBtn.hidden = true;
+    }
+
+    function bindPublicNow() {
       var publicNow = $("pt-public-now");
-    if (publicNow) {
+      if (!publicNow) return;
       publicNow.addEventListener("change", function () {
         var warnNow = $("pt-public-now-warn");
         if (warnNow) warnNow.hidden = !publicNow.checked;
@@ -362,12 +366,9 @@
         if (btn) btn.textContent = publicNow.checked ? "انشر وخد اللينك" : "احفظ الموقع";
         project.isPublic = publicNow.checked;
         save();
+        if (publicNow.checked && !ghToken()) showTokenPanel(true);
+        else if (!publicNow.checked) showTokenPanel(false);
       });
-    }
-
-    var settingsBtn = $("pt-open-settings");
-      if (settingsBtn) settingsBtn.hidden = signedIn;
-      return signedIn;
     }
 
     function showTokenPanel(show) {
@@ -591,14 +592,6 @@
       });
     }
 
-    var settingsBtn = $("pt-open-settings");
-    if (settingsBtn) {
-      settingsBtn.addEventListener("click", function () {
-        var gear = $("open-settings");
-        if (gear) gear.click();
-        setStatus("سجّل دخولك من الإعدادات، وبعدها ارجع وانشر.", "");
-      });
-    }
 
     var tokenSave = $("pt-token-save");
     if (tokenSave) {
@@ -656,6 +649,7 @@
     }
     refreshAuthNote();
     refreshTokenState();
+    bindPublicNow();
   }
 
   window.CorePath = {
