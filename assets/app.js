@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.9.0";
+  var APP_VERSION = "3.10.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -1238,7 +1238,7 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["ai", "tools", "memory", "automation", "kb", "github", "soon"];
+    var names = ["ai", "tools", "memory", "automation", "build", "kb", "github", "soon"];
 
     function setBarHeight() {
       if (topbar) document.documentElement.style.setProperty("--bar-h", topbar.offsetHeight + "px");
