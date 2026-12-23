@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.64.1";
+  var APP_VERSION = "3.65.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -2448,6 +2448,10 @@
 
   function initPathPanel() {
     if (window.CorePath) window.CorePath.init();
+  }
+
+  function initBrainPanel() {
+    if (window.CoreBrain) window.CoreBrain.init();
   }
 
   function initOcrPanel() {
@@ -5523,6 +5527,7 @@
     initVoiceAssistantPanel,
     initBackupRestorePanel,
     initPathPanel,
+    initBrainPanel,
     initToolsPanel,
     initMemoryPanel,
     initAutomationPanel,
