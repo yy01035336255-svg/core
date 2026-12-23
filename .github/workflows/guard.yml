@@ -1,0 +1,50 @@
+name: guard
+
+# حلقة السرعة: اختبار تلقائي على كل نشر.
+# ١) job test: بيشغّل tests/smoke.mjs — ملفات ناقصة، صيغة غلط، رقم إصدار مش متطابق،
+#    سر مسرّب، عنصر مفقود، أو سجل تغييرات غلط → فشل.
+# ٢) job revert: لو الفحص فشل، بيرجّع آخر commit لوحده (git revert) ويدفعه،
+#    فالصفحة بترجع للإصدار اللي قبله من غير ما حد يفتح حاجة.
+# النتيجة بتظهر جوه التطبيق (حول التطبيق → حالة آخر اختبار) من غير أي مفتاح.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guard-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: تثبيت أدوات الفحص
+        run: npm install jsdom@24 --no-save --no-audit --no-fund
+      - name: الفحص
+        run: node tests/smoke.mjs
+
+  revert:
+    needs: test
+    if: failure() && !startsWith(github.event.head_commit.message, 'Revert')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: رجّع آخر إصدار
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "core-guard"
+          git config user.email "actions@users.noreply.github.com"
+          git revert --no-edit HEAD
+          git push origin HEAD:main
