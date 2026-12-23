@@ -189,11 +189,9 @@
           report.health.note && report.health.status !== "ok" ? report.health.note : when(report.health.checked_at)));
       }
       healthEl.appendChild(healthRow("المكتبة", report.docs + " مستند", "ok"));
-      var workerText = report.worker === "ok" ? "شغال"
-        : (report.worker === "missing" ? "محتاج تفعيل"
-        : (report.worker === "protected" ? "شغال (محمي)" : "مش متاح"));
-      healthEl.appendChild(healthRow("الموديل على كلاودفلير", workerText, report.worker === "ok" || report.worker === "protected" ? "ok" : "warn",
-        report.worker === "missing" ? "٥ ضغطات في لوحة كلاودفلير" : (report.worker === "protected" ? "بيشتغل بجلسة دخول بس" : "")));
+      var gkey = store.get("core.key.google", "");
+      healthEl.appendChild(healthRow("موديل Google (المكتبة)", gkey ? "مفتاح محفوظ" : "محتاج مفتاح", gkey ? "ok" : "warn",
+        gkey ? "الفهرسة والإجابة شغالين بيه" : "حطّه في ⚙️ — مجاني من Google AI Studio"));
       var test = report.test;
       var testText = !test ? "لسه" : (test.conclusion === "success" ? "نجح" : (test.conclusion === "failure" ? "فشل ورجع لوحده" : (test.status || "")));
       healthEl.appendChild(healthRow("آخر اختبار على جيت هاب", testText, test && test.conclusion === "success" ? "ok" : (test && test.conclusion === "failure" ? "bad" : "warn"),
