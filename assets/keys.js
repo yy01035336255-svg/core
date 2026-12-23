@@ -277,6 +277,7 @@
   }
 
   var pendingDelete = "";
+  var probeState = {};
 
   function render() {
     projectLine();
@@ -335,6 +336,25 @@
         useBtn.addEventListener("click", function () { activate(item.id); });
         actions.appendChild(useBtn);
       }
+      var testBtn = document.createElement("button");
+      testBtn.type = "button";
+      testBtn.className = "mini";
+      testBtn.textContent = probeState[item.id] && probeState[item.id].busy ? "بختبر…" : "اختبر المفتاح";
+      testBtn.disabled = !!(probeState[item.id] && probeState[item.id].busy);
+      testBtn.addEventListener("click", function () {
+        if (!window.CoreProbe) { probeState[item.id] = { message: "الاختبار مش متاح دلوقتي." }; render(); return; }
+        probeState[item.id] = { busy: true };
+        render();
+        window.CoreProbe.test(item.provider, item.key).then(function (result) {
+          probeState[item.id] = { ok: !!result.ok, message: result.message };
+          render();
+        }).catch(function (error) {
+          probeState[item.id] = { ok: false, message: String((error && error.message) || "الاختبار فشل.") };
+          render();
+        });
+      });
+      actions.appendChild(testBtn);
+
       var copyBtn = document.createElement("button");
       copyBtn.type = "button";
       copyBtn.className = "mini";
@@ -395,6 +415,14 @@
       row.appendChild(mark);
       row.appendChild(main);
       row.appendChild(actions);
+
+      var probe = probeState[item.id];
+      if (probe && probe.message) {
+        var line = document.createElement("p");
+        line.className = "key-probe " + (probe.ok ? "key-probe-ok" : "key-probe-bad");
+        line.textContent = probe.message;
+        row.appendChild(line);
+      }
       body.appendChild(row);
     });
   }
