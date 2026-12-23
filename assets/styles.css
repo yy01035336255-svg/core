@@ -927,3 +927,58 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   .tabs { flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
   .tab { white-space: nowrap; }
 }
+
+
+/* ---------- الأقسام الكبيرة (v3.22.0) ----------
+   تلات أقسام كبيرة في الشريط: برمجة / أتمتة / محتوى، وكل واحد بيفتح
+   تاباته الفرعية تحته. الرئيسية وحول بره التلاتة. على الموبايل التلاتة
+   أزرار كبار في سطر واحد، والتابات الفرعية تحتهم. */
+.bar-inner { flex-wrap: wrap; row-gap: 6px; }
+.groups {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  align-items: center;
+}
+.group-btn {
+  background: var(--card);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.group-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+#tabs { flex: 1 1 100%; justify-content: flex-end; }
+
+@media (max-width: 719px) {
+  .groups {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr 1fr auto;
+    gap: 6px;
+    flex: 1 1 100%;
+  }
+  .group-btn {
+    justify-content: center;
+    padding: 11px 6px;
+    font-size: 13px;
+    min-height: 46px;
+    border-radius: 14px;
+  }
+  .group-btn[data-group="home"],
+  .group-btn[data-group="about"] { padding: 11px 9px; }
+  .group-btn[data-group="home"] .group-label,
+  .group-btn[data-group="about"] .group-label { display: none; }
+  #tabs { justify-content: flex-start; }
+}
