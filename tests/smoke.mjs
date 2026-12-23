@@ -23,6 +23,16 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 
 const html = read("index.html");
+
+// رقم النسخة في version.json لازم يطابق رقم التطبيق، وإلا التحديث الذاتي هيلف
+check("version.json مطابق لرقم التطبيق", () => {
+  const appSrc = read("assets/app.js");
+  const running = (appSrc.match(/APP_VERSION = "([^"]+)"/) || [])[1];
+  const remote = JSON.parse(read("version.json")).version;
+  assert(running && remote && running === remote, `app=${running} version.json=${remote}`);
+  return running;
+});
+
 const app = read("assets/app.js");
 
 // ---------------------------------------------------------------- الملفات
