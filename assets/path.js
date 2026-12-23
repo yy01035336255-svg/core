@@ -79,6 +79,46 @@
   }
 
   /* ---------- الموقع نفسه (محلي، بدون أي خدمة) ---------- */
+  // أيقونة PNG مربعة بلون الموقع وحرف الاسم — بتتولد على الجهاز من غير أي خدمة
+  function makeIcon(size, style, letter) {
+    try {
+      var canvas = document.createElement("canvas");
+      canvas.width = size; canvas.height = size;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return "";
+      ctx.fillStyle = style.accent;
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 " + Math.round(size * 0.5) + "px 'Segoe UI',Tahoma,sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(letter, size / 2, size / 2 + size * 0.03);
+      return canvas.toDataURL("image/png");
+    } catch (error) { return ""; }
+  }
+
+  function manifestFor(project, style) {
+    var name = String(project.name || "موقعي").trim() || "موقعي";
+    var letter = name.slice(0, 1);
+    var icon192 = makeIcon(192, style, letter);
+    var icon512 = makeIcon(512, style, letter);
+    var icons = [];
+    if (icon192) icons.push({ src: icon192, sizes: "192x192", type: "image/png", purpose: "any" });
+    if (icon512) icons.push({ src: icon512, sizes: "512x512", type: "image/png", purpose: "any" });
+    var manifest = {
+      name: name,
+      short_name: name.slice(0, 12),
+      lang: "ar",
+      dir: "rtl",
+      display: "standalone",
+      background_color: style.bg,
+      theme_color: style.accent,
+      icons: icons
+    };
+    if (project.url) manifest.start_url = project.url;
+    return { json: JSON.stringify(manifest), icon192: icon192, name: name };
+  }
+
   function buildSite(project) {
     var p = project || {};
     var style = STYLES[p.style] || STYLES.calm;
@@ -88,6 +128,7 @@
     var phone = digitsOnly(p.phone);
     var whatsapp = phone.length >= 8 ? "https://wa.me/" + phone : "";
     var intro = pitch ? esc(pitch) : "اكتب هنا نبذة قصيرة عن نشاطك.";
+    var manifest = manifestFor(p, style);
     var cards = points.map(function (point) {
       return "<article class='card'><h3>" + esc(point.slice(0, 60)) + "</h3></article>";
     }).join("");
@@ -112,6 +153,11 @@
       "<meta charset='utf-8'>\n" +
       "<meta name='viewport' content='width=device-width, initial-scale=1'>\n" +
       "<meta name='theme-color' content='" + style.accent + "'>\n" +
+      "<meta name='apple-mobile-web-app-capable' content='yes'>\n" +
+      "<meta name='apple-mobile-web-app-title' content='" + esc(String(name).slice(0, 14)) + "'>\n" +
+      "<meta name='mobile-web-app-capable' content='yes'>\n" +
+      "<link rel='manifest' href='data:application/manifest+json;charset=utf-8," + encodeURIComponent(manifest.json) + "'>\n" +
+      (manifest.icon192 ? "<link rel='apple-touch-icon' href='" + manifest.icon192 + "'>\n" : "") +
       "<title>" + esc(name) + "</title>\n" +
       "<style>\n" +
       "*{box-sizing:border-box}\n" +
@@ -143,6 +189,7 @@
       "<section class='wrap'><div class='grid'>" + cards + "</div></section>\n" +
       orders +
       "<footer><div class='wrap'>© " + arNum(new Date().getFullYear()) + " " + esc(name) + " — كل الحقوق محفوظة.</div></footer>\n" +
+      "<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/core/sites/sw.js',{scope:'/core/sites/'}).catch(function(){});}</script>\n" +
       "</body>\n</html>";
   }
 
