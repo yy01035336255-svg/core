@@ -18,7 +18,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.20.1";
+  var APP_VERSION = "3.21.0";
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
   // تعليمات ثابتة: مصري واضح ومباشر، والفصحى بس لو الطلب نفسه محتاجها.
@@ -542,7 +542,7 @@
       .trim();
   }
 
-  // وكيل البحث (اختياري): Cloudflare Worker بيرجّع نتايج ويب حقيقية بصيغة JSON
+  // وكيل بحث اختياري بيرجّع نتايج ويب حقيقية بصيغة JSON (مش مربوط بأي مزوّد بعينه)
   async function proxySearch(proxy, query) {
     var url = proxy + (proxy.indexOf("?") === -1 ? "?" : "&") + "q=" + encodeURIComponent(query);
     var data = await fetchJson(url, 12000);
@@ -1753,34 +1753,6 @@
     else renderThread();
   }
 
-  // لوحة وكيل البحث: حفظ الرابط واختباره
-  function initSearchProxy() {
-    var input = $("search-proxy"), save = $("save-proxy"), status = $("search-proxy-status");
-    if (!input || !save) return;
-    input.value = store.get("core.search.proxy", "");
-    save.addEventListener("click", async function () {
-      var value = input.value.trim();
-      if (!value) {
-        store.remove("core.search.proxy");
-        if (status) { status.textContent = "اتشال — البحث رجع لويكيبيديا وDuckDuckGo."; status.className = "status ok"; }
-        return;
-      }
-      if (!/^https?:\/\//i.test(value)) {
-        if (status) { status.textContent = "الرابط لازم يبدأ بـ https://"; status.className = "status bad"; }
-        return;
-      }
-      store.set("core.search.proxy", value);
-      if (status) { status.textContent = "اتحفظ — بجرّب الوكيل…"; status.className = "status"; }
-      var results = await proxySearch(value, "مصر");
-      if (status) {
-        status.textContent = results.length
-          ? "الوكيل شغال ✓ — رجّع " + results.length + " نتيجة تجريبية."
-          : "الرابط اتحفظ، بس الوكيل مردّش نتايج دلوقتي. راجع إنه منشور صح.";
-        status.className = results.length ? "status ok" : "status bad";
-      }
-    });
-  }
-
   // لوحة الأتمتة: البريف + التنبيهات + المهام المجدولة + حالة المواقع
   function initAutomationPanel() {
     var briefBody = $("brief-body"), briefAt = $("brief-at");
@@ -2659,7 +2631,6 @@
     initAskPanel,
     initToolsPanel,
     initMemoryPanel,
-    initSearchProxy,
     initAutomationPanel,
     initGithubPanel,
     initThreadsPanel
