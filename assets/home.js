@@ -281,10 +281,15 @@
     'body.pside-on{padding-right:248px}' +
     '.pside__fab{display:none;position:fixed;top:10px;left:10px;right:auto;z-index:75;border:1px solid var(--my-line,#e5e7eb);' +
     'background:var(--my-surface,#fff);border-radius:999px;padding:7px 12px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}' +
+    '.pside__back{position:fixed;inset:0;background:rgba(16,33,29,.42);z-index:69;display:none}' +
+    '.pside__back.show{display:block}' +
+    '.topbar .bar-inner{display:flex;align-items:center;gap:10px;justify-content:flex-start}' +
+    '.topbar .brand{order:-1;margin:0;display:flex;align-items:center;gap:8px}' +
+    '.topbar .bar-inner .menu-btn{flex:0 0 auto}' +
     '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid #f59e0b;font-weight:700}' +
     '.pside__warn button{margin-top:8px;border:0;border-radius:9px;padding:6px 12px;font:inherit;font-weight:800;background:#16a34a;color:#fff;cursor:pointer}' +
     '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:none}' +
-    '.pside__close{display:block}.pside__fab{display:block}body.pside-on{padding-right:0}}';
+    '.pside__close{display:block}.pside__fab{display:block}body.has-menu .pside__fab{display:none}body.pside-on{padding-right:0}}';
 
   /* ١٠ برامج بالظبط — كل سطر برنامج واحد بمفتاح واحد */
   var GROUPS = [
@@ -372,16 +377,38 @@
     note.className = "pside__note";
     note.textContent = "الأخضر = البرنامج شغال. الأبيض = مقفول، والطلب اللي بيحتاجه هيقولك السبب ويديك زرار تشغّله.";
     side.appendChild(note);
+    var back = document.createElement("div");
+    back.className = "pside__back";
     document.body.appendChild(side);
+    document.body.appendChild(back);
     document.body.classList.add("pside-on");
+
+    function openSide() { side.classList.add("open"); back.classList.add("show"); }
+    function closeSide() { side.classList.remove("open"); back.classList.remove("show"); }
+    window.CorePrograms.open = openSide;
+    window.CorePrograms.close = closeSide;
 
     var fab = document.createElement("button");
     fab.className = "pside__fab";
     fab.type = "button";
     fab.textContent = "البرامج";
     document.body.appendChild(fab);
-    fab.addEventListener("click", function () { side.classList.toggle("open"); });
-    x.addEventListener("click", function () { side.classList.remove("open"); });
+    fab.addEventListener("click", openSide);
+    x.addEventListener("click", closeSide);
+    back.addEventListener("click", closeSide);
+
+    /* ☰ بتاعة الصفحة نفسها بتفتح البرامج وتقفلها بدل قايمة قديمة */
+    var ham = document.getElementById("menu-toggle");
+    if (ham) {
+      document.body.classList.add("has-menu");
+      ham.setAttribute("aria-expanded", "false");
+      ham.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (side.classList.contains("open")) { closeSide(); ham.setAttribute("aria-expanded", "false"); }
+        else { openSide(); ham.setAttribute("aria-expanded", "true"); }
+      }, true);
+    }
     side.addEventListener("click", function (e) {
       var sw = e.target.closest("[data-sw]");
       if (!sw) return;
