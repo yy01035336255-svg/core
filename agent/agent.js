@@ -13,6 +13,8 @@
   "use strict";
   var KEY = "agent.session.v1";
   var MODEL_KEY = "agent.models.v1";
+  // المفاتيح في ذاكرة الصفحة بس — مش بتتخزن في المتصفح
+  var MEM_KEYS = Object.create(null);
 
   var QUESTIONS = [
     { id: "idea", text: "إيه المشروع أو الأداة اللي عايزها؟ قولّي بالبلدي." },
@@ -82,7 +84,7 @@
     var info = PROVIDERS[provider];
     if (!info) return { ok: false, reason: "مفيش مزوّد بالاسم ده" };
     if (info.paid && !paidEnabled()) return { ok: false, reason: info.label + " مدفوع — مقفول لحد ما تفتحه بنفسك." };
-    var key = (models()[info.keyField] || "").trim();
+    var key = (MEM_KEYS[provider] || "").trim();
     if (!key) return { ok: false, reason: "مفيش مفتاح لـ " + info.label + "." };
     if (!root.fetch) return { ok: false, reason: "مفيش اتصال في المتصفح ده." };
 
@@ -134,27 +136,28 @@
 
   function models() {
     try {
-      return JSON.parse(root.localStorage.getItem(MODEL_KEY) || "null") || { build: "local", review: "local", claudeKey: "", deepseekKey: "", groqKey: "" };
+      var saved = JSON.parse(root.localStorage.getItem(MODEL_KEY) || "null") || {};
+      return { build: saved.build || "local", review: saved.review || "local" };
     } catch (e) { return { build: "local", review: "local" }; }
   }
   function setModels(next) {
-    try { root.localStorage.setItem(MODEL_KEY, JSON.stringify(next)); } catch (e) {}
+    var keep = { build: (next && next.build) || "local", review: (next && next.review) || "local" };
+    try { root.localStorage.setItem(MODEL_KEY, JSON.stringify(keep)); } catch (e) {}
     return models();
   }
+  function setMemoryKey(provider, key) {
+    var info = PROVIDERS[provider];
+    if (!info) return false;
+    MEM_KEYS[provider] = String(key || "").trim();
+    return !!MEM_KEYS[provider];
+  }
+  function hasMemoryKey(provider) { return !!MEM_KEYS[provider]; }
   function hasKey(name) {
     if (name === "local" || !name) return true;
-    var info = PROVIDERS[name];
-    if (!info) return true;
-    var m = models();
-    return !!String(m[info.keyField] || "").trim();
+    if (!PROVIDERS[name]) return true;
+    return !!MEM_KEYS[name];
   }
-  function setKey(provider, key) {
-    var info = PROVIDERS[provider];
-    if (!info) return models();
-    var m = models();
-    m[info.keyField] = String(key || "").trim();
-    return setModels(m);
-  }
+  function setKey(provider, key) { return setMemoryKey(provider, key); }
   function providers() {
     var out = [];
     Object.keys(PROVIDERS).forEach(function (id) {
@@ -344,6 +347,8 @@
     models: models,
     setModels: setModels,
     setKey: setKey,
+    setMemoryKey: setMemoryKey,
+    hasMemoryKey: hasMemoryKey,
     providers: providers,
     hasKey: hasKey,
     checkArtifact: checkArtifact,
