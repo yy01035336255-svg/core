@@ -140,7 +140,10 @@
     options = options || {};
     var appName = options.appName || "مستر يوسف";
     absorbRedirect();
-    if (isSignedIn()) return Promise.resolve(user());
+    if (isSignedIn()) {
+      root.document.documentElement.classList.remove("my-pending");
+      return Promise.resolve(user());
+    }
 
     var cfg = config();
     var hasSupabase = !!(cfg.url && cfg.key);
