@@ -79,9 +79,10 @@
     if (!cfg || !cfg.url || !cfg.key) return Promise.resolve(role());
     var s = session();
     var uid = s && (s.uid || s.user_id);
-    if (!uid) return Promise.resolve(role());
+    var token = s && s.token;
+    if (!uid || !token) return Promise.resolve(role());
     var url = cfg.url.replace(/\/+$/, "") + "/rest/v1/tenant_members?select=role,approved&user_id=eq." + encodeURIComponent(uid);
-    return fetch(url, { headers: { apikey: cfg.key, Authorization: "Bearer " + cfg.key }, cache: "no-store" })
+    return fetch(url, { headers: { apikey: cfg.key, Authorization: "Bearer " + token }, cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         var row = (rows || [])[0];
