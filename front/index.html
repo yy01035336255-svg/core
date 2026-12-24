@@ -36,6 +36,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   <div id="fd-panels"></div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 <script src="../shared/sites.js?v=1.0.5"></script>
 <script src="../shared/auth.js?v=1.0.5"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
@@ -78,60 +79,68 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     return null;
   }
 
-  function readZipNames(bytes) {
-    var names = [];
+  function zipEntries(bytes) {
     var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var out = [];
     for (var i = 0; i < bytes.length - 4; i += 1) {
       if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x03 && bytes[i + 3] === 0x04) {
+        var method = view.getUint16(i + 8, true);
+        var compSize = view.getUint32(i + 18, true);
         var nameLen = view.getUint16(i + 26, true);
         var extraLen = view.getUint16(i + 28, true);
-        var start = i + 30 + extraLen;
-        var chunk = bytes.subarray(start, start + nameLen);
-        var name = new TextDecoder("utf-8").decode(chunk);
-        if (name && names.indexOf(name) < 0) names.push(name);
-        if (nameLen) i = start + nameLen;
+        var nameStart = i + 30 + extraLen;
+        var name = new TextDecoder("utf-8").decode(bytes.subarray(nameStart, nameStart + nameLen));
+        var dataStart = nameStart + nameLen;
+        if (name) out.push({ name: name, method: method, compSize: compSize, dataStart: dataStart });
+        if (nameLen) i = dataStart - 1;
       }
     }
-    return names;
+    return out;
+  }
+
+  async function zipRead(bytes) {
+    var entries = zipEntries(bytes);
+    var names = entries.map(function (e) { return e.name; });
+    var texts = [];
+    var wanted = entries.filter(function (e) { return /\.(txt|csv|md|json|html?)$/i.test(e.name); }).slice(0, 5);
+    for (var i = 0; i < wanted.length; i += 1) {
+      var entry = wanted[i];
+      var raw = bytes.subarray(entry.dataStart, entry.dataStart + entry.compSize);
+      var body = "";
+      if (entry.method === 0) body = new TextDecoder("utf-8").decode(raw);
+      else {
+        var inflated = await inflate(raw);
+        if (inflated) body = new TextDecoder("utf-8").decode(inflated);
+      }
+      body = body.replace(/\r/g, "").trim();
+      if (body) texts.push("[" + entry.name + "]\n" + body.slice(0, 1200));
+    }
+    return { names: names, text: texts.join("\n\n") };
   }
 
   async function pdfText(bytes) {
-    var raw = new TextDecoder("latin1").decode(bytes);
-    var pieces = [];
-    var allInflated = "";
-    var re = /stream\r?\n?/g;
-    var match;
-    var streams = 0;
-    while ((match = re.exec(raw)) !== null && streams < 16) {
-      streams += 1;
-      var startIdx = match.index + match[0].length;
-      var dictStart = raw.lastIndexOf("<<", match.index);
-      var dict = dictStart >= 0 ? raw.slice(dictStart, match.index) : "";
-      var lenMatch = dict.match(/\/Length\s+(\d+)/);
-      var len = lenMatch ? parseInt(lenMatch[1], 10) : 0;
-      if (!len || len <= 0) {
-        var endIdx = raw.indexOf("endstream", startIdx);
-        len = endIdx > startIdx ? endIdx - startIdx : 0;
-      }
-      if (!len) continue;
-      var bytesBody = bytes.subarray(startIdx, startIdx + len);
-      var text = "";
-      var inflated = await inflate(bytesBody);
-      if (inflated) text = new TextDecoder("latin1").decode(inflated);
-      else text = new TextDecoder("latin1").decode(bytesBody);
-      allInflated += "\n" + text;
-      var printable = text.replace(/[^\x20-\x7E\n]/g, "").length / (text.length || 1);
-      if (printable < 0.6) continue;
-      var found = text.match(/\((?:\\.|[^\\()])*\)/g);
-      if (found) {
-        pieces.push(found.map(function (s) { return s.slice(1, -1).replace(/\\([()\\])/g, "$1"); }).join(" "));
-      }
+    var lib = root.pdfjsLib || (typeof pdfjsLib !== "undefined" ? pdfjsLib : null);
+    if (lib) {
+      try {
+        if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
+          lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        }
+        var doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
+        var out = [];
+        var pages = Math.min(doc.numPages, 20);
+        for (var p = 1; p <= pages; p += 1) {
+          var page = await doc.getPage(p);
+          var content = await page.getTextContent();
+          var line = content.items.map(function (it) { return it.str || ""; }).join(" ").replace(/\s+/g, " ").trim();
+          if (line) out.push(line);
+        }
+        return { text: out.join("\n").trim(), pages: doc.numPages, engine: "pdf.js" };
+      } catch (e) { /* هنحاول الطريقة الاحتياطية */ }
     }
-    var scan = raw + "\n" + allInflated;
-    var countMatch = scan.match(/\/Count\s+(\d+)/);
-    var pageHits = (scan.match(/\/Type\s*\/Pages?(?![a-zA-Z])/g) || []).filter(function (hit) { return hit.indexOf("Pages") < 0; });
-    var pages = countMatch ? parseInt(countMatch[1], 10) : pageHits.length;
-    return { text: pieces.join("\n").trim(), pages: pages || 0 };
+    var raw = new TextDecoder("latin1").decode(bytes);
+    var countMatch = raw.match(/\/Count\s+(\d+)/);
+    var pages2 = countMatch ? parseInt(countMatch[1], 10) : (raw.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    return { text: "", pages: pages2 || 0, engine: "fallback" };
   }
 
   async function readFile(file) {
@@ -141,17 +150,20 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     try {
       if (/\.zip$/i.test(name) || type.indexOf("zip") >= 0) {
         var zbuf = new Uint8Array(await file.arrayBuffer());
-        var names = readZipNames(zbuf);
-        state.fileText = "ملفات داخل الـ ZIP:\n" + names.join("\n");
-        state.fileFacts = facts + " — " + names.length + " ملف جواه: " + names.slice(0, 6).join(" · ");
+        var pack = await zipRead(zbuf);
+        state.fileText = "ملفات داخل الـ ZIP:\n" + pack.names.join("\n") + (pack.text ? "\n\n" + pack.text : "");
+        state.fileFacts = facts + " — " + pack.names.length + " ملف جواه: " + pack.names.slice(0, 6).join(" · ") +
+          (pack.text ? " (وقريت محتوى " + (pack.text.split("[").length - 1) + " ملف نصي)" : "");
         return;
       }
       if (/\.pdf$/i.test(name) || type.indexOf("pdf") >= 0) {
         var pbuf = new Uint8Array(await file.arrayBuffer());
         var info = await pdfText(pbuf);
         state.fileText = info.text;
+        var words = info.text ? info.text.split(/\s+/).filter(Boolean).length : 0;
         state.fileFacts = facts + (info.pages ? " — " + info.pages + " صفحة" : "") +
-          (info.text ? "، ونص مستخرج: " + info.text.split(/\s+/).filter(Boolean).length + " كلمة" : "، ومقدرتش أستخرج نص واضح (ملف مضغوط أو مصوّر)");
+          (words ? "، ونص مقروء: " + words + " كلمة" : "، ومفيش طبقة نص جواه (ملف مصوّر/سكانر)");
+        state.needsOcr = !words;
         return;
       }
       if (/^(text\/|application\/(json|csv|xml))/.test(type) || /\.(txt|csv|md|json|html?)$/i.test(name)) {
@@ -191,6 +203,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         var sample = state.fileText.split(/\n+/).filter(Boolean).slice(0, 6);
         sample.forEach(function (line) { lines.push("• " + line.slice(0, 120)); });
       }
+      lines.push("");
+    }
+    if (state.needsOcr) {
+      lines.push("الملف ده مفيهوش نص مقروء (صورة أو سكانر). عشان أقراه لازم تحويل صورة→نص (OCR).");
       lines.push("");
     }
     lines.push("اللي اتعمل:");
