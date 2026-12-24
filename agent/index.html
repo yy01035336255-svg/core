@@ -52,18 +52,16 @@
           <option value="claude">Claude (مدفوع)</option>
           <option value="deepseek">DeepSeek (مدفوع)</option>
         </select>
-        <label class="ag-label" for="ag-key-claude">مفتاح Claude</label>
-        <input class="ag-input ag-input--sm" id="ag-key-claude" type="password" placeholder="بيتحفظ في المتصفح بس">
-        <label class="ag-label" for="ag-key-deepseek">مفتاح DeepSeek</label>
-        <input class="ag-input ag-input--sm" id="ag-key-deepseek" type="password" placeholder="بيتحفظ في المتصفح بس">
-        <label class="ag-label" for="ag-key-groq">مفتاح Groq (مجاني)</label>
-        <input class="ag-input ag-input--sm" id="ag-key-groq" type="password" placeholder="بيتحفظ في المتصفح بس">
-        <label class="ag-label" for="ag-key-gemini">مفتاح Gemini (مجاني)</label>
-        <input class="ag-input ag-input--sm" id="ag-key-gemini" type="password" placeholder="بيتحفظ في المتصفح بس">
-        <label class="ag-label" for="ag-key-openrouter">مفتاح OpenRouter (مجاني)</label>
-        <input class="ag-input ag-input--sm" id="ag-key-openrouter" type="password" placeholder="بيتحفظ في المتصفح بس">
+        <div class="ag-keybox">
+          <label class="ag-label" for="ag-key-any">الصق أي مفتاح — وأنا أعرف هو بتاع مين</label>
+          <div class="ag-row">
+            <input class="ag-input" id="ag-key-any" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_… / AIza… / sk-ant-… / ghp_… / أي مفتاح">
+            <button class="ag-btn ag-btn--primary" type="button" id="ag-key-detect">تعرّف عليه</button>
+          </div>
+          <p class="ag-hint" id="ag-key-msg">مش محتاج تقول لي المفتاح بتاع مين — بحدده لوحدي وأحفظه وأشغّله.</p>
+          <div id="ag-key-list"></div>
+        </div>
         <label class="ag-check"><input type="checkbox" id="ag-paid-toggle"> أفتح الموديلات المدفوعة (بمزاجي)</label>
-        <button class="ag-btn ag-btn--secondary" type="button" id="ag-save-models">حفظ</button>
         <p class="ag-hint" id="ag-paid">المدفوع مقفول. المفاتيح بتتحفظ على الجهاز ده بس.</p>
       </div>
     </section>
@@ -87,6 +85,7 @@
 <script src="../shared/shell.js?v=1.0.1"></script>
 <script src="../shared/tenancy.js?v=1.0.1"></script>
 <script src="../shared/quota.js?v=1.0.1"></script>
+<script src="../shared/keydetect.js?v=1.0.2"></script>
 <script src="agent.js?v=1.0.2"></script>
 <script>
   (function () {
@@ -164,13 +163,24 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
     });
 
-    // الموديلات
-    var m = CoreAgent.models();
-    document.getElementById("ag-build-model").value = m.build || "local";
-    document.getElementById("ag-review-model").value = m.review || "local";
-    document.getElementById("ag-key-claude").value = m.claudeKey || "";
-    document.getElementById("ag-key-deepseek").value = m.deepseekKey || "";
-    document.getElementById("ag-key-groq").value = m.groqKey || "";
+    // الموديلات والمفاتيح
+    function refreshModelOptions() {
+      var list = [{ id: "local", label: "محلي (من غير مفتاح)" }].concat(CoreAgent.providers().map(function (p) {
+        var mark = p.paid ? " (مدفوع)" : (p.hasKey ? " ✓" : "");
+        return { id: p.id, label: p.label + mark };
+      }));
+      [["ag-build-model", "البناء"], ["ag-review-model", "المراجعة"]].forEach(function (pair) {
+        var sel = document.getElementById(pair[0]);
+        if (!sel) return;
+        var cur = sel.value;
+        var html = list.map(function (o) {
+          var label = o.id === "local" ? (pair[1] === "المراجعة" ? "قواعد محلية" : "محلي (من غير مفتاح)") : o.label;
+          return '<option value="' + o.id + '">' + label + "</option>";
+        }).join("");
+        sel.innerHTML = html;
+        sel.value = list.some(function (o) { return o.id === cur; }) ? cur : "local";
+      });
+    }
     function refreshModelNote() {
       var cur = CoreAgent.models();
       var ready = (cur.build === "local" || CoreAgent.hasKey(cur.build)) && (cur.review === "local" || CoreAgent.hasKey(cur.review));
@@ -179,28 +189,74 @@
         ? "المفاتيح بتتحفظ على الجهاز ده بس. المدفوع مقفول لحد ما تفتحه بنفسك."
         : "الموديل المختار مالوش مفتاح — المسار المحلي شغال، وهنقول بصراحة إن المراجعة حصلت محليًا.";
     }
-    document.getElementById("ag-key-gemini").value = m.geminiKey || "";
-    document.getElementById("ag-key-openrouter").value = m.openrouterKey || "";
+    function renderKeyList() {
+      var host = document.getElementById("ag-key-list");
+      if (!host) return;
+      var rows = window.CoreKeys ? CoreKeys.list() : [];
+      if (!rows.length) { host.innerHTML = ""; return; }
+      host.innerHTML = rows.map(function (row) {
+        var how = row.method === "probe" ? "اتأكدت بالتجربة" : (row.method === "decode" ? "من محتوى المفتاح" : "من شكل المفتاح");
+        return '<div class="ag-keyrow"><b>' + row.label + '</b> — <span dir="ltr">' + row.masked + "</span> " +
+          '<span class="ag-chip">' + how + "</span>" +
+          (row.free ? ' <span class="ag-hint">' + row.free + "</span>" : "") +
+          ' <button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-keydel="' + row.id + '">امسح</button></div>';
+      }).join("");
+    }
+    refreshModelOptions();
+    refreshModelNote();
+    renderKeyList();
+
+    document.getElementById("ag-key-detect").addEventListener("click", async function () {
+      var input = document.getElementById("ag-key-any");
+      var msg = document.getElementById("ag-key-msg");
+      var btn = this;
+      var key = input.value.trim();
+      if (!key) { msg.textContent = "الصق المفتاح الأول."; return; }
+      btn.disabled = true;
+      msg.textContent = "بشوف المفتاح ده بتاع مين…";
+      var res;
+      try { res = await CoreKeys.detect(key); }
+      catch (e) { res = { ok: false, reason: "حصلت مشكلة وأنا بجرّب المفتاح." }; }
+      btn.disabled = false;
+      if (!res || !res.ok) {
+        msg.textContent = (res && res.reason ? res.reason : "مش عارف المفتاح ده.") + " جرّب تلزقه تاني.";
+        return;
+      }
+      CoreKeys.save(key, res);
+      var how = res.method === "probe" ? "اتأكدت منه بالتجربة" : (res.method === "decode" ? "قريته من المفتاح نفسه" : "عرفته من شكل المفتاح");
+      msg.textContent = "المفتاح ده بتاع " + res.label + " — " + how + "." + (res.detail ? " " + res.detail + "." : "") + (res.note ? " " + res.note : "") + (res.warning ? " ⚠️ " + res.warning : "");
+      input.value = "";
+      refreshModelOptions();
+      refreshModelNote();
+      renderKeyList();
+    });
+
+    document.getElementById("ag-key-list").addEventListener("click", function (event) {
+      var del = event.target.closest("[data-keydel]");
+      if (!del) return;
+      CoreKeys.remove(del.getAttribute("data-keydel"));
+      refreshModelOptions();
+      refreshModelNote();
+      renderKeyList();
+    });
+
+    document.getElementById("ag-build-model").addEventListener("change", function () {
+      var cur = CoreAgent.models();
+      cur.build = this.value;
+      CoreAgent.setModels(cur);
+      refreshModelNote();
+    });
+    document.getElementById("ag-review-model").addEventListener("change", function () {
+      var cur = CoreAgent.models();
+      cur.review = this.value;
+      CoreAgent.setModels(cur);
+      refreshModelNote();
+    });
     document.getElementById("ag-paid-toggle").checked = CoreAgent.paidEnabled();
     document.getElementById("ag-paid-toggle").addEventListener("change", function () {
       CoreAgent.setPaid(this.checked);
       refreshModelNote();
     });
-    document.getElementById("ag-save-models").addEventListener("click", function () {
-      CoreAgent.setModels({
-        build: document.getElementById("ag-build-model").value,
-        review: document.getElementById("ag-review-model").value,
-        claudeKey: document.getElementById("ag-key-claude").value.trim(),
-        deepseekKey: document.getElementById("ag-key-deepseek").value.trim(),
-        groqKey: document.getElementById("ag-key-groq").value.trim(),
-        geminiKey: document.getElementById("ag-key-gemini").value.trim(),
-        openrouterKey: document.getElementById("ag-key-openrouter").value.trim()
-      });
-      refreshModelNote();
-    });
-    document.getElementById("ag-build-model").addEventListener("change", refreshModelNote);
-    document.getElementById("ag-review-model").addEventListener("change", refreshModelNote);
-    refreshModelNote();
 
     // الصوت
     var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
