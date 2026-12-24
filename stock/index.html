@@ -48,7 +48,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   function setItems(list) { write("stock.items", list); }
   function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
   function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  var LIMIT = "مجاني بلا حد · شغال على جهازك";
+  var LIMIT = "مجاني بلا حد · محلي";
 
   /* ---------- المخزون ---------- */
   function stockHtml() {
