@@ -42,6 +42,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 
 <script src="../shared/sites.js?v=1.0.5"></script>
 <script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
 <script src="../shared/toolkit.js?v=1.0.7"></script>
@@ -204,7 +205,14 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     { id: "restore", icon: "♻️", name: "استرجاع", desc: "رجّع بياناتك من ملف نسخة احتياطية.", limit: LIMIT, html: panelRestore, wire: wire },
     { id: "stats", icon: "📊", name: "إحصاءات", desc: "كام عنصر في كل حاجة عندك.", limit: LIMIT, html: panelStats, wire: wire },
     { id: "clean", icon: "🧹", name: "تنظيف", desc: "امسح الفاضي والقديم من غير ما تضيّع المهم.", limit: LIMIT, html: panelClean, wire: wire },
-    { id: "report", icon: "🧾", name: "تقرير", desc: "تقرير مختصر عن بياناتك.", limit: LIMIT, html: panelReport, wire: wire }
+    { id: "report", icon: "🧾", name: "تقرير", desc: "تقرير مختصر عن بياناتك.", limit: LIMIT, html: panelReport, wire: wire },
+    { id: "net", name: "معلومات الشبكة", icon: "🛰", desc: "الشبكة اللي انت متصل منها دلوقتي.", limit: "مجاني · بدون مفتاح · ١٠٠٠ طلب/يوم", daily: 0, api: true,
+      fields: [],
+      run: function () {
+        return fetch("https://ipapi.co/json/", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("الخدمة ردّت بـ " + r.status); return r.json(); }).then(function (j) {
+          return "المدينة: " + (j.city || "—") + "\nالبلد: " + (j.country_name || "—") + "\nالشبكة: " + (j.org || "—") + "\n\n— المصدر: ipapi.co (مجاني بدون مفتاح، ١٠٠٠ طلب/يوم).";
+        });
+      } }
   ];
 
   page = CoreToolkit.mountPage({
