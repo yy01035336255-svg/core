@@ -45,6 +45,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 </div>
 
 <script src="../shared/auth.js?v=1.0.4"></script>
+<script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.4"></script>
 <script src="../shared/tenancy.js?v=1.0.4"></script>
 <script src="../shared/quota.js?v=1.0.4"></script>
@@ -291,7 +292,17 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     { id: "shop", icon: "🛒", name: "قائمة التسوق", desc: "قائمة مشترياتك وتكلفتها.", limit: LIMIT, html: panelShop, wire: wire },
     { id: "wage", icon: "💵", name: "حاسبة الأجور", desc: "الأجر اليومي والشهري والإضافي.", limit: LIMIT, html: panelWage, wire: function () { wire(); calcWage(); } },
     { id: "deliv", icon: "🚚", name: "التوصيل", desc: "طلبات التوصيل وحالتها ورسومها.", limit: LIMIT, html: panelDeliv, wire: wire },
-    { id: "report", icon: "⚡", name: "تقرير سريع", desc: "ملخّص النهاردة في نظرة واحدة.", limit: LIMIT, html: panelReport, wire: wire }
+    { id: "report", icon: "⚡", name: "تقرير سريع", desc: "ملخّص النهاردة في نظرة واحدة.", limit: LIMIT, html: panelReport, wire: wire },
+    { id: "weather", name: "الطقس", icon: "🌤", desc: "حرارة ورياح دلوقتي — قبل ما تخطّط توصيل.", limit: "مجاني · بدون مفتاح · ١٠٬٠٠٠ طلب/يوم", daily: 0, api: true,
+      fields: [{ id: "lat", label: "خط العرض", placeholder: "30.01" }, { id: "lon", label: "خط الطول", placeholder: "31.20" }],
+      run: function (v) {
+        var lat = Number(v.lat) || 30.01, lon = Number(v.lon) || 31.2;
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,wind_speed_10m,relative_humidity_2m";
+        return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("الخدمة ردّت بـ " + r.status); return r.json(); }).then(function (j) {
+          var c = j.current || {};
+          return "الحرارة: " + c.temperature_2m + "°\nالرطوبة: " + c.relative_humidity_2m + "%\nالرياح: " + c.wind_speed_10m + " كم/س\n\n— المصدر: open-meteo.com (مجاني بدون مفتاح).";
+        });
+      } }
   ];
 
   page = CoreToolkit.mountPage({
