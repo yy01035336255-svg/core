@@ -46,6 +46,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 
 <script src="../shared/sites.js?v=1.0.5"></script>
 <script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
 <script src="../shared/toolkit.js?v=1.0.7"></script>
@@ -240,7 +241,17 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     { id: "steps", icon: "🪜", name: "مشغّل خطوات", desc: "رتّب خطواتك ونفّذها بالترتيب.", limit: LIMIT, html: panelSteps, wire: wire },
     { id: "rules", icon: "🎯", name: "مشروطات", desc: "لو حصل كذا → اعمل كذا.", limit: LIMIT, html: panelRules, wire: wire },
     { id: "log", icon: "🧾", name: "سجل التشغيل", desc: "كل اللي اتشغّل وامتى.", limit: LIMIT, html: panelLog, wire: wire },
-    { id: "weekly", icon: "📊", name: "تقرير أسبوعي", desc: "ملخّص أسبوعك في نظرة.", limit: LIMIT, html: panelWeekly, wire: wire }
+    { id: "weekly", icon: "📊", name: "تقرير أسبوعي", desc: "ملخّص أسبوعك في نظرة.", limit: LIMIT, html: panelWeekly, wire: wire },
+    { id: "clock", name: "توقيت العالم", icon: "⏱", desc: "الساعة دلوقتي في أي مدينة.", limit: "مجاني · بدون مفتاح · حد غير معلن", daily: 0, api: true,
+      fields: [{ id: "tz", label: "المنطقة الزمنية", placeholder: "Africa/Cairo" }],
+      run: function (v) {
+        var tz = String(v.tz || "Africa/Cairo").trim();
+        return fetch("https://timeapi.io/api/Time/current/zone?timeZone=" + encodeURIComponent(tz), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("المنطقة مش معروفة (" + r.status + ")"); return r.json(); }).then(function (j) {
+          return tz + "\nالتاريخ: " + j.year + "-" + String(j.month).padStart(2, "0") + "-" + String(j.day).padStart(2, "0") +
+            "\nالساعة: " + String(j.hour).padStart(2, "0") + ":" + String(j.minute).padStart(2, "0") +
+            "\n\n— المصدر: timeapi.io (مجاني بدون مفتاح).";
+        });
+      } }
   ];
 
   page = CoreToolkit.mountPage({
