@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+/* ============================================================
+   تجهيز مجلد النشر — مستر يوسف
+   ------------------------------------------------------------
+   بعد البناء، بيلف الملفات اللي الموقع محتاجها بس ويحطها في dist/:
+   الصفحة، الأصول، الأيقونات، المانيفست، عامل الخدمة، الصفحات الجاهزة،
+   ومعاهم مجلدات hub/ و studio/ و ui/ (أدوات مستقلة ليها صفحتها).
+   الاستخدام: node build/pack.mjs
+   ============================================================ */
+import { rmSync, mkdirSync, cpSync, existsSync, readdirSync, statSync, readFileSync, writeFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { zipDist } from "./zip.mjs";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const dist = join(root, "dist");
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(dist, { recursive: true });
+
+const files = ["index.html", "manifest.webmanifest", "sw.js", "version.json", "progress.json"];
+const dirs = ["assets", "sites", "hub", "studio", "ui", "export", "data", "project", "shared", "agent", "stock", "books", "operations", "content", "front", "code", "automation", "files", "dev", "progress"];
+const icons = readdirSync(root).filter((name) => /^icon-.*\.(png|svg)$/.test(name));
+
+let count = 0;
+for (const file of files) {
+  const from = join(root, file);
+  if (!existsSync(from)) { console.error("ناقص: " + file); process.exit(1); }
+  cpSync(from, join(dist, file));
+  count += 1;
+}
+for (const dir of dirs) {
+  const from = join(root, dir);
+  if (!existsSync(from)) continue;
+  cpSync(from, join(dist, dir), { recursive: true });
+  count += readdirSync(from).length;
+}
+
+// ملفات الجافاسكريبت الأصلية مش محتاجة تتنشر: الباندل لوحده هو اللي بيشتغل
+const builtAssets = join(dist, "assets");
+if (existsSync(builtAssets)) {
+  for (const name of readdirSync(builtAssets)) {
+    if (!name.endsWith(".js")) continue;
+    if (name === "bundle.min.js") continue;
+    rmSync(join(builtAssets, name));
+  }
+}
+for (const icon of icons) {
+  cpSync(join(root, icon), join(dist, icon));
+  count += 1;
+}
+
+// نسخة قديمة من الستايل/السكريبتات مش محتاجة تتنشر
+for (const stale of ["assets/styles.css"]) {
+  const path = join(dist, stale);
+  if (existsSync(path)) rmSync(path);
+}
+
+// ===== PWA لكل موقع: مانيفست + عامل خدمة + أيقونة بلون القسم =====
+const SITES = [
+  { dir: "stock", ar: "المخزون والبيع", short: "المخزون", color: "#0f6b57", label: "مخزون" },
+  { dir: "books", ar: "الحسابات", short: "الحسابات", color: "#0e7490", label: "حساب" },
+  { dir: "operations", ar: "التشغيل", short: "التشغيل", color: "#b45309", label: "تشغيل" },
+  { dir: "content", ar: "المحتوى", short: "المحتوى", color: "#7c3aed", label: "محتوى" },
+  { dir: "agent", ar: "الإيجنت", short: "الإيجنت", color: "#1d4ed8", label: "إيجنت" },
+  { dir: "code", ar: "البرمجة", short: "البرمجة", color: "#4338ca", label: "برمجة" },
+  { dir: "automation", ar: "الأتمتة", short: "الأتمتة", color: "#047857", label: "أتمتة" },
+  { dir: "files", ar: "الملفات", short: "الملفات", color: "#0f766e", label: "ملفات" },
+  { dir: "data", ar: "البيانات", short: "البيانات", color: "#475569", label: "بيانات" },
+  { dir: "dev", ar: "المطوّر", short: "المطوّر", color: "#0369a1", label: "مطور" },
+  { dir: "progress", ar: "المتابعة", short: "المتابعة", color: "#be123c", label: "متابعة" },
+  { dir: "front", ar: "الباب الواحد", short: "الباب الواحد", color: "#111827", label: "باب" }
+];
+
+const SW = `/* عامل الخدمة — بيخلي الموقع يفتح من الشاشة الرئيسية ويفتح أوفلاين */
+var CACHE = "core-site-v1";
+self.addEventListener("install", function () { self.skipWaiting(); });
+self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
+self.addEventListener("fetch", function (event) {
+  var url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== location.origin) return;
+  event.respondWith(
+    fetch(event.request).then(function (res) {
+      var copy = res.clone();
+      caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); }).catch(function () {});
+      return res;
+    }).catch(function () { return caches.match(event.request); })
+  );
+});
+`;
+
+const iconSvg = (site) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="${site.short}">
+  <rect width="512" height="512" rx="112" fill="${site.color}"/>
+  <text x="256" y="316" text-anchor="middle" font-family="'Noto Naskh Arabic','Noto Sans Arabic','Segoe UI',system-ui,sans-serif" font-size="150" font-weight="700" fill="#ffffff">${site.label}</text>
+</svg>
+`;
+
+const inject = (file, before, tag, where) => {
+  let html = readFileSync(file, "utf8");
+  if (html.includes(tag.slice(0, 40))) return false;
+  const at = where === "last" ? html.lastIndexOf(before) : html.indexOf(before);
+  if (at < 0) return false;
+  writeFileSync(file, html.slice(0, at) + tag + html.slice(at));
+  return true;
+};
+
+let pwaCount = 0;
+for (const site of SITES) {
+  const target = join(dist, site.dir);
+  if (!existsSync(target) || !existsSync(join(target, "index.html"))) continue;
+  writeFileSync(join(target, "manifest.webmanifest"), JSON.stringify({
+    name: site.ar + " — مستر يوسف",
+    short_name: site.short,
+    description: "أداة من لوحة مستر يوسف — " + site.ar,
+    lang: "ar",
+    dir: "rtl",
+    start_url: "./",
+    scope: "./",
+    display: "standalone",
+    background_color: "#f5f5f2",
+    theme_color: site.color,
+    icons: [
+      { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: "../hub/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "../hub/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+    ]
+  }, null, 2) + "\n");
+  writeFileSync(join(target, "sw.js"), SW);
+  writeFileSync(join(target, "icon.svg"), iconSvg(site));
+  inject(join(target, "index.html"), "</head>", '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="../hub/icon-180.png">\n');
+  inject(join(target, "index.html"), "</body>", '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>\n', "last");
+  pwaCount += 1;
+}
+if (existsSync(join(dist, "hub", "index.html"))) {
+  inject(join(dist, "hub", "index.html"), "</head>", '<link rel="apple-touch-icon" href="icon-180.png">\n');
+  inject(join(dist, "hub", "index.html"), "</body>", '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>\n', "last");
+  pwaCount += 1;
+}
+count += pwaCount * 3;
+
+const walk = (dir) => readdirSync(dir).reduce((total, name) => {
+  const full = join(dir, name);
+  return total + (statSync(full).isDirectory() ? walk(full) : statSync(full).size);
+}, 0);
+
+const zipMeta = zipDist(dist);
+console.log("زيب المنصة: " + zipMeta.files + " ملف، " + (zipMeta.bytes / 1048576).toFixed(2) + " ميجا");
+console.log("dist جاهز: " + count + " ملف، " + (walk(dist) / 1024 / 1024).toFixed(2) + " ميجا");
