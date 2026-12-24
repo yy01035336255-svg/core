@@ -18,7 +18,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 const files = ["index.html", "manifest.webmanifest", "sw.js", "version.json"];
-const dirs = ["assets", "sites", "hub", "studio", "ui", "export", "data", "project", "shared", "agent", "stock", "books", "operations", "content", "front", "code", "automation", "files"];
+const dirs = ["assets", "sites", "hub", "studio", "ui", "export", "data", "project", "shared", "agent", "stock", "books", "operations", "content", "front", "code", "automation", "files", "dev"];
 const icons = readdirSync(root).filter((name) => /^icon-.*\.(png|svg)$/.test(name));
 
 let count = 0;
@@ -66,6 +66,7 @@ const SITES = [
   { dir: "automation", ar: "الأتمتة", short: "الأتمتة", color: "#047857", label: "أتمتة" },
   { dir: "files", ar: "الملفات", short: "الملفات", color: "#0f766e", label: "ملفات" },
   { dir: "data", ar: "البيانات", short: "البيانات", color: "#475569", label: "بيانات" },
+  { dir: "dev", ar: "المطوّر", short: "المطوّر", color: "#0369a1", label: "مطور" },
   { dir: "front", ar: "الباب الواحد", short: "الباب الواحد", color: "#111827", label: "باب" }
 ];
 
