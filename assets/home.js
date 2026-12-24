@@ -261,7 +261,7 @@
 
   var CSS =
     '#sec-home{display:none!important}' +
-    '.pside{position:fixed;top:0;inset-inline-end:0;height:100vh;width:248px;z-index:70;background:var(--my-surface,#fff);' +
+    '.pside{position:fixed;top:0;right:0;left:auto;height:100vh;width:248px;z-index:70;background:var(--my-surface,#fff);' +
     'border-inline-start:1px solid var(--my-line,#e5e7eb);padding:60px 10px 18px;overflow-y:auto;box-shadow:-8px 0 24px rgba(16,33,29,.06);' +
     'transition:transform .22s ease;font-family:inherit}' +
     '.pside__h{display:flex;align-items:center;justify-content:space-between;margin:0 6px 10px}' +
@@ -278,13 +278,13 @@
     '.pside__sw[aria-pressed="true"]{background:#16a34a;border-color:#16a34a}' +
     '.pside__sw[aria-pressed="true"]::after{background:#fff;transform:translateX(-18px)}' +
     '.pside__note{font-size:.68rem;color:var(--my-muted,#6b7280);margin:6px 6px 0;line-height:1.7}' +
-    'body.pside-on{padding-inline-end:248px}' +
-    '.pside__fab{display:none;position:fixed;top:10px;inset-inline-end:10px;z-index:75;border:1px solid var(--my-line,#e5e7eb);' +
+    'body.pside-on{padding-right:248px}' +
+    '.pside__fab{display:none;position:fixed;top:10px;left:10px;right:auto;z-index:75;border:1px solid var(--my-line,#e5e7eb);' +
     'background:var(--my-surface,#fff);border-radius:999px;padding:7px 12px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}' +
     '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid #f59e0b;font-weight:700}' +
     '.pside__warn button{margin-top:8px;border:0;border-radius:9px;padding:6px 12px;font:inherit;font-weight:800;background:#16a34a;color:#fff;cursor:pointer}' +
-    '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:translateX(0)}' +
-    '.pside__close{display:block}.pside__fab{display:block}body.pside-on{padding-inline-end:0}}';
+    '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:none}' +
+    '.pside__close{display:block}.pside__fab{display:block}body.pside-on{padding-right:0}}';
 
   /* ١٠ برامج بالظبط — كل سطر برنامج واحد بمفتاح واحد */
   var GROUPS = [
