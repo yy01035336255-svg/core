@@ -28,6 +28,9 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .fd-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
 .fd-file{font-size:.8rem;color:var(--my-muted)}
 .fd-hidden{display:none}
+.fd-key{margin-top:10px;border-top:1px dashed var(--my-line);padding-top:8px}
+.fd-key summary{font-size:.8rem;font-weight:800;color:var(--my-accent);cursor:pointer}
+.fd-key .fd-facts{margin-top:6px}
 </style>
 </head>
 <body>
@@ -266,6 +269,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     return '<section class="fd-card"><p class="fd-q">إيه اللي عايزه؟ اكتب الأمر بالبلدي وأنا أنفّذه.</p>' +
       '<textarea class="fd-area" id="fd-cmd" placeholder="مثال: جهّز لي ملخص لفاتورة العميل وطلبات الدفع">' + esc(state.command) + '</textarea>' +
       '<div class="fd-row"><button class="fd-btn" type="button" id="fd-next">التالي</button></div>' +
+      '<details class="fd-key"><summary>عندك مفتاح؟ (اختياري — بيخلّي التنفيذ بالموديل)</summary>' +
+      '<div class="fd-row"><input class="fd-in" id="fd-key" type="password" autocomplete="off" spellcheck="false" placeholder="الصق أي مفتاح — وأنا أعرف هو بتاع مين">' +
+      '<button class="fd-btn fd-btn--g" type="button" id="fd-key-go">تعرّف عليه</button></div>' +
+      '<p class="fd-facts" id="fd-key-msg">التعرّف على جهازك من غير أي إرسال. المفتاح بيفضل في الصفحة دي بس.</p></details>' +
       '<p class="fd-hint">مفيش خانات ولا مزوّدين — إنت بتكتب، وأنا بقرر.</p></section>';
   }
 
@@ -305,6 +312,43 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       state.step = "file";
       render();
     });
+    var keyGo = document.getElementById("fd-key-go");
+    if (keyGo) keyGo.addEventListener("click", function () {
+      var input = document.getElementById("fd-key");
+      var msg = document.getElementById("fd-key-msg");
+      var key = input.value.trim();
+      if (!key) { msg.textContent = "الصق المفتاح الأول."; return; }
+      var res = CoreKeys.detect(key);
+      if (!res.ok) {
+        if (res.kind === "ambiguous") {
+          msg.textContent = res.reason + " ";
+          var pick = document.createElement("span");
+          pick.id = "fd-key-pick";
+          res.candidates.forEach(function (c) {
+            var b = document.createElement("button");
+            b.className = "fd-btn fd-btn--g";
+            b.type = "button";
+            b.textContent = c.label;
+            b.addEventListener("click", function () {
+              var saved = CoreKeys.save(key, { provider: c.id });
+              msg.textContent = saved.ok ? ("اتحفظ " + saved.entry.label + " في الذاكرة — التنفيذ هيبقى بالموديل.") : saved.reason;
+              input.value = "";
+            });
+            pick.appendChild(b);
+          });
+          msg.appendChild(pick);
+          return;
+        }
+        msg.textContent = res.kind === "forbidden" ? ("مش هحفظ المفتاح ده: " + res.reason) : res.reason;
+        return;
+      }
+      var saved2 = CoreKeys.save(key, res);
+      msg.textContent = saved2.ok
+        ? ("المفتاح ده بتاع " + res.label + " — اتحفظ في الذاكرة، والتنفيذ هيبقى بالموديل." + (res.routable ? "" : " (مش مزوّد نماذج — اتحفظ للمعرفة بس)"))
+        : saved2.reason;
+      input.value = "";
+    });
+
     var fileInput = document.getElementById("fd-file");
     if (fileInput) fileInput.addEventListener("change", async function () {
       var file = this.files && this.files[0];
