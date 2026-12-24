@@ -31,29 +31,25 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .dt-num{font-variant-numeric:tabular-nums;text-align:center}
 .dt-out{white-space:pre-wrap;font-size:.88rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:320px;overflow:auto}
 .dt-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
+.tk-card--wide .dt-card{border:0;box-shadow:none;margin:0;background:transparent}
+.tk-card--wide .dt-head{display:none}
 </style>
 </head>
 <body>
 <div class="dt-wrap">
-  <div class="dt-tabs" id="dt-tabs"></div>
-  <div id="dt-panels"></div>
+  <div id="tk-root"></div>
 </div>
 
 <script src="../shared/sites.js?v=1.0.5"></script>
 <script src="../shared/auth.js?v=1.0.5"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
+<script src="../shared/toolkit.js?v=1.0.7"></script>
 <script>
 (function () {
   "use strict";
-  var TABS = [
-    { id: "backup", name: "💾 نسخة احتياطية" },
-    { id: "restore", name: "♻️ استرجاع" },
-    { id: "stats", name: "📊 إحصاءات" },
-    { id: "clean", name: "🧹 تنظيف" },
-    { id: "report", name: "🧾 تقرير" }
-  ];
-  var current = "backup";
+  var LIMIT = "مجاني بلا حد · محلي";
+  var page = null;
 
   function store() { try { return window.localStorage; } catch (e) { return null; } }
   function appKeys() {
@@ -81,11 +77,6 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  function renderTabs() {
-    document.getElementById("dt-tabs").innerHTML = TABS.map(function (t) {
-      return '<button class="dt-tab' + (t.id === current ? " dt-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
-    }).join("");
-  }
 
   function panelBackup() {
     var data = dump();
@@ -155,16 +146,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       '<p class="dt-hint"><button class="dt-btn dt-btn--g dt-btn--sm" type="button" id="dt-rep-copy">انسخ التقرير</button></p></div></section>';
   }
 
-  function render() {
-    renderTabs();
-    var host = document.getElementById("dt-panels");
-    if (current === "backup") host.innerHTML = panelBackup();
-    else if (current === "restore") host.innerHTML = panelRestore();
-    else if (current === "stats") host.innerHTML = panelStats();
-    else if (current === "clean") host.innerHTML = panelClean();
-    else host.innerHTML = panelReport();
-    wire();
-  }
+  function render() { if (page && page.reopen) page.reopen(); }
 
   function wire() {
     var dl = document.getElementById("dt-b-dl");
@@ -217,14 +199,20 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
-  document.getElementById("dt-tabs").addEventListener("click", function (event) {
-    var btn = event.target.closest("[data-tab]");
-    if (!btn) return;
-    current = btn.getAttribute("data-tab");
-    render();
-  });
+  var TOOLS = [
+    { id: "backup", icon: "💾", name: "نسخة احتياطية", desc: "نزّل كل بياناتك في ملف واحد.", limit: LIMIT, html: panelBackup, wire: wire },
+    { id: "restore", icon: "♻️", name: "استرجاع", desc: "رجّع بياناتك من ملف نسخة احتياطية.", limit: LIMIT, html: panelRestore, wire: wire },
+    { id: "stats", icon: "📊", name: "إحصاءات", desc: "كام عنصر في كل حاجة عندك.", limit: LIMIT, html: panelStats, wire: wire },
+    { id: "clean", icon: "🧹", name: "تنظيف", desc: "امسح الفاضي والقديم من غير ما تضيّع المهم.", limit: LIMIT, html: panelClean, wire: wire },
+    { id: "report", icon: "🧾", name: "تقرير", desc: "تقرير مختصر عن بياناتك.", limit: LIMIT, html: panelReport, wire: wire }
+  ];
 
-  render();
+  page = CoreToolkit.mountPage({
+    site: "data",
+    title: "البيانات",
+    note: "٥ أدوات، كل واحدة شاشتها لوحدها، ومعاها ٤ أزرار: تشغيل · إيقاف · نسخ · حذف، والليميت مكتوب على كل أداة.",
+    tools: TOOLS
+  });
   if (window.CoreShell) CoreShell.mount({ name: "البيانات", logo: "../shared/logo.svg", hub: "../hub/" });
 })();
 </script>
