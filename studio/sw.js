@@ -1,5 +1,5 @@
 /* استوديو البناء — أوفلاين */
-var CACHE = "studio-v1";
+var CACHE = "studio-v2";
 var ASSETS = [
   "./", "index.html", "studio.css", "studio.js", "run.html",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-180.png"
