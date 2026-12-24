@@ -35,29 +35,25 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .op-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
 .op-done td{opacity:.55;text-decoration:line-through}
 .op-report{white-space:pre-wrap;font-size:.9rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px}
+.tk-card--wide .op-card{border:0;box-shadow:none;margin:0;background:transparent}
+.tk-card--wide .op-head{display:none}
 </style>
 </head>
 <body>
 <div class="op-wrap">
-  <div class="op-tabs" id="op-tabs"></div>
-  <div id="op-panels"></div>
+  <div id="tk-root"></div>
 </div>
 
 <script src="../shared/auth.js?v=1.0.4"></script>
 <script src="../shared/shell.js?v=1.0.4"></script>
 <script src="../shared/tenancy.js?v=1.0.4"></script>
 <script src="../shared/quota.js?v=1.0.4"></script>
+<script src="../shared/toolkit.js?v=1.0.6"></script>
 <script>
 (function () {
   "use strict";
-  var TABS = [
-    { id: "appts", name: "📅 المواعيد" },
-    { id: "shop", name: "🛒 قائمة التسوق" },
-    { id: "wage", name: "💵 حاسبة الأجور" },
-    { id: "deliv", name: "🚚 التوصيل" },
-    { id: "report", name: "⚡ تقرير سريع" }
-  ];
-  var current = "appts";
+  var LIMIT = "مجاني بلا حد · محلي";
+  var page = null;
   var STATUS = ["قيد التحضير", "مع المندوب", "تم التسليم"];
 
   function read(name, fallback) {
@@ -74,11 +70,6 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     return d.getFullYear() + "-" + m + "-" + day;
   }
 
-  function renderTabs() {
-    document.getElementById("op-tabs").innerHTML = TABS.map(function (t) {
-      return '<button class="op-tab' + (t.id === current ? " op-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
-    }).join("");
-  }
 
   /* ---------------- المواعيد ---------------- */
   function panelAppts() {
@@ -182,17 +173,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       '</div></section>';
   }
 
-  function render() {
-    renderTabs();
-    var host = document.getElementById("op-panels");
-    if (current === "appts") host.innerHTML = panelAppts();
-    else if (current === "shop") host.innerHTML = panelShop();
-    else if (current === "wage") host.innerHTML = panelWage();
-    else if (current === "deliv") host.innerHTML = panelDeliv();
-    else host.innerHTML = panelReport();
-    wire();
-    if (current === "wage") calcWage();
-  }
+  function render() { if (page && page.reopen) page.reopen(); }
 
   function wire() {
     var aAdd = document.getElementById("op-a-add");
@@ -305,14 +286,20 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     if (out) out.textContent = "الشهري: " + money(base + extra) + " — اليومي: " + money(rate * hours) + " — الإضافي: " + money(extra);
   }
 
-  document.getElementById("op-tabs").addEventListener("click", function (event) {
-    var btn = event.target.closest("[data-tab]");
-    if (!btn) return;
-    current = btn.getAttribute("data-tab");
-    render();
-  });
+  var TOOLS = [
+    { id: "appts", icon: "📅", name: "المواعيد", desc: "مواعيدك مرتّبة، وعلّم اللي خلص.", limit: LIMIT, html: panelAppts, wire: wire },
+    { id: "shop", icon: "🛒", name: "قائمة التسوق", desc: "قائمة مشترياتك وتكلفتها.", limit: LIMIT, html: panelShop, wire: wire },
+    { id: "wage", icon: "💵", name: "حاسبة الأجور", desc: "الأجر اليومي والشهري والإضافي.", limit: LIMIT, html: panelWage, wire: function () { wire(); calcWage(); } },
+    { id: "deliv", icon: "🚚", name: "التوصيل", desc: "طلبات التوصيل وحالتها ورسومها.", limit: LIMIT, html: panelDeliv, wire: wire },
+    { id: "report", icon: "⚡", name: "تقرير سريع", desc: "ملخّص النهاردة في نظرة واحدة.", limit: LIMIT, html: panelReport, wire: wire }
+  ];
 
-  render();
+  page = CoreToolkit.mountPage({
+    site: "operations",
+    title: "التشغيل",
+    note: "٥ أدوات، كل واحدة شاشتها لوحدها، ومعاها ٤ أزرار: تشغيل · إيقاف · نسخ · حذف، والليميت مكتوب على كل أداة.",
+    tools: TOOLS
+  });
   if (window.CoreShell) CoreShell.mount({ name: "التشغيل", logo: "../shared/logo.svg", hub: "../hub/" });
   if (window.CoreSkills) CoreSkills.register({ id: "operations", name: "التشغيل", icon: "⚡", href: "../operations/", group: "التشغيل" });
 })();
