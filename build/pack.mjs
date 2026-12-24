@@ -92,10 +92,10 @@ const iconSvg = (site) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 </svg>
 `;
 
-const inject = (file, before, tag) => {
+const inject = (file, before, tag, where) => {
   let html = readFileSync(file, "utf8");
   if (html.includes(tag.slice(0, 40))) return false;
-  const at = html.lastIndexOf(before);
+  const at = where === "last" ? html.lastIndexOf(before) : html.indexOf(before);
   if (at < 0) return false;
   writeFileSync(file, html.slice(0, at) + tag + html.slice(at));
   return true;
@@ -125,12 +125,12 @@ for (const site of SITES) {
   writeFileSync(join(target, "sw.js"), SW);
   writeFileSync(join(target, "icon.svg"), iconSvg(site));
   inject(join(target, "index.html"), "</head>", '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="../hub/icon-180.png">\n');
-  inject(join(target, "index.html"), "</body>", '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>\n');
+  inject(join(target, "index.html"), "</body>", '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>\n', "last");
   pwaCount += 1;
 }
 if (existsSync(join(dist, "hub", "index.html"))) {
   inject(join(dist, "hub", "index.html"), "</head>", '<link rel="apple-touch-icon" href="icon-180.png">\n');
-  inject(join(dist, "hub", "index.html"), "</body>", '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>\n');
+  inject(join(dist, "hub", "index.html"), "</body>", '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>\n', "last");
   pwaCount += 1;
 }
 count += pwaCount * 3;
