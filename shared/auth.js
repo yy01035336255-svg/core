@@ -1,0 +1,254 @@
+/* ============================================================
+   الدخول الموحّد — مستر يوسف
+   ------------------------------------------------------------
+   كل الأدوات على نفس الأصل (نفس الدومين)، فجلسة واحدة في
+   localStorage بتفتح كل الأدوات.
+   • لو إعدادات Supabase متظبطة (رابط + مفتاح anon): دخول بالإيميل والباسورد.
+   • لو مش متظبطة: رمز دخول للجهاز (يتعمل أول مرة، ويتحفظ مُشفّر).
+   أي أداة بتستدعي CoreAuth.gate() قبل ما تعرض محتواها.
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var SESSION_KEY = "core.auth.session";
+  var CONFIG_KEY = "core.auth.config";
+  var PASS_KEY = "core.auth.pass";
+
+  function readJson(key) {
+    try { return JSON.parse(root.localStorage.getItem(key) || "null"); } catch (e) { return null; }
+  }
+  function writeJson(key, value) {
+    try { root.localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  }
+
+  function config() {
+    var saved = readJson(CONFIG_KEY) || {};
+    if (saved.url && saved.key) return saved;
+    // ممكن نلقط إعدادات Supabase من التطبيق الأساسي لو موجودة
+    try {
+      for (var i = 0; i < root.localStorage.length; i += 1) {
+        var name = root.localStorage.key(i) || "";
+        if (!/supa|core/i.test(name)) continue;
+        var value = root.localStorage.getItem(name) || "";
+        var url = value.match(/https:\/\/[a-z0-9]+\.supabase\.co/i);
+        var key = value.match(/eyJ[A-Za-z0-9_\-\.]{20,}/);
+        if (url && key) return { url: url[0].replace(/\/+$/, ""), key: key[0], detected: true };
+      }
+    } catch (e) {}
+    return { url: "", key: "" };
+  }
+
+  function setConfig(url, key) {
+    return writeJson(CONFIG_KEY, { url: String(url || "").trim().replace(/\/+$/, ""), key: String(key || "").trim() });
+  }
+
+  function session() { return readJson(SESSION_KEY); }
+  function isSignedIn() {
+    var s = session();
+    if (!s || !s.at) return false;
+    if (s.mode === "device") return true;
+    return !!s.token;
+  }
+  function user() { var s = session(); return s ? { email: s.email || "", mode: s.mode, at: s.at } : null; }
+  function signOut() {
+    try { root.localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    return true;
+  }
+
+  async function digest(text) {
+    var raw = String(text);
+    var data;
+    if (root.TextEncoder) {
+      data = new root.TextEncoder().encode(raw);
+    } else {
+      data = new Uint8Array(raw.length);
+      for (var k = 0; k < raw.length; k += 1) data[k] = raw.charCodeAt(k) & 0xff;
+    }
+    if (root.crypto && root.crypto.subtle) {
+      var hash = await root.crypto.subtle.digest("SHA-256", data);
+      return Array.prototype.map.call(new Uint8Array(hash), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    }
+    // احتياطي لو المتصفح مافيهوش SubtleCrypto (نفس الجهاز بس)
+    var h = 0;
+    for (var i = 0; i < data.length; i += 1) { h = (h * 31 + data[i]) >>> 0; }
+    return "weak-" + h.toString(16);
+  }
+
+  async function signInSupabase(cfg, email, password) {
+    var response = await root.fetch(cfg.url + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { apikey: cfg.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password })
+    });
+    var body = await response.json().catch(function () { return {}; });
+    if (!response.ok) {
+      var message = body.error_description || body.msg || body.error || ("HTTP " + response.status);
+      throw new Error(message);
+    }
+    return { mode: "supabase", email: email, token: body.access_token || "", at: new Date().toISOString() };
+  }
+
+  async function signUpSupabase(cfg, email, password) {
+    var response = await root.fetch(cfg.url + "/auth/v1/signup", {
+      method: "POST",
+      headers: { apikey: cfg.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password })
+    });
+    var body = await response.json().catch(function () { return {}; });
+    if (!response.ok) throw new Error(body.msg || body.error_description || ("HTTP " + response.status));
+    if (body.access_token) return { mode: "supabase", email: email, token: body.access_token, at: new Date().toISOString() };
+    return null; // محتاج تأكيد إيميل
+  }
+
+  // بعد الرجوع من Google/GitHub بييجي التوكن في الـ hash — بنحوّله لجلسة وننضّف العنوان
+  function absorbRedirect() {
+    try {
+      var hash = String(root.location.hash || "").replace(/^#/, "");
+      if (!hash || hash.indexOf("access_token") === -1) return false;
+      var params = {};
+      hash.split("&").forEach(function (pair) {
+        var bits = pair.split("=");
+        params[decodeURIComponent(bits[0])] = decodeURIComponent((bits[1] || "").replace(/\+/g, " "));
+      });
+      if (!params.access_token) return false;
+      writeJson(SESSION_KEY, { mode: "supabase", email: "", token: params.access_token, refresh: params.refresh_token || "", at: new Date().toISOString() });
+      try { root.history.replaceState(null, "", root.location.pathname + root.location.search); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function startOAuth(provider, redirectTo) {
+    var cfg = config();
+    if (!cfg.url || !cfg.key) return { ok: false, message: "الدخول الاجتماعي محتاج إعداد Supabase الأول." };
+    var target = cfg.url + "/auth/v1/authorize?provider=" + encodeURIComponent(provider) + "&redirect_to=" + encodeURIComponent(redirectTo);
+    try {
+      var probe = await root.fetch(target, { method: "GET", redirect: "manual" });
+      if (probe && probe.status >= 400) {
+        var body = await probe.json().catch(function () { return {}; });
+        var text = body.msg || body.error_description || body.error || ("HTTP " + probe.status);
+        return { ok: false, message: /not enabled|Unsupported provider/i.test(text) ? "المزوّد ده لسه مش متظبط في مشروع Supabase." : text };
+      }
+      root.location.assign(target);
+      return { ok: true };
+    } catch (error) {
+      // الرد الأوبيك (تحويل للمزوّد) بيرمي في بعض المتصفحات — معناها إن المزوّد متظبط
+      root.location.assign(target);
+      return { ok: true };
+    }
+  }
+
+  function gate(options) {
+    options = options || {};
+    var appName = options.appName || "مستر يوسف";
+    absorbRedirect();
+    if (isSignedIn()) return Promise.resolve(user());
+
+    var cfg = config();
+    var hasSupabase = !!(cfg.url && cfg.key);
+    var pass = readJson(PASS_KEY);
+
+    return new Promise(function (resolve) {
+      var host = root.document.createElement("div");
+      host.className = "my-gate";
+      host.setAttribute("role", "dialog");
+      host.setAttribute("aria-modal", "true");
+      host.innerHTML = [
+        '<div class="my-gate__box">',
+        '<img class="my-gate__logo" src="' + (options.logo || "../shared/logo.svg") + '" alt="">',
+        '<h1 class="my-gate__title">' + (hasSupabase ? "تسجيل الدخول" : (pass ? "ادخل رمز الجهاز" : "اعمل رمز دخول للجهاز")) + '</h1>',
+        '<p class="my-gate__app">' + appName + '</p>',
+        hasSupabase
+          ? '<div class="my-gate__field"><label class="my-gate__label" for="my-email">الإيميل</label><input class="my-gate__input" id="my-email" type="email" autocomplete="username" placeholder="you@example.com"></div>' +
+            '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الباسورد</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>' +
+            '<button class="my-gate__btn" type="button" id="my-go">دخول</button>' +
+            '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-signup">حساب جديد</button>' +
+            '<div class="my-gate__social">' +
+            '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="google">الدخول بـ Google</button>' +
+            '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="github">الدخول بـ GitHub</button>' +
+            '</div>'
+          : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الرمز</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="٦ حروف أو أرقام على الأقل"></div>' +
+            (pass ? '' : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass2">تأكيد الرمز</label><input class="my-gate__input" id="my-pass2" type="password" placeholder="اكتبه تاني"></div>') +
+            '<button class="my-gate__btn" type="button" id="my-go">' + (pass ? "دخول" : "اعمل الرمز وادخل") + '</button>',
+        '<p class="my-gate__msg" id="my-msg"></p>',
+        '<p class="my-gate__hint">' + (hasSupabase
+          ? "الدخول بحسابك في Supabase — نفس الحساب بيفتح كل أدوات مستر يوسف."
+          : "رمز الجهاز بيتحفظ مُشفّر على الجهاز ده بس، وبيفتح كل أدوات مستر يوسف عليه. لو ظبّطت Supabase من الإعدادات هيبقى عندك حساب حقيقي.") + '</p>',
+        '</div>'
+      ].join("");
+
+      root.document.body.appendChild(host);
+      root.document.documentElement.classList.add("my-pending");
+
+      var msg = host.querySelector("#my-msg");
+      function say(text, tone) { msg.textContent = text || ""; msg.className = "my-gate__msg" + (tone ? " my-gate__msg--" + tone : ""); }
+      function done(record) {
+        writeJson(SESSION_KEY, record);
+        host.remove();
+        root.document.documentElement.classList.remove("my-pending");
+        resolve(user());
+      }
+
+      async function submit() {
+        var password = (host.querySelector("#my-pass") || {}).value || "";
+        if (hasSupabase) {
+          var email = ((host.querySelector("#my-email") || {}).value || "").trim();
+          if (!email || password.length < 6) { say("اكتب الإيميل والباسورد.", "bad"); return; }
+          say("بدخّل…");
+          try { done(await signInSupabase(cfg, email, password)); }
+          catch (error) { say("مش قادر أدخّلك: " + (error.message || "خطأ"), "bad"); }
+          return;
+        }
+        if (!pass) {
+          var again = (host.querySelector("#my-pass2") || {}).value || "";
+          if (password.length < 6) { say("الرمز لازم ٦ حروف أو أرقام على الأقل.", "bad"); return; }
+          if (password !== again) { say("الرمزين مش زي بعض.", "bad"); return; }
+          var hash = await digest(password);
+          writeJson(PASS_KEY, { hash: hash, at: new Date().toISOString() });
+          done({ mode: "device", email: "", at: new Date().toISOString() });
+          return;
+        }
+        if (!password) { say("اكتب الرمز.", "bad"); return; }
+        var candidate = await digest(password);
+        if (candidate !== pass.hash) { say("الرمز غلط.", "bad"); return; }
+        done({ mode: "device", email: "", at: new Date().toISOString() });
+      }
+
+      host.querySelectorAll("[data-provider]").forEach(function (button) {
+        button.addEventListener("click", async function () {
+          var provider = button.getAttribute("data-provider");
+          say("بفتح صفحة " + provider + "…");
+          var result = await startOAuth(provider, root.location.href.split("#")[0]);
+          if (!result.ok) say(result.message, "bad");
+        });
+      });
+
+      host.querySelector("#my-go").addEventListener("click", submit);
+      host.addEventListener("keydown", function (event) { if (event.key === "Enter") submit(); });
+      var signup = host.querySelector("#my-signup");
+      if (signup) signup.addEventListener("click", async function () {
+        var email = ((host.querySelector("#my-email") || {}).value || "").trim();
+        var password = (host.querySelector("#my-pass") || {}).value || "";
+        if (!email || password.length < 6) { say("اكتب الإيميل وباسورد ٦ حروف على الأقل.", "bad"); return; }
+        say("بفتح حساب…");
+        try {
+          var record = await signUpSupabase(cfg, email, password);
+          if (record) done(record); else say("اتعمل حساب — أكّد الإيميل بعدين ادخل.", "ok");
+        } catch (error) { say("مش قادر أفتح حساب: " + (error.message || "خطأ"), "bad"); }
+      });
+      var first = host.querySelector("#my-email") || host.querySelector("#my-pass");
+      if (first && first.focus) first.focus();
+    });
+  }
+
+  root.CoreAuth = {
+    version: "1.0.0",
+    config: config,
+    setConfig: setConfig,
+    session: session,
+    user: user,
+    isSignedIn: isSignedIn,
+    signOut: signOut,
+    gate: gate,
+    startOAuth: startOAuth,
+    absorbRedirect: absorbRedirect
+  };
+})(typeof window !== "undefined" ? window : globalThis);

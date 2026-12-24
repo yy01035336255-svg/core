@@ -1,0 +1,56 @@
+/* ============================================================
+   الهوية — مستر يوسف
+   ملف واحد لكل الأدوات: الألوان، الخط، الشعار، الهيدر، شاشة الدخول.
+   عشان تغيّر الشعار: استبدل shared/logo.svg وبس (نفس المقاس ٦٤×٦٤).
+   ============================================================ */
+:root{
+  --my-bg:#f7f7f5; --my-surface:#fff; --my-ink:#16211d; --my-muted:#6b7772;
+  --my-line:#e2e6e3; --my-accent:#0f6b57; --my-accent-2:#39b18f;
+  --my-danger:#b3261e; --my-warn:#a86a00; --my-ok:#1e7d4f;
+  --my-radius:14px; --my-radius-sm:10px;
+  --my-shadow:0 1px 2px rgba(16,33,29,.06),0 8px 24px rgba(16,33,29,.06);
+  --my-font:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --my-bg:#0f1512; --my-surface:#161e1a; --my-ink:#eaf1ed; --my-muted:#9aa8a2;
+         --my-line:#26302b; --my-accent:#39b18f; --my-accent-2:#0f6b57; }
+}
+*{box-sizing:border-box}
+html.my-pending body > *:not(.my-gate){ visibility:hidden !important; }
+
+/* ---------- الهيدر ---------- */
+.my-shell{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;background:var(--my-surface);border-bottom:1px solid var(--my-line);
+  position:sticky;top:0;z-index:50}
+.my-shell__brand{display:flex;align-items:center;gap:10px;min-width:0}
+.my-shell__logo{width:34px;height:34px;border-radius:9px;flex:0 0 auto;display:block}
+.my-shell__name{font-weight:800;font-size:1rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-shell__side{display:flex;align-items:center;gap:8px}
+.my-shell__who{font-size:.78rem;color:var(--my-muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.my-shell__link{font-size:.8rem;font-weight:700;color:var(--my-accent);text-decoration:none;border:1px solid var(--my-line);
+  border-radius:999px;padding:5px 10px}
+.my-shell__link:hover{background:color-mix(in srgb,var(--my-line) 40%,transparent)}
+
+/* ---------- شاشة الدخول ---------- */
+.my-gate{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.my-gate__box{width:100%;max-width:380px;background:var(--my-surface);border:1px solid var(--my-line);
+  border-radius:18px;box-shadow:var(--my-shadow);padding:22px 18px}
+.my-gate__logo{width:56px;height:56px;display:block;margin:0 auto 10px;border-radius:14px}
+.my-gate__title{margin:0;text-align:center;font-size:1.1rem;font-weight:800}
+.my-gate__app{text-align:center;color:var(--my-muted);font-size:.82rem;margin:2px 0 16px}
+.my-gate__field{display:grid;gap:6px;margin-bottom:10px}
+.my-gate__label{font-size:.82rem;font-weight:700}
+.my-gate__input{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);
+  border-radius:var(--my-radius-sm);padding:10px 12px;width:100%}
+.my-gate__input:focus{outline:none;border-color:var(--my-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--my-accent) 18%,transparent)}
+.my-gate__btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:var(--my-radius-sm);
+  padding:11px 16px;cursor:pointer;width:100%;background:var(--my-accent);color:#fff;margin-top:4px}
+.my-gate__btn--ghost{background:transparent;color:var(--my-accent);border-color:var(--my-line);font-weight:700}
+.my-gate__msg{font-size:.8rem;margin:10px 0 0;min-height:1.2em;color:var(--my-muted)}
+.my-gate__msg--bad{color:var(--my-danger);font-weight:700}
+.my-gate__msg--ok{color:var(--my-ok);font-weight:700}
+.my-gate__hint{font-size:.74rem;color:var(--my-muted);margin:10px 0 0;line-height:1.6}
+
+.my-gate__social{display:grid;gap:8px;margin-top:10px}
+.my-gate__social .my-gate__btn{margin-top:0}
