@@ -206,7 +206,7 @@
 
       async function submit() {
         var password = (host.querySelector("#my-pass") || {}).value || "";
-        if (hasSupabase) {
+        if (accountMode) {
           var email = ((host.querySelector("#my-email") || {}).value || "").trim();
           if (!email || password.length < 6) { say("اكتب الإيميل والباسورد.", "bad"); return; }
           say("بدخّل…");
