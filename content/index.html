@@ -3,368 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0f6b57">
-<title>المحتوى مستر يوسف</title>
-<link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+<meta name="theme-color" content="#7c3aed">
+<title>المحتوى Mr Youssef</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.6">
 <style>
 body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
-.ct-wrap{max-width:900px;margin:0 auto;padding:14px}
-.ct-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
-.ct-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
-.ct-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
-.ct-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
-.ct-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ct-head h2{margin:0;font-size:.95rem;font-weight:800}
-.ct-body{padding:12px 14px}
-.ct-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:10px}
-.ct-form--1{grid-template-columns:1fr auto}
-@media(max-width:560px){.ct-form,.ct-form--1{grid-template-columns:1fr}}
-.ct-in,.ct-area,.ct-sel{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
-.ct-area{min-height:120px;resize:vertical;line-height:1.9}
-.ct-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
-.ct-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
-.ct-btn--sm{padding:5px 10px;font-size:.8rem}
-.ct-table{width:100%;border-collapse:collapse;font-size:.88rem}
-.ct-table th,.ct-table td{padding:7px 9px;border-bottom:1px solid var(--my-line);text-align:right;white-space:nowrap}
-.ct-table thead th{font-size:.78rem;color:var(--my-muted);font-weight:800}
-.ct-num{font-variant-numeric:tabular-nums;text-align:center}
-.ct-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
-.ct-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
-.ct-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0}
-.ct-out{white-space:pre-wrap;font-size:.92rem;line-height:1.95;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;margin-top:10px}
-.ct-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
-.ct-list{margin:0;padding:0 18px 0 0;font-size:.9rem;line-height:2}
-.ct-list li{margin-bottom:2px}
-.ct-pub td{opacity:.55}
+.tk-wrap{max-width:960px;margin:0 auto;padding:12px}
+.tk-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.tk-head h1{margin:0;font-size:1.02rem;font-weight:800}
+.tk-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.tk-hint{font-size:.78rem;color:var(--my-muted);margin:0 0 12px;line-height:1.8}
+.tk-hint--bad{color:var(--my-danger);font-weight:700}
+.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:620px){.tk-grid{grid-template-columns:1fr}}
+.tk-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);padding:12px}
+.tk-card--off{opacity:.6}
+.tk-card--wide{max-width:640px;margin:0 auto}
+.tk-card__top{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.tk-ico{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);display:grid;place-items:center;font-size:1rem;flex:0 0 auto}
+.tk-card__names{min-width:0;flex:1}
+.tk-card__names b{display:block;font-size:.9rem;font-weight:800}
+.tk-card__names span{display:block;font-size:.72rem;color:var(--my-muted)}
+.tk-badge{font-size:.66rem;font-weight:800;border-radius:999px;padding:2px 7px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.tk-badge--off{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
+.tk-card__desc{margin:0 0 10px;font-size:.8rem;color:var(--my-muted);line-height:1.7}
+.tk-actions{display:flex;gap:6px;flex-wrap:wrap}
+.tk-btn{font:inherit;font-size:.8rem;font-weight:800;border:1px solid transparent;border-radius:9px;padding:7px 12px;cursor:pointer;background:var(--my-accent);color:#fff}
+.tk-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.tk-btn--danger{background:transparent;color:var(--my-danger);border-color:var(--my-line)}
+.tk-btn--sm{padding:5px 10px;font-size:.75rem}
+.tk-form{display:grid;gap:8px;margin-bottom:10px}
+.tk-label{display:grid;gap:5px;font-size:.8rem;font-weight:700}
+.tk-input{font:inherit;font-weight:400;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:9px;padding:9px 11px;width:100%}
+.tk-area{min-height:90px;resize:vertical;line-height:1.8}
+.tk-out{white-space:pre-wrap;font-size:.88rem;line-height:1.95;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:320px;overflow:auto;margin-top:10px}
 </style>
 </head>
 <body>
-<div class="ct-wrap">
-  <div class="ct-tabs" id="ct-tabs"></div>
-  <div id="ct-panels"></div>
+<div class="tk-wrap">
+  <div id="tk-root"></div>
 </div>
 
-<script src="../shared/auth.js?v=1.0.4"></script>
-<script src="../shared/shell.js?v=1.0.4"></script>
-<script src="../shared/tenancy.js?v=1.0.4"></script>
-<script src="../shared/quota.js?v=1.0.4"></script>
+<script src="../shared/sites.js?v=1.0.6"></script>
+<script src="../shared/auth.js?v=1.0.6"></script>
+<script src="../shared/shell.js?v=1.0.6"></script>
+<script src="../shared/tenancy.js?v=1.0.6"></script>
+<script src="../shared/toolkit.js?v=1.0.6"></script>
 <script>
 (function () {
   "use strict";
-  var TABS = [
-    { id: "templates", name: "✍️ قوالب كتابة" },
-    { id: "titles", name: "🎯 مولّد عناوين" },
-    { id: "calendar", name: "🗓 تقويم نشر" },
-    { id: "cleaner", name: "🧹 منظّف نص" },
-    { id: "files", name: "📁 ملفاتي" }
+
+  function lines(text) { return String(text || "").split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean); }
+  function clean(t) {
+    var s = String(t || "");
+    s = s.replace(/\u0640/g, "").replace(/\r\n?/g, "\n").replace(/[ \t\u00a0]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n");
+    s = s.replace(/\s+([،؛؟!:.])/g, "$1").replace(/([،؛؟!:])(?=\S)/g, "$1 ");
+    return s.trim();
+  }
+  function countWords(t) { var x = String(t || "").trim(); return x ? x.split(/\s+/).length : 0; }
+
+  var TOOLS = [
+    { id: "ad", name: "إعلان", icon: "🔥", desc: "إعلان جاهز من اسم المنتج ونقاطه.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المنتج" }, { id: "a", label: "لمين" }, { id: "n1", label: "نقطة ١" }, { id: "n2", label: "نقطة ٢" }, { id: "cta", label: "دعوة للخطوة" }],
+      run: function (v) { return "🔥 " + (v.p || "المنتج") + "\n\nلو بتدوّر على " + (v.p || "المنتج") + "، خد بالك:\n• " + (v.n1 || "جودة تستاهل") + "\n• " + (v.n2 || "سعر مناسب") + "\n\nمناسب لـ " + (v.a || "الكل") + " — " + (v.cta || "اطلب دلوقتي") + "."; } },
+
+    { id: "product", name: "وصف منتج", icon: "📦", desc: "وصف كامل للمنتج بصيغة بيعية.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المنتج" }, { id: "a", label: "لمين" }, { id: "f", label: "أهم ميزة" }, { id: "d", label: "تفاصيل إضافية", type: "textarea" }],
+      run: function (v) { return (v.p || "المنتج") + "\n\nلمين: " + (v.a || "الكل") + "\nأهم حاجة: " + (v.f || "شغل نضيف") + "\nتفاصيل: " + (v.d || "خامة كويسة ومتوفرة") + "\n\nاطلبه دلوقتي ولو عندك سؤال كلّمنا."; } },
+
+    { id: "reply", name: "رد على عميل", icon: "💬", desc: "رد مؤدب على استفسار أو شكوى.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "اسم العميل" }, { id: "s", label: "الموضوع" }, { id: "t", label: "نوع الرد", type: "select", options: ["استفسار", "شكوى", "شكر"] }],
+      run: function (v) {
+        var base = "أهلاً " + (v.c || "يا فندم") + "،\n\nشكراً إنك كلّمتنا بخصوص " + (v.s || "الموضوع") + ".\n";
+        if (v.t === "شكوى") base += "أنا آسف على اللي حصل، وباخد الموضوع بجدية. هشوفه بنفسي وهرد عليك بالتفاصيل النهارده.\n";
+        else if (v.t === "شكر") base += "سعيد إن التجربة عجبتك — كلامك بيفرق معانا.\n";
+        else base += "بخصوص استفسارك: تحت أمرك في أي تفصيلة محتاجها.\n";
+        return base + "\nتحياتي،\nمستر يوسف";
+      } },
+
+    { id: "offer", name: "عرض سعر", icon: "🧾", desc: "عرض سعر مرتب بمدة صلاحية.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المطلوب" }, { id: "q", label: "الكمية" }, { id: "pr", label: "السعر" }, { id: "d", label: "المدة" }],
+      run: function (v) { return "عرض سعر — " + (v.p || "الطلب") + "\n\nالمطلوب: " + (v.p || "-") + "\nالكمية: " + (v.q || "-") + "\nالسعر: " + (v.pr || "-") + "\nالمدة: " + (v.d || "حسب الاتفاق") + "\n\nالعرض ساري أسبوع من تاريخه."; } },
+
+    { id: "titles", name: "عناوين", icon: "🎯", desc: "٨ صيغ عنوان من منتجك وفايدته.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المنتج" }, { id: "b", label: "الفايدة" }],
+      run: function (v) {
+        var p = v.p || "المنتج", b = v.b || "أحسن اختيار";
+        return [p + " — " + b, "ليه الكل بيختار " + p + "؟", b + " في " + p + " من غير لف ودوران", p + ": " + b + " وبس",
+          "أول مرة تجرب " + p + "؟ اقرأ ده", "خد " + p + " وارتاح من الحيرة", "اللي بيسأل عن " + p + " — الإجابة هنا", p + " بـ" + b + "… إمتى تجربه؟"].join("\n");
+      } },
+
+    { id: "fb", name: "منشور فيسبوك", icon: "📘", desc: "بوست قصير بنهاية واضحة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "الموضوع" }, { id: "n", label: "أهم نقطة" }],
+      run: function (v) { return "لو بتفكر في " + (v.p || "الموضوع") + "، خليني أقولك حاجة:\n\n" + (v.n || "الفرق بيبان في التفاصيل") + ".\n\nلو عايز تعرف أكتر، ابعتلي رسالة وأنا أرد عليك بنفسي."; } },
+
+    { id: "ig", name: "كابشن انستجرام", icon: "📸", desc: "كابشن قصير + هاشتاجات.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "الموضوع" }, { id: "t", label: "هاشتاج أساسي" }],
+      run: function (v) { var t = (v.t || "مستريوسف").replace(/^#/, ""); return (v.p || "الموضوع") + " ✨\n\nتفاصيل صغيرة بتفرق.\n\n#" + t + " #مصر #عروض #جودة"; } },
+
+    { id: "wa", name: "رسالة واتساب", icon: "💚", desc: "رسالة متابعة قصيرة للعميل.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "اسم العميل" }, { id: "p", label: "الموضوع" }],
+      run: function (v) { return "أهلاً " + (v.c || "يا فندم") + " 👋\nبتابع معاك بخصوص " + (v.p || "طلبك") + " — تحب أجهّزلك حاجة النهارده؟"; } },
+
+    { id: "script", name: "سكريبت فيديو ٣٠ ثانية", icon: "🎬", desc: "ثلاث مشاهد: بداية، وسط، نهاية.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المنتج" }, { id: "b", label: "الفايدة" }],
+      run: function (v) { return "المشهد ١ (٠-٧ث): كلوز-أب على " + (v.p || "المنتج") + " — «" + (v.b || "الحل اللي بتدور عليه") + "».\nالمشهد ٢ (٧-٢٠ث): استخدام حقيقي + تفصيلتين سريعين.\nالمشهد ٣ (٢٠-٣٠ث): السعر + «ابعت رسالة دلوقتي»."; } },
+
+    { id: "email", name: "إيميل عمل", icon: "✉️", desc: "إيميل رسمي قصير بمطلوب واضح.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "to", label: "لمين" }, { id: "s", label: "الموضوع" }, { id: "r", label: "المطلوب" }],
+      run: function (v) { return "الموضوع: " + (v.s || "متابعة") + "\n\nأهلاً " + (v.to || "يا فندم") + "،\n\nبكتبلك بخصوص " + (v.s || "الموضوع") + ".\nالمطلوب: " + (v.r || "تأكيد الموعد") + ".\n\nشكراً،\nمستر يوسف"; } },
+
+    { id: "news", name: "نشرة بريدية", icon: "📧", desc: "نشرة قصيرة بعنوان ونقطتين.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "العنوان" }, { id: "n1", label: "نقطة ١" }, { id: "n2", label: "نقطة ٢" }],
+      run: function (v) { return (v.t || "أخبار الشهر") + "\n\n• " + (v.n1 || "عرض جديد") + "\n• " + (v.n2 || "تحديث مهم") + "\n\nلو حابب تعرف أكتر، رد على الإيميل ده."; } },
+
+    { id: "faq", name: "أسئلة شائعة", icon: "❓", desc: "٥ أسئلة وأجوبة جاهزة من موضوعك.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "الموضوع" }],
+      run: function (v) {
+        var p = v.p || "الخدمة";
+        return "أسئلة شائعة عن " + p + "\n\n١) إيه " + p + "؟\n" + p + " حل بسيط بيوفر وقتك.\n\n٢) بكام؟\nالسعر بيتحدد حسب الطلب — كلّمنا وهنقولك بالظبط.\n\n٣) بياخد وقت قد إيه؟\nمن يوم لأسبوع حسب الشغل.\n\n٤) في ضمان؟\nأيوه، وبنشرح التفاصيل قبل ما تدفع.\n\n٥) إزاي أبدأ؟\nابعت رسالة فيها اللي محتاجه وأنا أرد عليك.";
+      } },
+
+    { id: "policy", name: "سياسة استبدال", icon: "🔄", desc: "نص سياسة استبدال واضح.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "d", label: "عدد الأيام" }],
+      run: function (v) { return "سياسة الاستبدال\n\n• الاستبدال متاح خلال " + (v.d || "٧") + " أيام من الاستلام.\n• المنتج لازم يكون بحالته الأصلية وبالفاتورة.\n• المنتجات المخصصة مش بتستبدل.\n• الاستبدال بيتم بعد مراجعة الحالة.\n\nلأي استفسار كلّمنا."; } },
+
+    { id: "job", name: "وصف وظيفي", icon: "🧑‍💼", desc: "إعلان وظيفة بمهام وشروط.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "r", label: "الوظيفة" }, { id: "t1", label: "مهمة ١" }, { id: "t2", label: "مهمة ٢" }],
+      run: function (v) { return "مطلوب: " + (v.r || "موظف") + "\n\nالمهام:\n• " + (v.t1 || "متابعة الشغل اليومي") + "\n• " + (v.t2 || "التنسيق مع الفريق") + "\n\nالشروط: التزام، أمانة، وحسن تعامل.\nللتقديم: ابعت بياناتك على رسالة فيها اسم الوظيفة."; } },
+
+    { id: "summ", name: "تلخيص نص", icon: "📝", desc: "يلخّص نص طويل في ٥ نقاط.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "النص", type: "textarea" }],
+      run: function (v) {
+        var parts = String(v.t || "").split(/(?<=[.!؟])\s+/).filter(function (s) { return s.trim().length > 25; }).slice(0, 5);
+        if (!parts.length) return "الصق نص أطول وأنا ألخّصه في نقاط.";
+        return "الملخص:\n" + parts.map(function (p, i) { return (i + 1) + ") " + p.trim().slice(0, 160); }).join("\n") + "\n\nالكلمات الأصلية: " + countWords(v.t);
+      } },
+
+    { id: "clean", name: "منظّف نص", icon: "🧹", desc: "مسافات وترقيم عربي مرتب.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "النص", type: "textarea" }],
+      run: function (v) { return clean(v.t) || "الصق نص الأول."; } },
+
+    { id: "count", name: "عدّاد كلمات", icon: "🔢", desc: "كلمات وحروف وأسطر في لحظة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "النص", type: "textarea" }],
+      run: function (v) {
+        var t = String(v.t || "");
+        return "الكلمات: " + countWords(t) + "\nالحروف (من غير مسافات): " + t.replace(/\s/g, "").length + "\nالأسطر: " + (t.trim() ? t.trim().split(/\n/).length : 0) + "\nوقت القراءة التقريبي: " + Math.max(1, Math.round(countWords(t) / 200)) + " دقيقة";
+      } },
+
+    { id: "seo", name: "عنوان وصفي (SEO)", icon: "🔍", desc: "عنوان ووصف مناسبين للبحث.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "الخدمة/المنتج" }, { id: "c", label: "المدينة" }],
+      run: function (v) {
+        var p = v.p || "الخدمة", c = v.c || "القاهرة";
+        return "العنوان: " + p + " في " + c + " — أسعار ومواعيد\nالوصف: " + p + " في " + c + " بجودة مضمونة وسعر واضح. كلّمنا دلوقتي واعرف التفاصيل.\nكلمات مفتاحية: " + p + " " + c + "، " + p + " قريب مني، أفضل " + p;
+      } }
   ];
-  var current = "templates";
 
-  var TEMPLATES = {
-    ad: {
-      name: "إعلان",
-      build: function (v) {
-        return "🔥 " + v.product + "\n\n" +
-          "لو بتدوّر على " + v.product + "، خد بالك من الحاجات دي:\n" +
-          "• " + (v.point1 || "جودة تستاهل") + "\n" +
-          "• " + (v.point2 || "سعر مناسب") + "\n" +
-          "• " + (v.point3 || "توصيل سريع") + "\n\n" +
-          "متاح دلوقتي في " + (v.place || "مكاننا") + " — " + (v.cta || "تعالى شوف بنفسك") + ".";
-      }
-    },
-    product: {
-      name: "وصف منتج",
-      build: function (v) {
-        return v.product + "\n\n" +
-          "المنتج: " + v.product + "\n" +
-          "لمين: " + (v.audience || "لكل اللي بيحب الجودة") + "\n" +
-          "أهم حاجة فيه: " + (v.point1 || "شغل نضيف") + "\n" +
-          "تفاصيل: " + (v.point2 || "خامة كويسة") + " — " + (v.point3 || "متوفر بأكتر من مقاس") + "\n\n" +
-          "لو عايز تعرف أكتر، كلّمنا وهنوضّح كل حاجة.";
-      }
-    },
-    reply: {
-      name: "رد على عميل",
-      build: function (v) {
-        return "أهلاً " + (v.audience || "يا فندم") + "،\n\n" +
-          "شكراً إنك كلّمتنا بخصوص " + v.product + ".\n" +
-          (v.point1 ? "بخصوص استفسارك: " + v.point1 + "\n" : "") +
-          "إحنا معاك خطوة بخطوة، ولو في أي حاجة تانية محتاجها قولّي وأنا تحت أمرك.\n\n" +
-          "تحياتي،\n" + (v.place || "مستر يوسف");
-      }
-    },
-    offer: {
-      name: "عرض سعر",
-      build: function (v) {
-        return "عرض سعر — " + v.product + "\n\n" +
-          "المطلوب: " + v.product + "\n" +
-          "التفاصيل: " + (v.point1 || "حسب الاتفاق") + "\n" +
-          "السعر: " + (v.point2 || "يحدد بعد المعاينة") + "\n" +
-          "المدة: " + (v.point3 || "تتفق وقت الطلب") + "\n\n" +
-          "العرض ساري لمدة أسبوع من تاريخه. أي تعديل في الكمية أو التفاصيل بيغيّر السعر.";
-      }
-    }
-  };
-
-  function read(name, fallback) {
-    try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; }
-    catch (e) { return fallback; }
-  }
-  function write(name, value) { CoreTenant.set(name, value); }
-  function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
-  function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-  function today() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
-  function counts(text) {
-    var t = String(text || "");
-    var words = t.trim() ? t.trim().split(/\s+/).length : 0;
-    return { words: words, chars: t.replace(/\s/g, "").length, lines: t.trim() ? t.trim().split(/\n/).length : 0 };
-  }
-
-  function renderTabs() {
-    document.getElementById("ct-tabs").innerHTML = TABS.map(function (t) {
-      return '<button class="ct-tab' + (t.id === current ? " ct-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
-    }).join("");
-  }
-
-  /* ---------------- قوالب كتابة ---------------- */
-  function panelTemplates() {
-    var s = read("content.tpl", { kind: "ad", product: "", audience: "", point1: "", point2: "", point3: "", place: "", cta: "" });
-    var opts = Object.keys(TEMPLATES).map(function (k) {
-      return '<option value="' + k + '"' + (k === s.kind ? " selected" : "") + ">" + TEMPLATES[k].name + "</option>";
-    }).join("");
-    return '<section class="ct-card"><div class="ct-head"><h2>قوالب كتابة</h2><span class="ct-chip">٤ قوالب جاهزة</span></div><div class="ct-body">' +
-      '<div class="ct-form ct-form--1"><select class="ct-sel" id="ct-t-kind">' + opts + '</select><button class="ct-btn" type="button" id="ct-t-build">اكتب</button></div>' +
-      '<div class="ct-form"><input class="ct-in" id="ct-t-product" placeholder="المنتج / الموضوع" value="' + esc(s.product) + '"><input class="ct-in" id="ct-t-audience" placeholder="لمين؟ (العميل / الجمهور)" value="' + esc(s.audience) + '"></div>' +
-      '<div class="ct-form"><input class="ct-in" id="ct-t-point1" placeholder="نقطة ١" value="' + esc(s.point1) + '"><input class="ct-in" id="ct-t-point2" placeholder="نقطة ٢" value="' + esc(s.point2) + '"><input class="ct-in" id="ct-t-point3" placeholder="نقطة ٣" value="' + esc(s.point3) + '"></div>' +
-      '<div class="ct-form"><input class="ct-in" id="ct-t-place" placeholder="المكان / التوقيع" value="' + esc(s.place) + '"><input class="ct-in" id="ct-t-cta" placeholder="دعوة لخطوة (اطلب دلوقتي)" value="' + esc(s.cta) + '"></div>' +
-      '<div class="ct-out" id="ct-t-out">' + esc(s.out || "اكتب البيانات واضغط «اكتب».") + '</div>' +
-      '<p class="ct-hint" id="ct-t-count">' + (s.out ? "الكلمات: " + money(counts(s.out).words) + " — الحروف: " + money(counts(s.out).chars) : "العدّاد هيظهر بعد الكتابة.") + '</p>' +
-      '<p class="ct-hint"><button class="ct-btn ct-btn--g ct-btn--sm" type="button" id="ct-t-copy">انسخ النص</button> <span id="ct-t-msg"></span></p>' +
-      '</div></section>';
-  }
-
-  /* ---------------- مولّد عناوين ---------------- */
-  function panelTitles() {
-    var s = read("content.titles", { product: "", audience: "", benefit: "" });
-    var list = read("content.titles.out", []);
-    var rows = list.length ? '<ul class="ct-list">' + list.map(function (line) {
-      return "<li>" + esc(line) + "</li>";
-    }).join("") + "</ul>" : '<p class="ct-empty">اكتب المنتج والفايدة واضغط «طلّع عناوين».</p>';
-    return '<section class="ct-card"><div class="ct-head"><h2>مولّد عناوين</h2><span class="ct-chip">٨ صيغ</span></div><div class="ct-body">' +
-      '<div class="ct-form"><input class="ct-in" id="ct-h-product" placeholder="المنتج / الخدمة" value="' + esc(s.product) + '"><input class="ct-in" id="ct-h-audience" placeholder="الجمهور" value="' + esc(s.audience) + '"><button class="ct-btn" type="button" id="ct-h-go">طلّع عناوين</button></div>' +
-      '<div class="ct-form ct-form--1"><input class="ct-in" id="ct-h-benefit" placeholder="الفايدة الأساسية" value="' + esc(s.benefit) + '"><span class="ct-hint">العناوين بتتبني من الكلمات اللي بتكتبها.</span></div>' +
-      rows +
-      (list.length ? '<p class="ct-hint"><button class="ct-btn ct-btn--g ct-btn--sm" type="button" id="ct-h-copy">انسخ العناوين</button> <span id="ct-h-msg"></span></p>' : "") +
-      '</div></section>';
-  }
-
-  /* ---------------- تقويم نشر ---------------- */
-  function panelCalendar() {
-    var list = read("content.cal", []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
-    var rows = list.map(function (row, index) {
-      return "<tr class='" + (row.done ? "ct-pub" : "") + "'><td>" + esc(row.date) + "</td><td>" + esc(row.idea) + "</td><td>" + esc(row.channel || "—") + "</td>" +
-        "<td>" + (row.done ? "<span class='ct-chip'>اتنشر</span>" : "<span class='ct-chip ct-chip--bad'>مستني</span>") + "</td>" +
-        "<td><button class='ct-btn ct-btn--g ct-btn--sm' type='button' data-cdone='" + index + "'>" + (row.done ? "رجّع" : "اتنشر") + "</button> " +
-        "<button class='ct-btn ct-btn--g ct-btn--sm' type='button' data-cdel='" + index + "'>حذف</button></td></tr>";
-    }).join("");
-    var waiting = list.filter(function (r) { return !r.done; }).length;
-    return '<section class="ct-card"><div class="ct-head"><h2>تقويم نشر</h2><span class="ct-chip">' + money(waiting) + ' مستني</span></div><div class="ct-body">' +
-      '<div class="ct-form"><input class="ct-in" id="ct-c-date" type="date" value="' + today() + '"><input class="ct-in" id="ct-c-idea" placeholder="فكرة البوست"><input class="ct-in" id="ct-c-channel" placeholder="القناة (فيسبوك / واتس)"><button class="ct-btn" type="button" id="ct-c-add">أضف</button></div>' +
-      (list.length ? '<table class="ct-table"><thead><tr><th>اليوم</th><th>الفكرة</th><th>القناة</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="ct-empty">مفيش أفكار — ضيف أول بوست.</p>') +
-      '</div></section>';
-  }
-
-  /* ---------------- منظّف نص ---------------- */
-  function panelCleaner() {
-    var s = read("content.clean", { input: "", output: "" });
-    return '<section class="ct-card"><div class="ct-head"><h2>منظّف نص</h2><span class="ct-chip">عربي مرتب</span></div><div class="ct-body">' +
-      '<textarea class="ct-area" id="ct-n-in" placeholder="الصق النص هنا…">' + esc(s.input) + '</textarea>' +
-      '<p class="ct-hint"><button class="ct-btn" type="button" id="ct-n-go">نظّف النص</button> <button class="ct-btn ct-btn--g ct-btn--sm" type="button" id="ct-n-copy">انسخ الناتج</button> <span id="ct-n-msg"></span></p>' +
-      '<div class="ct-out" id="ct-n-out">' + esc(s.output || "الناتج هيظهر هنا.") + '</div>' +
-      '<p class="ct-hint">بيشيل المسافات الزيادة والتطويل، ويوحّد علامات الترقيم العربية، ويظبط المسافة قبل وبعد الفاصلة.</p>' +
-      '</div></section>';
-  }
-
-  /* ---------------- ملفاتي ---------------- */
-  function panelFiles() {
-    var q = read("content.files.q", "");
-    var all = read("content.files", []);
-    var list = all.filter(function (row) {
-      if (!q) return true;
-      var hay = (row.name + " " + row.url + " " + (row.tag || "") + " " + (row.note || "")).toLowerCase();
-      return hay.indexOf(String(q).toLowerCase()) >= 0;
-    });
-    var rows = list.map(function (row) {
-      var index = all.indexOf(row);
-      return "<tr><td>" + esc(row.name) + "</td><td>" + (row.url ? '<a href="' + esc(row.url) + '" target="_blank" rel="noopener">فتح</a>' : "—") + "</td>" +
-        "<td>" + esc(row.tag || "—") + "</td><td>" + esc(row.note || "") + "</td>" +
-        "<td><button class='ct-btn ct-btn--g ct-btn--sm' type='button' data-fdel='" + index + "'>حذف</button></td></tr>";
-    }).join("");
-    return '<section class="ct-card"><div class="ct-head"><h2>ملفاتي</h2><span class="ct-chip">' + money(all.length) + ' عنصر</span></div><div class="ct-body">' +
-      '<div class="ct-form"><input class="ct-in" id="ct-f-name" placeholder="الاسم"><input class="ct-in" id="ct-f-url" placeholder="اللينك (اختياري)"><button class="ct-btn" type="button" id="ct-f-add">أضف</button></div>' +
-      '<div class="ct-form"><input class="ct-in" id="ct-f-tag" placeholder="تصنيف (صور / مستندات)"><input class="ct-in" id="ct-f-note" placeholder="ملاحظة"><input class="ct-in" id="ct-f-q" placeholder="دوّر…" value="' + esc(q) + '"></div>' +
-      (list.length ? '<table class="ct-table"><thead><tr><th>الاسم</th><th>اللينك</th><th>التصنيف</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="ct-empty">مفيش عناصر' + (q ? " بالبحث ده." : " — ضيف أول لينك أو ملف.") + '</p>') +
-      '</div></section>';
-  }
-
-  function render() {
-    renderTabs();
-    var host = document.getElementById("ct-panels");
-    if (current === "templates") host.innerHTML = panelTemplates();
-    else if (current === "titles") host.innerHTML = panelTitles();
-    else if (current === "calendar") host.innerHTML = panelCalendar();
-    else if (current === "cleaner") host.innerHTML = panelCleaner();
-    else host.innerHTML = panelFiles();
-    wire();
-  }
-
-  function copyText(text, msgEl) {
-    function done() { if (msgEl) msgEl.textContent = "اتنسخ ✓"; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { if (msgEl) msgEl.textContent = "مش قادر أنسخ — علّم وانسخ بإيدك."; });
-    } else if (msgEl) msgEl.textContent = "النسخ مش متاح هنا — علّم وانسخ بإيدك.";
-  }
-
-  function wire() {
-    var build = document.getElementById("ct-t-build");
-    if (build) build.addEventListener("click", function () {
-      var kind = document.getElementById("ct-t-kind").value;
-      var v = {
-        product: document.getElementById("ct-t-product").value.trim() || "المنتج",
-        audience: document.getElementById("ct-t-audience").value.trim(),
-        point1: document.getElementById("ct-t-point1").value.trim(),
-        point2: document.getElementById("ct-t-point2").value.trim(),
-        point3: document.getElementById("ct-t-point3").value.trim(),
-        place: document.getElementById("ct-t-place").value.trim(),
-        cta: document.getElementById("ct-t-cta").value.trim()
-      };
-      var out = (TEMPLATES[kind] || TEMPLATES.ad).build(v);
-      write("content.tpl", { kind: kind, product: v.product, audience: v.audience, point1: v.point1, point2: v.point2, point3: v.point3, place: v.place, cta: v.cta, out: out });
-      render();
-    });
-    var copy = document.getElementById("ct-t-copy");
-    if (copy) copy.addEventListener("click", function () {
-      copyText((document.getElementById("ct-t-out") || {}).textContent || "", document.getElementById("ct-t-msg"));
-    });
-
-    var go = document.getElementById("ct-h-go");
-    if (go) go.addEventListener("click", function () {
-      var product = document.getElementById("ct-h-product").value.trim() || "المنتج";
-      var audience = document.getElementById("ct-h-audience").value.trim() || "الناس";
-      var benefit = document.getElementById("ct-h-benefit").value.trim() || "أحسن اختيار";
-      var out = [
-        product + " — " + benefit,
-        "ليه " + audience + " بيختاروا " + product + "؟",
-        benefit + " في " + product + " من غير لف ودوران",
-        product + ": " + benefit + " وبس",
-        "أول مرة تجرب " + product + "؟ اقرأ ده",
-        "خد " + product + " وارتاح من " + "الحيرة",
-        "اللي بيسأل عن " + product + " — الإجابة هنا",
-        product + " بـ" + benefit + "… إمتى تجربه؟"
-      ];
-      write("content.titles", { product: product, audience: audience, benefit: benefit });
-      write("content.titles.out", out);
-      render();
-    });
-    var hcopy = document.getElementById("ct-h-copy");
-    if (hcopy) hcopy.addEventListener("click", function () {
-      var items = read("content.titles.out", []);
-      copyText(items.join("\n"), document.getElementById("ct-h-msg"));
-    });
-
-    var cAdd = document.getElementById("ct-c-add");
-    if (cAdd) cAdd.addEventListener("click", function () {
-      var idea = document.getElementById("ct-c-idea").value.trim();
-      if (!idea) return;
-      var list = read("content.cal", []);
-      list.push({
-        date: document.getElementById("ct-c-date").value || today(),
-        idea: idea,
-        channel: document.getElementById("ct-c-channel").value.trim(),
-        done: false
-      });
-      write("content.cal", list); render();
-    });
-    document.querySelectorAll("[data-cdone]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var list = read("content.cal", []); var i = Number(btn.getAttribute("data-cdone"));
-        if (list[i]) list[i].done = !list[i].done;
-        write("content.cal", list); render();
-      });
-    });
-    document.querySelectorAll("[data-cdel]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var list = read("content.cal", []); list.splice(Number(btn.getAttribute("data-cdel")), 1); write("content.cal", list); render();
-      });
-    });
-
-    var nGo = document.getElementById("ct-n-go");
-    if (nGo) nGo.addEventListener("click", function () {
-      var input = document.getElementById("ct-n-in").value || "";
-      var out = cleanArabic(input);
-      write("content.clean", { input: input, output: out });
-      var box = document.getElementById("ct-n-out");
-      if (box) box.textContent = out || "الناتج هيظهر هنا.";
-      var msg = document.getElementById("ct-n-msg");
-      if (msg) msg.textContent = "الكلمات: " + money(counts(out).words) + " — الحروف: " + money(counts(out).chars);
-    });
-    var nCopy = document.getElementById("ct-n-copy");
-    if (nCopy) nCopy.addEventListener("click", function () {
-      copyText((document.getElementById("ct-n-out") || {}).textContent || "", document.getElementById("ct-n-msg"));
-    });
-
-    var fAdd = document.getElementById("ct-f-add");
-    if (fAdd) fAdd.addEventListener("click", function () {
-      var name = document.getElementById("ct-f-name").value.trim();
-      if (!name) return;
-      var list = read("content.files", []);
-      list.push({
-        name: name,
-        url: document.getElementById("ct-f-url").value.trim(),
-        tag: document.getElementById("ct-f-tag").value.trim(),
-        note: document.getElementById("ct-f-note").value.trim()
-      });
-      write("content.files", list); render();
-    });
-    document.querySelectorAll("[data-fdel]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var list = read("content.files", []); list.splice(Number(btn.getAttribute("data-fdel")), 1); write("content.files", list); render();
-      });
-    });
-    var fq = document.getElementById("ct-f-q");
-    if (fq) fq.addEventListener("change", function () {
-      write("content.files.q", fq.value.trim()); render();
-    });
-  }
-
-  function cleanArabic(text) {
-    var t = String(text || "");
-    t = t.replace(/[\u0640]/g, "");
-    t = t.replace(/\r\n?/g, "\n");
-    t = t.replace(/[ \t\u00a0]+/g, " ");
-    t = t.replace(/ *\n */g, "\n");
-    t = t.replace(/\n{3,}/g, "\n\n");
-    t = t.replace(/\s+([،؛؟!:.])/g, "$1");
-    t = t.replace(/([،؛؟!:])(?=\S)/g, "$1 ");
-    t = t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
-    t = t.replace(/([،؛؟!])\1+/g, "$1");
-    t = t.replace(/\.{3,}/g, "…");
-    return t.trim();
-  }
-
-  document.getElementById("ct-tabs").addEventListener("click", function (event) {
-    var btn = event.target.closest("[data-tab]");
-    if (!btn) return;
-    current = btn.getAttribute("data-tab");
-    render();
+  CoreToolkit.mountPage({
+    site: "content",
+    title: "المحتوى Mr Youssef",
+    note: "كل أداة شاشتها لوحدها، ومعاها ٤ أزرار: تشغيل · إيقاف · نسخ · حذف. والليميت المجاني مكتوب على كل أداة.",
+    tools: TOOLS
   });
 
-  render();
   if (window.CoreShell) CoreShell.mount({ name: "المحتوى", logo: "../shared/logo.svg", hub: "../hub/" });
-  if (window.CoreSkills) CoreSkills.register({ id: "content", name: "المحتوى", icon: "✍️", href: "../content/", group: "المحتوى" });
 })();
 </script>
 </body>
