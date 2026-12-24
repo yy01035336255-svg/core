@@ -1,0 +1,140 @@
+/* ============================================================
+   الهوية — مستر يوسف
+   ملف واحد لكل الأدوات: الألوان، الخط، الشعار، الهيدر، شاشة الدخول.
+   عشان تغيّر الشعار: استبدل shared/logo.svg وبس (نفس المقاس ٦٤×٦٤).
+   ============================================================ */
+:root{
+  --my-bg:#f7f7f5; --my-surface:#fff; --my-ink:#16211d; --my-muted:#6b7772;
+  --my-line:#e2e6e3; --my-accent:#0f6b57; --my-accent-2:#39b18f;
+  --my-danger:#b3261e; --my-warn:#a86a00; --my-ok:#1e7d4f;
+  --my-radius:14px; --my-radius-sm:10px;
+  --my-shadow:0 1px 2px rgba(16,33,29,.06),0 8px 24px rgba(16,33,29,.06);
+  --my-font:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --my-bg:#0f1512; --my-surface:#161e1a; --my-ink:#eaf1ed; --my-muted:#9aa8a2;
+         --my-line:#26302b; --my-accent:#39b18f; --my-accent-2:#0f6b57; }
+}
+*{box-sizing:border-box}
+html.my-pending body > *:not(.my-gate){ visibility:hidden !important; }
+
+/* ---------- الهيدر ---------- */
+.my-shell{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;background:var(--my-surface);border-bottom:1px solid var(--my-line);
+  position:sticky;top:0;z-index:50}
+.my-shell__brand{display:flex;align-items:center;gap:10px;min-width:0}
+.my-shell__logo{width:34px;height:34px;border-radius:9px;flex:0 0 auto;display:block}
+.my-shell__name{font-weight:800;font-size:1rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-shell__side{display:flex;align-items:center;gap:8px}
+.my-shell__who{font-size:.78rem;color:var(--my-muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.my-shell__link{font-size:.8rem;font-weight:700;color:var(--my-accent);text-decoration:none;border:1px solid var(--my-line);
+  border-radius:999px;padding:5px 10px}
+.my-shell__link:hover{background:color-mix(in srgb,var(--my-line) 40%,transparent)}
+
+/* ---------- الموبايل: الاسم كامل في الهيدر ---------- */
+@media (max-width:430px){
+  .my-shell{padding:8px 10px;gap:8px}
+  .my-shell__logo{width:30px;height:30px;border-radius:8px}
+  .my-shell__brand{gap:8px}
+  .my-shell__name{font-size:.86rem;letter-spacing:-.2px}
+  .my-shell__who{display:none}
+  .my-shell__link{font-size:.74rem;padding:4px 9px}
+}
+
+/* ---------- شاشة الدخول ---------- */
+.my-gate{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.my-gate__box{width:100%;max-width:380px;background:var(--my-surface);border:1px solid var(--my-line);
+  border-radius:18px;box-shadow:var(--my-shadow);padding:22px 18px}
+.my-gate__logo{width:56px;height:56px;display:block;margin:0 auto 10px;border-radius:14px}
+.my-gate__title{margin:0;text-align:center;font-size:1.1rem;font-weight:800}
+.my-gate__app{text-align:center;color:var(--my-muted);font-size:.82rem;margin:2px 0 16px}
+.my-gate__field{display:grid;gap:6px;margin-bottom:10px}
+.my-gate__label{font-size:.82rem;font-weight:700}
+.my-gate__input{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);
+  border-radius:var(--my-radius-sm);padding:10px 12px;width:100%}
+.my-gate__input:focus{outline:none;border-color:var(--my-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--my-accent) 18%,transparent)}
+.my-gate__btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:var(--my-radius-sm);
+  padding:11px 16px;cursor:pointer;width:100%;background:var(--my-accent);color:#fff;margin-top:4px}
+.my-gate__btn--ghost{background:transparent;color:var(--my-accent);border-color:var(--my-line);font-weight:700}
+.my-gate__msg{font-size:.8rem;margin:10px 0 0;min-height:1.2em;color:var(--my-muted)}
+.my-gate__msg--bad{color:var(--my-danger);font-weight:700}
+.my-gate__msg--ok{color:var(--my-ok);font-weight:700}
+.my-gate__hint{font-size:.74rem;color:var(--my-muted);margin:10px 0 0;line-height:1.6}
+
+.my-gate__social{display:grid;gap:8px;margin-top:10px}
+.my-gate__social .my-gate__btn{margin-top:0}
+
+/* ---------- غلاف الموقع: شكل بيدل على دوره ---------- */
+.my-cover{display:flex;align-items:center;gap:10px;margin:12px 14px 0;padding:10px 12px;
+  border-radius:14px;color:#fff;background:linear-gradient(135deg,var(--cover-color,#0f6b57),color-mix(in srgb,var(--cover-color,#0f6b57) 62%,#000))}
+.my-cover__mark{width:38px;height:38px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28)}
+.my-cover__text{min-width:0;display:grid;gap:2px}
+.my-cover__text b{font-size:.92rem;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-cover__text span{font-size:.76rem;opacity:.92;line-height:1.5}
+@media (max-width:430px){.my-cover{margin:10px 10px 0;padding:9px 10px}.my-cover__text b{font-size:.84rem}.my-cover__text span{font-size:.72rem}}
+
+/* ============================================================
+   نظام التصميم v2 — عمق وتباين ومقاسات واضحة على الموبايل
+   ============================================================ */
+:root{
+  --my-fs-1:.8rem; --my-fs-2:.9rem; --my-fs-3:1.02rem; --my-fs-4:1.3rem; --my-fs-num:1.95rem;
+  --my-shadow-1:0 1px 2px rgba(16,33,29,.05),0 4px 14px rgba(16,33,29,.05);
+  --my-shadow-2:0 2px 6px rgba(16,33,29,.07),0 16px 36px rgba(16,33,29,.10);
+  --my-ring:0 0 0 3px color-mix(in srgb,var(--my-accent) 18%,transparent);
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  background-color:var(--my-bg);
+  background-image:
+    radial-gradient(900px 320px at 100% -8%, color-mix(in srgb,var(--my-accent) 10%, transparent), transparent 62%),
+    radial-gradient(700px 280px at -10% 0%, color-mix(in srgb,var(--my-accent-2) 8%, transparent), transparent 60%);
+  background-attachment:fixed;
+  line-height:1.8;
+}
+/* هيدر ثابت ما يدخلش على المحتوى */
+.my-shell{
+  position:sticky; top:0; z-index:80;
+  background:color-mix(in srgb,var(--my-surface) 90%, transparent);
+  -webkit-backdrop-filter:saturate(150%) blur(10px); backdrop-filter:saturate(150%) blur(10px);
+  box-shadow:0 1px 0 var(--my-line), 0 8px 22px rgba(16,33,29,.07);
+}
+.my-shell__name{font-size:1.05rem;letter-spacing:-.2px}
+.my-shell__link{min-height:34px;display:inline-flex;align-items:center}
+.my-cover{margin:14px 14px 0;padding:12px 14px;border-radius:16px;box-shadow:var(--my-shadow-2)}
+/* كروت بعمق */
+.tk-card,.hb-card,.pg-item,.pg-stat,.pg-needs,.dv-file,.ex-card,.dt-card,.op-card,.bk-card,.st-card,.au-card,.fd-card,.ag-card{
+  border-radius:16px; box-shadow:var(--my-shadow-1); transition:box-shadow .18s ease, transform .18s ease;
+}
+.tk-card:hover,.hb-card:hover,.pg-item:hover{box-shadow:var(--my-shadow-2)}
+.tk-card{padding:14px}
+/* مقاسات الخط */
+.tk-card__names b{font-size:1rem}
+.tk-card__names span{font-size:.78rem}
+.tk-card__desc{font-size:.9rem;line-height:1.85}
+.tk-hint,.dv-hint,.hb-note,.pg-empty,.ex-hint,.pg-foot,.pg-needs__note{font-size:.86rem;line-height:1.9}
+.hb-card__names b{font-size:1rem}
+.hb-card__role{font-size:.86rem}
+.pg-item b{font-size:1rem}
+.pg-log li{font-size:.86rem}
+.pg-stat b{font-size:var(--my-fs-num);font-variant-numeric:tabular-nums}
+/* أزرار بمساحة لمس مريحة */
+.tk-btn,.dv-btn,.hb-mini,.pg-filt,.pg-open,.ex-btn,.bk-btn,.st-btn,.op-btn,.au-btn,.fd-btn,.ag-btn{min-height:38px}
+/* جداول بتتقص جوه نفسها */
+.tk-out,.dv-scroll,.dt-scroll,.ex-tablewrap,.tk-body{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tk-out table,.dv-table,.dt-table,.ex-table{font-size:.9rem;min-width:100%}
+.dv-table th,.dv-table td,.tk-out th,.tk-out td{padding:9px 10px}
+/* حالات فاضية مفهومة */
+.tk-grid:empty::after{content:"مفيش أدوات ظاهرة — رجّعها من «رجّع الأدوات المحذوفة».";display:block;padding:20px;text-align:center;color:var(--my-muted);font-size:.9rem}
+/* تركيز واضح */
+:where(button,a,input,select,textarea):focus-visible{outline:none;box-shadow:var(--my-ring)}
+/* مسافة أمان تحت الهيدر لأي صفحة */
+.tk-wrap,.hb-wrap,.pg-wrap,.dv-wrap,.ex-wrap{padding-top:6px}
+@media (max-width:520px){
+  .my-shell__name{font-size:.98rem}
+  .tk-card__names b,.hb-card__names b,.pg-item b{font-size:.98rem}
+  .tk-card__desc,.tk-hint,.dv-hint,.hb-card__role{font-size:.88rem}
+  .pg-stat b{font-size:1.7rem}
+  .tk-wrap,.hb-wrap,.pg-wrap,.dv-wrap{padding-left:10px;padding-right:10px}
+}
