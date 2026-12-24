@@ -91,7 +91,6 @@
       '</div>'
     ].join("");
     doc.body.insertBefore(header, doc.body.firstChild);
-    insertCover(doc, site, logo);
 
     doc.getElementById("my-out").addEventListener("click", function () {
       root.CoreAuth.signOut();
