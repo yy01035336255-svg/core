@@ -180,7 +180,12 @@
         sel.innerHTML = html;
         var saved = CoreAgent.models();
         var want = pair[0] === "ag-build-model" ? (saved.build || "local") : (saved.review || "local");
-        sel.value = list.some(function (o) { return o.id === want; }) ? want : (list.some(function (o) { return o.id === cur; }) ? cur : "local");
+        var valid = function (id) {
+          if (!id || !list.some(function (o) { return o.id === id; })) return false;
+          return id === "local" || CoreAgent.hasKey(id);
+        };
+        if (!valid(want)) want = valid(cur) ? cur : "local";
+        sel.value = want;
       });
     }
     function refreshModelNote() {
