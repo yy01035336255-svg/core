@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.5";
+  var APP_VERSION = "3.99.6";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -2576,7 +2576,8 @@
   }
 
   function initVoiceAssistantPanel() {
-    if (window.CoreVoice) window.CoreVoice.init();
+    // CoreVoice بيوفّر الأدوات (نطق/إملاء/مشاركة) مش لوحة، فمفيش init.
+    if (window.CoreVoice && typeof window.CoreVoice.init === "function") window.CoreVoice.init();
   }
 
   function initBackupRestorePanel() {
