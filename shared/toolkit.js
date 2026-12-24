@@ -120,6 +120,7 @@
 
     function toolScreen(tool) {
       var off = isOff(site, tool.id);
+      var custom = typeof tool.html === "function";
       var fields = (tool.fields || []).map(function (f) {
         if (f.type === "textarea") {
           return '<label class="tk-label">' + esc(f.label) + '<textarea class="tk-input tk-area" id="tk-f-' + f.id + '" placeholder="' + esc(f.placeholder || "") + '"></textarea></label>';
@@ -134,18 +135,26 @@
         '<button class="tk-btn tk-btn--g" type="button" id="tk-back">→ رجوع</button>' +
         '<h1>' + (tool.icon || "🧩") + " " + esc(tool.name) + '</h1><span class="tk-chip">' + esc(tool.limit || "") + "</span></div>" +
         (off ? '<p class="tk-hint tk-hint--bad">الأداة دي موقوفة — رجّعها من الزرار تحت.</p>' : "") +
-        '<div class="tk-card tk-card--wide"><div class="tk-form">' + fields + "</div>" +
+        '<div class="tk-card tk-card--wide">' +
+        (custom ? '<div id="tk-body">' + tool.html() + "</div>" : '<div class="tk-form">' + fields + "</div>") +
         '<div class="tk-actions">' +
-        '<button class="tk-btn" type="button" id="tk-run">شغّل الأداة</button>' +
+        (custom ? "" : '<button class="tk-btn" type="button" id="tk-run">شغّل الأداة</button>') +
         '<button class="tk-btn tk-btn--g" type="button" data-off="' + tool.id + '">' + (off ? "رجّع" : "إيقاف") + "</button>" +
         '<button class="tk-btn tk-btn--g" type="button" data-copy="' + tool.id + '">نسخ</button>' +
         '<button class="tk-btn tk-btn--danger" type="button" data-del="' + tool.id + '">حذف</button>' +
         "</div>" +
-        '<div class="tk-out" id="tk-out">النتيجة هتظهر هنا.</div>' +
+        (custom ? "" : '<div class="tk-out" id="tk-out">النتيجة هتظهر هنا.</div>') +
         '<p class="tk-hint"><button class="tk-btn tk-btn--g tk-btn--sm" type="button" id="tk-auto">اربط بالأتمتة</button> <span id="tk-auto-msg"></span></p>' +
         "</div>";
       document.getElementById("tk-back").addEventListener("click", function () { current.tool = null; listScreen(); });
-      document.getElementById("tk-run").addEventListener("click", function () {
+      if (custom) {
+        try { if (typeof tool.wire === "function") tool.wire(rootEl, { rerender: function () { toolScreen(tool); } }); }
+        catch (e) { var hb = document.getElementById("tk-body"); if (hb) hb.innerHTML += '<p class="tk-hint tk-hint--bad">خطأ في العرض: ' + esc(e.message) + "</p>"; }
+        var ub = document.getElementById("tk-used");
+        if (ub) { var u = usage(site, tool.id); if (u) ub.textContent = "استخدمتها " + ar(u) + " النهارده"; }
+      }
+      var runBtn = document.getElementById("tk-run");
+      if (runBtn) runBtn.addEventListener("click", function () {
         if (isOff(site, tool.id)) { document.getElementById("tk-out").textContent = "الأداة موقوفة — رجّعها الأول."; return; }
         var vals = {};
         (tool.fields || []).forEach(function (f) {
@@ -189,7 +198,9 @@
             limit: tool.limit,
             daily: tool.daily,
             fields: tool.fields,
-            run: tool.run
+            run: tool.run,
+            html: tool.html,
+            wire: tool.wire
           });
           listScreen();
         });
