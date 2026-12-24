@@ -809,6 +809,13 @@
       }
       noteEl.textContent = lines.join(" ");
       noteEl.hidden = false;
+      // المفاتيح بتتحمّل بعدنا، فبنعيد السطر بعد ما الصفحة تستقر
+      setTimeout(function () {
+        try {
+          if (!window.CoreModelBrain) return;
+          noteEl.textContent = [brainLine()].concat(lines.slice(1)).join(" ");
+        } catch (error) { /* مفيش */ }
+      }, 1500);
     }
 
     addLine("bot", window.CoreModelBrain && window.CoreModelBrain.enabled()
@@ -816,76 +823,6 @@
       : "أهلًا — اتكلم أو اكتب. جرّب: افتح الترجمة، أو ضيف مهمة اكتب المنيو، أو وقتي النهارده. (فهم الكلام الحر محتاج مفتاح مجاني في ⚙️.)");
     setStatus(Recognition ? "دوس «اتكلم» وابدأ." : "اكتب أمرك في الصندوق — التعرّف على الكلام مش متاح هنا.", Recognition ? "" : "bad");
   }
-
-
-  // ---------- الزرار الثابت + اللوحة العايمة (v3.99.0) ----------
-  function initFab() {
-    var sheet = document.getElementById("va-sheet");
-    var fab = document.getElementById("va-fab");
-    if (!sheet || !fab) return;
-    var closeBtn = document.getElementById("va-close");
-    var textEl = document.getElementById("va-text");
-
-    function closeDrawer() {
-      var drawer = document.getElementById("nav-drawer");
-      if (drawer) drawer.hidden = true;
-      var menu = document.getElementById("menu-toggle");
-      if (menu) menu.setAttribute("aria-expanded", "false");
-    }
-
-    function open() {
-      sheet.hidden = false;
-      fab.setAttribute("aria-expanded", "true");
-      document.body.classList.add("va-sheet-open");
-      closeDrawer();
-      var fine = true;
-      try { fine = window.matchMedia("(pointer: fine)").matches; } catch (error) { fine = true; }
-      if (fine && textEl) { try { textEl.focus({ preventScroll: true }); } catch (error) { textEl.focus(); } }
-    }
-
-    function close() {
-      sheet.hidden = true;
-      fab.setAttribute("aria-expanded", "false");
-      document.body.classList.remove("va-sheet-open");
-      try { if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur(); } catch (error) { /* مفيش */ }
-    }
-
-    fab.addEventListener("click", function () { if (sheet.hidden) open(); else close(); });
-    if (closeBtn) closeBtn.addEventListener("click", close);
-    sheet.addEventListener("click", function (event) { if (event.target === sheet) close(); });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !sheet.hidden) close();
-    });
-
-    var tab = document.getElementById("va-tab");
-    if (tab) tab.addEventListener("click", function () { open(); });
-    var here = document.getElementById("va-open-here");
-    if (here) here.addEventListener("click", function () { open(); });
-
-    // أي بند بيقول data-open="voiceassistant" يفتح اللوحة، مش شاشة تانية
-    document.addEventListener("click", function (event) {
-      var trigger = event.target && event.target.closest ? event.target.closest('[data-open="voiceassistant"]') : null;
-      if (!trigger) return;
-      event.preventDefault();
-      event.stopPropagation();
-      open();
-    }, true);
-
-    // في شاشة المحادثة الزرار يطلع فوق صندوق الكتابة
-    function syncFab(name) {
-      if (name == null) {
-        var active = document.querySelector(".section:not([hidden])");
-        name = active ? active.getAttribute("data-section") : "";
-      }
-      document.body.classList.toggle("va-fab-up", name === "ai");
-    }
-    syncFab();
-    document.addEventListener("core:section", function (event) {
-      syncFab(event && event.detail ? event.detail.name : "");
-    });
-  }
-
-  try { initFab(); } catch (error) { console.error("assistant fab failed", error); }
 
   window.CoreVoice = {
     init: initVoicePanel,
@@ -898,4 +835,3 @@
 
   try { initVoicePanel(); } catch (error) { console.error("voice panel failed", error); }
 })();
-
