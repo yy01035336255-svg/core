@@ -11,20 +11,71 @@
   "use strict";
 
   function brandName(name) {
-    var clean = String(name || "").trim();
-    if (!clean) return "مستر يوسف";
-    return /مستر يوسف/.test(clean) ? clean : clean + " مستر يوسف";
+    var clean = String(name || "").trim()
+      .replace(/\s*مستر يوسف\s*$/, "")
+      .replace(/\s*Mr Youssef\s*$/i, "")
+      .trim();
+    if (!clean) return "Mr Youssef";
+    return clean + " Mr Youssef";
+  }
+
+  function siteInfo(options) {
+    if (options.site) return options.site;
+    if (root.CoreSites && root.CoreSites.siteOf) {
+      try { return root.CoreSites.siteOf(root.location.pathname); } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  function applyIcon(doc, site, logo) {
+    var href = site && root.CoreSites ? root.CoreSites.iconDataUri(site) : logo;
+    var link = doc.querySelector('link[rel="icon"]');
+    if (!link) {
+      link = doc.createElement("link");
+      link.rel = "icon";
+      doc.head.appendChild(link);
+    }
+    link.href = href;
+  }
+
+  function insertCover(doc, site, logo) {
+    if (!site || !root.CoreSites) return;
+    var wrap = doc.createElement("div");
+    wrap.className = "my-cover";
+    wrap.style.setProperty("--cover-color", site.color);
+    wrap.innerHTML =
+      '<div class="my-cover__mark">' +
+      '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      root.CoreSites.glyphPath(site.glyph) + "</g></svg></div>" +
+      '<div class="my-cover__text"><b>' + site.en + "</b><span>" + site.role + "</span></div>";
+    var header = doc.querySelector(".my-shell");
+    if (header && header.parentNode) header.parentNode.insertBefore(wrap, header.nextSibling);
+    else doc.body.insertBefore(wrap, doc.body.firstChild);
   }
 
   function mount(options) {
     options = options || {};
     var doc = root.document;
-    var fullName = brandName(options.name);
+    var site = siteInfo(options);
+    var fullName = brandName(options.name || (site ? site.ar : ""));
     var logo = options.logo || "../shared/logo.svg";
     var hub = options.hub || "../hub/";
 
     doc.documentElement.classList.add("my-pending");
     try { doc.title = fullName; } catch (e) {}
+    var boot = function () {
+      var info = siteInfo(options);
+      applyIcon(doc, info, logo);
+      insertCover(doc, info, logo);
+    };
+    if (root.CoreSites) boot();
+    else {
+      var tag = doc.createElement("script");
+      tag.src = "../shared/sites.js?v=1.0.3";
+      tag.onload = boot;
+      tag.onerror = boot;
+      doc.head.appendChild(tag);
+    }
 
     var header = doc.createElement("header");
     header.className = "my-shell";
@@ -40,6 +91,7 @@
       '</div>'
     ].join("");
     doc.body.insertBefore(header, doc.body.firstChild);
+    insertCover(doc, site, logo);
 
     doc.getElementById("my-out").addEventListener("click", function () {
       root.CoreAuth.signOut();
