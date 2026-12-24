@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+/* ============================================================
+   بناء سريع (esbuild) — مستر يوسف
+   ------------------------------------------------------------
+   بيعمل حاجتين:
+   ١) بيلم كل ملفات assets/*.js (بالترتيب اللي في build/scripts.txt)
+      في ملف واحد مصغّر: assets/bundle.min.js
+   ٢) بيصغّر assets/styles.css → assets/styles.min.css
+   وبيحدّث index.html بين العلامتين:
+      <!-- build:scripts:start --> … <!-- build:scripts:end -->
+
+   الاستخدام:
+     node build/build.mjs            بناء وكتابة
+     node build/build.mjs --check    يقيس ويقارن من غير ما يكتب
+   ============================================================ */
+import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as esbuild from "esbuild";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const check = process.argv.includes("--check");
+const read = (p) => readFileSync(join(root, p), "utf8");
+const write = (p, s) => { if (!check) writeFileSync(join(root, p), s); };
+const bytes = (p) => (existsSync(join(root, p)) ? statSync(join(root, p)).size : 0);
+const kb = (n) => (n / 1024).toFixed(1) + " KB";
+
+const version = JSON.parse(read("version.json")).version;
+const START = "<!-- build:scripts:start -->";
+const END = "<!-- build:scripts:end -->";
+
+const list = read("build/scripts.txt")
+  .split("\n")
+  .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith("#"));
+
+const missing = list.filter((file) => !existsSync(join(root, file)));
+if (missing.length) {
+  console.error("ملفات ناقصة في build/scripts.txt:\n  " + missing.join("\n  "));
+  process.exit(1);
+}
+
+/* ---------- ١) الـJS ---------- */
+const sourceSize = list.reduce((total, file) => total + bytes(file), 0);
+const joined = list.map((file) => "/* ---- " + file + " ---- */\n" + read(file)).join("\n;\n");
+
+const jsResult = await esbuild.transform(joined, {
+  loader: "js",
+  minify: true,
+  target: ["es2019"],
+  legalComments: "none",
+  charset: "utf8"
+});
+const jsOut = "/* built " + version + " — " + list.length + " ملف */\n" + jsResult.code;
+write("assets/bundle.min.js", jsOut);
+
+/* ---------- ٢) الـCSS ---------- */
+const cssSource = bytes("assets/styles.css");
+const cssResult = await esbuild.transform(read("assets/styles.css"), {
+  loader: "css",
+  minify: true,
+  charset: "utf8"
+});
+write("assets/styles.min.css", cssResult.code);
+
+/* ---------- ٣) index.html ---------- */
+let html = read("index.html");
+const before = html;
+
+if (!html.includes(START)) {
+  // أول مرة: بنحوّل بلوك الـ<script defer> القديم لعلامتين
+  const block = /([ \t]*<script defer src="assets\/[a-z0-9-]+\.js[^"]*"><\/script>\s*)+/;
+  if (!block.test(html)) {
+    console.error("مش لاقي بلوك السكربتات في index.html.");
+    process.exit(1);
+  }
+  html = html.replace(block, (match) => {
+    const indent = (match.match(/^[ \t]*/) || ["      "])[0];
+    return indent + START + "\n" + match + indent + END + "\n";
+  });
+}
+
+const scriptTag = '      <script defer src="assets/bundle.min.js?v=' + version + '"></script>';
+html = html.replace(
+  new RegExp(START.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\\s\\S]*?" + END.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+  START + "\n" + scriptTag + "\n      " + END
+);
+html = html.replace(/<link rel="stylesheet" href="assets\/styles(\.min)?\.css[^"]*">/, '<link rel="stylesheet" href="assets/styles.min.css?v=' + version + '">');
+
+if (html !== before) write("index.html", html);
+
+/* ---------- التقرير ---------- */
+const bundleSize = check ? Buffer.byteLength(jsOut) : bytes("assets/bundle.min.js");
+const cssOutSize = check ? Buffer.byteLength(cssResult.code) : bytes("assets/styles.min.css");
+const save = (a, b) => (a ? Math.round((1 - b / a) * 100) : 0);
+
+console.log("إصدار " + version + (check ? " (فحص بس، مفيش كتابة)" : ""));
+console.log("  JS:  " + list.length + " ملف = " + kb(sourceSize) + "  →  ملف واحد " + kb(bundleSize) + "  (وفّرنا " + save(sourceSize, bundleSize) + "%)");
+console.log("  CSS: " + kb(cssSource) + "  →  " + kb(cssOutSize) + "  (وفّرنا " + save(cssSource, cssOutSize) + "%)");
+console.log("  index.html: " + kb(Buffer.byteLength(html)) + (html === before ? " (من غير تغيير)" : " (اتحدّث)"));
+console.log("  عدد سكربتات الصفحة: " + (html.match(/<script[^>]+src=/g) || []).length);
