@@ -287,6 +287,68 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
           var left = text.length > 500 ? "\n\n(اتترجم أول ٥٠٠ حرف بس — المزوّد المجاني بحد أقصى ٥٠٠ حرف للطلب.)" : "";
           return "الترجمة:\n" + out + left + "\n\n— المصدر: MyMemory (مجاني بدون مفتاح، ٥٠٠٠ حرف في اليوم).";
         });
+      } },
+
+    { id: "speech", name: "تفريغ صوت", icon: "🎙", desc: "اتكلم وأنا أكتب اللي بتقوله نص.", limit: "مجاني · من المتصفح · بدون مفتاح", daily: 0, api: true,
+      html: function () {
+        return '<p class="tk-hint">دوس «ابدأ التسجيل» واتكلم — الكلام بيتحوّل نص وهو ماشي. كله من المتصفح، مفيش مفتاح ومفيش رفع لملف.</p>' +
+          '<div class="tk-actions"><button class="tk-btn" type="button" id="tk-sp-start">ابدأ التسجيل</button>' +
+          '<button class="tk-btn tk-btn--g" type="button" id="tk-sp-stop">وقّف</button></div>' +
+          '<textarea class="tk-input tk-area" id="tk-sp-out" style="margin-top:10px" placeholder="النص هيظهر هنا…"></textarea>' +
+          '<p class="tk-hint" id="tk-sp-msg">جاهز.</p>';
+      },
+      wire: function (rootEl) {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        var out = rootEl.querySelector("#tk-sp-out");
+        var msg = rootEl.querySelector("#tk-sp-msg");
+        var rec = null;
+        if (!SR) { msg.textContent = "المتصفح ده مش بيدعم تحويل الكلام لنص. جرّب Chrome."; return; }
+        rootEl.querySelector("#tk-sp-start").addEventListener("click", function () {
+          if (rec) return;
+          rec = new SR();
+          rec.lang = "ar-EG";
+          rec.continuous = true;
+          rec.interimResults = true;
+          var finalText = out.value;
+          rec.onresult = function (e) {
+            var interim = "";
+            for (var i = e.resultIndex; i < e.results.length; i++) {
+              var t = e.results[i][0].transcript;
+              if (e.results[i].isFinal) finalText += t + " "; else interim += t;
+            }
+            out.value = finalText + interim;
+          };
+          rec.onerror = function (e) { msg.textContent = "خطأ من المتصفح: " + (e.error || "غير معروف"); };
+          rec.onend = function () { msg.textContent = "وقف التسجيل."; rec = null; };
+          try { rec.start(); msg.textContent = "بسجّل… اتكلم عادي."; } catch (e) { msg.textContent = "مش قادر أبدأ: " + e.message; rec = null; }
+        });
+        rootEl.querySelector("#tk-sp-stop").addEventListener("click", function () {
+          if (rec) { rec.stop(); msg.textContent = "وقّفت."; }
+          else msg.textContent = "مفيش تسجيل شغّال.";
+        });
+      } },
+
+    { id: "imagegen", name: "توليد صورة", icon: "🖼", desc: "اكتب وصف الصورة وأنا أولّدها.", limit: "مجاني · بدون مفتاح · حسب سرعة المزوّد", daily: 0, api: true,
+      html: function () {
+        return '<div class="tk-form"><label class="tk-label">وصف الصورة<input class="tk-input" id="tk-ig-p" placeholder="مثال: جرة عسل سدر على طاولة خشب، إضاءة دافية"></label></div>' +
+          '<div class="tk-actions"><button class="tk-btn" type="button" id="tk-ig-go">ولّد الصورة</button></div>' +
+          '<p class="tk-hint" id="tk-ig-msg">المزوّد مجاني وبدون مفتاح؛ التوليد ممكن ياخد من ثواني لحد نص دقيقة.</p>' +
+          '<div id="tk-ig-box" style="margin-top:10px"></div>';
+      },
+      wire: function (rootEl) {
+        var box = rootEl.querySelector("#tk-ig-box");
+        var msg = rootEl.querySelector("#tk-ig-msg");
+        rootEl.querySelector("#tk-ig-go").addEventListener("click", function () {
+          var p = String(rootEl.querySelector("#tk-ig-p").value || "").trim();
+          if (!p) { msg.textContent = "اكتب وصف الأول."; return; }
+          msg.textContent = "بولّد… استنى شوية.";
+          var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p.slice(0, 300)) + "?width=512&height=512&nologo=true&seed=" + Date.now();
+          box.innerHTML = '<img id="tk-ig-img" alt="صورة متولدة" style="width:100%;border-radius:12px;border:1px solid var(--my-line)">';
+          var img = rootEl.querySelector("#tk-ig-img");
+          img.onload = function () { msg.textContent = "خلصت. الصورة من المزوّد المجاني (Pollinations) بدون مفتاح."; };
+          img.onerror = function () { msg.textContent = "المزوّد مردّش الصورة دلوقتي — جرّب تاني بعد شوية."; };
+          img.src = url;
+        });
       } }
   );
 
