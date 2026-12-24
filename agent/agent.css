@@ -39,3 +39,5 @@ body.ag-page{margin:0;background:var(--my-bg,#f7f7f5);color:var(--my-ink,#16211d
 .ag-btn--sm{padding:5px 10px;font-size:.8rem}
 .ag-row{display:flex;gap:8px;padding:0 12px 12px}
 .ag-frame{width:100%;height:260px;border:1px solid var(--my-line,#e2e6e3);border-radius:10px;background:#fff}
+
+.ag-check{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;margin:8px 0}
