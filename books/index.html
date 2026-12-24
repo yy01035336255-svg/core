@@ -264,7 +264,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
           if (!j.rates) throw new Error("مفيش أسعار راجعة.");
           if (!j.rates[to]) throw new Error("العملة " + to + " مش موجودة. جرّب USD أو EUR أو SAR.");
           var rate = j.rates[to];
-          return "١ جنيه مصري = " + (1 / rate).toFixed(4) + " " + to + "\n١ " + to + " = " + rate.toFixed(2) + " جنيه مصري\n\n— المصدر: open.er-api.com (مجاني بدون مفتاح، بيتحدّث يوميًا).";
+          return "١ جنيه مصري = " + rate.toFixed(4) + " " + to + "\n١ " + to + " = " + (1 / rate).toFixed(2) + " جنيه مصري\n\n— المصدر: open.er-api.com (مجاني بدون مفتاح، بيتحدّث يوميًا).";
         });
       } }
   ];
