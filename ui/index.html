@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6b57">
+<title>مكتبة المكوّنات — مستر يوسف</title>
+<link rel="stylesheet" href="ui.css?v=1.0.0">
+</head>
+<body class="ui-page">
+<div class="ui-wrap">
+
+  <header class="ui-top">
+    <div>
+      <h1 class="ui-title">مكتبة المكوّنات</h1>
+      <p class="ui-sub">أزرار، كروت، جداول، نماذج، مودالات — ملف واحد مستقل بيشتغل لوحده.</p>
+    </div>
+    <a class="ui-btn ui-btn--secondary ui-btn--sm" href="../index.html">↩ التطبيق</a>
+  </header>
+
+  <h2 class="ui-h2">أزرار</h2>
+  <div class="ui-row">
+    <button class="ui-btn ui-btn--primary" type="button">أساسي</button>
+    <button class="ui-btn ui-btn--secondary" type="button">ثانوي</button>
+    <button class="ui-btn ui-btn--ghost" type="button">شفاف</button>
+    <button class="ui-btn ui-btn--danger" type="button">حذف</button>
+    <button class="ui-btn ui-btn--primary" type="button" disabled>متوقف</button>
+  </div>
+  <div class="ui-row" style="margin-top:10px">
+    <button class="ui-btn ui-btn--primary ui-btn--sm" type="button">صغير</button>
+    <button class="ui-btn ui-btn--primary" type="button">عادي</button>
+    <button class="ui-btn ui-btn--primary ui-btn--lg" type="button">كبير</button>
+  </div>
+
+  <h2 class="ui-h2">شرائح</h2>
+  <div class="ui-row">
+    <span class="ui-chip">متاح</span>
+    <span class="ui-chip ui-chip--warn">قرب يخلص</span>
+    <span class="ui-chip ui-chip--muted">مؤرشف</span>
+  </div>
+
+  <h2 class="ui-h2">كارت</h2>
+  <section class="ui-card">
+    <div class="ui-card__head">
+      <h3 class="ui-card__title">كارتة صنف</h3>
+      <span class="ui-chip">٤ كيلو</span>
+    </div>
+    <div class="ui-card__body">ده نص الكارت. بيتحط فيه أي حاجة: ملخص، أرقام، أو نموذج صغير.</div>
+    <div class="ui-card__foot">
+      <button class="ui-btn ui-btn--primary ui-btn--sm" type="button">حفظ</button>
+      <button class="ui-btn ui-btn--ghost ui-btn--sm" type="button">إلغاء</button>
+    </div>
+  </section>
+
+  <h2 class="ui-h2">جدول</h2>
+  <div class="ui-tablewrap">
+    <table class="ui-table ui-table--striped">
+      <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الحالة</th></tr></thead>
+      <tbody>
+        <tr><td>كفتة</td><td class="ui-num">٤ كيلو</td><td class="ui-num">٣٢٠</td><td><span class="ui-chip ui-chip--warn">قرب يخلص</span></td></tr>
+        <tr><td>فراخ</td><td class="ui-num">١٢ كيلو</td><td class="ui-num">٦٤٠</td><td><span class="ui-chip">متاح</span></td></tr>
+        <tr><td>لحمة</td><td class="ui-num">٢ كيلو</td><td class="ui-num">٥٦٠</td><td><span class="ui-chip ui-chip--muted">مؤرشف</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="ui-h2">نموذج</h2>
+  <section class="ui-card">
+    <div class="ui-card__body">
+      <div class="ui-field">
+        <label class="ui-label" for="demo-name">اسم الصنف</label>
+        <input class="ui-input" id="demo-name" type="text" placeholder="مثال: كفتة">
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="demo-unit">الوحدة</label>
+        <select class="ui-select" id="demo-unit">
+          <option>كيلو</option><option>قطعة</option><option>كرتونة</option>
+        </select>
+        <span class="ui-hint">الوحدة اللي بتتباع بيها.</span>
+      </div>
+      <div class="ui-field ui-field--bad">
+        <label class="ui-label" for="demo-price">السعر</label>
+        <input class="ui-input" id="demo-price" type="number" value="" placeholder="٠">
+        <span class="ui-error">السعر مطلوب.</span>
+      </div>
+      <label class="ui-check"><input type="checkbox" checked> يظهر في قايمة الطلب</label>
+    </div>
+    <div class="ui-card__foot">
+      <button class="ui-btn ui-btn--primary" type="button" id="demo-save">حفظ</button>
+    </div>
+  </section>
+
+  <h2 class="ui-h2">مودال</h2>
+  <div class="ui-row">
+    <button class="ui-btn ui-btn--primary" type="button" id="demo-open">افتح مودال</button>
+    <button class="ui-btn ui-btn--secondary" type="button" id="demo-confirm">تأكيد حذف</button>
+    <button class="ui-btn ui-btn--ghost" type="button" id="demo-toast">تنبيه</button>
+  </div>
+
+</div>
+
+<div class="ui-modal" id="demo-modal" data-open="0" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
+  <div class="ui-modal__box">
+    <div class="ui-modal__head">
+      <h3 class="ui-modal__title" id="demo-modal-title">تعديل صنف</h3>
+      <button class="ui-modal__x" type="button" data-ui-close aria-label="قفل">×</button>
+    </div>
+    <div class="ui-modal__body">
+      <div class="ui-field">
+        <label class="ui-label" for="modal-name">الاسم</label>
+        <input class="ui-input" id="modal-name" type="text" value="كفتة" data-autofocus>
+      </div>
+      <p class="ui-hint">أي عنصر فيه <code>data-ui-close</code> بيقفل المودال، وEsc بيقفله كمان.</p>
+    </div>
+    <div class="ui-modal__foot">
+      <button class="ui-btn ui-btn--secondary" type="button" data-ui-close>إلغاء</button>
+      <button class="ui-btn ui-btn--primary" type="button" id="modal-save">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<script src="ui.js?v=1.0.0"></script>
+<script>
+  document.getElementById("demo-open").addEventListener("click", function () { CoreUI.modal.open("demo-modal"); });
+  document.getElementById("modal-save").addEventListener("click", function () {
+    CoreUI.modal.close("demo-modal");
+    CoreUI.toast("اتحفظ", "ok");
+  });
+  document.getElementById("demo-save").addEventListener("click", function () { CoreUI.toast("اتحفظ", "ok"); });
+  document.getElementById("demo-confirm").addEventListener("click", function () {
+    CoreUI.modal.confirm({ title: "حذف الصنف", body: "مش هينفع ترجّعه بعد كده.", ok: "احذف", danger: true })
+      .then(function (yes) { CoreUI.toast(yes ? "اتحذف" : "اتلغى", yes ? "bad" : ""); });
+  });
+  document.getElementById("demo-toast").addEventListener("click", function () { CoreUI.toast("ده تنبيه تجريبي"); });
+</script>
+</body>
+</html>
