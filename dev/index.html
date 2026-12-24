@@ -297,6 +297,111 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
+  /* ---------- أداة ٦: مولّد README من الكود ---------- */
+  function readmeFromCode(code, lang, projectName) {
+    var c = String(code || "");
+    var name = projectName || "المشروع";
+    var funcs = [], classes = [], routes = [], envs = [];
+    if (lang === "js") {
+      (c.match(/(?:function\s+([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>)/g) || []).forEach(function (m) {
+        var hit = /function\s+([A-Za-z_$][\w$]*)/.exec(m) || /(?:const|let|var)\s+([A-Za-z_$][\w$]*)/.exec(m);
+        if (hit) funcs.push(hit[1]);
+      });
+      (c.match(/class\s+([A-Za-z_$][\w$]*)/g) || []).forEach(function (m) { classes.push(m.split(/\s+/)[1]); });
+      (c.match(/(?:app|router)\.(get|post|put|delete|patch)\(\s*['"]([^'"]+)['"]/g) || []).forEach(function (m) {
+        var hit = /(get|post|put|delete|patch)\(\s*['"]([^'"]+)['"]/.exec(m);
+        if (hit) routes.push(hit[1].toUpperCase() + " " + hit[2]);
+      });
+    } else if (lang === "python") {
+      (c.match(/^def\s+([A-Za-z_]\w*)/gm) || []).forEach(function (m) { funcs.push(m.replace(/^def\s+/, "")); });
+      (c.match(/^class\s+([A-Za-z_]\w*)/gm) || []).forEach(function (m) { classes.push(m.replace(/^class\s+/, "")); });
+      (c.match(/@(?:app|router)\.(get|post|put|delete|patch)\(\s*['"]([^'"]+)['"]/g) || []).forEach(function (m) {
+        var hit = /(get|post|put|delete|patch)\(\s*['"]([^'"]+)['"]/.exec(m);
+        if (hit) routes.push(hit[1].toUpperCase() + " " + hit[2]);
+      });
+    }
+    (c.match(/process\.env\.([A-Z0-9_]+)/g) || []).forEach(function (m) { envs.push(m.split(".").pop()); });
+    (c.match(/os\.environ(?:\.get)?\(?\[?['"]([A-Z0-9_]+)['"]/g) || []).forEach(function (m) {
+      var hit = /['"]([A-Z0-9_]+)['"]/.exec(m); if (hit) envs.push(hit[1]);
+    });
+    envs = envs.filter(function (v, i) { return envs.indexOf(v) === i; });
+    funcs = funcs.filter(function (v, i) { return funcs.indexOf(v) === i; });
+    classes = classes.filter(function (v, i) { return classes.indexOf(v) === i; });
+
+    var lines = [];
+    lines.push("# " + name);
+    lines.push("");
+    lines.push("> اتولّد تلقائيًا من الكود — راجعه وعدّل الوصف اللي تحت.");
+    lines.push("");
+    lines.push("## نظرة سريعة");
+    lines.push("- اللغة: " + lang);
+    lines.push("- عدد الدوال: " + funcs.length + " · عدد الكلاسات: " + classes.length + (routes.length ? " · عدد المسارات: " + routes.length : ""));
+    lines.push("");
+    if (routes.length) {
+      lines.push("## المسارات (API)");
+      routes.forEach(function (r) { lines.push("- `" + r + "`"); });
+      lines.push("");
+    }
+    if (funcs.length) {
+      lines.push("## الدوال");
+      funcs.slice(0, 40).forEach(function (f) { lines.push("- `" + f + "()`"); });
+      lines.push("");
+    }
+    if (classes.length) {
+      lines.push("## الكلاسات");
+      classes.slice(0, 20).forEach(function (k) { lines.push("- `" + k + "`"); });
+      lines.push("");
+    }
+    if (envs.length) {
+      lines.push("## المتغيرات البيئية");
+      envs.forEach(function (v) { lines.push("- `" + v + "`"); });
+      lines.push("");
+    }
+    lines.push("## التشغيل");
+    lines.push(lang === "python" ? "```\npython main.py\n```" : "```\nnode index.js\n```");
+    lines.push("");
+    lines.push("## الرخصة");
+    lines.push("MIT — عدّلها زي ما تحب.");
+    return lines.join("\n");
+  }
+
+  function readmeHtml() {
+    return '<div class="dv-row"><input class="dv-in" id="dv-rd-name" placeholder="اسم المشروع" value="مشروعي" style="max-width:240px">' +
+      '<select class="dv-sel" id="dv-rd-lang" style="max-width:160px"><option value="js">JavaScript</option><option value="python">Python</option></select>' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-rd-file">ارفع ملف</button>' +
+      '<input type="file" id="dv-rd-input" style="display:none"></div>' +
+      '<textarea class="dv-area" id="dv-rd-code" spellcheck="false">const express = require("express");\nconst app = express();\n\nfunction health() { return { ok: true }; }\n\napp.get("/api/health", (req, res) => res.json(health()));\napp.post("/api/items", (req, res) => res.json({ created: true }));\n\nconst PORT = process.env.PORT || 3000;\napp.listen(PORT);</textarea>' +
+      '<div class="dv-row" style="margin-top:10px"><button class="dv-btn" type="button" id="dv-rd-go">اعمل README</button>' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-rd-dl">نزّل README.md</button></div>' +
+      '<p class="dv-hint">بيقرا الكود ويطلّع README: المسارات، الدوال، الكلاسات، المتغيرات البيئية، وطريقة التشغيل. كل ده من الكود نفسه — مفيش تخمين.</p>' +
+      '<div id="dv-rd-out"></div>';
+  }
+  function readmeWire(rootEl) {
+    var code = rootEl.querySelector("#dv-rd-code");
+    var out = rootEl.querySelector("#dv-rd-out");
+    var lang = rootEl.querySelector("#dv-rd-lang");
+    var name = rootEl.querySelector("#dv-rd-name");
+    var file = rootEl.querySelector("#dv-rd-input");
+    if (!code) return;
+    rootEl.querySelector("#dv-rd-file").addEventListener("click", function () { file.click(); });
+    file.addEventListener("change", async function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      code.value = await f.text();
+      lang.value = /\.py$/i.test(f.name) ? "python" : "js";
+      if (!name.value) name.value = f.name.replace(/\.[a-z]+$/i, "");
+    });
+    var current = "";
+    rootEl.querySelector("#dv-rd-go").addEventListener("click", function () {
+      current = readmeFromCode(code.value, lang.value, (name.value || "").trim());
+      out.innerHTML = '<div class="dv-out">' + esc(current) + '</div>';
+    });
+    rootEl.querySelector("#dv-rd-dl").addEventListener("click", function () {
+      if (!current) current = readmeFromCode(code.value, lang.value, (name.value || "").trim());
+      download("README.md", new Blob([current], { type: "text/markdown;charset=utf-8" }));
+    });
+  }
+
   /* ---------- أداة ٥: مدقّق الكود + إصلاح تلقائي ---------- */
   function detectLang(code, name) {
     if (/\.py$/i.test(name || "")) return "python";
@@ -387,7 +492,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     rootEl.querySelector("#dv-lint-fix").addEventListener("click", function () {
       var before = code.value;
       code.value = fixCode(before, detectLang(before, name.value));
-      out.innerHTML = '<p class="dv-hint">اتصلح: ' + (before.length - code.value.length) + ' حرف اتحذف (مسافات/تابات)، والملف بقى منتهي بسطر جديد. شغّل «افحص» تاني.</p>';
+      out.innerHTML = '<p class="dv-hint">اتصلح: ' + Math.abs(before.length - code.value.length) + ' حرف اتغيّر (مسافات/تابات)، والملف بقى منتهي بسطر جديد. شغّل «افحص» تاني.</p>';
     });
     rootEl.querySelector("#dv-lint-copy").addEventListener("click", function () {
       if (navigator.clipboard) navigator.clipboard.writeText(code.value);
@@ -532,6 +637,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   var TOOLS = [
     { id: "zip", icon: "🗜️", name: "ZIP ← مشروع", desc: "ارفع ZIP يتحوّل لموقع + API بـ" + LANGS.length + " لغة.", limit: LIMIT, html: zipTool, wire: zipWire },
     { id: "mock", icon: "🧪", name: "سيرفر وهمي من JSON", desc: "حوّل JSON لـAPI كامل تشغّله على جهازك.", limit: LIMIT, html: mockHtml, wire: mockWire },
+    { id: "readme", icon: "📝", name: "مولّد README", desc: "يقرا الكود ويطلع README كامل.", limit: LIMIT, html: readmeHtml, wire: readmeWire },
     { id: "lint", icon: "🔍", name: "مدقّق الكود", desc: "يفحص JS/Python/HTML/CSS ويصلّح تلقائي.", limit: LIMIT, html: lintHtml, wire: lintWire },
     { id: "run", icon: "▶️", name: "تشغيل كود", desc: "شغّل JavaScript أو Python في المتصفح.", limit: "مجاني · Python بينزّل ~١٠ ميجا أول مرة", html: runHtml, wire: runWire },
     { id: "snips", icon: "📚", name: "مكتبة snippets", desc: "أكواد جاهزة للبحث والنسخ.", limit: LIMIT, html: snipHtml, wire: snipWire }
