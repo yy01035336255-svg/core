@@ -159,6 +159,114 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       } }
   ];
 
+  TOOLS.push(
+    { id: "numfix", name: "توحيد الأرقام", icon: "🔢", desc: "يحوّل الأرقام العربية لإنجليزية وبالعكس.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "النص", type: "textarea" }, { id: "d", label: "الاتجاه", type: "select", options: ["عربي ← إنجليزي", "إنجليزي ← عربي"] }],
+      run: function (v) {
+        var map = {"٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"};
+        var rev = {}; Object.keys(map).forEach(function (k) { rev[map[k]] = k; });
+        var table = v.d === "إنجليزي ← عربي" ? rev : map;
+        return String(v.t || "").replace(/[0-9٠-٩]/g, function (ch) { return table[ch] || ch; }) || "الصق نص فيه أرقام.";
+      } },
+
+    { id: "price", name: "حاسبة سعر وضريبة", icon: "🧮", desc: "سعر بعد الخصم والضريبة في سطر.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "السعر" }, { id: "d", label: "خصم %" }, { id: "t", label: "ضريبة %" }],
+      run: function (v) {
+        var p = Number(v.p) || 0, d = Number(v.d) || 0, t = Number(v.t) || 0;
+        var afterD = p - (p * d / 100), withT = afterD + (afterD * t / 100);
+        return "السعر: " + p + "\nبعد خصم " + d + "%: " + afterD.toFixed(2) + "\nبعد ضريبة " + t + "%: " + withT.toFixed(2) + "\nوفّرت: " + (p - afterD).toFixed(2);
+      } },
+
+    { id: "compare", name: "مقارنة منتجين", icon: "⚖️", desc: "جدول نصي يقارن اتنين.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "a", label: "المنتج الأول" }, { id: "b", label: "المنتج التاني" }, { id: "c", label: "أهم فرق" }],
+      run: function (v) { return "مقارنة سريعة\n\n" + (v.a || "الأول") + " ضد " + (v.b || "التاني") + "\n• الفرق الأساسي: " + (v.c || "السعر والجودة") + "\n• الأنسب لو عايز توفير: " + (v.a || "الأول") + "\n• الأنسب لو عايز أعلى جودة: " + (v.b || "التاني") + "\n\nالاختيار بيرجع لاستخدامك إنت."; } },
+
+    { id: "sorry", name: "رسالة اعتذار", icon: "🙏", desc: "اعتذار مهني من غير مبالغة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "العميل" }, { id: "r", label: "السبب" }, { id: "f", label: "اللي هتعمله" }],
+      run: function (v) { return "أهلاً " + (v.c || "يا فندم") + "،\n\nأنا آسف على " + (v.r || "اللي حصل") + ". مش هحاول أبرر، بس هقولك اللي هعمله: " + (v.f || "هصلّح الموضوع وأرجعلك بالتفاصيل") + ".\n\nشكراً لصبرك،\nمستر يوسف"; } },
+
+    { id: "remind", name: "تذكير بموعد", icon: "⏰", desc: "رسالة تذكير قصيرة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "العميل" }, { id: "w", label: "الموعد" }, { id: "p", label: "المكان" }],
+      run: function (v) { return "تذكير ودّي " + (v.c || "يا فندم") + " 👋\nموعدك " + (v.w || "بكرة") + " في " + (v.p || "المكان المعتاد") + ".\nلو محتاج تغيّره قولّي وأنا أظبطه."; } },
+
+    { id: "thanks", name: "شكر بعد شراء", icon: "💚", desc: "رسالة شكر تفتح باب التقييم.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "العميل" }, { id: "p", label: "المنتج" }],
+      run: function (v) { return "شكراً " + (v.c || "يا فندم") + " 🙏\nاتمنى " + (v.p || "الطلب") + " يكون عجبك.\nلو حابب، قيّمنا بكلمة — رأيك بيساعدنا نتحسن."; } },
+
+    { id: "review", name: "طلب تقييم", icon: "⭐", desc: "طلب تقييم على جوجل أو فيسبوك.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "العميل" }, { id: "l", label: "اللينك" }],
+      run: function (v) { return (v.c || "يا فندم") + "، لو تجربتك كانت كويسة، تقييمك بيفرق معانا جدًا:\n" + (v.l || "(حط لينك التقييم هنا)") + "\nشكراً لوقتك."; } },
+
+    { id: "negreply", name: "رد على تعليق سلبي", icon: "🛡", desc: "رد هادي بيحفظ سمعتك.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "الموضوع" }],
+      run: function (v) { return "شكراً إنك كتبت تجربتك بخصوص " + (v.c || "الموضوع") + ".\nأنا آسف إنها مكانتش على المستوى اللي تستحقه. لو تحب، ابعتلي رسالة وأنا أحل الموضوع بنفسي.\n— مستر يوسف"; } },
+
+    { id: "adcopy3", name: "٣ نسخ إعلان", icon: "📣", desc: "تلات زوايا مختلفة لنفس المنتج.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المنتج" }, { id: "b", label: "الفايدة" }],
+      run: function (v) {
+        var p = v.p || "المنتج", b = v.b || "الجودة";
+        return "نسخة ١ (مشكلة/حل):\nبتعاني في " + p + "؟ " + b + " بتحل الموضوع.\n\nنسخة ٢ (فايدة مباشرة):\n" + p + " — " + b + " من غير تعقيد.\n\nنسخة ٣ (دليل اجتماعي):\nكتير جرّبوا " + p + " ورجعوا طلبوا تاني.";
+      } },
+
+    { id: "subject", name: "عناوين إيميل", icon: "📨", desc: "٦ عناوين تفتح الإيميل.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "الموضوع" }],
+      run: function (v) { var t = v.t || "الموضوع"; return ["سؤال سريع عن " + t, t + ": التفاصيل اللي طلبتها", "قبل ما تقرر " + t + " اقرأ ده", t + " — عرض محدود", "آخر حاجة عن " + t, "ملخص " + t + " في دقيقة"].join("\n"); } },
+
+    { id: "catdesc", name: "وصف قسم متجر", icon: "🗂", desc: "وصف قصير لفئة أو قسم.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "c", label: "القسم" }, { id: "n", label: "أهم حاجة فيه" }],
+      run: function (v) { return (v.c || "القسم") + "\n\nكل اللي محتاجه في " + (v.c || "القسم") + " في مكان واحد: " + (v.n || "أفضل اختياراتنا") + ".\nاختار اللي يناسبك واطلبه في دقيقة."; } },
+
+    { id: "cta", name: "نصوص أزرار", icon: "🔘", desc: "١٠ نصوص زر جاهزة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المنتج" }],
+      run: function (v) { var p = v.p || "الطلب"; return ["اطلب " + p + " دلوقتي", "اعرف السعر", "كلّمنا على واتساب", "احجز مكانك", "جرّبه مجانًا", "شوف التفاصيل", "ابدأ دلوقتي", "اطلب عرض سعر", "احسب التكلفة", "خد استشارة"].join("\n"); } },
+
+    { id: "interview", name: "أسئلة مقابلة", icon: "🧑‍💻", desc: "٨ أسئلة مقابلة للوظيفة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "r", label: "الوظيفة" }],
+      run: function (v) { var r = v.r || "الوظيفة"; return ["اتكلم عن نفسك في دقيقة", "ليه " + r + "؟", "إيه أصعب مشكلة قابلتك وحلّيتها إزاي؟", "إزاي بتنظّم وقتك؟", "إيه اللي بتتعلمه دلوقتي؟", "شغلت مع فريق ازاي؟", "لو اختلفت مع مديرك تعمل إيه؟", "أسئلتك ليّ؟"].map(function (q, i) { return (i + 1) + ") " + q; }).join("\n"); } },
+
+    { id: "minutes", name: "نقاط اجتماع", icon: "📋", desc: "يحوّل كلام اجتماع لنقاط وقرارات.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "كلام الاجتماع", type: "textarea" }],
+      run: function (v) {
+        var rows = String(v.t || "").split(/[\n.؟!]+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 8; }).slice(0, 8);
+        if (!rows.length) return "الصق كلام الاجتماع وأنا أطلع النقاط.";
+        return "محضر مختصر\n\n" + rows.map(function (r, i) { return (i + 1) + ") " + r; }).join("\n") + "\n\nالقرارات: " + (rows.length > 2 ? rows[0] : "لسه مفيش قرار واضح");
+      } },
+
+    { id: "planweek", name: "خطة محتوى أسبوعية", icon: "🗓", desc: "٧ أيام × فكرة جاهزة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "p", label: "المجال" }],
+      run: function (v) {
+        var p = v.p || "شغلك";
+        var days = ["السبت", "الأحد", "الاتنين", "الثلاثا", "الأربع", "الخميس", "الجمعة"];
+        var kinds = ["فايدة سريعة عن " + p, "سؤال وجواب", "قبل/بعد", "نصيحة من تجربة", "عرض محدود", "كواليس الشغل", "ملخص الأسبوع"];
+        return days.map(function (d, i) { return d + ": " + kinds[i]; }).join("\n");
+      } },
+
+    { id: "mdtable", name: "قائمة ← جدول", icon: "📊", desc: "قائمة سطور لجدول Markdown.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "الأسطر (كل سطر: اسم | قيمة)", type: "textarea" }],
+      run: function (v) {
+        var rows = String(v.t || "").split(/\n/).map(function (l) { return l.split("|").map(function (c) { return c.trim(); }); }).filter(function (r) { return r.join("").trim(); });
+        if (!rows.length) return "اكتب سطور بالشكل: اسم | قيمة";
+        var head = rows[0], body = rows.slice(1);
+        return ["| " + head.join(" | ") + " |", "| " + head.map(function () { return "---"; }).join(" | ") + " |"].concat(body.map(function (r) { return "| " + r.join(" | ") + " |"; })).join("\n");
+      } },
+
+    { id: "bullets", name: "نص ← نقاط", icon: "•", desc: "يحوّل فقرة لنقاط مرتبة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "النص", type: "textarea" }],
+      run: function (v) {
+        var parts = String(v.t || "").split(/[.؟!\n]+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 5; });
+        return parts.length ? parts.map(function (p) { return "• " + p; }).join("\n") : "الصق فقرة وأنا أقسّمها نقاط.";
+      } },
+
+    { id: "dates", name: "توحيد التاريخ", icon: "📅", desc: "يحوّل التاريخ لصيغة موحدة.", limit: "مجاني بلا حد · محلي", daily: 0,
+      fields: [{ id: "t", label: "التاريخ كما هو مكتوب" }],
+      run: function (v) {
+        var raw = String(v.t || "").trim();
+        var d = new Date(raw.replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$2-$1"));
+        if (isNaN(d.getTime())) return "مش قادر أقرا التاريخ ده. اكتبه بالشكل 2026-12-31 أو 31/12/2026.";
+        return "التاريخ الموحد: " + d.toISOString().slice(0, 10) + "\nاليوم: " + d.toLocaleDateString("ar-EG", { weekday: "long" });
+      } }
+  );
+
   CoreToolkit.mountPage({
     site: "content",
     title: "المحتوى Mr Youssef",
