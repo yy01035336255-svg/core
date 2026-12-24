@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6b57">
+<title>قاعدة البيانات — مستر يوسف</title>
+<link rel="stylesheet" href="data.css?v=1.0.0">
+</head>
+<body class="dt-page">
+<div class="dt-wrap">
+
+  <header class="dt-top">
+    <div>
+      <h1 class="dt-title">قاعدة البيانات</h1>
+      <p class="dt-sub">كل حاجة بتتحفظ في المتصفح فورًا وبتشتغل من غير نت. المزامنة مع Supabase اختيارية.</p>
+    </div>
+    <a class="dt-btn dt-btn--ghost dt-btn--sm" href="../index.html">↩ التطبيق</a>
+  </header>
+
+  <div class="dt-grid">
+    <div class="dt-stat"><span class="dt-stat__label">الاتصال</span><b id="dt-online">—</b></div>
+    <div class="dt-stat"><span class="dt-stat__label">سجلات محلية</span><b id="dt-records">—</b></div>
+    <div class="dt-stat"><span class="dt-stat__label">في الطابور</span><b id="dt-queue">—</b></div>
+    <div class="dt-stat"><span class="dt-stat__label">آخر مزامنة</span><b id="dt-last">—</b></div>
+  </div>
+
+  <section class="dt-card">
+    <div class="dt-card__head"><h2 class="dt-card__title">الأصناف</h2><span class="dt-chip" id="dt-count">٠</span></div>
+    <div class="dt-card__body">
+      <div class="dt-form">
+        <input class="dt-input" id="dt-name" type="text" placeholder="اسم الصنف">
+        <input class="dt-input dt-num" id="dt-qty" type="number" placeholder="الكمية" value="1">
+        <input class="dt-input dt-num" id="dt-price" type="number" placeholder="السعر" value="0">
+        <button class="dt-btn dt-btn--primary" type="button" id="dt-add">أضف</button>
+      </div>
+      <div class="dt-tablewrap">
+        <table class="dt-table">
+          <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>آخر تعديل</th><th></th></tr></thead>
+          <tbody id="dt-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="dt-card">
+    <div class="dt-card__head"><h2 class="dt-card__title">المزامنة</h2><span class="dt-chip" id="dt-state">مش متظبطة</span></div>
+    <div class="dt-card__body">
+      <div class="dt-field">
+        <label class="dt-label" for="dt-url">رابط المشروع</label>
+        <input class="dt-input" id="dt-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off">
+      </div>
+      <div class="dt-field">
+        <label class="dt-label" for="dt-key">المفتاح العام (anon)</label>
+        <input class="dt-input" id="dt-key" type="password" placeholder="eyJ..." autocomplete="off">
+        <span class="dt-hint">بيتحفظوا في المتصفح بس — مش في الكود ولا في المستودع. من غيره مفيش مزامنة، والتخزين المحلي شغال عادي.</span>
+      </div>
+      <div class="dt-row">
+        <button class="dt-btn dt-btn--secondary" type="button" id="dt-save">حفظ الإعدادات</button>
+        <button class="dt-btn dt-btn--primary" type="button" id="dt-sync">زامن الآن</button>
+        <button class="dt-btn dt-btn--ghost" type="button" id="dt-pull">نزّل الجديد</button>
+      </div>
+      <p class="dt-hint" id="dt-log">جاهز.</p>
+    </div>
+  </section>
+
+</div>
+
+<script src="store.js?v=1.0.0"></script>
+<script>
+  (function () {
+    var rows = document.getElementById("dt-rows");
+    var log = document.getElementById("dt-log");
+
+    function fmtDate(value) {
+      if (!value) return "—";
+      try { return new Date(value).toLocaleString("ar-EG", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+      catch (e) { return value; }
+    }
+
+    function refresh() {
+      var stats = CoreData.stats();
+      document.getElementById("dt-online").textContent = stats.online ? "متصل" : "أوفلاين";
+      document.getElementById("dt-records").textContent = stats.records.toLocaleString("ar-EG");
+      document.getElementById("dt-queue").textContent = stats.queue.toLocaleString("ar-EG");
+      document.getElementById("dt-last").textContent = stats.lastSync ? fmtDate(stats.lastSync) : "لسه";
+      document.getElementById("dt-state").textContent = stats.configured ? "متظبطة" : "مش متظبطة";
+
+      var items = CoreData.list("items");
+      document.getElementById("dt-count").textContent = items.length.toLocaleString("ar-EG");
+      rows.innerHTML = "";
+      items.forEach(function (record) {
+        var tr = document.createElement("tr");
+        var name = String((record.data && record.data.name) || "");
+        var qty = (record.data && record.data.qty) || 0;
+        var price = (record.data && record.data.price) || 0;
+        tr.innerHTML = "<td>" + name.replace(/</g, "&lt;") + "</td>" +
+          '<td class="dt-num">' + Number(qty).toLocaleString("ar-EG") + "</td>" +
+          '<td class="dt-num">' + Number(price).toLocaleString("ar-EG") + "</td>" +
+          '<td class="dt-muted">' + fmtDate(record.updated_at) + "</td>" +
+          '<td><button class="dt-btn dt-btn--ghost dt-btn--sm" type="button" data-del="' + record.id + '">حذف</button></td>';
+        rows.appendChild(tr);
+      });
+    }
+
+    document.getElementById("dt-add").addEventListener("click", function () {
+      var name = document.getElementById("dt-name").value.trim();
+      if (!name) { log.textContent = "اكتب اسم الصنف الأول."; return; }
+      CoreData.upsert("items", {
+        data: {
+          name: name,
+          qty: Number(document.getElementById("dt-qty").value) || 0,
+          price: Number(document.getElementById("dt-price").value) || 0
+        }
+      });
+      document.getElementById("dt-name").value = "";
+      log.textContent = "اتحفظ محليًا (من غير نت).";
+      refresh();
+    });
+
+    rows.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-del]");
+      if (!btn) return;
+      CoreData.remove("items", btn.getAttribute("data-del"));
+      log.textContent = "اتحذف محليًا.";
+      refresh();
+    });
+
+    document.getElementById("dt-save").addEventListener("click", function () {
+      CoreData.setConfig(document.getElementById("dt-url").value, document.getElementById("dt-key").value);
+      log.textContent = "الإعدادات اتحفظت في المتصفح بس.";
+      refresh();
+    });
+
+    document.getElementById("dt-sync").addEventListener("click", function () {
+      log.textContent = "بيزامن…";
+      CoreData.sync().then(function (result) {
+        if (result.ok) log.textContent = "تمت المزامنة: " + result.sent + " تغيير، فاضل " + (result.remaining || 0) + ".";
+        else if (result.reason === "no-config") log.textContent = "مفيش رابط ومفتاح — التخزين المحلي شغال، والمزامنة محتاجة إعدادات.";
+        else if (result.reason === "offline") log.textContent = "مفيش نت دلوقتي — التغييرات محفوظة وهتترفع أول ما النت يرجع.";
+        else log.textContent = "المزامنة ماحصلتش: " + (result.reason || "خطأ") + " — فاضل " + (result.remaining || 0) + " في الطابور.";
+        refresh();
+      });
+    });
+
+    document.getElementById("dt-pull").addEventListener("click", function () {
+      log.textContent = "بينزّل…";
+      CoreData.pull("items").then(function (result) {
+        log.textContent = result.ok ? ("اتنزل " + result.merged + " سجل جديد.") : "التنزيل محتاج إعدادات ونت.";
+        refresh();
+      });
+    });
+
+    var detected = CoreData.detectConfig();
+    var saved = CoreData.config();
+    document.getElementById("dt-url").value = saved.url || detected.url || "";
+    document.getElementById("dt-key").value = saved.key || detected.key || "";
+
+    refresh();
+  })();
+</script>
+</body>
+</html>
