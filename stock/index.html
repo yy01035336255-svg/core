@@ -32,6 +32,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   <div id="tk-root"></div>
 </div>
 <script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
 <script src="../shared/quota.js?v=1.0.5"></script>
@@ -189,7 +190,26 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     { id: "catalog", icon: "🏷", name: "كتالوج الأسعار", desc: "سعر بيع كل صنف والوحدة.", limit: LIMIT, html: catalogHtml, wire: catalogWire },
     { id: "suppliers", icon: "⚖️", name: "أسعار الموردين", desc: "قارن أسعار الموردين واعرف الأرخص.", limit: LIMIT, html: suppliersHtml, wire: suppliersWire },
     { id: "discount", icon: "🎁", name: "الخصومات", desc: "احسب الخصم بالنسبة والمبلغ مع بعض.", limit: LIMIT, html: discountHtml, wire: discountWire },
-    { id: "cost", icon: "🧮", name: "حاسبة التكاليف", desc: "سعر البيع المناسب لهامش الربح.", limit: LIMIT, html: costHtml, wire: costWire }
+    { id: "cost", icon: "🧮", name: "حاسبة التكاليف", desc: "سعر البيع المناسب لهامش الربح.", limit: LIMIT, html: costHtml, wire: costWire },
+    { id: "product", name: "بحث عن منتج", icon: "🔎", desc: "دوّر على منتج بالباركود أو الاسم في قاعدة Open Food Facts.", limit: "مجاني · بدون مفتاح · ١٠ طلبات بحث/دقيقة", daily: 0, api: true,
+      fields: [{ id: "q", label: "باركود أو اسم المنتج", placeholder: "3017620422003 أو nutella" }],
+      run: function (v) {
+        var q = String(v.q || "").trim();
+        if (!q) return "اكتب باركود أو اسم منتج.";
+        var isCode = /^\d{6,14}$/.test(q);
+        var url = isCode
+          ? "https://world.openfoodfacts.org/api/v2/product/" + q + ".json"
+          : "https://world.openfoodfacts.org/api/v2/search?search_terms=" + encodeURIComponent(q) + "&page_size=5&fields=product_name,brands,quantity,nutriscore_grade";
+        return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("الخدمة ردّت بـ " + r.status); return r.json(); }).then(function (j) {
+          if (isCode) {
+            if (!j.product) throw new Error("مفيش منتج بالباركود ده.");
+            var p = j.product;
+            return "المنتج: " + (p.product_name || "بدون اسم") + "\nالماركة: " + (p.brands || "—") + "\nالكمية: " + (p.quantity || "—") + "\nالتقييم الغذائي: " + ((p.nutriscore_grade || "—") + "").toUpperCase();
+          }
+          var list = (j.products || []).map(function (p) { return "• " + (p.product_name || "بدون اسم") + " — " + (p.brands || "") + " — " + (p.quantity || ""); });
+          return list.length ? "أقرب نتايج:\n" + list.join("\n") : "مفيش نتايج.";
+        });
+      } }
   ];
 
   CoreToolkit.mountPage({
