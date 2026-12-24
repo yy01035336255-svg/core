@@ -43,7 +43,7 @@
     },
     {
       id: "data", dir: "data", ar: "البيانات", en: "Data & Backup Mr Youssef",
-      role: "بياناتك محفوظة ومرتّبة وممكن ترجّعها في أي وقت.", color: "#475569", glyph: "db", live: false
+      role: "بياناتك محفوظة ومرتّبة وممكن ترجّعها في أي وقت.", color: "#475569", glyph: "db", live: true
     },
     {
       id: "front", dir: "front", ar: "الباب الواحد", en: "Command Center Mr Youssef",
