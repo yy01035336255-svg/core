@@ -279,8 +279,38 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       fields: [{ id: "u", label: "اللينك" }, { id: "m", label: "الطريقة", type: "select", options: ["GET", "POST", "PUT", "DELETE"] }, { id: "b", label: "JSON body", type: "textarea" }],
       run: function (v) {
         var cmd = "curl -X " + (v.m || "GET") + ' "' + (v.u || "https://api.example.com") + '"';
-        if (v.b && v.m !== "GET") cmd += " \\\n  -H \"Content-Type: application/json\" \\\n  -d '" + String(v.b).replace(/'/g, "") + "'";
         return cmd;
+      } },
+
+    { id: "npminfo", name: "معلومات حزمة npm", icon: "📦", desc: "نسخة أي حزمة وترخيصها ووصفها من npm مباشرة.", limit: "مجاني · بدون مفتاح · مفيش حد معلن", daily: 0, api: true,
+      fields: [{ id: "n", label: "اسم الحزمة", placeholder: "react" }],
+      run: function (v) {
+        var name = String(v.n || "").trim();
+        if (!name) return "اكتب اسم الحزمة الأول.";
+        return fetch("https://registry.npmjs.org/" + encodeURIComponent(name) + "/latest", { cache: "no-store" })
+          .then(function (r) { if (r.status === 404) throw new Error("مفيش حزمة بالاسم ده على npm."); if (!r.ok) throw new Error("npm رد بـ " + r.status); return r.json(); })
+          .then(function (j) {
+            return "الحزمة: " + j.name + "\nآخر نسخة: " + j.version + "\nالترخيص: " + (j.license || "غير مذكور") +
+              "\nالوصف: " + (j.description || "—") +
+              (j.homepage ? "\nالموقع: " + j.homepage : "") +
+              "\n\n— المصدر: npm registry (مجاني بدون مفتاح).";
+          });
+      } },
+
+    { id: "npmsearch", name: "بحث في npm", icon: "🔍", desc: "دوّر على حزمة بالوصف واعرف أنسب ٥ نتايج.", limit: "مجاني · بدون مفتاح · مفيش حد معلن", daily: 0, api: true,
+      fields: [{ id: "q", label: "بتدوّر على إيه؟", placeholder: "arabic date" }],
+      run: function (v) {
+        var q = String(v.q || "").trim();
+        if (!q) return "اكتب كلمة البحث.";
+        return fetch("https://registry.npmjs.org/-/v1/search?size=5&text=" + encodeURIComponent(q), { cache: "no-store" })
+          .then(function (r) { if (!r.ok) throw new Error("npm رد بـ " + r.status); return r.json(); })
+          .then(function (j) {
+            var list = (j.objects || []).map(function (o) {
+              var pk = o.package || {};
+              return "• " + pk.name + " — " + (pk.version || "") + "\n  " + (pk.description || "").slice(0, 90);
+            });
+            return list.length ? "أقرب نتايج:\n" + list.join("\n") + "\n\n— المصدر: npm search (مجاني بدون مفتاح)." : "مفيش نتايج للكلمة دي.";
+          });
       } }
   ];
 
