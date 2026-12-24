@@ -13,6 +13,19 @@
 
   try { if (A.isSignedIn()) return; } catch (e) { return; }
 
+  /* الرئيسية: قائمة البرامج على الجنب — بتتحمّل من هنا عشان index.html مايتلمسش */
+  (function loadPrograms() {
+    try {
+      var p = String(root.location.pathname || "").replace(/index\.html$/, "");
+      if (!/\/core\/$/.test(p)) return;
+      if (doc.querySelector('script[data-programs]')) return;
+      var s = doc.createElement("script");
+      s.src = "shared/home.js?v=3.99.8";
+      s.setAttribute("data-programs", "1");
+      (doc.head || doc.documentElement).appendChild(s);
+    } catch (e) {}
+  })();
+
   doc.documentElement.classList.add("my-pending");
 
   /* الجهاز بيتفتح لوحده — مفيش رمز المستخدم لازم يكتبه */
