@@ -25,8 +25,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .dt-btn--sm{padding:5px 10px;font-size:.8rem}
 .dt-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
 .dt-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
-.dt-table{width:100%;border-collapse:collapse;font-size:.85rem}
-.dt-table th,.dt-table td{padding:7px 9px;border-bottom:1px solid var(--my-line);text-align:right;white-space:nowrap}
+.dt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.dt-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.dt-table th,.dt-table td{padding:6px 8px;border-bottom:1px solid var(--my-line);text-align:right;white-space:nowrap}
+.dt-table select{max-width:110px}
 .dt-table thead th{font-size:.76rem;color:var(--my-muted)}
 .dt-num{font-variant-numeric:tabular-nums;text-align:center}
 .dt-out{white-space:pre-wrap;font-size:.88rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:320px;overflow:auto}
@@ -207,7 +209,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     var list = T ? T.members() : [];
     var rows = list.map(function (m) {
       var isMe = m.id === (T ? T.current() : "");
-      return '<tr><td>' + esc(m.name || m.id) + (isMe ? ' <span class="dt-chip">الجهاز ده</span>' : "") + '</td>' +
+      return '<tr><td>' + esc(m.name || ('عضو ' + String(m.id).slice(0, 8))) + (isMe ? ' <span class="dt-chip">الجهاز ده</span>' : "") + '</td>' +
         '<td><select class="dt-in" data-role-for="' + esc(m.id) + '"' + (isMe ? " disabled" : "") + '>' +
         ["owner", "franchise", "viewer", "none"].map(function (r) {
           return '<option value="' + r + '"' + (m.role === r ? " selected" : "") + ">" + (T.roleName(r)) + "</option>";
