@@ -161,6 +161,13 @@ check("مفيش مفاتيح أو أسرار في المستودع", () => {
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   ];
   const skip = ["node_modules", ".git", "tests", "dist"];
+  // مفتاح Supabase anon عام (الحماية في الـRLS) — بنشيله قبل الفحص، وأي مفتاح تاني بيفضل مرفوض
+  const stripAnon = (text) => text.replace(/eyJ[A-Za-z0-9._-]{40,}/g, (token) => {
+    try {
+      const payload = JSON.parse(Buffer.from(token.split(".")[1] || "", "base64").toString("utf8"));
+      return payload && payload.role === "anon" ? "[anon-key]" : token;
+    } catch (e) { return token; }
+  });
   // ملفات بتتعرّف على المفاتيح: بتحتوي أنماط وأسماء أدوار، مش مفاتيح حقيقية
   const allow = ["shared/keydetect.js"];
   const bad = [];
@@ -171,7 +178,7 @@ check("مفيش مفاتيح أو أسرار في المستودع", () => {
       if (entry.isDirectory()) { walk(full); continue; }
       if (allow.includes(path.relative(ROOT, full))) continue;
       if (!/\.(js|mjs|html|json|css|md|yml|yaml|py|txt)$/.test(entry.name)) continue;
-      const text = fs.readFileSync(full, "utf8");
+      const text = stripAnon(fs.readFileSync(full, "utf8"));
       for (const re of patterns) {
         if (re.test(text)) { bad.push(path.relative(ROOT, full)); break; }
       }
