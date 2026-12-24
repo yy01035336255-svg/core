@@ -41,10 +41,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 </div>
 
 <script src="../shared/sites.js?v=1.0.5"></script>
-<script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/auth.js?v=1.2.0"></script>
 <script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
-<script src="../shared/tenancy.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.2.0"></script>
 <script src="../shared/toolkit.js?v=1.0.7"></script>
 <script>
 (function () {
@@ -221,6 +221,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       '<select class="dt-in" id="dt-role-pick"><option value="franchise">فرنشايز</option><option value="viewer">مشاهد</option><option value="owner">مالك</option></select>' +
       '<button class="dt-btn" type="button" id="dt-role-add">أضف عضو</button></div>' +
       (list.length ? '<div class="dt-scroll"><table class="dt-table"><thead><tr><th>العضو</th><th>الدور</th><th>من تاريخ</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : "") +
+      (serverReady ? '' :
+        '<div class="dt-form"><input class="dt-in" id="dt-su-url" placeholder="رابط المشروع https://xxxx.supabase.co">' +
+        '<input class="dt-in" id="dt-su-key" placeholder="المفتاح العام anon"><button class="dt-btn" type="button" id="dt-su-save">اربط السيرفر</button></div>' +
+        '<p class="dt-hint">المفتاح العام (anon) مش سر — الحماية في الـRLS. بيتحفظ على الجهاز ده بس ومش بيتحط في المستودع.</p>') +
       '<p class="dt-hint">' + (serverReady
         ? "السيرفر متوصّل: الأدوار بتتقرا من tenant_members، والعزل في قاعدة البيانات بالـRLS."
         : "السيرفر لسه مش متوصّل — الأدوار بتتحفظ على الجهاز ده، وأول ما مفاتيح Supabase توصل نفس الشاشة هتشتغل على السيرفر بالـRLS اللي في schema.sql، من غير أي تغيير في الكود.") + '</p>';
@@ -229,6 +233,11 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   function rolesWire(rootEl, api) {
     var T = window.CoreTenant;
     if (!T) return;
+    /* لو فيه جلسة سيرفر، هات الدور من tenant_members مرة واحدة في كل تحميل */
+    if (!window.__rolesPulled && T.refreshRole) {
+      window.__rolesPulled = true;
+      T.refreshRole().then(function () { try { api.rerender(); } catch (e) {} }).catch(function () {});
+    }
     if (!T.can("manage-roles")) {
       var add = rootEl.querySelector("#dt-role-add");
       if (add) { add.disabled = true; add.textContent = "المالك بس"; }
@@ -239,6 +248,14 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         T.setRole(sel.getAttribute("data-role-for"), sel.value);
         api.rerender();
       });
+    });
+    var suBtn = rootEl.querySelector("#dt-su-save");
+    if (suBtn) suBtn.addEventListener("click", function () {
+      var url = String((rootEl.querySelector("#dt-su-url") || {}).value || "").trim();
+      var key = String((rootEl.querySelector("#dt-su-key") || {}).value || "").trim();
+      if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/i.test(url) || key.length < 40) { alert("رابط أو مفتاح مش صحيح"); return; }
+      window.CoreAuth.setConfig(url, key);
+      location.reload();
     });
     var btn = rootEl.querySelector("#dt-role-add");
     if (btn) btn.addEventListener("click", function () {
