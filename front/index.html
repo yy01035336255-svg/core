@@ -259,7 +259,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 
   /* ---------- الواجهة ---------- */
   function stepsBar() {
-    return '<div class="fd-steps">' + STEPS.map(function (s) {
+    var back = state.step === "ask" ? "" : '<button class="fd-btn fd-btn--g fd-btn--sm" type="button" id="fd-back">→ رجوع</button>';
+    return '<div class="fd-steps">' + back + STEPS.map(function (s) {
       var cls = state.step === s.id ? " fd-step--on" : (STEPS.findIndex(function (x) { return x.id === state.step; }) > STEPS.findIndex(function (x) { return x.id === s.id; }) ? " fd-step--done" : "");
       return '<span class="fd-step' + cls + '">' + s.name + "</span>";
     }).join("") + "</div>";
@@ -304,6 +305,11 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   }
 
   function wire() {
+    var backBtn = document.getElementById("fd-back");
+    if (backBtn) backBtn.addEventListener("click", function () {
+      state.step = state.step === "run" ? "file" : "ask";
+      render();
+    });
     var next = document.getElementById("fd-next");
     if (next) next.addEventListener("click", function () {
       var value = document.getElementById("fd-cmd").value.trim();
