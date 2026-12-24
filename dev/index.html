@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0369a1">
+<title>المطوّر Mr Youssef</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
+<style>
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.dv-wrap{max-width:940px;margin:0 auto;padding:14px}
+.dv-in,.dv-area,.dv-sel{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box}
+.dv-area{min-height:130px;resize:vertical;line-height:1.8;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;font-size:.82rem}
+.dv-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.dv-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.dv-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.dv-btn--sm{padding:5px 10px;font-size:.8rem}
+.dv-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.dv-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
+.dv-out{white-space:pre-wrap;font-size:.84rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:320px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.dv-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:10px}
+.dv-table th,.dv-table td{padding:6px 8px;border-bottom:1px solid var(--my-line);text-align:right}
+.dv-table thead th{font-size:.74rem;color:var(--my-muted)}
+.dv-scroll{overflow-x:auto;max-width:100%}
+.dv-file{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--my-line);border-radius:10px;margin-bottom:6px;font-size:.82rem}
+.dv-file b{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;font-size:.78rem}
+</style>
+</head>
+<body>
+<div class="dv-wrap">
+  <div id="tk-root"></div>
+</div>
+
+<script src="../shared/sites.js?v=1.2.0"></script>
+<script src="../shared/auth.js?v=1.2.0"></script>
+<script src="../shared/gate-boot.js?v=1.2.0"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.2.0"></script>
+<script src="../shared/quota.js?v=1.0.5"></script>
+<script src="../shared/toolkit.js?v=1.2.0"></script>
+<script>
+(function () {
+  "use strict";
+  var LIMIT = "مجاني بلا حد · محلي";
+
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 0 }); }
+  function fmtSize(b) { b = Number(b) || 0; return b < 1024 ? money(b) + " بايت" : (b < 1048576 ? money(b / 1024) + " كيلو" : money(b / 1048576) + " ميجا"); }
+  function read(name, fallback) { try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; } catch (e) { return fallback; } }
+  function write(name, value) { try { CoreTenant.set(name, value); } catch (e) {} }
+  function say(el, text, bad) { if (!el) return; el.textContent = text || ""; el.className = "dv-hint" + (bad ? " dv-hint--bad" : ""); }
+
+  /* ---------- ZIP ---------- */
+  function zipEntries(bytes) {
+    var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var out = [];
+    for (var i = 0; i < bytes.length - 4; i += 1) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x03 && bytes[i + 3] === 0x04) {
+        var method = view.getUint16(i + 8, true);
+        var compSize = view.getUint32(i + 18, true);
+        var nameLen = view.getUint16(i + 26, true);
+        var extraLen = view.getUint16(i + 28, true);
+        var nameStart = i + 30 + extraLen;
+        var name = new TextDecoder("utf-8").decode(bytes.subarray(nameStart, nameStart + nameLen));
+        var dataStart = nameStart + nameLen;
+        if (name) out.push({ name: name, method: method, compSize: compSize, dataStart: dataStart });
+        if (nameLen) i = dataStart - 1;
+      }
+    }
+    return out;
+  }
+  async function inflate(bytes) {
+    if (typeof DecompressionStream === "undefined") return null;
+    var formats = ["deflate-raw", "deflate"];
+    for (var i = 0; i < formats.length; i += 1) {
+      try {
+        var ds = new DecompressionStream(formats[i]);
+        var stream = new Blob([bytes]).stream().pipeThrough(ds);
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (e) {}
+    }
+    return null;
+  }
+  async function unzipFile(file) {
+    var buf = new Uint8Array(await file.arrayBuffer());
+    var entries = zipEntries(buf);
+    var out = [];
+    for (var i = 0; i < entries.length; i += 1) {
+      var e = entries[i];
+      if (/\/$/.test(e.name)) continue;
+      var raw = buf.subarray(e.dataStart, e.dataStart + e.compSize);
+      var data = e.method === 0 ? raw : await inflate(raw);
+      if (!data) continue;
+      var isText = /\.(html?|css|js|mjs|cjs|jsx|ts|tsx|json|md|txt|py|php|rb|go|rs|java|cs|kt|swift|sql|yml|yaml|sh|env|toml|xml|svg|csv)$/i.test(e.name);
+      out.push({ name: e.name, size: data.length, text: isText ? new TextDecoder("utf-8").decode(data) : "" });
+    }
+    return out;
+  }
+
+  /* ---------- ZIP writer (store only) ---------- */
+  var CRC_TABLE = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n += 1) {
+      var c = n;
+      for (var k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    var c = 0xffffffff;
+    for (var i = 0; i < bytes.length; i += 1) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  function makeZip(files) {
+    var enc = new TextEncoder();
+    var parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var nameBytes = enc.encode(f.name);
+      var data = enc.encode(f.text || "");
+      var crc = crc32(data);
+      var local = new Uint8Array(30 + nameBytes.length);
+      var dv = new DataView(local.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true); dv.setUint32(14, crc, true);
+      dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBytes.length, true);
+      local.set(nameBytes, 30);
+      parts.push(local, data);
+      var cen = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(cen.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true);
+      cen.set(nameBytes, 46);
+      central.push(cen);
+      offset += local.length + data.length;
+    });
+    var centralSize = central.reduce(function (n, c) { return n + c.length; }, 0);
+    var end = new Uint8Array(22);
+    var ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [end]), { type: "application/zip" });
+  }
+  function download(name, blob) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  /* ---------- لغات ---------- */
+  var LANGS = [
+    { id: "html", name: "HTML", ext: "html" },
+    { id: "css", name: "CSS", ext: "css" },
+    { id: "js", name: "JavaScript", ext: "js" },
+    { id: "ts", name: "TypeScript", ext: "ts" },
+    { id: "python", name: "Python", ext: "py" },
+    { id: "php", name: "PHP", ext: "php" },
+    { id: "go", name: "Go", ext: "go" },
+    { id: "ruby", name: "Ruby", ext: "rb" },
+    { id: "java", name: "Java", ext: "java" },
+    { id: "cs", name: "C#", ext: "cs" },
+    { id: "rust", name: "Rust", ext: "rs" },
+    { id: "sql", name: "SQL", ext: "sql" }
+  ];
+  function langOf(name) {
+    var m = /\.([a-z0-9]+)$/i.exec(name || "");
+    if (!m) return null;
+    var ext = m[1].toLowerCase();
+    var hit = null;
+    LANGS.forEach(function (l) { if (l.ext === ext) hit = l; });
+    return hit;
+  }
+
+  /* ---------- أداة ١: ZIP ← مشروع ---------- */
+  function zipTool() {
+    return '<div class="dv-row"><input class="dv-in" type="file" id="dv-zip" accept=".zip"></div>' +
+      '<p class="dv-hint">ارفع ZIP فيه كودك. هيتقرا في المتصفح، ويتحوّل لمشروع فيه: موقع جاهز للنشر + API بكل اللغات اللي تحت، + ملف تعريف بالمشروع. مفيش حاجة بتترفع لأي سيرفر.</p>' +
+      '<div id="dv-zip-out"></div>';
+  }
+  function zipWire(rootEl) {
+    var input = rootEl.querySelector("#dv-zip");
+    var out = rootEl.querySelector("#dv-zip-out");
+    if (!input) return;
+    input.addEventListener("change", async function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      out.innerHTML = '<p class="dv-hint">بفك الملف…</p>';
+      var entries;
+      try { entries = await unzipFile(file); }
+      catch (e) { out.innerHTML = '<p class="dv-hint">مش قادر أقرا الـZIP: ' + esc(e.message || "خطأ") + '</p>'; return; }
+      var langs = {}, total = 0;
+      entries.forEach(function (e) {
+        total += e.size;
+        var l = langOf(e.name);
+        if (l) langs[l.id] = (langs[l.id] || 0) + 1;
+      });
+      var found = LANGS.filter(function (l) { return langs[l.id]; });
+      var projectName = (file.name || "project").replace(/\.zip$/i, "");
+      var rows = entries.slice(0, 40).map(function (e) {
+        var l = langOf(e.name);
+        return '<tr><td style="font-family:monospace;direction:ltr;text-align:left">' + esc(e.name) + '</td><td>' + (l ? l.name : "—") + '</td><td>' + fmtSize(e.size) + '</td></tr>';
+      }).join("");
+
+      /* ملفات المشروع */
+      var files = [];
+      var indexHtml = entries.filter(function (e) { return /(^|\/)index\.html?$/i.test(e.name); })[0];
+      files.push({ name: "site/index.html", text: indexHtml ? indexHtml.text : '<!doctype html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + projectName + '</title><link rel="stylesheet" href="style.css"></head><body><h1>' + projectName + '</h1><script src=\"app.js\"><\/script></body></html>' });
+      entries.forEach(function (e) { if (/\.(css|js)$/i.test(e.name) && e.text) files.push({ name: "site/" + e.name.replace(/^\/+/, ""), text: e.text }); });
+      files.push({ name: "site/style.css", text: "body{font-family:system-ui,sans-serif;margin:0;padding:24px;line-height:1.8}\nh1{font-size:1.4rem}\n" });
+      files.push({ name: "api/index.js", text: "// Node 18+ / Vercel / Netlify function\nexport default async function handler(req, res) {\n  res.setHeader('content-type', 'application/json; charset=utf-8');\n  res.status(200).send(JSON.stringify({ ok: true, project: '" + projectName + "', at: new Date().toISOString() }));\n}\n" });
+      files.push({ name: "api/main.py", text: "# Python (FastAPI)\nfrom fastapi import FastAPI\nfrom datetime import datetime\n\napp = FastAPI(title='" + projectName + "')\n\n@app.get('/api/health')\ndef health():\n    return {'ok': True, 'project': '" + projectName + "', 'at': datetime.utcnow().isoformat()}\n" });
+      files.push({ name: "api/index.php", text: "<?php\nheader('content-type: application/json; charset=utf-8');\necho json_encode(['ok' => true, 'project' => '" + projectName + "', 'at' => date('c')]);\n" });
+      files.push({ name: "api/main.go", text: "package main\n\nimport (\n\t\"encoding/json\"\n\t\"net/http\"\n)\n\nfunc main() {\n\thttp.HandleFunc(\"/api/health\", func(w http.ResponseWriter, r *http.Request) {\n\t\tjson.NewEncoder(w).Encode(map[string]any{\"ok\": true, \"project\": \"" + projectName + "\"})\n\t})\n\thttp.ListenAndServe(\":8080\", nil)\n}\n" });
+      files.push({ name: "api/server.rb", text: "require 'sinatra'\nrequire 'json'\n\nget '/api/health' do\n  content_type :json\n  { ok: true, project: '" + projectName + "' }.to_json\nend\n" });
+      files.push({ name: "api/Server.java", text: "// Java 17+ (Spring Boot)\n@RestController\npublic class ApiController {\n  @GetMapping(\"/api/health\")\n  public Map<String,Object> health() {\n    return Map.of(\"ok\", true, \"project\", \"" + projectName + "\");\n  }\n}\n" });
+      files.push({ name: "api/Api.cs", text: "// C# (ASP.NET Core minimal API)\nvar app = WebApplication.CreateBuilder(args).Build();\napp.MapGet(\"/api/health\", () => Results.Json(new { ok = true, project = \"" + projectName + "\" }));\napp.Run();\n" });
+      files.push({ name: "api/main.rs", text: "// Rust (axum)\nuse axum::{routing::get, Json, Router};\nuse serde_json::json;\n\n#[tokio::main]\nasync fn main() {\n    let app = Router::new().route(\"/api/health\", get(|| async { Json(json!({\"ok\": true, \"project\": \"" + projectName + "\"})) }));\n    let listener = tokio::net::TcpListener::bind(\"0.0.0.0:3000\").await.unwrap();\n    axum::serve(listener, app).await.unwrap();\n}\n" });
+      files.push({ name: "api/schema.sql", text: "-- جداول أساسية للمشروع\ncreate table if not exists items (\n  id serial primary key,\n  name text not null,\n  data jsonb not null default '{}'::jsonb,\n  created_at timestamptz not null default now()\n);\n" });
+      files.push({ name: "README.md", text: "# " + projectName + "\n\nمولّد من المطوّر — مستر يوسف.\n\n## اللي جوه\n- `site/` موقع ستاتيك جاهز للنشر\n- `api/` نفس الـAPI بـ " + LANGS.length + " لغة\n\n## النشر\n- موقع ستاتيك: Vercel / Netlify / GitHub Pages (اسحب مجلد site)\n- API: Vercel (api/index.js) أو أي سيرفر Node\n" });
+      files.push({ name: "manifest.json", text: JSON.stringify({ project: projectName, files: entries.length, bytes: total, languages: Object.keys(langs), generated_at: new Date().toISOString() }, null, 2) });
+
+      var fileRows = files.map(function (f, i) {
+        return '<div class="dv-file"><b>' + esc(f.name) + '</b><span>' + fmtSize(f.text.length) + '</span>' +
+          '<button class="dv-btn dv-btn--g dv-btn--sm" type="button" data-dl="' + i + '">نزّل</button></div>';
+      }).join("");
+
+      out.innerHTML =
+        '<p class="dv-hint">تم: <b>' + esc(file.name) + '</b> — ' + entries.length + ' ملف، ' + fmtSize(total) + '. اللغات: ' + (found.length ? found.map(function (l) { return l.name; }).join(" · ") : "مفيش") + '</p>' +
+        '<div class="dv-scroll"><table class="dv-table"><thead><tr><th>الملف</th><th>اللغة</th><th>الحجم</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<h3 style="font-size:.9rem;margin:14px 0 8px">اللي اتولّد (' + files.length + ' ملف)</h3>' + fileRows +
+        '<div class="dv-row"><button class="dv-btn" type="button" id="dv-zip-all">نزّل المشروع ZIP</button></div>';
+      out.querySelectorAll("[data-dl]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var f = files[Number(b.getAttribute("data-dl"))];
+          download(f.name.split("/").pop(), new Blob([f.text], { type: "text/plain;charset=utf-8" }));
+        });
+      });
+      var all = out.querySelector("#dv-zip-all");
+      if (all) all.addEventListener("click", function () { download(projectName + "-project.zip", makeZip(files)); });
+    });
+  }
+
+  /* ---------- أداة ٢: سيرفر وهمي من JSON ---------- */
+  var MOCK_SAMPLE = '{\n  "users": [\n    { "id": 1, "name": "يوسف", "role": "owner" },\n    { "id": 2, "name": "سارة", "role": "viewer" }\n  ],\n  "orders": [\n    { "id": 101, "total": 250, "status": "paid" }\n  ]\n}';
+  function mockHtml() {
+    return '<div class="dv-row"><input class="dv-in" id="dv-mock-name" placeholder="اسم المشروع" value="mock-api"></div>' +
+      '<textarea class="dv-area" id="dv-mock-json" spellcheck="false">' + esc(MOCK_SAMPLE) + '</textarea>' +
+      '<div class="dv-row" style="margin-top:10px"><button class="dv-btn" type="button" id="dv-mock-go">اعمل الـAPI</button></div>' +
+      '<p class="dv-hint">بتحوّل أي JSON لمجموعة endpoints جاهزة (GET list · GET by id · POST · PUT · DELETE) + سيرفر Node شغّال على جهازك + ملفات JSON للتجربة. مفيش مفتاح ولا حساب.</p>' +
+      '<div id="dv-mock-out"></div>';
+  }
+  function mockWire(rootEl) {
+    var btn = rootEl.querySelector("#dv-mock-go");
+    var out = rootEl.querySelector("#dv-mock-out");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var raw = (rootEl.querySelector("#dv-mock-json") || {}).value || "";
+      var name = ((rootEl.querySelector("#dv-mock-name") || {}).value || "mock-api").trim().replace(/\s+/g, "-");
+      var data;
+      try { data = JSON.parse(raw); } catch (e) { out.innerHTML = '<p class="dv-hint">JSON غلط: ' + esc(e.message) + '</p>'; return; }
+      var resources = Array.isArray(data) ? { items: data } : data;
+      var keys = Object.keys(resources).filter(function (k) { return Array.isArray(resources[k]); });
+      if (!keys.length) { out.innerHTML = '<p class="dv-hint">لازم JSON فيه على الأقل مصفوفة واحدة (زي {"users":[...]}).</p>'; return; }
+
+      var routes = [];
+      keys.forEach(function (k) {
+        routes.push("GET    /" + k);
+        routes.push("GET    /" + k + "/:id");
+        routes.push("POST   /" + k);
+        routes.push("PUT    /" + k + "/:id");
+        routes.push("DELETE /" + k + "/:id");
+      });
+      var server = "// mock server — Node 18+ (من غير أي مكتبات)\nimport http from 'node:http';\n\nconst db = " + JSON.stringify(resources, null, 2) + ";\n\nconst json = (res, code, body) => {\n  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });\n  res.end(JSON.stringify(body));\n};\n\nhttp.createServer(async (req, res) => {\n  if (req.method === 'OPTIONS') return json(res, 204, {});\n  const url = new URL(req.url, 'http://x');\n  const [, resource, id] = url.pathname.split('/');\n  const list = db[resource];\n  if (!list) return json(res, 404, { error: 'not found', resource });\n  let body = '';\n  for await (const chunk of req) body += chunk;\n  const payload = body ? JSON.parse(body) : null;\n  if (req.method === 'GET') return json(res, 200, id ? (list.find((x) => String(x.id) === id) || null) : list);\n  if (req.method === 'POST') { const item = { id: Date.now(), ...payload }; list.push(item); return json(res, 201, item); }\n  if (req.method === 'PUT') { const i = list.findIndex((x) => String(x.id) === id); if (i < 0) return json(res, 404, { error: 'not found' }); list[i] = { ...list[i], ...payload }; return json(res, 200, list[i]); }\n  if (req.method === 'DELETE') { const i = list.findIndex((x) => String(x.id) === id); if (i < 0) return json(res, 404, { error: 'not found' }); return json(res, 200, list.splice(i, 1)[0]); }\n  json(res, 405, { error: 'method not allowed' });\n}).listen(3000, () => console.log('mock api on http://localhost:3000'));\n";
+      var files = [
+        { name: "mock-server.mjs", text: server },
+        { name: "data.json", text: JSON.stringify(resources, null, 2) },
+        { name: "README.md", text: "# " + name + " (mock API)\n\n## التشغيل\n```\nnode mock-server.mjs\n```\n\n## الـendpoints\n" + routes.map(function (r) { return "- `" + r + "`"; }).join("\n") + "\n" }
+      ];
+      out.innerHTML = '<p class="dv-hint">جاهز: ' + keys.length + ' مصدر، ' + routes.length + ' endpoint.</p>' +
+        '<div class="dv-out">' + esc(routes.join("\n")) + '</div>' +
+        files.map(function (f, i) { return '<div class="dv-file"><b>' + esc(f.name) + '</b><span>' + fmtSize(f.text.length) + '</span><button class="dv-btn dv-btn--g dv-btn--sm" type="button" data-mdl="' + i + '">نزّل</button></div>'; }).join("") +
+        '<div class="dv-row"><button class="dv-btn" type="button" id="dv-mock-zip">نزّل الكل ZIP</button></div>';
+      out.querySelectorAll("[data-mdl]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var f = files[Number(b.getAttribute("data-mdl"))];
+          download(f.name, new Blob([f.text], { type: "text/plain;charset=utf-8" }));
+        });
+      });
+      var z = out.querySelector("#dv-mock-zip");
+      if (z) z.addEventListener("click", function () { download(name + ".zip", makeZip(files)); });
+    });
+  }
+
+  /* ---------- أداة ٣: مكتبة snippets ---------- */
+  var SNIPPETS = [
+    { t: "fetch مع timeout", l: "js", c: "const c = new AbortController();\nsetTimeout(() => c.abort(), 8000);\nconst res = await fetch(url, { signal: c.signal });" },
+    { t: "قراءة ملف كـJSON", l: "js", c: "const data = JSON.parse(await file.text());" },
+    { t: "تنزيل نص كملف", l: "js", c: "const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));\na.href = url; a.download = 'file.txt'; a.click();" },
+    { t: "debounce", l: "js", c: "function debounce(fn, ms = 300) {\n  let t;\n  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };\n}" },
+    { t: "ترتيب مصفوفة أرقام", l: "js", c: "const sorted = [...nums].sort((a, b) => a - b);" },
+    { t: "قراءة query string", l: "js", c: "const params = new URLSearchParams(location.search);\nconst q = params.get('q');" },
+    { t: "Python: قراءة JSON", l: "python", c: "import json\nwith open('data.json', encoding='utf-8') as f:\n    data = json.load(f)" },
+    { t: "Python: requests مع مهلة", l: "python", c: "import requests\nr = requests.get(url, timeout=10)\nr.raise_for_status()" },
+    { t: "Python: FastAPI endpoint", l: "python", c: "@app.get('/api/items')\ndef items():\n    return {'items': []}" },
+    { t: "SQL: أحدث ١٠ صفوف", l: "sql", c: "select * from items order by created_at desc limit 10;" },
+    { t: "CSS: توسيط كامل", l: "css", c: ".center{display:grid;place-items:center;min-height:100vh}" },
+    { t: "CSS: شبكة متجاوبة", l: "css", c: ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}" },
+    { t: "HTML: هيكل صفحة", l: "html", c: "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head><meta charset=\"utf-8\"><title>صفحة</title></head>\n<body><h1>عنوان</h1></body>\n</html>" }
+  ];
+  function snipHtml() {
+    return '<div class="dv-row"><input class="dv-in" id="dv-snip-q" placeholder="دوّر بالكلام: تنزيل ملف، python، sql…"><button class="dv-btn dv-btn--g" type="button" id="dv-snip-search">دوّر</button></div>' +
+      '<div id="dv-snip-list"></div>';
+  }
+  function snipWire(rootEl) {
+    var q = rootEl.querySelector("#dv-snip-q");
+    var list = rootEl.querySelector("#dv-snip-list");
+    function render() {
+      var term = ((q || {}).value || "").trim().toLowerCase();
+      var hits = SNIPPETS.filter(function (s) { return !term || (s.t + " " + s.l + " " + s.c).toLowerCase().indexOf(term) > -1; });
+      list.innerHTML = hits.length ? hits.map(function (s, i) {
+        return '<div class="dv-file" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(s.t) + '</b><span class="dv-chip">' + esc(s.l) + '</span></div>' +
+          '<pre class="dv-out" style="margin:8px 0 0">' + esc(s.c) + '</pre>' +
+          '<div class="dv-row" style="margin:8px 0 0"><button class="dv-btn dv-btn--sm" type="button" data-snip="' + SNIPPETS.indexOf(s) + '">انسخ</button></div></div>';
+      }).join("") : '<p class="dv-hint">مفيش نتيجة.</p>';
+      list.querySelectorAll("[data-snip]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var s = SNIPPETS[Number(b.getAttribute("data-snip"))];
+          if (navigator.clipboard) navigator.clipboard.writeText(s.c);
+          b.textContent = "اتنسخ ✓";
+        });
+      });
+    }
+    if (q) q.addEventListener("input", render);
+    var sb = rootEl.querySelector("#dv-snip-search");
+    if (sb) sb.addEventListener("click", render);
+    render();
+  }
+
+  var TOOLS = [
+    { id: "zip", icon: "🗜️", name: "ZIP ← مشروع", desc: "ارفع ZIP يتحوّل لموقع + API بـ" + LANGS.length + " لغة.", limit: LIMIT, html: zipTool, wire: zipWire },
+    { id: "mock", icon: "🧪", name: "سيرفر وهمي من JSON", desc: "حوّل JSON لـAPI كامل تشغّله على جهازك.", limit: LIMIT, html: mockHtml, wire: mockWire },
+    { id: "snips", icon: "📚", name: "مكتبة snippets", desc: "أكواد جاهزة للبحث والنسخ.", limit: LIMIT, html: snipHtml, wire: snipWire }
+  ];
+
+  function boot() {
+    if (!window.CoreToolkit) return;
+    window.CoreToolkit.mountPage({
+      site: "dev",
+      title: "المطوّر",
+      note: "كل أداة شاشتها لوحدها، ومعاها تشغيل وإيقاف، ونسخ وحذف لصاحب الصلاحية، والليميت مكتوب على كل أداة.",
+      tools: TOOLS
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
