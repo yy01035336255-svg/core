@@ -297,6 +297,79 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
+  /* ---------- أداة ٤: تشغيل كود في المتصفح ---------- */
+  var RUN_SAMPLE = {
+    js: "const nums = [3, 1, 4, 1, 5];\nconsole.log('المجموع:', nums.reduce((a, b) => a + b, 0));\nconsole.log('الترتيب:', [...nums].sort((a, b) => a - b).join(', '));",
+    python: "nums = [3, 1, 4, 1, 5]\nprint('المجموع:', sum(nums))\nprint('الترتيب:', sorted(nums))"
+  };
+  function runHtml() {
+    return '<div class="dv-row"><select class="dv-sel" id="dv-run-lang" style="max-width:180px"><option value="js">JavaScript</option><option value="python">Python</option></select>' +
+      '<button class="dv-btn" type="button" id="dv-run-go">شغّل</button>' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-run-clear">نضّف</button></div>' +
+      '<textarea class="dv-area" id="dv-run-code" spellcheck="false">' + esc(RUN_SAMPLE.js) + '</textarea>' +
+      '<p class="dv-hint">الكود بيشتغل جوه الصفحة نفسها: JavaScript في إطار معزول، وPython بـPyodide (مجاني ومفتوح المصدر، بينزّل أول مرة ~١٠ ميجا). مفيش أي حاجة بتتبعت لسيرفر.</p>' +
+      '<div class="dv-out" id="dv-run-out">النتيجة هتظهر هنا…</div>';
+  }
+  function runWire(rootEl) {
+    var lang = rootEl.querySelector("#dv-run-lang");
+    var code = rootEl.querySelector("#dv-run-code");
+    var out = rootEl.querySelector("#dv-run-out");
+    var go = rootEl.querySelector("#dv-run-go");
+    var clr = rootEl.querySelector("#dv-run-clear");
+    if (!go) return;
+    lang.addEventListener("change", function () { code.value = RUN_SAMPLE[lang.value] || ""; });
+    clr.addEventListener("click", function () { out.textContent = ""; });
+    go.addEventListener("click", async function () {
+      out.textContent = "بشغّل…";
+      var src = code.value || "";
+      if (lang.value === "js") {
+        var logs = [];
+        var frame = document.createElement("iframe");
+        frame.style.display = "none";
+        frame.setAttribute("sandbox", "allow-scripts");
+        document.body.appendChild(frame);
+        var timer = setTimeout(function () { out.textContent = (logs.join("\n") + "\n⏱️ وقفت التنفيذ بعد ٥ ثواني (حلقة طويلة؟)").trim(); frame.remove(); }, 5000);
+        frame.addEventListener("load", function () {
+          try {
+            var win = frame.contentWindow;
+            win.console = { log: function () { logs.push(Array.prototype.map.call(arguments, function (a) { try { return typeof a === "object" ? JSON.stringify(a) : String(a); } catch (e) { return String(a); } }).join(" ")); } };
+            win.onerror = function (m) { logs.push("⚠️ " + m); };
+            win.eval(src);
+          } catch (e) { logs.push("⚠️ " + (e.message || e)); }
+          clearTimeout(timer);
+          out.textContent = logs.length ? logs.join("\n") : "(مفيش طباعة — ضيف console.log)";
+          frame.remove();
+        });
+        frame.srcdoc = "<!doctype html><html><body><script>parent.postMessage('ready','*')<\/script></body></html>";
+        return;
+      }
+      /* Python عبر Pyodide */
+      try {
+        if (!window.__pyodide) {
+          out.textContent = "بنزّل Pyodide أول مرة (~١٠ ميجا)…";
+          if (!window.__pyodideLoading) {
+            window.__pyodideLoading = new Promise(function (resolve, reject) {
+              var sc = document.createElement("script");
+              sc.src = "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js";
+              sc.onload = function () { resolve(); };
+              sc.onerror = function () { reject(new Error("مش قادر أنزّل Pyodide")); };
+              document.head.appendChild(sc);
+            });
+          }
+          await window.__pyodideLoading;
+          window.__pyodide = await window.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/" });
+        }
+        var py = window.__pyodide;
+        var buffer = [];
+        py.setStdout({ batched: function (line) { buffer.push(line); } });
+        await py.runPythonAsync(src);
+        out.textContent = buffer.length ? buffer.join("\n") : "(مفيش طباعة — ضيف print)";
+      } catch (e) {
+        out.textContent = "⚠️ " + (e.message || e);
+      }
+    });
+  }
+
   /* ---------- أداة ٣: مكتبة snippets ---------- */
   var SNIPPETS = [
     { t: "fetch مع timeout", l: "js", c: "const c = new AbortController();\nsetTimeout(() => c.abort(), 8000);\nconst res = await fetch(url, { signal: c.signal });" },
@@ -345,6 +418,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   var TOOLS = [
     { id: "zip", icon: "🗜️", name: "ZIP ← مشروع", desc: "ارفع ZIP يتحوّل لموقع + API بـ" + LANGS.length + " لغة.", limit: LIMIT, html: zipTool, wire: zipWire },
     { id: "mock", icon: "🧪", name: "سيرفر وهمي من JSON", desc: "حوّل JSON لـAPI كامل تشغّله على جهازك.", limit: LIMIT, html: mockHtml, wire: mockWire },
+    { id: "run", icon: "▶️", name: "تشغيل كود", desc: "شغّل JavaScript أو Python في المتصفح.", limit: "مجاني · Python بينزّل ~١٠ ميجا أول مرة", html: runHtml, wire: runWire },
     { id: "snips", icon: "📚", name: "مكتبة snippets", desc: "أكواد جاهزة للبحث والنسخ.", limit: LIMIT, html: snipHtml, wire: snipWire }
   ];
 
