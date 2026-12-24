@@ -3,18 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>برنامج — مستر يوسف</title>
+  <meta name="robots" content="noindex">
+  <title>تنزيل البرنامج — مستر يوسف</title>
   <style>
     html, body { margin: 0; height: 100%; background: #f6f5f2; }
     body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; color: #0f1725; }
-    .msg { display: grid; place-content: center; justify-items: center; gap: 10px; height: 100%; text-align: center; padding: 24px; }
+    .msg { display: grid; place-content: center; justify-items: center; gap: 12px; height: 100%; text-align: center; padding: 24px; }
     .msg h1 { font-size: 17px; margin: 0; }
-    .msg p { margin: 0; font-size: 13px; color: #5c6675; line-height: 1.7; max-width: 42ch; }
+    .msg p { margin: 0; font-size: 13px; color: #5c6675; line-height: 1.8; max-width: 46ch; }
     .msg a { color: #2563eb; font-weight: 700; text-decoration: none; border-bottom: 1px solid currentColor; }
     .msg .e { font-size: 34px; }
+    .msg button { font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: #2563eb;
+      border: 0; border-radius: 12px; padding: 12px 22px; cursor: pointer; }
+    .msg button[hidden] { display: none; }
+    .msg small { font-size: 12px; color: #8a93a1; }
   </style>
 </head>
 <body>
+<!-- الصفحة دي مش بتنفّذ كود البرامج المولّدة. بتعرض تنزيل الملف بس،
+     عشان أي كود جديد مايشتغلش على نفس الأصل اللي فيه مفاتيحك وبياناتك. -->
+<div class="msg">
+  <span class="e">⬇</span>
+  <h1 id="title">نزّل البرنامج وشغّله من جهازك</h1>
+  <p>البرنامج بيشتغل من الملف اللي بتنزّله، مش من صفحة الاستوديو — عشان الكود الجديد ميقدرش يقرأ مفاتيحك وبياناتك اللي محفوظة في المتصفح.</p>
+  <button id="dl" type="button" hidden>نزّل الملف</button>
+  <small id="hint"></small>
+  <a href="index.html">ارجع للاستوديو</a>
+</div>
 <script>
 (function () {
   "use strict";
@@ -22,10 +37,8 @@
   var params = new URLSearchParams(location.search);
   var id = params.get("p") || "";
 
-  function fail(title, text) {
-    document.body.innerHTML =
-      '<div class="msg"><span class="e">🗂</span><h1>' + title + "</h1><p>" + text +
-      ' <a href="index.html">ارجع للاستوديو</a></p></div>';
+  function slug(name) {
+    return String(name || "program").trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "program";
   }
 
   var projects = [];
@@ -40,17 +53,29 @@
   var project = projects.filter(function (p) { return p && p.id === id; })[0];
   if (!project) project = projects[0];
 
+  var btn = document.getElementById("dl");
+  var hint = document.getElementById("hint");
+
   if (!project || !project.code) {
-    fail("مفيش برنامج هنا", "المشروع مش موجود على الجهاز ده. يمكن اتمسح، أو التاب اتفتح على جهاز تاني.");
+    hint.textContent = "مفيش برنامج محفوظ على الجهاز ده — ارجع للاستوديو وابنيه الأول.";
     return;
   }
 
-  document.title = project.name + " — مستر يوسف";
+  document.getElementById("title").textContent = project.name || "نزّل البرنامج";
 
-  // بنكتب البرنامج في الصفحة نفسها عشان يشتغل مستقل، وبيحفظ بياناته في المتصفح
-  document.open();
-  document.write(project.code);
-  document.close();
+  btn.hidden = false;
+  btn.addEventListener("click", function () {
+    var blob = new Blob([project.code], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = slug(project.name) + ".html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    hint.textContent = "نزل الملف — افتحه من ملفات جهازك عشان يشتغل.";
+  });
 })();
 </script>
 </body>
