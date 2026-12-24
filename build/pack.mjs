@@ -95,8 +95,9 @@ const iconSvg = (site) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 const inject = (file, before, tag) => {
   let html = readFileSync(file, "utf8");
   if (html.includes(tag.slice(0, 40))) return false;
-  if (!html.includes(before)) return false;
-  writeFileSync(file, html.replace(before, tag + before));
+  const at = html.lastIndexOf(before);
+  if (at < 0) return false;
+  writeFileSync(file, html.slice(0, at) + tag + html.slice(at));
   return true;
 };
 
