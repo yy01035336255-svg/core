@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0f6b57">
 <title>مكتبة المكوّنات — مستر يوسف</title>
 <link rel="stylesheet" href="ui.css?v=1.0.0">
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.1">
 </head>
 <body class="ui-page">
 <div class="ui-wrap">
@@ -133,5 +134,8 @@
   });
   document.getElementById("demo-toast").addEventListener("click", function () { CoreUI.toast("ده تنبيه تجريبي"); });
 </script>
+<script src="../shared/auth.js?v=1.0.1"></script>
+<script src="../shared/shell.js?v=1.0.1"></script>
+<script>if (window.CoreShell) CoreShell.mount({ name: "المكوّنات", logo: "../shared/logo.svg", hub: "../hub/" });</script>
 </body>
 </html>
