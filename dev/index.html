@@ -327,20 +327,36 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         var frame = document.createElement("iframe");
         frame.style.display = "none";
         frame.setAttribute("sandbox", "allow-scripts");
-        document.body.appendChild(frame);
-        var timer = setTimeout(function () { out.textContent = (logs.join("\n") + "\n⏱️ وقفت التنفيذ بعد ٥ ثواني (حلقة طويلة؟)").trim(); frame.remove(); }, 5000);
-        frame.addEventListener("load", function () {
-          try {
-            var win = frame.contentWindow;
-            win.console = { log: function () { logs.push(Array.prototype.map.call(arguments, function (a) { try { return typeof a === "object" ? JSON.stringify(a) : String(a); } catch (e) { return String(a); } }).join(" ")); } };
-            win.onerror = function (m) { logs.push("⚠️ " + m); };
-            win.eval(src);
-          } catch (e) { logs.push("⚠️ " + (e.message || e)); }
-          clearTimeout(timer);
-          out.textContent = logs.length ? logs.join("\n") : "(مفيش طباعة — ضيف console.log)";
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return; done = true;
+          out.textContent = (logs.join("\n") + "\n⏱️ وقفت التنفيذ بعد ٥ ثواني (حلقة طويلة؟)").trim();
           frame.remove();
-        });
-        frame.srcdoc = "<!doctype html><html><body><script>parent.postMessage('ready','*')<\/script></body></html>";
+        }, 5000);
+        function onMsg(ev) {
+          var d = ev.data || {};
+          if (!d.__run) return;
+          if (d.type === "log") logs.push(d.args.join(" "));
+          else if (d.type === "err") logs.push("⚠️ " + d.args.join(" "));
+          else if (d.type === "end") {
+            if (done) return; done = true;
+            clearTimeout(timer);
+            out.textContent = logs.length ? logs.join("\n") : "(مفيش طباعة — ضيف console.log)";
+            window.removeEventListener("message", onMsg);
+            frame.remove();
+          }
+        }
+        window.addEventListener("message", onMsg);
+        var wrapper = '<!doctype html><html><body><scr' + 'ipt>' +
+          'var fmt=function(v){try{return typeof v==="object"?JSON.stringify(v):String(v)}catch(e){return String(v)}};' +
+          'var send=function(type,args){parent.postMessage({__run:1,type:type,args:args},"*")};' +
+          'console={log:function(){send("log",[].slice.call(arguments).map(fmt))},error:function(){send("err",[].slice.call(arguments).map(fmt))},warn:function(){send("log",[].slice.call(arguments).map(fmt))}};' +
+          'window.onerror=function(m){send("err",[String(m)])};' +
+          'try{' + src + '}catch(e){send("err",[String(e&&e.message||e)])}' +
+          'send("end",[]);' +
+          '</scr' + 'ipt></body></html>';
+        frame.srcdoc = wrapper;
+        document.body.appendChild(frame);
         return;
       }
       /* Python عبر Pyodide */
