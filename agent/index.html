@@ -178,7 +178,9 @@
           return '<option value="' + o.id + '">' + label + "</option>";
         }).join("");
         sel.innerHTML = html;
-        sel.value = list.some(function (o) { return o.id === cur; }) ? cur : "local";
+        var saved = CoreAgent.models();
+        var want = pair[0] === "ag-build-model" ? (saved.build || "local") : (saved.review || "local");
+        sel.value = list.some(function (o) { return o.id === want; }) ? want : (list.some(function (o) { return o.id === cur; }) ? cur : "local");
       });
     }
     function refreshModelNote() {
@@ -224,7 +226,8 @@
       }
       CoreKeys.save(key, res);
       var how = res.method === "probe" ? "اتأكدت منه بالتجربة" : (res.method === "decode" ? "قريته من المفتاح نفسه" : "عرفته من شكل المفتاح");
-      msg.textContent = "المفتاح ده بتاع " + res.label + " — " + how + "." + (res.detail ? " " + res.detail + "." : "") + (res.note ? " " + res.note : "") + (res.warning ? " ⚠️ " + res.warning : "");
+      var extra = res.method === "shape" ? "" : (res.detail ? " " + res.detail + "." : "");
+      msg.textContent = "المفتاح ده بتاع " + res.label + " — " + how + "." + extra + (res.note ? " " + res.note : "") + (res.warning ? " ⚠️ " + res.warning : "") + (res.routable ? " اتحفظ واتظبط في المسار." : " اتحفظ.");
       input.value = "";
       refreshModelOptions();
       refreshModelNote();
