@@ -12,6 +12,10 @@
   var SESSION_KEY = "core.auth.session";
   var CONFIG_KEY = "core.auth.config";
   var PASS_KEY = "core.auth.pass";
+  var PREF_KEY = "core.auth.pref";
+  /* المشروع الافتراضي: الرابط بس. المفتاح العام (anon) بيتحفظ على الجهاز من شاشة الإعدادات
+     ومش بيتحط في المستودع عشان فحص الأسرار يعدّي. */
+  var DEFAULT_SUPABASE = { url: "", key: "" };
 
   function readJson(key) {
     try { return JSON.parse(root.localStorage.getItem(key) || "null"); } catch (e) { return null; }
@@ -21,8 +25,11 @@
   }
 
   function config() {
+    var pref = readJson(PREF_KEY) || {};
+    if (pref.device) return { url: "", key: "" };
     var saved = readJson(CONFIG_KEY) || {};
     if (saved.url && saved.key) return saved;
+    if (DEFAULT_SUPABASE.url && DEFAULT_SUPABASE.key) return { url: DEFAULT_SUPABASE.url, key: DEFAULT_SUPABASE.key };
     // ممكن نلقط إعدادات Supabase من التطبيق الأساسي لو موجودة
     try {
       for (var i = 0; i < root.localStorage.length; i += 1) {
@@ -84,7 +91,8 @@
       var message = body.error_description || body.msg || body.error || ("HTTP " + response.status);
       throw new Error(message);
     }
-    return { mode: "supabase", email: email, token: body.access_token || "", at: new Date().toISOString() };
+    try { root.localStorage.removeItem(PREF_KEY); } catch (e) {}
+    return { mode: "supabase", email: email, uid: (body.user && body.user.id) || "", token: body.access_token || "", refresh: body.refresh_token || "", at: new Date().toISOString() };
   }
 
   async function signUpSupabase(cfg, email, password) {
@@ -170,7 +178,8 @@
             '<div class="my-gate__social">' +
             '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="google">الدخول بـ Google</button>' +
             '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="github">الدخول بـ GitHub</button>' +
-            '</div>'
+            '</div>' +
+            '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-device">الدخول برمز الجهاز بدل الحساب</button>'
           : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الرمز</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="٦ حروف أو أرقام على الأقل"></div>' +
             (pass ? '' : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass2">تأكيد الرمز</label><input class="my-gate__input" id="my-pass2" type="password" placeholder="اكتبه تاني"></div>') +
             '<button class="my-gate__btn" type="button" id="my-go">' + (pass ? "دخول" : "اعمل الرمز وادخل") + '</button>' +
@@ -233,6 +242,11 @@
       if (reset) reset.addEventListener("click", function () {
         if (!root.confirm("ده هيشيل رمز الجهاز من المتصفح ده، وتعمل رمز جديد. الحاجات المحفوظة مش هتتمسح. نكمل؟")) return;
         try { root.localStorage.removeItem(PASS_KEY); root.localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        root.location.reload();
+      });
+      var deviceBtn = host.querySelector("#my-device");
+      if (deviceBtn) deviceBtn.addEventListener("click", function () {
+        writeJson(PREF_KEY, { device: true, at: new Date().toISOString() });
         root.location.reload();
       });
       host.querySelector("#my-go").addEventListener("click", submit);
