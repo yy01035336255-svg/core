@@ -4,7 +4,7 @@
    ------------------------------------------------------------
    بعد البناء، بيلف الملفات اللي الموقع محتاجها بس ويحطها في dist/:
    الصفحة، الأصول، الأيقونات، المانيفست، عامل الخدمة، الصفحات الجاهزة،
-   ومعاهم مجلدات hub/ و studio/ و ui/ (أدوات مستقلة ليها صفحتها).
+   ومعاهم مجلدات hub/ و studio/ (أدوات مستقلة ليها صفحتها).
    الاستخدام: node build/pack.mjs
    ============================================================ */
 import { rmSync, mkdirSync, cpSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -18,7 +18,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 const files = ["index.html", "manifest.webmanifest", "sw.js", "version.json"];
-const dirs = ["assets", "sites", "hub", "studio", "ui"];
+const dirs = ["assets", "sites", "hub", "studio"];
 const icons = readdirSync(root).filter((name) => /^icon-.*\.(png|svg)$/.test(name));
 
 let count = 0;
