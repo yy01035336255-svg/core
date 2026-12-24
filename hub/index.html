@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta name="description" content="مركز البرامج — كل أدوات لوحة التحكم في مكان واحد، كل أداة بتفتح لوحدها.">
+  <title>مركز البرامج — مستر يوسف</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="hub.css">
+</head>
+<body>
+
+<a class="skip" href="#main">روح على الأدوات</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" rx="3"/><rect x="13" y="2" width="9" height="9" rx="3" opacity=".68"/><rect x="2" y="13" width="9" height="9" rx="3" opacity=".68"/><rect x="13" y="13" width="9" height="9" rx="3" opacity=".38"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>مستر يوسف</strong>
+        <small id="brand-sub">مركز البرامج</small>
+      </span>
+    </div>
+    <div class="top-actions">
+      <button class="ghost" id="install-btn" type="button" hidden>تثبيت</button>
+      <button class="ghost icon" id="theme-btn" type="button" aria-label="تبديل الوضع الليلي" title="الوضع الليلي">🌙</button>
+    </div>
+  </div>
+
+  <div class="wrap searchwrap">
+    <div class="searchbox">
+      <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+      <input id="q" type="search" placeholder="دوّر على أداة…" autocomplete="off" enterkeyhint="search" aria-label="بحث في الأدوات">
+      <button class="clearbtn" id="clear" type="button" aria-label="مسح البحث" hidden>✕</button>
+    </div>
+    <nav class="chips" id="chips" aria-label="المجموعات"></nav>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="group" id="pinned-sec" hidden>
+    <div class="group-head">
+      <span class="group-emoji" style="--g:#f59e0b" aria-hidden="true">⭐</span>
+      <h2>المثبّتة</h2>
+      <span class="group-count" id="pinned-count">0</span>
+    </div>
+    <div class="grid" id="pinned-grid"></div>
+  </section>
+
+  <div id="groups"></div>
+
+  <div class="empty" id="empty" hidden>
+    <span class="e-emoji">🔍</span>
+    <strong>مفيش أداة بالاسم ده</strong>
+    <p>جرّب كلمة تانية، أو امسح البحث وشوف كله.</p>
+    <button type="button" id="empty-clear">امسح البحث</button>
+  </div>
+
+  <div class="empty" id="error" hidden>
+    <span class="e-emoji">📡</span>
+    <strong>مش قادر أجيب لستة الأدوات</strong>
+    <p>ملف tools.json مش اتقرا. لو النت واقف، افتح الصفحة تاني وانت متصل.</p>
+    <button type="button" id="retry">جرّب تاني</button>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <p>كل أداة بتفتح لوحدها في تاب. البيانات بتتحفظ على جهازك.</p>
+  <p><a href="../index.html">التطبيق الكامل</a> · <a href="../studio/">استوديو البناء</a> · <span id="ver"></span></p>
+</footer>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="hub.js" defer></script>
+</body>
+</html>
