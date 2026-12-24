@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>الملفات Mr Youssef</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
+<style>
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.fs-wrap{max-width:920px;margin:0 auto;padding:14px}
+.fs-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
+.fs-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.fs-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.fs-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
+.fs-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs-head h2{margin:0;font-size:.95rem;font-weight:800}
+.fs-body{padding:12px 14px}
+.fs-in,.fs-area{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
+.fs-area{min-height:120px;resize:vertical;line-height:1.8}
+.fs-area--code{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;font-size:.82rem}
+.fs-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.fs-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.fs-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.fs-btn--sm{padding:5px 10px;font-size:.8rem}
+.fs-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.fs-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
+.fs-out{white-space:pre-wrap;font-size:.88rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:360px;overflow:auto}
+.fs-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
+.fs-table th,.fs-table td{padding:6px 8px;border-bottom:1px solid var(--my-line);text-align:right}
+.fs-table thead th{font-size:.76rem;color:var(--my-muted)}
+</style>
+</head>
+<body>
+<div class="fs-wrap">
+  <div class="fs-tabs" id="fs-tabs"></div>
+  <div id="fs-panels"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="../shared/sites.js?v=1.0.5"></script>
+<script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.0.5"></script>
+<script>
+(function () {
+  "use strict";
+  var TABS = [
+    { id: "read", name: "📄 اقرا ملف" },
+    { id: "merge", name: "🔗 دمج نصوص" },
+    { id: "csv", name: "📊 CSV ← جدول" },
+    { id: "table", name: "🧾 جدول ← CSV" },
+    { id: "save", name: "💾 نزّل الناتج" }
+  ];
+  var current = "read";
+  var buffer = { name: "", text: "", facts: "" };
+
+  function read(name, fallback) {
+    try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; }
+    catch (e) { return fallback; }
+  }
+  function write(name, value) { CoreTenant.set(name, value); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 0 }); }
+  function fmtSize(b) { b = Number(b) || 0; return b < 1024 ? money(b) + " بايت" : (b < 1048576 ? money(b / 1024) + " كيلو" : money(b / 1048576) + " ميجا"); }
+
+  async function inflate(bytes) {
+    if (typeof DecompressionStream === "undefined") return null;
+    var formats = ["deflate", "deflate-raw"];
+    for (var i = 0; i < formats.length; i += 1) {
+      try {
+        var ds = new DecompressionStream(formats[i]);
+        var stream = new Blob([bytes]).stream().pipeThrough(ds);
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (e) {}
+    }
+    return null;
+  }
+  function zipEntries(bytes) {
+    var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var out = [];
+    for (var i = 0; i < bytes.length - 4; i += 1) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x03 && bytes[i + 3] === 0x04) {
+        var method = view.getUint16(i + 8, true);
+        var compSize = view.getUint32(i + 18, true);
+        var nameLen = view.getUint16(i + 26, true);
+        var extraLen = view.getUint16(i + 28, true);
+        var nameStart = i + 30 + extraLen;
+        var name = new TextDecoder("utf-8").decode(bytes.subarray(nameStart, nameStart + nameLen));
+        var dataStart = nameStart + nameLen;
+        if (name) out.push({ name: name, method: method, compSize: compSize, dataStart: dataStart });
+        if (nameLen) i = dataStart - 1;
+      }
+    }
+    return out;
+  }
+  async function pdfRead(bytes) {
+    var lib = window.pdfjsLib;
+    if (!lib) return { text: "", pages: 0 };
+    try {
+      if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
+        lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+      var doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
+      var out = [];
+      for (var p = 1; p <= Math.min(doc.numPages, 20); p += 1) {
+        var page = await doc.getPage(p);
+        var content = await page.getTextContent();
+        var line = content.items.map(function (it) { return it.str || ""; }).join(" ").replace(/\s+/g, " ").trim();
+        if (line) out.push(line);
+      }
+      return { text: out.join("\n").trim(), pages: doc.numPages };
+    } catch (e) { return { text: "", pages: 0 }; }
+  }
+
+  async function handleFile(file) {
+    var name = file.name || "ملف";
+    var facts = name + " — " + fmtSize(file.size);
+    var text = "";
+    try {
+      if (/\.zip$/i.test(name)) {
+        var zbuf = new Uint8Array(await file.arrayBuffer());
+        var entries = zipEntries(zbuf);
+        var parts = ["ملفات داخل الـ ZIP:", entries.map(function (e) { return "• " + e.name; }).join("\n")];
+        var wanted = entries.filter(function (e) { return /\.(txt|csv|md|json|html?)$/i.test(e.name); }).slice(0, 5);
+        for (var i = 0; i < wanted.length; i += 1) {
+          var raw = zbuf.subarray(wanted[i].dataStart, wanted[i].dataStart + wanted[i].compSize);
+          var body = wanted[i].method === 0 ? new TextDecoder("utf-8").decode(raw) : "";
+          if (!body) { var inf = await inflate(raw); if (inf) body = new TextDecoder("utf-8").decode(inf); }
+          if (body) parts.push("\n[" + wanted[i].name + "]\n" + body.slice(0, 1500));
+        }
+        text = parts.join("\n");
+        facts += " — " + entries.length + " ملف جواه";
+      } else if (/\.pdf$/i.test(name)) {
+        var info = await pdfRead(new Uint8Array(await file.arrayBuffer()));
+        text = info.text;
+        facts += info.pages ? " — " + info.pages + " صفحة" : "";
+        facts += info.text ? "، ونص مقروء: " + info.text.split(/\s+/).filter(Boolean).length + " كلمة" : "، ومفيش طبقة نص (سكانر)";
+      } else if (/\.(txt|csv|md|json|html?)$/i.test(name) || /^text\//.test(file.type || "")) {
+        text = (await file.text()).slice(0, 20000);
+        facts += " — " + text.split(/\s+/).filter(Boolean).length + " كلمة";
+      } else {
+        facts += " — نوع مش مقروء كنص";
+      }
+    } catch (e) { facts += " — مقدرتش أقراه"; }
+    buffer = { name: name, text: text, facts: facts };
+    write("files.last", buffer);
+    render();
+  }
+
+  function renderTabs() {
+    document.getElementById("fs-tabs").innerHTML = TABS.map(function (t) {
+      return '<button class="fs-tab' + (t.id === current ? " fs-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
+    }).join("");
+  }
+
+  function panelRead() {
+    var last = buffer.facts ? buffer : read("files.last", { name: "", text: "", facts: "" });
+    return '<section class="fs-card"><div class="fs-head"><h2>اقرا ملف</h2><span class="fs-chip">PDF · ZIP · نص</span></div><div class="fs-body">' +
+      '<div class="fs-row"><input class="fs-in" id="fs-file" type="file"></div>' +
+      '<p class="fs-hint" id="fs-facts">' + (last.facts ? "✔ " + esc(last.facts) : "اختار ملف — كل حاجة بتتقرأ على جهازك، مفيش رفع لأي مكان.") + '</p>' +
+      '<div class="fs-out" id="fs-out">' + esc((last.text || "").slice(0, 6000) || "النص هيظهر هنا.") + '</div>' +
+      '<p class="fs-hint"><button class="fs-btn fs-btn--g fs-btn--sm" type="button" id="fs-copy">انسخ النص</button></p></div></section>';
+  }
+
+  function panelMerge() {
+    var s = read("files.merge", { a: "", b: "", out: "" });
+    return '<section class="fs-card"><div class="fs-head"><h2>دمج نصوص</h2><span class="fs-chip">نصّين في واحد</span></div><div class="fs-body">' +
+      '<div class="fs-row"><textarea class="fs-area" id="fs-m-a" placeholder="النص الأول">' + esc(s.a) + '</textarea></div>' +
+      '<div class="fs-row"><textarea class="fs-area" id="fs-m-b" placeholder="النص التاني">' + esc(s.b) + '</textarea></div>' +
+      '<div class="fs-row"><button class="fs-btn" type="button" id="fs-m-go">ادمج</button>' +
+      '<button class="fs-btn fs-btn--g" type="button" id="fs-m-fromfile">هات نص الملف الأخير</button></div>' +
+      '<div class="fs-out" id="fs-m-out">' + esc(s.out || "الناتج هيظهر هنا.") + '</div></div></section>';
+  }
+
+  function panelCsv() {
+    var s = read("files.csv", { raw: "", rows: [] });
+    var rows = s.rows || [];
+    var head = rows[0] || [];
+    var body = rows.slice(1, 30);
+    var table = rows.length
+      ? '<table class="fs-table"><thead><tr>' + head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        body.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>"
+      : "";
+    return '<section class="fs-card"><div class="fs-head"><h2>CSV ← جدول</h2><span class="fs-chip">' + money(rows.length) + ' صف</span></div><div class="fs-body">' +
+      '<div class="fs-row"><textarea class="fs-area fs-area--code" id="fs-c-raw" placeholder="اسم,كمية,سعر">' + esc(s.raw) + '</textarea></div>' +
+      '<div class="fs-row"><button class="fs-btn" type="button" id="fs-c-go">حوّل لجدول</button></div>' +
+      table + '</div></section>';
+  }
+
+  function panelTable() {
+    var s = read("files.table", { rows: [["الصنف", "الكمية"], ["عسل", "12"]], out: "" });
+    return '<section class="fs-card"><div class="fs-head"><h2>جدول ← CSV</h2><span class="fs-chip">عكس الاتجاه</span></div><div class="fs-body">' +
+      '<div class="fs-row"><textarea class="fs-area fs-area--code" id="fs-t-rows" placeholder="الصنف,الكمية&#10;عسل,12">' + esc((s.rows || []).map(function (r) { return r.join(","); }).join("\n")) + '</textarea></div>' +
+      '<div class="fs-row"><button class="fs-btn" type="button" id="fs-t-go">اعمل CSV</button></div>' +
+      '<div class="fs-out" id="fs-t-out">' + esc(s.out || "الناتج هيظهر هنا.") + '</div></div></section>';
+  }
+
+  function panelSave() {
+    var last = read("files.last", { name: "", text: "" });
+    var size = (last.text || "").length;
+    return '<section class="fs-card"><div class="fs-head"><h2>نزّل الناتج</h2><span class="fs-chip">' + money(size) + ' حرف</span></div><div class="fs-body">' +
+      '<div class="fs-row"><button class="fs-btn" type="button" id="fs-d-txt">نزّل كنص</button>' +
+      '<button class="fs-btn fs-btn--g" type="button" id="fs-d-html">نزّل كصفحة HTML</button></div>' +
+      '<p class="fs-hint">الملف بيتعمل من نص الملف الأخير اللي قريته، وبيتنزّل على جهازك مباشرة.</p></div></section>';
+  }
+
+  function render() {
+    renderTabs();
+    var host = document.getElementById("fs-panels");
+    if (current === "read") host.innerHTML = panelRead();
+    else if (current === "merge") host.innerHTML = panelMerge();
+    else if (current === "csv") host.innerHTML = panelCsv();
+    else if (current === "table") host.innerHTML = panelTable();
+    else host.innerHTML = panelSave();
+    wire();
+  }
+
+  function download(text, name, type) {
+    var blob = new Blob([text], { type: (type || "text/plain") + ";charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+
+  function wire() {
+    var file = document.getElementById("fs-file");
+    if (file) file.addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      if (f) handleFile(f);
+    });
+    var copy = document.getElementById("fs-copy");
+    if (copy) copy.addEventListener("click", function () {
+      var text = (document.getElementById("fs-out") || {}).textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+    });
+    var mgo = document.getElementById("fs-m-go");
+    if (mgo) mgo.addEventListener("click", function () {
+      var a = document.getElementById("fs-m-a").value;
+      var b = document.getElementById("fs-m-b").value;
+      var out = [a.trim(), b.trim()].filter(Boolean).join("\n\n");
+      write("files.merge", { a: a, b: b, out: out });
+      document.getElementById("fs-m-out").textContent = out || "الناتج هيظهر هنا.";
+    });
+    var mfrom = document.getElementById("fs-m-fromfile");
+    if (mfrom) mfrom.addEventListener("click", function () {
+      var last = read("files.last", { text: "" });
+      document.getElementById("fs-m-b").value = last.text || "";
+    });
+    var cgo = document.getElementById("fs-c-go");
+    if (cgo) cgo.addEventListener("click", function () {
+      var raw = document.getElementById("fs-c-raw").value;
+      var rows = raw.split(/\r?\n/).filter(function (l) { return l.trim(); }).map(function (line) { return line.split(",").map(function (c) { return c.trim(); }); });
+      write("files.csv", { raw: raw, rows: rows });
+      render();
+    });
+    var tgo = document.getElementById("fs-t-go");
+    if (tgo) tgo.addEventListener("click", function () {
+      var lines = document.getElementById("fs-t-rows").value.split(/\r?\n/).filter(function (l) { return l.trim(); });
+      var rows = lines.map(function (l) { return l.split(","); });
+      var out = lines.join("\n");
+      write("files.table", { rows: rows, out: out });
+      document.getElementById("fs-t-out").textContent = out;
+    });
+    var dtxt = document.getElementById("fs-d-txt");
+    if (dtxt) dtxt.addEventListener("click", function () {
+      var last = read("files.last", { text: "", name: "نص" });
+      download(last.text || "", "نص-مستخرج.txt");
+    });
+    var dhtml = document.getElementById("fs-d-html");
+    if (dhtml) dhtml.addEventListener("click", function () {
+      var last = read("files.last", { text: "", name: "ملف" });
+      var doc = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>نص الملف</title><style>body{font-family:system-ui;line-height:1.9;padding:24px;max-width:800px;margin:auto}</style></head><body><pre style=\"white-space:pre-wrap\">" + esc(last.text || "") + "</pre></body></html>";
+      download(doc, "نص-الملف.html", "text/html");
+    });
+  }
+
+  document.getElementById("fs-tabs").addEventListener("click", function (event) {
+    var btn = event.target.closest("[data-tab]");
+    if (!btn) return;
+    current = btn.getAttribute("data-tab");
+    render();
+  });
+
+  render();
+  if (window.CoreShell) CoreShell.mount({ name: "الملفات", logo: "../shared/logo.svg", hub: "../hub/" });
+})();
+</script>
+</body>
+</html>
