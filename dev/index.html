@@ -297,6 +297,164 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
+  /* ---------- أداة ٧: مولّد اختبارات ---------- */
+  function funcsOf(code, lang) {
+    var out = [];
+    var c = String(code || "");
+    if (lang === "python") {
+      (c.match(/^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/gm) || []).forEach(function (m) {
+        var hit = /^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/.exec(m);
+        if (hit && hit[1].indexOf("_") !== 0) out.push({ name: hit[1], args: hit[2].split(",").map(function (a) { return a.trim().split("=")[0].trim(); }).filter(Boolean) });
+      });
+    } else {
+      (c.match(/function\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/g) || []).forEach(function (m) {
+        var hit = /function\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/.exec(m);
+        if (hit) out.push({ name: hit[1], args: hit[2].split(",").map(function (a) { return a.trim(); }).filter(Boolean) });
+      });
+      (c.match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(([^)]*)\)\s*=>/g) || []).forEach(function (m) {
+        var hit = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(([^)]*)\)/.exec(m);
+        if (hit) out.push({ name: hit[1], args: hit[2].split(",").map(function (a) { return a.trim(); }).filter(Boolean) });
+      });
+    }
+    var seen = {};
+    return out.filter(function (f) { if (seen[f.name]) return false; seen[f.name] = 1; return true; });
+  }
+
+  function testsFor(code, lang, modName) {
+    var fns = funcsOf(code, lang);
+    var mod = modName || "module";
+    if (!fns.length) return "// مفيش دوال واضحة في الكود ده — ضيف كود فيه functions الأول.";
+    if (lang === "python") {
+      var lines = ["import pytest", "from " + mod + " import " + fns.map(function (f) { return f.name; }).join(", "), ""];
+      fns.forEach(function (f) {
+        var args = f.args.filter(function (a) { return a !== "self" && a !== "cls"; });
+        var vals = args.map(function () { return "None"; }).join(", ");
+        lines.push("def test_" + f.name + "_basic():");
+        lines.push("    result = " + f.name + "(" + vals + ")");
+        lines.push("    assert result is not None  # TODO: حط النتيجة المتوقعة");
+        lines.push("");
+        lines.push("def test_" + f.name + "_edge():");
+        lines.push("    # TODO: حالة حدّية (فاضي / صفر / None)");
+        lines.push("    assert True");
+        lines.push("");
+      });
+      return lines.join("\n");
+    }
+    var js = ["// Jest — npm i -D jest", "const { " + fns.map(function (f) { return f.name; }).join(", ") + " } = require('./" + mod + "');", ""];
+    fns.forEach(function (f) {
+      var vals = f.args.map(function () { return "undefined"; }).join(", ");
+      js.push("test('" + f.name + " — الحالة العادية', () => {");
+      js.push("  const result = " + f.name + "(" + vals + ");");
+      js.push("  expect(result).toBeDefined(); // TODO: حط النتيجة المتوقعة");
+      js.push("});");
+      js.push("");
+      js.push("test('" + f.name + " — حالة حدّية', () => {");
+      js.push("  expect(() => " + f.name + "(" + vals + ")).not.toThrow();");
+      js.push("});");
+      js.push("");
+    });
+    return js.join("\n");
+  }
+
+  function testsHtml() {
+    return '<div class="dv-row"><input class="dv-in" id="dv-ts-mod" placeholder="اسم الموديول: app" value="app" style="max-width:200px">' +
+      '<select class="dv-sel" id="dv-ts-lang" style="max-width:160px"><option value="js">JavaScript (Jest)</option><option value="python">Python (pytest)</option></select>' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-ts-file">ارفع ملف</button><input type="file" id="dv-ts-input" style="display:none"></div>' +
+      '<textarea class="dv-area" id="dv-ts-code" spellcheck="false">function sum(a, b) {\n  return a + b;\n}\n\nfunction slugify(text) {\n  return String(text).trim().toLowerCase().replace(/\\s+/g, "-");\n}</textarea>' +
+      '<div class="dv-row" style="margin-top:10px"><button class="dv-btn" type="button" id="dv-ts-go">اعمل الاختبارات</button>' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-ts-dl">نزّل الملف</button></div>' +
+      '<p class="dv-hint">بيقرا الدوال من الكود ويطلع اختبار لكل واحدة (حالة عادية + حالة حدّية). الاختبارات هياكل جاهزة — لازم تحط النتيجة المتوقعة بنفسك، ومفيش اختبار بيتقال عنه «ناجح» قبل ما تشغّله.</p>' +
+      '<div id="dv-ts-out"></div>';
+  }
+  function testsWire(rootEl) {
+    var code = rootEl.querySelector("#dv-ts-code");
+    var out = rootEl.querySelector("#dv-ts-out");
+    var lang = rootEl.querySelector("#dv-ts-lang");
+    var mod = rootEl.querySelector("#dv-ts-mod");
+    var file = rootEl.querySelector("#dv-ts-input");
+    if (!code) return;
+    var current = "";
+    rootEl.querySelector("#dv-ts-file").addEventListener("click", function () { file.click(); });
+    file.addEventListener("change", async function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      code.value = await f.text();
+      lang.value = /\.py$/i.test(f.name) ? "python" : "js";
+      mod.value = f.name.replace(/\.[a-z]+$/i, "");
+    });
+    rootEl.querySelector("#dv-ts-go").addEventListener("click", function () {
+      current = testsFor(code.value, lang.value, (mod.value || "app").trim());
+      var n = funcsOf(code.value, lang.value).length;
+      out.innerHTML = '<p class="dv-hint">' + n + ' دالة → ' + (n * 2) + ' اختبار.</p><div class="dv-out">' + esc(current) + '</div>';
+    });
+    rootEl.querySelector("#dv-ts-dl").addEventListener("click", function () {
+      if (!current) current = testsFor(code.value, lang.value, (mod.value || "app").trim());
+      var name = lang.value === "python" ? "test_" + (mod.value || "app") + ".py" : (mod.value || "app") + ".test.js";
+      download(name, new Blob([current], { type: "text/plain;charset=utf-8" }));
+    });
+  }
+
+  /* ---------- أداة ٨: مراجعة كود ---------- */
+  function reviewCode(code, lang) {
+    var lines = String(code || "").split("\n");
+    var out = [];
+    var depth = 0, maxDepth = 0, longFn = 0, fnStart = 0;
+    lines.forEach(function (line, i) {
+      var ind = (line.match(/^\s*/) || [""])[0].length;
+      if (lang === "python") {
+        var d = Math.floor(ind / 4);
+        if (d > maxDepth) maxDepth = d;
+        if (d > 3) out.push({ line: i + 1, sev: "تحذير", msg: "تعشيش عميق (" + d + " مستويات) — فكّر تفصلها دالة" });
+      } else {
+        depth += (line.match(/{/g) || []).length - (line.match(/}/g) || []).length;
+        if (depth > maxDepth) maxDepth = depth;
+        if (depth > 4) out.push({ line: i + 1, sev: "تحذير", msg: "تعشيش عميق (" + depth + " مستويات)" });
+      }
+      if (/TODO|FIXME|XXX/.test(line)) out.push({ line: i + 1, sev: "ملاحظة", msg: "TODO/FIXME لسه في الكود" });
+      if (/(api[_-]?key|secret|password|token)\s*[:=]\s*['"][^'"]{8,}['"]/i.test(line)) out.push({ line: i + 1, sev: "خطأ", msg: "مفتاح/باسورد مكتوب في الكود — شيله وحطه في متغير بيئة" });
+      if (/fetch\(/.test(line) && !/await|then|catch/.test(line)) out.push({ line: i + 1, sev: "تحذير", msg: "fetch من غير await/.then — الأخطاء هتضيع" });
+      if (/catch\s*\([^)]*\)\s*{\s*}/.test(line) || /except\s*:\s*pass/.test(line)) out.push({ line: i + 1, sev: "خطأ", msg: "catch فاضي — بيخفي الأخطاء" });
+      if (/console\.log|print\(/.test(line) && /debug|test/i.test(line)) out.push({ line: i + 1, sev: "ملاحظة", msg: "طباعة تشخيص سايبة في الكود" });
+      if (/SELECT \*|select \*/i.test(line)) out.push({ line: i + 1, sev: "تحذير", msg: "SELECT * — حدّد الأعمدة" });
+      if (line.length > 140) out.push({ line: i + 1, sev: "تنضيف", msg: "سطر طويل (" + line.length + " حرف) — صعّب القراءة" });
+      if (/^\s*(if|for|while)\b/.test(line) && /==\s*(null|undefined)/.test(line)) out.push({ line: i + 1, sev: "ملاحظة", msg: "استخدم === null أو فحص مباشر" });
+    });
+    var fns = funcsOf(code, lang);
+    if (lines.length > 120) out.push({ line: 0, sev: "ملاحظة", msg: "الملف " + lines.length + " سطر — فكّر تقسيمه لملفات أصغر" });
+    return { issues: out, fns: fns.length, maxDepth: maxDepth, lines: lines.length };
+  }
+
+  function reviewHtml() {
+    return '<div class="dv-row"><button class="dv-btn dv-btn--g" type="button" id="dv-rv-file">ارفع ملف</button><input type="file" id="dv-rv-input" style="display:none">' +
+      '<select class="dv-sel" id="dv-rv-lang" style="max-width:160px"><option value="js">JavaScript</option><option value="python">Python</option></select></div>' +
+      '<textarea class="dv-area" id="dv-rv-code" spellcheck="false">const API_KEY = "sk-test-1234567890";\n\nfunction load() {\n  fetch("/api/items").then(r => r.json()).then(d => {\n    if (d) {\n      if (d.items) {\n        d.items.forEach(i => {\n          if (i.ok) {\n            console.log(i);\n          }\n        });\n      }\n    }\n  });\n}\n\ntry { load(); } catch (e) {}</textarea>' +
+      '<div class="dv-row" style="margin-top:10px"><button class="dv-btn" type="button" id="dv-rv-go">راجع الكود</button></div>' +
+      '<p class="dv-hint">مراجعة قواعد ثابتة (مش AI): مفاتيح مسرّبة، catch فاضي، fetch من غير معالجة، تعشيش عميق، TODO، SELECT *، أسطر طويلة. كل ملاحظة معاها رقم السطر والسبب.</p>' +
+      '<div id="dv-rv-out"></div>';
+  }
+  function reviewWire(rootEl) {
+    var code = rootEl.querySelector("#dv-rv-code");
+    var out = rootEl.querySelector("#dv-rv-out");
+    var lang = rootEl.querySelector("#dv-rv-lang");
+    var file = rootEl.querySelector("#dv-rv-input");
+    if (!code) return;
+    rootEl.querySelector("#dv-rv-file").addEventListener("click", function () { file.click(); });
+    file.addEventListener("change", async function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      code.value = await f.text();
+      lang.value = /\.py$/i.test(f.name) ? "python" : "js";
+    });
+    rootEl.querySelector("#dv-rv-go").addEventListener("click", function () {
+      var r = reviewCode(code.value, lang.value);
+      var errs = r.issues.filter(function (i) { return i.sev === "خطأ"; }).length;
+      out.innerHTML = '<p class="dv-hint">' + r.lines + ' سطر · ' + r.fns + ' دالة · أقصى تعشيش ' + r.maxDepth + ' · <b>' + errs + '</b> خطأ من ' + r.issues.length + ' ملاحظة.</p>' +
+        (r.issues.length ? '<div class="dv-scroll"><table class="dv-table"><thead><tr><th>سطر</th><th>النوع</th><th>الملاحظة</th></tr></thead><tbody>' +
+          r.issues.map(function (i) { return '<tr><td>' + (i.line || "—") + '</td><td>' + esc(i.sev) + '</td><td>' + esc(i.msg) + '</td></tr>'; }).join("") +
+          '</tbody></table></div>' : '<p class="dv-hint">نضيف.</p>');
+    });
+  }
+
   /* ---------- أداة ٦: مولّد README من الكود ---------- */
   function readmeFromCode(code, lang, projectName) {
     var c = String(code || "");
@@ -637,6 +795,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   var TOOLS = [
     { id: "zip", icon: "🗜️", name: "ZIP ← مشروع", desc: "ارفع ZIP يتحوّل لموقع + API بـ" + LANGS.length + " لغة.", limit: LIMIT, html: zipTool, wire: zipWire },
     { id: "mock", icon: "🧪", name: "سيرفر وهمي من JSON", desc: "حوّل JSON لـAPI كامل تشغّله على جهازك.", limit: LIMIT, html: mockHtml, wire: mockWire },
+    { id: "tests", icon: "🧷", name: "مولّد اختبارات", desc: "اختبار لكل دالة (Jest / pytest).", limit: LIMIT, html: testsHtml, wire: testsWire },
+    { id: "review", icon: "🩺", name: "مراجعة كود", desc: "مفاتيح مسرّبة، catch فاضي، تعشيش، TODO.", limit: LIMIT, html: reviewHtml, wire: reviewWire },
     { id: "readme", icon: "📝", name: "مولّد README", desc: "يقرا الكود ويطلع README كامل.", limit: LIMIT, html: readmeHtml, wire: readmeWire },
     { id: "lint", icon: "🔍", name: "مدقّق الكود", desc: "يفحص JS/Python/HTML/CSS ويصلّح تلقائي.", limit: LIMIT, html: lintHtml, wire: lintWire },
     { id: "run", icon: "▶️", name: "تشغيل كود", desc: "شغّل JavaScript أو Python في المتصفح.", limit: "مجاني · Python بينزّل ~١٠ ميجا أول مرة", html: runHtml, wire: runWire },
