@@ -264,6 +264,29 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         var d = new Date(raw.replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$2-$1"));
         if (isNaN(d.getTime())) return "مش قادر أقرا التاريخ ده. اكتبه بالشكل 2026-12-31 أو 31/12/2026.";
         return "التاريخ الموحد: " + d.toISOString().slice(0, 10) + "\nاليوم: " + d.toLocaleDateString("ar-EG", { weekday: "long" });
+      } },
+
+    { id: "translate", name: "ترجمة فورية", icon: "🌍", desc: "يترجم نص عربي↔إنجليزي بمزوّد مجاني حقيقي.", limit: "مجاني: ٥٠٠٠ حرف/يوم · بدون مفتاح", daily: 0, api: true,
+      fields: [
+        { id: "t", label: "النص", type: "textarea", placeholder: "اكتب أو الصق النص" },
+        { id: "from", label: "من", type: "select", options: ["ar", "en"] },
+        { id: "to", label: "إلى", type: "select", options: ["en", "ar"] }
+      ],
+      run: function (v) {
+        var text = String(v.t || "").trim();
+        if (!text) return "اكتب نص الأول.";
+        var from = v.from || "ar", to = v.to || "en";
+        if (from === to) return "اختار لغتين مختلفتين.";
+        var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text.slice(0, 500)) + "&langpair=" + from + "|" + to;
+        return fetch(url, { cache: "no-store" }).then(function (r) {
+          if (!r.ok) throw new Error("المزوّد رد بـ " + r.status);
+          return r.json();
+        }).then(function (j) {
+          var out = j && j.responseData && j.responseData.translatedText;
+          if (!out) throw new Error((j && j.responseDetails) || "مفيش ترجمة راجعة");
+          var left = text.length > 500 ? "\n\n(اتترجم أول ٥٠٠ حرف بس — المزوّد المجاني بحد أقصى ٥٠٠ حرف للطلب.)" : "";
+          return "الترجمة:\n" + out + left + "\n\n— المصدر: MyMemory (مجاني بدون مفتاح، ٥٠٠٠ حرف في اليوم).";
+        });
       } }
   );
 
