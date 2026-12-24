@@ -7,7 +7,7 @@
    ============================================================ */
 
 var CACHE = "youssef-shell-v3";
-var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.css", "assets/logo.svg"];
+var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.min.css", "assets/logo.svg"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
