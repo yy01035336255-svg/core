@@ -173,11 +173,12 @@
           ? '<div class="my-gate__field"><label class="my-gate__label" for="my-email">الإيميل</label><input class="my-gate__input" id="my-email" type="email" autocomplete="username" placeholder="you@example.com"></div>' +
             '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الباسورد</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>' +
             '<button class="my-gate__btn" type="button" id="my-go">دخول</button>' +
-            '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-signup">حساب جديد</button>' +
-            '<div class="my-gate__social">' +
-            '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="google">الدخول بـ Google</button>' +
-            '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="github">الدخول بـ GitHub</button>' +
-            '</div>' +
+            '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-signup">حساب جديد (لسه مش مفعّل)</button>' +
+            (cfg.providers && cfg.providers.length
+              ? '<div class="my-gate__social">' + cfg.providers.map(function (p) {
+                  return '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="' + p + '">الدخول بـ ' + (p === "google" ? "Google" : "GitHub") + '</button>';
+                }).join("") + '</div>'
+              : '') +
             '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-device">الدخول برمز الجهاز بدل الحساب</button>'
           : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الرمز</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="٦ حروف أو أرقام على الأقل"></div>' +
             (pass ? '' : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass2">تأكيد الرمز</label><input class="my-gate__input" id="my-pass2" type="password" placeholder="اكتبه تاني"></div>') +
@@ -261,6 +262,10 @@
         var email = ((host.querySelector("#my-email") || {}).value || "").trim();
         var password = (host.querySelector("#my-pass") || {}).value || "";
         if (!email || password.length < 6) { say("اكتب الإيميل وباسورد ٦ حروف على الأقل.", "bad"); return; }
+        if (!(cfg.signup && cfg.signup.enabled)) {
+          say("التسجيل الذاتي مقفول لحد ما تأكيد الإيميل (SMTP) يتظبط في Supabase. ادخل بحساب موجود، أو استخدم رمز الجهاز.", "bad");
+          return;
+        }
         say("بفتح حساب…");
         try {
           var record = await signUpSupabase(cfg, email, password);
