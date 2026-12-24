@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6b57">
+<title>إيجنت مستر يوسف</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.0">
+<link rel="stylesheet" href="agent.css?v=1.0.0">
+</head>
+<body class="ag-page">
+<div class="ag-wrap">
+
+  <div class="ag-chat">
+    <div class="ag-msgs" id="ag-msgs" aria-live="polite"></div>
+    <form class="ag-compose" id="ag-form">
+      <button class="ag-mic" type="button" id="ag-mic" title="اتكلم">🎙</button>
+      <input class="ag-input" id="ag-input" type="text" placeholder="اكتب أو اتكلم…" autocomplete="off">
+      <button class="ag-send" type="submit">إرسال</button>
+    </form>
+    <p class="ag-hint" id="ag-hint">الإيجنت بيسأل، مش بيملا خانات. كل خطوة بتظهر بدليلها.</p>
+  </div>
+
+  <aside class="ag-side">
+    <section class="ag-card">
+      <div class="ag-card__head"><h2 class="ag-card__title">الخطة</h2><span class="ag-chip" id="ag-state">بتسأل</span></div>
+      <ol class="ag-plan" id="ag-plan"></ol>
+      <div class="ag-row">
+        <button class="ag-btn ag-btn--primary" type="button" id="ag-run">كمّل</button>
+        <button class="ag-btn ag-btn--ghost" type="button" id="ag-reset">ابدأ من جديد</button>
+      </div>
+    </section>
+
+    <section class="ag-card">
+      <div class="ag-card__head"><h2 class="ag-card__title">الموديلات</h2><span class="ag-chip" id="ag-models-note">محلي</span></div>
+      <div class="ag-body">
+        <label class="ag-label" for="ag-build-model">البناء بـ</label>
+        <select class="ag-select" id="ag-build-model">
+          <option value="local">محلي (من غير مفتاح)</option>
+          <option value="claude">Claude</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="groq">Groq (مجاني)</option>
+        </select>
+        <label class="ag-label" for="ag-review-model">المراجعة بـ</label>
+        <select class="ag-select" id="ag-review-model">
+          <option value="local">قواعد محلية</option>
+          <option value="claude">Claude</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="groq">Groq (مجاني)</option>
+        </select>
+        <label class="ag-label" for="ag-key-claude">مفتاح Claude</label>
+        <input class="ag-input ag-input--sm" id="ag-key-claude" type="password" placeholder="بيتحفظ في المتصفح بس">
+        <label class="ag-label" for="ag-key-deepseek">مفتاح DeepSeek</label>
+        <input class="ag-input ag-input--sm" id="ag-key-deepseek" type="password" placeholder="بيتحفظ في المتصفح بس">
+        <label class="ag-label" for="ag-key-groq">مفتاح Groq (مجاني)</label>
+        <input class="ag-input ag-input--sm" id="ag-key-groq" type="password" placeholder="بيتحفظ في المتصفح بس">
+        <button class="ag-btn ag-btn--secondary" type="button" id="ag-save-models">حفظ</button>
+        <p class="ag-hint" id="ag-paid">المدفوع مقفول. المفاتيح بتتحفظ على الجهاز ده بس.</p>
+      </div>
+    </section>
+
+    <section class="ag-card" id="ag-artifact-card" hidden>
+      <div class="ag-card__head"><h2 class="ag-card__title">الناتج</h2><button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" id="ag-download">نزّل</button></div>
+      <div class="ag-body">
+        <iframe class="ag-frame" id="ag-frame" sandbox="allow-same-origin" title="معاينة الناتج"></iframe>
+      </div>
+    </section>
+  </aside>
+
+</div>
+
+<script src="../shared/auth.js?v=1.0.0"></script>
+<script src="../shared/shell.js?v=1.0.0"></script>
+<script src="../shared/tenancy.js?v=1.0.0"></script>
+<script src="agent.js?v=1.0.0"></script>
+<script>
+  (function () {
+    var msgs = document.getElementById("ag-msgs");
+    var planEl = document.getElementById("ag-plan");
+    var stateChip = document.getElementById("ag-state");
+    var frame = document.getElementById("ag-frame");
+    var card = document.getElementById("ag-artifact-card");
+
+    function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+    function render() {
+      var s = CoreAgent.state();
+      msgs.innerHTML = "";
+      s.messages.forEach(function (m) {
+        var row = document.createElement("div");
+        row.className = "ag-msg ag-msg--" + (m.role === "user" ? "me" : "agent");
+        row.textContent = m.text;
+        msgs.appendChild(row);
+      });
+      msgs.scrollTop = msgs.scrollHeight;
+
+      planEl.innerHTML = "";
+      (s.plan || []).forEach(function (step) {
+        var li = document.createElement("li");
+        li.className = "ag-step ag-step--" + step.status;
+        li.innerHTML = '<span class="ag-step__title">' + esc(step.title) + '</span>' +
+          '<span class="ag-step__status">' + esc(statusLabel(step.status)) + '</span>' +
+          (step.evidence ? '<span class="ag-step__ev">' + esc(step.evidence) + '</span>' : "");
+        planEl.appendChild(li);
+      });
+      if (!(s.plan || []).length) planEl.innerHTML = '<li class="ag-step ag-step--pending">الخطة هتظهر بعد ما تجاوب الأسئلة.</li>';
+
+      stateChip.textContent = statusLabel(s.status === "asking" ? "asking" : s.status);
+      if (s.artifact) { card.hidden = false; frame.srcdoc = s.artifact; }
+    }
+
+    function statusLabel(status) {
+      return ({ pending: "منتظر", running: "شغال", done: "خلص", failed: "فشل", blocked: "موقوف", asking: "بتسأل", ready: "جاهز", paused: "وقفت", finished: "خلصت" })[status] || status;
+    }
+
+    document.getElementById("ag-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var input = document.getElementById("ag-input");
+      var text = input.value.trim();
+      if (!text) return;
+      CoreAgent.answer(text);
+      input.value = "";
+      render();
+    });
+
+    document.getElementById("ag-run").addEventListener("click", async function () {
+      var btn = this;
+      btn.disabled = true;
+      CoreAgent.run().then(function () { render(); btn.disabled = false; })
+        .catch(function (error) { render(); btn.disabled = false; alert(error && error.message ? error.message : "خطأ"); });
+      setTimeout(render, 300);
+    });
+
+    document.getElementById("ag-reset").addEventListener("click", function () {
+      CoreAgent.reset();
+      CoreAgent.start();
+      card.hidden = true;
+      render();
+    });
+
+    document.getElementById("ag-download").addEventListener("click", function () {
+      var s = CoreAgent.state();
+      if (!s.artifact) return;
+      var blob = new Blob([s.artifact], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "نتيجة-الإيجنت.html";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    });
+
+    // الموديلات
+    var m = CoreAgent.models();
+    document.getElementById("ag-build-model").value = m.build || "local";
+    document.getElementById("ag-review-model").value = m.review || "local";
+    document.getElementById("ag-key-claude").value = m.claudeKey || "";
+    document.getElementById("ag-key-deepseek").value = m.deepseekKey || "";
+    document.getElementById("ag-key-groq").value = m.groqKey || "";
+    function refreshModelNote() {
+      var cur = CoreAgent.models();
+      var ready = (cur.build === "local" || CoreAgent.hasKey(cur.build)) && (cur.review === "local" || CoreAgent.hasKey(cur.review));
+      document.getElementById("ag-models-note").textContent = ready ? "جاهز" : "محتاج مفتاح";
+      document.getElementById("ag-paid").textContent = ready
+        ? "المفاتيح بتتحفظ على الجهاز ده بس. المدفوع مقفول لحد ما تفتحه بنفسك."
+        : "الموديل المختار مالوش مفتاح — المسار المحلي شغال، وهنقول بصراحة إن المراجعة حصلت محليًا.";
+    }
+    document.getElementById("ag-save-models").addEventListener("click", function () {
+      CoreAgent.setModels({
+        build: document.getElementById("ag-build-model").value,
+        review: document.getElementById("ag-review-model").value,
+        claudeKey: document.getElementById("ag-key-claude").value.trim(),
+        deepseekKey: document.getElementById("ag-key-deepseek").value.trim(),
+        groqKey: document.getElementById("ag-key-groq").value.trim()
+      });
+      refreshModelNote();
+    });
+    document.getElementById("ag-build-model").addEventListener("change", refreshModelNote);
+    document.getElementById("ag-review-model").addEventListener("change", refreshModelNote);
+    refreshModelNote();
+
+    // الصوت
+    var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var mic = document.getElementById("ag-mic");
+    var hint = document.getElementById("ag-hint");
+    if (!Recognition) {
+      mic.disabled = true;
+      hint.textContent = "المتصفح ده مش بيدعم الكلام — اكتب عادي، وكل حاجة تانية شغالة.";
+    } else {
+      mic.addEventListener("click", function () {
+        var rec = new Recognition();
+        rec.lang = "ar-EG";
+        rec.interimResults = false;
+        hint.textContent = "بسمعك…";
+        rec.onresult = function (event) {
+          var text = event.results[0][0].transcript;
+          document.getElementById("ag-input").value = text;
+          hint.textContent = "اتكتب: " + text;
+        };
+        rec.onerror = function () { hint.textContent = "مش سامعك — جرّب تاني أو اكتب."; };
+        rec.onend = function () { if (hint.textContent === "بسمعك…") hint.textContent = "الإيجنت بيسأل، مش بيملا خانات."; };
+        try { rec.start(); } catch (e) { hint.textContent = "الميكروفون مش متاح دلوقتي."; }
+      });
+    }
+
+    CoreAgent.start();
+    render();
+
+    if (window.CoreShell) CoreShell.mount({ name: "إيجنت", logo: "../shared/logo.svg", hub: "../hub/" });
+  })();
+</script>
+</body>
+</html>
