@@ -1,0 +1,17 @@
+{
+  "name": "youssef-core",
+  "version": "3.99.3",
+  "private": true,
+  "type": "module",
+  "description": "لوحة مستر يوسف — بناء سريع (esbuild) واختبارات",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "build:check": "node build/build.mjs --check",
+    "test": "node tests/smoke.mjs",
+    "verify": "node build/verify.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "jsdom": "^25.0.1"
+  }
+}
