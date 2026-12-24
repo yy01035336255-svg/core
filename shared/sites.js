@@ -46,6 +46,10 @@
       role: "بياناتك محفوظة ومرتّبة وممكن ترجّعها في أي وقت.", color: "#475569", glyph: "db", live: true
     },
     {
+      id: "dev", dir: "dev", ar: "المطوّر", en: "Dev Studio Mr Youssef",
+      role: "مشاريع وAPI وmock وsnippets — كل حاجة من المتصفح.", color: "#0369a1", glyph: "code", live: true
+    },
+    {
       id: "front", dir: "front", ar: "الباب الواحد", en: "Command Center Mr Youssef",
       role: "تكتب الأمر أو ترفع ملف — وترجع لك النتيجة.", color: "#111827", glyph: "door", live: true
     }
