@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6b57">
+<title>التصدير — PDF و Excel · مستر يوسف</title>
+<link rel="stylesheet" href="export.css?v=1.0.0">
+</head>
+<body class="ex-page">
+<div class="ex-wrap">
+
+  <header class="ex-top">
+    <div>
+      <h1 class="ex-title">التصدير</h1>
+      <p class="ex-sub">قايمة الأصناف → PDF عربي حقيقي أو ملف Excel. كله بيحصل في المتصفح، من غير نت ومن غير مفتاح.</p>
+    </div>
+    <a class="ex-btn ex-btn--ghost ex-btn--sm" href="../index.html">↩ التطبيق</a>
+  </header>
+
+  <section class="ex-card">
+    <div class="ex-card__head">
+      <h2 class="ex-card__title">البيانات</h2>
+      <span class="ex-chip" id="ex-count">٠ صنف</span>
+    </div>
+    <div class="ex-card__body">
+      <div class="ex-tablewrap">
+        <table class="ex-table" id="ex-table">
+          <thead>
+            <tr><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th><th></th></tr>
+          </thead>
+          <tbody id="ex-rows"></tbody>
+        </table>
+      </div>
+      <div class="ex-row" style="margin-top:12px">
+        <button class="ex-btn ex-btn--secondary ex-btn--sm" type="button" id="ex-add">+ صنف</button>
+        <button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" id="ex-reset">رجّع الافتراضي</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ex-card">
+    <div class="ex-card__head"><h2 class="ex-card__title">التصدير</h2><span class="ex-chip" id="ex-total">الإجمالي: ٠</span></div>
+    <div class="ex-card__body">
+      <div class="ex-row">
+        <button class="ex-btn ex-btn--primary" type="button" id="ex-pdf">تصدير PDF</button>
+        <button class="ex-btn ex-btn--secondary" type="button" id="ex-xlsx">تصدير Excel</button>
+      </div>
+      <p class="ex-hint" id="ex-status">جاهز.</p>
+    </div>
+  </section>
+
+</div>
+
+<script src="vendor/pdf-lib.min.js?v=1.0.0"></script>
+<script src="vendor/xlsx.full.min.js?v=1.0.0"></script>
+<script src="export.js?v=1.0.0"></script>
+<script>
+  (function () {
+    var DEMO = [
+      { name: "كفتة", qty: 4, unit: "كيلو", price: 80 },
+      { name: "فراخ", qty: 12, unit: "كيلو", price: 55 },
+      { name: "لحمة", qty: 2, unit: "كيلو", price: 280 }
+    ];
+    var rows = CoreExport.load();
+    var body = document.getElementById("ex-rows");
+    var status = document.getElementById("ex-status");
+
+    function render() {
+      body.innerHTML = "";
+      rows.forEach(function (row, index) {
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td><input class="ex-input" data-k="name" value="' + String(row.name || "").replace(/"/g, "&quot;") + '"></td>' +
+          '<td><input class="ex-input ex-num" data-k="qty" type="number" value="' + (row.qty || 0) + '"></td>' +
+          '<td><input class="ex-input" data-k="unit" value="' + String(row.unit || "").replace(/"/g, "&quot;") + '"></td>' +
+          '<td><input class="ex-input ex-num" data-k="price" type="number" value="' + (row.price || 0) + '"></td>' +
+          '<td class="ex-total">' + CoreExport.money((Number(row.qty) || 0) * (Number(row.price) || 0)) + '</td>' +
+          '<td><button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" data-del="' + index + '">حذف</button></td>';
+        body.appendChild(tr);
+      });
+      document.getElementById("ex-count").textContent = rows.length.toLocaleString("ar-EG") + " صنف";
+      document.getElementById("ex-total").textContent = "الإجمالي: " + CoreExport.money(CoreExport.grandTotal(rows));
+    }
+
+    body.addEventListener("input", function (event) {
+      var input = event.target.closest("input[data-k]");
+      if (!input) return;
+      var tr = input.closest("tr");
+      var index = Array.prototype.indexOf.call(body.children, tr);
+      var key = input.getAttribute("data-k");
+      rows[index][key] = key === "qty" || key === "price" ? Number(input.value) || 0 : input.value;
+      CoreExport.save(rows);
+      render();
+    });
+
+    body.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-del]");
+      if (!btn) return;
+      rows.splice(Number(btn.getAttribute("data-del")), 1);
+      CoreExport.save(rows);
+      render();
+    });
+
+    document.getElementById("ex-add").addEventListener("click", function () {
+      rows.push({ name: "صنف جديد", qty: 1, unit: "كيلو", price: 0 });
+      CoreExport.save(rows);
+      render();
+    });
+
+    document.getElementById("ex-reset").addEventListener("click", function () {
+      rows = DEMO.map(function (row) { return { name: row.name, qty: row.qty, unit: row.unit, price: row.price }; });
+      CoreExport.save(rows);
+      render();
+    });
+
+    document.getElementById("ex-pdf").addEventListener("click", function () {
+      status.textContent = "بيجهّز الـ PDF…";
+      CoreExport.exportPDF(rows).then(function (result) {
+        status.textContent = "تم: " + result.pages + " صفحة، " + result.rows + " صنف.";
+      }).catch(function (error) {
+        status.textContent = "مشكلة في PDF: " + (error && error.message ? error.message : error);
+      });
+    });
+
+    document.getElementById("ex-xlsx").addEventListener("click", function () {
+      status.textContent = "بيجهّز الـ Excel…";
+      try {
+        var result = CoreExport.exportExcel(rows);
+        status.textContent = "تم: " + result.rows + " صنف في ملف xlsx.";
+      } catch (error) {
+        status.textContent = "مشكلة في Excel: " + (error && error.message ? error.message : error);
+      }
+    });
+
+    render();
+  })();
+</script>
+</body>
+</html>
