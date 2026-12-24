@@ -41,6 +41,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 <script src="../shared/sites.js?v=1.0.5"></script>
 <script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
 <script src="../shared/toolkit.js?v=1.0.7"></script>
@@ -264,7 +265,18 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     { id: "merge", icon: "🔗", name: "دمج نصوص", desc: "اجمع أكتر من نص في ملف واحد.", limit: LIMIT, html: panelMerge, wire: wire },
     { id: "csv", icon: "📊", name: "CSV ← جدول", desc: "حوّل CSV لجدول منظّم.", limit: LIMIT, html: panelCsv, wire: wire },
     { id: "table", icon: "🧾", name: "جدول ← CSV", desc: "حوّل جدول لـ CSV جاهز لإكسل.", limit: LIMIT, html: panelTable, wire: wire },
-    { id: "save", icon: "💾", name: "نزّل الناتج", desc: "نزّل اللي عملته كملف.", limit: LIMIT, html: panelSave, wire: wire }
+    { id: "save", icon: "💾", name: "نزّل الناتج", desc: "نزّل اللي عملته كملف.", limit: LIMIT, html: panelSave, wire: wire },
+    { id: "domain", name: "معلومات دومين", icon: "🌐", desc: "مين مسجّل الدومين وامتى — من RDAP.", limit: "مجاني · بدون مفتاح · حد غير معلن", daily: 0, api: true,
+      fields: [{ id: "d", label: "الدومين", placeholder: "example.com" }],
+      run: function (v) {
+        var d = String(v.d || "").trim().replace(/^https?:\/\//, "").split("/")[0];
+        if (!d) return "اكتب الدومين الأول.";
+        return fetch("https://rdap.org/domain/" + encodeURIComponent(d), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("مفيش معلومات للدومين ده (" + r.status + ")"); return r.json(); }).then(function (j) {
+          var ev = (j.events || []).map(function (e) { return "• " + e.eventAction + ": " + String(e.eventDate).slice(0, 10); });
+          var ns = (j.nameservers || []).map(function (n) { return n.ldhName; }).join(" · ");
+          return "الدومين: " + (j.ldhName || d) + "\nالحالة: " + ((j.status || []).join(" · ") || "—") + "\n" + (ev.join("\n") || "") + (ns ? "\nالسيرفرات: " + ns : "") + "\n\n— المصدر: rdap.org (مجاني بدون مفتاح).";
+        });
+      } }
   ];
 
   page = CoreToolkit.mountPage({
