@@ -681,13 +681,6 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
 
-  function openInTab() {
-    var p = state.current;
-    if (!p || !p.code) { toast("لسه مفيش برنامج"); return; }
-    var w = window.open("run.html?p=" + encodeURIComponent(p.id), "_blank");
-    if (!w) toast("المتصفح منع التاب — افتحه من اللينك");
-  }
-
   /* ---------- الربط ---------- */
 
   function bind() {
@@ -750,7 +743,6 @@
       toast("اتحدّثت");
     });
 
-    $("openBtn").addEventListener("click", openInTab);
     $("dlBtn").addEventListener("click", download);
 
     $("devBtn").addEventListener("click", function () {
