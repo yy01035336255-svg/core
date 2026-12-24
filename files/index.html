@@ -29,12 +29,13 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .fs-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
 .fs-table th,.fs-table td{padding:6px 8px;border-bottom:1px solid var(--my-line);text-align:right}
 .fs-table thead th{font-size:.76rem;color:var(--my-muted)}
+.tk-card--wide .fs-card{border:0;box-shadow:none;margin:0;background:transparent}
+.tk-card--wide .fs-head{display:none}
 </style>
 </head>
 <body>
 <div class="fs-wrap">
-  <div class="fs-tabs" id="fs-tabs"></div>
-  <div id="fs-panels"></div>
+  <div id="tk-root"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
@@ -42,17 +43,12 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 <script src="../shared/auth.js?v=1.0.5"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
+<script src="../shared/toolkit.js?v=1.0.7"></script>
 <script>
 (function () {
   "use strict";
-  var TABS = [
-    { id: "read", name: "📄 اقرا ملف" },
-    { id: "merge", name: "🔗 دمج نصوص" },
-    { id: "csv", name: "📊 CSV ← جدول" },
-    { id: "table", name: "🧾 جدول ← CSV" },
-    { id: "save", name: "💾 نزّل الناتج" }
-  ];
-  var current = "read";
+  var LIMIT = "مجاني بلا حد · محلي";
+  var page = null;
   var buffer = { name: "", text: "", facts: "" };
 
   function read(name, fallback) {
@@ -148,11 +144,6 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     render();
   }
 
-  function renderTabs() {
-    document.getElementById("fs-tabs").innerHTML = TABS.map(function (t) {
-      return '<button class="fs-tab' + (t.id === current ? " fs-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
-    }).join("");
-  }
 
   function panelRead() {
     var last = buffer.facts ? buffer : read("files.last", { name: "", text: "", facts: "" });
@@ -205,16 +196,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       '<p class="fs-hint">الملف بيتعمل من نص الملف الأخير اللي قريته، وبيتنزّل على جهازك مباشرة.</p></div></section>';
   }
 
-  function render() {
-    renderTabs();
-    var host = document.getElementById("fs-panels");
-    if (current === "read") host.innerHTML = panelRead();
-    else if (current === "merge") host.innerHTML = panelMerge();
-    else if (current === "csv") host.innerHTML = panelCsv();
-    else if (current === "table") host.innerHTML = panelTable();
-    else host.innerHTML = panelSave();
-    wire();
-  }
+  function render() { if (page && page.reopen) page.reopen(); }
 
   function download(text, name, type) {
     var blob = new Blob([text], { type: (type || "text/plain") + ";charset=utf-8" });
@@ -277,14 +259,20 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
-  document.getElementById("fs-tabs").addEventListener("click", function (event) {
-    var btn = event.target.closest("[data-tab]");
-    if (!btn) return;
-    current = btn.getAttribute("data-tab");
-    render();
-  });
+  var TOOLS = [
+    { id: "read", icon: "📄", name: "اقرا ملف", desc: "نص من PDF أو ملف نصي — على جهازك.", limit: LIMIT, html: panelRead, wire: wire },
+    { id: "merge", icon: "🔗", name: "دمج نصوص", desc: "اجمع أكتر من نص في ملف واحد.", limit: LIMIT, html: panelMerge, wire: wire },
+    { id: "csv", icon: "📊", name: "CSV ← جدول", desc: "حوّل CSV لجدول منظّم.", limit: LIMIT, html: panelCsv, wire: wire },
+    { id: "table", icon: "🧾", name: "جدول ← CSV", desc: "حوّل جدول لـ CSV جاهز لإكسل.", limit: LIMIT, html: panelTable, wire: wire },
+    { id: "save", icon: "💾", name: "نزّل الناتج", desc: "نزّل اللي عملته كملف.", limit: LIMIT, html: panelSave, wire: wire }
+  ];
 
-  render();
+  page = CoreToolkit.mountPage({
+    site: "files",
+    title: "الملفات",
+    note: "٥ أدوات، كل واحدة شاشتها لوحدها، ومعاها ٤ أزرار: تشغيل · إيقاف · نسخ · حذف، والليميت مكتوب على كل أداة.",
+    tools: TOOLS
+  });
   if (window.CoreShell) CoreShell.mount({ name: "الملفات", logo: "../shared/logo.svg", hub: "../hub/" });
 })();
 </script>
