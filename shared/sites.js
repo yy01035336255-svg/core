@@ -46,8 +46,8 @@
       role: "بياناتك محفوظة ومرتّبة وممكن ترجّعها في أي وقت.", color: "#475569", glyph: "db", live: false
     },
     {
-      id: "front", dir: "", ar: "الباب الواحد", en: "Command Center Mr Youssef",
-      role: "تكتب الأمر أو ترفع ملف — وترجع لك النتيجة.", color: "#111827", glyph: "door", live: false
+      id: "front", dir: "front", ar: "الباب الواحد", en: "Command Center Mr Youssef",
+      role: "تكتب الأمر أو ترفع ملف — وترجع لك النتيجة.", color: "#111827", glyph: "door", live: true
     }
   ];
 
