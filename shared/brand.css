@@ -31,6 +31,16 @@ html.my-pending body > *:not(.my-gate){ visibility:hidden !important; }
   border-radius:999px;padding:5px 10px}
 .my-shell__link:hover{background:color-mix(in srgb,var(--my-line) 40%,transparent)}
 
+/* ---------- الموبايل: الاسم كامل في الهيدر ---------- */
+@media (max-width:430px){
+  .my-shell{padding:8px 10px;gap:8px}
+  .my-shell__logo{width:30px;height:30px;border-radius:8px}
+  .my-shell__brand{gap:8px}
+  .my-shell__name{font-size:.86rem;letter-spacing:-.2px}
+  .my-shell__who{display:none}
+  .my-shell__link{font-size:.74rem;padding:4px 9px}
+}
+
 /* ---------- شاشة الدخول ---------- */
 .my-gate{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;
   background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
