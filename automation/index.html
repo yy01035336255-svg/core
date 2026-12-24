@@ -35,29 +35,25 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .au-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
 .au-done td{opacity:.55;text-decoration:line-through}
 .au-list{margin:0;padding:0 18px 0 0;font-size:.9rem;line-height:1.95}
+.tk-card--wide .au-card{border:0;box-shadow:none;margin:0;background:transparent}
+.tk-card--wide .au-head{display:none}
 </style>
 </head>
 <body>
 <div class="au-wrap">
-  <div class="au-tabs" id="au-tabs"></div>
-  <div id="au-panels"></div>
+  <div id="tk-root"></div>
 </div>
 
 <script src="../shared/sites.js?v=1.0.5"></script>
 <script src="../shared/auth.js?v=1.0.5"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
+<script src="../shared/toolkit.js?v=1.0.7"></script>
 <script>
 (function () {
   "use strict";
-  var TABS = [
-    { id: "repeat", name: "🔁 مهام متكررة" },
-    { id: "steps", name: "🪜 مشغّل خطوات" },
-    { id: "rules", name: "🎯 مشروطات" },
-    { id: "log", name: "🧾 سجل التشغيل" },
-    { id: "weekly", name: "📊 تقرير أسبوعي" }
-  ];
-  var current = "repeat";
+  var LIMIT = "مجاني بلا حد · محلي";
+  var page = null;
 
   function read(name, fallback) {
     try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; }
@@ -80,11 +76,6 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     write("auto.log", rows.slice(0, 100));
   }
 
-  function renderTabs() {
-    document.getElementById("au-tabs").innerHTML = TABS.map(function (t) {
-      return '<button class="au-tab' + (t.id === current ? " au-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
-    }).join("");
-  }
 
   /* ---------------- مهام متكررة ---------------- */
   function panelRepeat() {
@@ -164,16 +155,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       '<p class="au-hint"><button class="au-btn au-btn--g au-btn--sm" type="button" id="au-w-copy">انسخ التقرير</button> <span id="au-w-msg"></span></p></div></section>';
   }
 
-  function render() {
-    renderTabs();
-    var host = document.getElementById("au-panels");
-    if (current === "repeat") host.innerHTML = panelRepeat();
-    else if (current === "steps") host.innerHTML = panelSteps();
-    else if (current === "rules") host.innerHTML = panelRules();
-    else if (current === "log") host.innerHTML = panelLog();
-    else host.innerHTML = panelWeekly();
-    wire();
-  }
+  function render() { if (page && page.reopen) page.reopen(); }
 
   function wire() {
     var add = document.getElementById("au-r-add");
@@ -253,14 +235,20 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
-  document.getElementById("au-tabs").addEventListener("click", function (event) {
-    var btn = event.target.closest("[data-tab]");
-    if (!btn) return;
-    current = btn.getAttribute("data-tab");
-    render();
-  });
+  var TOOLS = [
+    { id: "repeat", icon: "🔁", name: "مهام متكررة", desc: "مهام بتتكرر كل يوم أو كل أسبوع.", limit: LIMIT, html: panelRepeat, wire: wire },
+    { id: "steps", icon: "🪜", name: "مشغّل خطوات", desc: "رتّب خطواتك ونفّذها بالترتيب.", limit: LIMIT, html: panelSteps, wire: wire },
+    { id: "rules", icon: "🎯", name: "مشروطات", desc: "لو حصل كذا → اعمل كذا.", limit: LIMIT, html: panelRules, wire: wire },
+    { id: "log", icon: "🧾", name: "سجل التشغيل", desc: "كل اللي اتشغّل وامتى.", limit: LIMIT, html: panelLog, wire: wire },
+    { id: "weekly", icon: "📊", name: "تقرير أسبوعي", desc: "ملخّص أسبوعك في نظرة.", limit: LIMIT, html: panelWeekly, wire: wire }
+  ];
 
-  render();
+  page = CoreToolkit.mountPage({
+    site: "automation",
+    title: "الأتمتة",
+    note: "٥ أدوات، كل واحدة شاشتها لوحدها، ومعاها ٤ أزرار: تشغيل · إيقاف · نسخ · حذف، والليميت مكتوب على كل أداة.",
+    tools: TOOLS
+  });
   if (window.CoreShell) CoreShell.mount({ name: "الأتمتة", logo: "../shared/logo.svg", hub: "../hub/" });
 })();
 </script>
