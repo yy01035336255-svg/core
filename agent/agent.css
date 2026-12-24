@@ -44,3 +44,9 @@ body.ag-page{margin:0;background:var(--my-bg,#f7f7f5);color:var(--my-ink,#16211d
 
 .ag-quota{font-size:.82rem;border-bottom:1px solid var(--my-line,#e2e6e3);padding:8px 0}
 .ag-quota:last-child{border-bottom:0}
+
+/* ---------- صندوق المفاتيح ---------- */
+.ag-keybox{margin-top:10px;border-top:1px dashed var(--my-line);padding-top:10px}
+.ag-keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;padding:7px 0;border-bottom:1px solid var(--my-line)}
+.ag-keyrow:last-child{border-bottom:0}
+.ag-keyrow .ag-hint{margin:0}
