@@ -200,6 +200,56 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
+  /* ---------- الأدوار والصلاحيات ---------- */
+  function rolesHtml() {
+    var T = window.CoreTenant;
+    var me = T ? T.role() : "owner";
+    var list = T ? T.members() : [];
+    var rows = list.map(function (m) {
+      var isMe = m.id === (T ? T.current() : "");
+      return '<tr><td>' + esc(m.name || m.id) + (isMe ? ' <span class="dt-chip">الجهاز ده</span>' : "") + '</td>' +
+        '<td><select class="dt-in" data-role-for="' + esc(m.id) + '"' + (isMe ? " disabled" : "") + '>' +
+        ["owner", "franchise", "viewer", "none"].map(function (r) {
+          return '<option value="' + r + '"' + (m.role === r ? " selected" : "") + ">" + (T.roleName(r)) + "</option>";
+        }).join("") + "</select></td>" +
+        "<td>" + esc(String(m.at || "").slice(0, 10)) + "</td></tr>";
+    }).join("");
+    var serverReady = !!(window.CoreAuth && window.CoreAuth.config && window.CoreAuth.config().url);
+    return '<p class="dt-hint">دورك الحالي: <b>' + (T ? T.roleName(me) : "مالك") + '</b> — ' +
+      'المالك بس يقدر يغيّر الأدوار ويحذف أدوات. الفرنشايز يستخدم ويصدّر بياناته. المشاهد يشوف من غير تغيير.</p>' +
+      '<div class="dt-form"><input class="dt-in" id="dt-role-name" placeholder="اسم العضو أو الإيميل">' +
+      '<select class="dt-in" id="dt-role-pick"><option value="franchise">فرنشايز</option><option value="viewer">مشاهد</option><option value="owner">مالك</option></select>' +
+      '<button class="dt-btn" type="button" id="dt-role-add">أضف عضو</button></div>' +
+      (list.length ? '<div class="dt-scroll"><table class="dt-table"><thead><tr><th>العضو</th><th>الدور</th><th>من تاريخ</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : "") +
+      '<p class="dt-hint">' + (serverReady
+        ? "السيرفر متوصّل: الأدوار بتتقرا من tenant_members، والعزل في قاعدة البيانات بالـRLS."
+        : "السيرفر لسه مش متوصّل — الأدوار بتتحفظ على الجهاز ده، وأول ما مفاتيح Supabase توصل نفس الشاشة هتشتغل على السيرفر بالـRLS اللي في schema.sql، من غير أي تغيير في الكود.") + '</p>';
+  }
+
+  function rolesWire(rootEl, api) {
+    var T = window.CoreTenant;
+    if (!T) return;
+    if (!T.can("manage-roles")) {
+      var add = rootEl.querySelector("#dt-role-add");
+      if (add) { add.disabled = true; add.textContent = "المالك بس"; }
+    }
+    rootEl.querySelectorAll("[data-role-for]").forEach(function (sel) {
+      sel.addEventListener("change", function () {
+        if (!T.can("manage-roles")) return;
+        T.setRole(sel.getAttribute("data-role-for"), sel.value);
+        api.rerender();
+      });
+    });
+    var btn = rootEl.querySelector("#dt-role-add");
+    if (btn) btn.addEventListener("click", function () {
+      if (!T.can("manage-roles")) return;
+      var name = String((rootEl.querySelector("#dt-role-name") || {}).value || "").trim();
+      if (!name) return;
+      T.setRole(name.toLowerCase().replace(/\s+/g, "-"), (rootEl.querySelector("#dt-role-pick") || {}).value, { name: name });
+      api.rerender();
+    });
+  }
+
   var TOOLS = [
     { id: "backup", icon: "💾", name: "نسخة احتياطية", desc: "نزّل كل بياناتك في ملف واحد.", limit: LIMIT, html: panelBackup, wire: wire },
     { id: "restore", icon: "♻️", name: "استرجاع", desc: "رجّع بياناتك من ملف نسخة احتياطية.", limit: LIMIT, html: panelRestore, wire: wire },
@@ -212,7 +262,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         return fetch("https://ipapi.co/json/", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("الخدمة ردّت بـ " + r.status); return r.json(); }).then(function (j) {
           return "المدينة: " + (j.city || "—") + "\nالبلد: " + (j.country_name || "—") + "\nالشبكة: " + (j.org || "—") + "\n\n— المصدر: ipapi.co (مجاني بدون مفتاح، ١٠٠٠ طلب/يوم).";
         });
-      } }
+      } },
+    { id: "roles", icon: "👥", name: "الأدوار والصلاحيات", desc: "مين مالك ومين فرنشايز ومين يشوف بس.", limit: "محلي · جاهز للسيرفر", html: rolesHtml, wire: rolesWire }
   ];
 
   page = CoreToolkit.mountPage({
