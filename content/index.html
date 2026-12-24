@@ -328,11 +328,11 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         });
       } },
 
-    { id: "imagegen", name: "توليد صورة", icon: "🖼", desc: "اكتب وصف الصورة وأنا أولّدها.", limit: "مجاني · بدون مفتاح · حسب سرعة المزوّد", daily: 0, api: true,
+    { id: "imagegen", name: "توليد صورة", icon: "🖼", desc: "اكتب وصف الصورة وأنا أولّدها.", limit: "مجاني · صورة كل ٤٥ ثانية · بدون مفتاح", daily: 0, api: true,
       html: function () {
         return '<div class="tk-form"><label class="tk-label">وصف الصورة<input class="tk-input" id="tk-ig-p" placeholder="مثال: جرة عسل سدر على طاولة خشب، إضاءة دافية"></label></div>' +
           '<div class="tk-actions"><button class="tk-btn" type="button" id="tk-ig-go">ولّد الصورة</button></div>' +
-          '<p class="tk-hint" id="tk-ig-msg">المزوّد مجاني وبدون مفتاح؛ التوليد ممكن ياخد من ثواني لحد نص دقيقة.</p>' +
+          '<p class="tk-hint" id="tk-ig-msg">مجاني بدون مفتاح — المزوّد بيدّي صورة واحدة كل ٤٥ ثانية، والتوليد ممكن ياخد من ثواني لنص دقيقة.</p>' +
           '<div id="tk-ig-box" style="margin-top:10px"></div>';
       },
       wire: function (rootEl) {
