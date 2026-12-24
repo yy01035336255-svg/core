@@ -5,20 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f6b57">
 <title>المخزون والبيع مستر يوسف</title>
-<link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
 <style>
 body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
 .sk-wrap{max-width:900px;margin:0 auto;padding:14px}
-.sk-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
-.sk-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
-.sk-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
-.sk-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
-.sk-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sk-head h2{margin:0;font-size:.95rem;font-weight:800}
-.sk-body{padding:12px 14px}
 .sk-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
 @media(max-width:560px){.sk-form{grid-template-columns:1fr 1fr}}
-.sk-in{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
+.sk-in{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box}
 .sk-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
 .sk-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
 .sk-btn--sm{padding:5px 10px;font-size:.8rem}
@@ -31,78 +24,95 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .sk-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0}
 .sk-out{font-size:1.15rem;font-weight:800;color:var(--my-accent);margin-top:8px}
 .sk-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
+.sk-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
 <div class="sk-wrap">
-  <div class="sk-tabs" id="sk-tabs"></div>
-  <div id="sk-panels"></div>
+  <div id="tk-root"></div>
 </div>
-
-<script src="../shared/auth.js?v=1.0.4"></script>
-<script src="../shared/shell.js?v=1.0.4"></script>
-<script src="../shared/tenancy.js?v=1.0.4"></script>
-<script src="../shared/quota.js?v=1.0.4"></script>
+<script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.0.5"></script>
+<script src="../shared/quota.js?v=1.0.5"></script>
+<script src="../shared/toolkit.js?v=1.0.5"></script>
 <script>
 (function () {
   "use strict";
-  var TABS = [
-    { id: "stock", name: "📦 المخزون" },
-    { id: "catalog", name: "🏷 كتالوج الأسعار" },
-    { id: "suppliers", name: "⚖️ أسعار الموردين" },
-    { id: "discount", name: "🎁 الخصومات" },
-    { id: "cost", name: "🧮 حاسبة التكاليف" }
-  ];
-  var current = "stock";
-
   function read(name, fallback) {
     try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; }
     catch (e) { return fallback; }
   }
-  function write(name, value) { CoreTenant.set(name, value); }
+  function write(name, value) { try { CoreTenant.set(name, value); } catch (e) {} }
   function items() { return read("stock.items", []); }
   function setItems(list) { write("stock.items", list); }
   function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
-  function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  var LIMIT = "مجاني بلا حد · شغال على جهازك";
 
-  function renderTabs() {
-    document.getElementById("sk-tabs").innerHTML = TABS.map(function (t) {
-      return '<button class="sk-tab' + (t.id === current ? " sk-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
-    }).join("");
-  }
-
-  function panelStock() {
+  /* ---------- المخزون ---------- */
+  function stockHtml() {
     var list = items();
     var low = list.filter(function (i) { return Number(i.qty) <= Number(i.min || 0); });
     var rows = list.map(function (item, index) {
       var isLow = Number(item.qty) <= Number(item.min || 0);
       return "<tr><td>" + esc(item.name) + "</td><td class='sk-num'>" + money(item.qty) + "</td><td class='sk-num'>" + money(item.min) + "</td>" +
         "<td>" + (isLow ? "<span class='sk-chip sk-chip--bad'>قرب يخلص</span>" : "<span class='sk-chip'>تمام</span>") + "</td>" +
-        "<td><button class='sk-btn sk-btn--g sk-btn--sm' type='button' data-del='" + index + "'>حذف</button></td></tr>";
+        "<td><button class='sk-btn sk-btn--g sk-btn--sm' type='button' data-sk-del='" + index + "'>حذف</button></td></tr>";
     }).join("");
-    return '<section class="sk-card"><div class="sk-head"><h2>المخزون</h2><span class="sk-chip">' + list.length + ' صنف</span></div><div class="sk-body">' +
-      '<div class="sk-form"><input class="sk-in" id="sk-name" placeholder="اسم الصنف"><input class="sk-in sk-num" id="sk-qty" type="number" placeholder="الكمية"><input class="sk-in sk-num" id="sk-min" type="number" placeholder="الحد الأدنى"><button class="sk-btn" type="button" id="sk-add">أضف</button></div>' +
-      (list.length ? '<table class="sk-table"><thead><tr><th>الصنف</th><th>الكمية</th><th>الحد الأدنى</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="sk-empty">مفيش أصناف — ضيف أول صنف.</p>') +
-      (low.length ? '<p class="sk-hint">⚠️ ' + low.length + ' صنف عند الحد الأدنى أو أقل.</p>' : "") +
-      '</div></section>';
+    return '<div class="sk-form"><input class="sk-in" id="sk-name" placeholder="اسم الصنف"><input class="sk-in sk-num" id="sk-qty" type="number" placeholder="الكمية"><input class="sk-in sk-num" id="sk-min" type="number" placeholder="الحد الأدنى"><button class="sk-btn" type="button" id="sk-add">أضف</button></div>' +
+      (list.length ? '<div class="sk-scroll"><table class="sk-table"><thead><tr><th>الصنف</th><th>الكمية</th><th>الحد الأدنى</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="sk-empty">مفيش أصناف — ضيف أول صنف.</p>') +
+      (low.length ? '<p class="sk-hint">⚠️ ' + low.length + ' صنف عند الحد الأدنى أو أقل.</p>' : "");
+  }
+  function stockWire(rootEl, api) {
+    var add = rootEl.querySelector("#sk-add");
+    if (add) add.addEventListener("click", function () {
+      var name = rootEl.querySelector("#sk-name").value.trim();
+      if (!name) return;
+      var list = items();
+      list.push({ name: name, qty: Number(rootEl.querySelector("#sk-qty").value) || 0, min: Number(rootEl.querySelector("#sk-min").value) || 0 });
+      setItems(list);
+      api.rerender();
+    });
+    rootEl.querySelectorAll("[data-sk-del]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = items(); list.splice(Number(btn.getAttribute("data-sk-del")), 1); setItems(list);
+        api.rerender();
+      });
+    });
   }
 
-  function panelCatalog() {
+  /* ---------- كتالوج الأسعار ---------- */
+  function catalogHtml() {
     var list = items().filter(function (i) { return i.price != null; });
     var rows = list.map(function (item) {
       return "<tr><td>" + esc(item.name) + "</td><td class='sk-num'>" + money(item.price) + "</td><td class='sk-num'>" + esc(item.unit || "—") + "</td></tr>";
     }).join("");
-    return '<section class="sk-card"><div class="sk-head"><h2>كتالوج الأسعار</h2><span class="sk-chip">' + list.length + ' صنف</span></div><div class="sk-body">' +
-      '<div class="sk-form"><input class="sk-in" id="sk-cat-name" placeholder="اسم الصنف"><input class="sk-in sk-num" id="sk-cat-price" type="number" placeholder="السعر"><input class="sk-in" id="sk-cat-unit" placeholder="الوحدة"><button class="sk-btn" type="button" id="sk-cat-add">أضف للسعر</button></div>' +
-      (list.length ? '<table class="sk-table"><thead><tr><th>الصنف</th><th>السعر</th><th>الوحدة</th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="sk-empty">مفيش أسعار لسه.</p>') +
-      '</div></section>';
+    return '<div class="sk-form"><input class="sk-in" id="sk-cat-name" placeholder="اسم الصنف"><input class="sk-in sk-num" id="sk-cat-price" type="number" placeholder="السعر"><input class="sk-in" id="sk-cat-unit" placeholder="الوحدة"><button class="sk-btn" type="button" id="sk-cat-add">أضف للسعر</button></div>' +
+      (list.length ? '<div class="sk-scroll"><table class="sk-table"><thead><tr><th>الصنف</th><th>السعر</th><th>الوحدة</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="sk-empty">مفيش أسعار لسه.</p>');
+  }
+  function catalogWire(rootEl, api) {
+    var catAdd = rootEl.querySelector("#sk-cat-add");
+    if (catAdd) catAdd.addEventListener("click", function () {
+      var name = rootEl.querySelector("#sk-cat-name").value.trim();
+      if (!name) return;
+      var list = items();
+      var found = list.filter(function (i) { return i.name === name; })[0];
+      var price = Number(rootEl.querySelector("#sk-cat-price").value) || 0;
+      var unit = rootEl.querySelector("#sk-cat-unit").value.trim();
+      if (found) { found.price = price; if (unit) found.unit = unit; }
+      else list.push({ name: name, qty: 0, min: 0, price: price, unit: unit });
+      setItems(list);
+      api.rerender();
+    });
   }
 
-  function panelSuppliers() {
+  /* ---------- أسعار الموردين ---------- */
+  function suppliersHtml() {
     var list = read("stock.suppliers", []);
     var rows = list.map(function (row, index) {
       return "<tr><td>" + esc(row.item) + "</td><td>" + esc(row.supplier) + "</td><td class='sk-num'>" + money(row.price) + "</td>" +
-        "<td><button class='sk-btn sk-btn--g sk-btn--sm' type='button' data-sdel='" + index + "'>حذف</button></td></tr>";
+        "<td><button class='sk-btn sk-btn--g sk-btn--sm' type='button' data-sup-del='" + index + "'>حذف</button></td></tr>";
     }).join("");
     var cheapest = {};
     list.forEach(function (row) {
@@ -111,116 +121,84 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     var best = Object.keys(cheapest).map(function (key) {
       return "<li>" + esc(key) + " → <b>" + esc(cheapest[key].supplier) + "</b> بـ " + money(cheapest[key].price) + "</li>";
     }).join("");
-    return '<section class="sk-card"><div class="sk-head"><h2>أسعار الموردين</h2><span class="sk-chip">' + list.length + ' سعر</span></div><div class="sk-body">' +
-      '<div class="sk-form"><input class="sk-in" id="sk-sup-item" placeholder="الصنف"><input class="sk-in" id="sk-sup-name" placeholder="المورد"><input class="sk-in sk-num" id="sk-sup-price" type="number" placeholder="السعر"><button class="sk-btn" type="button" id="sk-sup-add">أضف</button></div>' +
-      (list.length ? '<table class="sk-table"><thead><tr><th>الصنف</th><th>المورد</th><th>السعر</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="sk-empty">ضيف أسعار من موردينك وقارن.</p>') +
-      (best ? '<p class="sk-hint">الأرخص لكل صنف:</p><ul class="sk-hint">' + best + "</ul>" : "") +
-      '</div></section>';
+    return '<div class="sk-form"><input class="sk-in" id="sk-sup-item" placeholder="الصنف"><input class="sk-in" id="sk-sup-name" placeholder="المورد"><input class="sk-in sk-num" id="sk-sup-price" type="number" placeholder="السعر"><button class="sk-btn" type="button" id="sk-sup-add">أضف</button></div>' +
+      (list.length ? '<div class="sk-scroll"><table class="sk-table"><thead><tr><th>الصنف</th><th>المورد</th><th>السعر</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="sk-empty">ضيف أسعار من موردينك وقارن.</p>') +
+      (best ? '<p class="sk-hint">الأرخص لكل صنف:</p><ul class="sk-hint">' + best + "</ul>" : "");
   }
-
-  function panelDiscount() {
-    var saved = read("stock.discount", { total: 0, pct: 0, flat: 0 });
-    return '<section class="sk-card"><div class="sk-head"><h2>الخصومات</h2><span class="sk-chip">حساب فوري</span></div><div class="sk-body">' +
-      '<div class="sk-form"><input class="sk-in sk-num" id="sk-d-total" type="number" placeholder="الإجمالي" value="' + saved.total + '"><input class="sk-in sk-num" id="sk-d-pct" type="number" placeholder="خصم %" value="' + saved.pct + '"><input class="sk-in sk-num" id="sk-d-flat" type="number" placeholder="خصم مبلغ" value="' + saved.flat + '"><button class="sk-btn" type="button" id="sk-d-calc">احسب</button></div>' +
-      '<div class="sk-out" id="sk-d-out">—</div><p class="sk-hint">النسبة والمبلغ بيتحسبوا مع بعض، والناتج بيتحفظ في المتصفح.</p></div></section>';
-  }
-
-  function panelCost() {
-    var saved = read("stock.cost", { cost: 0, extra: 0, margin: 30 });
-    return '<section class="sk-card"><div class="sk-head"><h2>حاسبة التكاليف</h2><span class="sk-chip">هامش الربح</span></div><div class="sk-body">' +
-      '<div class="sk-form"><input class="sk-in sk-num" id="sk-c-cost" type="number" placeholder="سعر التكلفة" value="' + saved.cost + '"><input class="sk-in sk-num" id="sk-c-extra" type="number" placeholder="مصاريف إضافية" value="' + saved.extra + '"><input class="sk-in sk-num" id="sk-c-margin" type="number" placeholder="هامش %" value="' + saved.margin + '"><button class="sk-btn" type="button" id="sk-c-calc">احسب</button></div>' +
-      '<div class="sk-out" id="sk-c-out">—</div><p class="sk-hint">سعر البيع = (التكلفة + الإضافات) ÷ (١ − الهامش).</p></div></section>';
-  }
-
-  function render() {
-    renderTabs();
-    var host = document.getElementById("sk-panels");
-    if (current === "stock") host.innerHTML = panelStock();
-    else if (current === "catalog") host.innerHTML = panelCatalog();
-    else if (current === "suppliers") host.innerHTML = panelSuppliers();
-    else if (current === "discount") host.innerHTML = panelDiscount();
-    else host.innerHTML = panelCost();
-    wire();
-    if (current === "discount") calcDiscount();
-    if (current === "cost") calcCost();
-  }
-
-  function wire() {
-    var add = document.getElementById("sk-add");
-    if (add) add.addEventListener("click", function () {
-      var name = document.getElementById("sk-name").value.trim();
-      if (!name) return;
-      var list = items();
-      list.push({ name: name, qty: Number(document.getElementById("sk-qty").value) || 0, min: Number(document.getElementById("sk-min").value) || 0 });
-      setItems(list); render();
-    });
-    document.querySelectorAll("[data-del]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var list = items(); list.splice(Number(btn.getAttribute("data-del")), 1); setItems(list); render();
-      });
-    });
-    var catAdd = document.getElementById("sk-cat-add");
-    if (catAdd) catAdd.addEventListener("click", function () {
-      var name = document.getElementById("sk-cat-name").value.trim();
-      if (!name) return;
-      var list = items();
-      var found = list.find(function (i) { return i.name === name; });
-      var price = Number(document.getElementById("sk-cat-price").value) || 0;
-      var unit = document.getElementById("sk-cat-unit").value.trim();
-      if (found) { found.price = price; if (unit) found.unit = unit; }
-      else list.push({ name: name, qty: 0, min: 0, price: price, unit: unit });
-      setItems(list); render();
-    });
-    var supAdd = document.getElementById("sk-sup-add");
+  function suppliersWire(rootEl, api) {
+    var supAdd = rootEl.querySelector("#sk-sup-add");
     if (supAdd) supAdd.addEventListener("click", function () {
-      var item = document.getElementById("sk-sup-item").value.trim();
-      var supplier = document.getElementById("sk-sup-name").value.trim();
+      var item = rootEl.querySelector("#sk-sup-item").value.trim();
+      var supplier = rootEl.querySelector("#sk-sup-name").value.trim();
       if (!item || !supplier) return;
       var list = read("stock.suppliers", []);
-      list.push({ item: item, supplier: supplier, price: Number(document.getElementById("sk-sup-price").value) || 0 });
-      write("stock.suppliers", list); render();
+      list.push({ item: item, supplier: supplier, price: Number(rootEl.querySelector("#sk-sup-price").value) || 0 });
+      write("stock.suppliers", list);
+      api.rerender();
     });
-    document.querySelectorAll("[data-sdel]").forEach(function (btn) {
+    rootEl.querySelectorAll("[data-sup-del]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var list = read("stock.suppliers", []); list.splice(Number(btn.getAttribute("data-sdel")), 1); write("stock.suppliers", list); render();
+        var list = read("stock.suppliers", []); list.splice(Number(btn.getAttribute("data-sup-del")), 1); write("stock.suppliers", list);
+        api.rerender();
       });
     });
-    var dCalc = document.getElementById("sk-d-calc");
-    if (dCalc) dCalc.addEventListener("click", calcDiscount);
-    var cCalc = document.getElementById("sk-c-calc");
-    if (cCalc) cCalc.addEventListener("click", calcCost);
   }
 
-  function calcDiscount() {
-    var total = Number((document.getElementById("sk-d-total") || {}).value) || 0;
-    var pct = Number((document.getElementById("sk-d-pct") || {}).value) || 0;
-    var flat = Number((document.getElementById("sk-d-flat") || {}).value) || 0;
-    var afterPct = total - (total * pct / 100);
-    var final = Math.max(0, afterPct - flat);
-    write("stock.discount", { total: total, pct: pct, flat: flat });
-    var out = document.getElementById("sk-d-out");
-    if (out) out.textContent = "بعد الخصم: " + money(final) + " — وفّرت " + money(total - final);
+  /* ---------- الخصومات ---------- */
+  function discountHtml() {
+    var saved = read("stock.discount", { total: 0, pct: 0, flat: 0 });
+    return '<div class="sk-form"><input class="sk-in sk-num" id="sk-d-total" type="number" placeholder="الإجمالي" value="' + saved.total + '"><input class="sk-in sk-num" id="sk-d-pct" type="number" placeholder="خصم %" value="' + saved.pct + '"><input class="sk-in sk-num" id="sk-d-flat" type="number" placeholder="خصم مبلغ" value="' + saved.flat + '"><button class="sk-btn" type="button" id="sk-d-calc">احسب</button></div>' +
+      '<div class="sk-out" id="sk-d-out">—</div><p class="sk-hint">النسبة والمبلغ بيتحسبوا مع بعض، والناتج بيتحفظ في المتصفح.</p>';
+  }
+  function discountWire(rootEl) {
+    function calc() {
+      var total = Number(rootEl.querySelector("#sk-d-total").value) || 0;
+      var pct = Number(rootEl.querySelector("#sk-d-pct").value) || 0;
+      var flat = Number(rootEl.querySelector("#sk-d-flat").value) || 0;
+      var afterPct = total - (total * pct / 100);
+      var final = Math.max(0, afterPct - flat);
+      write("stock.discount", { total: total, pct: pct, flat: flat });
+      rootEl.querySelector("#sk-d-out").textContent = "بعد الخصم: " + money(final) + " — وفّرت " + money(total - final);
+    }
+    rootEl.querySelector("#sk-d-calc").addEventListener("click", calc);
+    calc();
   }
 
-  function calcCost() {
-    var cost = Number((document.getElementById("sk-c-cost") || {}).value) || 0;
-    var extra = Number((document.getElementById("sk-c-extra") || {}).value) || 0;
-    var margin = Number((document.getElementById("sk-c-margin") || {}).value) || 0;
-    var base = cost + extra;
-    var price = margin >= 100 ? base : base / (1 - margin / 100);
-    write("stock.cost", { cost: cost, extra: extra, margin: margin });
-    var out = document.getElementById("sk-c-out");
-    if (out) out.textContent = "سعر البيع المقترح: " + money(price) + " — الربح " + money(price - base);
+  /* ---------- حاسبة التكاليف ---------- */
+  function costHtml() {
+    var saved = read("stock.cost", { cost: 0, extra: 0, margin: 30 });
+    return '<div class="sk-form"><input class="sk-in sk-num" id="sk-c-cost" type="number" placeholder="سعر التكلفة" value="' + saved.cost + '"><input class="sk-in sk-num" id="sk-c-extra" type="number" placeholder="مصاريف إضافية" value="' + saved.extra + '"><input class="sk-in sk-num" id="sk-c-margin" type="number" placeholder="هامش %" value="' + saved.margin + '"><button class="sk-btn" type="button" id="sk-c-calc">احسب</button></div>' +
+      '<div class="sk-out" id="sk-c-out">—</div><p class="sk-hint">سعر البيع = (التكلفة + الإضافات) ÷ (١ − الهامش).</p>';
+  }
+  function costWire(rootEl) {
+    function calc() {
+      var cost = Number(rootEl.querySelector("#sk-c-cost").value) || 0;
+      var extra = Number(rootEl.querySelector("#sk-c-extra").value) || 0;
+      var margin = Number(rootEl.querySelector("#sk-c-margin").value) || 0;
+      var base = cost + extra;
+      var price = margin >= 100 ? base : base / (1 - margin / 100);
+      write("stock.cost", { cost: cost, extra: extra, margin: margin });
+      rootEl.querySelector("#sk-c-out").textContent = "سعر البيع المقترح: " + money(price) + " — الربح " + money(price - base);
+    }
+    rootEl.querySelector("#sk-c-calc").addEventListener("click", calc);
+    calc();
   }
 
-  document.getElementById("sk-tabs").addEventListener("click", function (event) {
-    var btn = event.target.closest("[data-tab]");
-    if (!btn) return;
-    current = btn.getAttribute("data-tab");
-    render();
+  var TOOLS = [
+    { id: "stock", icon: "📦", name: "المخزون", desc: "أصنافك وكمياتها والحد الأدنى لكل صنف.", limit: LIMIT, html: stockHtml, wire: stockWire },
+    { id: "catalog", icon: "🏷", name: "كتالوج الأسعار", desc: "سعر بيع كل صنف والوحدة.", limit: LIMIT, html: catalogHtml, wire: catalogWire },
+    { id: "suppliers", icon: "⚖️", name: "أسعار الموردين", desc: "قارن أسعار الموردين واعرف الأرخص.", limit: LIMIT, html: suppliersHtml, wire: suppliersWire },
+    { id: "discount", icon: "🎁", name: "الخصومات", desc: "احسب الخصم بالنسبة والمبلغ مع بعض.", limit: LIMIT, html: discountHtml, wire: discountWire },
+    { id: "cost", icon: "🧮", name: "حاسبة التكاليف", desc: "سعر البيع المناسب لهامش الربح.", limit: LIMIT, html: costHtml, wire: costWire }
+  ];
+
+  CoreToolkit.mountPage({
+    site: "stock",
+    title: "المخزون والبيع",
+    note: "٥ أدوات، كل واحدة شاشتها لوحدها، ومعاها ٤ أزرار: تشغيل · إيقاف · نسخ · حذف، والليميت مكتوب على كل أداة.",
+    tools: TOOLS
   });
 
-  render();
   if (window.CoreShell) CoreShell.mount({ name: "المخزون والبيع", logo: "../shared/logo.svg", hub: "../hub/" });
   if (window.CoreSkills) CoreSkills.register({ id: "stock", name: "المخزون والبيع", icon: "📦", href: "../stock/", group: "المخزون والبيع" });
 })();
