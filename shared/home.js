@@ -1,0 +1,155 @@
+/* ============================================================
+   الرئيسية = الذكاء الاصطناعي + قائمة البرامج على الجنب
+   بيتحمّل من index.html بسطر واحد. مفيش أي كارت ولا إحصاء في الرئيسية.
+   ============================================================ */
+(function () {
+  "use strict";
+  var KEY = "core.programs.off";
+  var CSS = '#sec-home{display:none!important}' +
+    '.pside{position:fixed;top:0;inset-inline-end:0;height:100vh;width:248px;z-index:70;background:var(--my-surface,#fff);' +
+    'border-inline-start:1px solid var(--my-line,#e5e7eb);padding:60px 10px 18px;overflow-y:auto;box-shadow:-8px 0 24px rgba(16,33,29,.06);' +
+    'transition:transform .22s ease;font-family:inherit}' +
+    '.pside__h{display:flex;align-items:center;justify-content:space-between;margin:0 6px 10px}' +
+    '.pside__h b{font-size:.95rem;font-weight:800}' +
+    '.pside__close{display:none;border:0;background:transparent;font-size:1.1rem;cursor:pointer}' +
+    '.pside__g{margin:0 0 12px}' +
+    '.pside__g>b{display:block;font-size:.72rem;font-weight:800;color:var(--my-muted,#6b7280);margin:0 6px 6px}' +
+    '.pside__row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:10px}' +
+    '.pside__row:hover{background:color-mix(in srgb,var(--my-line,#e5e7eb) 35%,transparent)}' +
+    '.pside__ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;background:color-mix(in srgb,var(--c,#16a34a) 14%,transparent);font-size:.9rem}' +
+    '.pside__row a{color:inherit;text-decoration:none;font-size:.84rem;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.pside__sw{flex:0 0 auto;width:40px;height:22px;border-radius:999px;border:1px solid var(--my-line,#d1d5db);background:#fff;position:relative;cursor:pointer;padding:0}' +
+    '.pside__sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#9ca3af;transition:transform .16s ease,background .16s ease}' +
+    '.pside__sw[aria-pressed="true"]{background:#16a34a;border-color:#16a34a}' +
+    '.pside__sw[aria-pressed="true"]::after{background:#fff;transform:translateX(-18px)}' +
+    '.pside__note{font-size:.68rem;color:var(--my-muted,#6b7280);margin:6px 6px 0;line-height:1.7}' +
+    'body.pside-on{padding-inline-end:248px}' +
+    '.pside__fab{display:none;position:fixed;top:10px;inset-inline-end:10px;z-index:75;border:1px solid var(--my-line,#e5e7eb);' +
+    'background:var(--my-surface,#fff);border-radius:999px;padding:7px 12px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}' +
+    '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:translateX(0)}' +
+    '.pside__close{display:block}.pside__fab{display:block}body.pside-on{padding-inline-end:0}}';
+
+  var GROUPS = [
+    { g: "التشغيل والمال", items: [
+      { id: "stock", n: "المخزون", ic: "📦", c: "#0f766e", h: "../stock/" },
+      { id: "money", n: "المال والتشغيل", ic: "💰", c: "#1d4ed8", h: "../shared/combo.html?n=%D8%A7%D9%84%D9%85%D8%A7%D9%84%20%D9%88%D8%A7%D9%84%D8%AA%D8%B4%D8%BA%D9%8A%D9%84&p=books,operations" }
+    ]},
+    { g: "المحتوى والإبداع", items: [
+      { id: "content", n: "المحتوى والاستوديو", ic: "✍️", c: "#7c3aed", h: "../shared/combo.html?n=%D8%A7%D9%84%D9%85%D8%AD%D8%AA%D9%88%D9%89%20%D9%88%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%88%D8%AF%D9%8A%D9%88&p=content,studio" },
+      { id: "files", n: "الملفات والبيانات", ic: "🗂", c: "#0e7490", h: "../shared/combo.html?n=%D8%A7%D9%84%D9%85%D9%84%D9%81%D8%A7%D8%AA%20%D9%88%D8%A7%D9%84%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA&p=files,data" }
+    ]},
+    { g: "البرمجة والتطوير", items: [
+      { id: "code", n: "البرمجة", ic: "🧱", c: "#4338ca", h: "../shared/combo.html?n=%D8%A7%D9%84%D8%A8%D8%B1%D9%85%D8%AC%D8%A9&p=code,dev" },
+      { id: "build", n: "المشاريع والواجهات", ic: "🧩", c: "#b45309", h: "../shared/combo.html?n=%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9%20%D9%88%D8%A7%D9%84%D9%88%D8%A7%D8%AC%D9%87%D8%A7%D8%AA&p=project,ui,front" },
+      { id: "export", n: "التصدير", ic: "📤", c: "#15803d", h: "../export/" },
+      { id: "api", n: "APIs", ic: "🔌", c: "#1d4ed8", h: "../api/" },
+      { id: "automation", n: "الأتمتة والوكيل", ic: "⚙️", c: "#0369a1", h: "../shared/combo.html?n=%D8%A7%D9%84%D8%A3%D8%AA%D9%85%D8%AA%D8%A9%20%D9%88%D8%A7%D9%84%D9%88%D9%83%D9%8A%D9%84&p=automation,agent" },
+      { id: "progress", n: "المتابعة", ic: "📈", c: "#be123c", h: "../progress/" },
+      { id: "hub", n: "المركز", ic: "🏠", c: "#0f766e", h: "../hub/" }
+    ]}
+  ];
+  var ALL = [];
+  GROUPS.forEach(function (g) { g.items.forEach(function (it) { ALL.push(it); }); });
+
+  function offList() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+  function isOff(id) { return offList().indexOf(id) > -1; }
+  function setOff(id, off) {
+    var l = offList().filter(function (x) { return x !== id; });
+    if (off) l.push(id);
+    try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
+  }
+  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList };
+
+  function injectCss() {
+    if (document.querySelector("style[data-home]")) return;
+    var st = document.createElement("style");
+    st.setAttribute("data-home", "1");
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  function build() {
+    if (document.querySelector(".pside")) return;
+    var side = document.createElement("aside");
+    side.className = "pside";
+    var html = '<div class="pside__h"><b>البرامج</b><button class="pside__close" type="button" aria-label="اقفل">✕</button></div>';
+    GROUPS.forEach(function (grp) {
+      html += '<div class="pside__g"><b>' + grp.g + '</b>';
+      grp.items.forEach(function (it) {
+        var on = !isOff(it.id);
+        html += '<div class="pside__row" style="--c:' + it.c + '">' +
+          '<span class="pside__ic">' + it.ic + '</span>' +
+          '<a href="' + it.h + '">' + it.n + '</a>' +
+          '<button class="pside__sw" type="button" data-sw="' + it.id + '" aria-pressed="' + on + '" aria-label="' + it.n + '"></button>' +
+          '</div>';
+      });
+      html += '</div>';
+    });
+    html += '<p class="pside__note">الأخضر = البرنامج شغال ومتاح. الأبيض = مقفول، والطلب اللي بيحتاجه هيتوقف ويقولك شغّله.</p>';
+    side.innerHTML = html;
+    document.body.appendChild(side);
+    document.body.classList.add("pside-on");
+
+    var fab = document.createElement("button");
+    fab.className = "pside__fab";
+    fab.type = "button";
+    fab.textContent = "البرامج";
+    document.body.appendChild(fab);
+    fab.addEventListener("click", function () { side.classList.toggle("open"); });
+    side.querySelector(".pside__close").addEventListener("click", function () { side.classList.remove("open"); });
+    side.addEventListener("click", function (e) {
+      var sw = e.target.closest("[data-sw]");
+      if (!sw) return;
+      var id = sw.getAttribute("data-sw");
+      var turningOff = sw.getAttribute("aria-pressed") === "true";
+      sw.setAttribute("aria-pressed", turningOff ? "false" : "true");
+      setOff(id, turningOff);
+    });
+  }
+
+  function lockedIn(text) {
+    var t = String(text || ""), found = null;
+    ALL.forEach(function (it) { if (!found && isOff(it.id) && t.indexOf(it.n) > -1) found = it; });
+    return found;
+  }
+
+  function say(text) {
+    var box = document.querySelector(".thread");
+    if (!box) return;
+    var d = document.createElement("div");
+    d.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid #f59e0b;font-weight:700";
+    d.textContent = text;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function wire() {
+    var run = document.querySelector(".send-btn");
+    var prompt = document.querySelector("#prompt");
+    if (!run || !prompt || run.getAttribute("data-lock-wired")) return;
+    run.setAttribute("data-lock-wired", "1");
+    run.addEventListener("click", function (e) {
+      var hit = lockedIn(prompt.value);
+      if (!hit) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      say("«" + hit.n + "» مقفول دلوقتي — شغّله من المفتاح اللي جنبه في قائمة البرامج، وبعدها ابعت الأمر تاني.");
+      prompt.value = "";
+    }, true);
+  }
+
+  function boot() {
+    injectCss();
+    build();
+    var ai = document.getElementById("sec-ai");
+    if (ai && ai.hidden) ai.hidden = false;
+    wire();
+    setInterval(function () {
+      var h = document.getElementById("sec-home");
+      if (h && !h.hidden) h.hidden = true;
+      wire();
+    }, 700);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
