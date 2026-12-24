@@ -58,7 +58,7 @@
             <input class="ag-input" id="ag-key-any" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_… / AIza… / sk-ant-… / ghp_… / أي مفتاح">
             <button class="ag-btn ag-btn--primary" type="button" id="ag-key-detect">تعرّف عليه</button>
           </div>
-          <p class="ag-hint" id="ag-key-msg">مش محتاج تقول لي المفتاح بتاع مين — بحدده لوحدي وأحفظه وأشغّله.</p>
+          <p class="ag-hint" id="ag-key-msg">التعرّف بيحصل على جهازك من غير أي إرسال. المفتاح بيفضل في الصفحة دي بس، وأول ما تقفلها بيتمسح.</p>
           <div id="ag-key-list"></div>
         </div>
         <label class="ag-check"><input type="checkbox" id="ag-paid-toggle"> أفتح الموديلات المدفوعة (بمزاجي)</label>
@@ -85,7 +85,7 @@
 <script src="../shared/shell.js?v=1.0.4"></script>
 <script src="../shared/tenancy.js?v=1.0.4"></script>
 <script src="../shared/quota.js?v=1.0.4"></script>
-<script src="../shared/keydetect.js?v=1.0.4"></script>
+<script src="../shared/keydetect.js?v=1.0.5"></script>
 <script src="agent.js?v=1.0.4"></script>
 <script>
   (function () {
@@ -195,7 +195,7 @@
       var ready = (cur.build === "local" || CoreAgent.hasKey(cur.build)) && (cur.review === "local" || CoreAgent.hasKey(cur.review));
       document.getElementById("ag-models-note").textContent = ready ? "جاهز" : "محتاج مفتاح";
       document.getElementById("ag-paid").textContent = ready
-        ? "المفاتيح بتتحفظ على الجهاز ده بس. المدفوع مقفول لحد ما تفتحه بنفسك."
+        ? "المفاتيح بتفضل في الصفحة دي بس (مش متخزنة في المتصفح). المدفوع مقفول لحد ما تفتحه بنفسك."
         : "الموديل المختار مالوش مفتاح — المسار المحلي شغال، وهنقول بصراحة إن المراجعة حصلت محليًا.";
     }
     function renderKeyList() {
@@ -204,12 +204,16 @@
       var rows = window.CoreKeys ? CoreKeys.list() : [];
       if (!rows.length) { host.innerHTML = ""; return; }
       host.innerHTML = rows.map(function (row) {
-        var how = row.method === "probe" ? "اتأكدت بالتجربة" : (row.method === "decode" ? "من محتوى المفتاح" : "من شكل المفتاح");
         return '<div class="ag-keyrow"><b>' + row.label + '</b> — <span dir="ltr">' + row.masked + "</span> " +
-          '<span class="ag-chip">' + how + "</span>" +
+          '<span class="ag-chip">في الذاكرة</span>' +
           (row.free ? ' <span class="ag-hint">' + row.free + "</span>" : "") +
           ' <button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-keydel="' + row.id + '">امسح</button></div>';
       }).join("");
+    }
+    var purged = window.CoreKeys && CoreKeys.purgeLegacy ? CoreKeys.purgeLegacy() : 0;
+    if (purged) {
+      var legacy = document.getElementById("ag-key-msg");
+      if (legacy) legacy.textContent = "مسحت مفاتيح كانت متخزنة قبل كده في المتصفح — من دلوقتي المفتاح بيفضل في الصفحة دي بس.";
     }
     refreshModelOptions();
     refreshModelNote();
@@ -222,19 +226,45 @@
       var key = input.value.trim();
       if (!key) { msg.textContent = "الصق المفتاح الأول."; return; }
       btn.disabled = true;
-      msg.textContent = "بشوف المفتاح ده بتاع مين…";
+      msg.textContent = "بقرأ شكل المفتاح على جهازك (من غير أي إرسال)…";
       var res;
-      try { res = await CoreKeys.detect(key); }
-      catch (e) { res = { ok: false, reason: "حصلت مشكلة وأنا بجرّب المفتاح." }; }
+      try { res = CoreKeys.detect(key); }
+      catch (e) { res = { ok: false, kind: "error", reason: "حصلت مشكلة وأنا بقرا المفتاح." }; }
       btn.disabled = false;
       if (!res || !res.ok) {
-        msg.textContent = (res && res.reason ? res.reason : "مش عارف المفتاح ده.") + " جرّب تلزقه تاني.";
+        if (res && res.kind === "ambiguous") {
+          msg.textContent = res.reason;
+          var pick = document.createElement("div");
+          pick.id = "ag-pick";
+          pick.style.marginTop = "8px";
+          pick.innerHTML = res.candidates.map(function (c) {
+            return '<button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-pick="' + c.id + '">' + c.label + "</button>";
+          }).join(" ");
+          msg.appendChild(pick);
+          pick.querySelectorAll("[data-pick]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var id = b.getAttribute("data-pick");
+              var saved = CoreKeys.save(key, { provider: id });
+              if (!saved.ok) { msg.textContent = saved.reason; return; }
+              msg.textContent = "اتحفظ في ذاكرة الصفحة على إنه " + saved.entry.label + ". مفيش أي حاجة اتبعتت لحد.";
+              input.value = "";
+              refreshModelOptions();
+              refreshModelNote();
+              renderKeyList();
+            });
+          });
+          return;
+        }
+        if (res && res.kind === "forbidden") {
+          msg.textContent = "مش هحفظ المفتاح ده: " + res.reason;
+          return;
+        }
+        msg.textContent = (res && res.reason ? res.reason : "مش عارف المفتاح ده.");
         return;
       }
-      CoreKeys.save(key, res);
-      var how = res.method === "probe" ? "اتأكدت منه بالتجربة" : (res.method === "decode" ? "قريته من المفتاح نفسه" : "عرفته من شكل المفتاح");
-      var extra = res.method === "shape" ? "" : (res.detail ? " " + res.detail + "." : "");
-      msg.textContent = "المفتاح ده بتاع " + res.label + " — " + how + "." + extra + (res.note ? " " + res.note : "") + (res.warning ? " ⚠️ " + res.warning : "") + (res.routable ? " اتحفظ واتظبط في المسار." : " اتحفظ.");
+      var saved2 = CoreKeys.save(key, res);
+      if (!saved2.ok) { msg.textContent = saved2.reason; return; }
+      msg.textContent = "المفتاح ده بتاع " + res.label + " — عرفته من شكله على جهازك" + (res.detail ? " (" + res.detail + ")" : "") + ". اتحفظ في ذاكرة الصفحة بس، ومفيش حاجة اتبعتت لأي مزوّد." + (res.routable ? " واتظبط في المسار." : "");
       input.value = "";
       refreshModelOptions();
       refreshModelNote();
