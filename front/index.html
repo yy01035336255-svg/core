@@ -119,7 +119,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   }
 
   async function pdfText(bytes) {
-    var lib = root.pdfjsLib || (typeof pdfjsLib !== "undefined" ? pdfjsLib : null);
+    var lib = window.pdfjsLib || (typeof pdfjsLib !== "undefined" ? pdfjsLib : null);
     if (lib) {
       try {
         if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
