@@ -4,19 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f6b57">
-<title>التصدير — PDF و Excel · مستر يوسف</title>
+<title>التصدير مستر يوسف</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.0">
 <link rel="stylesheet" href="export.css?v=1.0.0">
 </head>
 <body class="ex-page">
 <div class="ex-wrap">
 
-  <header class="ex-top">
-    <div>
-      <h1 class="ex-title">التصدير</h1>
-      <p class="ex-sub">قايمة الأصناف → PDF عربي حقيقي أو ملف Excel. كله بيحصل في المتصفح، من غير نت ومن غير مفتاح.</p>
-    </div>
-    <a class="ex-btn ex-btn--ghost ex-btn--sm" href="../index.html">↩ التطبيق</a>
-  </header>
+  <p class="ex-sub" style="margin:14px 0 16px">قايمة الأصناف → PDF عربي حقيقي أو ملف Excel. كله بيحصل في المتصفح، من غير نت ومن غير مفتاح.</p>
 
   <section class="ex-card">
     <div class="ex-card__head">
@@ -54,6 +49,9 @@
 
 <script src="vendor/pdf-lib.min.js?v=1.0.0"></script>
 <script src="vendor/xlsx.full.min.js?v=1.0.0"></script>
+<script src="../shared/auth.js?v=1.0.0"></script>
+<script src="../shared/shell.js?v=1.0.0"></script>
+<script src="../shared/tenancy.js?v=1.0.0"></script>
 <script src="export.js?v=1.0.0"></script>
 <script>
   (function () {
@@ -134,6 +132,9 @@
     });
 
     render();
+
+    // الهوية + الدخول الموحّد: المحتوى مايظهرش قبل ما الدخول ينجح
+    if (window.CoreShell) CoreShell.mount({ name: "التصدير", logo: "../shared/logo.svg", hub: "../hub/" });
   })();
 </script>
 </body>
