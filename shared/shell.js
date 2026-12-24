@@ -48,6 +48,8 @@
 
     var ready = root.CoreAuth.gate({ appName: fullName, logo: logo });
     ready.then(function (user) {
+      // المستخدم اللي داخل بالفعل: البوابة مش بتترسم، فلازم نشيل حجب المحتوى هنا
+      doc.documentElement.classList.remove("my-pending");
       var who = doc.getElementById("my-who");
       if (!who) return;
       who.textContent = user && user.email ? user.email : "جهاز موثوق";
