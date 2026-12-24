@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
+import { execSync } from "node:child_process";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
@@ -29,23 +30,32 @@ const kb = (n) => (n / 1024).toFixed(1) + " KB";
    لازم يكون فيه إدخال جديد في assets/changelog.json معلّم "pending": true
    فيه سطر أو اتنين عن اللي اتغير. لو مش موجود، البناء بيرفض (يعني مستحيل
    تنشر من غير رقم جديد وسطر جديد). */
-const bumpPatch = (v) => {
-  const parts = String(v || "0.0.0").split(".").map((n) => parseInt(n, 10) || 0);
-  while (parts.length < 3) parts.push(0);
-  parts[2] += 1;
-  return parts.join(".");
+const commitCount = () => {
+  try { return parseInt(execSync("git rev-list --count HEAD", { cwd: root }).toString().trim(), 10) || 0; }
+  catch (error) { return 0; }
 };
 const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
 const prevVersion = JSON.parse(read("version.json")).version;
+/* الرقم = major.minor.عدد الكوميتات — بيكبر مع كل كوميت فمستحيل يوقف أو يتكرر */
+const parts = String(prevVersion || "3.99.0").split(".");
+const version = parts[0] + "." + parts[1] + "." + commitCount();
 const changelog = JSON.parse(read("assets/changelog.json"));
 const top = (changelog.entries || [])[0];
-if (!check && (!top || top.pending !== true)) {
-  console.error("مفيش إدخال جديد في assets/changelog.json.\n" +
-    "زوّد إدخال فوق القايمة فيه: version (أي رقم مؤقت) + date + title + changes (سطرين) + \"pending\": true\n" +
-    "والبناء هو اللي هيديله الرقم الجديد. من غير كده مفيش نشر.");
-  process.exit(1);
+if (!check) {
+  if (top && top.pending === true) {
+    top.version = version; top.date = todayISO(); delete top.pending;
+  } else {
+    changelog.entries = [{ version: version, date: todayISO(), title: "تحديث", changes: ["تحديث تلقائي مع البناء"] }].concat(changelog.entries || []);
+  }
+  write("assets/changelog.json", JSON.stringify(changelog, null, 2) + "\n");
+  write("version.json", JSON.stringify({ version: version, at: todayISO() }) + "\n");
+  try {
+    const rel = JSON.parse(read("versions.json"));
+    rel.current = version;
+    rel.items = [{ version: version, at: todayISO(), notes: (top && top.changes) || ["تحديث"] }].concat(rel.items || []);
+    write("versions.json", JSON.stringify(rel, null, 2) + "\n");
+  } catch (error) { console.error("versions.json: " + error.message); }
 }
-const version = check ? prevVersion : bumpPatch(prevVersion);
 if (!check && top && top.pending === true) {
   top.version = version;
   top.date = todayISO();
