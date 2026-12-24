@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النسخ Mr Youssef</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.0">
+<style>
+  :root{--line:#e5e7eb;--ink:#10211d;--mut:#6b7280;--ok:#16a34a}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f8faf9;color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+  header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--line)}
+  header.top b{font-size:1rem}
+  header.top a{margin-inline-start:auto;font-size:.82rem;font-weight:800;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  h1{font-size:1.15rem;margin:6px 0 2px}
+  p.sub{margin:0 0 14px;color:var(--mut);font-size:.84rem;line-height:1.7}
+  .row{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
+  .row.cur{border-color:var(--ok);box-shadow:0 0 0 3px rgba(22,163,74,.08)}
+  .row .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .v{font-weight:900;font-size:1rem}
+  .tag{font-size:.7rem;font-weight:800;color:#fff;background:var(--ok);border-radius:999px;padding:2px 8px}
+  .at{font-size:.76rem;color:var(--mut);margin-inline-start:auto}
+  ul{margin:8px 0 10px;padding-inline-start:18px}
+  li{font-size:.85rem;line-height:1.8}
+  .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .acts a{font-size:.78rem;font-weight:800;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+  .acts a.dl{background:var(--ok);border-color:var(--ok);color:#fff}
+  .empty{color:var(--mut);font-size:.85rem}
+  @media(max-width:430px){.at{margin-inline-start:0;width:100%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <b>النسخ</b>
+  <a href="../">الرئيسية</a>
+</header>
+<main>
+  <h1>كل نسخة من المنصة</h1>
+  <p class="sub">الرقم اللي في هيدر كل الصفحات هو نفسه اللي هنا. كل نسخة ليها رابط تحميل (ZIP) ورابط الكوميت اللي عملها، فتقدر ترجع لأي نسخة وقت ما تحب.</p>
+  <div id="list"><p class="empty">بيحمّل…</p></div>
+</main>
+<script>
+(function () {
+  var REPO = "yy01035336255-svg/core";
+  var box = document.getElementById("list");
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  fetch("../versions.json?v=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      box.innerHTML = "";
+      var items = (data && data.items) || [];
+      if (!items.length) { box.appendChild(el("p", "empty", "مفيش نسخ مسجّلة لسه.")); return; }
+      items.forEach(function (it, i) {
+        var row = el("div", "row" + (i === 0 ? " cur" : ""));
+        var hd = el("div", "hd");
+        hd.appendChild(el("span", "v", "v" + it.version));
+        if (i === 0) hd.appendChild(el("span", "tag", "الحالية"));
+        hd.appendChild(el("span", "at", it.at || ""));
+        row.appendChild(hd);
+        var ul = el("ul");
+        (it.notes || []).forEach(function (n) { ul.appendChild(el("li", "", n)); });
+        row.appendChild(ul);
+        var acts = el("div", "acts");
+        var zip = el("a", "dl", "تحميل النسخة (ZIP)");
+        zip.href = it.zip || ("https://github.com/" + REPO + "/archive/" + (it.commit || "main") + ".zip");
+        zip.target = "_blank"; zip.rel = "noopener";
+        acts.appendChild(zip);
+        if (it.commit) {
+          var cm = el("a", "", "الكوميت " + String(it.commit).slice(0, 7));
+          cm.href = "https://github.com/" + REPO + "/commit/" + it.commit;
+          cm.target = "_blank"; cm.rel = "noopener";
+          acts.appendChild(cm);
+        }
+        row.appendChild(acts);
+        box.appendChild(row);
+      });
+    })
+    .catch(function () { box.innerHTML = ""; box.appendChild(el("p", "empty", "تعذّر تحميل قائمة النسخ. جرّب تحديث الصفحة.")); });
+})();
+</script>
+</body>
+</html>
