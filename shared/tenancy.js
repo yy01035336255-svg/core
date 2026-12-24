@@ -86,7 +86,11 @@
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         var row = (rows || [])[0];
+        var before = role();
         if (row && row.approved) { setRole(uid, row.role === "owner" ? "owner" : "franchise"); }
+        if (role() !== before && root.document && root.document.dispatchEvent) {
+          root.document.dispatchEvent(new root.CustomEvent("core:role", { detail: { role: role() } }));
+        }
         return role();
       })
       .catch(function () { return role(); });
