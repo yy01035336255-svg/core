@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#be123c">
+<meta name="description" content="متابعة العشرين حاجة — الحالة والإصدار وسجل التغيير.">
+<title>المتابعة Mr Youssef</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
+<style>
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.pg-wrap{max-width:900px;margin:0 auto;padding:14px}
+.pg-hero{background:linear-gradient(135deg,#be123c,#7f1d1d);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+.pg-hero h2{margin:0 0 4px;font-size:1.05rem;font-weight:800}
+.pg-hero p{margin:0;font-size:.8rem;opacity:.92;line-height:1.8}
+.pg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.pg-stat{background:var(--my-surface);border:1px solid var(--my-line);border-radius:12px;padding:10px;text-align:center;box-shadow:var(--my-shadow)}
+.pg-stat b{display:block;font-size:1.25rem;font-weight:800}
+.pg-stat span{font-size:.72rem;color:var(--my-muted)}
+.pg-bar{height:8px;border-radius:999px;background:var(--my-line);overflow:hidden;margin:0 0 14px}
+.pg-bar i{display:block;height:100%;background:#be123c;width:0;transition:width .4s}
+.pg-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pg-tools input{flex:1;min-width:160px;font:inherit;background:var(--my-surface);color:inherit;border:1px solid var(--my-line);border-radius:12px;padding:9px 12px}
+.pg-filt{font:inherit;font-size:.78rem;font-weight:800;border:1px solid var(--my-line);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;cursor:pointer}
+.pg-filt--on{background:#be123c;color:#fff;border-color:transparent}
+.pg-item{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;padding:12px;margin-bottom:9px;box-shadow:var(--my-shadow)}
+.pg-top{display:flex;gap:9px;align-items:flex-start}
+.pg-num{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:.85rem;background:color-mix(in srgb,#be123c 14%,transparent);color:#be123c}
+.pg-item--done .pg-num{background:color-mix(in srgb,#0f6b57 16%,transparent);color:#0f6b57}
+.pg-item--todo .pg-num{background:color-mix(in srgb,var(--my-muted) 16%,transparent);color:var(--my-muted)}
+.pg-ttl{flex:1;min-width:0}
+.pg-ttl b{display:block;font-size:.9rem;font-weight:800;line-height:1.5}
+.pg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pg-chip{font-size:.68rem;font-weight:800;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--my-muted) 16%,transparent);color:var(--my-muted)}
+.pg-chip--done{background:color-mix(in srgb,#0f6b57 16%,transparent);color:#0f6b57}
+.pg-chip--active{background:color-mix(in srgb,#b45309 18%,transparent);color:#b45309}
+.pg-chip--ver{background:color-mix(in srgb,#0369a1 16%,transparent);color:#0369a1}
+.pg-open{font:inherit;font-size:.74rem;font-weight:800;border:1px solid var(--my-line);background:transparent;color:inherit;border-radius:9px;padding:5px 10px;cursor:pointer;text-decoration:none;display:inline-block}
+.pg-log{margin:10px 0 0;padding:0;list-style:none;border-top:1px solid var(--my-line);padding-top:9px}
+.pg-log li{font-size:.78rem;line-height:1.85;color:var(--my-muted);display:flex;gap:7px}
+.pg-log li b{color:#0369a1;font-size:.72rem;flex:0 0 auto;font-weight:800}
+.pg-empty{font-size:.82rem;color:var(--my-muted);margin:10px 0;line-height:1.9}
+.pg-foot{font-size:.72rem;color:var(--my-muted);margin:16px 0 0;line-height:1.9}
+</style>
+</head>
+<body>
+<div class="pg-wrap">
+  <section class="pg-hero">
+    <h2>متابعة العشرين حاجة</h2>
+    <p>كل بند بحالته وإصداره وإيه اللي اتغير فيه. الشاشة بتقرا من <span dir="ltr">progress.json</span> في المستودع، فأي بلوك يخلص بيتزوّد هنا لوحده.</p>
+  </section>
+
+  <div class="pg-stats">
+    <div class="pg-stat"><b id="pg-done">—</b><span>خلص</span></div>
+    <div class="pg-stat"><b id="pg-active">—</b><span>شغال عليه</span></div>
+    <div class="pg-stat"><b id="pg-todo">—</b><span>لسه</span></div>
+  </div>
+  <div class="pg-bar"><i id="pg-bar"></i></div>
+
+  <div class="pg-tools">
+    <input id="pg-q" type="search" placeholder="دوّر على بند…" autocomplete="off" aria-label="بحث في البنود">
+    <button class="pg-filt pg-filt--on" type="button" data-f="all">الكل</button>
+    <button class="pg-filt" type="button" data-f="done">خلص</button>
+    <button class="pg-filt" type="button" data-f="active">شغال عليه</button>
+    <button class="pg-filt" type="button" data-f="todo">لسه</button>
+  </div>
+
+  <div id="pg-list"><p class="pg-empty">بجيب البيانات…</p></div>
+  <p class="pg-foot" id="pg-foot"></p>
+</div>
+
+<script src="../shared/sites.js?v=1.2.1"></script>
+<script src="../shared/auth.js?v=1.2.0"></script>
+<script src="../shared/gate-boot.js?v=1.2.0"></script>
+<script src="../shared/shell.js?v=1.0.6"></script>
+<script>
+(function () {
+  "use strict";
+  var listEl = document.getElementById("pg-list");
+  var qEl = document.getElementById("pg-q");
+  var footEl = document.getElementById("pg-foot");
+  var DATA = null;
+  var filter = "all";
+
+  var LABEL = { done: "خلص", active: "شغال عليه", todo: "لسه" };
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function num(n) { return String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; }); }
+
+  function render() {
+    if (!DATA || !DATA.items) return;
+    var term = (qEl.value || "").trim();
+    var items = DATA.items.filter(function (it) {
+      if (filter !== "all" && it.status !== filter) return false;
+      if (!term) return true;
+      var hay = it.title + " " + (it.log || []).map(function (l) { return l.note; }).join(" ");
+      return hay.indexOf(term) > -1;
+    });
+
+    listEl.innerHTML = items.length ? items.map(function (it) {
+      var cls = it.status === "done" ? "pg-item--done" : (it.status === "todo" ? "pg-item--todo" : "");
+      var chips = '<span class="pg-chip pg-chip--' + (it.status === "done" ? "done" : (it.status === "active" ? "active" : "")) + '">' + esc(LABEL[it.status] || it.status) + '</span>';
+      if (it.version) chips += '<span class="pg-chip pg-chip--ver">' + esc(it.version) + '</span>';
+      if ((it.log || []).length) chips += '<span class="pg-chip">' + num(it.log.length) + ' تحديث</span>';
+      var link = it.link ? '<a class="pg-open" href="../' + esc(it.link) + '">افتح</a>' : "";
+      var log = (it.log || []).length
+        ? '<ul class="pg-log">' + it.log.slice().reverse().map(function (l) {
+            return '<li><b>' + esc(l.v) + '</b><span>' + esc(l.note) + (l.date ? ' <span style="opacity:.7">(' + esc(l.date) + ')</span>' : '') + '</span></li>';
+          }).join("") + '</ul>'
+        : '<p class="pg-empty">لسه ما اشتغلتش عليه.</p>';
+      return '<div class="pg-item ' + cls + '">' +
+        '<div class="pg-top"><div class="pg-num">' + num(it.n) + '</div>' +
+        '<div class="pg-ttl"><b>' + esc(it.title) + '</b><div class="pg-chips">' + chips + '</div></div>' +
+        '<div>' + link + '</div></div>' + log + '</div>';
+    }).join("") : '<p class="pg-empty">مفيش بند بالفلتر ده.</p>';
+
+    var done = DATA.items.filter(function (i) { return i.status === "done"; }).length;
+    var active = DATA.items.filter(function (i) { return i.status === "active"; }).length;
+    var todo = DATA.items.filter(function (i) { return i.status === "todo"; }).length;
+    document.getElementById("pg-done").textContent = num(done);
+    document.getElementById("pg-active").textContent = num(active);
+    document.getElementById("pg-todo").textContent = num(todo);
+    document.getElementById("pg-bar").style.width = Math.round((done / DATA.items.length) * 100) + "%";
+    footEl.textContent = "آخر تحديث للبيانات: " + (DATA.updated ? new Date(DATA.updated).toLocaleString("ar-EG") : "—") + " · الشاشة بتحدّث نفسها كل دقيقة.";
+  }
+
+  function load() {
+    fetch("../progress.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { DATA = j; render(); })
+      .catch(function (e) {
+        listEl.innerHTML = '<p class="pg-empty">مش لاقي <span dir="ltr">progress.json</span> (' + esc(e.message) + '). جرّب تحديث الصفحة.</p>';
+      });
+  }
+
+  qEl.addEventListener("input", render);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (b) {
+    b.addEventListener("click", function () {
+      filter = b.getAttribute("data-f");
+      Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (x) { x.classList.toggle("pg-filt--on", x === b); });
+      render();
+    });
+  });
+
+  load();
+  setInterval(load, 60000);
+
+  if (window.CoreShell) CoreShell.mount({ name: "المتابعة", logo: "../shared/logo.svg", hub: "../hub/" });
+})();
+</script>
+</body>
+</html>
