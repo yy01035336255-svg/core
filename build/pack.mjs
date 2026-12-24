@@ -3,7 +3,8 @@
    تجهيز مجلد النشر — مستر يوسف
    ------------------------------------------------------------
    بعد البناء، بيلف الملفات اللي الموقع محتاجها بس ويحطها في dist/:
-   الصفحة، الأصول، الأيقونات، المانيفست، عامل الخدمة، والصفحات الجاهزة.
+   الصفحة، الأصول، الأيقونات، المانيفست، عامل الخدمة، الصفحات الجاهزة،
+   ومعاهم مجلدات hub/ و studio/ (أدوات مستقلة ليها صفحتها).
    الاستخدام: node build/pack.mjs
    ============================================================ */
 import { rmSync, mkdirSync, cpSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -17,7 +18,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 const files = ["index.html", "manifest.webmanifest", "sw.js", "version.json"];
-const dirs = ["assets", "sites"];
+const dirs = ["assets", "sites", "hub", "studio"];
 const icons = readdirSync(root).filter((name) => /^icon-.*\.(png|svg)$/.test(name));
 
 let count = 0;
@@ -48,7 +49,7 @@ for (const icon of icons) {
   count += 1;
 }
 
-// نسخة قديمة من الستايل/السكربتات مش محتاجة تتنشر
+// نسخة قديمة من الستايل/السكريبتات مش محتاجة تتنشر
 for (const stale of ["assets/styles.css"]) {
   const path = join(dist, stale);
   if (existsSync(path)) rmSync(path);
