@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#047857">
+<title>الأتمتة Mr Youssef</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
+<style>
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.au-wrap{max-width:920px;margin:0 auto;padding:14px}
+.au-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
+.au-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.au-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.au-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
+.au-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.au-head h2{margin:0;font-size:.95rem;font-weight:800}
+.au-body{padding:12px 14px}
+.au-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
+.au-form--2{grid-template-columns:1fr 1fr auto}
+@media(max-width:560px){.au-form,.au-form--2{grid-template-columns:1fr 1fr}}
+.au-in,.au-sel{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
+.au-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.au-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.au-btn--sm{padding:5px 10px;font-size:.8rem}
+.au-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.au-table th,.au-table td{padding:7px 9px;border-bottom:1px solid var(--my-line);text-align:right;white-space:nowrap}
+.au-table thead th{font-size:.78rem;color:var(--my-muted);font-weight:800}
+.au-num{font-variant-numeric:tabular-nums;text-align:center}
+.au-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.au-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
+.au-chip--warn{background:color-mix(in srgb,var(--my-warn) 16%,transparent);color:var(--my-warn)}
+.au-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
+.au-out{white-space:pre-wrap;font-size:.9rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px}
+.au-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
+.au-done td{opacity:.55;text-decoration:line-through}
+.au-list{margin:0;padding:0 18px 0 0;font-size:.9rem;line-height:1.95}
+</style>
+</head>
+<body>
+<div class="au-wrap">
+  <div class="au-tabs" id="au-tabs"></div>
+  <div id="au-panels"></div>
+</div>
+
+<script src="../shared/sites.js?v=1.0.5"></script>
+<script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.0.5"></script>
+<script>
+(function () {
+  "use strict";
+  var TABS = [
+    { id: "repeat", name: "🔁 مهام متكررة" },
+    { id: "steps", name: "🪜 مشغّل خطوات" },
+    { id: "rules", name: "🎯 مشروطات" },
+    { id: "log", name: "🧾 سجل التشغيل" },
+    { id: "weekly", name: "📊 تقرير أسبوعي" }
+  ];
+  var current = "repeat";
+
+  function read(name, fallback) {
+    try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; }
+    catch (e) { return fallback; }
+  }
+  function write(name, value) { CoreTenant.set(name, value); }
+  function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 0 }); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function nowTime() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function logRun(title, detail) {
+    var rows = read("auto.log", []);
+    rows.unshift({ at: new Date().toISOString(), title: title, detail: detail || "" });
+    write("auto.log", rows.slice(0, 100));
+  }
+
+  function renderTabs() {
+    document.getElementById("au-tabs").innerHTML = TABS.map(function (t) {
+      return '<button class="au-tab' + (t.id === current ? " au-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
+    }).join("");
+  }
+
+  /* ---------------- مهام متكررة ---------------- */
+  function panelRepeat() {
+    var list = read("auto.repeat", []);
+    var day = today();
+    var rows = list.map(function (row, index) {
+      var late = row.due && row.due <= day && !row.lastDone;
+      var chip = row.lastDone === day ? "<span class='au-chip'>اتعمل النهارده</span>" : (late ? "<span class='au-chip au-chip--bad'>مستني</span>" : "<span class='au-chip au-chip--warn'>جاي</span>");
+      return "<tr><td>" + esc(row.title) + "</td><td>" + esc(row.every) + "</td><td>" + esc(row.due || "—") + "</td><td>" + chip + "</td>" +
+        "<td><button class='au-btn au-btn--g au-btn--sm' type='button' data-rdone='" + index + "'>تم</button> " +
+        "<button class='au-btn au-btn--g au-btn--sm' type='button' data-rdel='" + index + "'>حذف</button></td></tr>";
+    }).join("");
+    var waiting = list.filter(function (r) { return r.due && r.due <= day && r.lastDone !== day; }).length;
+    return '<section class="au-card"><div class="au-head"><h2>مهام متكررة</h2><span class="au-chip">' + money(waiting) + ' مستني النهارده</span></div><div class="au-body">' +
+      '<div class="au-form"><input class="au-in" id="au-r-title" placeholder="اسم المهمة"><select class="au-sel" id="au-r-every"><option value="كل يوم">كل يوم</option><option value="كل أسبوع">كل أسبوع</option><option value="كل شهر">كل شهر</option></select><input class="au-in" id="au-r-due" type="date" value="' + day + '"><button class="au-btn" type="button" id="au-r-add">أضف</button></div>' +
+      (list.length ? '<table class="au-table"><thead><tr><th>المهمة</th><th>التكرار</th><th>مستحقة</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="au-empty">مفيش مهام متكررة — ضيف أول واحدة.</p>') +
+      '<p class="au-hint">المهمة بتتعلّم «اتعملت النهارده» بضغطة، وبتفضل متسجّلة على الجهاز. التنفيذ التلقائي (من غير ما تفتح الصفحة) محتاج سيرفر — ده لسه مش هنا.</p></div></section>';
+  }
+
+  /* ---------------- مشغّل خطوات ---------------- */
+  function panelSteps() {
+    var run = read("auto.steps", { title: "", items: [] });
+    var rows = (run.items || []).map(function (step, index) {
+      return "<tr class='" + (step.done ? "au-done" : "") + "'><td>" + money(index + 1) + "</td><td>" + esc(step.text) + "</td>" +
+        "<td>" + (step.done ? "<span class='au-chip'>تم</span>" : "<span class='au-chip au-chip--warn'>مستني</span>") + "</td>" +
+        "<td><button class='au-btn au-btn--g au-btn--sm' type='button' data-sdone='" + index + "'>" + (step.done ? "رجّع" : "تم") + "</button></td></tr>";
+    }).join("");
+    var doneCount = (run.items || []).filter(function (s) { return s.done; }).length;
+    return '<section class="au-card"><div class="au-head"><h2>مشغّل خطوات</h2><span class="au-chip">' + money(doneCount) + " / " + money((run.items || []).length) + '</span></div><div class="au-body">' +
+      '<div class="au-form au-form--2"><input class="au-in" id="au-s-title" placeholder="اسم التشغيل (مثال: تجهيز طلب أحمد)" value="' + esc(run.title) + '"><input class="au-in" id="au-s-step" placeholder="الخطوة الجاية"><button class="au-btn" type="button" id="au-s-add">أضف خطوة</button></div>' +
+      ((run.items || []).length ? '<table class="au-table"><thead><tr><th>#</th><th>الخطوة</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="au-empty">اكتب اسم التشغيل وضيف خطواته بالترتيب.</p>') +
+      '<p class="au-hint"><button class="au-btn au-btn--g au-btn--sm" type="button" id="au-s-reset">ابدأ تشغيل جديد</button> وكل ضغطة «تم» بتتسجل في سجل التشغيل.</p></div></section>';
+  }
+
+  /* ---------------- مشروطات ---------------- */
+  function panelRules() {
+    var list = read("auto.rules", []);
+    var rows = list.map(function (row, index) {
+      return "<tr><td>" + esc(row.when) + "</td><td>" + esc(row.then) + "</td><td>" + (row.on ? "<span class='au-chip'>شغال</span>" : "<span class='au-chip au-chip--bad'>موقوف</span>") + "</td>" +
+        "<td><button class='au-btn au-btn--g au-btn--sm' type='button' data-rtoggle='" + index + "'>" + (row.on ? "وقّف" : "شغّل") + "</button> " +
+        "<button class='au-btn au-btn--g au-btn--sm' type='button' data-rdel2='" + index + "'>حذف</button></td></tr>";
+    }).join("");
+    return '<section class="au-card"><div class="au-head"><h2>مشروطات</h2><span class="au-chip">' + money(list.length) + ' قاعدة</span></div><div class="au-body">' +
+      '<div class="au-form au-form--2"><input class="au-in" id="au-q-when" placeholder="لما يحصل… (مثال: المخزون يقل عن ٥)"><input class="au-in" id="au-q-then" placeholder="اعمل… (مثال: ابعت رسالة للمورد)"><button class="au-btn" type="button" id="au-q-add">أضف قاعدة</button></div>' +
+      (list.length ? '<table class="au-table"><thead><tr><th>لما</th><th>اعمل</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="au-empty">مفيش قواعد — اكتب أول شرط.</p>') +
+      '<p class="au-hint">القواعد دي بتتفحص هنا في الصفحة على بياناتك. التنفيذ لوحده (من غير ما الصفحة تكون مفتوحة) محتاج سيرفر — وده مش موجود دلوقتي.</p></div></section>';
+  }
+
+  /* ---------------- سجل ---------------- */
+  function panelLog() {
+    var rows = read("auto.log", []);
+    return '<section class="au-card"><div class="au-head"><h2>سجل التشغيل</h2><span class="au-chip">' + money(rows.length) + ' حركة</span></div><div class="au-body">' +
+      (rows.length ? '<ul class="au-list">' + rows.slice(0, 40).map(function (r) {
+        var when = String(r.at || "").replace("T", " ").slice(0, 16);
+        return "<li>" + esc(when) + " — <b>" + esc(r.title) + "</b>" + (r.detail ? " · " + esc(r.detail) : "") + "</li>";
+      }).join("") + "</ul>" : '<p class="au-empty">مفيش حركات مسجّلة لسه.</p>') +
+      '<p class="au-hint"><button class="au-btn au-btn--g au-btn--sm" type="button" id="au-l-clear">فضّي السجل</button></p></div></section>';
+  }
+
+  /* ---------------- تقرير أسبوعي ---------------- */
+  function panelWeekly() {
+    var rows = read("auto.log", []);
+    var weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+    var week = rows.filter(function (r) { return String(r.at) >= weekAgo; });
+    var repeat = read("auto.repeat", []);
+    var steps = read("auto.steps", { items: [] });
+    var rules = read("auto.rules", []);
+    var lines = [
+      "تقرير آخر ٧ أيام — " + today(),
+      "• حركات اتسجلت: " + money(week.length),
+      "• مهام متكررة: " + money(repeat.length) + " (اتعمل النهارده: " + money(repeat.filter(function (r) { return r.lastDone === today(); }).length) + ")",
+      "• خطوات اتخلصت: " + money((steps.items || []).filter(function (s) { return s.done; }).length) + " من " + money((steps.items || []).length),
+      "• قواعد شغالة: " + money(rules.filter(function (r) { return r.on; }).length) + " من " + money(rules.length)
+    ];
+    return '<section class="au-card"><div class="au-head"><h2>تقرير أسبوعي</h2><span class="au-chip">من بياناتك</span></div><div class="au-body">' +
+      '<div class="au-out" id="au-w-out">' + esc(lines.join("\n")) + '</div>' +
+      '<p class="au-hint"><button class="au-btn au-btn--g au-btn--sm" type="button" id="au-w-copy">انسخ التقرير</button> <span id="au-w-msg"></span></p></div></section>';
+  }
+
+  function render() {
+    renderTabs();
+    var host = document.getElementById("au-panels");
+    if (current === "repeat") host.innerHTML = panelRepeat();
+    else if (current === "steps") host.innerHTML = panelSteps();
+    else if (current === "rules") host.innerHTML = panelRules();
+    else if (current === "log") host.innerHTML = panelLog();
+    else host.innerHTML = panelWeekly();
+    wire();
+  }
+
+  function wire() {
+    var add = document.getElementById("au-r-add");
+    if (add) add.addEventListener("click", function () {
+      var title = document.getElementById("au-r-title").value.trim();
+      if (!title) return;
+      var list = read("auto.repeat", []);
+      list.push({ title: title, every: document.getElementById("au-r-every").value, due: document.getElementById("au-r-due").value || today(), lastDone: "" });
+      write("auto.repeat", list); logRun("مهمة متكررة", title); render();
+    });
+    document.querySelectorAll("[data-rdone]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = read("auto.repeat", []); var i = Number(btn.getAttribute("data-rdone"));
+        if (list[i]) { list[i].lastDone = today(); logRun("اتعملت مهمة", list[i].title); }
+        write("auto.repeat", list); render();
+      });
+    });
+    document.querySelectorAll("[data-rdel]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = read("auto.repeat", []); list.splice(Number(btn.getAttribute("data-rdel")), 1); write("auto.repeat", list); render();
+      });
+    });
+
+    var sAdd = document.getElementById("au-s-add");
+    if (sAdd) sAdd.addEventListener("click", function () {
+      var run = read("auto.steps", { title: "", items: [] });
+      run.title = document.getElementById("au-s-title").value.trim() || run.title || "تشغيل";
+      var text = document.getElementById("au-s-step").value.trim();
+      if (!text) return;
+      run.items = run.items || [];
+      run.items.push({ text: text, done: false });
+      write("auto.steps", run); render();
+    });
+    document.querySelectorAll("[data-sdone]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var run = read("auto.steps", { items: [] }); var i = Number(btn.getAttribute("data-sdone"));
+        if (run.items && run.items[i]) {
+          run.items[i].done = !run.items[i].done;
+          if (run.items[i].done) logRun("خطوة خلصت", run.items[i].text);
+        }
+        write("auto.steps", run); render();
+      });
+    });
+    var sReset = document.getElementById("au-s-reset");
+    if (sReset) sReset.addEventListener("click", function () {
+      write("auto.steps", { title: "", items: [] }); render();
+    });
+
+    var qAdd = document.getElementById("au-q-add");
+    if (qAdd) qAdd.addEventListener("click", function () {
+      var when = document.getElementById("au-q-when").value.trim();
+      var then = document.getElementById("au-q-then").value.trim();
+      if (!when || !then) return;
+      var list = read("auto.rules", []);
+      list.push({ when: when, then: then, on: true });
+      write("auto.rules", list); logRun("قاعدة جديدة", when + " → " + then); render();
+    });
+    document.querySelectorAll("[data-rtoggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = read("auto.rules", []); var i = Number(btn.getAttribute("data-rtoggle"));
+        if (list[i]) list[i].on = !list[i].on;
+        write("auto.rules", list); render();
+      });
+    });
+    document.querySelectorAll("[data-rdel2]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = read("auto.rules", []); list.splice(Number(btn.getAttribute("data-rdel2")), 1); write("auto.rules", list); render();
+      });
+    });
+    var lClear = document.getElementById("au-l-clear");
+    if (lClear) lClear.addEventListener("click", function () { write("auto.log", []); render(); });
+    var wCopy = document.getElementById("au-w-copy");
+    if (wCopy) wCopy.addEventListener("click", function () {
+      var text = (document.getElementById("au-w-out") || {}).textContent || "";
+      var msg = document.getElementById("au-w-msg");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { if (msg) msg.textContent = "اتنسخ ✓"; });
+    });
+  }
+
+  document.getElementById("au-tabs").addEventListener("click", function (event) {
+    var btn = event.target.closest("[data-tab]");
+    if (!btn) return;
+    current = btn.getAttribute("data-tab");
+    render();
+  });
+
+  render();
+  if (window.CoreShell) CoreShell.mount({ name: "الأتمتة", logo: "../shared/logo.svg", hub: "../hub/" });
+})();
+</script>
+</body>
+</html>
