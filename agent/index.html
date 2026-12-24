@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f6b57">
 <title>إيجنت مستر يوسف</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.0.1">
-<link rel="stylesheet" href="agent.css?v=1.0.1">
+<link rel="stylesheet" href="agent.css?v=1.0.2">
 </head>
 <body class="ag-page">
 <div class="ag-wrap">
@@ -68,6 +68,11 @@
       </div>
     </section>
 
+
+    <section class="ag-card" id="ag-quota-card" hidden>
+      <div class="ag-card__head"><h2 class="ag-card__title">الحصة</h2><span class="ag-chip">تقدير</span></div>
+      <div class="ag-body" id="ag-quota-body"></div>
+    </section>
     <section class="ag-card" id="ag-artifact-card" hidden>
       <div class="ag-card__head"><h2 class="ag-card__title">الناتج</h2><button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" id="ag-download">نزّل</button></div>
       <div class="ag-body">
@@ -81,7 +86,8 @@
 <script src="../shared/auth.js?v=1.0.1"></script>
 <script src="../shared/shell.js?v=1.0.1"></script>
 <script src="../shared/tenancy.js?v=1.0.1"></script>
-<script src="agent.js?v=1.0.1"></script>
+<script src="../shared/quota.js?v=1.0.1"></script>
+<script src="agent.js?v=1.0.2"></script>
 <script>
   (function () {
     var msgs = document.getElementById("ag-msgs");
@@ -220,8 +226,53 @@
       });
     }
 
+
+    if (window.CoreQuota) {
+      CoreQuota.register("groq", { label: "Groq", limit: 1000, unit: "طلب/يوم" });
+      CoreQuota.register("gemini", { label: "Gemini", limit: 1500, unit: "طلب/يوم" });
+      CoreQuota.register("openrouter", { label: "OpenRouter", limit: 50, unit: "طلب/يوم" });
+      CoreQuota.register("claude", { label: "Claude", limit: 0 });
+      CoreQuota.register("deepseek", { label: "DeepSeek", limit: 0 });
+
+      window.__renderQuota = function () {
+        var ids = ["groq", "gemini", "openrouter"];
+        var rows = ids.map(function (id) { return CoreQuota.state(id); }).filter(function (s) { return s.used > 0; });
+        var body = document.getElementById("ag-quota-body");
+        var card = document.getElementById("ag-quota-card");
+        if (!rows.length) { card.hidden = true; return; }
+        card.hidden = false;
+        body.innerHTML = rows.map(function (s) {
+          var pct = s.pct == null ? "—" : s.pct + "%";
+          return '<div class="ag-quota"><b>' + s.label + '</b> — باقي ' + pct + ' (تقدير محلي: ' + s.used + ' من ' + s.limit + ' ' + s.unit + ')' +
+            '<div class="ag-row" style="padding:6px 0 0"><button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-stop="' + s.id + '">وقّف المزوّد</button>' +
+            '<button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-switch="' + s.id + '">حوّل لمزوّد تاني</button></div></div>';
+        }).join("");
+      };
+      CoreQuota.onAlert(function (alert) { window.__renderQuota(); });
+      document.getElementById("ag-quota-body").addEventListener("click", function (event) {
+        var stop = event.target.closest("[data-stop]");
+        var sw = event.target.closest("[data-switch]");
+        var m = CoreAgent.models();
+        if (stop) {
+          var id = stop.getAttribute("data-stop");
+          if (m.build === id) m.build = "local";
+          if (m.review === id) m.review = "local";
+        } else if (sw) {
+          var cur = sw.getAttribute("data-switch");
+          var alt = cur === "groq" ? "gemini" : "groq";
+          if (m.build === cur) m.build = alt;
+          if (m.review === cur) m.review = alt;
+        } else { return; }
+        CoreAgent.setModels(m);
+        document.getElementById("ag-build-model").value = m.build;
+        document.getElementById("ag-review-model").value = m.review;
+        window.__renderQuota();
+      });
+    }
+
     CoreAgent.start();
     render();
+    if (window.__renderQuota) window.__renderQuota();
 
     if (window.CoreShell) CoreShell.mount({ name: "إيجنت", logo: "../shared/logo.svg", hub: "../hub/" });
   })();
