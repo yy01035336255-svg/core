@@ -216,7 +216,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         }).join("") + "</select></td>" +
         "<td>" + esc(String(m.at || "").slice(0, 10)) + "</td></tr>";
     }).join("");
-    var serverReady = !!(window.CoreAuth && window.CoreAuth.config && window.CoreAuth.config().url);
+    var sSess = (window.CoreAuth && window.CoreAuth.session) ? window.CoreAuth.session() : null;
+    var serverReady = !!(sSess && sSess.token && window.CoreAuth.config && window.CoreAuth.config().url);
     return '<p class="dt-hint">دورك الحالي: <b>' + (T ? T.roleName(me) : "مالك") + '</b> — ' +
       'المالك بس يقدر يغيّر الأدوار ويحذف أدوات. الفرنشايز يستخدم ويصدّر بياناته. المشاهد يشوف من غير تغيير.</p>' +
       '<div class="dt-form"><input class="dt-in" id="dt-role-name" placeholder="اسم العضو أو الإيميل">' +
