@@ -63,7 +63,11 @@
     gemini: { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent", keyField: "geminiKey", paid: false, gemini: true },
     openrouter: { label: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.1-8b-instruct:free", keyField: "openrouterKey", paid: false },
     claude: { label: "Claude", url: "https://api.anthropic.com/v1/messages", model: "claude-3-5-haiku-latest", keyField: "claudeKey", paid: true },
-    deepseek: { label: "DeepSeek", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat", keyField: "deepseekKey", paid: true }
+    deepseek: { label: "DeepSeek", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat", keyField: "deepseekKey", paid: true },
+    openai: { label: "OpenAI", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini", keyField: "openaiKey", paid: true },
+    mistral: { label: "Mistral", url: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest", keyField: "mistralKey", paid: true },
+    together: { label: "Together AI", url: "https://api.together.xyz/v1/chat/completions", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo", keyField: "togetherKey", paid: true },
+    xai: { label: "xAI (Grok)", url: "https://api.x.ai/v1/chat/completions", model: "grok-2-latest", keyField: "xaiKey", paid: true }
   };
 
   function paidEnabled() {
@@ -138,11 +142,26 @@
     return models();
   }
   function hasKey(name) {
+    if (name === "local" || !name) return true;
+    var info = PROVIDERS[name];
+    if (!info) return true;
     var m = models();
-    if (name === "claude") return !!m.claudeKey;
-    if (name === "deepseek") return !!m.deepseekKey;
-    if (name === "groq") return !!m.groqKey;
-    return true; // local
+    return !!String(m[info.keyField] || "").trim();
+  }
+  function setKey(provider, key) {
+    var info = PROVIDERS[provider];
+    if (!info) return models();
+    var m = models();
+    m[info.keyField] = String(key || "").trim();
+    return setModels(m);
+  }
+  function providers() {
+    var out = [];
+    Object.keys(PROVIDERS).forEach(function (id) {
+      var info = PROVIDERS[id];
+      out.push({ id: id, label: info.label, paid: !!info.paid, hasKey: hasKey(id) });
+    });
+    return out;
   }
 
   function nextQuestion(state) {
@@ -324,10 +343,12 @@
     state: readState,
     models: models,
     setModels: setModels,
+    setKey: setKey,
+    providers: providers,
     hasKey: hasKey,
     checkArtifact: checkArtifact,
     buildArtifact: buildArtifact,
-    providers: PROVIDERS,
+    providerInfo: PROVIDERS,
     askModel: askModel,
     paidEnabled: paidEnabled,
     setPaid: setPaid
