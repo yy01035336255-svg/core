@@ -102,6 +102,45 @@
     siteOf: siteOf,
     iconSvg: iconSvg,
     iconDataUri: iconDataUri,
-    glyphPath: glyphPath
+    glyphPath: glyphPath,
+    isOpen: isOpen,
+    setOpen: setOpen
   };
+
+  /* ---------- قفل البرامج من المركز ----------
+     لو برنامج مقفول، مفيش وصول له من لينك مباشر كمان. */
+  function hubState() {
+    try { return JSON.parse(root.localStorage.getItem("hub.state") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function isOpen(id) {
+    var st = hubState();
+    return !(st.closed && st.closed[id]);
+  }
+  function setOpen(id, open) {
+    var st = hubState();
+    st.closed = st.closed || {};
+    if (open) delete st.closed[id]; else st.closed[id] = true;
+    try { root.localStorage.setItem("hub.state", JSON.stringify(st)); } catch (e) {}
+    return true;
+  }
+  function blockIfClosed() {
+    var me = siteOf(root.location.pathname);
+    if (!me || !me.dir || isOpen(me.id)) return;
+    var doc = root.document;
+    if (!doc || !doc.body) return;
+    doc.body.innerHTML =
+      '<div style="max-width:520px;margin:12vh auto;padding:22px;text-align:center;font-family:var(--my-font,system-ui);direction:rtl">' +
+      '<div style="font-size:2.4rem">🔒</div>' +
+      '<h1 style="font-size:1.1rem;margin:10px 0 6px">«' + me.ar + '» مقفول</h1>' +
+      '<p style="font-size:.85rem;opacity:.75;line-height:1.9;margin:0 0 16px">قفلته من المركز، فمفيش وصول له من هنا. تقدر تفتحه في أي وقت.</p>' +
+      '<button id="core-open-again" style="font:inherit;font-weight:800;border:0;border-radius:10px;padding:11px 18px;background:' + me.color + ';color:#fff;cursor:pointer">افتحه تاني</button>' +
+      ' <a href="../hub/" style="font:inherit;font-weight:800;color:inherit;text-decoration:none;border:1px solid currentColor;border-radius:10px;padding:10px 16px;display:inline-block;margin-inline-start:6px">المركز</a>' +
+      '</div>';
+    var btn = doc.getElementById("core-open-again");
+    if (btn) btn.addEventListener("click", function () { setOpen(me.id, true); root.location.reload(); });
+  }
+  if (root.document) {
+    if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", blockIfClosed);
+    else blockIfClosed();
+  }
 })(window);
