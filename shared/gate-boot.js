@@ -1,0 +1,41 @@
+/* ============================================================
+   بوابة الدخول الموحّد — مستر يوسف
+   ------------------------------------------------------------
+   بتشتغل مع shared/auth.js: أول ما أي صفحة تفتح، لو الجهاز
+   مش مفتوح، بتظهر شاشة الرمز. تدخل مرة واحدة، وكل المواقع
+   بتفتح على طول (نفس الأصل، ونفس الجلسة في localStorage).
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var doc = root.document;
+  var A = root.CoreAuth;
+  if (!A || !doc) return;
+
+  try { if (A.isSignedIn()) return; } catch (e) { return; }
+
+  doc.documentElement.classList.add("my-pending");
+
+  function appName() {
+    var t = (doc.title || "").replace(/^إيجنت\s*/, "").trim();
+    return t || "مستر يوسف";
+  }
+
+  function boot() {
+    try {
+      A.gate({ appName: appName() }).then(function () {
+        /* الدور من السيرفر قبل ما الصفحة ترسم: لو اتغير في القاعدة يبان فورًا */
+        var T = root.CoreTenant;
+        var pulled = (T && T.refreshRole) ? T.refreshRole() : null;
+        return Promise.resolve(pulled).catch(function () {}).then(function () {
+          doc.documentElement.classList.remove("my-pending");
+          doc.dispatchEvent(new CustomEvent("core:unlocked"));
+        });
+      });
+    } catch (e) {
+      doc.documentElement.classList.remove("my-pending");
+    }
+  }
+
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})(typeof window !== "undefined" ? window : globalThis);
