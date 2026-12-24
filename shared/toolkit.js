@@ -89,7 +89,18 @@
   }
 
   /* ---------- رسم الشاشات ---------- */
+  var CSS = ".tk-wrap{max-width:960px;margin:0 auto;padding:12px}\n.tk-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}\n.tk-head h1{margin:0;font-size:1.02rem;font-weight:800}\n.tk-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}\n.tk-hint{font-size:.78rem;color:var(--my-muted);margin:0 0 12px;line-height:1.8}\n.tk-hint--bad{color:var(--my-danger);font-weight:700}\n.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n@media(max-width:620px){.tk-grid{grid-template-columns:1fr}}\n.tk-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);padding:12px}\n.tk-card--off{opacity:.6}\n.tk-card--wide{max-width:640px;margin:0 auto}\n.tk-card__top{display:flex;align-items:center;gap:9px;margin-bottom:6px}\n.tk-ico{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);display:grid;place-items:center;font-size:1rem;flex:0 0 auto}\n.tk-card__names{min-width:0;flex:1}\n.tk-card__names b{display:block;font-size:.9rem;font-weight:800}\n.tk-card__names span{display:block;font-size:.72rem;color:var(--my-muted)}\n.tk-badge{font-size:.66rem;font-weight:800;border-radius:999px;padding:2px 7px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}\n.tk-badge--off{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}\n.tk-card__desc{margin:0 0 10px;font-size:.8rem;color:var(--my-muted);line-height:1.7}\n.tk-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}\n.tk-btn{font:inherit;font-size:.8rem;font-weight:800;border:1px solid transparent;border-radius:9px;padding:7px 12px;cursor:pointer;background:var(--my-accent);color:#fff}\n.tk-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}\n.tk-btn--danger{background:transparent;color:var(--my-danger);border-color:var(--my-line)}\n.tk-btn--sm{padding:5px 10px;font-size:.75rem}\n.tk-form{display:grid;gap:8px;margin-bottom:10px}\n.tk-label{display:grid;gap:5px;font-size:.8rem;font-weight:700}\n.tk-input{font:inherit;font-weight:400;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:9px;padding:9px 11px;width:100%;box-sizing:border-box}\n.tk-area{min-height:90px;resize:vertical;line-height:1.8}\n.tk-out{white-space:pre-wrap;font-size:.88rem;line-height:1.95;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:320px;overflow:auto;margin-top:10px}\n.tk-body{margin-bottom:4px}";
+
+  function injectStyle() {
+    if (document.getElementById("tk-style")) return;
+    var st = document.createElement("style");
+    st.id = "tk-style";
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
   function mountPage(opts) {
+    injectStyle();
     var site = opts.site;
     var builtin = opts.tools || [];
     var rootEl = document.getElementById(opts.mountId || "tk-root");
@@ -138,7 +149,7 @@
         '<div class="tk-card tk-card--wide">' +
         (custom ? '<div id="tk-body">' + tool.html() + "</div>" : '<div class="tk-form">' + fields + "</div>") +
         '<div class="tk-actions">' +
-        (custom ? "" : '<button class="tk-btn" type="button" id="tk-run">شغّل الأداة</button>') +
+        (custom ? '<button class="tk-btn" type="button" id="tk-run-custom">تشغيل</button>' : '<button class="tk-btn" type="button" id="tk-run">شغّل الأداة</button>') +
         '<button class="tk-btn tk-btn--g" type="button" data-off="' + tool.id + '">' + (off ? "رجّع" : "إيقاف") + "</button>" +
         '<button class="tk-btn tk-btn--g" type="button" data-copy="' + tool.id + '">نسخ</button>' +
         '<button class="tk-btn tk-btn--danger" type="button" data-del="' + tool.id + '">حذف</button>' +
@@ -153,7 +164,13 @@
         var ub = document.getElementById("tk-used");
         if (ub) { var u = usage(site, tool.id); if (u) ub.textContent = "استخدمتها " + ar(u) + " النهارده"; }
       }
-      var runBtn = document.getElementById("tk-run");
+      var runBtn = document.getElementById("tk-run-custom");
+      if (runBtn) runBtn.addEventListener("click", function () {
+        if (isOff(site, tool.id)) { return; }
+        bump(site, tool.id);
+        toolScreen(tool);
+      });
+      runBtn = document.getElementById("tk-run");
       if (runBtn) runBtn.addEventListener("click", function () {
         if (isOff(site, tool.id)) { document.getElementById("tk-out").textContent = "الأداة موقوفة — رجّعها الأول."; return; }
         var vals = {};
