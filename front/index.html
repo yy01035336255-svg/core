@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827">
 <title>الباب الواحد Mr Youssef</title>
-<link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
 <style>
 body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
 .fd-wrap{max-width:820px;margin:0 auto;padding:14px}
@@ -36,10 +36,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   <div id="fd-panels"></div>
 </div>
 
-<script src="../shared/sites.js?v=1.0.4"></script>
-<script src="../shared/auth.js?v=1.0.4"></script>
-<script src="../shared/shell.js?v=1.0.4"></script>
-<script src="../shared/tenancy.js?v=1.0.4"></script>
+<script src="../shared/sites.js?v=1.0.5"></script>
+<script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.0.5"></script>
 <script src="../shared/keydetect.js?v=1.0.5"></script>
 <script src="../agent/agent.js?v=1.0.5"></script>
 <script>
@@ -89,6 +89,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         var chunk = bytes.subarray(start, start + nameLen);
         var name = new TextDecoder("utf-8").decode(chunk);
         if (name && names.indexOf(name) < 0) names.push(name);
+        if (nameLen) i = start + nameLen;
       }
     }
     return names;
