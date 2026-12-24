@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4338ca">
+<title>البرمجة Mr Youssef</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
+<style>
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.cd-wrap{max-width:980px;margin:0 auto;padding:14px}
+.cd-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
+.cd-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.cd-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.cd-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
+.cd-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cd-head h2{margin:0;font-size:.95rem;font-weight:800}
+.cd-body{padding:12px 14px}
+.cd-in,.cd-area,.cd-sel{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
+.cd-area{min-height:110px;resize:vertical;line-height:1.7;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.cd-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cd-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.cd-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.cd-btn--sm{padding:5px 10px;font-size:.8rem}
+.cd-frame{width:100%;height:320px;border:1px solid var(--my-line);border-radius:10px;background:#fff}
+.cd-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
+.cd-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.cd-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
+.cd-list{margin:0;padding:0 18px 0 0;font-size:.88rem;line-height:1.9}
+.cd-out{white-space:pre-wrap;font-size:.88rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px}
+</style>
+</head>
+<body>
+<div class="cd-wrap">
+  <div class="cd-tabs" id="cd-tabs"></div>
+  <div id="cd-panels"></div>
+</div>
+
+<script src="../shared/sites.js?v=1.0.5"></script>
+<script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.0.5"></script>
+<script>
+(function () {
+  "use strict";
+  var TABS = [
+    { id: "build", name: "🧱 بناء صفحة" },
+    { id: "editor", name: "✏️ محرر مباشر" },
+    { id: "check", name: "🔍 فحص سريع" },
+    { id: "snippets", name: "🧩 مقتطفات" },
+    { id: "export", name: "📦 تصدير" }
+  ];
+  var current = "build";
+
+  var SNIPPETS = {
+    button: '<button class="btn">اضغط هنا</button>\n<style>.btn{font:inherit;font-weight:800;background:#0f6b57;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}</style>',
+    card: '<div class="card"><h3>العنوان</h3><p>نص قصير يوضّح الفكرة.</p></div>\n<style>.card{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:14px;font-family:system-ui;max-width:320px}</style>',
+    table: '<table class="t"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th></tr></thead><tbody><tr><td>عسل</td><td>12</td><td>150</td></tr></tbody></table>\n<style>.t{width:100%;border-collapse:collapse;font-family:system-ui}.t th,.t td{border-bottom:1px solid #e2e6e3;padding:8px;text-align:right}</style>',
+    form: '<form class="f"><label>الاسم<input type="text" placeholder="اسمك"></label><label>التليفون<input type="tel" placeholder="01xxxxxxxxx"></label><button>إرسال</button></form>\n<style>.f{display:grid;gap:10px;max-width:320px;font-family:system-ui}.f input{font:inherit;padding:8px;border:1px solid #e2e6e3;border-radius:8px}.f button{font:inherit;font-weight:800;background:#0f6b57;color:#fff;border:0;border-radius:8px;padding:10px}</style>'
+  };
+
+  function read(name, fallback) {
+    try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; }
+    catch (e) { return fallback; }
+  }
+  function write(name, value) { CoreTenant.set(name, value); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 0 }); }
+
+  function pageTemplate(opts) {
+    var title = opts.title || "صفحة جديدة";
+    var color = opts.color || "#0f6b57";
+    var body = opts.body || "";
+    return "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>" + esc(title) + "</title>\n<style>\n:root{--c:" + color + "}\nbody{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#f7f7f5;color:#16211d;direction:rtl}\nheader{background:var(--c);color:#fff;padding:18px}\nmain{max-width:720px;margin:0 auto;padding:18px}\n.card{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:16px;margin-bottom:12px}\nh1,h2,h3{margin:0 0 8px}\np{line-height:1.9;margin:0 0 8px}\n</style>\n</head>\n<body>\n<header><h1>" + esc(title) + "</h1></header>\n<main>\n" + body + "\n</main>\n</body>\n</html>";
+  }
+
+  function renderTabs() {
+    document.getElementById("cd-tabs").innerHTML = TABS.map(function (t) {
+      return '<button class="cd-tab' + (t.id === current ? " cd-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
+    }).join("");
+  }
+
+  function panelBuild() {
+    var s = read("code.build", { title: "", color: "#0f6b57", idea: "", out: "" });
+    return '<section class="cd-card"><div class="cd-head"><h2>بناء صفحة</h2><span class="cd-chip">من غير كود</span></div><div class="cd-body">' +
+      '<div class="cd-row"><input class="cd-in" id="cd-b-title" placeholder="عنوان الصفحة" value="' + esc(s.title) + '"><input class="cd-in" id="cd-b-color" type="color" value="' + esc(s.color) + '" style="max-width:70px"></div>' +
+      '<div class="cd-row"><textarea class="cd-area" id="cd-b-idea" placeholder="اكتب الصفحة عايزة تعمل إيه: عنوان، فقرة، كروت، جدول…" style="direction:rtl;text-align:right">' + esc(s.idea) + '</textarea></div>' +
+      '<div class="cd-row"><button class="cd-btn" type="button" id="cd-b-go">ابنِ الصفحة</button><button class="cd-btn cd-btn--g" type="button" id="cd-b-dl">نزّل</button></div>' +
+      '<iframe class="cd-frame" id="cd-b-frame" sandbox="allow-same-origin" title="معاينة"></iframe>' +
+      '<p class="cd-hint">البناء محلي: بيحوّل وصفك لعناصر جاهزة (عنوان، فقرات، كروت) بألوانك — مفيش أي إرسال.</p></div></section>';
+  }
+
+  function panelEditor() {
+    var s = read("code.editor", { html: SNIPPETS.card, css: "", js: "" });
+    return '<section class="cd-card"><div class="cd-head"><h2>محرر مباشر</h2><span class="cd-chip">معاينة فورية</span></div><div class="cd-body">' +
+      '<div class="cd-row"><textarea class="cd-area" id="cd-e-html" placeholder="HTML">' + esc(s.html) + '</textarea></div>' +
+      '<div class="cd-row"><textarea class="cd-area" id="cd-e-css" placeholder="CSS">' + esc(s.css) + '</textarea></div>' +
+      '<div class="cd-row"><textarea class="cd-area" id="cd-e-js" placeholder="JavaScript">' + esc(s.js) + '</textarea></div>' +
+      '<div class="cd-row"><button class="cd-btn" type="button" id="cd-e-run">حدّث المعاينة</button><button class="cd-btn cd-btn--g" type="button" id="cd-e-clear">فضّي</button></div>' +
+      '<iframe class="cd-frame" id="cd-e-frame" sandbox="allow-scripts" title="معاينة الكود"></iframe></div></section>';
+  }
+
+  function panelCheck() {
+    return '<section class="cd-card"><div class="cd-head"><h2>فحص سريع</h2><span class="cd-chip">قبل النشر</span></div><div class="cd-body">' +
+      '<p class="cd-hint">بيفحص الصفحة اللي في المحرر: وسوم مفتوحة، صور بدون وصف، روابط خارجية، ونصوص ناقصة.</p>' +
+      '<div class="cd-row"><button class="cd-btn" type="button" id="cd-k-go">افحص</button></div>' +
+      '<div class="cd-out" id="cd-k-out">لسه مفيش فحص.</div></div></section>';
+  }
+
+  function panelSnippets() {
+    return '<section class="cd-card"><div class="cd-head"><h2>مقتطفات</h2><span class="cd-chip">' + money(Object.keys(SNIPPETS).length) + ' جاهزة</span></div><div class="cd-body">' +
+      '<p class="cd-hint">اضغط على أي مقتطف وهو ينزل في المحرر جاهز.</p>' +
+      '<div class="cd-row">' + Object.keys(SNIPPETS).map(function (key) {
+        var label = key === "button" ? "زر" : (key === "card" ? "كارت" : (key === "table" ? "جدول" : "فورم"));
+        return '<button class="cd-btn cd-btn--g" type="button" data-snip="' + key + '">' + label + "</button>";
+      }).join("") + '</div></div></section>';
+  }
+
+  function panelExport() {
+    var s = read("code.editor", { html: "", css: "", js: "" });
+    var size = (s.html || "").length + (s.css || "").length + (s.js || "").length;
+    return '<section class="cd-card"><div class="cd-head"><h2>تصدير</h2><span class="cd-chip">' + money(size) + ' حرف</span></div><div class="cd-body">' +
+      '<div class="cd-row"><button class="cd-btn" type="button" id="cd-x-dl">نزّل صفحة HTML كاملة</button>' +
+      '<button class="cd-btn cd-btn--g" type="button" id="cd-x-copy">انسخ الكود</button></div>' +
+      '<p class="cd-hint">الملف اللي بيتنزّل صفحة واحدة كاملة (HTML + CSS + JS) تفتح على أي متصفح أو ترفعها على أي استضافة.</p></div></section>';
+  }
+
+  function fullDoc() {
+    var s = read("code.editor", { html: "", css: "", js: "" });
+    return "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>صفحة</title>\n<style>" + (s.css || "") + "</style>\n</head>\n<body>\n" + (s.html || "") + "\n<script>" + (s.js || "") + "<\/script>\n</body>\n</html>";
+  }
+
+  function buildFromIdea(text) {
+    var lines = String(text || "").split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var blocks = lines.map(function (line) {
+      if (/^[-•*]/.test(line)) return '<div class="card"><p>' + esc(line.replace(/^[-•*]\s*/, "")) + "</p></div>";
+      if (line.length < 40) return '<div class="card"><h2>' + esc(line) + "</h2></div>";
+      return '<div class="card"><p>' + esc(line) + "</p></div>";
+    }).join("\n");
+    return blocks || '<div class="card"><p>ضيف سطرين في الوصف وأنا أبني منهم الصفحة.</p></div>';
+  }
+
+  function render() {
+    renderTabs();
+    var host = document.getElementById("cd-panels");
+    if (current === "build") host.innerHTML = panelBuild();
+    else if (current === "editor") host.innerHTML = panelEditor();
+    else if (current === "check") host.innerHTML = panelCheck();
+    else if (current === "snippets") host.innerHTML = panelSnippets();
+    else host.innerHTML = panelExport();
+    wire();
+    if (current === "build") previewBuild();
+    if (current === "editor") previewEditor();
+  }
+
+  function previewBuild() {
+    var s = read("code.build", { title: "", color: "#0f6b57", idea: "", out: "" });
+    var frame = document.getElementById("cd-b-frame");
+    if (!frame) return;
+    if (!s.out) { frame.srcdoc = pageTemplate({ title: s.title || "صفحة جديدة", color: s.color, body: '<div class="card"><p>اكتب وصف الصفحة واضغط «ابنِ الصفحة».</p></div>' }); return; }
+    frame.srcdoc = s.out;
+  }
+  function previewEditor() {
+    var frame = document.getElementById("cd-e-frame");
+    if (frame) frame.srcdoc = fullDoc();
+  }
+
+  function checkCode() {
+    var s = read("code.editor", { html: "", css: "", js: "" });
+    var html = s.html || "";
+    var problems = [];
+    var tags = ["div", "p", "span", "a", "section", "form", "table", "ul", "li", "button", "h1", "h2", "h3"];
+    tags.forEach(function (tag) {
+      var open = (html.match(new RegExp("<" + tag + "(\\s|>)", "g")) || []).length;
+      var close = (html.match(new RegExp("</" + tag + ">", "g")) || []).length;
+      if (open > close) problems.push("فيه " + (open - close) + " وسم <" + tag + "> مفتوح ومش مقفول");
+    });
+    var imgs = html.match(/<img[^>]*>/g) || [];
+    imgs.forEach(function (img) { if (!/alt=/.test(img)) problems.push("صورة من غير alt (مهم لقارئ الشاشة)"); });
+    if (/https?:\/\//.test(html) && !/rel="?noopener/.test(html)) problems.push("في رابط خارجي من غير rel=noopener");
+    if (!/<h1|<h2/.test(html)) problems.push("مفيش عنوان واضح (h1 أو h2)");
+    if (!/<html/i.test(html) && html.length > 2000) problems.push("الكود طويل — الأفضل تحطه في ملف كامل");
+    var out = document.getElementById("cd-k-out");
+    if (!out) return;
+    if (!problems.length) { out.textContent = "تمام — مفيش مشاكل واضحة. الصفحة جاهزة."; return; }
+    out.textContent = "لقيت " + problems.length + " حاجة:\n" + problems.map(function (p) { return "• " + p; }).join("\n");
+  }
+
+  function wire() {
+    var go = document.getElementById("cd-b-go");
+    if (go) go.addEventListener("click", function () {
+      var title = document.getElementById("cd-b-title").value.trim() || "صفحة جديدة";
+      var color = document.getElementById("cd-b-color").value || "#0f6b57";
+      var idea = document.getElementById("cd-b-idea").value;
+      var out = pageTemplate({ title: title, color: color, body: buildFromIdea(idea) });
+      write("code.build", { title: title, color: color, idea: idea, out: out });
+      previewBuild();
+    });
+    var dl = document.getElementById("cd-b-dl");
+    if (dl) dl.addEventListener("click", function () {
+      var s = read("code.build", { out: "" });
+      if (!s.out) return;
+      download(s.out, "صفحة.html");
+    });
+    var run = document.getElementById("cd-e-run");
+    if (run) run.addEventListener("click", function () {
+      write("code.editor", {
+        html: document.getElementById("cd-e-html").value,
+        css: document.getElementById("cd-e-css").value,
+        js: document.getElementById("cd-e-js").value
+      });
+      previewEditor();
+    });
+    var clear = document.getElementById("cd-e-clear");
+    if (clear) clear.addEventListener("click", function () {
+      write("code.editor", { html: "", css: "", js: "" });
+      render();
+    });
+    document.querySelectorAll("[data-snip]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-snip");
+        var s = read("code.editor", { html: "", css: "", js: "" });
+        s.html = (s.html ? s.html + "\n" : "") + SNIPPETS[key];
+        write("code.editor", s);
+        current = "editor";
+        render();
+      });
+    });
+    var kgo = document.getElementById("cd-k-go");
+    if (kgo) kgo.addEventListener("click", checkCode);
+    var xdl = document.getElementById("cd-x-dl");
+    if (xdl) xdl.addEventListener("click", function () { download(fullDoc(), "صفحة-كاملة.html"); });
+    var xcopy = document.getElementById("cd-x-copy");
+    if (xcopy) xcopy.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullDoc());
+    });
+  }
+
+  function download(text, name) {
+    var blob = new Blob([text], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+
+  document.getElementById("cd-tabs").addEventListener("click", function (event) {
+    var btn = event.target.closest("[data-tab]");
+    if (!btn) return;
+    current = btn.getAttribute("data-tab");
+    render();
+  });
+
+  render();
+  if (window.CoreShell) CoreShell.mount({ name: "البرمجة", logo: "../shared/logo.svg", hub: "../hub/" });
+})();
+</script>
+</body>
+</html>
