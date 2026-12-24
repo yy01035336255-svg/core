@@ -160,13 +160,16 @@ check("مفيش مفاتيح أو أسرار في المستودع", () => {
     /ghp_[A-Za-z0-9]{20,}/,
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   ];
-  const skip = ["node_modules", ".git", "tests"];
+  const skip = ["node_modules", ".git", "tests", "dist"];
+  // ملفات بتتعرّف على المفاتيح: بتحتوي أنماط وأسماء أدوار، مش مفاتيح حقيقية
+  const allow = ["shared/keydetect.js"];
   const bad = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (skip.includes(entry.name)) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) { walk(full); continue; }
+      if (allow.includes(path.relative(ROOT, full))) continue;
       if (!/\.(js|mjs|html|json|css|md|yml|yaml|py|txt)$/.test(entry.name)) continue;
       const text = fs.readFileSync(full, "utf8");
       for (const re of patterns) {
