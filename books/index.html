@@ -5,20 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f6b57">
 <title>الحسابات مستر يوسف</title>
-<link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.5">
 <style>
 body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
 .bk-wrap{max-width:900px;margin:0 auto;padding:14px}
-.bk-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
-.bk-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
-.bk-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
-.bk-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
-.bk-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
-.bk-head h2{margin:0;font-size:.95rem;font-weight:800}
-.bk-body{padding:12px 14px}
 .bk-form{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 @media(max-width:620px){.bk-form{grid-template-columns:1fr 1fr}}
-.bk-in{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
+.bk-in{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box}
 .bk-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
 .bk-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
 .bk-btn--sm{padding:5px 10px;font-size:.8rem}
@@ -28,46 +21,34 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .bk-num{font-variant-numeric:tabular-nums;text-align:center}
 .bk-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
 .bk-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
-.bk-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0}
+.bk-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.9}
 .bk-out{font-size:1.1rem;font-weight:800;color:var(--my-accent);margin-top:8px}
 .bk-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
+.bk-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
 <div class="bk-wrap">
-  <div class="bk-tabs" id="bk-tabs"></div>
-  <div id="bk-panels"></div>
+  <div id="tk-root"></div>
 </div>
-
-<script src="../shared/auth.js?v=1.0.4"></script>
-<script src="../shared/shell.js?v=1.0.4"></script>
-<script src="../shared/tenancy.js?v=1.0.4"></script>
+<script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="../shared/tenancy.js?v=1.0.5"></script>
+<script src="../shared/toolkit.js?v=1.0.6"></script>
 <script>
 (function () {
   "use strict";
-  var TABS = [
-    { id: "invoices", name: "🧾 الفواتير" },
-    { id: "customers", name: "👥 سجل العملاء" },
-    { id: "debts", name: "📕 دفتر الديون" },
-    { id: "installments", name: "💳 حاسبة الأقساط" },
-    { id: "expenses", name: "🧾 المصاريف" },
-    { id: "budget", name: "🧮 ميزانية الشهر" }
-  ];
-  var current = "invoices";
+  var LIMIT = "مجاني بلا حد · محلي";
 
   function read(name, fallback) { try { var v = CoreTenant.get(name, null); return v == null ? fallback : v; } catch (e) { return fallback; } }
-  function write(name, value) { CoreTenant.set(name, value); }
+  function write(name, value) { try { CoreTenant.set(name, value); } catch (e) {} }
   function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
-  function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function today() { return new Date().toISOString().slice(0, 10); }
+  function month() { return new Date().toISOString().slice(0, 7); }
 
-  function renderTabs() {
-    document.getElementById("bk-tabs").innerHTML = TABS.map(function (t) {
-      return '<button class="bk-tab' + (t.id === current ? " bk-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
-    }).join("");
-  }
-
-  function panelInvoices() {
+  /* ---------- الفواتير ---------- */
+  function invoicesHtml() {
     var list = read("books.invoices", []);
     var rows = list.map(function (inv, index) {
       return "<tr><td>" + esc(inv.number) + "</td><td>" + esc(inv.customer) + "</td><td>" + esc(inv.date) + "</td>" +
@@ -78,14 +59,14 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     }).join("");
     var total = list.reduce(function (sum, inv) { return sum + Number(inv.total || 0); }, 0);
     var unpaid = list.filter(function (inv) { return !inv.paid; }).reduce(function (sum, inv) { return sum + Number(inv.total || 0); }, 0);
-    return '<section class="bk-card"><div class="bk-head"><h2>الفواتير</h2><span class="bk-chip">' + list.length + ' فاتورة</span></div><div class="bk-body">' +
-      '<div class="bk-form"><input class="bk-in" id="bk-inv-no" placeholder="رقم الفاتورة"><input class="bk-in" id="bk-inv-cust" placeholder="العميل"><input class="bk-in" id="bk-inv-date" type="date" value="' + today() + '"><input class="bk-in" id="bk-inv-total" type="number" placeholder="الإجمالي"></div>' +
+    return '<div class="bk-form"><input class="bk-in" id="bk-inv-no" placeholder="رقم الفاتورة"><input class="bk-in" id="bk-inv-cust" placeholder="العميل"><input class="bk-in" id="bk-inv-date" type="date" value="' + today() + '"><input class="bk-in" id="bk-inv-total" type="number" placeholder="الإجمالي"></div>' +
       '<div class="bk-form"><input class="bk-in" id="bk-inv-item" placeholder="الصنف / البيان"><input class="bk-in" id="bk-inv-qty" type="number" placeholder="الكمية"><input class="bk-in" id="bk-inv-price" type="number" placeholder="سعر الوحدة"><button class="bk-btn" type="button" id="bk-inv-add">أضف فاتورة</button></div>' +
-      (list.length ? '<table class="bk-table"><thead><tr><th>رقم</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="bk-empty">مفيش فواتير لسه.</p>') +
-      '<p class="bk-hint">إجمالي الفواتير: ' + money(total) + ' — غير مدفوع: ' + money(unpaid) + '</p></div></section>';
+      (list.length ? '<div class="bk-scroll"><table class="bk-table"><thead><tr><th>رقم</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="bk-empty">مفيش فواتير لسه.</p>') +
+      '<p class="bk-hint">إجمالي الفواتير: ' + money(total) + ' — غير مدفوع: ' + money(unpaid) + '</p>';
   }
 
-  function panelCustomers() {
+  /* ---------- سجل العملاء ---------- */
+  function customersHtml() {
     var list = read("books.customers", []);
     var invoices = read("books.invoices", []);
     var rows = list.map(function (c, index) {
@@ -95,13 +76,13 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         "<td>" + esc(c.note || "") + "</td>" +
         "<td><button class='bk-btn bk-btn--g bk-btn--sm' type='button' data-cdel='" + index + "'>حذف</button></td></tr>";
     }).join("");
-    return '<section class="bk-card"><div class="bk-head"><h2>سجل العملاء</h2><span class="bk-chip">' + list.length + ' عميل</span></div><div class="bk-body">' +
-      '<div class="bk-form"><input class="bk-in" id="bk-c-name" placeholder="الاسم"><input class="bk-in" id="bk-c-phone" placeholder="الموبايل"><input class="bk-in" id="bk-c-note" placeholder="ملاحظات"><button class="bk-btn" type="button" id="bk-c-add">أضف عميل</button></div>' +
-      (list.length ? '<table class="bk-table"><thead><tr><th>الاسم</th><th>الموبايل</th><th>إجمالي مبيعاته</th><th>ملاحظات</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="bk-empty">مفيش عملاء لسه.</p>') +
-      '<p class="bk-hint">إجمالي المبيعات لكل عميل بيتحسب من الفواتير اللي باسمه.</p></div></section>';
+    return '<div class="bk-form"><input class="bk-in" id="bk-c-name" placeholder="الاسم"><input class="bk-in" id="bk-c-phone" placeholder="الموبايل"><input class="bk-in" id="bk-c-note" placeholder="ملاحظات"><button class="bk-btn" type="button" id="bk-c-add">أضف عميل</button></div>' +
+      (list.length ? '<div class="bk-scroll"><table class="bk-table"><thead><tr><th>الاسم</th><th>الموبايل</th><th>إجمالي مبيعاته</th><th>ملاحظات</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="bk-empty">مفيش عملاء لسه.</p>') +
+      '<p class="bk-hint">إجمالي المبيعات لكل عميل بيتحسب من الفواتير اللي باسمه.</p>';
   }
 
-  function panelDebts() {
+  /* ---------- دفتر الديون ---------- */
+  function debtsHtml() {
     var list = read("books.debts", []);
     var rows = list.map(function (d, index) {
       var left = Number(d.amount || 0) - Number(d.paid || 0);
@@ -112,176 +93,177 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     }).join("");
     var mine = list.filter(function (d) { return d.dir === "ليّا"; }).reduce(function (s, d) { return s + (Number(d.amount) - Number(d.paid || 0)); }, 0);
     var onMe = list.filter(function (d) { return d.dir === "عليّا"; }).reduce(function (s, d) { return s + (Number(d.amount) - Number(d.paid || 0)); }, 0);
-    return '<section class="bk-card"><div class="bk-head"><h2>دفتر الديون</h2><span class="bk-chip">' + list.length + '</span></div><div class="bk-body">' +
-      '<div class="bk-form"><input class="bk-in" id="bk-d-who" placeholder="الاسم"><select class="bk-in" id="bk-d-dir"><option>ليّا</option><option>عليّا</option></select><input class="bk-in" id="bk-d-amount" type="number" placeholder="المبلغ"><button class="bk-btn" type="button" id="bk-d-add">أضف</button></div>' +
-      (list.length ? '<table class="bk-table"><thead><tr><th>الاسم</th><th>الاتجاه</th><th>المبلغ</th><th>اتسدد</th><th>المتبقي</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="bk-empty">مفيش ديون مسجلة.</p>') +
-      '<p class="bk-hint">ليّا: ' + money(mine) + ' — عليّا: ' + money(onMe) + '</p></div></section>';
+    return '<div class="bk-form"><input class="bk-in" id="bk-d-who" placeholder="الاسم"><select class="bk-in" id="bk-d-dir"><option>ليّا</option><option>عليّا</option></select><input class="bk-in" id="bk-d-amount" type="number" placeholder="المبلغ"><button class="bk-btn" type="button" id="bk-d-add">أضف</button></div>' +
+      (list.length ? '<div class="bk-scroll"><table class="bk-table"><thead><tr><th>الاسم</th><th>الاتجاه</th><th>المبلغ</th><th>اتسدد</th><th>المتبقي</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="bk-empty">مفيش ديون مسجلة.</p>') +
+      '<p class="bk-hint">ليّا: ' + money(mine) + ' — عليّا: ' + money(onMe) + '</p>';
   }
 
-  function panelInstallments() {
+  /* ---------- حاسبة الأقساط ---------- */
+  function installmentsHtml() {
     var saved = read("books.inst", { amount: 0, down: 0, months: 12, rate: 0 });
-    return '<section class="bk-card"><div class="bk-head"><h2>حاسبة الأقساط</h2><span class="bk-chip">فايدة بسيطة</span></div><div class="bk-body">' +
-      '<div class="bk-form"><input class="bk-in" id="bk-i-amount" type="number" placeholder="المبلغ" value="' + saved.amount + '">' +
+    return '<div class="bk-form"><input class="bk-in" id="bk-i-amount" type="number" placeholder="المبلغ" value="' + saved.amount + '">' +
       '<input class="bk-in" id="bk-i-down" type="number" placeholder="المقدم" value="' + saved.down + '">' +
       '<input class="bk-in" id="bk-i-months" type="number" placeholder="عدد الشهور" value="' + saved.months + '">' +
       '<input class="bk-in" id="bk-i-rate" type="number" placeholder="فايدة % سنوي" value="' + saved.rate + '"></div>' +
       '<button class="bk-btn" type="button" id="bk-i-calc">احسب القسط</button>' +
-      '<div class="bk-out" id="bk-i-out">—</div><p class="bk-hint" id="bk-i-note"></p></div></section>';
+      '<div class="bk-out" id="bk-i-out">—</div><p class="bk-hint" id="bk-i-note"></p>';
   }
 
-  function panelExpenses() {
+  /* ---------- المصاريف ---------- */
+  function expensesHtml() {
     var list = read("books.expenses", []);
-    var month = new Date().toISOString().slice(0, 7);
-    var thisMonth = list.filter(function (e) { return String(e.date || "").slice(0, 7) === month; });
+    var m = month();
+    var thisMonth = list.filter(function (e) { return String(e.date || "").slice(0, 7) === m; });
     var sum = thisMonth.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
     var rows = list.map(function (e, index) {
       return "<tr><td>" + esc(e.name) + "</td><td>" + esc(e.cat || "—") + "</td><td class='bk-num'>" + money(e.amount) + "</td><td>" + esc(e.date) + "</td>" +
         "<td><button class='bk-btn bk-btn--g bk-btn--sm' type='button' data-edel='" + index + "'>حذف</button></td></tr>";
     }).join("");
-    return '<section class="bk-card"><div class="bk-head"><h2>المصاريف</h2><span class="bk-chip">الشهر: ' + money(sum) + '</span></div><div class="bk-body">' +
+    return '<p class="bk-hint">مصاريف الشهر (' + m + '): <b>' + money(sum) + '</b></p>' +
       '<div class="bk-form"><input class="bk-in" id="bk-e-name" placeholder="البند"><input class="bk-in" id="bk-e-amount" type="number" placeholder="المبلغ"><input class="bk-in" id="bk-e-cat" placeholder="التصنيف"><input class="bk-in" id="bk-e-date" type="date" value="' + today() + '"></div>' +
       '<button class="bk-btn" type="button" id="bk-e-add">أضف مصروف</button>' +
-      (list.length ? '<table class="bk-table" style="margin-top:10px"><thead><tr><th>البند</th><th>التصنيف</th><th>المبلغ</th><th>التاريخ</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="bk-empty">مفيش مصاريف لسه.</p>') +
-      '</div></section>';
+      (list.length ? '<div class="bk-scroll"><table class="bk-table" style="margin-top:10px"><thead><tr><th>البند</th><th>التصنيف</th><th>المبلغ</th><th>التاريخ</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="bk-empty">مفيش مصاريف لسه.</p>');
   }
 
-  function panelBudget() {
+  /* ---------- ميزانية الشهر ---------- */
+  function budgetHtml() {
     var saved = read("books.budget", { income: 0 });
     var list = read("books.expenses", []);
-    var month = new Date().toISOString().slice(0, 7);
-    var spent = list.filter(function (e) { return String(e.date || "").slice(0, 7) === month; }).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
+    var m = month();
+    var spent = list.filter(function (e) { return String(e.date || "").slice(0, 7) === m; }).reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
     var left = Number(saved.income || 0) - spent;
-    return '<section class="bk-card"><div class="bk-head"><h2>ميزانية الشهر</h2><span class="bk-chip">' + month + '</span></div><div class="bk-body">' +
-      '<div class="bk-form"><input class="bk-in" id="bk-b-income" type="number" placeholder="الدخل" value="' + saved.income + '"><button class="bk-btn" type="button" id="bk-b-save">احفظ</button></div>' +
+    return '<div class="bk-form"><input class="bk-in" id="bk-b-income" type="number" placeholder="الدخل" value="' + saved.income + '"><button class="bk-btn" type="button" id="bk-b-save">احفظ</button></div>' +
       '<div class="bk-out" id="bk-b-out">' + (left >= 0 ? "باقي: " + money(left) : "تجاوزت الميزانية بـ " + money(Math.abs(left))) + '</div>' +
-      '<p class="bk-hint">المصاريف مسحوبة من تبويب المصاريف لشهر ' + month + ' — مصروف: ' + money(spent) + ' من دخل ' + money(saved.income) + '.</p></div></section>';
+      '<p class="bk-hint">المصاريف مسحوبة من أداة المصاريف لشهر ' + m + ' — مصروف: ' + money(spent) + ' من دخل ' + money(saved.income) + '.</p>';
   }
 
-  function render() {
-    renderTabs();
-    var host = document.getElementById("bk-panels");
-    if (current === "invoices") host.innerHTML = panelInvoices();
-    else if (current === "customers") host.innerHTML = panelCustomers();
-    else if (current === "debts") host.innerHTML = panelDebts();
-    else if (current === "installments") host.innerHTML = panelInstallments();
-    else if (current === "expenses") host.innerHTML = panelExpenses();
-    else host.innerHTML = panelBudget();
-    wire();
-    if (current === "installments") calcInstallments();
-  }
+  /* ---------- ربط الأزرار ---------- */
+  function wire(rootEl, api) {
+    function on(id, fn) { var el = rootEl.querySelector("#" + id); if (el) el.addEventListener("click", fn); }
+    function each(sel, fn) { rootEl.querySelectorAll(sel).forEach(function (b) { b.addEventListener("click", fn.bind(null, b)); }); }
+    function val(id) { var el = rootEl.querySelector("#" + id); return el ? el.value : ""; }
 
-  function wire() {
-    var inv = document.getElementById("bk-inv-add");
-    if (inv) inv.addEventListener("click", function () {
-      var qty = Number(document.getElementById("bk-inv-qty").value) || 1;
-      var price = Number(document.getElementById("bk-inv-price").value) || 0;
-      var typed = Number(document.getElementById("bk-inv-total").value) || 0;
+    on("bk-inv-add", function () {
+      var qty = Number(val("bk-inv-qty")) || 1;
+      var price = Number(val("bk-inv-price")) || 0;
+      var typed = Number(val("bk-inv-total")) || 0;
       var total = typed || qty * price;
       var list = read("books.invoices", []);
       list.push({
-        number: document.getElementById("bk-inv-no").value.trim() || String(list.length + 1),
-        customer: document.getElementById("bk-inv-cust").value.trim(),
-        date: document.getElementById("bk-inv-date").value || today(),
-        item: document.getElementById("bk-inv-item").value.trim(),
+        number: String(val("bk-inv-no")).trim() || String(list.length + 1),
+        customer: String(val("bk-inv-cust")).trim(),
+        date: val("bk-inv-date") || today(),
+        item: String(val("bk-inv-item")).trim(),
         qty: qty, price: price, total: total, paid: false
       });
-      write("books.invoices", list); render();
+      write("books.invoices", list);
+      api.rerender();
     });
-    document.querySelectorAll("[data-pay]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var list = read("books.invoices", []);
-        var i = Number(b.getAttribute("data-pay"));
-        list[i].paid = !list[i].paid;
-        write("books.invoices", list); render();
-      });
+    each("[data-pay]", function (b) {
+      var list = read("books.invoices", []);
+      var i = Number(b.getAttribute("data-pay"));
+      list[i].paid = !list[i].paid;
+      write("books.invoices", list);
+      api.rerender();
     });
-    document.querySelectorAll("[data-invdel]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var list = read("books.invoices", []); list.splice(Number(b.getAttribute("data-invdel")), 1); write("books.invoices", list); render();
-      });
+    each("[data-invdel]", function (b) {
+      var list = read("books.invoices", []);
+      list.splice(Number(b.getAttribute("data-invdel")), 1);
+      write("books.invoices", list);
+      api.rerender();
     });
-    var cAdd = document.getElementById("bk-c-add");
-    if (cAdd) cAdd.addEventListener("click", function () {
-      var name = document.getElementById("bk-c-name").value.trim();
+    on("bk-c-add", function () {
+      var name = String(val("bk-c-name")).trim();
       if (!name) return;
       var list = read("books.customers", []);
-      list.push({ name: name, phone: document.getElementById("bk-c-phone").value.trim(), note: document.getElementById("bk-c-note").value.trim() });
-      write("books.customers", list); render();
+      list.push({ name: name, phone: String(val("bk-c-phone")).trim(), note: String(val("bk-c-note")).trim() });
+      write("books.customers", list);
+      api.rerender();
     });
-    document.querySelectorAll("[data-cdel]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var list = read("books.customers", []); list.splice(Number(b.getAttribute("data-cdel")), 1); write("books.customers", list); render();
-      });
+    each("[data-cdel]", function (b) {
+      var list = read("books.customers", []);
+      list.splice(Number(b.getAttribute("data-cdel")), 1);
+      write("books.customers", list);
+      api.rerender();
     });
-    var dAdd = document.getElementById("bk-d-add");
-    if (dAdd) dAdd.addEventListener("click", function () {
-      var who = document.getElementById("bk-d-who").value.trim();
+    on("bk-d-add", function () {
+      var who = String(val("bk-d-who")).trim();
       if (!who) return;
       var list = read("books.debts", []);
-      list.push({ who: who, dir: document.getElementById("bk-d-dir").value, amount: Number(document.getElementById("bk-d-amount").value) || 0, paid: 0 });
-      write("books.debts", list); render();
+      list.push({ who: who, dir: val("bk-d-dir"), amount: Number(val("bk-d-amount")) || 0, paid: 0 });
+      write("books.debts", list);
+      api.rerender();
     });
-    document.querySelectorAll("[data-dpay]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var list = read("books.debts", []);
-        var i = Number(b.getAttribute("data-dpay"));
-        var left = Number(list[i].amount || 0) - Number(list[i].paid || 0);
-        list[i].paid = Number(list[i].paid || 0) + Math.min(100, Math.max(0, left));
-        write("books.debts", list); render();
-      });
+    each("[data-dpay]", function (b) {
+      var list = read("books.debts", []);
+      var i = Number(b.getAttribute("data-dpay"));
+      var left = Number(list[i].amount || 0) - Number(list[i].paid || 0);
+      list[i].paid = Number(list[i].paid || 0) + Math.min(100, Math.max(0, left));
+      write("books.debts", list);
+      api.rerender();
     });
-    document.querySelectorAll("[data-ddel]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var list = read("books.debts", []); list.splice(Number(b.getAttribute("data-ddel")), 1); write("books.debts", list); render();
-      });
+    each("[data-ddel]", function (b) {
+      var list = read("books.debts", []);
+      list.splice(Number(b.getAttribute("data-ddel")), 1);
+      write("books.debts", list);
+      api.rerender();
     });
-    var iCalc = document.getElementById("bk-i-calc");
-    if (iCalc) iCalc.addEventListener("click", calcInstallments);
-    var eAdd = document.getElementById("bk-e-add");
-    if (eAdd) eAdd.addEventListener("click", function () {
-      var name = document.getElementById("bk-e-name").value.trim();
+    on("bk-i-calc", function () { calcInstallments(rootEl); });
+    if (rootEl.querySelector("#bk-i-calc")) calcInstallments(rootEl);
+    on("bk-e-add", function () {
+      var name = String(val("bk-e-name")).trim();
       if (!name) return;
       var list = read("books.expenses", []);
-      list.push({ name: name, amount: Number(document.getElementById("bk-e-amount").value) || 0, cat: document.getElementById("bk-e-cat").value.trim(), date: document.getElementById("bk-e-date").value || today() });
-      write("books.expenses", list); render();
+      list.push({ name: name, amount: Number(val("bk-e-amount")) || 0, cat: String(val("bk-e-cat")).trim(), date: val("bk-e-date") || today() });
+      write("books.expenses", list);
+      api.rerender();
     });
-    document.querySelectorAll("[data-edel]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var list = read("books.expenses", []); list.splice(Number(b.getAttribute("data-edel")), 1); write("books.expenses", list); render();
-      });
+    each("[data-edel]", function (b) {
+      var list = read("books.expenses", []);
+      list.splice(Number(b.getAttribute("data-edel")), 1);
+      write("books.expenses", list);
+      api.rerender();
     });
-    var bSave = document.getElementById("bk-b-save");
-    if (bSave) bSave.addEventListener("click", function () {
-      write("books.budget", { income: Number(document.getElementById("bk-b-income").value) || 0 });
-      render();
+    on("bk-b-save", function () {
+      write("books.budget", { income: Number(val("bk-b-income")) || 0 });
+      api.rerender();
     });
   }
 
-  function calcInstallments() {
-    var amount = Number((document.getElementById("bk-i-amount") || {}).value) || 0;
-    var down = Number((document.getElementById("bk-i-down") || {}).value) || 0;
-    var months = Number((document.getElementById("bk-i-months") || {}).value) || 12;
-    var rate = Number((document.getElementById("bk-i-rate") || {}).value) || 0;
+  function calcInstallments(rootEl) {
+    function num(id) { var el = rootEl.querySelector("#" + id); return Number(el ? el.value : 0) || 0; }
+    var amount = num("bk-i-amount");
+    var down = num("bk-i-down");
+    var months = num("bk-i-months") || 12;
+    var rate = num("bk-i-rate");
     var principal = Math.max(0, amount - down);
     var years = months / 12;
     var interest = principal * (rate / 100) * years;
     var total = principal + interest;
     var monthly = months > 0 ? total / months : 0;
     write("books.inst", { amount: amount, down: down, months: months, rate: rate });
-    var out = document.getElementById("bk-i-out");
+    var out = rootEl.querySelector("#bk-i-out");
     if (out) out.textContent = "القسط الشهري: " + money(monthly) + " — الإجمالي: " + money(total);
-    var note = document.getElementById("bk-i-note");
+    var note = rootEl.querySelector("#bk-i-note");
     if (note) note.textContent = "المبلغ الممول " + money(principal) + " + فايدة " + money(interest) + " على " + months + " شهر.";
   }
 
-  document.getElementById("bk-tabs").addEventListener("click", function (event) {
-    var btn = event.target.closest("[data-tab]");
-    if (!btn) return;
-    current = btn.getAttribute("data-tab");
-    render();
+  var TOOLS = [
+    { id: "invoices", icon: "🧾", name: "الفواتير", desc: "سجّل فواتيرك، علّم المدفوع، وشوف المتأخر.", limit: LIMIT, html: invoicesHtml, wire: wire },
+    { id: "customers", icon: "👥", name: "سجل العملاء", desc: "عملاءك وإجمالي مبيعات كل واحد فيهم.", limit: LIMIT, html: customersHtml, wire: wire },
+    { id: "debts", icon: "📕", name: "دفتر الديون", desc: "مين ليه عندك ومين عليك، والتسديد خطوة بخطوة.", limit: LIMIT, html: debtsHtml, wire: wire },
+    { id: "installments", icon: "💳", name: "حاسبة الأقساط", desc: "القسط الشهري بفايدة بسيطة.", limit: LIMIT, html: installmentsHtml, wire: wire },
+    { id: "expenses", icon: "🧾", name: "المصاريف", desc: "مصاريف الشهر بند بند وتصنيفها.", limit: LIMIT, html: expensesHtml, wire: wire },
+    { id: "budget", icon: "🧮", name: "ميزانية الشهر", desc: "دخلك مقابل مصاريف الشهر — باقي ولا تجاوزت.", limit: LIMIT, html: budgetHtml, wire: wire }
+  ];
+
+  CoreToolkit.mountPage({
+    site: "books",
+    title: "الحسابات",
+    note: "٦ أدوات، كل واحدة شاشتها لوحدها، ومعاها ٤ أزرار: تشغيل · إيقاف · نسخ · حذف، والليميت مكتوب على كل أداة.",
+    tools: TOOLS
   });
 
-  render();
   if (window.CoreShell) CoreShell.mount({ name: "الحسابات", logo: "../shared/logo.svg", hub: "../hub/" });
   if (window.CoreSkills) CoreSkills.register({ id: "books", name: "الحسابات", icon: "🧾", href: "../books/", group: "الحسابات" });
 })();
