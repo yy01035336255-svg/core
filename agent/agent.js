@@ -117,6 +117,11 @@
         text = (((data.choices || [])[0] || {}).message || {}).content || "";
       }
       if (!text || !String(text).trim()) return { ok: false, reason: info.label + ": رجّع رد فاضي." };
+      if (root.CoreQuota) {
+        root.CoreQuota.use(provider, 1);
+        root.CoreQuota.fromHeaders(provider, response.headers);
+        root.CoreQuota.check(provider);
+      }
       return { ok: true, text: String(text), provider: provider };
     } catch (error) {
       return { ok: false, reason: "الشبكة قطعت الاتصال بـ " + info.label + " — رجعت للمسار المحلي." };
