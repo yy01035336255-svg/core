@@ -136,8 +136,11 @@
     }
   }
 
+  var gatePromise = null;
+
   function gate(options) {
     options = options || {};
+    if (gatePromise) return gatePromise;
     var appName = options.appName || "مستر يوسف";
     absorbRedirect();
     if (isSignedIn()) {
@@ -149,7 +152,7 @@
     var hasSupabase = !!(cfg.url && cfg.key);
     var pass = readJson(PASS_KEY);
 
-    return new Promise(function (resolve) {
+    gatePromise = new Promise(function (resolve) {
       var host = root.document.createElement("div");
       host.className = "my-gate";
       host.setAttribute("role", "dialog");
@@ -170,7 +173,8 @@
             '</div>'
           : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الرمز</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="٦ حروف أو أرقام على الأقل"></div>' +
             (pass ? '' : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass2">تأكيد الرمز</label><input class="my-gate__input" id="my-pass2" type="password" placeholder="اكتبه تاني"></div>') +
-            '<button class="my-gate__btn" type="button" id="my-go">' + (pass ? "دخول" : "اعمل الرمز وادخل") + '</button>',
+            '<button class="my-gate__btn" type="button" id="my-go">' + (pass ? "دخول" : "اعمل الرمز وادخل") + '</button>' +
+            (pass ? '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-reset">نسيت الرمز؟</button>' : ''),
         '<p class="my-gate__msg" id="my-msg"></p>',
         '<p class="my-gate__hint">' + (hasSupabase
           ? "الدخول بحسابك في Supabase — نفس الحساب بيفتح كل أدوات مستر يوسف."
@@ -185,6 +189,7 @@
       function say(text, tone) { msg.textContent = text || ""; msg.className = "my-gate__msg" + (tone ? " my-gate__msg--" + tone : ""); }
       function done(record) {
         writeJson(SESSION_KEY, record);
+        gatePromise = null;
         host.remove();
         root.document.documentElement.classList.remove("my-pending");
         resolve(user());
@@ -224,6 +229,12 @@
         });
       });
 
+      var reset = host.querySelector("#my-reset");
+      if (reset) reset.addEventListener("click", function () {
+        if (!root.confirm("ده هيشيل رمز الجهاز من المتصفح ده، وتعمل رمز جديد. الحاجات المحفوظة مش هتتمسح. نكمل؟")) return;
+        try { root.localStorage.removeItem(PASS_KEY); root.localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        root.location.reload();
+      });
       host.querySelector("#my-go").addEventListener("click", submit);
       host.addEventListener("keydown", function (event) { if (event.key === "Enter") submit(); });
       var signup = host.querySelector("#my-signup");
@@ -240,6 +251,7 @@
       var first = host.querySelector("#my-email") || host.querySelector("#my-pass");
       if (first && first.focus) first.focus();
     });
+    return gatePromise;
   }
 
   root.CoreAuth = {
