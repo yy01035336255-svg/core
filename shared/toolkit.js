@@ -245,7 +245,7 @@
     }
 
     listScreen();
-    return { list: listScreen, open: function (id) {
+    return { list: listScreen, reopen: function () { if (current.tool) toolScreen(current.tool); }, open: function (id) {
       var tool = allTools(site, builtin).filter(function (t) { return t.id === id; })[0];
       if (tool) { current.tool = tool; toolScreen(tool); }
     } };
