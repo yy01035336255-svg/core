@@ -271,7 +271,11 @@
     return "⚙️ فهم محلي على الجهاز: أوامر جاهزة بس (من غير مفتاح ومن غير نت). عشان يفهم أي كلام حر، حط مفتاح مجاني في ⚙️ الإعدادات.";
   }
 
+  var panelInited = false;
+
   function initVoicePanel() {
+    if (panelInited) return;
+    panelInited = true;
     var micEl = $("va-mic"), textEl = $("va-text"), sendEl = $("va-send");
     var logEl = $("va-log"), statusEl = $("va-status"), noteEl = $("va-note");
     var muteEl = $("va-mute"), clearEl = $("va-clear"), helpEl = $("va-help");
@@ -824,14 +828,47 @@
     setStatus(Recognition ? "دوس «اتكلم» وابدأ." : "اكتب أمرك في الصندوق — التعرّف على الكلام مش متاح هنا.", Recognition ? "" : "bad");
   }
 
-  window.CoreVoice = {
+  // شبكة المساعد (الشيت اللي بيطلع من تحت): بنوصلها هنا كمان، عشان تشتغل
+  // حتى لو ملف التطبيق نادى init قبل ما الملف ده يتحمّل.
+  function wireSheet() {
+    var sheet = $("va-sheet"), fab = $("va-fab"), openBtn = $("va-open-here"), closeBtn = $("va-close");
+    function open() {
+      if (!sheet) return false;
+      sheet.hidden = false;
+      if (fab) fab.setAttribute("aria-expanded", "true");
+      document.body.classList.add("va-sheet-open");
+      return true;
+    }
+    function close() {
+      if (!sheet) return false;
+      sheet.hidden = true;
+      if (fab) fab.setAttribute("aria-expanded", "false");
+      document.body.classList.remove("va-sheet-open");
+      return true;
+    }
+    if (fab && !fab.dataset.vaBound) { fab.dataset.vaBound = "1"; fab.addEventListener("click", open); }
+    if (openBtn && !openBtn.dataset.vaBound) { openBtn.dataset.vaBound = "1"; openBtn.addEventListener("click", open); }
+    if (closeBtn && !closeBtn.dataset.vaBound) { closeBtn.dataset.vaBound = "1"; closeBtn.addEventListener("click", close); }
+    if (sheet && !sheet.dataset.vaBound) {
+      sheet.dataset.vaBound = "1";
+      sheet.addEventListener("click", function (event) { if (event.target === sheet) close(); });
+      document.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
+    }
+    window.CoreVoiceOpen = open;
+    window.CoreVoiceClose = close;
+    return !!(fab && sheet);
+  }
+
+  window.CoreVoice = Object.assign({}, window.CoreVoice || {}, {
     init: initVoicePanel,
+    wireSheet: wireSheet,
     normalize: normalize,
     parseCommand: parseCommand,
     findSectionLabel: findSectionLabel,
     hasArabicVoice: hasArabicVoice,
     speak: speak
-  };
+  });
 
   try { initVoicePanel(); } catch (error) { console.error("voice panel failed", error); }
+  try { wireSheet(); } catch (error) { console.error("voice sheet wiring failed", error); }
 })();
