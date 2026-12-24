@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>برنامج — مستر يوسف</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #f6f5f2; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; color: #0f1725; }
+    .msg { display: grid; place-content: center; justify-items: center; gap: 10px; height: 100%; text-align: center; padding: 24px; }
+    .msg h1 { font-size: 17px; margin: 0; }
+    .msg p { margin: 0; font-size: 13px; color: #5c6675; line-height: 1.7; max-width: 42ch; }
+    .msg a { color: #2563eb; font-weight: 700; text-decoration: none; border-bottom: 1px solid currentColor; }
+    .msg .e { font-size: 34px; }
+  </style>
+</head>
+<body>
+<script>
+(function () {
+  "use strict";
+  var PKEY = "studio.projects.v1";
+  var params = new URLSearchParams(location.search);
+  var id = params.get("p") || "";
+
+  function fail(title, text) {
+    document.body.innerHTML =
+      '<div class="msg"><span class="e">🗂</span><h1>' + title + "</h1><p>" + text +
+      ' <a href="index.html">ارجع للاستوديو</a></p></div>';
+  }
+
+  var projects = [];
+  try {
+    var raw = localStorage.getItem(PKEY);
+    if (raw) {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) projects = arr;
+    }
+  } catch (e) { projects = []; }
+
+  var project = projects.filter(function (p) { return p && p.id === id; })[0];
+  if (!project) project = projects[0];
+
+  if (!project || !project.code) {
+    fail("مفيش برنامج هنا", "المشروع مش موجود على الجهاز ده. يمكن اتمسح، أو التاب اتفتح على جهاز تاني.");
+    return;
+  }
+
+  document.title = project.name + " — مستر يوسف";
+
+  // بنكتب البرنامج في الصفحة نفسها عشان يشتغل مستقل، وبيحفظ بياناته في المتصفح
+  document.open();
+  document.write(project.code);
+  document.close();
+})();
+</script>
+</body>
+</html>
