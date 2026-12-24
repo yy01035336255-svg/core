@@ -847,14 +847,9 @@
       return true;
     }
     if (fab && !fab.dataset.vaBound) { fab.dataset.vaBound = "1"; fab.addEventListener("click", open); }
-    // تاب «المساعد» في القايمة بيفتح الشيت كمان (تفويض — التاب بيتعاد رسمه)
-    if (!document.documentElement.dataset.vaTabBound) {
-      document.documentElement.dataset.vaTabBound = "1";
-      document.addEventListener("click", function (event) {
-        var node = event.target && event.target.closest ? event.target.closest("#va-tab") : null;
-        if (node) setTimeout(open, 80);
-      }, true);
-    }
+    // تاب «المساعد» في القايمة بيفتح الشيت كمان، بعد ما التطبيق يودّي للقسم
+    var tab = $("va-tab");
+    if (tab && !tab.dataset.vaBound) { tab.dataset.vaBound = "1"; tab.addEventListener("click", function () { setTimeout(open, 60); }); }
     if (openBtn && !openBtn.dataset.vaBound) { openBtn.dataset.vaBound = "1"; openBtn.addEventListener("click", open); }
     if (closeBtn && !closeBtn.dataset.vaBound) { closeBtn.dataset.vaBound = "1"; closeBtn.addEventListener("click", close); }
     if (sheet && !sheet.dataset.vaBound) {
