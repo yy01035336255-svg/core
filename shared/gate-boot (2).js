@@ -1,0 +1,67 @@
+/* ============================================================
+   بوابة الدخول الموحّد — مستر يوسف
+   ------------------------------------------------------------
+   بتشتغل مع shared/auth.js: أول ما أي صفحة تفتح، لو الجهاز
+   مش مفتوح، بتظهر شاشة الرمز. تدخل مرة واحدة، وكل المواقع
+   بتفتح على طول (نفس الأصل، ونفس الجلسة في localStorage).
+   ============================================================ */
+(function (root) {
+  "use strict";
+  var doc = root.document;
+  var A = root.CoreAuth;
+  if (!A || !doc) return;
+
+  /* الرئيسية: قائمة البرامج على الجنب — بتتحمّل من هنا عشان index.html مايتلمسش */
+  (function loadPrograms() {
+    try {
+      var p = String(root.location.pathname || "").replace(/index\.html$/, "");
+      if (!/\/core\/$/.test(p)) return;
+      if (doc.querySelector('script[data-programs]')) return;
+      var s = doc.createElement("script");
+      s.src = "shared/home.js?v=3.99.8";
+      s.setAttribute("data-programs", "1");
+      (doc.head || doc.documentElement).appendChild(s);
+    } catch (e) {}
+  })();
+
+  try { if (A.isSignedIn()) return; } catch (e) { return; }
+
+
+  doc.documentElement.classList.add("my-pending");
+
+  /* الجهاز بيتفتح لوحده — مفيش رمز المستخدم لازم يكتبه */
+  if (typeof A.autoDevice === "function") {
+    var opened = A.autoDevice();
+    if (opened && opened.then) {
+      opened.then(function () {
+        doc.documentElement.classList.remove("my-pending");
+        doc.dispatchEvent(new CustomEvent("core:unlocked"));
+      }).catch(function () { boot(); });
+      return;
+    }
+  }
+
+  function appName() {
+    var t = (doc.title || "").replace(/^إيجنت\s*/, "").trim();
+    return t || "مستر يوسف";
+  }
+
+  function boot() {
+    try {
+      A.gate({ appName: appName() }).then(function () {
+        /* الدور من السيرفر قبل ما الصفحة ترسم: لو اتغير في القاعدة يبان فورًا */
+        var T = root.CoreTenant;
+        var pulled = (T && T.refreshRole) ? T.refreshRole() : null;
+        return Promise.resolve(pulled).catch(function () {}).then(function () {
+          doc.documentElement.classList.remove("my-pending");
+          doc.dispatchEvent(new CustomEvent("core:unlocked"));
+        });
+      });
+    } catch (e) {
+      doc.documentElement.classList.remove("my-pending");
+    }
+  }
+
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})(typeof window !== "undefined" ? window : globalThis);
