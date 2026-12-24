@@ -178,13 +178,22 @@
           var el = document.getElementById("tk-f-" + f.id);
           vals[f.id] = el ? el.value : "";
         });
-        var out = "";
-        try { out = tool.run ? tool.run(vals) : "الأداة دي لسه من غير تنفيذ."; }
-        catch (e) { out = "حصل خطأ وأنا بنفّذ: " + e.message; }
-        var used = bump(site, tool.id);
-        document.getElementById("tk-out").textContent = out;
-        var cap = tool.daily || 0;
-        if (cap) document.getElementById("tk-out").textContent += "\n\n— استخدمتها " + ar(used) + " من " + ar(cap) + " النهارده.";
+        var outEl = document.getElementById("tk-out");
+        function show(text) {
+          var used = bump(site, tool.id);
+          outEl.textContent = String(text == null ? "" : text);
+          var cap = tool.daily || 0;
+          if (cap) outEl.textContent += "\n\n— استخدمتها " + ar(used) + " من " + ar(cap) + " النهارده.";
+        }
+        var res = "";
+        try { res = tool.run ? tool.run(vals) : "الأداة دي لسه من غير تنفيذ."; }
+        catch (e) { show("حصل خطأ وأنا بنفّذ: " + e.message); return; }
+        if (res && typeof res.then === "function") {
+          outEl.textContent = "بيشتغل…";
+          res.then(show).catch(function (e) { show("حصل خطأ: " + (e && e.message ? e.message : e)); });
+          return;
+        }
+        show(res);
       });
       document.getElementById("tk-auto").addEventListener("click", function () {
         var ok = linkAutomation(tool.name, "كل يوم");
