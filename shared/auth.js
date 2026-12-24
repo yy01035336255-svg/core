@@ -15,7 +15,7 @@
   var PREF_KEY = "core.auth.pref";
   /* المشروع الافتراضي: الرابط بس. المفتاح العام (anon) بيتحفظ على الجهاز من شاشة الإعدادات
      ومش بيتحط في المستودع عشان فحص الأسرار يعدّي. */
-  var DEFAULT_SUPABASE = { url: "", key: "" };
+  var DEFAULT_SUPABASE = { url: "https://mbetcmjxwarfgwctxiqb.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1iZXRjbWp4d2FyZmd3Y3R4aXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1Mjg3MDQsImV4cCI6MjExMTEwNDcwNH0.mDg4-wPEAcUaP_hR8D8Zn5m6qbv3VfLHTJ4U99basuQ" };
 
   function readJson(key) {
     try { return JSON.parse(root.localStorage.getItem(key) || "null"); } catch (e) { return null; }
@@ -25,8 +25,6 @@
   }
 
   function config() {
-    var pref = readJson(PREF_KEY) || {};
-    if (pref.device) return { url: "", key: "" };
     var saved = readJson(CONFIG_KEY) || {};
     if (saved.url && saved.key) return saved;
     if (DEFAULT_SUPABASE.url && DEFAULT_SUPABASE.key) return { url: DEFAULT_SUPABASE.url, key: DEFAULT_SUPABASE.key };
@@ -158,6 +156,7 @@
 
     var cfg = config();
     var hasSupabase = !!(cfg.url && cfg.key);
+    var accountMode = hasSupabase && !!(readJson(PREF_KEY) || {}).account;
     var pass = readJson(PASS_KEY);
 
     gatePromise = new Promise(function (resolve) {
@@ -168,9 +167,9 @@
       host.innerHTML = [
         '<div class="my-gate__box">',
         '<img class="my-gate__logo" src="' + (options.logo || "../shared/logo.svg") + '" alt="">',
-        '<h1 class="my-gate__title">' + (hasSupabase ? "تسجيل الدخول" : (pass ? "ادخل رمز الجهاز" : "اعمل رمز دخول للجهاز")) + '</h1>',
+        '<h1 class="my-gate__title">' + (accountMode ? "تسجيل الدخول" : (pass ? "ادخل رمز الجهاز" : "اعمل رمز دخول للجهاز")) + '</h1>',
         '<p class="my-gate__app">' + appName + '</p>',
-        hasSupabase
+        accountMode
           ? '<div class="my-gate__field"><label class="my-gate__label" for="my-email">الإيميل</label><input class="my-gate__input" id="my-email" type="email" autocomplete="username" placeholder="you@example.com"></div>' +
             '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الباسورد</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>' +
             '<button class="my-gate__btn" type="button" id="my-go">دخول</button>' +
@@ -183,9 +182,10 @@
           : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الرمز</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="٦ حروف أو أرقام على الأقل"></div>' +
             (pass ? '' : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass2">تأكيد الرمز</label><input class="my-gate__input" id="my-pass2" type="password" placeholder="اكتبه تاني"></div>') +
             '<button class="my-gate__btn" type="button" id="my-go">' + (pass ? "دخول" : "اعمل الرمز وادخل") + '</button>' +
-            (pass ? '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-reset">نسيت الرمز؟</button>' : ''),
+            (pass ? '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-reset">نسيت الرمز؟</button>' : '') +
+            (hasSupabase ? '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-account">الدخول بحساب (إيميل وباسورد)</button>' : ''),
         '<p class="my-gate__msg" id="my-msg"></p>',
-        '<p class="my-gate__hint">' + (hasSupabase
+        '<p class="my-gate__hint">' + (accountMode
           ? "الدخول بحسابك في Supabase — نفس الحساب بيفتح كل أدوات مستر يوسف."
           : "رمز الجهاز بيتحفظ مُشفّر على الجهاز ده بس، وبيفتح كل أدوات مستر يوسف عليه. لو ظبّطت Supabase من الإعدادات هيبقى عندك حساب حقيقي.") + '</p>',
         '</div>'
@@ -246,7 +246,12 @@
       });
       var deviceBtn = host.querySelector("#my-device");
       if (deviceBtn) deviceBtn.addEventListener("click", function () {
-        writeJson(PREF_KEY, { device: true, at: new Date().toISOString() });
+        writeJson(PREF_KEY, { account: false, at: new Date().toISOString() });
+        root.location.reload();
+      });
+      var accountBtn = host.querySelector("#my-account");
+      if (accountBtn) accountBtn.addEventListener("click", function () {
+        writeJson(PREF_KEY, { account: true, at: new Date().toISOString() });
         root.location.reload();
       });
       host.querySelector("#my-go").addEventListener("click", submit);
