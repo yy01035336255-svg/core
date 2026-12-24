@@ -31,7 +31,7 @@
     },
     {
       id: "code", dir: "code", ar: "البرمجة", en: "Code Builder Mr Youssef",
-      role: "تبني وتجرّب وتنشر أدوات من غير ما تكتب كود.", color: "#4338ca", glyph: "code", live: false
+      role: "تبني وتجرّب وتنشر أدوات من غير ما تكتب كود.", color: "#4338ca", glyph: "code", live: true
     },
     {
       id: "automation", dir: "automation", ar: "الأتمتة", en: "Automation Mr Youssef",
