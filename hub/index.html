@@ -3,82 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f5f2">
-  <meta name="description" content="مركز البرامج — كل أدوات لوحة التحكم في مكان واحد، كل أداة بتفتح لوحدها.">
-  <title>مركز البرامج — مستر يوسف</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="hub.css">
-<link rel="stylesheet" href="../shared/brand.css?v=1.0.1">
+  <meta name="theme-color" content="#0f6b57">
+  <meta name="description" content="مركز مستر يوسف — عشرة برامج، كل واحد بلينكه وأدواته.">
+  <title>المركز Mr Youssef</title>
+  <link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+  <style>
+    body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+    .hb-wrap{max-width:960px;margin:0 auto;padding:14px}
+    .hb-hero{background:linear-gradient(135deg,#0f6b57,#0b3b30);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+    .hb-hero h2{margin:0 0 4px;font-size:1.05rem;font-weight:800}
+    .hb-hero p{margin:0;font-size:.82rem;opacity:.92;line-height:1.7}
+    .hb-search{display:flex;gap:8px;margin:12px 0}
+    .hb-search input{font:inherit;flex:1;background:var(--my-surface);color:inherit;border:1px solid var(--my-line);border-radius:12px;padding:10px 12px}
+    .hb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:560px){.hb-grid{grid-template-columns:1fr}}
+    .hb-card{display:block;text-decoration:none;color:inherit;background:var(--my-surface);border:1px solid var(--my-line);
+      border-radius:14px;padding:12px;box-shadow:var(--my-shadow);position:relative;overflow:hidden}
+    .hb-card:active{transform:scale(.995)}
+    .hb-card--soon{opacity:.62}
+    .hb-card__top{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+    .hb-card__icon{width:36px;height:36px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;color:#fff}
+    .hb-card__names{min-width:0}
+    .hb-card__names b{display:block;font-size:.9rem;font-weight:800}
+    .hb-card__names span{display:block;font-size:.74rem;color:var(--my-muted);direction:ltr;text-align:right}
+    .hb-card__role{margin:0;font-size:.8rem;line-height:1.7;color:var(--my-muted)}
+    .hb-chip{position:absolute;top:10px;left:10px;font-size:.68rem;font-weight:800;border-radius:999px;padding:2px 8px;
+      background:color-mix(in srgb,var(--my-accent) 14%,transparent);color:var(--my-accent)}
+    .hb-chip--soon{background:color-mix(in srgb,var(--my-muted) 16%,transparent);color:var(--my-muted)}
+    .hb-note{font-size:.76rem;color:var(--my-muted);margin:14px 0 0;line-height:1.8}
+  </style>
 </head>
 <body>
-
-<a class="skip" href="#main">روح على الأدوات</a>
-
-<header class="topbar">
-  <div class="wrap topbar-in">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" rx="3"/><rect x="13" y="2" width="9" height="9" rx="3" opacity=".68"/><rect x="2" y="13" width="9" height="9" rx="3" opacity=".68"/><rect x="13" y="13" width="9" height="9" rx="3" opacity=".38"/></svg>
-      </span>
-      <span class="brand-text">
-        <strong>مستر يوسف</strong>
-        <small id="brand-sub">مركز البرامج</small>
-      </span>
-    </div>
-    <div class="top-actions">
-      <button class="ghost" id="install-btn" type="button" hidden>تثبيت</button>
-      <button class="ghost icon" id="theme-btn" type="button" aria-label="تبديل الوضع الليلي" title="الوضع الليلي">🌙</button>
-    </div>
-  </div>
-
-  <div class="wrap searchwrap">
-    <div class="searchbox">
-      <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-      <input id="q" type="search" placeholder="دوّر على أداة…" autocomplete="off" enterkeyhint="search" aria-label="بحث في الأدوات">
-      <button class="clearbtn" id="clear" type="button" aria-label="مسح البحث" hidden>✕</button>
-    </div>
-    <nav class="chips" id="chips" aria-label="المجموعات"></nav>
-  </div>
-</header>
-
-<main class="wrap" id="main">
-  <section class="group" id="pinned-sec" hidden>
-    <div class="group-head">
-      <span class="group-emoji" style="--g:#f59e0b" aria-hidden="true">⭐</span>
-      <h2>المثبّتة</h2>
-      <span class="group-count" id="pinned-count">0</span>
-    </div>
-    <div class="grid" id="pinned-grid"></div>
+<div class="hb-wrap">
+  <section class="hb-hero">
+    <h2>المركز Mr Youssef</h2>
+    <p>عشرة برامج، كل واحد بلينكه وأدواته. تدخل مرة واحدة، وتشتغل في اللي إنت عايزه.</p>
   </section>
-
-  <div id="groups"></div>
-
-  <div class="empty" id="empty" hidden>
-    <span class="e-emoji">🔍</span>
-    <strong>مفيش أداة بالاسم ده</strong>
-    <p>جرّب كلمة تانية، أو امسح البحث وشوف كله.</p>
-    <button type="button" id="empty-clear">امسح البحث</button>
+  <div class="hb-search">
+    <input id="hb-q" type="search" placeholder="دوّر على برنامج…" autocomplete="off" aria-label="بحث في البرامج">
   </div>
+  <div class="hb-grid" id="hb-grid"></div>
+  <p class="hb-note" id="hb-note"></p>
+</div>
 
-  <div class="empty" id="error" hidden>
-    <span class="e-emoji">📡</span>
-    <strong>مش قادر أجيب لستة الأدوات</strong>
-    <p>ملف tools.json مش اتقرا. لو النت واقف، افتح الصفحة تاني وانت متصل.</p>
-    <button type="button" id="retry">جرّب تاني</button>
-  </div>
-</main>
+<script src="../shared/sites.js?v=1.0.4"></script>
+<script src="../shared/auth.js?v=1.0.4"></script>
+<script src="../shared/shell.js?v=1.0.4"></script>
+<script>
+(function () {
+  "use strict";
+  var grid = document.getElementById("hb-grid");
+  var note = document.getElementById("hb-note");
+  var q = document.getElementById("hb-q");
 
-<footer class="wrap foot">
-  <p>كل أداة بتفتح لوحدها في تاب. البيانات بتتحفظ على جهازك.</p>
-  <p><a href="../index.html">التطبيق الكامل</a> · <a href="../studio/">استوديو البناء</a> · <span id="ver"></span></p>
-</footer>
+  function card(site) {
+    var href = site.dir ? "../" + site.dir + "/" : "../";
+    var icon = '<span class="hb-card__icon" style="background:' + site.color + '">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      CoreSites.glyphPath(site.glyph) + "</g></svg></span>";
+    var open = site.live ? ' href="' + href + '"' : ' aria-disabled="true"';
+    return '<a class="hb-card' + (site.live ? "" : " hb-card--soon") + '"' + open + '>' +
+      '<span class="hb-chip' + (site.live ? "" : " hb-chip--soon") + '">' + (site.live ? "شغال" : "قريب") + "</span>" +
+      '<div class="hb-card__top">' + icon +
+      '<div class="hb-card__names"><b>' + site.ar + " Mr Youssef</b><span>" + site.en + "</span></div></div>" +
+      '<p class="hb-card__role">' + site.role + "</p></a>";
+  }
 
-<div class="toast" id="toast" role="status" hidden></div>
-<script src="hub.js" defer></script>
-<script src="../shared/auth.js?v=1.0.1"></script>
-<script src="../shared/shell.js?v=1.0.1"></script>
-<script>if (window.CoreShell) CoreShell.mount({ name: "المركز", logo: "../shared/logo.svg", hub: "../hub/" });</script>
+  function render() {
+    var term = (q.value || "").trim().toLowerCase();
+    var list = CoreSites.list().filter(function (s) {
+      if (!term) return true;
+      return (s.ar + " " + s.en + " " + s.role).toLowerCase().indexOf(term) >= 0;
+    });
+    grid.innerHTML = list.length ? list.map(card).join("") : '<p class="hb-note">مفيش برنامج بالاسم ده.</p>';
+    var live = CoreSites.list().filter(function (s) { return s.live; }).length;
+    note.textContent = live + " برنامج شغال دلوقتي من " + CoreSites.list().length + "، والباقي بيتفتح واحد ورا التاني.";
+  }
+
+  q.addEventListener("input", render);
+  render();
+  if (window.CoreShell) CoreShell.mount({ name: "المركز", logo: "../shared/logo.svg", hub: "../hub/" });
+})();
+</script>
 </body>
 </html>
