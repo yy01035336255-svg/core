@@ -10,6 +10,13 @@
 (function (root) {
   "use strict";
 
+  function allowed(action) {
+    try {
+      if (!root.CoreTenant || typeof root.CoreTenant.can !== "function") return true;
+      return root.CoreTenant.can(action);
+    } catch (e) { return true; }
+  }
+
   function tenantGet(name, fallback) {
     try {
       if (root.CoreTenant) { var v = root.CoreTenant.get(name, null); return v == null ? fallback : v; }
@@ -119,8 +126,8 @@
           '<div class="tk-actions">' +
           '<button class="tk-btn" type="button" data-run="' + t.id + '">تشغيل</button>' +
           '<button class="tk-btn tk-btn--g" type="button" data-off="' + t.id + '">' + (off ? "رجّع" : "إيقاف") + "</button>" +
-          '<button class="tk-btn tk-btn--g" type="button" data-copy="' + t.id + '">نسخ</button>' +
-          '<button class="tk-btn tk-btn--danger" type="button" data-del="' + t.id + '">حذف</button>' +
+          (allowed("manage-tools") ? '<button class="tk-btn tk-btn--g" type="button" data-copy="' + t.id + '">نسخ</button>' +
+          '<button class="tk-btn tk-btn--danger" type="button" data-del="' + t.id + '">حذف</button>' : "") +
           "</div></article>";
       }).join("");
       rootEl.innerHTML = '<div class="tk-head"><h1>' + esc(opts.title) + '</h1><span class="tk-chip">' + ar(tools.length) + " أداة</span></div>" +
@@ -151,8 +158,8 @@
         '<div class="tk-actions">' +
         (custom ? '<button class="tk-btn" type="button" id="tk-run-custom">تشغيل</button>' : '<button class="tk-btn" type="button" id="tk-run">شغّل الأداة</button>') +
         '<button class="tk-btn tk-btn--g" type="button" data-off="' + tool.id + '">' + (off ? "رجّع" : "إيقاف") + "</button>" +
-        '<button class="tk-btn tk-btn--g" type="button" data-copy="' + tool.id + '">نسخ</button>' +
-        '<button class="tk-btn tk-btn--danger" type="button" data-del="' + tool.id + '">حذف</button>' +
+        (allowed("manage-tools") ? '<button class="tk-btn tk-btn--g" type="button" data-copy="' + tool.id + '">نسخ</button>' +
+        '<button class="tk-btn tk-btn--danger" type="button" data-del="' + tool.id + '">حذف</button>' : "") +
         "</div>" +
         (custom ? "" : '<div class="tk-out" id="tk-out">النتيجة هتظهر هنا.</div>') +
         '<p class="tk-hint"><button class="tk-btn tk-btn--g tk-btn--sm" type="button" id="tk-auto">اربط بالأتمتة</button> <span id="tk-auto-msg"></span></p>' +
