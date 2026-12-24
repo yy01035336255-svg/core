@@ -150,8 +150,13 @@
     var appName = options.appName || "مستر يوسف";
     absorbRedirect();
     if (isSignedIn()) {
-      root.document.documentElement.classList.remove("my-pending");
-      return Promise.resolve(user());
+      /* الدور من السيرفر قبل ما الصفحة ترسم: أي تغيير في القاعدة يبان على طول */
+      var T0 = root.CoreTenant;
+      var pulled = (T0 && T0.refreshRole) ? T0.refreshRole() : null;
+      return Promise.resolve(pulled).catch(function () {}).then(function () {
+        root.document.documentElement.classList.remove("my-pending");
+        return user();
+      });
     }
 
     var cfg = config();
@@ -202,7 +207,9 @@
         gatePromise = null;
         host.remove();
         root.document.documentElement.classList.remove("my-pending");
-        resolve(user());
+        var T1 = root.CoreTenant;
+        var pulled = (T1 && T1.refreshRole) ? T1.refreshRole() : null;
+        Promise.resolve(pulled).catch(function () {}).then(function () { resolve(user()); });
       }
 
       async function submit() {
