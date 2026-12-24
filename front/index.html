@@ -40,8 +40,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 <script src="../shared/auth.js?v=1.0.4"></script>
 <script src="../shared/shell.js?v=1.0.4"></script>
 <script src="../shared/tenancy.js?v=1.0.4"></script>
-<script src="../shared/keydetect.js?v=1.0.4"></script>
-<script src="../agent/agent.js?v=1.0.4"></script>
+<script src="../shared/keydetect.js?v=1.0.5"></script>
+<script src="../agent/agent.js?v=1.0.5"></script>
 <script>
 (function () {
   "use strict";
@@ -66,12 +66,16 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   /* ---------- قراءة الملفات في المتصفح ---------- */
   async function inflate(bytes) {
     if (typeof DecompressionStream === "undefined") return null;
-    try {
-      var ds = new DecompressionStream("deflate");
-      var stream = new Blob([bytes]).stream().pipeThrough(ds);
-      var buf = await new Response(stream).arrayBuffer();
-      return new Uint8Array(buf);
-    } catch (e) { return null; }
+    var formats = ["deflate", "deflate-raw"];
+    for (var i = 0; i < formats.length; i += 1) {
+      try {
+        var ds = new DecompressionStream(formats[i]);
+        var stream = new Blob([bytes]).stream().pipeThrough(ds);
+        var buf = await new Response(stream).arrayBuffer();
+        return new Uint8Array(buf);
+      } catch (e) { /* جرّب الصيغة التانية */ }
+    }
+    return null;
   }
 
   function readZipNames(bytes) {
@@ -93,24 +97,40 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   async function pdfText(bytes) {
     var raw = new TextDecoder("latin1").decode(bytes);
     var pieces = [];
-    var re = /stream\r?\n?([\s\S]*?)endstream/g;
+    var allInflated = "";
+    var re = /stream\r?\n?/g;
     var match;
     var streams = 0;
-    while ((match = re.exec(raw)) !== null && streams < 12) {
+    while ((match = re.exec(raw)) !== null && streams < 16) {
       streams += 1;
-      var body = match[1];
-      var startIdx = match.index + match[0].indexOf(body);
-      var bytesBody = bytes.subarray(startIdx, startIdx + body.length);
+      var startIdx = match.index + match[0].length;
+      var dictStart = raw.lastIndexOf("<<", match.index);
+      var dict = dictStart >= 0 ? raw.slice(dictStart, match.index) : "";
+      var lenMatch = dict.match(/\/Length\s+(\d+)/);
+      var len = lenMatch ? parseInt(lenMatch[1], 10) : 0;
+      if (!len || len <= 0) {
+        var endIdx = raw.indexOf("endstream", startIdx);
+        len = endIdx > startIdx ? endIdx - startIdx : 0;
+      }
+      if (!len) continue;
+      var bytesBody = bytes.subarray(startIdx, startIdx + len);
       var text = "";
       var inflated = await inflate(bytesBody);
       if (inflated) text = new TextDecoder("latin1").decode(inflated);
-      else text = body;
-      var tj = /\((?:\\.|[^\\()])*\)/g;
-      var found = text.match(tj);
-      if (found) pieces.push(found.map(function (s) { return s.slice(1, -1).replace(/\\([()\\])/g, "$1"); }).join(" "));
+      else text = new TextDecoder("latin1").decode(bytesBody);
+      allInflated += "\n" + text;
+      var printable = text.replace(/[^\x20-\x7E\n]/g, "").length / (text.length || 1);
+      if (printable < 0.6) continue;
+      var found = text.match(/\((?:\\.|[^\\()])*\)/g);
+      if (found) {
+        pieces.push(found.map(function (s) { return s.slice(1, -1).replace(/\\([()\\])/g, "$1"); }).join(" "));
+      }
     }
-    var pages = (raw.match(/\/Type\s*\/Page[^s]/g) || []).length;
-    return { text: pieces.join("\n").trim(), pages: pages || (streams ? 1 : 0) };
+    var scan = raw + "\n" + allInflated;
+    var countMatch = scan.match(/\/Count\s+(\d+)/);
+    var pageHits = (scan.match(/\/Type\s*\/Pages?(?![a-zA-Z])/g) || []).filter(function (hit) { return hit.indexOf("Pages") < 0; });
+    var pages = countMatch ? parseInt(countMatch[1], 10) : pageHits.length;
+    return { text: pieces.join("\n").trim(), pages: pages || 0 };
   }
 
   async function readFile(file) {
@@ -129,7 +149,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         var pbuf = new Uint8Array(await file.arrayBuffer());
         var info = await pdfText(pbuf);
         state.fileText = info.text;
-        state.fileFacts = facts + " — " + info.pages + " صفحة، ونص مستخرج: " + (info.text ? info.text.split(/\s+/).length + " كلمة" : "مفيش (ملف مصوّر)");
+        state.fileFacts = facts + (info.pages ? " — " + info.pages + " صفحة" : "") +
+          (info.text ? "، ونص مستخرج: " + info.text.split(/\s+/).filter(Boolean).length + " كلمة" : "، ومقدرتش أستخرج نص واضح (ملف مضغوط أو مصوّر)");
         return;
       }
       if (/^(text\/|application\/(json|csv|xml))/.test(type) || /\.(txt|csv|md|json|html?)$/i.test(name)) {
