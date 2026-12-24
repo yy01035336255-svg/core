@@ -32,6 +32,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   <div id="tk-root"></div>
 </div>
 <script src="../shared/auth.js?v=1.0.5"></script>
+<script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
 <script src="../shared/tenancy.js?v=1.0.5"></script>
 <script src="../shared/toolkit.js?v=1.0.7"></script>
@@ -254,7 +255,18 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     { id: "debts", icon: "📕", name: "دفتر الديون", desc: "مين ليه عندك ومين عليك، والتسديد خطوة بخطوة.", limit: LIMIT, html: debtsHtml, wire: wire },
     { id: "installments", icon: "💳", name: "حاسبة الأقساط", desc: "القسط الشهري بفايدة بسيطة.", limit: LIMIT, html: installmentsHtml, wire: wire },
     { id: "expenses", icon: "🧾", name: "المصاريف", desc: "مصاريف الشهر بند بند وتصنيفها.", limit: LIMIT, html: expensesHtml, wire: wire },
-    { id: "budget", icon: "🧮", name: "ميزانية الشهر", desc: "دخلك مقابل مصاريف الشهر — باقي ولا تجاوزت.", limit: LIMIT, html: budgetHtml, wire: wire }
+    { id: "budget", icon: "🧮", name: "ميزانية الشهر", desc: "دخلك مقابل مصاريف الشهر — باقي ولا تجاوزت.", limit: LIMIT, html: budgetHtml, wire: wire },
+    { id: "fx", name: "سعر الصرف", icon: "💱", desc: "سعر الجنيه مقابل العملات — بيتحدّث يوميًا.", limit: "مجاني · بدون مفتاح · بيتحدّث يوميًا", daily: 0, api: true,
+      fields: [{ id: "to", label: "العملة", placeholder: "USD أو EUR أو SAR" }],
+      run: function (v) {
+        var to = String(v.to || "USD").trim().toUpperCase();
+        return fetch("https://open.er-api.com/v6/latest/EGP", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("الخدمة ردّت بـ " + r.status); return r.json(); }).then(function (j) {
+          if (!j.rates) throw new Error("مفيش أسعار راجعة.");
+          if (!j.rates[to]) throw new Error("العملة " + to + " مش موجودة. جرّب USD أو EUR أو SAR.");
+          var rate = j.rates[to];
+          return "١ جنيه مصري = " + (1 / rate).toFixed(4) + " " + to + "\n١ " + to + " = " + rate.toFixed(2) + " جنيه مصري\n\n— المصدر: open.er-api.com (مجاني بدون مفتاح، بيتحدّث يوميًا).";
+        });
+      } }
   ];
 
   CoreToolkit.mountPage({
