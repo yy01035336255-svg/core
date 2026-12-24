@@ -113,6 +113,13 @@
     var rootEl = document.getElementById(opts.mountId || "tk-root");
     var current = { tool: null };
 
+    /* الدور ممكن يوصل من السيرفر بعد الرسم — بنعيد الرسم عشان الصلاحيات تتطبق فورًا */
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("core:role", function () {
+        try { if (current.tool) toolScreen(current.tool); else listScreen(); } catch (e) {}
+      });
+    }
+
     function listScreen() {
       var tools = allTools(site, builtin);
       var cards = tools.map(function (t) {
