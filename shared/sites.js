@@ -39,7 +39,7 @@
     },
     {
       id: "files", dir: "files", ar: "الملفات", en: "Files & Docs Mr Youssef",
-      role: "ترفع ملف وترجعلك نتيجة جاهزة.", color: "#0f766e", glyph: "file", live: false
+      role: "ترفع ملف وترجعلك نتيجة جاهزة.", color: "#0f766e", glyph: "file", live: true
     },
     {
       id: "data", dir: "data", ar: "البيانات", en: "Data & Backup Mr Youssef",
