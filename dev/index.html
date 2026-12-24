@@ -297,6 +297,104 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     });
   }
 
+  /* ---------- أداة ٥: مدقّق الكود + إصلاح تلقائي ---------- */
+  function detectLang(code, name) {
+    if (/\.py$/i.test(name || "")) return "python";
+    if (/\.js$/i.test(name || "")) return "js";
+    if (/\.css$/i.test(name || "")) return "css";
+    if (/\.html?$/i.test(name || "")) return "html";
+    var c = String(code || "");
+    if (/^\s*(def |import |from \w+ import|print\()/m.test(c)) return "python";
+    if (/<html|<div|<body/i.test(c)) return "html";
+    if (/^\s*[.#][\w-]+\s*\{/m.test(c)) return "css";
+    return "js";
+  }
+
+  function lintCode(code, lang) {
+    var lines = String(code || "").split("\n");
+    var issues = [];
+    var fixes = { trailing: 0, tabs: 0, eof: 0, spaces: 0 };
+    lines.forEach(function (line, i) {
+      if (/[ \t]+$/.test(line)) issues.push({ line: i + 1, sev: "تنضيف", msg: "مسافات زيادة في آخر السطر", fix: "trailing" });
+      if (/\t/.test(line)) issues.push({ line: i + 1, sev: "تنضيف", msg: "تاب بدل مسافات", fix: "tabs" });
+      if (/\s+$/.test(line) && /\S/.test(line) && !/[ \t]+$/.test(line)) issues.push({ line: i + 1, sev: "تنضيف", msg: "مسافة قبل نهاية السطر" });
+      if (lang === "js" && /\bconsole\.log\(/.test(line)) issues.push({ line: i + 1, sev: "ملاحظة", msg: "console.log سايبه في الكود" });
+      if (lang === "js" && /[^=!<>]==[^=]/.test(line)) issues.push({ line: i + 1, sev: "تحذير", msg: "استخدم === بدل ==" });
+      if (lang === "js" && /\bvar\s+/.test(line)) issues.push({ line: i + 1, sev: "ملاحظة", msg: "var — الأفضل let/const" });
+      if (lang === "python" && /\bprint\s+[^(]/.test(line) && !/#/.test(line)) issues.push({ line: i + 1, sev: "خطأ", msg: "print من غير أقواس (Python 3)" });
+      if (lang === "python" && /^\s*\t/.test(line)) issues.push({ line: i + 1, sev: "تحذير", msg: "تاب في بداية السطر — استخدم ٤ مسافات" });
+      if (lang === "css" && /:\s*[^;{}]+$/.test(line) && !/[;{}]\s*$/.test(line) && !/^\s*\/\//.test(line)) issues.push({ line: i + 1, sev: "تحذير", msg: "خاصية CSS من غير ;" });
+      if (lang === "html" && /<img\b(?![^>]*\balt=)/i.test(line)) issues.push({ line: i + 1, sev: "تحذير", msg: "img من غير alt" });
+    });
+    if (lang === "js") {
+      try { new Function(String(code || "")); }
+      catch (e) { issues.push({ line: 0, sev: "خطأ", msg: "خطأ في الصياغة: " + (e.message || e) }); }
+    }
+    if (lang === "css") {
+      var open = (String(code).match(/{/g) || []).length, close = (String(code).match(/}/g) || []).length;
+      if (open !== close) issues.push({ line: 0, sev: "خطأ", msg: "أقواس مش متطابقة: " + open + " فتح مقابل " + close + " قفل" });
+    }
+    if (lang === "html") {
+      ["div", "section", "main", "body", "html"].forEach(function (tag) {
+        var o = (String(code).match(new RegExp("<" + tag + "\\b", "gi")) || []).length;
+        var c = (String(code).match(new RegExp("</" + tag + ">", "gi")) || []).length;
+        if (o !== c) issues.push({ line: 0, sev: "تحذير", msg: "<" + tag + "> مفتوح " + o + " ومقفول " + c });
+      });
+    }
+    if (code && !/\n$/.test(code)) issues.push({ line: lines.length, sev: "تنضيف", msg: "الملف مش منتهي بسطر جديد", fix: "eof" });
+    return issues;
+  }
+
+  function fixCode(code, lang) {
+    var out = String(code || "").replace(/[ \t]+$/gm, "").replace(/\t/g, "    ");
+    if (out && !/\n$/.test(out)) out += "\n";
+    return out;
+  }
+
+  function lintHtml() {
+    return '<div class="dv-row"><input class="dv-in" id="dv-lint-name" placeholder="اسم الملف (اختياري): app.js" style="max-width:260px">' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-lint-file">ارفع ملف</button>' +
+      '<input type="file" id="dv-lint-input" style="display:none"></div>' +
+      '<textarea class="dv-area" id="dv-lint-code" spellcheck="false">function sum(a, b) {\n  return a + b\n}\n\nconsole.log(sum(2, 3))</textarea>' +
+      '<div class="dv-row" style="margin-top:10px"><button class="dv-btn" type="button" id="dv-lint-go">افحص</button>' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-lint-fix">صلّح تلقائي</button>' +
+      '<button class="dv-btn dv-btn--g" type="button" id="dv-lint-copy">انسخ الكود</button></div>' +
+      '<p class="dv-hint">يفحص JavaScript · Python · HTML · CSS: أخطاء صياغة، أقواس مش متطابقة، تابات، مسافات زيادة، var/==، print من غير أقواس، img من غير alt. الإصلاح التلقائي آمن: مسافات وتابات ونهاية الملف بس.</p>' +
+      '<div id="dv-lint-out"></div>';
+  }
+  function lintWire(rootEl) {
+    var code = rootEl.querySelector("#dv-lint-code");
+    var name = rootEl.querySelector("#dv-lint-name");
+    var out = rootEl.querySelector("#dv-lint-out");
+    var file = rootEl.querySelector("#dv-lint-input");
+    if (!code) return;
+    rootEl.querySelector("#dv-lint-file").addEventListener("click", function () { file.click(); });
+    file.addEventListener("change", async function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      code.value = await f.text();
+      name.value = f.name;
+    });
+    rootEl.querySelector("#dv-lint-go").addEventListener("click", function () {
+      var lang = detectLang(code.value, name.value);
+      var issues = lintCode(code.value, lang);
+      var errs = issues.filter(function (i) { return i.sev === "خطأ"; }).length;
+      out.innerHTML = '<p class="dv-hint">اللغة: <b>' + lang + '</b> — ' + issues.length + ' ملاحظة (' + errs + ' خطأ).</p>' +
+        (issues.length ? '<div class="dv-scroll"><table class="dv-table"><thead><tr><th>سطر</th><th>النوع</th><th>الملاحظة</th></tr></thead><tbody>' +
+          issues.map(function (i) { return '<tr><td>' + (i.line || "—") + '</td><td>' + esc(i.sev) + '</td><td>' + esc(i.msg) + '</td></tr>'; }).join("") +
+          '</tbody></table></div>' : '<p class="dv-hint">نضيف — مفيش ملاحظات.</p>');
+    });
+    rootEl.querySelector("#dv-lint-fix").addEventListener("click", function () {
+      var before = code.value;
+      code.value = fixCode(before, detectLang(before, name.value));
+      out.innerHTML = '<p class="dv-hint">اتصلح: ' + (before.length - code.value.length) + ' حرف اتحذف (مسافات/تابات)، والملف بقى منتهي بسطر جديد. شغّل «افحص» تاني.</p>';
+    });
+    rootEl.querySelector("#dv-lint-copy").addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(code.value);
+      out.innerHTML = '<p class="dv-hint">اتنسخ ✓</p>';
+    });
+  }
+
   /* ---------- أداة ٤: تشغيل كود في المتصفح ---------- */
   var RUN_SAMPLE = {
     js: "const nums = [3, 1, 4, 1, 5];\nconsole.log('المجموع:', nums.reduce((a, b) => a + b, 0));\nconsole.log('الترتيب:', [...nums].sort((a, b) => a - b).join(', '));",
@@ -434,6 +532,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   var TOOLS = [
     { id: "zip", icon: "🗜️", name: "ZIP ← مشروع", desc: "ارفع ZIP يتحوّل لموقع + API بـ" + LANGS.length + " لغة.", limit: LIMIT, html: zipTool, wire: zipWire },
     { id: "mock", icon: "🧪", name: "سيرفر وهمي من JSON", desc: "حوّل JSON لـAPI كامل تشغّله على جهازك.", limit: LIMIT, html: mockHtml, wire: mockWire },
+    { id: "lint", icon: "🔍", name: "مدقّق الكود", desc: "يفحص JS/Python/HTML/CSS ويصلّح تلقائي.", limit: LIMIT, html: lintHtml, wire: lintWire },
     { id: "run", icon: "▶️", name: "تشغيل كود", desc: "شغّل JavaScript أو Python في المتصفح.", limit: "مجاني · Python بينزّل ~١٠ ميجا أول مرة", html: runHtml, wire: runWire },
     { id: "snips", icon: "📚", name: "مكتبة snippets", desc: "أكواد جاهزة للبحث والنسخ.", limit: LIMIT, html: snipHtml, wire: snipWire }
   ];
