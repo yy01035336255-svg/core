@@ -24,6 +24,7 @@
 
   var LIST_KEY = "core.tools.v1";
   var KEY_PREFIX = "core.key.tool.";
+  var PAID_KEY = "core.tools.paid";
   var MAX_TOOLS = 20;
 
   /* ---------- المشهورون: بيتعرفوا من الدومين، والـendpoint مثبّت هنا ---------- */
@@ -107,7 +108,8 @@
     if (!value) return "";
     var parts = value.split(".");
     var core = parts.length > 1 ? parts[parts.length - 2] : parts[0];
-    if (!core) return value;
+    // عنوان IP أو دومين بأرقام: بناخد العنوان كله بدل رقم لوحده
+    if (!core || /^\d+$/.test(core)) return value;
     return core.charAt(0).toUpperCase() + core.slice(1);
   }
 
@@ -176,6 +178,28 @@
     if (value.length <= 8) return "****";
     return "****" + value.slice(-4);
   }
+
+  /* ---------- المدفوع: مقفول افتراضيًا ---------- */
+  function allowPaid() { return store.get(PAID_KEY, "0") === "1"; }
+
+  function setAllowPaid(on) {
+    store.set(PAID_KEY, on ? "1" : "0");
+    renderPaidSwitch();
+    render();
+    document.dispatchEvent(new CustomEvent("core:tools-changed", { detail: { paid: on } }));
+  }
+
+  // المدفوع = مزوّد مشهور معروف إنه بفلوس، أو أداة عادية مش مأشّر عليها إنها مجانية
+  function isPaid(tool) {
+    if (!tool) return true;
+    if (tool.provider) {
+      var known = KNOWN.filter(function (k) { return k.id === tool.provider; })[0];
+      return !(known && known.free);
+    }
+    return tool.free !== true;
+  }
+
+  function paidBlocked(tool) { return isPaid(tool) && !allowPaid(); }
 
   function fail(reason, code) {
     var error = new Error(reason);
@@ -291,6 +315,7 @@
     var tool = find(id);
     if (!tool) return Promise.reject(fail("مفيش أداة بالاسم ده", "no-tool"));
     if (tool.auto === false) return Promise.reject(fail("الأداة متقفلة", "off"));
+    if (paidBlocked(tool)) return Promise.reject(fail("الأداة مدفوعة و«اسمح بالمدفوع» مقفول", "paid-off"));
     var key = keyOf(tool.id);
     if (!key) return Promise.reject(fail("مفيش مفتاح محفوظ للأداة دي", "no-key"));
     var url = endpointOf(tool);
@@ -487,6 +512,7 @@
     if (!row.logo && known) row.logo = "";
     if (!row.logo && host) row.logo = "https://" + host + "/favicon.ico";
     if (draft && typeof draft.auto === "boolean") row.auto = draft.auto;
+    if (!provider && draft && typeof draft.free === "boolean") row.free = draft.free;
     row.updated = Date.now();
 
     var key = String((draft && draft.key) || "").trim();
@@ -509,6 +535,16 @@
     return { ok: true };
   }
 
+  function toggleFree(id) {
+    var list = readList();
+    var row = list.filter(function (item) { return item.id === id; })[0];
+    if (!row || row.provider) return { ok: false };
+    row.free = row.free !== true;
+    writeList(list);
+    render();
+    return { ok: true, free: row.free };
+  }
+
   function toggleAuto(id) {
     var list = readList();
     var row = list.filter(function (item) { return item.id === id; })[0];
@@ -522,7 +558,7 @@
   // اللي بيتقال لعقل الموديل: اسم الأداة + «تستخدمها امتى» بس — مش المفتاح ولا الرابط
   function forPrompt() {
     return readList().filter(function (row) {
-      return row && row.auto !== false && keyOf(row.id);
+      return row && row.auto !== false && keyOf(row.id) && !paidBlocked(row);
     }).map(function (row) {
       return { id: row.id, name: text(row.name, 40), note: text(row.note, 160) };
     });
@@ -534,6 +570,10 @@
   var SECTION_HTML = [
     '<h3><span class="num">٢</span> أضف أداة</h3>',
     '<p class="hint hint-top">الصق رابط المزوّد بس. التطبيق بيجيب الاسم والشعار لوحده، وانت بتحط المفتاح (والملاحظة اختيارية). لو الموقع منع القراءة، الاسم بيتاخد من الدومين والشعار يبقى حرف — والحفظ بيكمل عادي.</p>',
+    '<div class="tool-paid-row">',
+    '  <label class="tool-switch" for="tool-allow-paid"><input type="checkbox" id="tool-allow-paid"> <b>اسمح بالمدفوع</b></label>',
+    '  <span class="hint" id="tool-paid-hint">مقفول = أي أداة مدفوعة مش بتتنادى خالص. المجانية شغالة زي ما هي.</span>',
+    '</div>',
     '<div class="row">',
     '  <input id="tool-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://console.groq.com">',
     '  <button class="ghost" id="tool-fetch" type="button">هات الاسم والشعار</button>',
@@ -631,6 +671,15 @@
     rule.textContent = ruleLine(tool);
     row.appendChild(rule);
 
+    if (isPaid(tool)) {
+      var paidLine = document.createElement("span");
+      paidLine.className = "tool-paid " + (paidBlocked(tool) ? "tool-paid-off" : "tool-paid-on");
+      paidLine.textContent = paidBlocked(tool)
+        ? "💳 أداة مدفوعة — مش هتشتغل غير لما تفتح «اسمح بالمدفوع» فوق."
+        : "💳 أداة مدفوعة — مسموح بيها دلوقتي لأن «اسمح بالمدفوع» مفتوح.";
+      row.appendChild(paidLine);
+    }
+
     var actions = document.createElement("span");
     actions.className = "tool-actions";
 
@@ -641,6 +690,16 @@
     autoBtn.title = "تشتغل لما كلامك يطلبها، ولا تفضل مقفولة";
     autoBtn.addEventListener("click", function () { toggleAuto(tool.id); });
     actions.appendChild(autoBtn);
+
+    if (!tool.provider) {
+      var freeBtn = document.createElement("button");
+      freeBtn.type = "button";
+      freeBtn.className = "mini";
+      freeBtn.textContent = tool.free === true ? "مجانية" : "مدفوعة";
+      freeBtn.title = "بتتحسب فلوس؟ المجانية بتشتغل من غير السماح بالمدفوع";
+      freeBtn.addEventListener("click", function () { toggleFree(tool.id); });
+      actions.appendChild(freeBtn);
+    }
 
     var editBtn = document.createElement("button");
     editBtn.type = "button";
@@ -677,7 +736,19 @@
 
   var pendingDelete = "";
 
+  function renderPaidSwitch() {
+    var box = $("tool-allow-paid");
+    if (box) box.checked = allowPaid();
+    var hint = $("tool-paid-hint");
+    if (hint) {
+      hint.textContent = allowPaid()
+        ? "مفتوح: الأدوات المدفوعة بتتنادى لما كلامك يطلبها — الحساب على المزوّد نفسه."
+        : "مقفول: أي أداة مدفوعة مش بتتنادى خالص. المجانية شغالة زي ما هي.";
+    }
+  }
+
   function render() {
+    renderPaidSwitch();
     var body = $("tools-list");
     if (!body) return;
     body.innerHTML = "";
@@ -833,6 +904,11 @@
       link.addEventListener("paste", function () { setTimeout(fetchMeta, 120); });
       link.addEventListener("blur", function () { if (normalizeLink(link.value) && !lastMeta) fetchMeta(); });
     }
+    var paidBox = $("tool-allow-paid");
+    if (paidBox && !paidBox.dataset.bound) {
+      paidBox.dataset.bound = "1";
+      paidBox.addEventListener("change", function () { setAllowPaid(!!paidBox.checked); });
+    }
     var saveBtn = $("tool-save");
     if (saveBtn && !saveBtn.dataset.bound) {
       saveBtn.dataset.bound = "1";
@@ -859,6 +935,11 @@
     save: save,
     remove: remove,
     toggleAuto: toggleAuto,
+    toggleFree: toggleFree,
+    isPaid: isPaid,
+    paidBlocked: paidBlocked,
+    allowPaid: allowPaid,
+    setAllowPaid: setAllowPaid,
     call: call,
     metaFrom: metaFrom,
     keyHost: keyHost,
