@@ -7,9 +7,37 @@
 <title>إيجنت مستر يوسف</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
 <link rel="stylesheet" href="agent.css?v=1.0.4">
+<style>
+/* شاشات: قسم واحد في المرة، وزرار رجوع — من غير أي تغيير في المنطق */
+.ag-nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 6px;border-bottom:1px solid var(--my-line);margin-bottom:10px}
+.ag-nav button{font:inherit;font-size:.82rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer}
+.ag-nav button.ag-nav--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.ag-card[hidden]{display:none!important}
+.ag-wrap.ag-v-chat .ag-side>.ag-card:nth-of-type(1),
+.ag-wrap.ag-v-chat .ag-side>.ag-card:nth-of-type(2),
+.ag-wrap.ag-v-chat #ag-quota-card{display:none!important}
+.ag-wrap.ag-v-plan .ag-chat,
+.ag-wrap.ag-v-plan .ag-side>.ag-card:nth-of-type(2),
+.ag-wrap.ag-v-plan #ag-quota-card,
+.ag-wrap.ag-v-plan #ag-artifact-card{display:none!important}
+.ag-wrap.ag-v-models .ag-chat,
+.ag-wrap.ag-v-models .ag-side>.ag-card:nth-of-type(1),
+.ag-wrap.ag-v-models #ag-artifact-card{display:none!important}
+@media(min-width:860px){
+  .ag-wrap.ag-v-chat .ag-side{display:none}
+  .ag-wrap.ag-v-plan .ag-side,.ag-wrap.ag-v-models .ag-side{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body class="ag-page">
 <div class="ag-wrap">
+
+  <div class="ag-nav" id="ag-nav">
+    <button type="button" data-ag-view="chat" class="ag-nav--on">💬 المحادثة</button>
+    <button type="button" data-ag-view="plan">🗒 الخطة</button>
+    <button type="button" data-ag-view="models">⚙️ الموديلات</button>
+    <button type="button" id="ag-nav-back" hidden>→ رجوع</button>
+  </div>
 
   <div class="ag-chat">
     <div class="ag-msgs" id="ag-msgs" aria-live="polite"></div>
@@ -372,6 +400,31 @@
 
     if (window.CoreShell) CoreShell.mount({ name: "إيجنت", logo: "../shared/logo.svg", hub: "../hub/" });
   })();
+</script>
+<script>
+(function () {
+  "use strict";
+  var wrap = document.querySelector(".ag-wrap");
+  var nav = document.getElementById("ag-nav");
+  var back = document.getElementById("ag-nav-back");
+  if (!wrap || !nav) return;
+  function show(view) {
+    wrap.classList.remove("ag-v-chat", "ag-v-plan", "ag-v-models");
+    wrap.classList.add("ag-v-" + view);
+    [].forEach.call(nav.querySelectorAll("[data-ag-view]"), function (b) {
+      b.classList.toggle("ag-nav--on", b.getAttribute("data-ag-view") === view);
+    });
+    back.hidden = view === "chat";
+    try { window.CoreTenant.set("agent.view", view); } catch (e) {}
+  }
+  nav.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ag-view]");
+    if (!b) return;
+    show(b.getAttribute("data-ag-view"));
+  });
+  back.addEventListener("click", function () { show("chat"); });
+  show("chat");
+})();
 </script>
 </body>
 </html>
