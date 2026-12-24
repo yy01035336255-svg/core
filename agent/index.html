@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f6b57">
 <title>إيجنت مستر يوسف</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.0.1">
-<link rel="stylesheet" href="agent.css?v=1.0.0">
+<link rel="stylesheet" href="agent.css?v=1.0.1">
 </head>
 <body class="ag-page">
 <div class="ag-wrap">
@@ -37,16 +37,20 @@
         <label class="ag-label" for="ag-build-model">البناء بـ</label>
         <select class="ag-select" id="ag-build-model">
           <option value="local">محلي (من غير مفتاح)</option>
-          <option value="claude">Claude</option>
-          <option value="deepseek">DeepSeek</option>
           <option value="groq">Groq (مجاني)</option>
+          <option value="gemini">Gemini (مجاني)</option>
+          <option value="openrouter">OpenRouter (مجاني)</option>
+          <option value="claude">Claude (مدفوع)</option>
+          <option value="deepseek">DeepSeek (مدفوع)</option>
         </select>
         <label class="ag-label" for="ag-review-model">المراجعة بـ</label>
         <select class="ag-select" id="ag-review-model">
           <option value="local">قواعد محلية</option>
-          <option value="claude">Claude</option>
-          <option value="deepseek">DeepSeek</option>
           <option value="groq">Groq (مجاني)</option>
+          <option value="gemini">Gemini (مجاني)</option>
+          <option value="openrouter">OpenRouter (مجاني)</option>
+          <option value="claude">Claude (مدفوع)</option>
+          <option value="deepseek">DeepSeek (مدفوع)</option>
         </select>
         <label class="ag-label" for="ag-key-claude">مفتاح Claude</label>
         <input class="ag-input ag-input--sm" id="ag-key-claude" type="password" placeholder="بيتحفظ في المتصفح بس">
@@ -54,6 +58,11 @@
         <input class="ag-input ag-input--sm" id="ag-key-deepseek" type="password" placeholder="بيتحفظ في المتصفح بس">
         <label class="ag-label" for="ag-key-groq">مفتاح Groq (مجاني)</label>
         <input class="ag-input ag-input--sm" id="ag-key-groq" type="password" placeholder="بيتحفظ في المتصفح بس">
+        <label class="ag-label" for="ag-key-gemini">مفتاح Gemini (مجاني)</label>
+        <input class="ag-input ag-input--sm" id="ag-key-gemini" type="password" placeholder="بيتحفظ في المتصفح بس">
+        <label class="ag-label" for="ag-key-openrouter">مفتاح OpenRouter (مجاني)</label>
+        <input class="ag-input ag-input--sm" id="ag-key-openrouter" type="password" placeholder="بيتحفظ في المتصفح بس">
+        <label class="ag-check"><input type="checkbox" id="ag-paid-toggle"> أفتح الموديلات المدفوعة (بمزاجي)</label>
         <button class="ag-btn ag-btn--secondary" type="button" id="ag-save-models">حفظ</button>
         <p class="ag-hint" id="ag-paid">المدفوع مقفول. المفاتيح بتتحفظ على الجهاز ده بس.</p>
       </div>
@@ -72,7 +81,7 @@
 <script src="../shared/auth.js?v=1.0.1"></script>
 <script src="../shared/shell.js?v=1.0.1"></script>
 <script src="../shared/tenancy.js?v=1.0.1"></script>
-<script src="agent.js?v=1.0.0"></script>
+<script src="agent.js?v=1.0.1"></script>
 <script>
   (function () {
     var msgs = document.getElementById("ag-msgs");
@@ -164,13 +173,22 @@
         ? "المفاتيح بتتحفظ على الجهاز ده بس. المدفوع مقفول لحد ما تفتحه بنفسك."
         : "الموديل المختار مالوش مفتاح — المسار المحلي شغال، وهنقول بصراحة إن المراجعة حصلت محليًا.";
     }
+    document.getElementById("ag-key-gemini").value = m.geminiKey || "";
+    document.getElementById("ag-key-openrouter").value = m.openrouterKey || "";
+    document.getElementById("ag-paid-toggle").checked = CoreAgent.paidEnabled();
+    document.getElementById("ag-paid-toggle").addEventListener("change", function () {
+      CoreAgent.setPaid(this.checked);
+      refreshModelNote();
+    });
     document.getElementById("ag-save-models").addEventListener("click", function () {
       CoreAgent.setModels({
         build: document.getElementById("ag-build-model").value,
         review: document.getElementById("ag-review-model").value,
         claudeKey: document.getElementById("ag-key-claude").value.trim(),
         deepseekKey: document.getElementById("ag-key-deepseek").value.trim(),
-        groqKey: document.getElementById("ag-key-groq").value.trim()
+        groqKey: document.getElementById("ag-key-groq").value.trim(),
+        geminiKey: document.getElementById("ag-key-gemini").value.trim(),
+        openrouterKey: document.getElementById("ag-key-openrouter").value.trim()
       });
       refreshModelNote();
     });
