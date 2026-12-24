@@ -693,6 +693,61 @@
       return "الموديل مش راح";
     }
 
+    // سبب عادي ومفهوم لفشل أداة — من غير أي تفاصيل تقنية
+    function toolReason(error) {
+      var code = error && error.code;
+      var status = error && error.status;
+      if (status === 401 || status === 403) return "المفتاح مرفوض";
+      if (status === 429) return "الحد خلص";
+      if (status) return "المزوّد رفض (" + status + ")";
+      if (code === "no-key") return "مفيش مفتاح للأداة";
+      if (code === "wrong-domain") return "الدومين مش مسموح";
+      if (code === "off") return "الأداة متقفلة";
+      if (code === "paid-off") return "الأداة مدفوعة والسماح بالمدفوع مقفول";
+      if (code === "network") return "مفيش نت";
+      if (code === "no-tool") return "الأداة مش موجودة";
+      return "مش راضية ترد";
+    }
+
+    // الأدوات: بتتنادى بس لما كلامه يطلبها، والمفتاح بيروح لدومين الأداة بس.
+    // ولو الأداة مش ردت أو مش مسموح، مفيش تنفيذ أعمى — بنرجع للفهم المحلي بقول صريح.
+    function runToolCalls(calls, original) {
+      var T = window.CoreTools;
+      var used = [];
+      if (!T || !T.call) {
+        setStatus("الأدوات مش متاحة دلوقتي — نفّذت بالفهم المحلي.", "bad");
+        runLocal(original);
+        return Promise.resolve({ used: used, fellBack: true });
+      }
+      var chain = Promise.resolve();
+      calls.slice(0, 2).forEach(function (call) {
+        chain = chain.then(function () {
+          var fields = (call && call.fields) || {};
+          var tool = T.find(fields.tool) || (T.findByName ? T.findByName(fields.tool) : null);
+          if (!tool) {
+            setStatus("أداة مش معروفة — نفّذت بالفهم المحلي.", "bad");
+            runLocal(original);
+            return null;
+          }
+          var label = tool.name || "الأداة";
+          setStatus("🔌 بسأل " + label + "…", "ok");
+          return T.call(tool.id, fields.query || original).then(function (out) {
+            used.push(tool.id);
+            setStatus("🔌 " + label + " ردّت ✓", "ok");
+            reply((out && out.text) || "الأداة مردّتش بحاجة مفهومة.");
+            return out;
+          }, function (error) {
+            var why = toolReason(error);
+            setStatus("أداة " + label + " مش ردت (" + why + ") — نفّذت بالفهم المحلي.", "bad");
+            reply("أداة " + label + " مش ردت (" + why + ") — هفهمها محليًا.");
+            runLocal(original);
+            return null;
+          });
+        });
+      });
+      return chain.then(function () { return { used: used }; });
+    }
+
     function handleText(raw, opts) {
       var text = String(raw == null ? "" : raw).trim();
       if (!text) return null;
@@ -704,6 +759,8 @@
         setStatus("🧠 بيفهم كلامك…", "ok");
         return brain.understand(text).then(function (plan) {
           var actions = (plan && plan.actions) || [];
+          var toolCalls = actions.filter(function (action) { return action && action.intent === "tool-call"; });
+          var direct = actions.filter(function (action) { return !action || action.intent !== "tool-call"; });
           if (!actions.length) {
             if (plan && plan.say) {
               setStatus("🧠 الموديل رد — مش أمر.", "");
@@ -712,9 +769,14 @@
             }
             return runLocal(text);
           }
-          setStatus("🧠 الموديل فهم — نفّذت " + arNum(actions.length) + (actions.length === 1 ? " أمر." : " أوامر."), "ok");
-          actions.forEach(function (action) { execute(action); });
-          return { engine: "model", outcome: "done", actions: actions };
+          if (direct.length) {
+            setStatus("🧠 الموديل فهم — نفّذت " + arNum(direct.length) + (direct.length === 1 ? " أمر." : " أوامر."), "ok");
+            direct.forEach(function (action) { execute(action); });
+          }
+          if (!toolCalls.length) return { engine: "model", outcome: "done", actions: direct };
+          return runToolCalls(toolCalls, text).then(function (result) {
+            return { engine: "model", outcome: "done", actions: direct.concat((result && result.used) || []) };
+          });
         }).catch(function (error) {
           setStatus("الموديل مش راح (" + shortReason(error && error.message) + ") — نفّذت بالفهم المحلي.", "bad");
           return runLocal(text);
