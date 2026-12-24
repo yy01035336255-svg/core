@@ -35,7 +35,7 @@
     },
     {
       id: "automation", dir: "automation", ar: "الأتمتة", en: "Automation Mr Youssef",
-      role: "حاجات بتشتغل لوحدها وأنت نايم.", color: "#047857", glyph: "gear", live: false
+      role: "حاجات بتشتغل لوحدها وأنت نايم.", color: "#047857", glyph: "gear", live: true
     },
     {
       id: "files", dir: "files", ar: "الملفات", en: "Files & Docs Mr Youssef",
