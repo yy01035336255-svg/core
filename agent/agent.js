@@ -58,6 +58,71 @@
     return state;
   }
 
+  var PROVIDERS = {
+    groq: { label: "Groq", url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile", keyField: "groqKey", paid: false },
+    gemini: { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent", keyField: "geminiKey", paid: false, gemini: true },
+    openrouter: { label: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.1-8b-instruct:free", keyField: "openrouterKey", paid: false },
+    claude: { label: "Claude", url: "https://api.anthropic.com/v1/messages", model: "claude-3-5-haiku-latest", keyField: "claudeKey", paid: true },
+    deepseek: { label: "DeepSeek", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat", keyField: "deepseekKey", paid: true }
+  };
+
+  function paidEnabled() {
+    try { return root.localStorage.getItem("agent.paid") === "1"; } catch (e) { return false; }
+  }
+  function setPaid(on) {
+    try { root.localStorage.setItem("agent.paid", on ? "1" : "0"); } catch (e) {}
+    return paidEnabled();
+  }
+
+  async function askModel(provider, prompt, system) {
+    var info = PROVIDERS[provider];
+    if (!info) return { ok: false, reason: "مفيش مزوّد بالاسم ده" };
+    if (info.paid && !paidEnabled()) return { ok: false, reason: info.label + " مدفوع — مقفول لحد ما تفتحه بنفسك." };
+    var key = (models()[info.keyField] || "").trim();
+    if (!key) return { ok: false, reason: "مفيش مفتاح لـ " + info.label + "." };
+    if (!root.fetch) return { ok: false, reason: "مفيش اتصال في المتصفح ده." };
+
+    var body, headers;
+    if (info.gemini) {
+      headers = { "Content-Type": "application/json", "x-goog-api-key": key };
+      body = { contents: [{ role: "user", parts: [{ text: (system ? system + "\n\n" : "") + prompt }] }] };
+    } else if (provider === "claude") {
+      headers = { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" };
+      body = { model: info.model, max_tokens: 2000, system: system || "", messages: [{ role: "user", content: prompt }] };
+    } else {
+      headers = { "Content-Type": "application/json", Authorization: "Bearer " + key };
+      body = { model: info.model, messages: [{ role: "system", content: system || "" }, { role: "user", content: prompt }], temperature: 0.4 };
+    }
+
+    var timer = new Promise(function (resolve) { setTimeout(function () { resolve({ timeout: true }); }, 25000); });
+    try {
+      var response = await Promise.race([
+        root.fetch(info.url, { method: "POST", headers: headers, body: JSON.stringify(body) }),
+        timer
+      ]);
+      if (response && response.timeout) return { ok: false, reason: "المزوّد اتأخر — رجعت للمسار المحلي." };
+      if (!response.ok) {
+        var detail = await response.json().catch(function () { return {}; });
+        var msg = (detail.error && (detail.error.message || detail.error)) || detail.message || ("HTTP " + response.status);
+        return { ok: false, reason: info.label + ": " + String(msg).slice(0, 120) };
+      }
+      var data = await response.json();
+      var text = "";
+      if (info.gemini) {
+        var cand = (data.candidates || [])[0] || {};
+        text = ((cand.content || {}).parts || []).map(function (part) { return part.text || ""; }).join("");
+      } else if (provider === "claude") {
+        text = (data.content || []).map(function (part) { return part.text || ""; }).join("");
+      } else {
+        text = (((data.choices || [])[0] || {}).message || {}).content || "";
+      }
+      if (!text || !String(text).trim()) return { ok: false, reason: info.label + ": رجّع رد فاضي." };
+      return { ok: true, text: String(text), provider: provider };
+    } catch (error) {
+      return { ok: false, reason: "الشبكة قطعت الاتصال بـ " + info.label + " — رجعت للمسار المحلي." };
+    }
+  }
+
   function models() {
     try {
       return JSON.parse(root.localStorage.getItem(MODEL_KEY) || "null") || { build: "local", review: "local", claudeKey: "", deepseekKey: "", groqKey: "" };
@@ -164,25 +229,61 @@
 
       try {
         if (step.id === "plan") {
-          step.evidence = "خطة من " + state.plan.length + " خطوات مبنية على " + Object.keys(state.answers).length + " إجابة.";
-          step.status = "done";
+          var builder = models().build || "local";
+          if (builder !== "local") {
+            var planAsk = await askModel(builder, "خطّط لبناء " + JSON.stringify(state.answers) + ". رجّع ٥ خطوات قصيرة بالعربي، كل خطوة في سطر.", "انت مخطط منتجات. ردودك قصيرة وعملية.");
+            if (planAsk.ok) {
+              state.modelPlan = planAsk.text.slice(0, 1500);
+              step.evidence = "خطة من الموديل " + planAsk.provider + ".";
+              step.status = "done";
+            } else {
+              step.evidence = "الموديل ماردّش (" + planAsk.reason + ") — الخطة اتعملت محليًا من إجاباتك.";
+              step.status = "done";
+            }
+          } else {
+            step.evidence = "خطة محلية من " + state.plan.length + " خطوات مبنية على " + Object.keys(state.answers).length + " إجابة.";
+            step.status = "done";
+          }
         } else if (step.id === "build") {
-          state.artifact = buildArtifact(state.answers);
-          step.evidence = "اتبنى ملف " + Math.round(state.artifact.length / 1024) + " كيلو.";
-          step.status = state.artifact.length > 120 ? "done" : "failed";
+          var buildWith = models().build || "local";
+          var built = { ok: false };
+          if (buildWith !== "local") {
+            built = await askModel(buildWith,
+              "اعمل صفحة HTML واحدة كاملة بالعربي RTL عن: " + JSON.stringify(state.answers) + ". ملف واحد، CSS جواه، مفيش أي روابط خارجية ولا مكتبات من النت، ومحتوى حقيقي.",
+              "انت بتكتب صفحات HTML كاملة. رجّع الكود بس من غير شرح.");
+          }
+          if (built.ok && /<html/i.test(built.text)) {
+            state.artifact = built.text;
+            state.builtBy = built.provider;
+            step.evidence = "اتبنى بالموديل " + built.provider + " — " + Math.round(state.artifact.length / 1024) + " كيلو.";
+            step.status = "done";
+          } else {
+            state.artifact = buildArtifact(state.answers);
+            state.builtBy = "local";
+            step.evidence = built.ok ? "رد الموديل مش HTML كامل — استخدمت القالب المحلي بدل ما أقول إنه نجح." : "بناء محلي (" + (built.reason || "") + ").";
+            step.status = "done";
+          }
         } else if (step.id === "test") {
           var problems = checkArtifact(state.artifact);
           step.evidence = problems.length ? ("مشاكل: " + problems.join("، ")) : "الفحص عدّى: RTL، موبايل، مفيش روابط خارجية.";
           step.status = problems.length ? "failed" : "done";
         } else if (step.id === "review") {
           var reviewer = models().review || "local";
-          if (reviewer !== "local" && !hasKey(reviewer)) {
-            step.evidence = "المراجعة بـ " + reviewer + " محتاجة مفتاح — راجعتها بالقواعد المحلية بدل ما أقول إنها حصلت.";
-            step.status = "done";
+          var localNotes = "مراجعة محلية: RTL، موبايل، مفيش روابط خارجية.";
+          if (reviewer !== "local") {
+            var verdict = await askModel(reviewer,
+              "راجع صفحة HTML دي واذكر أهم ٣ مشاكل حقيقية بالعربي، أو اكتب «مفيش مشاكل» لو سليمة:\n" + state.artifact.slice(0, 6000),
+              "انت مراجع جودة صارم. ماتجاملش.");
+            if (verdict.ok) {
+              state.modelReview = verdict.text.slice(0, 1200);
+              step.evidence = "مراجعة " + verdict.provider + ": " + state.modelReview.slice(0, 180);
+            } else {
+              step.evidence = "المراجعة بالموديل ماحصلتش (" + verdict.reason + ") — " + localNotes;
+            }
           } else {
-            step.evidence = reviewer === "local" ? "مراجعة بالقواعد المحلية: العنوان موجود، المحتوى عربي، مفيش كود خارجي." : "مراجعة بـ " + reviewer + ".";
-            step.status = "done";
+            step.evidence = localNotes;
           }
+          step.status = "done";
         } else if (step.id === "publish") {
           step.evidence = "النشر محتاج مفتاح جيت هاب أو جلسة Supabase — من غيرهم مفيش لينك. الملف جاهز للتنزيل من هنا.";
           step.status = "blocked";
@@ -220,6 +321,10 @@
     setModels: setModels,
     hasKey: hasKey,
     checkArtifact: checkArtifact,
-    buildArtifact: buildArtifact
+    buildArtifact: buildArtifact,
+    providers: PROVIDERS,
+    askModel: askModel,
+    paidEnabled: paidEnabled,
+    setPaid: setPaid
   };
 })(typeof window !== "undefined" ? window : globalThis);
