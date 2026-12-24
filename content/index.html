@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6b57">
+<title>المحتوى مستر يوسف</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+<style>
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.ct-wrap{max-width:900px;margin:0 auto;padding:14px}
+.ct-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
+.ct-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.ct-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.ct-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
+.ct-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ct-head h2{margin:0;font-size:.95rem;font-weight:800}
+.ct-body{padding:12px 14px}
+.ct-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:10px}
+.ct-form--1{grid-template-columns:1fr auto}
+@media(max-width:560px){.ct-form,.ct-form--1{grid-template-columns:1fr}}
+.ct-in,.ct-area,.ct-sel{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
+.ct-area{min-height:120px;resize:vertical;line-height:1.9}
+.ct-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.ct-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.ct-btn--sm{padding:5px 10px;font-size:.8rem}
+.ct-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.ct-table th,.ct-table td{padding:7px 9px;border-bottom:1px solid var(--my-line);text-align:right;white-space:nowrap}
+.ct-table thead th{font-size:.78rem;color:var(--my-muted);font-weight:800}
+.ct-num{font-variant-numeric:tabular-nums;text-align:center}
+.ct-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.ct-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
+.ct-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0}
+.ct-out{white-space:pre-wrap;font-size:.92rem;line-height:1.95;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;margin-top:10px}
+.ct-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
+.ct-list{margin:0;padding:0 18px 0 0;font-size:.9rem;line-height:2}
+.ct-list li{margin-bottom:2px}
+.ct-pub td{opacity:.55}
+</style>
+</head>
+<body>
+<div class="ct-wrap">
+  <div class="ct-tabs" id="ct-tabs"></div>
+  <div id="ct-panels"></div>
+</div>
+
+<script src="../shared/auth.js?v=1.0.4"></script>
+<script src="../shared/shell.js?v=1.0.4"></script>
+<script src="../shared/tenancy.js?v=1.0.4"></script>
+<script src="../shared/quota.js?v=1.0.4"></script>
+<script>
+(function () {
+  "use strict";
+  var TABS = [
+    { id: "templates", name: "✍️ قوالب كتابة" },
+    { id: "titles", name: "🎯 مولّد عناوين" },
+    { id: "calendar", name: "🗓 تقويم نشر" },
+    { id: "cleaner", name: "🧹 منظّف نص" },
+    { id: "files", name: "📁 ملفاتي" }
+  ];
+  var current = "templates";
+
+  var TEMPLATES = {
+    ad: {
+      name: "إعلان",
+      build: function (v) {
+        return "🔥 " + v.product + "\n\n" +
+          "لو بتدوّر على " + v.product + "، خد بالك من الحاجات دي:\n" +
+          "• " + (v.point1 || "جودة تستاهل") + "\n" +
+          "• " + (v.point2 || "سعر مناسب") + "\n" +
+          "• " + (v.point3 || "توصيل سريع") + "\n\n" +
+          "متاح دلوقتي في " + (v.place || "مكاننا") + " — " + (v.cta || "تعالى شوف بنفسك") + ".";
+      }
+    },
+    product: {
+      name: "وصف منتج",
+      build: function (v) {
+        return v.product + "\n\n" +
+          "المنتج: " + v.product + "\n" +
+          "لمين: " + (v.audience || "لكل اللي بيحب الجودة") + "\n" +
+          "أهم حاجة فيه: " + (v.point1 || "شغل نضيف") + "\n" +
+          "تفاصيل: " + (v.point2 || "خامة كويسة") + " — " + (v.point3 || "متوفر بأكتر من مقاس") + "\n\n" +
+          "لو عايز تعرف أكتر، كلّمنا وهنوضّح كل حاجة.";
+      }
+    },
+    reply: {
+      name: "رد على عميل",
+      build: function (v) {
+        return "أهلاً " + (v.audience || "يا فندم") + "،\n\n" +
+          "شكراً إنك كلّمتنا بخصوص " + v.product + ".\n" +
+          (v.point1 ? "بخصوص استفسارك: " + v.point1 + "\n" : "") +
+          "إحنا معاك خطوة بخطوة، ولو في أي حاجة تانية محتاجها قولّي وأنا تحت أمرك.\n\n" +
+          "تحياتي،\n" + (v.place || "مستر يوسف");
+      }
+    },
+    offer: {
+      name: "عرض سعر",
+      build: function (v) {
+        return "عرض سعر — " + v.product + "\n\n" +
+          "المطلوب: " + v.product + "\n" +
+          "التفاصيل: " + (v.point1 || "حسب الاتفاق") + "\n" +
+          "السعر: " + (v.point2 || "يحدد بعد المعاينة") + "\n" +
+          "المدة: " + (v.point3 || "تتفق وقت الطلب") + "\n\n" +
+          "العرض ساري لمدة أسبوع من تاريخه. أي تعديل في الكمية أو التفاصيل بيغيّر السعر.";
+      }
+    }
+  };
+
+  function read(name, fallback) {
+    try { var raw = CoreTenant.get(name, null); return raw == null ? fallback : raw; }
+    catch (e) { return fallback; }
+  }
+  function write(name, value) { CoreTenant.set(name, value); }
+  function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function counts(text) {
+    var t = String(text || "");
+    var words = t.trim() ? t.trim().split(/\s+/).length : 0;
+    return { words: words, chars: t.replace(/\s/g, "").length, lines: t.trim() ? t.trim().split(/\n/).length : 0 };
+  }
+
+  function renderTabs() {
+    document.getElementById("ct-tabs").innerHTML = TABS.map(function (t) {
+      return '<button class="ct-tab' + (t.id === current ? " ct-tab--on" : "") + '" type="button" data-tab="' + t.id + '">' + t.name + "</button>";
+    }).join("");
+  }
+
+  /* ---------------- قوالب كتابة ---------------- */
+  function panelTemplates() {
+    var s = read("content.tpl", { kind: "ad", product: "", audience: "", point1: "", point2: "", point3: "", place: "", cta: "" });
+    var opts = Object.keys(TEMPLATES).map(function (k) {
+      return '<option value="' + k + '"' + (k === s.kind ? " selected" : "") + ">" + TEMPLATES[k].name + "</option>";
+    }).join("");
+    return '<section class="ct-card"><div class="ct-head"><h2>قوالب كتابة</h2><span class="ct-chip">٤ قوالب جاهزة</span></div><div class="ct-body">' +
+      '<div class="ct-form ct-form--1"><select class="ct-sel" id="ct-t-kind">' + opts + '</select><button class="ct-btn" type="button" id="ct-t-build">اكتب</button></div>' +
+      '<div class="ct-form"><input class="ct-in" id="ct-t-product" placeholder="المنتج / الموضوع" value="' + esc(s.product) + '"><input class="ct-in" id="ct-t-audience" placeholder="لمين؟ (العميل / الجمهور)" value="' + esc(s.audience) + '"></div>' +
+      '<div class="ct-form"><input class="ct-in" id="ct-t-point1" placeholder="نقطة ١" value="' + esc(s.point1) + '"><input class="ct-in" id="ct-t-point2" placeholder="نقطة ٢" value="' + esc(s.point2) + '"><input class="ct-in" id="ct-t-point3" placeholder="نقطة ٣" value="' + esc(s.point3) + '"></div>' +
+      '<div class="ct-form"><input class="ct-in" id="ct-t-place" placeholder="المكان / التوقيع" value="' + esc(s.place) + '"><input class="ct-in" id="ct-t-cta" placeholder="دعوة لخطوة (اطلب دلوقتي)" value="' + esc(s.cta) + '"></div>' +
+      '<div class="ct-out" id="ct-t-out">' + esc(s.out || "اكتب البيانات واضغط «اكتب».") + '</div>' +
+      '<p class="ct-hint" id="ct-t-count">' + (s.out ? "الكلمات: " + money(counts(s.out).words) + " — الحروف: " + money(counts(s.out).chars) : "العدّاد هيظهر بعد الكتابة.") + '</p>' +
+      '<p class="ct-hint"><button class="ct-btn ct-btn--g ct-btn--sm" type="button" id="ct-t-copy">انسخ النص</button> <span id="ct-t-msg"></span></p>' +
+      '</div></section>';
+  }
+
+  /* ---------------- مولّد عناوين ---------------- */
+  function panelTitles() {
+    var s = read("content.titles", { product: "", audience: "", benefit: "" });
+    var list = read("content.titles.out", []);
+    var rows = list.length ? '<ul class="ct-list">' + list.map(function (line) {
+      return "<li>" + esc(line) + "</li>";
+    }).join("") + "</ul>" : '<p class="ct-empty">اكتب المنتج والفايدة واضغط «طلّع عناوين».</p>';
+    return '<section class="ct-card"><div class="ct-head"><h2>مولّد عناوين</h2><span class="ct-chip">٨ صيغ</span></div><div class="ct-body">' +
+      '<div class="ct-form"><input class="ct-in" id="ct-h-product" placeholder="المنتج / الخدمة" value="' + esc(s.product) + '"><input class="ct-in" id="ct-h-audience" placeholder="الجمهور" value="' + esc(s.audience) + '"><button class="ct-btn" type="button" id="ct-h-go">طلّع عناوين</button></div>' +
+      '<div class="ct-form ct-form--1"><input class="ct-in" id="ct-h-benefit" placeholder="الفايدة الأساسية" value="' + esc(s.benefit) + '"><span class="ct-hint">العناوين بتتبني من الكلمات اللي بتكتبها.</span></div>' +
+      rows +
+      (list.length ? '<p class="ct-hint"><button class="ct-btn ct-btn--g ct-btn--sm" type="button" id="ct-h-copy">انسخ العناوين</button> <span id="ct-h-msg"></span></p>' : "") +
+      '</div></section>';
+  }
+
+  /* ---------------- تقويم نشر ---------------- */
+  function panelCalendar() {
+    var list = read("content.cal", []).slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
+    var rows = list.map(function (row, index) {
+      return "<tr class='" + (row.done ? "ct-pub" : "") + "'><td>" + esc(row.date) + "</td><td>" + esc(row.idea) + "</td><td>" + esc(row.channel || "—") + "</td>" +
+        "<td>" + (row.done ? "<span class='ct-chip'>اتنشر</span>" : "<span class='ct-chip ct-chip--bad'>مستني</span>") + "</td>" +
+        "<td><button class='ct-btn ct-btn--g ct-btn--sm' type='button' data-cdone='" + index + "'>" + (row.done ? "رجّع" : "اتنشر") + "</button> " +
+        "<button class='ct-btn ct-btn--g ct-btn--sm' type='button' data-cdel='" + index + "'>حذف</button></td></tr>";
+    }).join("");
+    var waiting = list.filter(function (r) { return !r.done; }).length;
+    return '<section class="ct-card"><div class="ct-head"><h2>تقويم نشر</h2><span class="ct-chip">' + money(waiting) + ' مستني</span></div><div class="ct-body">' +
+      '<div class="ct-form"><input class="ct-in" id="ct-c-date" type="date" value="' + today() + '"><input class="ct-in" id="ct-c-idea" placeholder="فكرة البوست"><input class="ct-in" id="ct-c-channel" placeholder="القناة (فيسبوك / واتس)"><button class="ct-btn" type="button" id="ct-c-add">أضف</button></div>' +
+      (list.length ? '<table class="ct-table"><thead><tr><th>اليوم</th><th>الفكرة</th><th>القناة</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="ct-empty">مفيش أفكار — ضيف أول بوست.</p>') +
+      '</div></section>';
+  }
+
+  /* ---------------- منظّف نص ---------------- */
+  function panelCleaner() {
+    var s = read("content.clean", { input: "", output: "" });
+    return '<section class="ct-card"><div class="ct-head"><h2>منظّف نص</h2><span class="ct-chip">عربي مرتب</span></div><div class="ct-body">' +
+      '<textarea class="ct-area" id="ct-n-in" placeholder="الصق النص هنا…">' + esc(s.input) + '</textarea>' +
+      '<p class="ct-hint"><button class="ct-btn" type="button" id="ct-n-go">نظّف النص</button> <button class="ct-btn ct-btn--g ct-btn--sm" type="button" id="ct-n-copy">انسخ الناتج</button> <span id="ct-n-msg"></span></p>' +
+      '<div class="ct-out" id="ct-n-out">' + esc(s.output || "الناتج هيظهر هنا.") + '</div>' +
+      '<p class="ct-hint">بيشيل المسافات الزيادة والتطويل، ويوحّد علامات الترقيم العربية، ويظبط المسافة قبل وبعد الفاصلة.</p>' +
+      '</div></section>';
+  }
+
+  /* ---------------- ملفاتي ---------------- */
+  function panelFiles() {
+    var q = read("content.files.q", "");
+    var all = read("content.files", []);
+    var list = all.filter(function (row) {
+      if (!q) return true;
+      var hay = (row.name + " " + row.url + " " + (row.tag || "") + " " + (row.note || "")).toLowerCase();
+      return hay.indexOf(String(q).toLowerCase()) >= 0;
+    });
+    var rows = list.map(function (row) {
+      var index = all.indexOf(row);
+      return "<tr><td>" + esc(row.name) + "</td><td>" + (row.url ? '<a href="' + esc(row.url) + '" target="_blank" rel="noopener">فتح</a>' : "—") + "</td>" +
+        "<td>" + esc(row.tag || "—") + "</td><td>" + esc(row.note || "") + "</td>" +
+        "<td><button class='ct-btn ct-btn--g ct-btn--sm' type='button' data-fdel='" + index + "'>حذف</button></td></tr>";
+    }).join("");
+    return '<section class="ct-card"><div class="ct-head"><h2>ملفاتي</h2><span class="ct-chip">' + money(all.length) + ' عنصر</span></div><div class="ct-body">' +
+      '<div class="ct-form"><input class="ct-in" id="ct-f-name" placeholder="الاسم"><input class="ct-in" id="ct-f-url" placeholder="اللينك (اختياري)"><button class="ct-btn" type="button" id="ct-f-add">أضف</button></div>' +
+      '<div class="ct-form"><input class="ct-in" id="ct-f-tag" placeholder="تصنيف (صور / مستندات)"><input class="ct-in" id="ct-f-note" placeholder="ملاحظة"><input class="ct-in" id="ct-f-q" placeholder="دوّر…" value="' + esc(q) + '"></div>' +
+      (list.length ? '<table class="ct-table"><thead><tr><th>الاسم</th><th>اللينك</th><th>التصنيف</th><th>ملاحظة</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="ct-empty">مفيش عناصر' + (q ? " بالبحث ده." : " — ضيف أول لينك أو ملف.") + '</p>') +
+      '</div></section>';
+  }
+
+  function render() {
+    renderTabs();
+    var host = document.getElementById("ct-panels");
+    if (current === "templates") host.innerHTML = panelTemplates();
+    else if (current === "titles") host.innerHTML = panelTitles();
+    else if (current === "calendar") host.innerHTML = panelCalendar();
+    else if (current === "cleaner") host.innerHTML = panelCleaner();
+    else host.innerHTML = panelFiles();
+    wire();
+  }
+
+  function copyText(text, msgEl) {
+    function done() { if (msgEl) msgEl.textContent = "اتنسخ ✓"; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { if (msgEl) msgEl.textContent = "مش قادر أنسخ — علّم وانسخ بإيدك."; });
+    } else if (msgEl) msgEl.textContent = "النسخ مش متاح هنا — علّم وانسخ بإيدك.";
+  }
+
+  function wire() {
+    var build = document.getElementById("ct-t-build");
+    if (build) build.addEventListener("click", function () {
+      var kind = document.getElementById("ct-t-kind").value;
+      var v = {
+        product: document.getElementById("ct-t-product").value.trim() || "المنتج",
+        audience: document.getElementById("ct-t-audience").value.trim(),
+        point1: document.getElementById("ct-t-point1").value.trim(),
+        point2: document.getElementById("ct-t-point2").value.trim(),
+        point3: document.getElementById("ct-t-point3").value.trim(),
+        place: document.getElementById("ct-t-place").value.trim(),
+        cta: document.getElementById("ct-t-cta").value.trim()
+      };
+      var out = (TEMPLATES[kind] || TEMPLATES.ad).build(v);
+      write("content.tpl", { kind: kind, product: v.product, audience: v.audience, point1: v.point1, point2: v.point2, point3: v.point3, place: v.place, cta: v.cta, out: out });
+      render();
+    });
+    var copy = document.getElementById("ct-t-copy");
+    if (copy) copy.addEventListener("click", function () {
+      copyText((document.getElementById("ct-t-out") || {}).textContent || "", document.getElementById("ct-t-msg"));
+    });
+
+    var go = document.getElementById("ct-h-go");
+    if (go) go.addEventListener("click", function () {
+      var product = document.getElementById("ct-h-product").value.trim() || "المنتج";
+      var audience = document.getElementById("ct-h-audience").value.trim() || "الناس";
+      var benefit = document.getElementById("ct-h-benefit").value.trim() || "أحسن اختيار";
+      var out = [
+        product + " — " + benefit,
+        "ليه " + audience + " بيختاروا " + product + "؟",
+        benefit + " في " + product + " من غير لف ودوران",
+        product + ": " + benefit + " وبس",
+        "أول مرة تجرب " + product + "؟ اقرأ ده",
+        "خد " + product + " وارتاح من " + "الحيرة",
+        "اللي بيسأل عن " + product + " — الإجابة هنا",
+        product + " بـ" + benefit + "… إمتى تجربه؟"
+      ];
+      write("content.titles", { product: product, audience: audience, benefit: benefit });
+      write("content.titles.out", out);
+      render();
+    });
+    var hcopy = document.getElementById("ct-h-copy");
+    if (hcopy) hcopy.addEventListener("click", function () {
+      var items = read("content.titles.out", []);
+      copyText(items.join("\n"), document.getElementById("ct-h-msg"));
+    });
+
+    var cAdd = document.getElementById("ct-c-add");
+    if (cAdd) cAdd.addEventListener("click", function () {
+      var idea = document.getElementById("ct-c-idea").value.trim();
+      if (!idea) return;
+      var list = read("content.cal", []);
+      list.push({
+        date: document.getElementById("ct-c-date").value || today(),
+        idea: idea,
+        channel: document.getElementById("ct-c-channel").value.trim(),
+        done: false
+      });
+      write("content.cal", list); render();
+    });
+    document.querySelectorAll("[data-cdone]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = read("content.cal", []); var i = Number(btn.getAttribute("data-cdone"));
+        if (list[i]) list[i].done = !list[i].done;
+        write("content.cal", list); render();
+      });
+    });
+    document.querySelectorAll("[data-cdel]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = read("content.cal", []); list.splice(Number(btn.getAttribute("data-cdel")), 1); write("content.cal", list); render();
+      });
+    });
+
+    var nGo = document.getElementById("ct-n-go");
+    if (nGo) nGo.addEventListener("click", function () {
+      var input = document.getElementById("ct-n-in").value || "";
+      var out = cleanArabic(input);
+      write("content.clean", { input: input, output: out });
+      var box = document.getElementById("ct-n-out");
+      if (box) box.textContent = out || "الناتج هيظهر هنا.";
+      var msg = document.getElementById("ct-n-msg");
+      if (msg) msg.textContent = "الكلمات: " + money(counts(out).words) + " — الحروف: " + money(counts(out).chars);
+    });
+    var nCopy = document.getElementById("ct-n-copy");
+    if (nCopy) nCopy.addEventListener("click", function () {
+      copyText((document.getElementById("ct-n-out") || {}).textContent || "", document.getElementById("ct-n-msg"));
+    });
+
+    var fAdd = document.getElementById("ct-f-add");
+    if (fAdd) fAdd.addEventListener("click", function () {
+      var name = document.getElementById("ct-f-name").value.trim();
+      if (!name) return;
+      var list = read("content.files", []);
+      list.push({
+        name: name,
+        url: document.getElementById("ct-f-url").value.trim(),
+        tag: document.getElementById("ct-f-tag").value.trim(),
+        note: document.getElementById("ct-f-note").value.trim()
+      });
+      write("content.files", list); render();
+    });
+    document.querySelectorAll("[data-fdel]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var list = read("content.files", []); list.splice(Number(btn.getAttribute("data-fdel")), 1); write("content.files", list); render();
+      });
+    });
+    var fq = document.getElementById("ct-f-q");
+    if (fq) fq.addEventListener("change", function () {
+      write("content.files.q", fq.value.trim()); render();
+    });
+  }
+
+  function cleanArabic(text) {
+    var t = String(text || "");
+    t = t.replace(/[\u0640]/g, "");
+    t = t.replace(/\r\n?/g, "\n");
+    t = t.replace(/[ \t\u00a0]+/g, " ");
+    t = t.replace(/ *\n */g, "\n");
+    t = t.replace(/\n{3,}/g, "\n\n");
+    t = t.replace(/\s+([،؛؟!:.])/g, "$1");
+    t = t.replace(/([،؛؟!:])(?=\S)/g, "$1 ");
+    t = t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+    t = t.replace(/([،؛؟!])\1+/g, "$1");
+    t = t.replace(/\.{3,}/g, "…");
+    return t.trim();
+  }
+
+  document.getElementById("ct-tabs").addEventListener("click", function (event) {
+    var btn = event.target.closest("[data-tab]");
+    if (!btn) return;
+    current = btn.getAttribute("data-tab");
+    render();
+  });
+
+  render();
+  if (window.CoreShell) CoreShell.mount({ name: "المحتوى", logo: "../shared/logo.svg", hub: "../hub/" });
+  if (window.CoreSkills) CoreSkills.register({ id: "content", name: "المحتوى", icon: "✍️", href: "../content/", group: "المحتوى" });
+})();
+</script>
+</body>
+</html>
