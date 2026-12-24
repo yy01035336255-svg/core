@@ -186,6 +186,8 @@
         };
         if (!valid(want)) want = valid(cur) ? cur : "local";
         sel.value = want;
+        var field = pair[0] === "ag-build-model" ? "build" : "review";
+        if (saved[field] !== want) { saved[field] = want; CoreAgent.setModels(saved); }
       });
     }
     function refreshModelNote() {
