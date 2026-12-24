@@ -77,7 +77,10 @@
     });
     grid.innerHTML = list.length ? list.map(card).join("") : '<p class="hb-note">مفيش برنامج بالاسم ده.</p>';
     var live = CoreSites.list().filter(function (s) { return s.live; }).length;
-    note.textContent = live + " برنامج شغال دلوقتي من " + CoreSites.list().length + "، والباقي بيتفتح واحد ورا التاني.";
+    var total = CoreSites.list().length;
+    note.textContent = live === total
+      ? "العشرة شغالين كلهم — اختار اللي تحبه وابدأ."
+      : live + " برنامج شغال دلوقتي من " + total + "، والباقي بيتفتح واحد ورا التاني.";
   }
 
   q.addEventListener("input", render);
