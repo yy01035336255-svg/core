@@ -29,11 +29,66 @@
     return id;
   }
 
+  /* ---------- الأدوار ----------
+     owner     : صاحب الحساب — كل حاجة
+     franchise : فرع موافق عليه — يستخدم ويشوف بياناته ويصدّرها
+     viewer    : يشوف ويستخدم من غير ما يغيّر حاجة
+     none      : مقفول
+     الدور بيتقرا من الجلسة (لما Supabase يشتغل) أو من مخزن الأدوار المحلي،
+     والافتراضي على الجهاز من غير حساب = owner. */
+  var ROLES_KEY = "core.tenant.roles";
+  var ROLE_NAMES = { owner: "مالك", franchise: "فرنشايز", viewer: "مشاهد", none: "مقفول" };
+
+  function roles() {
+    try { return JSON.parse(root.localStorage.getItem(ROLES_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveRoles(map) {
+    try { root.localStorage.setItem(ROLES_KEY, JSON.stringify(map || {})); return true; } catch (e) { return false; }
+  }
+
   function role() {
     var s = session();
-    if (s && s.role) return s.role;
-    // أول حساب على الجهاز = صاحب الحساب؛ أي حد تاني لازم يترقّى من السيرفر
-    return session() ? "owner" : "owner";
+    if (s && s.role && ROLE_NAMES[s.role]) return s.role;
+    var me = roles()[current()];
+    if (me && me.role && ROLE_NAMES[me.role]) return me.role;
+    return "owner";
+  }
+
+  function setRole(id, roleName, extra) {
+    if (!id) return false;
+    if (!ROLE_NAMES[roleName]) return false;
+    var map = roles();
+    map[id] = { role: roleName, at: new Date().toISOString(), name: (extra && extra.name) || (map[id] && map[id].name) || "" };
+    return saveRoles(map);
+  }
+
+  function members() {
+    var map = roles();
+    var out = Object.keys(map).map(function (id) {
+      return { id: id, role: map[id].role, name: map[id].name || "", at: map[id].at || "" };
+    });
+    out.unshift({ id: current(), role: role(), name: "الجهاز ده", at: "" });
+    return out;
+  }
+
+  /* لما Supabase يترّكب: بنجيب الدور من tenant_members بدل التخزين المحلي.
+     RLS نفسه متعرّف في shared/schema.sql، فمفيش حاجة تتغير هنا. */
+  function refreshRole() {
+    var cfg = null;
+    try { cfg = root.CoreAuth && root.CoreAuth.config ? root.CoreAuth.config() : null; } catch (e) { cfg = null; }
+    if (!cfg || !cfg.url || !cfg.key) return Promise.resolve(role());
+    var s = session();
+    var uid = s && (s.uid || s.user_id);
+    if (!uid) return Promise.resolve(role());
+    var url = cfg.url.replace(/\/+$/, "") + "/rest/v1/tenant_members?select=role,approved&user_id=eq." + encodeURIComponent(uid);
+    return fetch(url, { headers: { apikey: cfg.key, Authorization: "Bearer " + cfg.key }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        var row = (rows || [])[0];
+        if (row && row.approved) { setRole(uid, row.role === "owner" ? "owner" : "franchise"); }
+        return role();
+      })
+      .catch(function () { return role(); });
   }
 
   function key(name) { return "t:" + current() + ":" + String(name || ""); }
@@ -53,17 +108,28 @@
     try { root.localStorage.removeItem(key(name)); return true; } catch (e) { return false; }
   }
 
+  var PERMS = {
+    owner: ["use", "own-data", "export-own", "manage-tools", "manage-roles", "delete-data"],
+    franchise: ["use", "own-data", "export-own"],
+    viewer: ["use", "own-data"],
+    none: []
+  };
+
   function can(action) {
-    var r = role();
-    if (r === "owner") return true;
-    if (r === "franchise") return ["use", "own-data", "export-own"].indexOf(action) > -1;
-    return false;
+    var list = PERMS[role()] || [];
+    return list.indexOf(action) > -1;
   }
 
   root.CoreTenant = {
-    version: "1.0.0",
+    version: "1.1.0",
     current: current,
     role: role,
+    roleName: function (r) { return ROLE_NAMES[r || role()] || "—"; },
+    roles: ROLE_NAMES,
+    setRole: setRole,
+    members: members,
+    refreshRole: refreshRole,
+    can: can,
     key: key,
     get: get,
     set: set,
