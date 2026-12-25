@@ -199,7 +199,7 @@
       select(Number(btn.getAttribute("data-index")));
     });
 
-    var addBtn = $("sl-add");
+    var addBtn = $("sl-add-slide") || $("sl-add"); // كان فيه تعارض id مع قايمة التسوق
     if (addBtn) {
       addBtn.addEventListener("click", function () {
         var slide = { id: uid(), layout: "bullets", title: "شريحة جديدة", body: "نقطة أولى\nنقطة تانية", notes: "" };
