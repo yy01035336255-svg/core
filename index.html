@@ -20,7 +20,6 @@
   <header class="topbar">
     <div class="bar-inner">
       <button class="menu-btn" id="menu-toggle" type="button" aria-label="الأقسام" aria-expanded="false">☰</button>
-      <button class="ghost small" id="top-google" type="button" hidden>الدخول بجوجل</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
         <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1661</span>
@@ -2315,26 +2314,20 @@
       return true;
     } catch (e) { return false; }
   }
-  var topBtn = document.getElementById("top-google");
-  function paintTop() {
-    if (!topBtn) return;
-    var on = false;
-    try { on = A.isSignedIn(); } catch (e) { on = false; }
-    topBtn.hidden = !!on;
-  }
-  if (topBtn) {
-    paintTop();
-    topBtn.addEventListener("click", function () {
-      Promise.resolve(A.startOAuth("google", location.origin + location.pathname)).catch(function () {});
-    });
-    document.addEventListener("core:auth-changed", paintTop);
-  }
+  /* المساعد فوق زرار الإرسال دائمًا */
+  try { document.body.classList.add("va-fab-up"); } catch (e) {}
   try {
     if (A.absorbRedirect() && A.hydrate) {
       A.hydrate().then(bridge).catch(function () {});
     }
   } catch (e) {}
   bridge();
+  /* بوابة الدخول: مفيش أي محتوى قبل الجلسة */
+  try {
+    if (!A.isSignedIn()) {
+      A.wall({ appName: "لوحة التحكم" }).then(bridge);
+    }
+  } catch (e) {}
 })();
 </script>
 <script>
