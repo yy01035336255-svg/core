@@ -2303,3 +2303,29 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
 #sl-up, #sl-down { min-width: 44px; min-height: 44px; }
 .switch-line { min-height: 44px; display: flex; align-items: center; gap: 8px; }
 .inv-paid-line { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+
+/* ===== ايجنت ===== */
+.ag-command { display: flex; gap: 8px; margin-top: 12px; }
+.ag-command input { flex: 1 1 auto; min-height: 44px; }
+.ag-command button { flex: 0 0 auto; min-height: 44px; }
+.ag-tools { margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.ag-tools .ag-label { font-weight: 700; font-size: 13px; }
+.ag-tools select, .ag-tools input { min-height: 44px; }
+.ag-tools #ag-model { min-width: 160px; }
+.ag-sub { margin: 16px 0 6px; font-size: 15px; }
+.ag-log { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.ag-row { display: grid; grid-template-columns: 62px 64px 1fr; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 13px; }
+.ag-row-bad { border-color: #f0c9c4; background: #fdf3f2; }
+.ag-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ag-skill { font-weight: 700; color: var(--accent); }
+.ag-text { font-weight: 600; }
+.ag-note { grid-column: 1 / -1; color: var(--muted); }
+.ag-eval { display: flex; flex-direction: column; gap: 6px; }
+.ag-eval-head { font-weight: 700; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.ag-eval-table { display: flex; flex-direction: column; gap: 4px; }
+.ag-eval-row { display: grid; grid-template-columns: 24px 1fr 70px; gap: 6px 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; background: #fff; }
+.ag-eval-fail { border-color: #f0c9c4; background: #fdf3f2; }
+.ag-eval-mark { font-weight: 700; color: var(--accent); }
+.ag-eval-fail .ag-eval-mark { color: #b3261e; }
+.ag-eval-skill { color: var(--muted); }
+.ag-eval-note { grid-column: 1 / -1; color: var(--muted); }
