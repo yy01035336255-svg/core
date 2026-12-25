@@ -298,8 +298,7 @@
     var client = $("inv-client");
     if (!client || !client.parentElement) return null;
     var wrap = document.createElement("label");
-    wrap.className = "hint";
-    wrap.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:700";
+    wrap.className = "hint inv-paid-line";
     var box = document.createElement("input");
     box.type = "checkbox";
     box.id = "inv-paid";

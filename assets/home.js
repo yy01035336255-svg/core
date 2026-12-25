@@ -90,11 +90,20 @@
   }
 
   async function lastTest() {
-    var response = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/guard.yml/runs?per_page=1", {
-      headers: { "Accept": "application/vnd.github+json" }
-    });
-    var data = await response.json();
-    return data && data.workflow_runs && data.workflow_runs[0];
+    // من غير توكن مفيش طلب — الطلب المجاني بيرجع ٤٠٣ وبيوسّخ الكونسول
+    var token = "";
+    try {
+      token = String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
+    } catch (e) { token = ""; }
+    if (!token) return null;
+    try {
+      var response = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/guard.yml/runs?per_page=1", {
+        headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token }
+      });
+      if (!response.ok) return null;
+      var data = await response.json();
+      return data && data.workflow_runs && data.workflow_runs[0];
+    } catch (e) { return null; }
   }
 
   async function siteHealth() {
@@ -121,22 +130,10 @@
   }
 
   function render(report) {
-    var statsEl = $("home-stats");
     var latestEl = $("home-latest");
     var tasksEl = $("home-tasks");
     var healthEl = $("home-health");
     var atEl = $("home-at");
-    if (!statsEl) return;
-
-    var version = (store.get("core.version", "") || document.getElementById("version-badge") || {}).textContent || "";
-    version = String(version).replace(/^.*v/, "v").trim();
-
-    statsEl.innerHTML = "";
-    statsEl.appendChild(stat(report.tasks.active.length, "مهمة شغالة", "ok"));
-    statsEl.appendChild(stat(report.reports.length ? when(report.reports[0].created_at) : "—", "آخر تقرير"));
-    statsEl.appendChild(stat(report.docs, "مستند في المكتبة"));
-    statsEl.appendChild(stat(version || "—", "الإصدار الحالي"));
-
     if (latestEl) {
       latestEl.innerHTML = "";
       if (report.reports.length) {
