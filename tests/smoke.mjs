@@ -169,7 +169,8 @@ check("مفيش مفاتيح أو أسرار في المستودع", () => {
     } catch (e) { return token; }
   });
   // ملفات بتتعرّف على المفاتيح: بتحتوي أنماط وأسماء أدوار، مش مفاتيح حقيقية
-  const allow = ["shared/keydetect.js"];
+  // ملفات بتذكر أسماء الأسرار بس (متغيرات بيئة) — مفيش أي قيمة مفتاح فيها
+  const allow = ["shared/keydetect.js", "client-kit/agent.mjs", "client-kit/check.mjs", ".github/workflows/client-agent.yml"];
   const bad = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

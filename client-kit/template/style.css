@@ -1,0 +1,38 @@
+:root{--brand:{{COLOR}};--ink:#101820;--muted:#5b6770;--line:#e3e8ee;--bg:#ffffff;--soft:#f6f8fa}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.7}
+a{color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+.top{background:var(--brand);color:#fff}
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px}
+.brand{font-weight:800;font-size:1.1rem}
+.call{color:#fff;text-decoration:none;font-weight:700;border:1px solid rgba(255,255,255,.5);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.hero{padding:28px 18px 8px}
+.hero h1{font-size:2rem;margin:0 0 6px}
+.tag{font-size:1.15rem;color:var(--brand);font-weight:800;margin:0 0 10px}
+.about{margin:0 0 18px;color:var(--muted)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.btn{display:inline-block;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
+.btn.wa{background:#25d366;color:#06301a}
+.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.facts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.facts li{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+.facts b{font-size:.85rem;color:var(--muted)}
+h2{font-size:1.35rem;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.card h3{margin:0 0 6px;font-size:1.05rem}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+.card .price{display:inline-block;margin-top:8px;font-weight:800;color:var(--brand)}
+.order{padding-bottom:28px}
+.hint{color:var(--muted);margin:0 0 14px}
+form{display:grid;gap:12px;max-width:520px}
+label{display:grid;gap:6px;font-weight:700;font-size:.95rem}
+input,select,textarea{font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+.status{min-height:1.2em;font-weight:700;margin:0}
+.status.bad{color:#b91c1c}
+.status.ok{color:#15803d}
+.foot{border-top:1px solid var(--line);margin-top:20px;padding:16px 18px;color:var(--muted);font-size:.9rem}
+@media (max-width:420px){.facts{grid-template-columns:1fr}.hero h1{font-size:1.6rem}}
