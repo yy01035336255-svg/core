@@ -139,6 +139,27 @@ if (existsSync(join(dist, "hub", "index.html"))) {
 }
 count += pwaCount * 3;
 
+// ===== توحيد ?v= على كل صفحات dist =====
+// المصدر فيه نسخ قديمة كتير (1.0.0 / 1.0.5 / 3.99.3 …) — بنوحّدها هنا على رقم الإصدار
+// الحالي، فالكاش بيتكسر صح لكل الملفات في كل نشر من غير ما نلمس ٣٦ صفحة في المستودع.
+const currentVersion = JSON.parse(readFileSync(join(dist, "version.json"), "utf8")).version;
+const htmlFiles = [];
+(function collect(dir) {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) collect(full);
+    else if (name.endsWith(".html")) htmlFiles.push(full);
+  }
+})(dist);
+let vTouched = 0;
+let vRewrites = 0;
+for (const file of htmlFiles) {
+  const before = readFileSync(file, "utf8");
+  const after = before.replace(/([?&]v=)[0-9][0-9.]*/g, (m, prefix) => { vRewrites += 1; return prefix + currentVersion; });
+  if (after !== before) { writeFileSync(file, after); vTouched += 1; }
+}
+console.log("توحيد ?v= — " + currentVersion + ": " + vRewrites + " رابط في " + vTouched + " صفحة");
+
 const walk = (dir) => readdirSync(dir).reduce((total, name) => {
   const full = join(dir, name);
   return total + (statSync(full).isDirectory() ? walk(full) : statSync(full).size);
