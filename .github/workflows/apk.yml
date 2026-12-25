@@ -17,7 +17,7 @@ on:
         default: "apk/www"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -70,3 +70,15 @@ jobs:
 
       - name: Size
         run: ls -lh apk/build/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: publish apk into repo
+        if: success()
+        run: |
+          set -e
+          mkdir -p dist
+          cp apk/build/android/app/build/outputs/apk/debug/app-debug.apk dist/app-web.apk
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/app-web.apk
+          git commit -m "APK: web build (Capacitor)" || true
+          git push
