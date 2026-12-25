@@ -267,6 +267,33 @@ check("الحاسبة الآمنة: أرقام وعمليات بس، ومفيش 
   return "2+3*4=14 · (2+3)*4=20";
 });
 
+check("دورة البيع: الفاتورة بتخصم من المخزون وبتتسجل على العميل", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  const stock = [{ name: "سكر", qty: 10, unit: "كيلو", price: 40, min: 0 }];
+  const clients = [];
+  const writes = {};
+  dom.window.CoreData = {
+    keys: { items: "stock.items.v1", customers: "customers.v1" },
+    items: () => stock,
+    customers: () => clients,
+    write: (k, v) => { writes[k] = JSON.parse(JSON.stringify(v)); return true; }
+  };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
+  const report = dom.window.CoreInvoices.applySale({
+    client: "أحمد", date: "2026-12-25", total: 120,
+    rows: [{ name: "سكر", qty: 3, price: 40 }, { name: "حاجة مش في المخزون", qty: 1, price: 10 }]
+  });
+  assert(stock[0].qty === 7, "المخزون ماتخصمش: " + stock[0].qty);
+  assert(report.stock.length === 1, "التقرير فيه بنود مش موجودة في المخزون");
+  assert(clients.length === 1 && clients[0].name === "أحمد", "العميل ماتسجلش");
+  assert(clients[0].total === 120 && clients[0].invoices === 1, "إجمالي العميل غلط");
+  assert(writes["customers.v1"] && writes["stock.items.v1"], "الكتابة ماتمتت على المصدر");
+  const again = dom.window.CoreInvoices.applySale({ client: "أحمد", total: 80, rows: [] });
+  assert(clients.length === 1 && clients[0].total === 200, "الفاتورة التانية ماتجمعتش على نفس العميل");
+  return "سكر 10 → 7 · أحمد 200";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
