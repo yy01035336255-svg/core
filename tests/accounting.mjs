@@ -439,6 +439,26 @@ check("نص الفاتورة للواتساب: بنود وإجمالي بأرق�
   return "فاتورة ٣ · ٨٠ ج.م";
 });
 
+check("استيراد CSV: بيقرا الأصناف ويضيف الجديد ويحدّث الموجود", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  const store = {};
+  dom.window.CoreBridge = {
+    $: () => null,
+    store: { get: (k, d) => (k in store ? store[k] : d), set: (k, v) => { store[k] = v; return true; } }
+  };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/stock.js"), "utf8"));
+  const rows = dom.window.CoreStock.parseCsv("name,qty,unit,price,min\nسكر,5,كيلو,40,2\nزيت,3,لتر,95,1\n,2,كيلو,1,0");
+  assert(rows.length === 2, "عدد الصفوف غلط: " + rows.length);
+  assert(rows[0].name === "سكر" && rows[0].qty === 5 && rows[0].unit === "كيلو", "قراءة الصف غلط");
+  store["stock.items.v1"] = JSON.stringify([{ name: "سكر", qty: 1, unit: "كيلو", price: 30, min: 0 }]);
+  const res = dom.window.CoreStock.importRows(rows);
+  const after = JSON.parse(store["stock.items.v1"]);
+  assert(res.added === 1 && res.updated === 1, "النتيجة غلط: " + JSON.stringify(res));
+  assert(after.length === 2, "العدد النهائي غلط");
+  assert(after.filter((x) => x.name === "سكر")[0].qty === 5, "التحديث مش شغال");
+  return "زيت جديد · سكر اتحدّث";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
