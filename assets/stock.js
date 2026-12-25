@@ -192,7 +192,14 @@
     render();
   }
 
-  window.CoreStock = { init: init, load: load, isLow: isLow, restockText: restockText };
+  // أي كتابة في التخزين (من المحادثة أو من أي أداة) بتحدّث القايمة على طول
+  document.addEventListener("core:data", function (event) {
+    var key = event && event.detail && event.detail.key;
+    if (key && String(key).indexOf("stock") !== 0) return;
+    try { render(); } catch (error) {}
+  });
+
+  window.CoreStock = { init: init, load: load, isLow: isLow, restockText: restockText, render: render };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
