@@ -135,6 +135,27 @@
     return { count: rows.length, total: Math.round(total * 100) / 100 };
   }
 
+  /* زرار تراجع بعد حذف فاتورة */
+  function showUndo(entry) {
+    var status = $("inv-status");
+    if (!status || !status.parentElement) return;
+    var old = document.getElementById("inv-undo");
+    if (old) old.remove();
+    var btn = document.createElement("button");
+    btn.id = "inv-undo";
+    btn.type = "button";
+    btn.className = "mini";
+    btn.textContent = "تراجع";
+    btn.style.marginInlineStart = "8px";
+    btn.addEventListener("click", function () {
+      var back = window.CoreData && window.CoreData.restoreTrash ? window.CoreData.restoreTrash(entry.id) : null;
+      if (back) { renderList(); renderSalesToday(); setStatus("رجعت الفاتورة رقم " + arNum(back.number) + ".", "ok"); }
+      else setStatus("مقدرتش أرجّعها — يمكن اتمسحت من السلة.", "bad");
+      btn.remove();
+    });
+    status.parentElement.insertBefore(btn, status.nextSibling);
+  }
+
   function renderSalesToday() {
     var box = $("inv-total");
     if (!box || !box.parentElement) return;
@@ -200,10 +221,13 @@
       del.textContent = "احذف";
       del.addEventListener("click", function () {
         var next = load();
-        next.splice(index, 1);
+        var removed = next.splice(index, 1)[0];
         save(next);
+        var entry = window.CoreData && window.CoreData.trashPush ? window.CoreData.trashPush("invoices", removed) : null;
         renderList();
+        renderSalesToday();
         setStatus("اتمسحت الفاتورة.", "ok");
+        if (entry) showUndo(entry);
       });
       row.appendChild(main);
       row.appendChild(tag);
