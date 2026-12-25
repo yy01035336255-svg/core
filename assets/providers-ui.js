@@ -42,6 +42,10 @@
     { id: "yi", name: "01.AI (Yi)", country: "الصين", flag: "🇨🇳", free: "مفيش حصة مجانية معلنة", src: "platform.01.ai/docs", keys: "https://platform.01.ai/apikeys" }
   ];
 
+  function arNum(value) {
+    return String(value).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; });
+  }
+
   function keyOf(id) {
     try { return String(store.get(KEY_PREFIX + id, "") || ""); } catch (e) { return ""; }
   }
@@ -115,12 +119,16 @@
         var head = document.createElement("div");
         head.className = "prov-head";
         var title = document.createElement("strong");
-        title.textContent = p.flag + " " + p.name;
+        title.textContent = p.name;
         var status = document.createElement("span");
         status.className = "prov-status " + st.cls;
         status.textContent = st.text;
         head.appendChild(title);
         head.appendChild(status);
+
+        var country = document.createElement("span");
+        country.className = "prov-country";
+        country.textContent = p.country;
 
         var free = document.createElement("p");
         free.className = "prov-free";
@@ -185,6 +193,7 @@
           render();
         });
 
+        head.appendChild(country);
         card.appendChild(head);
         card.appendChild(free);
         card.appendChild(src);
@@ -193,7 +202,7 @@
         card.appendChild(note);
         wrap.appendChild(card);
       });
-      if (countEl) countEl.textContent = saved + " من " + LIST.length + " مزوّد عندهم مفتاح محفوظ";
+      if (countEl) countEl.textContent = arNum(saved) + " من " + arNum(LIST.length) + " مزوّد عندهم مفتاح محفوظ";
     }
 
     render();
