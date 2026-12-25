@@ -99,7 +99,7 @@ def cairo_hhmm(moment=None):
 # ---------------------------------------------------------------- المهام
 
 def job_weather(params):
-    place = params.get("city") or "القاهرة"
+    place = params.get("city") or os.environ.get("BRIEF_CITY") or "القاهرة"
     geo = fetch_json("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ar&format=json&name="
                      + urllib.parse.quote(place))
     hit = (geo.get("results") or [None])[0]
@@ -345,7 +345,8 @@ def job_brief(params):
     """البريف اليومي: بيجمع الطقس والعملات والأخبار وسطر من ويكيبيديا في حاجة واحدة."""
     parts = []
     data = {}
-    city = params.get("city") or "الجيزة"
+    # المدينة مش منشورة في المستودع: بتيجي من متغير Actions باسم BRIEF_CITY
+    city = os.environ.get("BRIEF_CITY") or params.get("city") or "القاهرة"
 
     try:
         weather = job_weather({"city": city})

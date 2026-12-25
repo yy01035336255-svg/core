@@ -11,7 +11,6 @@
       "enabled": true,
       "notify": true,
       "params": {
-        "city": "الجيزة",
         "news": [
           "الذكاء الاصطناعي",
           "مصر"
