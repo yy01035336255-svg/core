@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6b57">
+<title>مشروع ZIP — مستر يوسف</title>
+<link rel="stylesheet" href="project.css?v=1.0.0">
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.1">
+</head>
+<body class="pj-page">
+<div class="pj-wrap">
+
+  <header class="pj-top">
+    <div>
+      <h1 class="pj-title">مشروع ZIP</h1>
+      <p class="pj-sub">ارفع مشروع مضغوط، عدّل ملفاته هنا، ونزّله تاني. كله في المتصفح — من غير رفع على أي سيرفر.</p>
+    </div>
+    <a class="pj-btn pj-btn--ghost pj-btn--sm" href="../index.html">↩ التطبيق</a>
+  </header>
+
+  <section class="pj-card">
+    <div class="pj-card__head"><h2 class="pj-card__title">الملف</h2><span class="pj-chip" id="pj-stats">مفيش مشروع</span></div>
+    <div class="pj-card__body">
+      <div class="pj-row">
+        <label class="pj-btn pj-btn--primary" for="pj-file">اختار ملف .zip</label>
+        <input id="pj-file" type="file" accept=".zip,application/zip" hidden>
+        <button class="pj-btn pj-btn--secondary" type="button" id="pj-export">نزّل المشروع</button>
+        <button class="pj-btn pj-btn--ghost" type="button" id="pj-clear">امسح المشروع</button>
+      </div>
+      <p class="pj-hint" id="pj-log">الحد الأقصى ٢٠ ميجا. بيتجاهل node_modules و .git والمجلدات الثقيلة والملفات غير النصية.</p>
+    </div>
+  </section>
+
+  <div class="pj-split">
+    <section class="pj-card">
+      <div class="pj-card__head"><h2 class="pj-card__title">الملفات</h2><span class="pj-chip" id="pj-count">٠</span></div>
+      <div class="pj-card__body pj-list" id="pj-list"></div>
+    </section>
+
+    <section class="pj-card">
+      <div class="pj-card__head"><h2 class="pj-card__title" id="pj-open-name">المحرر</h2><button class="pj-btn pj-btn--primary pj-btn--sm" type="button" id="pj-save" disabled>حفظ</button></div>
+      <div class="pj-card__body">
+        <textarea class="pj-editor" id="pj-editor" spellcheck="false" placeholder="اختار ملف من القايمة على اليمين…" disabled></textarea>
+      </div>
+    </section>
+  </div>
+
+</div>
+
+<script src="vendor/jszip.min.js?v=1.0.0"></script>
+<script src="project.js?v=1.0.0"></script>
+<script>
+  (function () {
+    var list = document.getElementById("pj-list");
+    var editor = document.getElementById("pj-editor");
+    var log = document.getElementById("pj-log");
+    var saveBtn = document.getElementById("pj-save");
+    var current = null;
+
+    function fmtBytes(n) {
+      if (n < 1024) return n + " بايت";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " كيلو";
+      return (n / 1024 / 1024).toFixed(2) + " ميجا";
+    }
+
+    function refresh() {
+      var stats = CoreProject.stats();
+      document.getElementById("pj-stats").textContent = stats.name ? (stats.name + " · " + fmtBytes(stats.bytes)) : "مفيش مشروع";
+      document.getElementById("pj-count").textContent = stats.files.toLocaleString("ar-EG");
+      var items = CoreProject.files();
+      list.innerHTML = "";
+      items.forEach(function (item) {
+        var row = document.createElement("button");
+        row.type = "button";
+        row.className = "pj-file" + (item.path === current ? " pj-file--on" : "");
+        row.innerHTML = '<span class="pj-file__name">' + String(item.path).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") + '</span><span class="pj-file__size">' + fmtBytes(item.size) + '</span>';
+        row.addEventListener("click", function () { openFile(item.path); });
+        list.appendChild(row);
+      });
+      if (!items.length) list.innerHTML = '<p class="pj-hint">مفيش ملفات — ارفع ملف zip الأول.</p>';
+    }
+
+    function openFile(path) {
+      current = path;
+      var text = CoreProject.read(path);
+      editor.value = text == null ? "" : text;
+      editor.disabled = text == null;
+      saveBtn.disabled = text == null;
+      document.getElementById("pj-open-name").textContent = path;
+      refresh();
+    }
+
+    document.getElementById("pj-file").addEventListener("change", function (event) {
+      var file = event.target.files && event.target.files[0];
+      if (!file) return;
+      log.textContent = "بيفك الضغط…";
+      CoreProject.open(file).then(function (result) {
+        if (!result.ok) {
+          if (result.reason === "too-big") log.textContent = "الملف أكبر من ٢٠ ميجا (" + fmtBytes(result.size) + ").";
+          else if (result.reason === "not-zip") log.textContent = "الملف مش zip.";
+          else log.textContent = "مش عارف أفتح الملف: " + (result.reason || "خطأ");
+          return;
+        }
+        log.textContent = "تم: " + result.files + " ملف نصي (" + fmtBytes(result.bytes) + ")، واتجاهل " + result.skipped + " ملف.";
+        current = null;
+        editor.value = "";
+        editor.disabled = true;
+        saveBtn.disabled = true;
+        refresh();
+      }).catch(function (error) {
+        log.textContent = "الملف مش zip سليم: " + (error && error.message ? error.message : error);
+      });
+    });
+
+    saveBtn.addEventListener("click", function () {
+      if (!current) return;
+      CoreProject.write(current, editor.value);
+      log.textContent = "اتحفظ: " + current + " (في المتصفح).";
+      refresh();
+    });
+
+    document.getElementById("pj-export").addEventListener("click", function () {
+      CoreProject.exportZip().then(function (result) {
+        log.textContent = result.ok ? ("اتنزّل zip فيه " + result.files + " ملف (" + fmtBytes(result.bytes) + ").") : "التنزيل محتاج مكتبة الضغط.";
+      });
+    });
+
+    document.getElementById("pj-clear").addEventListener("click", function () {
+      CoreProject.clear();
+      current = null;
+      editor.value = "";
+      editor.disabled = true;
+      saveBtn.disabled = true;
+      log.textContent = "اتمسح.";
+      refresh();
+    });
+
+    refresh();
+  })();
+</script>
+<script src="../shared/auth.js?v=1.0.1"></script>
+<script src="../shared/shell.js?v=1.0.1"></script>
+<script>if (window.CoreShell) CoreShell.mount({ name: "مشروع ZIP", logo: "../shared/logo.svg", hub: "../hub/" });</script>
+</body>
+</html>
