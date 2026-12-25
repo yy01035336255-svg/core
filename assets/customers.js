@@ -176,7 +176,14 @@
     render();
   }
 
-  window.CoreCustomers = { init: init, load: load, listText: listText };
+  // أي كتابة في التخزين (فاتورة بتسجّل عميل، أو تعديل من المحادثة) بتحدّث القايمة على طول
+  document.addEventListener("core:data", function (event) {
+    var key = event && event.detail && event.detail.key;
+    if (key && String(key).indexOf("customers") !== 0) return;
+    try { render(); } catch (error) {}
+  });
+
+  window.CoreCustomers = { init: init, load: load, listText: listText, render: render };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
