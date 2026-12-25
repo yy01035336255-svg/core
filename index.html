@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1656">
+  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1661">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1656</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1661</span>
       </div>
     </div>
   </header>
@@ -43,6 +43,7 @@
         <button class="tab nav-sec nav-pin" data-open="ai" type="button"><span class="tab-icon">💬</span> المحادثة</button>
         <button class="tab nav-sec nav-pin" id="va-tab" type="button"><span class="tab-icon">🎙</span> المساعد</button>
         <button class="tab nav-sec nav-pin" data-open="path" type="button"><span class="tab-icon">🚀</span> ابدأ مشروع</button>
+        <button class="tab nav-sec nav-pin" data-open="agent" type="button"><span class="tab-icon">🤖</span> ايجنت</button>
         <button class="tab nav-sec" data-open="group-work" type="button"><span class="tab-icon">💼</span> شغل</button>
         <button class="tab nav-sec" data-open="group-code" type="button"><span class="tab-icon">🧱</span> برمجة</button>
         <button class="tab nav-sec" data-open="group-content" type="button"><span class="tab-icon">✍️</span> محتوى</button>
@@ -1429,6 +1430,32 @@
       </div>
     </section>
 
+    <!-- ===== ايجنت: أمر + سجل + تقييم ===== -->
+    <section class="section" id="sec-agent" data-section="agent" hidden>
+      <div class="card">
+        <h2 class="card-title">🤖 ايجنت</h2>
+        <p class="hint">اكتب أمرك بالعربي وهو ينفّذه جوه اللوحة: يفتح الأقسام، يعدّ ويحسب، يشغّل الفيديو أو مولّد المواقع، ويطلّع تقرير. كل خطوة بتتسجل في السجل تحت — والشغل كله على جهازك.</p>
+        <div class="ag-command">
+          <input id="ag-input" type="text" placeholder="مثلاً: افتح المخزون · كام فاتورة عندي · اعمل فيديو · تقرير" autocomplete="off">
+          <button class="primary" id="ag-run" type="button">▶ نفّذ</button>
+        </div>
+        <div class="actions ag-tools">
+          <label for="ag-provider" class="ag-label">المزوّد</label>
+          <select id="ag-provider"></select>
+          <label for="ag-model" class="ag-label">الموديل</label>
+          <input id="ag-model" type="text" placeholder="اسم الموديل (اختياري)" spellcheck="false">
+          <button class="mini" id="ag-eval" type="button">🧪 جرّب الاختبارات</button>
+          <button class="mini" id="ag-clear" type="button">🧹 امسح السجل</button>
+          <span class="status" id="ag-status"></span>
+        </div>
+        <h3 class="ag-sub">سجل التنفيذ</h3>
+        <div class="ag-log" id="ag-log"></div>
+        <h3 class="ag-sub">اختبارات التقييم</h3>
+        <p class="hint">مجموعة مهام ثابتة بتتقاس آليًا: كل مهمة ليها إجابة صحيحة واحدة، والنتيجة نجاح أو فشل — مش رأي.</p>
+        <div class="ag-eval" id="ag-eval-out"></div>
+      </div>
+    </section>
+
     <!-- ===== العروض التقديمية ===== -->
     <section class="section" id="sec-slides" data-section="slides" hidden>
       <div class="card">
@@ -2241,7 +2268,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=3.99.1656"></script>
+      <script defer src="assets/bundle.min.js?v=3.99.1661"></script>
       <!-- build:scripts:end -->
 
 <script>
