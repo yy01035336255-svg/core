@@ -148,6 +148,38 @@
         return { ok: true, note: "شغّلت مولّد المواقع." };
       }
     },
+    readfile: {
+      title: "قراءة ملف وتلخيصه",
+      match: /اقرا|اقرأ|قراءة|لخّص|لخص|تلخيص|ملف/,
+      run: function () {
+        var inp = $("file-input");
+        if (!inp) return { ok: false, note: "قارئ الملفات مش موجود." };
+        openSection("files");
+        var box = $("file-text");
+        var txt = box && !box.hidden ? String(box.value || "") : "";
+        if (!txt) {
+          try { inp.click(); } catch (e) {}
+          return { ok: true, note: "فتحت قارئ الملفات — اختار الملف وهلخّصه أول ما يتحمّل." };
+        }
+        var words = txt.trim().split(/\s+/).filter(Boolean).length;
+        var lines = txt.split("\n").filter(function (l) { return l.trim(); }).length;
+        var head = txt.replace(/\s+/g, " ").trim().slice(0, 140);
+        return { ok: true, note: "الملف اتقرا: " + words + " كلمة · " + lines + " سطر. الخلاصة: " + head + (txt.length > 140 ? "…" : "") };
+      }
+    },
+    invent: {
+      title: "اختراع فكرة",
+      match: /اخترع|ابتكر|فكرة|أفكار|افكار/,
+      run: function (text) {
+        var topic = String(text || "").replace(/^(اخترع|ابتكر|اعمل|اقترح|هات)\s+/g, "").replace(/^(لي|لى)\s+/, "").replace(/^فكرة\s+/, "").trim() || "مشروع";
+        var shapes = [
+          { name: "منصة " + topic, line: "تجمّع كل حاجة عن " + topic + " في لوحة واحدة بدل ما تدوّر في عشر أماكن." },
+          { name: "مساعد " + topic, line: "يجاوب على أسئلة " + topic + " بالعامية ويطلّع تقرير جاهز." },
+          { name: "سوق " + topic, line: "يوصّل اللي بيعمل " + topic + " باللي محتاجه في نفس المدينة." }
+        ];
+        return { ok: true, note: "٣ أفكار لـ«" + topic + "»: " + shapes.map(function (s, i) { return (i + 1) + ") " + s.name + " — " + s.line; }).join(" · ") };
+      }
+    },
     image: {
       title: "توليد صورة",
       match: /صورة|صور|لوجو|تصميم|بوستر|ارسم|اعمل صورة/,
@@ -255,6 +287,8 @@
     { id: "report", task: "تقرير سريع", skill: "report", check: function (r) { return r.ok && /النهاردة/.test(r.note); } },
     { id: "video", task: "اعمل فيديو", skill: "video", check: function (r) { return r.ok; } },
     { id: "site", task: "اعمل موقع", skill: "site", check: function (r) { return r.ok; } },
+    { id: "readfile", task: "اقرا الملف ولخصه", skill: "readfile", check: function (r) { return r.ok && /قارئ الملفات|كلمة/.test(r.note); } },
+    { id: "invent", task: "اخترع فكرة لمشروع مخبز", skill: "invent", check: function (r) { return r.ok && /أفكار/.test(r.note); } },
     { id: "unknown", task: "اطبخلي كشري", skill: "", check: function (r) { return r.ok === false; } },
     { id: "empty", task: "", skill: "", check: function (r) { return r.ok === false; } }
   ];
