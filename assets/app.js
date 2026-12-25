@@ -2305,6 +2305,17 @@
     if (state) { ideaEl.value = state.idea || ""; render(); }
   }
 
+  var PROMPT_WORDS = [["مخبز", "bakery"], ["لوجو", "logo"], ["شعار", "logo"], ["عيش", "bread"], ["كرواسون", "croissant"], ["كيك", "cake"], ["حلويات", "pastries"], ["قهوة", "coffee"], ["كافيه", "cafe"], ["مطعم", "restaurant"], ["منتج", "product"], ["عطر", "perfume"], ["ملابس", "clothing"], ["عصير", "juice"], ["محل", "shop"], ["سيارة", "car"], ["بيت", "house"]];
+
+  function enrichPrompt(prompt) {
+    var text = String(prompt || "");
+    var words = [];
+    for (var i = 0; i < PROMPT_WORDS.length; i += 1) {
+      if (text.indexOf(PROMPT_WORDS[i][0]) > -1 && words.indexOf(PROMPT_WORDS[i][1]) === -1) words.push(PROMPT_WORDS[i][1]);
+    }
+    return (words.length ? words.join(", ") + ". " : "") + text + ". Clean centered composition, soft studio light, high detail, no lettering.";
+  }
+
   async function toolMakeImage(args) {
     var prompt = String(args.prompt || args.text || args.idea || args.description || "").trim();
     if (prompt.length < 3) throw new Error("اكتب وصف الصورة الأول.");
@@ -2314,7 +2325,7 @@
     var response = await fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: prompt })
+      body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: enrichPrompt(prompt) })
     });
     var data = await response.json().catch(function () { return null; });
     if (!response.ok || !data || !data.ok) {
@@ -4671,21 +4682,6 @@
 
       liveSteps = [];
       setLoading(true);
-
-      // طلب صورة؟ المسار المضمون: توليد مباشر على Workers AI بدل ما نستنى الموديل.
-      if (!attachment && /(اعمل|صمم|ارسم|ولّد|ولد|عايز|عايزة|محتاج|هات)\s+(لي\s+|لى\s+)?(صورة|لوجو|بوستر|تصميم|بانر|غلاف)/.test(String(outgoing.content || ""))) {
-        try {
-          var imgNote = await toolMakeImage({ prompt: outgoing.content });
-          thread.messages.push({ role: "assistant", content: imgNote, image: window.__coreLastImage || "", at: stamp() });
-          window.__coreLastImage = "";
-        } catch (imgError) {
-          thread.messages.push({ role: "assistant", content: (imgError && imgError.message) || "مش قادر أولّد الصورة دلوقتي.", at: stamp() });
-        }
-        persistThread();
-        renderThread();
-        setLoading(false);
-        return;
-      }
 
       try {
         var result;
