@@ -199,6 +199,39 @@
       "</tbody></table><p class='inv-print-total'>الإجمالي: " + fmt(result.total) + " ج.م</p></div>";
   }
 
+  /* دورة البيع: الفاتورة بتخصم من المخزون وبتتسجل على العميل في نفس الخطوة */
+  function applySale(invoice) {
+    var report = { stock: [], customer: null };
+    var D = window.CoreData;
+    if (!D || !invoice) return report;
+    var items = D.items();
+    var changed = false;
+    (invoice.rows || []).forEach(function (row) {
+      var name = String(row.name || "").trim();
+      var qty = Number(row.qty) || 0;
+      if (!name || !qty) return;
+      var hit = items.filter(function (x) { return String(x.name || "").trim() === name; })[0];
+      if (!hit) return;
+      hit.qty = Math.round(((Number(hit.qty) || 0) - qty) * 100) / 100;
+      changed = true;
+      report.stock.push({ name: name, qty: hit.qty });
+    });
+    if (changed) D.write(D.keys.items, items);
+
+    var client = String(invoice.client || "").trim();
+    if (client) {
+      var list = D.customers();
+      var row = list.filter(function (c) { return String(c.name || "").trim() === client; })[0];
+      if (!row) { row = { name: client, total: 0, invoices: 0 }; list.push(row); }
+      row.total = Math.round(((Number(row.total) || 0) + (Number(invoice.total) || 0)) * 100) / 100;
+      row.invoices = (Number(row.invoices) || 0) + 1;
+      row.last = invoice.date || "";
+      D.write(D.keys.customers, list);
+      report.customer = row;
+    }
+    return report;
+  }
+
   function printInvoice() {
     var list = load();
     var rows = readRows();
@@ -244,10 +277,15 @@
           taxPercent: taxPercent,
           total: result.total
         });
+        var saved = list[0];
         save(list);
+        var report = applySale(saved);
         renderList();
         if ($("inv-number")) $("inv-number").value = nextNumber(list);
-        setStatus("اتحفظت فاتورة " + arNum(number) + " بإجمالي " + fmt(result.total) + " ج.م.", "ok");
+        var extra = "";
+        if (report.stock.length) extra += " · اخصم من المخزون: " + report.stock.map(function (x) { return x.name + " (" + fmt(x.qty) + ")"; }).join("، ");
+        if (report.customer) extra += " · العميل " + report.customer.name + " إجماليه " + fmt(report.customer.total) + " ج.م";
+        setStatus("اتحفظت فاتورة " + arNum(number) + " بإجمالي " + fmt(result.total) + " ج.م." + extra, "ok");
       });
     }
     if (printBtn && !printBtn.dataset.bound) {
@@ -259,7 +297,7 @@
     refreshTotal();
   }
 
-  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml };
+  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml, applySale: applySale };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
