@@ -19,7 +19,7 @@
   var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
   var REPO = (window.CoreRepo && window.CoreRepo.owner) ? window.CoreRepo.owner + "/" + window.CoreRepo.repo : "yy01035336255-svg/core";
   var MODEL_GROQ = "openai/gpt-oss-120b";
-  var MODEL_GOOGLE = "gemini-3.8-flash";
+  var MODEL_GOOGLE = "gemini-flash-lite-latest";
 
   // الملفات اللي الوكيل مسموح له يلمسها. أي حاجة تانية = مرفوض.
   var ALLOWED = [/^index\.html$/, /^assets\/[a-z0-9-]+\.(js|css)$/, /^assets\/changelog\.json$/, /^README\.md$/];
@@ -72,7 +72,7 @@
           model: MODEL_GROQ,
           messages: [{ role: "system", content: system }, { role: "user", content: user }],
           temperature: 0.2,
-          max_tokens: 6000,
+          max_tokens: 4000,
           response_format: { type: "json_object" }
         })
       });
@@ -159,7 +159,7 @@
     var targets = ["index.html", "assets/app.js", "assets/styles.css"];
     for (var i = 0; i < targets.length; i++) {
       var content = await currentFile(targets[i]);
-      if (content) context.push("### " + targets[i] + "\n" + content.slice(0, 18000));
+      if (content) context.push("### " + targets[i] + "\n" + content.slice(0, 6000));
     }
     var user = "الطلب: " + prompt + "\n\nالملفات الحالية (مرجع):\n" + context.join("\n\n");
 
