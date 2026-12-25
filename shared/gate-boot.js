@@ -28,16 +28,14 @@
 
   doc.documentElement.classList.add("my-pending");
 
-  /* الجهاز بيتفتح لوحده — مفيش رمز المستخدم لازم يكتبه */
-  if (typeof A.autoDevice === "function") {
-    var opened = A.autoDevice();
-    if (opened && opened.then) {
-      opened.then(function () {
-        doc.documentElement.classList.remove("my-pending");
-        doc.dispatchEvent(new CustomEvent("core:unlocked"));
-      }).catch(function () { boot(); });
-      return;
-    }
+  /* بوابة حقيقية: مفيش فتح تلقائي — أي صفحة قسم من غير جلسة بتوقف على شاشة الدخول */
+  if (!A.isSignedIn()) {
+    var walled = A.wall ? A.wall({ appName: appName() }) : A.gate({ appName: appName() });
+    Promise.resolve(walled).then(function () {
+      doc.documentElement.classList.remove("my-pending");
+      doc.dispatchEvent(new CustomEvent("core:unlocked"));
+    }).catch(function () { boot(); });
+    return;
   }
 
   function appName() {
