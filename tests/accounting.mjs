@@ -380,6 +380,30 @@ check("تأكيد قبل الحذف: مابيمسحش غير لما تقول أ�
   return "سأل · نفّذ · ألغى";
 });
 
+check("لوحة النهاردة: بتحسب مبيعات ومصاريف وصافي اليوم", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/today.js"), "utf8"));
+  const t = new Date().toLocaleDateString("ar-EG");
+  const s = dom.window.CoreToday.compute({
+    today: t,
+    invoices: [
+      { date: t, total: 100, paid: true },
+      { date: t, total: 60, paid: false },
+      { date: "قديم", total: 999 }
+    ],
+    expenses: [{ date: t, amount: 40 }, { date: "قديم", amount: 500 }],
+    items: [{ name: "سكر", qty: 0, min: 2 }, { name: "زيت", qty: 9, min: 2 }],
+    tasks: [{ date: t, title: "مكالمة" }]
+  });
+  assert(s.sales === 160 && s.salesCount === 2, "المبيعات غلط: " + JSON.stringify(s));
+  assert(s.cash === 100 && s.deferred === 60, "الكاش/الآجل غلط");
+  assert(s.spend === 40 && s.net === 120, "المصاريف أو الصافي غلط");
+  assert(s.lowCount === 1 && s.lowNames[0] === "سكر", "قرب يخلص غلط");
+  assert(s.tasksCount === 1, "المهام غلط");
+  return "مبيعات ١٦٠ · مصاريف ٤٠ · صافي ١٢٠";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
