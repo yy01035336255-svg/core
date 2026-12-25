@@ -39,7 +39,25 @@ jobs:
 
       - name: بناء APK
         working-directory: apk/native
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace > /tmp/native-build.log 2>&1
+          code=$?
+          tail -60 /tmp/native-build.log
+          if [ $code -ne 0 ]; then
+            mkdir -p ../../dist
+            cp /tmp/native-build.log ../../dist/native-build.log
+          fi
+          exit $code
+
+      - name: نشر سجل الفشل
+        if: failure()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/native-build.log || true
+          git commit -m "native build log" || true
+          git push || true
 
       - name: الحجم
         run: ls -lh apk/native/app/build/outputs/apk/debug/app-debug.apk
