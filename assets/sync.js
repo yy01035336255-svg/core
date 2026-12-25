@@ -135,6 +135,8 @@
   }
 
   window.CoreSync = {
+    // الحفاظ على أي queue مسجّل من account.js (كان بيتمسح لما sync.js يتحمّل بعده)
+    queue: (window.CoreSync && typeof window.CoreSync.queue === "function") ? window.CoreSync.queue : function () {},
     enabled: enabled,
     setEnabled: setEnabled,
     role: role,
