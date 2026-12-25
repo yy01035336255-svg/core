@@ -264,23 +264,25 @@
     return rest("/" + MEM_TABLE + "?key=eq." + encodeURIComponent(key), { method: "DELETE" });
   }
 
-  function logWrite(entry) {
+  function logWrite(entry, source) {
     if (!entry || !session()) return Promise.resolve(false);
+    var who = source === "main" ? "main" : "agent";
     return rest("/" + LOG_TABLE, {
       method: "POST",
       prefer: "return=minimal",
       body: [{
-        tool: String(entry.skill || "").slice(0, 60),
+        tool: String(entry.skill || entry.tool || "").slice(0, 60),
         ok: !!entry.ok,
         note: String(entry.text || entry.note || "").slice(0, 400),
-        ms: Number(entry.ms || 0)
+        ms: Number(entry.ms || 0),
+        source: who
       }]
     }).then(function () { return true; }, function () { return false; });
   }
 
   function logLoad() {
     if (!session()) return Promise.resolve([]);
-    return rest("/" + LOG_TABLE + "?select=tool,ok,note,ms,created_at&order=created_at.desc&limit=20", { prefer: "return=representation" })
+    return rest("/" + LOG_TABLE + "?select=tool,ok,note,ms,source,created_at&order=created_at.desc&limit=40", { prefer: "return=representation" })
       .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return []; });
   }
 
@@ -394,6 +396,9 @@
       "#sec-agentcontrol .ac-bad{color:#b91c1c;font-weight:700}",
       "#sec-agentcontrol .ac-note2{color:#5c4747;flex:1;min-width:0}",
       "#sec-agentcontrol .ac-tasks{display:flex;flex-direction:column;padding:4px 12px 10px}",
+      "#sec-agentcontrol .ac-sub{border-top:1px solid var(--ag-line)}",
+      "#sec-agentcontrol .ac-sub:first-of-type{border-top:0}",
+      "#sec-agentcontrol .ac-subhead{padding:9px 14px 2px;font-size:12.5px;font-weight:700;color:var(--ag-dark);background:#fffafa}",
       "#sec-agentcontrol .ac-task{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed #f3e4e4;font-size:13px}",
       "#sec-agentcontrol .ac-task:last-child{border-bottom:0}",
       "#sec-agentcontrol .ac-num{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--ag-soft);color:var(--ag-dark);border:1px solid var(--ag-line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}",
@@ -479,50 +484,64 @@
   function taskList(serverRows) {
     var rows = [];
     if (serverRows && serverRows.length) {
-      rows = serverRows.slice(0, 12).reverse().map(function (row) {
-        return { tool: row.tool || "", note: row.note || "", ok: row.ok, at: row.created_at };
+      rows = serverRows.slice().reverse().map(function (row) {
+        return { tool: row.tool || "", note: row.note || "", ok: row.ok, at: row.created_at, source: row.source || "agent" };
       });
     } else {
-      rows = readLocalLog().slice(-12).map(function (item) {
-        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, at: item.at };
+      rows = readLocalLog().map(function (item) {
+        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, at: item.at, source: "agent" };
       });
     }
+    var agentRows = rows.filter(function (r) { return r.source !== "main"; }).slice(-12);
+    var mainRows = rows.filter(function (r) { return r.source === "main"; }).slice(-12);
     if (running) {
-      rows.push({ tool: "شغالة", note: running.text, ok: null, at: running.at, live: true });
+      agentRows.push({ tool: "شغالة", note: running.text, ok: null, at: running.at, live: true });
       (running.queue || []).forEach(function (step) {
-        rows.push({ tool: "", note: step, ok: null, at: running.at, queued: true });
+        agentRows.push({ tool: "", note: step, ok: null, at: running.at, queued: true });
       });
     }
-    return rows;
+    return { mine: mainRows, agent: agentRows };
+  }
+
+  function taskRow(row, index) {
+    var line = el("div", "ac-task");
+    line.appendChild(el("span", "ac-num", ar(index + 1)));
+    var body = el("div", "ac-task-body");
+    body.appendChild(el("div", "ac-task-name", clip(row.note || "(بدون وصف)", 70)));
+    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "")));
+    line.appendChild(body);
+    var mark = "…";
+    var cls = "todo";
+    if (row.live) { mark = "⏳"; cls = "run"; }
+    else if (row.queued) { mark = "…"; cls = "todo"; }
+    else if (row.ok === true) { mark = "✅"; cls = "done"; }
+    else if (row.ok === false) { mark = "❌"; cls = "fail"; }
+    line.appendChild(el("span", "ac-mark " + cls, mark));
+    return line;
   }
 
   function renderTasks(serverRows) {
     if (!tasksHost) return;
     tasksHost.innerHTML = "";
-    var box = groupShell("المهام", "مهام الإيجنت الحقيقية مرقّمة — من سجل التشغيل. العلامة الخضراء معناها خلصت.");
-    var host = el("div", "ac-tasks");
-    var rows = taskList(serverRows);
-    if (!rows.length) {
-      host.appendChild(el("p", "ac-note", "مفيش مهام لسه. اكتب أمر في قسم «ايجنت» وأول مهمة هتظهر هنا على طول."));
-    }
-    rows.forEach(function (row, index) {
-      var line = el("div", "ac-task");
-      line.appendChild(el("span", "ac-num", ar(index + 1)));
-      var body = el("div", "ac-task-body");
-      body.appendChild(el("div", "ac-task-name", clip(row.note || "(بدون وصف)", 70)));
-      var meta = el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : ""));
-      body.appendChild(meta);
-      line.appendChild(body);
-      var mark = "…";
-      var cls = "todo";
-      if (row.live) { mark = "⏳"; cls = "run"; }
-      else if (row.queued) { mark = "…"; cls = "todo"; }
-      else if (row.ok === true) { mark = "✅"; cls = "done"; }
-      else if (row.ok === false) { mark = "❌"; cls = "fail"; }
-      line.appendChild(el("span", "ac-mark " + cls, mark));
-      host.appendChild(line);
-    });
-    box.appendChild(host);
+    var lists = taskList(serverRows);
+    var box = groupShell("المهام", "المهام الحقيقية مرقّمة — العلامة الخضرا معناها خلصت. مهامي أنا ومهام الإيجنت في مكان واحد.");
+
+    var mineBox = el("div", "ac-sub");
+    mineBox.appendChild(el("div", "ac-subhead", "مهامي"));
+    var mineHost = el("div", "ac-tasks");
+    if (!lists.mine.length) mineHost.appendChild(el("p", "ac-note", "مفيش مهام من عندي لسه."));
+    lists.mine.forEach(function (row, i) { mineHost.appendChild(taskRow(row, i)); });
+    mineBox.appendChild(mineHost);
+    box.appendChild(mineBox);
+
+    var agBox = el("div", "ac-sub");
+    agBox.appendChild(el("div", "ac-subhead", "مهام الإيجنت"));
+    var agHost = el("div", "ac-tasks");
+    if (!lists.agent.length) agHost.appendChild(el("p", "ac-note", "مفيش مهام من الإيجنت لسه."));
+    lists.agent.forEach(function (row, i) { agHost.appendChild(taskRow(row, i)); });
+    agBox.appendChild(agHost);
+    box.appendChild(agBox);
+
     tasksHost.appendChild(box);
   }
 
@@ -716,6 +735,9 @@
 
   window.CoreAgentStore = {
     log: logWrite,
+    task: function (text, ok, source) {
+      return logWrite({ text: text, ok: ok, tool: "", ms: 0 }, source || "main");
+    },
     memory: { load: memoryLoad, save: memorySave, remove: memoryDelete }
   };
 
