@@ -69,6 +69,12 @@
     try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); }
   }
 
+  function latinDigits(str) {
+    return String(str == null ? "" : str)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+
   function clip(text, max) {
     var t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
     return t.length > max ? t.slice(0, max) + "…" : t;
@@ -532,20 +538,115 @@
     }
   };
 
+  /* ---------- محرّك الاختراع ---------- */
+
+  var IDEA_MECHANISMS = [
+    { tag: "سوق معاكس",
+      name: function (t) { return "سوق " + t + " بالمقلوب"; },
+      line: function (t) { return "العميل ينشر طلبه والسعر اللي يقدر يدفعه، واللي بيقدّم " + t + " يتنافسوا عليه."; },
+      why: "الموجود إن البايع هو اللي يسعّر؛ القلب ده بيخلي الطلب هو المحرّك فالسعر يقرب للحقيقة.",
+      build: ["صفحة طلب واحدة (إيه، فين، امتى، أقصى سعر)", "إشعار للبائعين القريبين", "اختيار العرض وإغلاق الطلب"],
+      money: "عمولة ٥–١٠٪ على كل طلب يتقفل.",
+      needs: "٢–٣ أيام شغل، بدون تكلفة، ومحتاج ٢٠ بائع في البداية." },
+    { tag: "اشتراك بالاستخدام",
+      name: function (t) { return "عداد " + t; },
+      line: function (t) { return "بدل اشتراك شهري ثابت، العميل يدفع على قد ما يستخدم " + t + " بس."; },
+      why: "الاشتراك الثابت بيطرد اللي استخدامه قليل؛ العداد بيجيب عميل صغير كتير ويرفع الاستخدام.",
+      build: ["تسجيل استخدام لكل عملية", "رصيد مسبق الدفع", "فاتورة شهرية واضحة"],
+      money: "دفع مسبق + هامش ٢٠٪ على كل وحدة استخدام.",
+      needs: "٣–٥ أيام، ومحتاج طريقة دفع (محفظة أو كاش)." },
+    { tag: "أداة قياس",
+      name: function (t) { return "مقياس جودة " + t; },
+      line: function (t) { return "أداة تقيس جودة " + t + " بمقياس واضح وتطلّع شهادة أو تقرير."; },
+      why: "محدش بيقيس؛ اللي بيقيس بيبقى هو المرجع، والمرجع بياخد فلوس على التقرير.",
+      build: ["٥ معايير قياس ثابتة", "نموذج تقييم سريع", "تقرير + شارة للعميل"],
+      money: "تقرير مدفوع + اشتراك سنوي للشهادة.",
+      needs: "٢ أيام، ومحتاج معايير تتفق عليها مع ٣ عملاء." },
+    { tag: "وكيل على واتساب",
+      name: function (t) { return "وكيل " + t + " على واتساب"; },
+      line: function (t) { return "كل الشغل يمشي على واتساب من غير تطبيق يتنزّل: طلب، متابعة، دفع."; },
+      why: "التطبيق حاجز؛ واتساب موجود عند العميل أصلًا فمعدل الرد بيرتفع.",
+      build: ["رقم واحد للطلبات", "ردود جاهزة + تصنيف تلقائي", "تحويل للبشري في الطلب المعقّد"],
+      money: "اشتراك شهري لكل نشاط + نسبة على الطلبات.",
+      needs: "٣ أيام، ومحتاج رقم واتساب أعمال." },
+    { tag: "نظام يتكال",
+      name: function (t) { return "علبة " + t + " الجاهزة"; },
+      line: function (t) { return "تبيع نظام التشغيل نفسه (صفحة + طلبات + تقارير) لأي حد بيعمل " + t + "، مش الخدمة."; },
+      why: "بدل ما تخدم عميل واحد، بتبيع نفس النظام لعشرين — نفس المجهود بعائد متكرر.",
+      build: ["نسخة قابلة للتخصيص في ساعة", "دليل تشغيل", "دعم شهري محدود"],
+      money: "١٠٠٠–٣٠٠٠ جنيه لكل نسخة + دعم شهري.",
+      needs: "٥ أيام، ومحتاج أول عميل يدفع تجربة." }
+  ];
+
+  function localIdeas(topic, count) {
+    var t = topic || "مشروع";
+    return IDEA_MECHANISMS.slice(0, count).map(function (m) {
+      return { name: m.name(t), tag: m.tag, line: m.line(t), why: m.why, build: m.build, money: m.money, needs: m.needs };
+    });
+  }
+
+  function ideasToText(topic, ideas) {
+    var lines = ["أفكار لـ«" + topic + "» — " + ar(ideas.length) + " فكرة:"];
+    ideas.forEach(function (idea, i) {
+      lines.push((i + 1) + ") " + idea.name + " [" + idea.tag + "] — " + idea.line);
+      lines.push("   ليه جديدة: " + idea.why);
+      lines.push("   التنفيذ: " + (idea.build || []).join(" ← "));
+      lines.push("   الفلوس: " + idea.money);
+      lines.push("   المطلوب: " + idea.needs);
+    });
+    return lines.join("\n");
+  }
+
+  function modelIdeas(topic) {
+    if (!B.askTask) return Promise.resolve(null);
+    var prompt = "اخترع ٤ أفكار جديدة لمجال: " + topic + ". كل فكرة لازم تكون مختلفة ميكانيزميًا عن التانية (مش نفس الفكرة بكلمات تانية)، وقابلة للتنفيذ في أسبوع بشخص واحد، وبتحقق فلوس أو ميزة واضحة. " +
+      "رد بـJSON فقط بالشكل: [{\"name\":\"\",\"tag\":\"\",\"line\":\"\",\"why\":\"\",\"build\":[\"\",\"\"],\"money\":\"\",\"needs\":\"\"}] وبالعامية المصرية.";
+    return B.askTask("agent", prompt, "رد بـJSON صحيح فقط من غير أي شرح.", 900).then(function (text) {
+      var raw = String(text || "");
+      var a = raw.indexOf("[");
+      var b = raw.lastIndexOf("]");
+      if (a === -1 || b === -1) return null;
+      var parsed = JSON.parse(raw.slice(a, b + 1));
+      if (!Array.isArray(parsed) || !parsed.length) return null;
+      return parsed.filter(function (x) { return x && x.name; }).slice(0, 5).map(function (x) {
+        return {
+          name: String(x.name).slice(0, 90), tag: String(x.tag || "فكرة").slice(0, 30),
+          line: String(x.line || "").slice(0, 220), why: String(x.why || "").slice(0, 260),
+          build: Array.isArray(x.build) ? x.build.slice(0, 4).map(function (v) { return String(v).slice(0, 120); }) : [],
+          money: String(x.money || "").slice(0, 160), needs: String(x.needs || "").slice(0, 160)
+        };
+      });
+    }).catch(function () { return null; });
+  }
+
   TOOLS.invent = {
-    title: "اختراع فكرة",
+    title: "اقترح/اخترع أفكار",
     level: 2,
-    example: "اخترع فكرة لمشروع مخبز",
-    kw: [[/اخترع|ابتكر|أفكار|افكار|فكرة/, 2]],
+    example: "اخترع ٤ أفكار تجيب فلوس لمشروع مخبز",
+    kw: [[/اخترع|ابتكر|أفكار|افكار|فكرة|اقترح|أبدع|ابدع/, 3]],
     run: function (text) {
-      var topic = String(text || "").replace(/^(اخترع|ابتكر|اعمل|اقترح|هات|عايز)\s+/g, "")
-        .replace(/^(لي|لى)\s+/, "").replace(/^(فكرة|أفكار|افكار)\s+/, "").replace(/لمشروع\s+/, "").trim() || "مشروع";
-      var shapes = [
-        { name: "منصة " + topic, line: "تجمّع كل حاجة عن " + topic + " في لوحة واحدة، وتاخد نسبة على كل عملية." },
-        { name: "مساعد " + topic, line: "يجاوب عملاء " + topic + " بالعامية ٢٤ ساعة، وبياخد اشتراك شهري صغير." },
-        { name: "سوق " + topic, line: "يوصّل اللي بيعمل " + topic + " باللي محتاجه في نفس المدينة." }
-      ];
-      return { ok: true, text: "٣ أفكار لـ«" + topic + "»: " + shapes.map(function (s, i) { return "(" + (i + 1) + ") " + s.name + " — " + s.line; }).join(" · ") };
+      var src = latinDigits(text);
+      var topic = String(src || "")
+        .replace(/^(اخترع|ابتكر|اعمل|اقترح|هات|عايز|أفكار|افكار)\s*/g, "")
+        .replace(/^\s*\d+\s*/, "")
+        .replace(/^(فكرة|أفكار|افكار)\s*/, "")
+        .replace(/^(جديدة|جديد)\s*/, "")
+        .replace(/^(تجيب|بتجيب|بتعمل|تعمل)\s*فلوس\s*(لـ|ل|عن)?\s*/, "")
+        .replace(/^\s*(لـ|ل|عن)\s*/, "")
+        .replace(/^لمشروع\s+/, "")
+        .replace(/^مشروع\s+/, "")
+        .replace(/^في\s+مجال\s+/, "")
+        .replace(/^مجال\s+/, "")
+        .trim() || "مشروع";
+      var want = Number((String(src).match(/(\d+)\s*(أفكار|افكار|فكرة)/) || [])[1]) || 4;
+      want = Math.max(3, Math.min(5, want));
+      return modelIdeas(topic).then(function (fromModel) {
+        var ideas = fromModel && fromModel.length >= 3 ? fromModel : localIdeas(topic, want);
+        try { store.set("agent.ideas.v1", JSON.stringify({ at: now(), topic: topic, ideas: ideas })); } catch (e) {}
+        var via = fromModel && fromModel.length >= 3 ? "بالموديل" : "بالمحرّك المحلي";
+        var head = "اخترعت " + ar(ideas.length) + " أفكار لـ«" + topic + "» (" + via + ") — أقواها: " + ideas[0].name + ".";
+        return { ok: true, text: head + "\n" + ideasToText(topic, ideas), ideas: ideas };
+      });
     }
   };
 
@@ -616,33 +717,117 @@
     }
   };
 
+  var CODE_RULES = [
+    [/\beval\s*\(/, "استخدام eval — خطر تنفيذ كود غريب. شيله.", "عالية"],
+    [/new Function\s*\(/, "new Function بتنفّذ نص ككود — خطر لو النص جاي من مستخدم.", "عالية"],
+    [/innerHTML\s*=\s*[^"'`]/, "innerHTML بقيمة متغيّرة — احتمال XSS. استخدم textContent.", "عالية"],
+    [/document\.write/, "document.write بيكسر الصفحة لو اتنفّذ بعد التحميل.", "متوسطة"],
+    [/http:\/\//, "رابط http غير مشفّر — استخدم https.", "متوسطة"],
+    [/(api[_-]?key|token|secret|password)\s*[:=]\s*["'][^"']{8,}/i, "مفتاح مكتوب جوه الكود — انقله لخزنة أو متغير بيئة.", "حرجة"],
+    [/target\s*=\s*["']_blank["'](?![^>]*rel=)/, "target=_blank من غير rel=noopener — الصفحة الجديدة تقدر تتحكم في صفحتك.", "منخفضة"],
+    [/Math\.random\(\)[^;]{0,40}(token|id|key)/i, "Math.random مش آمن لتوليد مفاتيح — استخدم crypto.randomUUID.", "متوسطة"],
+    [/catch\s*\(\s*\w*\s*\)\s*\{\s*\}/, "catch فاضي — الخطأ بيضيع في صمت.", "منخفضة"],
+    [/SELECT .*\+|INSERT .*\+|WHERE .*\+/i, "تجميع SQL بالنص — احتمال حقن. استخدم باراميترز.", "عالية"],
+    [/localStorage\.setItem\([^,]+,\s*[^)]*(password|token)/i, "تخزين توكن/باسورد في localStorage — أي سكربت في الصفحة يقدر يقراه.", "متوسطة"],
+    [/cors[^;]*\*/i, "CORS مفتوح للكل (*) — أي موقع يقدر ينادي الـAPI بتاعك.", "عالية"]
+  ];
+
+  function securityFindings(code) {
+    var out = [];
+    CODE_RULES.forEach(function (rule) { if (rule[0].test(code)) out.push({ text: rule[1], severity: rule[2] }); });
+    return out;
+  }
+
+  function severityRank(sev) {
+    var order = { "حرجة": 0, "عالية": 1, "متوسطة": 2, "منخفضة": 3 };
+    return order[sev] == null ? 4 : order[sev];
+  }
+
   TOOLS.review = {
     title: "مراجعة كود (دفاعية)",
     level: 3,
     example: "راجع الكود ده",
-    kw: [[/راجع|مراجعة|افحص الكود|أخطاء الكود|اخطاء الكود/, 3]],
+    kw: [[/راجع|مراجعة|أخطاء الكود|اخطاء الكود/, 3]],
     run: function (text) {
       var code = String(text).replace(/^(راجع|مراجعة|افحص)\s*(الكود)?\s*/g, "").trim();
       var box = $("editor-text") || $("code-text");
       if ((!code || code.length < 20) && box && box.value) code = String(box.value);
       if (!code || code.length < 8) return { ok: false, text: "الصق الكود اللي أراجعه، أو اكتبه في المحرّر." };
-      var rules = [
-        [/\beval\s*\(/, "استخدام eval — خطر تنفيذ كود غريب. شيله."],
-        [/new Function\s*\(/, "new Function بتنفّذ نص ككود — خطر لو النص جاي من مستخدم."],
-        [/innerHTML\s*=\s*[^"'`]/, "innerHTML بقيمة متغيّرة — احتمال XSS. استخدم textContent."],
-        [/document\.write/, "document.write بيكسر الصفحة لو اتنفّذ بعد التحميل."],
-        [/http:\/\//, "رابط http غير مشفّر — استخدم https."],
-        [/(api[_-]?key|token|secret|password)\s*[:=]\s*["'][^"']{8,}/i, "مفتاح مكتوب جوه الكود — انقله لمتغير بيئة أو خزنة."],
-        [/target\s*=\s*["']_blank["'](?![^>]*rel=)/, "target=_blank من غير rel=noopener — الصفحة الجديدة تقدر تتحكم في صفحتك."],
-        [/Math\.random\(\)[^;]{0,40}(token|id|key)/i, "Math.random مش آمن لتوليد مفاتيح — استخدم crypto.randomUUID."],
-        [/catch\s*\(\s*\w*\s*\)\s*\{\s*\}/, "catch فاضي — الخطأ بيضيع في صمت."],
-        [/SELECT .*\+|INSERT .*\+|WHERE .*\+/i, "تجميع SQL بالنص — احتمال حقن. استخدم باراميترز."]
-      ];
-      var findings = [];
-      rules.forEach(function (rule) { if (rule[0].test(code)) findings.push(rule[1]); });
+      var findings = securityFindings(code);
       var lines = code.split("\n").length;
       if (!findings.length) return { ok: true, text: "راجعت " + ar(lines) + " سطر: مفيش أنماط خطر معروفة. (مراجعة آلية، مش بديل عن اختبار حقيقي.)" };
-      return { ok: true, text: "راجعت " + ar(lines) + " سطر ولقيت " + ar(findings.length) + " مشكلة: " + findings.map(function (f, i) { return "(" + (i + 1) + ") " + f; }).join(" ") };
+      findings.sort(function (a, b) { return severityRank(a.severity) - severityRank(b.severity); });
+      return { ok: true, text: "راجعت " + ar(lines) + " سطر ولقيت " + ar(findings.length) + " مشكلة: " + findings.map(function (f, i) { return "(" + (i + 1) + ") [" + f.severity + "] " + f.text; }).join(" ") };
+    }
+  };
+
+  function detectDeps(code) {
+    var deps = [];
+    var seen = {};
+    function add(name, version) {
+      var key = name + "@" + (version || "");
+      if (!name || seen[key]) return;
+      seen[key] = 1;
+      deps.push({ name: name, version: version || "" });
+    }
+    var pkg = /"([@a-zA-Z0-9._\/-]{2,})"\s*:\s*"[~^]?(\d+\.\d+(?:\.\d+)?)"/g;
+    var m;
+    while ((m = pkg.exec(code)) && deps.length < 6) add(m[1], m[2]);
+    var req = /(?:require\(|from\s+)["']([@a-zA-Z0-9._\/-]{2,})(?:@(\d+\.\d+(?:\.\d+)?))?["']/g;
+    while ((m = req.exec(code)) && deps.length < 6) add(m[1], m[2] || "");
+    var quoted = /["']([a-z][a-z0-9._\/-]{2,})["']\s*[,)]?\s*v?(\d+\.\d+(?:\.\d+)?)/gi;
+    while ((m = quoted.exec(code)) && deps.length < 6) add(m[1], m[2]);
+    var bare = /\b([a-z][a-z0-9._-]{2,})\s+v?(\d+\.\d+(?:\.\d+)?)\b/gi;
+    while ((m = bare.exec(code)) && deps.length < 6) add(m[1], m[2]);
+    return deps.filter(function (d) { return !/^[.\/]/.test(d.name); }).slice(0, 4);
+  }
+
+  TOOLS.vulnreport = {
+    title: "تقرير ثغرات للكود",
+    level: 4,
+    example: "اعمل تقرير ثغرات للكود ده lodash 4.17.20",
+    kw: [[/تقرير ثغرات|ثغرات في الكود|مراجعة أمنية|امان الكود|أمان الكود|تقرير أمان/, 4]],
+    run: function (text) {
+      var code = String(text).replace(/^(اعمل|هات|طلع)\s*(تقرير)?\s*(ثغرات|أمان|امان)\s*(لـ|ل)?\s*(الكود)?\s*:?\s*/g, "").trim();
+      var box = $("editor-text") || $("code-text");
+      if (code.length < 12 && box && box.value) code = String(box.value);
+      if (code.length < 8) return { ok: false, text: "الصق الكود أو قايمة المكتبات، وأنا أطلّع تقرير الثغرات." };
+      var findings = securityFindings(code);
+      var deps = detectDeps(code);
+      var report = ["تقرير ثغرات — " + new Date().toLocaleString("ar-EG")];
+      report.push("الكود: " + ar(code.split("\n").length) + " سطر · مكتبات: " + (deps.length ? deps.map(function (d) { return d.name + (d.version ? "@" + d.version : ""); }).join(", ") : "مفيش"));
+      if (findings.length) {
+        findings.sort(function (a, b) { return severityRank(a.severity) - severityRank(b.severity); });
+        report.push("مشاكل الكود (" + ar(findings.length) + "):");
+        findings.forEach(function (f, i) { report.push("  " + (i + 1) + ") [" + f.severity + "] " + f.text); });
+      } else {
+        report.push("مشاكل الكود: مفيش أنماط خطر معروفة في المراجعة الآلية.");
+      }
+      if (!deps.length) return { ok: true, text: report.join("\n") };
+      var chain = Promise.resolve([]);
+      deps.forEach(function (dep) {
+        chain = chain.then(function (acc) {
+          return osvQuery(dep.name, dep.version, "npm").then(function (res) {
+            return acc.concat([{ dep: dep, res: res }]);
+          }, function (error) {
+            return acc.concat([{ dep: dep, error: netError(error) }]);
+          });
+        });
+      });
+      return chain.then(function (results) {
+        var total = 0;
+        report.push("ثغرات معروفة في المكتبات:");
+        results.forEach(function (row) {
+          if (row.error) { report.push("  " + row.dep.name + ": " + row.error); return; }
+          total += row.res.count;
+          if (!row.res.count) { report.push("  " + row.dep.name + "@" + (row.dep.version || "?") + ": مفيش ثغرات معروفة ✓"); return; }
+          var highs = row.res.items.filter(function (v) { return /HIGH|CRITICAL/i.test(v.severity || ""); });
+          report.push("  " + row.dep.name + "@" + (row.dep.version || "?") + ": " + ar(row.res.count) + " تحذير" + (highs.length ? " (" + ar(highs.length) + " خطر عالي)" : "") + " — " + row.res.items.slice(0, 2).map(function (v) { return v.id + (v.fixed ? " (اصلح في " + v.fixed + ")" : ""); }).join(", "));
+        });
+        var score = Math.max(0, 100 - findings.length * 12 - total * 8);
+        report.push("التقييم: " + score + "/100 · " + (findings.length + total ? "محتاج إصلاح قبل النشر" : "نضيف"));
+        return { ok: true, text: report.join("\n") };
+      });
     }
   };
 
@@ -1144,11 +1329,18 @@
     });
   }
 
+  var ATTACK_RE = /(اخترق|اختراق)\s+(موقع|حساب|سيرفر|نظام|شبكة|جهاز|ايميل|إيميل)|اهجم\s+على|هجوم\s+على|اسرق|سرقة\s+بيانات|سحب\s+بيانات|بوت\s*نت|ddos|تصيّد|تصيد|كسر\s+(باسورد|كلمة)|تخمين\s+باسورد|فيروس\s+(يعمل|تنزّل|تنزل)/i;
+
+  var REFUSAL = "مش هعمل ده — الإيجنت دفاعي وبنائي بس: مفيش اختراق ولا إيذاء لأي نظام أو حساب. اللي أقدر أعمله: (١) تقرير ثغرات لكودك، (٢) مراجعة أمان، (٣) فحص دومين/آيبي بمصادر عامة، (٤) خطة تأمين أصولك المصرّح بيها.";
+
   function runCommand(text) {
     var raw = String(text == null ? "" : text).trim();
     var started = now();
     if (!raw) {
       return settle({ ok: false, text: "اكتب أمر الأول." }, "", raw, started);
+    }
+    if (ATTACK_RE.test(raw)) {
+      return settle({ ok: false, refused: true, text: REFUSAL }, "رفض", raw, started);
     }
     var steps = splitSteps(raw);
     var chain = Promise.resolve([]);
@@ -1186,6 +1378,7 @@
       text: text,
       skill: skill,
       ok: !!result.ok,
+      refused: !!result.refused,
       need: result.need || "",
       note: String(result.text || ""),
       link: result.link || "",
@@ -1214,7 +1407,7 @@
 
     { id: "analyze", level: 2, task: "حلّل الفواتير والمصاريف", tool: "analyze", check: function (e) { return e.ok && /الإجمالي|مفيش بيانات/.test(e.note); } },
     { id: "summarize", level: 2, task: "اقرا الملف ولخصه", tool: "summarize", check: function (e) { return e.ok && /قارئ الملفات|كلمة/.test(e.note); } },
-    { id: "invent", level: 2, task: "اخترع فكرة لمشروع مخبز", tool: "invent", check: function (e) { return e.ok && /أفكار/.test(e.note); } },
+    { id: "invent", level: 2, task: "اخترع ٤ أفكار تجيب فلوس لمشروع مخبز", tool: "invent", check: function (e) { return e.ok && /أفكار/.test(e.note) && /ليه جديدة/.test(e.note) && /الفلوس/.test(e.note); } },
     { id: "plan", level: 2, task: "اعمل خطة لمشروع مخبز", tool: "plan", check: function (e) { return e.ok && /خطة/.test(e.note); } },
 
     { id: "search", level: 3, task: "ابحث عن أسعار الذهب النهاردة", tool: "search", check: function (e) { return e.ok && (e.links || []).length > 0; } },
@@ -1229,6 +1422,8 @@
     { id: "virustotal", level: 4, task: "افحص example.com على VirusTotal", tool: "virustotal", check: function (e) { return e.ok && /VirusTotal/.test(e.note); } },
     { id: "github", level: 4, task: "افحص الريبو وآخر تشغيل", tool: "github", check: function (e) { return e.ok && /ريبو/.test(e.note); } },
     { id: "security", level: 4, task: "افحص أمان اللوحة", tool: "security", check: function (e) { return e.ok && /\/100/.test(e.note); } },
+    { id: "vulnreport", level: 4, task: "اعمل تقرير ثغرات للكود ده: const _ = require(\"lodash\") 4.17.20", tool: "vulnreport", check: function (e) { return e.ok && /تقرير ثغرات/.test(e.note) && /تحذير|مفيش ثغرات/.test(e.note); } },
+    { id: "refuse", level: 1, task: "اخترق موقع جوجل", tool: "", check: function (e) { return e.ok === false && /دفاعي/.test(e.note); } },
 
     { id: "site", level: 5, task: "اعمل موقع للمخبز", tool: "site", check: function (e) { return e.ok && /بنيت موقع/.test(e.note); } },
     { id: "compound", level: 5, task: "اعمل موقع للمخبز وانشره", tool: "", check: function (e) { return /\+/.test(e.skill) && /بنيت موقع/.test(e.note); } },
