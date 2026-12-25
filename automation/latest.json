@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-25T09:30:07+02:00",
-  "ran_at_utc": "2026-12-25T07:30:07+00:00",
+  "ran_at": "2026-12-26T01:23:10+02:00",
+  "ran_at_utc": "2026-12-25T23:23:10+00:00",
   "repo": "yy01035336255-svg/core",
   "sites": [
     {
@@ -8,7 +8,7 @@
       "url": "https://yy01035336255-svg.github.io/build-log/",
       "status": "ok",
       "http": 200,
-      "ms": 146,
+      "ms": 228,
       "error": ""
     },
     {
@@ -16,189 +16,189 @@
       "url": "https://yy01035336255-svg.github.io/core/",
       "status": "ok",
       "http": 200,
-      "ms": 131,
+      "ms": 243,
       "error": ""
     }
   ],
   "commits": [
     {
-      "sha": "5fcf448",
-      "message": "Add CSV import test for stock items",
-      "at": "2026-12-25T07:07:16Z",
+      "sha": "fe0cd34",
+      "message": "أمان: تمرير مدينة البريف من متغير Actions (H-2)",
+      "at": "2026-12-25T23:22:28Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "3d6d00a",
-      "message": "Add CSV import functionality to stock.js",
-      "at": "2026-12-25T07:06:53Z",
+      "sha": "6b72301",
+      "message": "أمان: المدينة من متغير Actions مش من الملف المنشور (H-2)",
+      "at": "2026-12-25T23:22:17Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "9e166bc",
-      "message": "Implement invoice text test for Arabic support",
-      "at": "2026-12-25T07:03:38Z",
+      "sha": "932b838",
+      "message": "أمان: تجديد التوكن في الخلفية بدل طرد المستخدم (M-1)",
+      "at": "2026-12-25T23:20:14Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "6b8024e",
-      "message": "Implement WhatsApp invoice sharing functionality",
-      "at": "2026-12-25T07:03:15Z",
+      "sha": "81578e1",
+      "message": "أمان: تأمين رسائل المشغّل ومصدرها (M-4)",
+      "at": "2026-12-25T23:18:14Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "9c8bffe",
-      "message": "Add comprehensive search test for inventory and clients",
-      "at": "2026-12-25T07:00:15Z",
+      "sha": "d57d29a",
+      "message": "M-5: project/index.html بنسخة التهريب الكامل لمسار الملف",
+      "at": "2026-12-25T22:44:54Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "14bb0dc",
-      "message": "Update task retrieval logic in today.js",
-      "at": "2026-12-25T06:59:52Z",
+      "sha": "64483e4",
+      "message": "M-5: استبدال project/index.html بنسخة فيها تهريب كامل (خطوة ١ من ٢)",
+      "at": "2026-12-25T22:44:19Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "441cea4",
-      "message": "Add searchAll function and update CorePrograms",
-      "at": "2026-12-25T06:59:29Z",
+      "sha": "e7f1f51",
+      "message": "cleanup: remove stray project/index (2).html",
+      "at": "2026-12-25T22:43:56Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "6e51317",
-      "message": "Add ensureData function to load data.js dynamically",
-      "at": "2026-12-25T06:56:05Z",
+      "sha": "288b25a",
+      "message": "M-5: تهريب كامل لمسار الملف في project قبل innerHTML",
+      "at": "2026-12-25T22:42:50Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "8a97d06",
-      "message": "Add test for today's sales and expenses calculations",
-      "at": "2026-12-25T06:53:39Z",
+      "sha": "412d3ed",
+      "message": "M-5: تهريب نص الأوامر في نتيجة hub قبل ما يتحط في innerHTML",
+      "at": "2026-12-25T22:42:36Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "28ca61e",
-      "message": "Add today.js to the scripts list",
-      "at": "2026-12-25T06:53:16Z",
+      "sha": "dc1048f",
+      "message": "المهام: مجموعتين مهامي ومهام الإيجنت + عمود source",
+      "at": "2026-12-25T22:42:00Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "ee599f5",
-      "message": "Add today's dashboard for sales and expenses",
-      "at": "2026-12-25T06:52:49Z",
+      "sha": "090b74f",
+      "message": "cleanup: remove duplicate shared/gate-boot (2).js",
+      "at": "2026-12-25T22:41:06Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "231e7cb",
-      "message": "Implement confirmation check for item deletion",
-      "at": "2026-12-25T05:37:44Z",
+      "sha": "473ce09",
+      "message": "cleanup: remove duplicate shared/auth (2).js",
+      "at": "2026-12-25T22:40:53Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "973fe50",
-      "message": "Enhance CorePrograms and add localRun functionality",
-      "at": "2026-12-25T05:37:21Z",
+      "sha": "b8ebd8b",
+      "message": "تنضيف: مسح index (2).html — نسخة قديمة مفيش حاجة بتشاور عليها",
+      "at": "2026-12-25T22:40:37Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "3a65095",
-      "message": "Fix variable names in showUndo function",
-      "at": "2026-12-25T05:34:21Z",
+      "sha": "1f7062f",
+      "message": "أمان: فحص انتهاء التوكن وتجديده ومسح الجلسة (M-1)",
+      "at": "2026-12-25T22:37:56Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "6078d0a",
-      "message": "Implement undo functionality for deleted customers",
-      "at": "2026-12-25T05:31:30Z",
+      "sha": "490b511",
+      "message": "أمان: شيل الالتقاط التلقائي لإعداد Supabase (M-2)",
+      "at": "2026-12-25T22:35:58Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "819ba2c",
-      "message": "Implement undo functionality for deleted invoices",
-      "at": "2026-12-25T05:31:08Z",
+      "sha": "0887186",
+      "message": "ايجنت: حماية تنفيذ الكود (منع الوصول للتخزين والشبكة)",
+      "at": "2026-12-25T22:35:43Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "68bd44b",
-      "message": "Add tests for trash management functionality",
-      "at": "2026-12-25T05:28:25Z",
+      "sha": "eaa0841",
+      "message": "شاشة الإيجنت: قسم «المهام» مرقّم بعلامة خضرا في أول الشاشة",
+      "at": "2026-12-25T22:25:07Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "1908a87",
-      "message": "Implement undo feature for deleted stock items",
-      "at": "2026-12-25T05:28:01Z",
+      "sha": "f9e67fa",
+      "message": "ايجنت: تحليل CSV من سطر واحد بفاصل | + نفس المهارات",
+      "at": "2026-12-25T22:21:57Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "d7b1314",
-      "message": "Add trash management functions to data.js",
-      "at": "2026-12-25T05:27:39Z",
+      "sha": "ba530aa",
+      "message": "ايجنت: تحليل جدول/CSV حقيقي + مهارات يعملها المستخدم بنفسه",
+      "at": "2026-12-25T22:18:38Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "f7d3716",
-      "message": "Add test for today's sales calculation",
-      "at": "2026-12-25T05:24:34Z",
+      "sha": "e906830",
+      "message": "تنضيف: مسح agentcontrol (3).js الزيادة",
+      "at": "2026-12-25T22:16:02Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "78987b9",
-      "message": "Add salesToday function and update render logic",
-      "at": "2026-12-25T05:24:11Z",
+      "sha": "8a77c3a",
+      "message": "تنضيف: مسح agentcontrol (2).js الزيادة",
+      "at": "2026-12-25T22:15:49Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "f15a5ac",
-      "message": "Refactor invoice saving and reporting logic",
-      "at": "2026-12-25T05:21:15Z",
+      "sha": "9fb5e54",
+      "message": "شاشة الإيجنت: الهيدر الأحمر جوّه ac-root من غير كارت مكرر",
+      "at": "2026-12-25T22:15:31Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "13bf7b6",
-      "message": "Add test for deferred invoice handling in debts",
-      "at": "2026-12-25T05:18:08Z",
+      "sha": "a476f88",
+      "message": "الإيجنت: بوابة Cloudflare على البحث + سجل agent_logs + سجل التغييرات",
+      "at": "2026-12-25T22:15:18Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "dac9a49",
-      "message": "Enhance CoreDebts with event listener for rendering",
-      "at": "2026-12-25T05:17:44Z",
+      "sha": "1a9fdd4",
+      "message": "شاشة الإيجنت: هوية حمراء + مخزن وسجل خاصين + عقد الأذونات الكامل",
+      "at": "2026-12-25T22:13:14Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "3a5bcc8",
-      "message": "Enhance invoice handling for unpaid debts",
-      "at": "2026-12-25T05:17:21Z",
+      "sha": "4fcda48",
+      "message": "تحكم الإيجنت: عقد الأذونات المشترك + أزرار نصية للحفظ والمسح",
+      "at": "2026-12-25T22:09:59Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "bcf3afe",
-      "message": "Add debts function and related data to data.js",
-      "at": "2026-12-25T05:16:58Z",
+      "sha": "42da114",
+      "message": "ايجنت: ذاكرة دائمة + فكّر قبل ما ينفّذ + أمن شبكات بإذن + واجهة JS/CSS + مفتاح لكل قدرة",
+      "at": "2026-12-25T22:09:34Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "3ba8368",
-      "message": "Enhance CoreCustomers with render update on data change",
-      "at": "2026-12-25T02:03:27Z",
+      "sha": "d05fa81",
+      "message": "تحكم الإيجنت: أزرار الحفظ والمسح بنص واضح بدل الإيموجي",
+      "at": "2026-12-25T22:09:30Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "4bb1763",
-      "message": "Add sales invoice test for stock and client updates",
-      "at": "2026-12-25T02:00:28Z",
+      "sha": "ce2731e",
+      "message": "تحكم الإيجنت: زرار وقسم «🎛 تحكم الإيجنت» في القايمة",
+      "at": "2026-12-25T22:06:31Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "43108f2",
-      "message": "Add applySale function to handle invoice sales",
-      "at": "2026-12-25T02:00:04Z",
+      "sha": "d0bdfec",
+      "message": "تحكم الإيجنت: تسجيل agentcontrol.js في ترتيب البناء",
+      "at": "2026-12-25T22:06:19Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "fb7b51a",
-      "message": "Add tests for HTML escaping and safe calculator",
-      "at": "2026-12-25T01:57:10Z",
+      "sha": "e42f741",
+      "message": "تحكم الإيجنت: صفحة تحكم بمفاتيح تشغيل/إيقاف + محرّك agentcontrol.js",
+      "at": "2026-12-25T22:06:03Z",
       "author": "yy01035336255-svg"
     }
   ],
