@@ -209,6 +209,25 @@ check("الكتابة بتروح للمفتاح المباشر اللي الأد
   return "مصدر واحد";
 });
 
+check("تصليح أسماء المخزون: الرقم بيتشال بس لو مساوي للسعر", () => {
+  const { D, ls } = makeWorld();
+  D.write(D.keys.items, [
+    { name: "ملح 12", qty: 3, unit: "كيلو", price: 12, min: 0 },
+    { name: "سكر 6", qty: 6, unit: "كيلو", price: 40, min: 0 },
+    { name: "زيت 5 لتر", qty: 2, unit: "لتر", price: 95, min: 0 }
+  ]);
+  ls.removeItem("core.stock.repair.v1");
+  const log = D.repairStockNames();
+  const names = D.items().map((x) => x.name);
+  assert(names.indexOf("ملح") > -1, "اسم «ملح 12» ماتصلحش");
+  assert(names.indexOf("سكر 6") > -1, "اسم «سكر 6» اتلمس رغم إن السعر مختلف");
+  assert(names.indexOf("زيت 5 لتر") > -1, "اسم فيه وحدة اتلمس");
+  assert(D.items().length === 3, "في صنف اتشال");
+  assert(log.length === 1 && log[0].from === "ملح 12" && log[0].to === "ملح", "السجل مش مسجّل قبل/بعد");
+  assert((D.lastMigration || []).length === 1, "lastMigration فاضي");
+  return "ملح 12 → ملح";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
