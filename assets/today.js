@@ -110,8 +110,19 @@
     return s;
   }
 
+  /* لو data.js لسه م Loaded، بنحمّله بنفسنا عشان اللوحة تبقى فيها أرقام أول ما تفتح */
+  function ensureData(done) {
+    if (window.CoreData) { done(); return; }
+    var tag = document.createElement("script");
+    tag.src = "shared/data.js?v=" + (window.APP_VERSION || Date.now());
+    tag.onload = done;
+    tag.onerror = done;
+    document.head.appendChild(tag);
+  }
+
   function boot() {
     render();
+    ensureData(function () { try { render(); } catch (e) {} });
     document.addEventListener("core:data", function () { try { render(); } catch (e) {} });
     document.addEventListener("core:section", function () { try { render(); } catch (e) {} });
   }
