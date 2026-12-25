@@ -642,6 +642,36 @@
       return "متأكد إنك عايز تمسح «" + want + "» من المخزون؟ اكتب «أيوه» وأنا أنفّذ، أو «لأ» وأنا ألغي. (لو اتمسح هيروح لسلة المهملات وينفع يترجع)";
     }
 
+    /* بيع من المحادثة — بينادي نفس دالة البيع بتاعة الواجهة (CoreSale) */
+    var sale = t.match(/^(?:بيع|سجّل بيع|سجل بيع)\s+(.+)$/);
+    if (sale) {
+      var saleBody = sale[1];
+      var clientMatch = saleBody.match(/(?:للعميل|لـ|على حساب)\s+(.+)$/);
+      var saleClient = clientMatch ? cname(clientMatch[1]) : "";
+      if (clientMatch) saleBody = saleBody.slice(0, clientMatch.index);
+      var salePaid = !/(آجل|اجل|على الحساب)/.test(t);
+      var parsed = parseStockCommand("ضيف " + saleBody);
+      if (parsed && parsed.name) {
+        if (!window.CoreSale) return "❌ دالة البيع لسه ما اتحمّلتش — اعمل تحديث للصفحة وحاول تاني.";
+        var stockRow = D.items().filter(function (x) { return String(x.name || "").trim() === parsed.name; })[0];
+        var salePrice = parsed.price;
+        if (salePrice == null) salePrice = stockRow ? Number(stockRow.price) || 0 : 0;
+        var sold = window.CoreSale.commit({
+          rows: [{ name: parsed.name, qty: parsed.qty, price: salePrice }],
+          client: saleClient,
+          paid: salePaid
+        });
+        if (!sold.ok) return "❌ مابعتش: " + (sold.error || "خطأ");
+        var done = "✅ اتنفّذ — فاتورة " + sold.invoice.number + " بإجمالي " + sold.total + " ج.م.";
+        if (sold.report && sold.report.stock && sold.report.stock.length) {
+          done += " المخزون بقى " + sold.report.stock[0].qty + (stockRow && stockRow.unit ? " " + stockRow.unit : "") + ".";
+        }
+        if (sold.report && sold.report.customer) done += " على العميل " + sold.report.customer.name + " (إجماليه " + sold.report.customer.total + " ج.م).";
+        if (sold.report && sold.report.debt) done += " آجل " + sold.report.debt.amount + " ج.م في دفتر الديون.";
+        return done;
+      }
+    }
+
     if (/(ضيف|اضف|أضف)\s+(صنف|\d)/.test(t) && !/(مهمة|موعد|مصروف|فاتورة)/.test(t)) {
       var p = parseStockCommand(t);
       if (!p.name) return null;
