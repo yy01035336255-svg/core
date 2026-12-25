@@ -792,6 +792,14 @@
     }
   };
 
+  // حماية: الكود المنفّذ ممنوع يلمس التخزين أو الشبكة أو الصفحة (حماية توكن الجلسة)
+  var UNSAFE_CODE = /localStorage|sessionStorage|document\.cookie|indexedDB|fetch\s*\(|XMLHttpRequest|importScripts|new\s+Worker|window\.|top\.|parent\.|location\./i;
+
+  function unsafeCode(code) {
+    var m = String(code || "").match(UNSAFE_CODE);
+    return m ? m[0] : "";
+  }
+
   TOOLS.code = {
     title: "تنفيذ كود وحساب",
     level: 3,
@@ -800,6 +808,8 @@
     run: function (text) {
       var expr = String(text).replace(/^(احسب|نفّذ|نفذ|شغّل|شغل)\s*(كود)?\s*/g, "").trim();
       if (!expr) return { ok: false, text: "اكتب الحساب أو الكود." };
+      var badWord = unsafeCode(expr);
+      if (badWord) return { ok: false, text: "الكود ده بيلمس «" + badWord + "» — مش هشغّله جوه اللوحة (حماية للجلسة والمفاتيح). الكود المسموح: حسابات ومنطق بس." };
       var isCode = /[;{}]|console\.|function|=>|\bvar\b|\blet\b/.test(expr);
       var logs = [];
       var sandboxConsole = {
@@ -940,6 +950,8 @@
       function withModel(attempt, feedback) {
         return modelCode(request, feedback).then(function (out) {
           if (!out || !out.tests.length) return null;
+          var bad = unsafeCode(out.code);
+          if (bad) return { ok: false, text: "الكود اللي اتكتب بيلمس «" + bad + "» — مش هشغّله (حماية للجلسة والمفاتيح)." };
           var results = runTests(out.code, out.tests);
           var bad = results.filter(function (r) { return !r.pass; });
           if (!bad.length || attempt >= 3) return finish(out.code, out.tests, "بالموديل", attempt);
