@@ -519,6 +519,19 @@ try {
   console.log("FAIL  المزامنة: مقفولة ومفيش طلبات شبكة — " + e.message);
 }
 
+check("شبكة الأمان: أي خطأ بيظهر للمستخدم مش في الكونسول بس", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/guard.js"), "utf8"));
+  const bar = dom.window.CoreGuard.banner("QuotaExceededError: quota");
+  assert(bar && dom.window.document.getElementById("guard-banner"), "الشريط مظهرش");
+  assert(/امتلأ/.test(bar.textContent), "الرسالة مش مفهومة: " + bar.textContent);
+  assert(dom.window.CoreGuard.recent().length === 1, "الخطأ ماتسجلش");
+  const bar2 = dom.window.CoreGuard.banner("Failed to fetch");
+  assert(dom.window.document.querySelectorAll("#guard-banner").length === 1, "بقى فيه أكتر من شريط");
+  assert(/النت قطع/.test(bar2.textContent), "رسالة الشبكة غلط");
+  return "رسالة واضحة + سجل";
+});
+
 check("الجولة التعريفية: بتظهر أول مرة بس", () => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
   dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
