@@ -49,6 +49,29 @@
     }).join("\n");
   }
 
+  /* زرار تراجع بعد أي حذف — بيرجّع الصنف من سلة المهملات */
+  function showUndo(entry) {
+    var status = $("st-status");
+    var listBox = $("st-list");
+    var anchor = status || listBox;
+    if (!anchor || !anchor.parentElement) return;
+    var old = document.getElementById("st-undo");
+    if (old) old.remove();
+    var btn = document.createElement("button");
+    btn.id = "st-undo";
+    btn.type = "button";
+    btn.className = "mini";
+    btn.textContent = "تراجع";
+    btn.style.marginInlineStart = "8px";
+    btn.addEventListener("click", function () {
+      var back = window.CoreData && window.CoreData.restoreTrash ? window.CoreData.restoreTrash(entry.id) : null;
+      if (back) { render(); setStatus("رجعت «" + back.name + "».", "ok"); }
+      else setStatus("مقدرتش أرجّعها — يمكن اتمسحت من السلة.", "bad");
+      btn.remove();
+    });
+    anchor.parentElement.insertBefore(btn, anchor.nextSibling);
+  }
+
   function render() {
     var list = load();
     var box = $("st-list");
@@ -146,10 +169,12 @@
       del.textContent = "احذف";
       del.addEventListener("click", function () {
         var next = load();
-        next.splice(index, 1);
+        var removed = next.splice(index, 1)[0];
         save(next);
+        var entry = window.CoreData && window.CoreData.trashPush ? window.CoreData.trashPush("stock", removed) : null;
         render();
         setStatus("اتمسح «" + item.name + "».", "ok");
+        if (entry) showUndo(entry);
       });
 
       row.appendChild(main);
