@@ -44,6 +44,7 @@
         <button class="tab nav-sec nav-pin" id="va-tab" type="button"><span class="tab-icon">🎙</span> المساعد</button>
         <button class="tab nav-sec nav-pin" data-open="path" type="button"><span class="tab-icon">🚀</span> ابدأ مشروع</button>
         <button class="tab nav-sec nav-pin" data-open="agent" type="button"><span class="tab-icon">🤖</span> ايجنت</button>
+        <button class="tab nav-sec nav-pin" data-open="providers" type="button"><span class="tab-icon">🏷️</span> المزوّدين</button>
         <button class="tab nav-sec" data-open="group-work" type="button"><span class="tab-icon">💼</span> شغل</button>
         <button class="tab nav-sec" data-open="group-code" type="button"><span class="tab-icon">🧱</span> برمجة</button>
         <button class="tab nav-sec" data-open="group-content" type="button"><span class="tab-icon">✍️</span> محتوى</button>
@@ -1427,6 +1428,16 @@
           </div>
           <div id="mf-preview"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ===== المزوّدين: ٢٠ مزوّد بمفاتيحهم ===== -->
+    <section class="section" id="sec-providers" data-section="providers" hidden>
+      <div class="card">
+        <h2 class="card-title">🏷️ المزوّدين</h2>
+        <p class="hint">٢٠ مزوّد ذكاء اصطناعي — عشرة أمريكان وعشرة صينيين. كل كارت فيه الحد المجاني بالأرقام من صفحة المزوّد نفسه، ولينك مكان المفتاح، وخانة تحط فيها مفتاحك وتحفظه على جهازك، وزرار «اختبر» بنداء حقيقي. المفاتيح مش بتطلع من جهازك.</p>
+        <p class="hint" id="prov-count">…</p>
+        <div class="prov-grid" id="prov-grid"></div>
       </div>
     </section>
 
