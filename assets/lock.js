@@ -123,8 +123,9 @@
         var pack = loadPack();
         if (!pack) { status("مفيش نسخة مشفرة محفوظة.", "bad"); return; }
         var data = await decrypt(pin.value, pack);
-        var n = window.CoreData && window.CoreData.restoreAll ? window.CoreData.restoreAll(data) : 0;
-        status("اتفتحت النسخة ورجّعت " + n + " مفتاح.", "ok");
+        var ok = window.CoreData && window.CoreData.restoreAll ? window.CoreData.restoreAll(data) : false;
+        var keys = Object.keys(data || {}).length;
+        status(ok === false ? "النسخة اتفتحت بس الرجوع فشل — التخزين ممكن يكون ممتلئ." : "اتفتحت النسخة ورجّعت " + keys + " قسم من البيانات.", ok === false ? "bad" : "ok");
       } catch (e) { status("الـ PIN غلط أو النسخة تالفة.", "bad"); }
     });
   }
