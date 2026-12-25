@@ -23,6 +23,7 @@
     invoices: "invoices.v1",
     expenses: "expenses.v1",
     debts: "debts.v1",
+    trash: "core.trash.v1",
     appts: "ops.appts",
     repeat: "auto.repeat",
     rules: "auto.rules"
@@ -308,6 +309,42 @@
     return log;
   }
 
+  /* سلة المهملات: أي حذف بيتحفظ هنا الأول، وينفع يترجع بضغطة */
+  var TRASH_MAX = 50;
+  function trashList() { return list("trash"); }
+  function trashPush(type, item) {
+    if (!item) return null;
+    var rows = trashList();
+    var entry = {
+      id: "t" + Date.now() + Math.floor(Math.random() * 1000),
+      type: type,
+      at: new Date().toISOString(),
+      item: item
+    };
+    rows.unshift(entry);
+    write(KEYS.trash, rows.slice(0, TRASH_MAX));
+    return entry;
+  }
+  function trashRemove(id) {
+    var rows = trashList().filter(function (row) { return row.id !== id; });
+    write(KEYS.trash, rows);
+    return rows.length;
+  }
+  /* بيرجّع عنصر من السلة لنوعه (stock / customers / invoices / expenses) */
+  function restoreTrash(id) {
+    var rows = trashList();
+    var entry = rows.filter(function (row) { return row.id === id; })[0];
+    if (!entry) return null;
+    var map = { stock: "items", customers: "customers", invoices: "invoices", expenses: "expenses", debts: "debts" };
+    var name = map[entry.type];
+    if (!name) return null;
+    var items = list(name);
+    items.push(entry.item);
+    if (write(KEYS[name], items) === false) return null;
+    trashRemove(id);
+    return entry.item;
+  }
+
   try { migrateOnce(); } catch (e) {}
   try { repairStockNames(); } catch (e) {}
 
@@ -327,6 +364,10 @@
     invoices: invoices,
     expenses: expenses,
     debts: debts,
+    trashList: trashList,
+    trashPush: trashPush,
+    trashRemove: trashRemove,
+    restoreTrash: restoreTrash,
     appts: appts,
     repeat: repeat,
     rules: rules,
