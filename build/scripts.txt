@@ -56,3 +56,4 @@ assets/research.js
 assets/home.js
 assets/today.js
 assets/lock.js
+assets/onboard.js
