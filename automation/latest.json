@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-24T09:30:40+02:00",
-  "ran_at_utc": "2026-12-24T07:30:40+00:00",
+  "ran_at": "2026-12-25T09:30:07+02:00",
+  "ran_at_utc": "2026-12-25T07:30:07+00:00",
   "repo": "yy01035336255-svg/core",
   "sites": [
     {
@@ -8,7 +8,7 @@
       "url": "https://yy01035336255-svg.github.io/build-log/",
       "status": "ok",
       "http": 200,
-      "ms": 187,
+      "ms": 146,
       "error": ""
     },
     {
@@ -16,189 +16,189 @@
       "url": "https://yy01035336255-svg.github.io/core/",
       "status": "ok",
       "http": 200,
-      "ms": 133,
+      "ms": 131,
       "error": ""
     }
   ],
   "commits": [
     {
-      "sha": "932b517",
-      "message": "site: edit sites-verify",
-      "at": "2026-12-24T07:15:58Z",
+      "sha": "5fcf448",
+      "message": "Add CSV import test for stock items",
+      "at": "2026-12-25T07:07:16Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "407c437",
-      "message": "site: sites-verify (publish path check)",
-      "at": "2026-12-24T07:13:32Z",
+      "sha": "3d6d00a",
+      "message": "Add CSV import functionality to stock.js",
+      "at": "2026-12-25T07:06:53Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "4e3d81f",
-      "message": "studio: bump offline cache so the fix reaches cached clients",
-      "at": "2026-12-24T06:09:50Z",
+      "sha": "9e166bc",
+      "message": "Implement invoice text test for Arabic support",
+      "at": "2026-12-25T07:03:38Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "1d58f96",
-      "message": "studio: drop the open-in-tab runner, keep preview/code/download",
-      "at": "2026-12-24T06:09:14Z",
+      "sha": "6b8024e",
+      "message": "Implement WhatsApp invoice sharing functionality",
+      "at": "2026-12-25T07:03:15Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "be170d5",
-      "message": "studio: replace open-in-tab with a clear download action",
-      "at": "2026-12-24T06:07:40Z",
+      "sha": "9c8bffe",
+      "message": "Add comprehensive search test for inventory and clients",
+      "at": "2026-12-25T07:00:15Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "02ec76e",
-      "message": "studio: run.html offers the download only, no code runs on the core origin",
-      "at": "2026-12-24T06:07:08Z",
+      "sha": "14bb0dc",
+      "message": "Update task retrieval logic in today.js",
+      "at": "2026-12-25T06:59:52Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "bbe3332",
-      "message": "build: publish project/ folder",
-      "at": "2026-12-24T01:44:06Z",
+      "sha": "441cea4",
+      "message": "Add searchAll function and update CorePrograms",
+      "at": "2026-12-25T06:59:29Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "bfcfd37",
-      "message": "project: vendor JSZip (offline)",
-      "at": "2026-12-24T01:43:39Z",
+      "sha": "6e51317",
+      "message": "Add ensureData function to load data.js dynamically",
+      "at": "2026-12-25T06:56:05Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "26af432",
-      "message": "project: zip upload + in-browser edit",
-      "at": "2026-12-24T01:43:21Z",
+      "sha": "8a97d06",
+      "message": "Add test for today's sales and expenses calculations",
+      "at": "2026-12-25T06:53:39Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "1d153c5",
-      "message": "health: 01:42 ok",
-      "at": "2026-12-24T01:42:41Z",
-      "author": "self-heal"
-    },
-    {
-      "sha": "eb04bc4",
-      "message": "build: publish data/ folder",
-      "at": "2026-12-24T01:39:15Z",
+      "sha": "28ca61e",
+      "message": "Add today.js to the scripts list",
+      "at": "2026-12-25T06:53:16Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "bd13f1f",
-      "message": "data: offline-first store + Supabase sync",
-      "at": "2026-12-24T01:38:49Z",
+      "sha": "ee599f5",
+      "message": "Add today's dashboard for sales and expenses",
+      "at": "2026-12-25T06:52:49Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "c4de548",
-      "message": "build: publish export/ folder",
-      "at": "2026-12-24T01:35:00Z",
+      "sha": "231e7cb",
+      "message": "Implement confirmation check for item deletion",
+      "at": "2026-12-25T05:37:44Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "a213e41",
-      "message": "export: vendor pdf-lib + SheetJS (offline)",
-      "at": "2026-12-24T01:34:33Z",
+      "sha": "973fe50",
+      "message": "Enhance CorePrograms and add localRun functionality",
+      "at": "2026-12-25T05:37:21Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "e6e32c3",
-      "message": "export: PDF (Arabic) + Excel tool",
-      "at": "2026-12-24T01:34:13Z",
+      "sha": "3a65095",
+      "message": "Fix variable names in showUndo function",
+      "at": "2026-12-25T05:34:21Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "f3d8619",
-      "message": "build: publish ui/ folder (retry)",
-      "at": "2026-12-24T01:29:17Z",
+      "sha": "6078d0a",
+      "message": "Implement undo functionality for deleted customers",
+      "at": "2026-12-25T05:31:30Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "53087ba",
-      "message": "restore assets/app.js (v3.99.7)",
-      "at": "2026-12-24T01:28:12Z",
+      "sha": "819ba2c",
+      "message": "Implement undo functionality for deleted invoices",
+      "at": "2026-12-25T05:31:08Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "c9e70ea",
-      "message": "Revert \"build: publish ui/ folder\"",
-      "at": "2026-12-24T01:27:46Z",
-      "author": "core-guard"
-    },
-    {
-      "sha": "07f009e",
-      "message": "build: publish ui/ folder",
-      "at": "2026-12-24T01:25:31Z",
+      "sha": "68bd44b",
+      "message": "Add tests for trash management functionality",
+      "at": "2026-12-25T05:28:25Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "2c58c8a",
-      "message": "ui: unified component library (buttons, cards, tables, forms, modals)",
-      "at": "2026-12-24T01:25:06Z",
+      "sha": "1908a87",
+      "message": "Implement undo feature for deleted stock items",
+      "at": "2026-12-25T05:28:01Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "1c1191d",
-      "message": "Revert \"v3.99.7\"",
-      "at": "2026-12-24T01:21:48Z",
-      "author": "core-guard"
-    },
-    {
-      "sha": "fe888f2",
-      "message": "v3.99.7",
-      "at": "2026-12-24T01:21:30Z",
+      "sha": "d7b1314",
+      "message": "Add trash management functions to data.js",
+      "at": "2026-12-25T05:27:39Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "ecd788b",
-      "message": "Delete assets/app.js",
-      "at": "2026-12-24T01:21:15Z",
+      "sha": "f7d3716",
+      "message": "Add test for today's sales calculation",
+      "at": "2026-12-25T05:24:34Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "61142fe",
-      "message": "v3.99.7",
-      "at": "2026-12-24T01:20:51Z",
+      "sha": "78987b9",
+      "message": "Add salesToday function and update render logic",
+      "at": "2026-12-25T05:24:11Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "e2d2149",
-      "message": "changelog: v3.99.7",
-      "at": "2026-12-24T01:19:39Z",
+      "sha": "f15a5ac",
+      "message": "Refactor invoice saving and reporting logic",
+      "at": "2026-12-25T05:21:15Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "b0888db",
-      "message": "v3.99.7",
-      "at": "2026-12-24T01:19:05Z",
+      "sha": "13bf7b6",
+      "message": "Add test for deferred invoice handling in debts",
+      "at": "2026-12-25T05:18:08Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "0fdd87b",
-      "message": "test: per-screen interaction checks (v3.99.7)",
-      "at": "2026-12-24T01:18:33Z",
+      "sha": "dac9a49",
+      "message": "Enhance CoreDebts with event listener for rendering",
+      "at": "2026-12-25T05:17:44Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "b0d955c",
-      "message": "automation: run the scheduled jobs",
-      "at": "2026-12-24T01:14:57Z",
-      "author": "automation"
-    },
-    {
-      "sha": "dd7d298",
-      "message": "Delete studio/manifest (2).webmanifest",
-      "at": "2026-12-24T01:12:03Z",
+      "sha": "3a5bcc8",
+      "message": "Enhance invoice handling for unpaid debts",
+      "at": "2026-12-25T05:17:21Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "894e1aa",
-      "message": "Delete studio/index (3).html",
-      "at": "2026-12-24T01:11:50Z",
+      "sha": "bcf3afe",
+      "message": "Add debts function and related data to data.js",
+      "at": "2026-12-25T05:16:58Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "3ba8368",
+      "message": "Enhance CoreCustomers with render update on data change",
+      "at": "2026-12-25T02:03:27Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "4bb1763",
+      "message": "Add sales invoice test for stock and client updates",
+      "at": "2026-12-25T02:00:28Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "43108f2",
+      "message": "Add applySale function to handle invoice sales",
+      "at": "2026-12-25T02:00:04Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "fb7b51a",
+      "message": "Add tests for HTML escaping and safe calculator",
+      "at": "2026-12-25T01:57:10Z",
       "author": "yy01035336255-svg"
     }
   ],
