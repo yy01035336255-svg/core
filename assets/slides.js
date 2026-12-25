@@ -88,7 +88,7 @@
   }
 
   function initSlidesPanel() {
-    var listEl = $("sl-list"), statusEl = $("sl-status"), stageEl = $("sl-stage");
+    var listEl = $("sl-list"), statusEl = $("sl-status-slides") || $("sl-status"), stageEl = $("sl-stage");
     var titleEl = $("sl-title"), bodyEl = $("sl-body"), layoutEl = $("sl-layout"), notesEl = $("sl-notes");
     var previewEl = $("sl-preview"), countEl = $("sl-count");
     if (!listEl || !titleEl) return;

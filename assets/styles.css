@@ -2290,3 +2290,10 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
   .section-head .card-title { font-size: 1.05rem; line-height: 1.5; }
   .section-head .back-btn { padding: 8px 10px; }
 }
+
+/* إعدادات فيديو GitHub جوه قسم العروض */
+.sl-gh { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+.sl-gh summary { cursor: pointer; font-weight: 700; }
+.sl-gh .hint { margin: 8px 0; overflow-wrap: anywhere; word-break: break-word; }
+.sl-gh input { width: 100%; box-sizing: border-box; }
+.sl-gh .actions { margin-top: 8px; flex-wrap: wrap; }
