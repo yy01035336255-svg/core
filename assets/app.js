@@ -219,6 +219,7 @@
     'run_code(code) — يشغّل كود JavaScript في صندوق معزول ويرجّع المخرجات (حسابات، تحويل بيانات، تجربة أفكار).',
     'review_code(code, lang) — يراجع كود المستخدم ويقول المشاكل الحقيقية ويرجّع نسخة مصلّحة.',
     'make_plan(idea) — ياخد فكرة بالعربي ويطلع خطة مرقّمة (٤–٦ خطوات) ويحطها في قسم المخطّط، وكل خطوة قابلة للتنفيذ من هناك.',
+    'make_image(prompt) — يولّد صورة حقيقية من وصف بالعربي (Cloudflare Workers AI) ويعرضها في المحادثة على طول. استخدمها لأي طلب فيه: صورة، لوجو، تصميم، بوستر، كارت، رسمة.',
     'make_ui(brief, kind, color) — يعمل واجهة HTML كاملة من وصف بالعربي (kind: form / dashboard / card / list)، ويحطها في قسم المصمّم.',
     'project_memory(query) — يدوّر في ذاكرة المشاريع الموحّدة (مواقع، واجهات، خطط، مراجعات) ويرجّع اللي لقاه.',
     'read_file_data(name) — يعرض نص الملفات اللي المستخدم قراها في قارئ الملفات (من غير اسم: قائمة الملفات).',
@@ -231,7 +232,8 @@
     "قبل أي أداة بتضيف أو تغيّر (مهمة، مراقبة، حفظ، تجهيز بناء): اكتب سطر قصير الأول بالعامية بيقول هتعمل إيه — «هعمل كذا» — وبعده سطر الأداة.",
     "بعد ما توصلك نتيجة الأداة: اكتب الجواب النهائي بالمصري وقول باختصار إيه اللي اتعمل فعلاً.",
     "أي حاجة بتمسح أو بتلغي: اسأل المستخدم الأول واستنى موافقته الصريحة، ومتنفّذش أداة مسح من غيره.",
-    "لو الطلب مش من ضمن الأدوات دي (مثلاً تعديل الكود، شراء، حجز، إرسال إيميل): قول بصراحة «مش قادر أعمل ده من هنا» واقترح أقرب حاجة متاحة — متخترعش ومتقولش إنك عملت حاجة معملتهاش.",
+    "لو الطلب مش من ضمن الأدوات دي (مثلاً شراء، حجز، إرسال إيميل): قول بصراحة «مش قادر أعمل ده من هنا» واقترح أقرب حاجة متاحة — متخترعش ومتقولش إنك عملت حاجة معملتهاش.",
+    "أي طلب صورة أو لوجو أو تصميم أو بوستر: نفّذه بأداة make_image ومتقولش «مش قادر» ولا تقترح DALL·E أو Midjourney — المنصة بتولّد الصور بنفسها.",
     "لو الطلب عادي (كلام، كود، شرح، سؤال عام) جاوب عادي ومتبعتش JSON خالص."
   ].join("\n");
 
@@ -2288,6 +2290,26 @@
     if (state) { ideaEl.value = state.idea || ""; render(); }
   }
 
+  async function toolMakeImage(args) {
+    var prompt = String(args.prompt || args.text || args.idea || args.description || "").trim();
+    if (prompt.length < 3) throw new Error("اكتب وصف الصورة الأول.");
+    var token = "";
+    try { token = String(localStorage.getItem("core.cf.token") || ""); } catch (e) { token = ""; }
+    if (!token) throw new Error("محتاج توكن Cloudflare في ⚙️ الأول عشان أولّد الصور.");
+    var response = await fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: prompt })
+    });
+    var data = await response.json().catch(function () { return null; });
+    if (!response.ok || !data || !data.ok) {
+      var why = data && (data.errors || data.error) || ("HTTP " + response.status);
+      throw new Error("توليد الصورة فشل: " + String(why).slice(0, 160));
+    }
+    window.__coreLastImage = "data:" + (data.type || "image/jpeg") + ";base64," + data.b64;
+    return "الصورة اتولدت ✓ — ظاهرة تحت في المحادثة. الوصف: " + prompt;
+  }
+
   async function toolMakePlan(args) {
     var idea = String(args.idea || args.prompt || args.request || args.text || "").trim();
     if (idea.length < 8) throw new Error("اكتب الفكرة الأول عشان أخططها.");
@@ -3727,6 +3749,7 @@
     mini_api: { label: "مولّد API", icon: "🔌", run: toolMiniApi, arg: function (args) { return String(args.action || "list") + " " + String(args.slug || args.title || "").slice(0, 30); } },
     run_code: { label: "تشغيل كود", icon: "▶️", run: toolRunCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
     review_code: { label: "مراجعة كود", icon: "🔍", run: toolReviewCode, arg: function (args) { return String(args.code || "").slice(0, 40); } },
+    make_image: { label: "توليد صورة", icon: "🖼", run: toolMakeImage, arg: function (args) { return String(args.prompt || args.text || "").slice(0, 40); } },
     make_plan: { label: "تخطيط مشروع", icon: "🗂️", run: toolMakePlan, arg: function (args) { return String(args.idea || args.prompt || "").slice(0, 50); } },
     make_ui: { label: "تصميم واجهة", icon: "🎨", run: toolMakeUi, arg: function (args) { return String(args.brief || args.description || "").slice(0, 50); } },
     project_memory: { label: "ذاكرة المشاريع", icon: "🗃️", run: toolProjectMemory, arg: function (args) { return String(args.query || args.q || "").slice(0, 40); } },
@@ -4456,7 +4479,14 @@
         var row = el("div", "msg " + (message.role === "user" ? "me" : "bot"));
         if (message.steps && message.steps.length) row.appendChild(chipsFor(message.steps));
         if (message.attachment) row.appendChild(el("div", "att", "📎 " + message.attachment));
-        row.appendChild(el("div", "bubble", message.content));
+        if (message.image) {
+          var img = document.createElement("img");
+          img.src = message.image;
+          img.className = "bubble-img";
+          img.alt = "صورة مولّدة";
+          row.appendChild(img);
+        }
+        if (message.content) row.appendChild(el("div", "bubble", message.content));
         if (message.note) row.appendChild(el("div", "msg-note", message.note));
         if (window.CoreVoice && window.CoreVoice.actionsFor) {
           row.appendChild(window.CoreVoice.actionsFor(message.content));
@@ -4773,6 +4803,12 @@
 
         var outcome = await runToolCall(call);
         steps.push(outcome.entry);
+        if (window.__coreLastImage) {
+          thread.messages.push({ role: "assistant", content: "", image: window.__coreLastImage, at: stamp(), note: "" });
+          window.__coreLastImage = "";
+          persistThread();
+          renderThread();
+        }
         liveSteps = steps.slice();
         renderThread();
 
