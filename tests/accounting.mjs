@@ -228,6 +228,45 @@ check("تصليح أسماء المخزون: الرقم بيتشال بس لو �
   return "ملح 12 → ملح";
 });
 
+check("فاتورة الطباعة: اسم بند فيه HTML بيتعمله escape (XSS)", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.print = () => {};
+  const src = fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8");
+  dom.window.eval(src);
+  const html = dom.window.CoreInvoices.buildPrintHtml(
+    [{ name: '<img src=x onerror="alert(1)">', qty: 1, price: 10 }],
+    "<b>عميل</b>",
+    7,
+    { total: 10 }
+  );
+  assert(html.indexOf("<img") === -1, "الاسم اتحوّل لعنصر HTML");
+  assert(html.indexOf("&lt;img") > -1, "الاسم مش متعمول له escape");
+  assert(html.indexOf("<b>عميل") === -1, "اسم العميل مش متعمول له escape");
+  return "HTML متعمول له escape";
+});
+
+check("الحاسبة الآمنة: أرقام وعمليات بس، ومفيش تنفيذ كود", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  const noop = () => null;
+  dom.window.CoreBridge = { $: noop, store: { get: () => "[]", set: () => true }, el: () => null };
+  dom.window.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
+  dom.window.setInterval = () => 0;
+  dom.window.setTimeout = (fn) => 0;
+  dom.window.localStorage.setItem("core.programs.off", "[]");
+  try { dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/home.js"), "utf8")); } catch (e) { /* الإقلاع محتاج DOM كامل */ }
+  const calc = dom.window.CorePrograms && dom.window.CorePrograms.safeCalc;
+  assert(typeof calc === "function", "safeCalc مش متصدّر");
+  assert(calc("2+3*4") === 14, "الأولوية غلط: " + calc("2+3*4"));
+  assert(calc("(2+3)*4") === 20, "الأقواس غلط");
+  assert(calc("10/4") === 2.5, "القسمة غلط");
+  assert(calc("-5+2") === -3, "السالب غلط");
+  assert(calc("alert(1)") === null, "قبل كود!");
+  assert(calc("2+") === null, "تعبير ناقص اتقبل");
+  assert(calc("1/0") === null, "قسمة على صفر اتقبلت");
+  return "2+3*4=14 · (2+3)*4=20";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
