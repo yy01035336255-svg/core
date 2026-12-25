@@ -27,6 +27,13 @@
     } catch (e) {}
   }
   stashHash();
+  /* أي جلسة قديمة (جهاز/بدون توكن) تتمسح فورًا — مفيش دخول من غير توكن حقيقي */
+  (function purge() {
+    try {
+      var s = readJson(SESSION_KEY);
+      if (s && (!s.token || s.mode === "device")) root.localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+  })();
 
   function readJson(key) {
     try { return JSON.parse(root.localStorage.getItem(key) || "null"); } catch (e) { return null; }
@@ -68,9 +75,8 @@
   function session() { return readJson(SESSION_KEY); }
   function isSignedIn() {
     var s = session();
-    if (!s || !s.at) return false;
-    if (s.mode === "device") return true;
-    return !!s.token;
+    if (!s || !s.at || !s.token) return false;
+    return s.mode === "supabase" || s.mode === undefined;
   }
   function user() { var s = session(); return s ? { email: s.email || "", mode: s.mode, at: s.at } : null; }
   function signOut() {
@@ -195,6 +201,26 @@
   }
 
 
+  /* تأكيد حقيقي: التوكن لازم يقبله /auth/v1/user وإلا الجلسة تتمسح */
+  function verify() {
+    var s = session();
+    if (!s || !s.token) return Promise.resolve(false);
+    var cfg = config();
+    if (!cfg.url || !cfg.key) return Promise.resolve(false);
+    return root.fetch(cfg.url + "/auth/v1/user", {
+      headers: { apikey: cfg.key, Authorization: "Bearer " + s.token }, cache: "no-store"
+    }).then(function (r) {
+      if (!r.ok) { signOut(); return false; }
+      return r.json().then(function (u) {
+        if (!u || !u.id) { signOut(); return false; }
+        var next = Object.assign({}, session() || s, { uid: u.id, email: u.email || "", mode: "supabase" });
+        writeJson(SESSION_KEY, next);
+        notify();
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
+
   /* ===== بوابة الدخول الكاملة =====
      بتغطي الشاشة كلها قبل أي محتوى: مفيش أقسام ولا بيانات غير بعد الدخول. */
   function wall(options) {
@@ -271,6 +297,7 @@
     return new Promise(function (resolve) {
       function close() {
         try { box.remove(); } catch (e) {}
+        try { doc.documentElement.classList.remove("core-locked"); } catch (e) {}
         try { var st = doc.getElementById("core-wall-hide"); if (st) st.remove(); } catch (e) {}
         try { doc.body.style.overflow = ""; } catch (e) {}
         resolve(user());
@@ -448,6 +475,7 @@
     session: session,
     user: user,
     isSignedIn: isSignedIn,
+    verify: verify,
     signOut: signOut,
     gate: gate,
     wall: wall,
