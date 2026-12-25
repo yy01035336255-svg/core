@@ -5183,10 +5183,19 @@
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
     }
 
+    // توكن جيت هاب (لو المستخدم حاطه) — من غيره مفيش طلبات لـapi.github.com
+    // عشان الودجات ما تضربش حد المعدل المجاني وتطلع ٤٠٣ في الكونسول
+    function ghToken() {
+      try {
+        return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
+      } catch (e) { return ""; }
+    }
+
     async function api(path) {
-      var response = await fetch("https://api.github.com" + path, {
-        headers: { Accept: "application/vnd.github+json" }
-      });
+      var token = ghToken();
+      var headers = { Accept: "application/vnd.github+json" };
+      if (token) headers.Authorization = "Bearer " + token;
+      var response = await fetch("https://api.github.com" + path, { headers: headers });
       if (response.status === 403 || response.status === 429) {
         var limitError = new Error("rate");
         limitError.rate = true;
@@ -5198,6 +5207,12 @@
 
     async function collect() {
       var data = { at: new Date().toISOString(), user: USER, repos: [], tracked: [] };
+
+      if (!ghToken()) {
+        var noKey = new Error("no-token");
+        noKey.noToken = true;
+        throw noKey;
+      }
 
       var repos = await api("/users/" + USER + "/repos?sort=pushed&per_page=100");
       data.repos = (repos || []).map(function (repo) {
@@ -5327,6 +5342,18 @@
       });
     }
 
+    function renderNoToken() {
+      var body = $("gh-body");
+      if (!body) return;
+      body.innerHTML = "";
+      var box = el("div", "auto-block");
+      box.appendChild(el("h3", "", "محتاج توكن جيت هاب"));
+      box.appendChild(el("p", "muted", "عشان القسم ده يقرا مستودعاتك من غير ما يضرب حد الاستخدام المجاني، حط توكن GitHub مرة واحدة: افتح «🚀 ابدأ مشروع» وحطه في خانة المفتاح، أو حطه في «عروض تقديمية ← توكن GitHub». التوكن بيتخزن على جهازك بس."));
+      body.appendChild(box);
+      if (statusEl) { statusEl.textContent = ""; statusEl.className = "status"; }
+      if (updatedEl) updatedEl.textContent = "";
+    }
+
     function renderEmpty() {
       body.innerHTML = "";
       if (updatedEl) updatedEl.textContent = "لسه مقدرتش أقرا";
@@ -5349,6 +5376,7 @@
         cache(fresh);
         render(fresh, false);
       } catch (error) {
+        if (error && error.noToken) { renderNoToken(); return; }
         if (data) render(data, true);
         else renderEmpty();
       } finally {
