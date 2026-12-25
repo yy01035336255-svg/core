@@ -17,6 +17,17 @@
      ومش بيتحط في المستودع عشان فحص الأسرار يعدّي. */
   var DEFAULT_SUPABASE = { url: "https://jbmhwoxrvcokvsaerlla.supabase.co", key: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa" };
 
+  /* لقط التوكن من العنوان فورًا وقت تحميل الملف - قبل أي كود تاني
+     (زي account.js) يعمل replaceState ويمسحه. */
+  function stashHash() {
+    try {
+      var h = String((root.location && root.location.hash) || "");
+      if (h.indexOf("access_token=") === -1) return;
+      root.sessionStorage.setItem("core.oauth.pending", h.replace(/^#/, ""));
+    } catch (e) {}
+  }
+  stashHash();
+
   function readJson(key) {
     try { return JSON.parse(root.localStorage.getItem(key) || "null"); } catch (e) { return null; }
   }
@@ -117,6 +128,9 @@
   function absorbRedirect() {
     try {
       var hash = String(root.location.hash || "").replace(/^#/, "");
+      if (!hash || hash.indexOf("access_token") === -1) {
+        try { hash = String(root.sessionStorage.getItem("core.oauth.pending") || ""); } catch (e) { hash = ""; }
+      }
       if (!hash || hash.indexOf("access_token") === -1) return false;
       var params = {};
       hash.split("&").forEach(function (pair) {
@@ -125,6 +139,8 @@
       });
       if (!params.access_token) return false;
       writeJson(SESSION_KEY, { mode: "supabase", email: "", token: params.access_token, refresh: params.refresh_token || "", at: new Date().toISOString() });
+      try { root.sessionStorage.removeItem("core.oauth.pending"); } catch (e) {}
+      notify();
       hydrate();
       try { root.history.replaceState(null, "", root.location.pathname + root.location.search); } catch (e) {}
       return true;
@@ -133,6 +149,15 @@
 
   /* بعد الرجوع من جوجل: التوكن لوحده مش كفاية — بنجيب المستخدم من السيرفر
      عشان المعرّف (uid) يتحفظ، وكل صف في القاعدة يتكتب على صاحبه الصح. */
+  /* إشارة واحدة للواجهة إن الجلسة اتغيرت. */
+  function notify() {
+    try {
+      if (root.document && root.document.dispatchEvent && root.CustomEvent) {
+        root.document.dispatchEvent(new root.CustomEvent("core:auth-changed", { detail: { user: user() } }));
+      }
+    } catch (e) {}
+  }
+
   function hydrate() {
     var s = session();
     if (!s || !s.token || s.uid) return Promise.resolve(s);
@@ -144,6 +169,7 @@
       if (!u || !u.id) return s;
       var next = Object.assign({}, session() || s, { uid: u.id, email: u.email || "" });
       writeJson(SESSION_KEY, next);
+      notify();
       return next;
     }).catch(function () { return s; });
   }
@@ -339,6 +365,7 @@
     autoDevice: autoDevice,
     startOAuth: startOAuth,
     absorbRedirect: absorbRedirect,
-    hydrate: hydrate
+    hydrate: hydrate,
+    notify: notify
   };
 })(typeof window !== "undefined" ? window : globalThis);
