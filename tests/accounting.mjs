@@ -351,6 +351,35 @@ check("سلة المهملات: الحذف بيتحفظ وينفع يترجع", 
   return "سكر رجع للمخزون";
 });
 
+check("تأكيد قبل الحذف: مابيمسحش غير لما تقول أيوه", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.setInterval = () => 0;
+  dom.window.setTimeout = () => 0;
+  const items = [{ name: "سكر", qty: 5, price: 40, unit: "كيلو", min: 0 }];
+  const trash = [];
+  dom.window.CoreData = {
+    keys: { items: "stock.items.v1" },
+    items: () => items,
+    write: (k, v) => { items.length = 0; v.forEach((x) => items.push(x)); return true; },
+    trashPush: (type, item) => { trash.push(item); return { id: "t1", type, item }; }
+  };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/home.js"), "utf8"));
+  const P = dom.window.CorePrograms;
+  const ask = P.localRun("امسح صنف سكر");
+  assert(/متأكد/.test(ask || ""), "مفيش سؤال تأكيد: " + ask);
+  assert(items.length === 1, "اتمسح قبل التأكيد!");
+  const done = P.localRun("أيوه");
+  assert(items.length === 0, "ماتمسحش بعد التأكيد: " + done);
+  assert(trash.length === 1 && trash[0].name === "سكر", "ماراحش لسلة المهملات");
+  items.push({ name: "زيت", qty: 3, price: 95, unit: "لتر", min: 0 });
+  const cancel = P.localRun("امسح صنف زيت");
+  assert(/متأكد/.test(cancel || ""), "مفيش سؤال تاني: " + cancel);
+  const no = P.localRun("لأ");
+  assert(items.length === 1 && /لغيت/.test(no || ""), "الإلغاء مش شغال: " + no);
+  return "سأل · نفّذ · ألغى";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
