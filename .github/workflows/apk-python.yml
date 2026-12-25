@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,3 +46,15 @@ jobs:
           name: python-apk
           path: apk/python/bin/*.apk
           if-no-files-found: error
+
+      - name: publish apk into repo
+        if: success()
+        run: |
+          set -e
+          mkdir -p dist
+          cp apk/python/bin/*.apk dist/app-python.apk
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/app-python.apk
+          git commit -m "APK: python build (Kivy)" || true
+          git push
