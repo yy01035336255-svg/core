@@ -1102,25 +1102,28 @@
   function fallbackRun(text) {
     var t = String(text || "").trim();
     if (!t) return Promise.resolve({ ok: false, text: "اكتب أمر الأول." });
-    var hasKey = false;
-    try { hasKey = !!(B.askTask && (config().provider !== "local")); } catch (e) { hasKey = false; }
-    if (B.askTask) {
+
+    function withModel() {
+      if (!B.askTask) {
+        return Promise.resolve({ ok: false, text: "مفهمتش الأمر ده. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" });
+      }
       return B.askTask("agent", t, "رد بالمصري المباشر. لو الطلب محتاج تنفيذ حقيقي مش متاح، قول إيه المتاح بدل ما تقول مش قادر.", 600)
         .then(function (answer) { return { ok: true, text: clip(answer, 800), via: "model" }; })
         .catch(function () {
-          return webSearch(t, 3).then(function (list) {
-            if (!list.length) return { ok: false, text: "مفهمتش الأمر ده كأداة. الأدوات المتاحة: " + TOOL_ORDER.slice(0, 8).join(" · ") };
-            return {
-              ok: true,
-              text: "مفيش أداة مباشرة للأمر ده، فبحثت في الويب: " + list.map(function (i) { return clip(i.title, 70) + " (" + i.host + ")"; }).join(" · "),
-              links: list.map(function (i) { return { url: i.url, title: i.title }; })
-            };
-          }, function () {
-            return { ok: false, text: "مفهمتش الأمر ده كأداة. جرّب: «افحص الثغرات في lodash» · «اعمل موقع للمخبز» · «حلّل الفواتير» · «ابحث عن …»" };
-          });
+          return { ok: false, text: "مفهمتش الأمر ده كأداة. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" };
         });
     }
-    return Promise.resolve({ ok: false, text: "مفهمتش الأمر ده. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" });
+
+    // البحث الأول (سريع ومجاني) — وبعدين الموديل لو البحث ملقاش حاجة
+    return webSearch(t, 3).then(function (list) {
+      if (!list.length) return withModel();
+      LAST = { text: list.map(function (i) { return (i.title || "") + ". " + (i.snippet || ""); }).join(" "), kind: "بحث", at: now() };
+      return {
+        ok: true,
+        text: "مفيش أداة مباشرة للأمر ده، فبحثت في الويب: " + list.map(function (i) { return clip(i.title, 70) + " (" + i.host + ")"; }).join(" · "),
+        links: list.map(function (i) { return { url: i.url, title: i.title }; })
+      };
+    }, function () { return withModel(); });
   }
 
   function runOne(text) {
