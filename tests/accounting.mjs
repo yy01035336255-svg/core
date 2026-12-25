@@ -268,53 +268,57 @@ check("الحاسبة الآمنة: أرقام وعمليات بس، ومفيش 
 });
 
 check("دورة البيع: الفاتورة بتخصم من المخزون وبتتسجل على العميل", () => {
-  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
-  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
-  const stock = [{ name: "سكر", qty: 10, unit: "كيلو", price: 40, min: 0 }];
-  const clients = [];
-  const writes = {};
-  dom.window.CoreData = {
-    keys: { items: "stock.items.v1", customers: "customers.v1" },
-    items: () => stock,
-    customers: () => clients,
-    write: (k, v) => { writes[k] = JSON.parse(JSON.stringify(v)); return true; }
-  };
-  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
-  const report = dom.window.CoreInvoices.applySale({
-    client: "أحمد", date: "2026-12-25", total: 120,
-    rows: [{ name: "سكر", qty: 3, price: 40 }, { name: "حاجة مش في المخزون", qty: 1, price: 10 }]
+  const { win, D } = makeWorld();
+  win.eval(fs.readFileSync(path.join(ROOT, "assets/sale.js"), "utf8"));
+  D.write(D.keys.items, [{ name: "سكر", qty: 10, unit: "كيلو", price: 40, min: 0 }]);
+  const out = win.CoreSale.commit({
+    client: "أحمد",
+    rows: [{ name: "سكر", qty: 3, price: 40 }],
+    paid: true
   });
-  assert(stock[0].qty === 7, "المخزون ماتخصمش: " + stock[0].qty);
-  assert(report.stock.length === 1, "التقرير فيه بنود مش موجودة في المخزون");
-  assert(clients.length === 1 && clients[0].name === "أحمد", "العميل ماتسجلش");
-  assert(clients[0].total === 120 && clients[0].invoices === 1, "إجمالي العميل غلط");
-  assert(writes["customers.v1"] && writes["stock.items.v1"], "الكتابة ماتمتت على المصدر");
-  const again = dom.window.CoreInvoices.applySale({ client: "أحمد", total: 80, rows: [] });
-  assert(clients.length === 1 && clients[0].total === 200, "الفاتورة التانية ماتجمعتش على نفس العميل");
-  return "سكر 10 → 7 · أحمد 200";
+  assert(out.ok, "البيع فشل: " + out.error);
+  assert(D.items()[0].qty === 7, "المخزون ماتخصمش: " + D.items()[0].qty);
+  assert(D.invoices().length === 1 && D.invoices()[0].total === 120, "الفاتورة غلط");
+  const client = D.customers().filter((c) => c.name === "أحمد")[0];
+  assert(client && client.total === 120 && client.invoices === 1, "إجمالي العميل غلط");
+  const second = win.CoreSale.commit({ client: "أحمد", rows: [{ name: "سكر", qty: 2, price: 40 }], paid: true });
+  assert(second.ok, "الفاتورة التانية فشلت");
+  assert(client.total === 200 || D.customers()[0].total === 200, "الفواتير ماتجمعتش على نفس العميل");
+  return "سكر ١٠ → ٥ · أحمد ٢٠٠";
 });
 
-check("فاتورة آجلة: بتتحول دين على العميل في دفتر الديون", () => {
-  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
-  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
-  const stock = [{ name: "زيت", qty: 5, unit: "لتر", price: 95, min: 0 }];
-  const debts = [];
-  const clients = [];
-  dom.window.CoreData = {
-    keys: { items: "stock.items.v1", customers: "customers.v1", debts: "debts.v1" },
-    items: () => stock, customers: () => clients, debts: () => debts,
-    write: () => true
-  };
-  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
-  const report = dom.window.CoreInvoices.applySale({
-    client: "سلمى", number: 2, date: "2026-12-25", total: 95, paid: false,
+check("بند مش في المخزون بيوقف البيع كله (مش بيتشال في صمت)", () => {
+  const { win, D } = makeWorld();
+  win.eval(fs.readFileSync(path.join(ROOT, "assets/sale.js"), "utf8"));
+  D.write(D.keys.items, [{ name: "سكر", qty: 10, unit: "كيلو", price: 40, min: 0 }]);
+  const out = win.CoreSale.commit({
+    client: "أحمد",
+    rows: [{ name: "سكر", qty: 1, price: 40 }, { name: "حاجة مش في المخزون", qty: 1, price: 10 }]
+  });
+  assert(!out.ok, "البيع عدّى رغم إن البند مش موجود");
+  assert(D.items()[0].qty === 10, "المخزون اتغيّر");
+  assert(D.invoices().length === 0, "فاتورة اتسجلت");
+  return "اترفض: " + out.error;
+});
+
+check("فاتورة آجلة: بتتحول دين على العميل مربوط برقم الفاتورة", () => {
+  const { win, D } = makeWorld();
+  win.eval(fs.readFileSync(path.join(ROOT, "assets/sale.js"), "utf8"));
+  D.write(D.keys.items, [{ name: "زيت", qty: 5, unit: "لتر", price: 95, min: 0 }]);
+  const out = win.CoreSale.commit({
+    client: "سلمى",
+    paid: false,
     rows: [{ name: "زيت", qty: 1, price: 95 }]
   });
+  assert(out.ok, "البيع فشل: " + out.error);
+  const debts = D.debts();
   assert(debts.length === 1, "الدين ماتسجلش");
   assert(debts[0].name === "سلمى" && debts[0].amount === 95 && debts[0].dir === "for", "بيانات الدين غلط");
-  assert(report.debt && report.debt.amount === 95, "التقرير مش فيه الدين");
-  dom.window.CoreInvoices.applySale({ client: "سلمى", number: 3, total: 40, paid: true, rows: [] });
-  assert(debts.length === 1, "الفاتورة المدفوعة اتحولت دين بالغلط");
+  assert(String(debts[0].invoice) === String(out.invoice.number), "الدين مش مربوط برقم الفاتورة");
+  assert(out.report && out.report.debt && out.report.debt.amount === 95, "التقرير مش فيه الدين");
+  const paid = win.CoreSale.commit({ client: "سلمى", rows: [{ name: "زيت", qty: 1, price: 95 }], paid: true });
+  assert(paid.ok, "الفاتورة المدفوعة فشلت");
+  assert(D.debts().length === 1, "الفاتورة المدفوعة اتحولت دين بالغلط");
   return "دين ٩٥ على سلمى · المدفوعة ماتسجلتش";
 });
 

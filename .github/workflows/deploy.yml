@@ -46,6 +46,8 @@ jobs:
 
       - name: فحص الحسابات
         run: node tests/accounting.mjs
+      - name: فحص دالة البيع
+        run: node tests/sale.mjs
 
       - name: فحص ٦٣ شاشة
         run: node build/verify.mjs
