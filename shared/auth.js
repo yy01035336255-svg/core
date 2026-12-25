@@ -43,20 +43,12 @@
   }
 
   function configRaw() {
+    // إعداد محفوظ صريح، وإلا القيمة الافتراضية الثابتة.
+    // مفيش أي التقاط تلقائي من localStorage: أي قيمة ملوّثة كانت تقدر
+    // تحوّل مصادقة التطبيق لسيرفر تاني (مراجعة أمنية ٢٦ ديسمبر).
     var saved = readJson(CONFIG_KEY) || {};
     if (saved.url && saved.key) return saved;
     if (DEFAULT_SUPABASE.url && DEFAULT_SUPABASE.key) return { url: DEFAULT_SUPABASE.url, key: DEFAULT_SUPABASE.key };
-    // ممكن نلقط إعدادات Supabase من التطبيق الأساسي لو موجودة
-    try {
-      for (var i = 0; i < root.localStorage.length; i += 1) {
-        var name = root.localStorage.key(i) || "";
-        if (!/supa|core/i.test(name)) continue;
-        var value = root.localStorage.getItem(name) || "";
-        var url = value.match(/https:\/\/[a-z0-9]+\.supabase\.co/i);
-        var key = value.match(/eyJ[A-Za-z0-9_\-\.]{20,}/);
-        if (url && key) return { url: url[0].replace(/\/+$/, ""), key: key[0], detected: true };
-      }
-    } catch (e) {}
     return { url: "", key: "" };
   }
 
