@@ -477,6 +477,87 @@ check("باركود QR: بيتولد للصنف وبيتحول لـ SVG", () => 
   return "مصفوفة " + modules + "×" + modules;
 });
 
+/* ---------- عامل الخدمة: التنقل أوفلاين لازم يرجّع نفس الصفحة ---------- */
+async function testServiceWorker() {
+  const store = new Map();
+  const listeners = {};
+  const fakeCaches = {
+    open: async () => ({
+      put: async (req, res) => { store.set(typeof req === "string" ? req : req.url, res); },
+      add: async () => {}
+    }),
+    keys: async () => ["youssef-shell"],
+    delete: async () => true,
+    match: async (req) => {
+      const key = typeof req === "string" ? req : req.url;
+      if (store.has(key)) return store.get(key);
+      const hit = [...store.keys()].find((k) => k.endsWith(key.replace(/^\.\//, "")));
+      return hit ? store.get(hit) : undefined;
+    }
+  };
+  let online = true;
+  const pages = {
+    "https://site.test/core/": "<html>home</html>",
+    "https://site.test/core/stock/": "<html>stock</html>"
+  };
+  const fakeFetch = async (req) => {
+    const url = typeof req === "string" ? req : req.url;
+    if (!online) throw new Error("offline");
+    return { url: url, clone() { return { url: url }; }, ok: true, text: async () => pages[url] || "" };
+  };
+  const fakeSelf = {
+    location: { origin: "https://site.test" },
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    skipWaiting: () => {},
+    clients: { claim: () => {}, matchAll: async () => [] }
+  };
+  class FakeRequest {
+    constructor(input, init) {
+      const base = typeof input === "string" ? { url: input } : input;
+      this.url = base.url;
+      this.method = (init && init.method) || base.method || "GET";
+      this.mode = (init && init.mode) || base.mode || "navigate";
+    }
+  }
+  const prev = { self: globalThis.self, caches: globalThis.caches, fetch: globalThis.fetch, Request: globalThis.Request };
+  globalThis.self = fakeSelf;
+  globalThis.caches = fakeCaches;
+  globalThis.fetch = fakeFetch;
+  globalThis.Request = FakeRequest;
+  try {
+    new Function(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"))();
+    const run = (url) => new Promise((resolve) => {
+      const event = {
+        request: { method: "GET", mode: "navigate", url: url },
+        respondWith(p) { resolve(p); }
+      };
+      listeners.fetch(event);
+    });
+    const first = await run("https://site.test/core/stock/");
+    if (!first) throw new Error("مفيش رد على التنقل");
+    online = false;
+    const offline = await run("https://site.test/core/stock/");
+    if (!offline) throw new Error("أوفلاين مفيش رد خالص");
+    const offlineHome = await run("https://site.test/core/");
+    if (!offlineHome) throw new Error("الصفحة الرئيسية أوفلاين مش متاحة");
+    return "نفس الصفحة أوفلاين + الرئيسية";
+  } finally {
+    globalThis.self = prev.self;
+    globalThis.caches = prev.caches;
+    globalThis.fetch = prev.fetch;
+    globalThis.Request = prev.Request;
+  }
+}
+
+try {
+  const note = await testServiceWorker();
+  results.push({ name: "عامل الخدمة: التنقل أوفلاين بيرجّع نفس الصفحة", ok: true });
+  console.log("PASS  عامل الخدمة: التنقل أوفلاين بيرجّع نفس الصفحة — " + note);
+} catch (e) {
+  results.push({ name: "عامل الخدمة: التنقل أوفلاين بيرجّع نفس الصفحة", ok: false });
+  console.log("FAIL  عامل الخدمة: التنقل أوفلاين بيرجّع نفس الصفحة — " + e.message);
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
