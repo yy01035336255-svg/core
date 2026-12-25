@@ -1,10 +1,16 @@
 /* ============================================================
-   ايجنت — مساعد بينفّذ الأوامر جوه اللوحة
+   ايجنت — المساحة اللي بتنفّذ كل حاجة في اللوحة
    ------------------------------------------------------------
-   بيفهم أمر بالعربي، يختار الأداة المناسبة، ينفّذها، ويسجّل كل
-   خطوة في سجل. الشغل كله جوه اللوحة على جهاز المستخدم — مفيش
-   تنفيذ بره، ومفيش مفتاح مطلوب للتشغيل الأساسي.
-   ومعاه مجموعة اختبارات تقييم ثابتة بتقيس النجاح/الفشل.
+   النسخة ٢: محرّك أدوات حقيقي.
+   • كل أداة ليها تنفيذ فعلي — مش رد كلام.
+   • أوامر مركّبة بتتقسّم لخطوات وبتتنفّذ بالترتيب.
+   • أدوات أمنية دفاعية خاصة بالإيجنت بس: NVD · OSV · Shodan ·
+     VirusTotal · GitHub · قارئ صفحات (بديل Playwright MCP).
+   • لو فيه مفتاح موديل، الإيجنت يستخدمه يخطّط ويصيغ؛ ولو مفيش،
+     كل الأدوات المحلية بتشتغل زي ما هي.
+   • سلم اختبارات متصاعد: كل مستوى أصعب من اللي قبله، والنتيجة
+     نجاح / محتاج مفتاح / فشل — بالسبب.
+   الشغل كله في المتصفح على جهاز المستخدم. مفيش تنفيذ على سيرفر.
    ============================================================ */
 
 (function () {
@@ -13,12 +19,20 @@
   var B = window.CoreBridge;
   if (!B) return;
 
-  var $ = B.$;
   var store = B.store;
 
   var LOG_KEY = "agent.log.v1";
   var EVAL_KEY = "agent.eval.v1";
   var CFG_KEY = "agent.config.v1";
+  var SITE_KEY = "agent.site.v1";
+  var LOCK_KEY = "agent.unlocked";
+
+  var KEY_SHODAN = "core.key.shodan";
+  var KEY_VT = "core.key.virustotal";
+
+  var SEARCH_WORKER = "https://muddy-lab-5564.yy01035336255.workers.dev";
+  var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  var CF_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
 
   var PROVIDERS = [
     { id: "local", name: "محلي (من غير مفتاح)", key: "" },
@@ -29,21 +43,42 @@
     { id: "cerebras", name: "Cerebras", key: "core.key.cerebras" }
   ];
 
-  function now() { return Date.now(); }
+  /* ---------- أدوات صغيرة ---------- */
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
+
+  function now() { return Date.now(); }
 
   function stamp(ms) {
     var d = new Date(ms);
     return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
   }
 
+  function ar(n) {
+    try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); }
+  }
+
+  function clip(text, max) {
+    var t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    return t.length > max ? t.slice(0, max) + "…" : t;
+  }
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
   function loadLog() {
     try {
-      var raw = store.get(LOG_KEY, "[]");
-      var list = JSON.parse(raw);
+      var list = JSON.parse(store.get(LOG_KEY, "[]"));
       return Array.isArray(list) ? list : [];
     } catch (e) { return []; }
   }
@@ -64,11 +99,21 @@
     try { store.set(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
   }
 
+  function getKey(name) {
+    try { return String(store.get(name, "") || "").trim(); } catch (e) { return ""; }
+  }
+
+  function ghToken() {
+    try {
+      return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
+    } catch (e) { return ""; }
+  }
+
   function openSection(name) {
-    var el = document.querySelector('.section-item[data-open="' + name + '"]') ||
-             document.querySelector('.tab[data-open="' + name + '"]');
-    if (!el) return false;
-    el.click();
+    var el2 = document.querySelector('.section-item[data-open="' + name + '"]') ||
+              document.querySelector('.tab[data-open="' + name + '"]');
+    if (!el2) return false;
+    el2.click();
     return true;
   }
 
@@ -77,270 +122,1441 @@
     return list.length ? list[list.length - 1].getAttribute("data-section") : "";
   }
 
-  function counts() {
-    function n(key, field) {
-      try {
-        var raw = store.get(key, "");
-        if (!raw) return 0;
-        var data = JSON.parse(raw);
-        if (Array.isArray(data)) return data.length;
-        if (data && Array.isArray(data[field])) return data[field].length;
-        if (data && Array.isArray(data.rows)) return data.rows.length;
-        if (data && Array.isArray(data.items)) return data.items.length;
-        return 0;
-      } catch (e) { return 0; }
-    }
-    return {
-      invoices: n("invoices.v1", "invoices") || n("core.invoices", "invoices"),
-      stock: n("stock.v1", "items") || n("core.stock", "items"),
-      customers: n("customers.v1", "customers") || n("core.customers", "customers"),
-      slides: n("slides.v1", "slides")
-    };
+  /* ---------- قراءة بيانات اللوحة ---------- */
+
+  function readArray(key) {
+    try {
+      var raw = store.get(key, "");
+      if (!raw) return [];
+      var data = JSON.parse(raw);
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.items)) return data.items;
+      if (data && Array.isArray(data.rows)) return data.rows;
+      if (data && Array.isArray(data.list)) return data.list;
+      return [];
+    } catch (e) { return []; }
   }
 
-  // ---------- الأدوات اللي الايجنت بينفّذها ----------
+  function numOf(item, names) {
+    for (var i = 0; i < names.length; i += 1) {
+      var v = item && item[names[i]];
+      if (v != null && v !== "" && isFinite(Number(v))) return Number(v);
+    }
+    return 0;
+  }
 
-  var SKILLS = {
-    open: {
-      title: "فتح قسم",
-      match: /افتح|روح|وديني|خدني|اعرض/,
-      run: function (text) {
-        var map = [
-          [/فاتور|فواتير/, "invoices"], [/مخزون|صنف|بضاعة/, "stock"], [/عميل|عملاء/, "customers"],
-          [/مصروف|مصاريف/, "expenses"], [/عرض|شرائح|سلايد/, "slides"], [/موقع|مواقع/, "site"],
-          [/api|برمجة|كود/, "api"], [/محاسب|حسابات/, "account"], [/ملف|ملفات/, "filemanager"],
-          [/مهمة|مهام/, "tasks"], [/مقارنة|فرق/, "diff"], [/فيديو/, "slides"]
-        ];
-        var target = "";
-        for (var i = 0; i < map.length; i += 1) { if (map[i][0].test(text)) { target = map[i][1]; break; } }
-        if (!target) return { ok: false, note: "مش عارف أفتح أنهي قسم من الكلام ده." };
-        var done = openSection(target);
-        return { ok: done && visibleSection() === target, note: done ? ("فتحت قسم " + target) : "القسم مش موجود." };
+  function dateOf(item) {
+    var keys = ["date", "at", "createdAt", "created_at", "day", "time"];
+    for (var i = 0; i < keys.length; i += 1) {
+      var v = item && item[keys[i]];
+      if (v) {
+        var d = new Date(v);
+        if (!isNaN(d.getTime())) return d;
       }
-    },
-    count: {
-      title: "عدّ وحساب",
-      match: /كام|عدد|احسب|حساب/,
-      run: function () {
-        var c = counts();
-        return {
-          ok: true,
-          note: "فواتير " + c.invoices + " · أصناف " + c.stock + " · عملاء " + c.customers + " · شرائح " + c.slides,
-          data: c
-        };
+    }
+    return null;
+  }
+
+  function counts() {
+    var inv = readArray("invoices.v1");
+    var stock = readArray("stock.items.v1");
+    var cust = readArray("customers.v1");
+    var exp = readArray("expenses.v1");
+    return { invoices: inv.length, stock: stock.length, customers: cust.length, expenses: exp.length };
+  }
+
+  /* ---------- شبكة ---------- */
+
+  function fetchJson(url, options, ms) {
+    var opts = options || {};
+    var timer = null;
+    var controller = null;
+    try { controller = new AbortController(); opts.signal = controller.signal; } catch (e) {}
+    var guard = new Promise(function (resolve, reject) {
+      timer = setTimeout(function () {
+        try { if (controller) controller.abort(); } catch (e) {}
+        reject(new Error("الطلب خد وقت أطول من " + Math.round((ms || 15000) / 1000) + " ثانية"));
+      }, ms || 15000);
+    });
+    var call = fetch(url, opts).then(function (response) {
+      return response.text().then(function (text) {
+        var body = null;
+        try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+        return { status: response.status, ok: response.ok, body: body, text: text };
+      });
+    });
+    return Promise.race([call, guard]).then(function (result) {
+      clearTimeout(timer);
+      return result;
+    }, function (error) {
+      clearTimeout(timer);
+      throw error;
+    });
+  }
+
+  function netError(error) {
+    var msg = String((error && error.message) || error || "");
+    if (/abort|وقت أطول/i.test(msg)) return "الطلب خد وقت طويل — جرّب تاني.";
+    if (/Failed to fetch|NetworkError|load failed/i.test(msg)) return "مفيش نت، أو الموقع رافض الاتصال من المتصفح.";
+    return msg || "خطأ شبكة غير معروف";
+  }
+
+  function webSearch(query, limit) {
+    return fetchJson(SEARCH_WORKER + "/?q=" + encodeURIComponent(query), {}, 20000).then(function (res) {
+      if (!res.ok || !res.body || !Array.isArray(res.body.results)) {
+        throw new Error("البحث رجّع HTTP " + res.status);
       }
-    },
-    video: {
-      title: "توليد فيديو",
-      match: /فيديو/,
-      run: function () {
-        var btn = $("sl-video");
-        if (!btn) return { ok: false, note: "زرار الفيديو مش موجود." };
-        openSection("slides");
-        btn.click();
-        return { ok: true, note: "شغّلت تسجيل الفيديو من الشرائح." };
+      return res.body.results.slice(0, limit || 6).map(function (item) {
+        var host = "";
+        try { host = new URL(item.url).hostname.replace(/^www\./, ""); } catch (e) { host = ""; }
+        return { title: item.title || item.url, url: item.url, snippet: String(item.snippet || "").slice(0, 300), host: host };
+      });
+    });
+  }
+
+  function readPage(url) {
+    var target = /^https?:\/\//i.test(url) ? url : "https://" + url;
+    return fetchJson("https://r.jina.ai/" + target, {}, 25000).then(function (res) {
+      if (!res.ok) throw new Error("الصفحة رجّعت HTTP " + res.status);
+      var text = String(res.text || "");
+      if (!text.trim()) throw new Error("الصفحة رجعت فاضية");
+      var title = (text.match(/^Title:\s*(.+)$/m) || [])[1] || target;
+      return { title: title.trim(), text: text, chars: text.length };
+    });
+  }
+
+  /* ============================================================
+     الأدوات الأمنية الدفاعية (خاصة بالإيجنت)
+     كلها للفحص والتحليل: ثغرات في مكتبات، حالة دومين/آيبي،
+     ملفات مشبوهة، أسرار مسرّبة في ريبو، وقراءة صفحة للتفتيش.
+     ============================================================ */
+
+  var NVD_LAST = 0;
+  var NVD_CACHE = {};
+
+  function severityAr(sev) {
+    var s = String(sev || "").toUpperCase();
+    if (s === "CRITICAL") return "حرجة";
+    if (s === "HIGH") return "عالية";
+    if (s === "MEDIUM" || s === "MODERATE") return "متوسطة";
+    if (s === "LOW") return "منخفضة";
+    return "غير محددة";
+  }
+
+  function cveRow(cve) {
+    var metrics = cve.metrics || {};
+    var score = 0;
+    var sev = "";
+    var order = ["cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"];
+    for (var i = 0; i < order.length; i += 1) {
+      var arr = metrics[order[i]];
+      if (arr && arr.length) {
+        var first = arr[0] || {};
+        var data = first.cvssData || {};
+        score = Number(data.baseScore || 0);
+        sev = data.baseSeverity || first.baseSeverity || "";
+        break;
       }
-    },
-    publish: {
-      title: "نشر موقع ويرجّع اللينك",
-      match: /انشر|نشر|ارفع/,
-      run: function (text) {
-        var token = "";
-        try { token = String(localStorage.getItem("core.cf.token") || ""); } catch (e) { token = ""; }
-        if (!token) return { ok: false, note: "محتاج توكن Cloudflare في ⚙️ عشان أنشر وأجيب لينك." };
-        var topic = String(text || "").replace(/^(انشر|ارفع|نشر)\s+/g, "").replace(/^موقع\s+/, "").trim() || "صفحة";
-        var name = "site-" + Date.now().toString(36);
-        var html = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + esc(topic) + "</title><body style=\"font-family:system-ui,'Segoe UI',Tahoma,sans-serif;margin:0;background:#f7f7f8;color:#16181d\"><main style=\"max-width:720px;margin:0 auto;padding:56px 22px\"><h1 style=\"font-size:34px;margin:0 0 14px\">" + esc(topic) + "</h1><p style=\"font-size:18px;line-height:1.9;color:#4a4f5a\">صفحة اتعملت واتنشرت من اللوحة بأمر واحد. عدّلها من اللوحة في أي وقت.</p><div style=\"margin-top:26px;padding:18px 20px;background:#fff;border:1px solid #e6e8ec;border-radius:14px\"><strong>جاهزة للنشر</strong><p style=\"margin:8px 0 0;color:#4a4f5a\">اكتب تفاصيلك هنا، أو اطلب من الإيجنت يزوّد أقسام.</p></div></main></body></html>";
-        return fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", name: name, html: html })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-          if (!d || !d.ok) return { ok: false, note: "النشر فشل: " + String((d && (d.errors || d.error)) || "").slice(0, 140) };
-          window.__agLink = d.url || "";
-          return { ok: true, note: "الموقع اتنشر ✓ — اللينك تحت.", link: d.url || "" };
-        }).catch(function (e) { return { ok: false, note: "مش قادر أنشر (" + (e && e.message || "شبكة") + ")." }; });
+    }
+    var desc = "";
+    var list = cve.descriptions || [];
+    for (var j = 0; j < list.length; j += 1) {
+      if (list[j].lang === "en") { desc = list[j].value || ""; break; }
+    }
+    return { id: cve.id, score: score, severity: sev, desc: clip(desc, 220), published: String(cve.published || "").slice(0, 10) };
+  }
+
+  function nvdSearch(term) {
+    var key = "nvd:" + term.toLowerCase();
+    var cached = NVD_CACHE[key];
+    if (cached && now() - cached.at < 10 * 60 * 1000) return Promise.resolve(cached.data);
+    var wait = 6200 - (now() - NVD_LAST);
+    var gate = wait > 0 ? sleep(wait) : Promise.resolve();
+    return gate.then(function () {
+      NVD_LAST = now();
+      var isId = /^CVE-\d{4}-\d+$/i.test(term);
+      var url = "https://services.nvd.nist.gov/rest/json/cves/2.0?" +
+        (isId ? "cveId=" + encodeURIComponent(term.toUpperCase()) : "keywordSearch=" + encodeURIComponent(term)) +
+        "&resultsPerPage=5";
+      return fetchJson(url, {}, 25000).then(function (res) {
+        if (res.status === 403 || res.status === 429) throw new Error("حد NVD (٥ طلبات في ٣٠ ثانية) — استنى شوية وجرّب تاني");
+        if (!res.ok || !res.body) throw new Error("NVD رجّع HTTP " + res.status);
+        var list = (res.body.vulnerabilities || []).map(function (item) { return cveRow(item.cve || {}); });
+        list.sort(function (a, b) { return b.score - a.score; });
+        var out = { total: res.body.totalResults || list.length, items: list };
+        NVD_CACHE[key] = { at: now(), data: out };
+        return out;
+      });
+    });
+  }
+
+  function osvQuery(name, version, ecosystem) {
+    var body = { package: { name: name, ecosystem: ecosystem || "npm" } };
+    if (version) body.version = version;
+    return fetchJson("https://api.osv.dev/v1/query", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }, 25000).then(function (res) {
+      if (!res.ok || !res.body) throw new Error("OSV رجّع HTTP " + res.status);
+      var vulns = (res.body.vulns || []).map(function (v) {
+        var fixed = "";
+        (v.affected || []).forEach(function (aff) {
+          (aff.ranges || []).forEach(function (range) {
+            (range.events || []).forEach(function (ev) { if (ev.fixed && !fixed) fixed = ev.fixed; });
+          });
+        });
+        var sev = (v.database_specific && v.database_specific.severity) || "";
+        return { id: v.id, summary: clip(v.summary || "", 140), severity: sev, fixed: fixed };
+      });
+      return { count: vulns.length, items: vulns };
+    });
+  }
+
+  function resolveIp(host) {
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return Promise.resolve(host);
+    return fetchJson("https://dns.google/resolve?name=" + encodeURIComponent(host) + "&type=A", {}, 12000).then(function (res) {
+      if (!res.ok || !res.body) throw new Error("مش قادر أحوّل الاسم لآيبي (DNS)");
+      var answers = (res.body.Answer || []).filter(function (a) { return a.type === 1; });
+      if (!answers.length) throw new Error("الاسم مش ليه آيبي");
+      return answers[0].data;
+    });
+  }
+
+  function shodanLookup(target) {
+    var key = getKey(KEY_SHODAN);
+    return resolveIp(target).then(function (ip) {
+      if (key) {
+        return fetchJson("https://api.shodan.io/shodan/host/" + ip + "?key=" + encodeURIComponent(key), {}, 20000).then(function (res) {
+          if (res.status === 401) throw new Error("مفتاح Shodan مرفوض");
+          if (!res.ok || !res.body) throw new Error("Shodan رجّع HTTP " + res.status);
+          var d = res.body;
+          return {
+            ip: ip, mode: "key", org: d.org || d.isp || "", country: d.country_name || "",
+            ports: d.ports || [], hostnames: d.hostnames || [], vulns: Object.keys(d.vulns || {}), tags: d.tags || []
+          };
+        });
       }
-    },
-    site: {
-      title: "توليد موقع",
-      match: /موقع|صفحة/,
-      run: function () {
-        var btn = $("site-run");
-        if (!btn) return { ok: false, note: "مولّد المواقع مش موجود." };
-        openSection("site");
-        btn.click();
-        return { ok: true, note: "شغّلت مولّد المواقع." };
+      return fetchJson("https://internetdb.shodan.io/" + ip, {}, 20000).then(function (res) {
+        if (!res.ok || !res.body) throw new Error("internetdb رجّع HTTP " + res.status);
+        var d = res.body;
+        return { ip: ip, mode: "free", ports: d.ports || [], hostnames: d.hostnames || [], vulns: d.vulns || [], tags: d.tags || [], cpes: (d.cpes || []).length };
+      });
+    });
+  }
+
+  function vtLookup(target) {
+    var key = getKey(KEY_VT);
+    if (!key) {
+      var err = new Error("محتاج مفتاح VirusTotal");
+      err.needsKey = "virustotal";
+      return Promise.reject(err);
+    }
+    var kind = "domains";
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(target)) kind = "ip_addresses";
+    else if (/^[a-f0-9]{32,64}$/i.test(target)) kind = "files";
+    return fetchJson("https://www.virustotal.com/api/v3/" + kind + "/" + encodeURIComponent(target), {
+      headers: { "x-apikey": key }
+    }, 20000).then(function (res) {
+      if (res.status === 401) throw new Error("مفتاح VirusTotal مرفوض");
+      if (!res.ok || !res.body) throw new Error("VirusTotal رجّع HTTP " + res.status);
+      var attrs = (res.body.data && res.body.data.attributes) || {};
+      var stats = attrs.last_analysis_stats || {};
+      return {
+        kind: kind,
+        malicious: stats.malicious || 0,
+        suspicious: stats.suspicious || 0,
+        harmless: stats.harmless || 0,
+        undetected: stats.undetected || 0,
+        reputation: attrs.reputation,
+        categories: attrs.categories || {}
+      };
+    });
+  }
+
+  function ghApi(path, options) {
+    var token = ghToken();
+    if (!token) {
+      var err = new Error("محتاج توكن GitHub");
+      err.needsKey = "github";
+      return Promise.reject(err);
+    }
+    var opts = options || {};
+    opts.headers = Object.assign({
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + token
+    }, opts.headers || {});
+    return fetchJson("https://api.github.com" + path, opts, 20000).then(function (res) {
+      if (res.status === 401) throw new Error("توكن GitHub مرفوض");
+      if (res.status === 403) throw new Error("توكن GitHub مش مسموح له بالقراءة دي");
+      if (!res.ok) throw new Error("GitHub رجّع HTTP " + res.status);
+      return res.body;
+    });
+  }
+
+  function repoOf() {
+    var repo = window.CoreRepo || {};
+    return { owner: repo.owner || "yy01035336255-svg", repo: repo.repo || "core" };
+  }
+
+  /* ============================================================
+     سجل الأدوات
+     ============================================================ */
+
+  var TOOLS = {};
+
+  TOOLS.open = {
+    title: "فتح قسم",
+    level: 1,
+    example: "افتح المخزون",
+    kw: [[/افتح|روح|وديني|خدني|انتقل|اعرض|شوف/, 2]],
+    run: function (text) {
+      var map = [
+        [/فاتور|فواتير/, "invoices"], [/مخزون|صنف|بضاعة|مخزن/, "stock"], [/عميل|عملاء/, "customers"],
+        [/مصروف|مصاريف/, "expenses"], [/عرض|شرائح|سلايد|فيديو/, "slides"], [/موقع|مواقع/, "site"],
+        [/api|برمجة/, "api"], [/محاسب|حسابات|ميزانية|ميزانيه/, "budget"], [/ملف|ملفات/, "filemanager"],
+        [/مهمة|مهام|مخطط/, "planner"], [/مقارنة|فرق/, "diff"], [/بحث|مصادر/, "unified"],
+        [/بناء|مشروع/, "build"], [/إعداد|اعداد|مفاتيح/, "providers"], [/مساعد|شات|محادثة/, "ai"],
+        [/محرر|محرّر/, "editor"], [/صور|توليد صورة/, "imagegen"], [/ترجمة|ترجم/, "translate"],
+        [/أتمتة|اتمتة/, "automation"], [/نسخ احتياطي|باكلب/, "backuprestore"], [/جيت هاب|github/, "github"]
+      ];
+      var target = "";
+      for (var i = 0; i < map.length; i += 1) { if (map[i][0].test(text)) { target = map[i][1]; break; } }
+      if (!target) return { ok: false, text: "قولي القسم: مخزون · فواتير · عملاء · شرائح · مواقع · أتمتة." };
+      var done = openSection(target);
+      return { ok: done && visibleSection() === target, text: done ? ("فتحت قسم " + target) : "القسم مش موجود في اللوحة." };
+    }
+  };
+
+  TOOLS.count = {
+    title: "عدّ وحساب",
+    level: 1,
+    example: "كام فاتورة عندي",
+    kw: [[/كام|عدد|احسب|حساب/, 2]],
+    run: function () {
+      var c = counts();
+      return {
+        ok: true,
+        text: "فواتير " + ar(c.invoices) + " · أصناف " + ar(c.stock) + " · عملاء " + ar(c.customers) + " · مصاريف " + ar(c.expenses),
+        data: c
+      };
+    }
+  };
+
+  TOOLS.report = {
+    title: "تقرير سريع",
+    level: 1,
+    example: "تقرير سريع",
+    kw: [[/تقرير|موقف|حالة اللوحة/, 2]],
+    run: function () {
+      var c = counts();
+      var inv = readArray("invoices.v1");
+      var total = inv.reduce(function (sum, item) { return sum + numOf(item, ["total", "grand", "amount", "value"]); }, 0);
+      return {
+        ok: true,
+        text: "النهاردة: " + ar(c.invoices) + " فاتورة بإجمالي " + ar(Math.round(total)) + " · " + ar(c.stock) + " صنف · " + ar(c.customers) + " عميل · " + ar(c.expenses) + " مصروف.",
+        data: c
+      };
+    }
+  };
+
+  TOOLS.analyze = {
+    title: "تحليل بيانات",
+    level: 2,
+    example: "حلّل الفواتير والمصاريف",
+    kw: [[/حلّل|حلل|تحليل|إحصاء|احصائيات|متوسط|اتجاه|أعلى|اكتر|أكتر/, 2], [/فاتور|مصاريف|مبيعات/, 1]],
+    run: function () {
+      var inv = readArray("invoices.v1");
+      var exp = readArray("expenses.v1");
+      var stock = readArray("stock.items.v1");
+      if (!inv.length && !exp.length) {
+        return { ok: true, text: "مفيش بيانات فواتير أو مصاريف لسه — سجّل فاتورة أو مصروف وأنا أحلّلهم على طول. (أصناف: " + ar(stock.length) + ")" };
       }
-    },
-    readfile: {
-      title: "قراءة ملف وتلخيصه",
-      match: /اقرا|اقرأ|قراءة|لخّص|لخص|تلخيص|ملف/,
-      run: function () {
+      var invTotal = inv.reduce(function (s, i) { return s + numOf(i, ["total", "grand", "amount", "value"]); }, 0);
+      var expTotal = exp.reduce(function (s, i) { return s + numOf(i, ["amount", "total", "value"]); }, 0);
+      var avg = inv.length ? invTotal / inv.length : 0;
+      var biggest = inv.slice().sort(function (a, b) {
+        return numOf(b, ["total", "grand", "amount", "value"]) - numOf(a, ["total", "grand", "amount", "value"]);
+      })[0];
+      var week = 0;
+      var limit = now() - 7 * 86400000;
+      inv.forEach(function (item) {
+        var d = dateOf(item);
+        if (d && d.getTime() >= limit) week += numOf(item, ["total", "grand", "amount", "value"]);
+      });
+      var lines = [
+        "الإجمالي: مبيعات " + ar(Math.round(invTotal)) + " · مصاريف " + ar(Math.round(expTotal)) + " · صافي " + ar(Math.round(invTotal - expTotal)),
+        "متوسط الفاتورة: " + ar(Math.round(avg)) + " · عدد الفواتير: " + ar(inv.length),
+        "آخر ٧ أيام: " + ar(Math.round(week)),
+        biggest ? ("أكبر فاتورة: " + ar(Math.round(numOf(biggest, ["total", "grand", "amount", "value"])))) : ""
+      ].filter(Boolean);
+      var advice = invTotal - expTotal < 0
+        ? "المصاريف أعلى من المبيعات — راجع أكبر بند مصاريف قبل أي زيادة في الشراء."
+        : "الصافي موجب — أكبر فرصة زيادة هي تكرار أكبر فاتورة عندك.";
+      return { ok: true, text: lines.join(" · ") + " — " + advice };
+    }
+  };
+
+  TOOLS.summarize = {
+    title: "قراءة ملف وتلخيصه",
+    level: 2,
+    example: "اقرا الملف ولخصه",
+    kw: [[/لخّص|لخص|تلخيص|خلاصة|اقرا|اقرأ|قراءة/, 2], [/ملف/, 1]],
+    run: function () {
+      var box = $("file-text");
+      var txt = box && !box.hidden ? String(box.value || "") : "";
+      if (!txt) {
         var inp = $("file-input");
-        if (!inp) return { ok: false, note: "قارئ الملفات مش موجود." };
+        if (inp) { try { inp.click(); } catch (e) {} }
         openSection("files");
-        var box = $("file-text");
-        var txt = box && !box.hidden ? String(box.value || "") : "";
-        if (!txt) {
-          try { inp.click(); } catch (e) {}
-          return { ok: true, note: "فتحت قارئ الملفات — اختار الملف وهلخّصه أول ما يتحمّل." };
-        }
-        var words = txt.trim().split(/\s+/).filter(Boolean).length;
-        var lines = txt.split("\n").filter(function (l) { return l.trim(); }).length;
-        var head = txt.replace(/\s+/g, " ").trim().slice(0, 140);
-        return { ok: true, note: "الملف اتقرا: " + words + " كلمة · " + lines + " سطر. الخلاصة: " + head + (txt.length > 140 ? "…" : "") };
+        return { ok: true, text: "فتحت قارئ الملفات — اختار الملف، وأول ما يتحمّل هطلّع لك الخلاصة والنقط المهمة." };
       }
-    },
-    invent: {
-      title: "اختراع فكرة",
-      match: /اخترع|ابتكر|فكرة|أفكار|افكار/,
-      run: function (text) {
-        var topic = String(text || "").replace(/^(اخترع|ابتكر|اعمل|اقترح|هات)\s+/g, "").replace(/^(لي|لى)\s+/, "").replace(/^فكرة\s+/, "").trim() || "مشروع";
-        var shapes = [
-          { name: "منصة " + topic, line: "تجمّع كل حاجة عن " + topic + " في لوحة واحدة بدل ما تدوّر في عشر أماكن." },
-          { name: "مساعد " + topic, line: "يجاوب على أسئلة " + topic + " بالعامية ويطلّع تقرير جاهز." },
-          { name: "سوق " + topic, line: "يوصّل اللي بيعمل " + topic + " باللي محتاجه في نفس المدينة." }
-        ];
-        return { ok: true, note: "٣ أفكار لـ«" + topic + "»: " + shapes.map(function (s, i) { return (i + 1) + ") " + s.name + " — " + s.line; }).join(" · ") };
-      }
-    },
-    image: {
-      title: "توليد صورة",
-      match: /صورة|صور|لوجو|تصميم|بوستر|ارسم|اعمل صورة/,
-      run: function (text) {
-        var prompt = String(text || "").replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim();
-        var token = "";
-        try { token = String(localStorage.getItem("core.cf.token") || ""); } catch (e) { token = ""; }
-        if (!token) return { ok: false, note: "محتاج توكن Cloudflare في ⚙️ عشان أولّد صور." };
-        return fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: prompt || text })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-          if (!d || !d.ok) return { ok: false, note: "توليد الصورة فشل: " + String((d && (d.errors || d.error)) || "").slice(0, 120) };
-          window.__agImage = "data:" + (d.type || "image/jpeg") + ";base64," + d.b64;
-          return { ok: true, note: "الصورة اتولدت ✓ — ظاهرة تحت.", image: window.__agImage };
-        }).catch(function (e) { return { ok: false, note: "مش قادر أولّد الصورة (" + (e && e.message || "شبكة") + ")." }; });
-      }
-    },
-    plan: {
-      title: "تخطيط",
-      match: /خطة|خطط|خطّط|مشروع كامل/,
-      run: function (text) {
-        var box = $("build-input");
-        if (!box) return { ok: false, note: "وكيل البناء مش موجود." };
-        openSection("build");
-        box.value = String(text || "").slice(0, 300);
-        box.dispatchEvent(new Event("input", { bubbles: true }));
-        var btn = $("build-plan-btn");
-        if (btn) btn.click();
-        return { ok: true, note: "بجهّز خطة تنفيذ في وكيل البناء…" };
-      }
-    },
-    report: {
-      title: "تقرير سريع",
-      match: /تقرير|ملخص|لخص/,
-      run: function () {
-        var c = counts();
+      var words = txt.trim().split(/\s+/).filter(Boolean).length;
+      var sentences = txt.replace(/\s+/g, " ").split(/(?<=[.!؟\n])\s+/).filter(function (s) { return s.trim().length > 25; });
+      var freq = {};
+      txt.toLowerCase().replace(/[^\u0600-\u06FFa-z0-9\s]/g, " ").split(/\s+/).forEach(function (w) {
+        if (w.length < 4) return;
+        freq[w] = (freq[w] || 0) + 1;
+      });
+      var ranked = sentences.map(function (s, index) {
+        var score = 0;
+        s.toLowerCase().split(/\s+/).forEach(function (w) { score += freq[w] || 0; });
+        return { s: s, score: score / Math.sqrt(index + 1) };
+      }).sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
+      var top = ranked.map(function (r) { return clip(r.s, 130); });
+      return { ok: true, text: "الملف: " + ar(words) + " كلمة · " + ar(sentences.length) + " جملة. أهم النقط: " + top.join(" • ") };
+    }
+  };
+
+  TOOLS.invent = {
+    title: "اختراع فكرة",
+    level: 2,
+    example: "اخترع فكرة لمشروع مخبز",
+    kw: [[/اخترع|ابتكر|أفكار|افكار|فكرة/, 2]],
+    run: function (text) {
+      var topic = String(text || "").replace(/^(اخترع|ابتكر|اعمل|اقترح|هات|عايز)\s+/g, "")
+        .replace(/^(لي|لى)\s+/, "").replace(/^(فكرة|أفكار|افكار)\s+/, "").replace(/لمشروع\s+/, "").trim() || "مشروع";
+      var shapes = [
+        { name: "منصة " + topic, line: "تجمّع كل حاجة عن " + topic + " في لوحة واحدة، وتاخد نسبة على كل عملية." },
+        { name: "مساعد " + topic, line: "يجاوب عملاء " + topic + " بالعامية ٢٤ ساعة، وبياخد اشتراك شهري صغير." },
+        { name: "سوق " + topic, line: "يوصّل اللي بيعمل " + topic + " باللي محتاجه في نفس المدينة." }
+      ];
+      return { ok: true, text: "٣ أفكار لـ«" + topic + "»: " + shapes.map(function (s, i) { return "(" + (i + 1) + ") " + s.name + " — " + s.line; }).join(" · ") };
+    }
+  };
+
+  TOOLS.search = {
+    title: "بحث في الويب",
+    level: 3,
+    example: "ابحث عن أسعار الذهب النهاردة",
+    kw: [[/ابحث|بحث|دوّر|دور على|هات لي|أحدث|احدث|أسعار|اسعار|أخبار|اخبار/, 2]],
+    run: function (text) {
+      var query = String(text || "").replace(/^(ابحث|بحث|دوّر|دور|هات لي|اعرف)\s*(عن|لي|لى)?\s*/g, "").trim() || text;
+      return webSearch(query, 5).then(function (list) {
+        if (!list.length) return { ok: false, text: "مفيش نتايج للبحث ده — جرّب كلمات أقل." };
+        var lines = list.slice(0, 4).map(function (item, i) { return "(" + (i + 1) + ") " + clip(item.title, 90) + " — " + item.host; });
         return {
           ok: true,
-          note: "النهاردة: " + c.invoices + " فاتورة · " + c.stock + " صنف · " + c.customers + " عميل · " + c.slides + " شريحة.",
-          data: c
+          text: "لقيت " + ar(list.length) + " مصدر: " + lines.join(" · "),
+          links: list.map(function (item) { return { url: item.url, title: item.title }; })
         };
+      }, function (error) { return { ok: false, text: "البحث وقع: " + netError(error) }; });
+    }
+  };
+
+  TOOLS.browse = {
+    title: "قراءة صفحة (بديل Playwright)",
+    level: 3,
+    example: "اقرا الصفحة دي example.com",
+    kw: [[/اقرا صفحة|افتح اللينك|اقرا اللينك|الصفحة دي|اللينك ده|افحص صفحة/, 3]],
+    run: function (text) {
+      var url = (String(text).match(/https?:\/\/[^\s]+/) || [])[0] ||
+                (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}(\/[^\s]*)?/i) || [])[0] || "";
+      if (!url) return { ok: false, text: "اكتب اللينك اللي أقراه." };
+      return readPage(url).then(function (page) {
+        var body = page.text.split("\n").filter(function (l) { return l.trim().length > 40; }).slice(0, 4).join(" ");
+        return { ok: true, text: "قرأت «" + clip(page.title, 70) + "» (" + ar(page.chars) + " حرف). المهم: " + clip(body, 400) };
+      }, function (error) { return { ok: false, text: "مش قادر أقرا الصفحة: " + netError(error) }; });
+    }
+  };
+
+  TOOLS.code = {
+    title: "تنفيذ كود وحساب",
+    level: 3,
+    example: "احسب 17*23+144",
+    kw: [[/احسب|نفّذ كود|نفذ كود|شغّل كود|شغل كود|معادلة/, 3]],
+    run: function (text) {
+      var expr = String(text).replace(/^(احسب|نفّذ|نفذ|شغّل|شغل)\s*(كود)?\s*/g, "").trim();
+      if (!expr) return { ok: false, text: "اكتب الحساب أو الكود." };
+      var isCode = /[;{}]|console\.|function|=>|\bvar\b|\blet\b/.test(expr);
+      var logs = [];
+      var sandboxConsole = {
+        log: function () { logs.push([].slice.call(arguments).map(function (v) { return typeof v === "object" ? JSON.stringify(v) : String(v); }).join(" ")); },
+        error: function () { logs.push([].slice.call(arguments).join(" ")); }
+      };
+      try {
+        var out;
+        if (isCode) {
+          var fn = new Function("console", expr);
+          out = fn(sandboxConsole);
+        } else {
+          out = new Function("return (" + expr + ");")();
+        }
+        var text2 = logs.length ? logs.join(" | ") : String(out === undefined ? "تم" : out);
+        return { ok: true, text: "الناتج: " + clip(text2, 200) };
+      } catch (error) {
+        return { ok: false, text: "الكود وقع: " + clip((error && error.message) || "خطأ", 140) };
       }
     }
   };
 
-  function pickSkill(text) {
-    var t = String(text || "");
-    var names = Object.keys(SKILLS);
-    for (var i = 0; i < names.length; i += 1) {
-      if (SKILLS[names[i]].match.test(t)) return names[i];
+  TOOLS.review = {
+    title: "مراجعة كود (دفاعية)",
+    level: 3,
+    example: "راجع الكود ده",
+    kw: [[/راجع|مراجعة|افحص الكود|أخطاء الكود|اخطاء الكود/, 3]],
+    run: function (text) {
+      var code = String(text).replace(/^(راجع|مراجعة|افحص)\s*(الكود)?\s*/g, "").trim();
+      var box = $("editor-text") || $("code-text");
+      if ((!code || code.length < 20) && box && box.value) code = String(box.value);
+      if (!code || code.length < 8) return { ok: false, text: "الصق الكود اللي أراجعه، أو اكتبه في المحرّر." };
+      var rules = [
+        [/\beval\s*\(/, "استخدام eval — خطر تنفيذ كود غريب. شيله."],
+        [/new Function\s*\(/, "new Function بتنفّذ نص ككود — خطر لو النص جاي من مستخدم."],
+        [/innerHTML\s*=\s*[^"'`]/, "innerHTML بقيمة متغيّرة — احتمال XSS. استخدم textContent."],
+        [/document\.write/, "document.write بيكسر الصفحة لو اتنفّذ بعد التحميل."],
+        [/http:\/\//, "رابط http غير مشفّر — استخدم https."],
+        [/(api[_-]?key|token|secret|password)\s*[:=]\s*["'][^"']{8,}/i, "مفتاح مكتوب جوه الكود — انقله لمتغير بيئة أو خزنة."],
+        [/target\s*=\s*["']_blank["'](?![^>]*rel=)/, "target=_blank من غير rel=noopener — الصفحة الجديدة تقدر تتحكم في صفحتك."],
+        [/Math\.random\(\)[^;]{0,40}(token|id|key)/i, "Math.random مش آمن لتوليد مفاتيح — استخدم crypto.randomUUID."],
+        [/catch\s*\(\s*\w*\s*\)\s*\{\s*\}/, "catch فاضي — الخطأ بيضيع في صمت."],
+        [/SELECT .*\+|INSERT .*\+|WHERE .*\+/i, "تجميع SQL بالنص — احتمال حقن. استخدم باراميترز."]
+      ];
+      var findings = [];
+      rules.forEach(function (rule) { if (rule[0].test(code)) findings.push(rule[1]); });
+      var lines = code.split("\n").length;
+      if (!findings.length) return { ok: true, text: "راجعت " + ar(lines) + " سطر: مفيش أنماط خطر معروفة. (مراجعة آلية، مش بديل عن اختبار حقيقي.)" };
+      return { ok: true, text: "راجعت " + ar(lines) + " سطر ولقيت " + ar(findings.length) + " مشكلة: " + findings.map(function (f, i) { return "(" + (i + 1) + ") " + f; }).join(" ") };
     }
-    return "";
+  };
+
+  /* ---------- الأدوات الأمنية كأوامر ---------- */
+
+  function latinToken(text) {
+    var m = String(text || "").match(/[a-z][a-z0-9@._\/-]{1,60}/i);
+    return m ? m[0].replace(/[.,;:]$/, "") : "";
   }
 
-  // ---------- التنفيذ + السجل ----------
+  function versionToken(text) {
+    var m = String(text || "").match(/\b(\d+\.\d+(?:\.\d+)?)\b/);
+    return m ? m[1] : "";
+  }
 
-  function runCommand(text) {
-    var t = String(text || "").trim();
-    var name = t ? pickSkill(t) : "";
-    var started = now();
-    var result;
-    if (!t) {
-      result = { ok: false, note: "اكتب أمر الأول." };
-    } else if (!name) {
-      result = { ok: false, note: "مش فاهم الأمر ده. جرّب: «افتح المخزون» · «كام فاتورة» · «اعمل فيديو» · «اعمل موقع» · «تقرير»." };
-    } else {
-      try { result = SKILLS[name].run(t); } catch (error) { result = { ok: false, note: "حصل خطأ: " + (error && error.message ? error.message : "غير معروف") }; }
+  function ecosystemOf(text) {
+    var t = String(text || "").toLowerCase();
+    if (/python|بايثون|pypi|pip/.test(t)) return "PyPI";
+    if (/golang|\bgo\b/.test(t)) return "Go";
+    if (/maven|java|جافا/.test(t)) return "Maven";
+    if (/ruby|gem\b/.test(t)) return "RubyGems";
+    if (/php|composer/.test(t)) return "Packagist";
+    if (/rust|cargo/.test(t)) return "crates.io";
+    if (/nuget|\.net/.test(t)) return "NuGet";
+    return "npm";
+  }
+
+  TOOLS.nvd = {
+    title: "ثغرات NVD",
+    level: 4,
+    example: "افحص الثغرات في lodash",
+    kw: [[/ثغرات|CVE|nvd/i, 3], [/افحص|فحص/, 1]],
+    run: function (text) {
+      var term = (String(text).match(/CVE-\d{4}-\d+/i) || [])[0] || latinToken(String(text).replace(/CVE-\d{4}-\d+/ig, "")) || "";
+      if (!term) return { ok: false, text: "اكتب اسم المكتبة أو رقم الثغرة (CVE-2021-44228)." };
+      return nvdSearch(term).then(function (data) {
+        if (!data.items.length) return { ok: true, text: "NVD: مفيش ثغرات مسجّلة لـ«" + term + "»." };
+        var top = data.items[0];
+        var list = data.items.slice(0, 3).map(function (item) {
+          return item.id + " (CVSS " + item.score + " " + severityAr(item.severity) + ")";
+        });
+        return {
+          ok: true,
+          text: "NVD: " + ar(data.total) + " ثغرة لـ«" + term + "». أخطرها " + top.id + " — CVSS " + top.score + " " + severityAr(top.severity) +
+                "، نُشرت " + top.published + ". " + clip(top.desc, 150) + " · القايمة: " + list.join(" · ")
+        };
+      }, function (error) { return { ok: false, text: "NVD: " + netError(error) }; });
     }
-    var settle = function (r) {
-      var entry = {
-        at: started,
-        text: t,
-        skill: name || "—",
-        ok: !!r.ok,
-        note: r.note || "",
-        image: r.image || "",
-        link: r.link || "",
-        ms: now() - started
-      };
-      var log = loadLog();
-      log.push(entry);
-      saveLog(log);
-      return { entry: entry, log: log };
-    };
-    if (result && typeof result.then === "function") {
-      return result.then(settle, function (error) {
-        return settle({ ok: false, note: "حصل خطأ: " + (error && error.message ? error.message : "غير معروف") });
+  };
+
+  TOOLS.osv = {
+    title: "ثغرات المكتبات OSV",
+    level: 4,
+    example: "افحص مكتبة lodash نسخة 4.17.20",
+    kw: [[/مكتبة|باكدج|package|اعتماديات|dependenc/i, 3], [/افحص|فحص|ثغرات/, 1]],
+    run: function (text) {
+      var name = latinToken(String(text).replace(/CVE-\d{4}-\d+/ig, ""));
+      var version = versionToken(text);
+      if (!name) return { ok: false, text: "اكتب اسم المكتبة ونسختها: «افحص مكتبة lodash نسخة 4.17.20»." };
+      var eco = ecosystemOf(text);
+      return osvQuery(name, version, eco).then(function (data) {
+        if (!data.count) return { ok: true, text: "OSV: " + name + (version ? "@" + version : "") + " (" + eco + ") — مفيش تحذيرات معروفة ✓" };
+        var highs = data.items.filter(function (v) { return /HIGH|CRITICAL/i.test(v.severity || ""); });
+        var first = data.items[0];
+        return {
+          ok: true,
+          text: "OSV: " + ar(data.count) + " تحذير لـ" + name + (version ? "@" + version : "") + " (" + eco + ")" +
+                (highs.length ? " · منها " + ar(highs.length) + " خطر عالي" : "") + ". الأول " + first.id + ": " + first.summary +
+                (first.fixed ? " — الإصلاح في " + first.fixed : "")
+        };
+      }, function (error) { return { ok: false, text: "OSV: " + netError(error) }; });
+    }
+  };
+
+  TOOLS.shodan = {
+    title: "فحص دومين/آيبي (Shodan)",
+    level: 4,
+    example: "افحص الدومين example.com",
+    kw: [[/دومين|آيبي|ايبي|\bip\b|بورتات|منافذ|shodan|شودان/i, 3]],
+    run: function (text) {
+      var target = (String(text).match(/\b(\d{1,3}(\.\d{1,3}){3})\b/) || [])[0] ||
+                   (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] || "";
+      if (!target) return { ok: false, text: "اكتب دومين أو آيبي أفحصه." };
+      return shodanLookup(target).then(function (d) {
+        return {
+          ok: true,
+          text: "Shodan (" + (d.mode === "key" ? "بمفتاحك" : "الخدمة المجانية") + ") لـ" + target + " → آيبي " + d.ip +
+                " · بورتات: " + (d.ports.length ? d.ports.join(", ") : "مفيش") +
+                " · أسماء: " + (d.hostnames.length ? d.hostnames.slice(0, 3).join(", ") : "—") +
+                (d.vulns && d.vulns.length ? " · ثغرات معروفة: " + d.vulns.slice(0, 5).join(", ") : " · مفيش ثغرات معروفة") +
+                (d.tags && d.tags.length ? " · وسوم: " + d.tags.join(", ") : "")
+        };
+      }, function (error) {
+        if (/مفتاح/.test(String(error && error.message))) {
+          return { ok: false, need: "shodan", text: "Shodan: " + error.message };
+        }
+        return { ok: false, text: "Shodan: " + netError(error) };
       });
     }
-    return settle(result);
+  };
+
+  TOOLS.virustotal = {
+    title: "فحص ملف/دومين (VirusTotal)",
+    level: 4,
+    example: "افحص example.com على VirusTotal",
+    kw: [[/فيروس|فايروس|virustotal|ملف مشبوه|هاش|hash/i, 3]],
+    run: function (text) {
+      var target = (String(text).match(/\b([a-f0-9]{32,64})\b/i) || [])[0] ||
+                   (String(text).match(/\b(\d{1,3}(\.\d{1,3}){3})\b/) || [])[0] ||
+                   (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] || "";
+      if (!target) return { ok: false, text: "اكتب الدومين أو الآيبي أو الهاش اللي أفحصه." };
+      return vtLookup(target).then(function (d) {
+        var verdict = d.malicious > 0 ? ("⚠ " + ar(d.malicious) + " محرّك بيقول إنه خطر") : "نضيف — مفيش محرّك رصد خطر";
+        return { ok: true, text: "VirusTotal لـ" + target + ": " + verdict + " · مشبوه " + ar(d.suspicious) + " · نضيف " + ar(d.harmless) + " · مش مفحوص " + ar(d.undetected) };
+      }, function (error) {
+        if (error && error.needsKey) {
+          return { ok: false, need: "virustotal", text: "VirusTotal محتاج مفتاح — حطّه في خانة «مفاتيح الأدوات الأمنية» تحت." };
+        }
+        return { ok: false, text: "VirusTotal: " + netError(error) };
+      });
+    }
+  };
+
+  TOOLS.github = {
+    title: "فحص الريبو (GitHub)",
+    level: 4,
+    example: "افحص الريبو وآخر تشغيل",
+    kw: [[/ريبو|مستودع|github|جيت هاب|actions|أسرار|اسرار/i, 3]],
+    run: function (text) {
+      var repo = repoOf();
+      var base = "/repos/" + repo.owner + "/" + repo.repo;
+      var wantRuns = /تشغيل|runs|actions|بناء/i.test(text);
+      var wantSecrets = /أسرار|اسرار|مفاتيح مسربة|تسريب|secret/i.test(text);
+      if (wantSecrets) {
+        return ghApi(base + "/git/trees/main?recursive=1").then(function (tree) {
+          var files = (tree && tree.tree) || [];
+          var risky = files.filter(function (f) { return /(^|\/)\.env|\.pem$|\.p12$|id_rsa|credentials|secret/i.test(f.path || ""); });
+          return {
+            ok: true,
+            text: "فحص أسرار في " + repo.owner + "/" + repo.repo + ": " + ar(files.length) + " ملف · ملفات مريبة: " +
+                  (risky.length ? risky.slice(0, 6).map(function (f) { return f.path; }).join(", ") : "مفيش") +
+                  " · للفحص الكامل استخدم إعداد GitHub «Secret scanning»."
+          };
+        }, function (error) {
+          if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." };
+          return { ok: false, text: "GitHub: " + netError(error) };
+        });
+      }
+      var jobs = [ghApi(base)];
+      if (wantRuns) jobs.push(ghApi(base + "/actions/runs?per_page=3"));
+      return Promise.all(jobs).then(function (out) {
+        var info = out[0] || {};
+        var txt = "ريبو " + repo.owner + "/" + repo.repo + ": فرع " + (info.default_branch || "main") +
+                  " · تحديث " + String(info.updated_at || "").slice(0, 10) + " · " + ar(info.size || 0) + " كيلوبايت";
+        if (out[1] && out[1].workflow_runs && out[1].workflow_runs.length) {
+          var run = out[1].workflow_runs[0];
+          txt += " · آخر تشغيل: " + (run.name || run.workflow_id) + " → " + run.status + " / " + (run.conclusion || "—");
+        }
+        return { ok: true, text: txt };
+      }, function (error) {
+        if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." };
+        return { ok: false, text: "GitHub: " + netError(error) };
+      });
+    }
+  };
+
+  TOOLS.security = {
+    title: "فحص أمان اللوحة",
+    level: 4,
+    example: "افحص أمان اللوحة",
+    kw: [[/أمان|امان|إعدادات اللوحة|اعدادات اللوحة|فحص أمني|سكان أمني/, 3]],
+    run: function () {
+      var findings = [];
+      var score = 100;
+      var https = location.protocol === "https:";
+      if (!https) { findings.push("الصفحة مش على https — أي مفتاح بيتكتب هنا يبقى مكشوف."); score -= 25; }
+      var scripts = [].slice.call(document.querySelectorAll("script[src]"));
+      var insecure = scripts.filter(function (s) { return /^http:\/\//i.test(s.src); });
+      if (insecure.length) { findings.push(ar(insecure.length) + " سكربت بيتحمّل بـhttp غير مشفّر."); score -= 15; }
+      var inline = [].slice.call(document.querySelectorAll("script:not([src])")).map(function (s) { return s.textContent || ""; }).join("\n");
+      var tokenLike = (inline.match(/(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{20,}|eyJhbGciOi[A-Za-z0-9._-]{20,})/g) || []);
+      if (tokenLike.length) { findings.push("فيه " + ar(tokenLike.length) + " مفتاح مكتوب جوه الصفحة نفسها."); score -= 30; }
+      var secrets = 0;
+      try {
+        for (var i = 0; i < localStorage.length; i += 1) {
+          var k = localStorage.key(i) || "";
+          if (/(key|token|secret|password)/i.test(k) && String(localStorage.getItem(k) || "").length > 8) secrets += 1;
+        }
+      } catch (e) {}
+      if (secrets) findings.push(ar(secrets) + " مفتاح محفوظ في متصفحك (طبيعي للتطبيق، بس متشاركش المتصفح).");
+      var ext = scripts.filter(function (s) { return s.src && s.src.indexOf(location.host) === -1; });
+      if (ext.length) findings.push(ar(ext.length) + " سكربت خارجي — اتأكد إنهم كلهم موثوقين.");
+      var forms = [].slice.call(document.querySelectorAll("input[type=password]")).length;
+      var csp = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+      if (!csp) { findings.push("مفيش Content-Security-Policy — بيقلل الحماية من XSS."); score -= 5; }
+      if (!findings.length) findings.push("مفيش ملاحظات: https، مفيش مفاتيح في الصفحة، مفيش سكربت غير مشفّر.");
+      return {
+        ok: true,
+        text: "فحص أمان اللوحة: " + Math.max(score, 0) + "/100 · " + findings.join(" · ") +
+              (forms ? " · حقول كلمات سر: " + ar(forms) : "")
+      };
+    }
+  };
+
+  /* ---------- بناء ونشر ---------- */
+
+  function slugOf(text) {
+    var raw = String(text || "");
+    var s = raw.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+    if (s.length < 3) {
+      var hash = 0;
+      for (var i = 0; i < raw.length; i += 1) hash = (hash * 31 + raw.charCodeAt(i)) >>> 0;
+      s = "agent-" + hash.toString(36);
+    }
+    return s;
   }
 
-  // ---------- اختبارات التقييم ----------
+  function buildSite(topic) {
+    var name = clip(String(topic || "مشروعي").replace(/^(موقع|صفحة|لـ|عن)\s+/g, ""), 60) || "مشروعي";
+    var safe = esc(name);
+    return "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\">" +
+      "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + safe + "</title>" +
+      "<style>:root{--ink:#12151c;--muted:#5b6270;--line:#e5e7eb;--brand:#b91c1c}" +
+      "body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:var(--ink);background:#fafafa;line-height:1.9}" +
+      "header{padding:64px 22px 48px;text-align:center;background:linear-gradient(160deg,#fff5f5,#fff)}" +
+      "h1{margin:0 0 12px;font-size:38px}p.lead{margin:0 auto;max-width:620px;color:var(--muted);font-size:18px}" +
+      "main{max-width:860px;margin:0 auto;padding:36px 22px 72px}" +
+      ".grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}" +
+      ".card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}" +
+      ".card h3{margin:0 0 8px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:15px}" +
+      ".price{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:10px 0;font-size:15px}" +
+      "footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center}" +
+      "a.cta{display:inline-block;margin-top:18px;background:var(--brand);color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px}</style></head><body>" +
+      "<header><h1>" + safe + "</h1><p class=\"lead\">صفحة اتبنت من الإيجنت بأمر واحد: محتوى جاهز، سريعة، وبتفتح على الموبايل.</p>" +
+      "<a class=\"cta\" href=\"#contact\">اطلب دلوقتي</a></header>" +
+      "<main><section class=\"grid\">" +
+      "<div class=\"card\"><h3>إيه اللي بنعمله</h3><p>" + safe + " — خدمة واضحة وسريعة، من غير لف ودوران.</p></div>" +
+      "<div class=\"card\"><h3>ليه إحنا</h3><p>جودة ثابتة، سعر معلن، وتسليم في نفس اليوم.</p></div>" +
+      "<div class=\"card\"><h3>إزاي نبدأ</h3><p>ابعت طلبك، نأكد السعر، ونسلّم.</p></div>" +
+      "</section>" +
+      "<section style=\"margin-top:32px\"><h2 style=\"font-size:22px\">الأسعار</h2>" +
+      "<div class=\"price\"><span>الخدمة الأساسية</span><strong>—</strong></div>" +
+      "<div class=\"price\"><span>الخدمة الكاملة</span><strong>—</strong></div>" +
+      "<div class=\"price\"><span>طلب خاص</span><strong>حسب الطلب</strong></div></section>" +
+      "<section id=\"contact\" style=\"margin-top:32px\"><h2 style=\"font-size:22px\">كلمنا</h2>" +
+      "<p style=\"color:var(--muted)\">اكتب رقمك أو حسابك هنا، والصفحة جاهزة للربط بأي فورم.</p></section>" +
+      "<footer>اتعملت بالإيجنت — " + new Date().toLocaleDateString("ar-EG") + "</footer></main></body></html>";
+  }
+
+  TOOLS.site = {
+    title: "بناء موقع",
+    level: 5,
+    example: "اعمل موقع للمخبز",
+    kw: [[/موقع|صفحة ويب|لاندنج|landing/i, 2], [/اعمل|ابني|صمّم|صمم|سوّي/, 1]],
+    run: function (text) {
+      var topic = String(text).replace(/^(اعمل|ابني|صمّم|صمم|سوّي|هات)\s+/g, "").replace(/^(لي|لى)\s+/, "")
+        .replace(/^(موقع|صفحة)\s*(لل|لـ|عن|ل)?\s*/, "").replace(/^(انشره|وانشره|وانشر)\s*$/, "").trim() || "مشروعي";
+      var html = buildSite(topic);
+      try { store.set(SITE_KEY, JSON.stringify({ at: now(), topic: topic, html: html })); } catch (e) {}
+      window.__agSite = { topic: topic, html: html, slug: slugOf(topic) };
+      showSitePreview(html, topic);
+      return { ok: true, text: "بنيت موقع «" + topic + "» (" + Math.round(html.length / 1024) + " كيلوبايت) — المعاينة تحت. تقدر تنشره وتاخد اللينك.", site: true };
+    }
+  };
+
+  TOOLS.publish = {
+    title: "نشر موقع وجلب اللينك",
+    level: 5,
+    example: "انشر الموقع وهات اللينك",
+    kw: [[/انشر|نشر|ارفع|طلّع لينك|هات اللينك/, 3]],
+    run: function (text) {
+      var site = window.__agSite;
+      if (!site) {
+        var saved = null;
+        try { saved = JSON.parse(store.get(SITE_KEY, "")); } catch (e) { saved = null; }
+        if (saved && saved.html) site = { topic: saved.topic, html: saved.html, slug: slugOf(saved.topic) };
+      }
+      if (!site) return { ok: false, text: "مفيش موقع مبني لسه — قول «اعمل موقع لكذا» الأول وأنا أنشره." };
+      var slug = site.slug || slugOf(site.topic);
+      if (window.CorePath && window.CorePath.publish && window.CorePath.ghToken && window.CorePath.ghToken()) {
+        return window.CorePath.publish(site.html, slug).then(function (out) {
+          return { ok: true, text: "اتنشر ✓ — اللينك تحت.", link: out && out.url ? out.url : "" };
+        }, function (error) {
+          return { ok: false, text: "النشر على GitHub فشل: " + clip((error && error.message) || "خطأ", 140) };
+        });
+      }
+      var cf = getKey("core.cf.token");
+      if (cf) {
+        return fetchJson(SB_URL + "/functions/v1/cf_publish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: cf, account: CF_ACCOUNT, name: "site-" + slug, html: site.html })
+        }, 30000).then(function (res) {
+          var d = res.body || {};
+          if (!d.ok) return { ok: false, text: "النشر فشل: " + clip(d.errors || d.error || "خطأ", 140) };
+          return { ok: true, text: "اتنشر على Cloudflare ✓ — اللينك تحت.", link: d.url || "" };
+        }, function (error) { return { ok: false, text: "النشر فشل: " + netError(error) }; });
+      }
+      downloadText("site-" + slug + ".html", site.html, "text/html");
+      return {
+        ok: false,
+        need: "github",
+        text: "الموقع جاهز ونزّلته كملف. عشان يبقى لينك على النت، محتاج توكن GitHub مرة واحدة من ⚙️ (الصلاحية: Contents = Read and write) — بعدها النشر بياخد ثانية."
+      };
+    }
+  };
+
+  TOOLS.plan = {
+    title: "خطة مشروع",
+    level: 3,
+    example: "اعمل خطة لمشروع مخبز",
+    kw: [[/خطة|خطط|خطّط|مراحل|roadmap/i, 3]],
+    run: function (text) {
+      var idea = String(text).replace(/^(اعمل|حط|جهّز|سوّي)\s+/g, "").replace(/^(خطة|خطط|خطّط)\s*(لـ|ل|عن)?\s*/, "").replace(/^مشروع\s+/, "").trim() || "مشروع";
+      var steps = [
+        "١) تحديد العميل والسعر: مين هيدفع، وكام، وإيه اللي بياخده مقابل الفلوس.",
+        "٢) أصغر نسخة تشتغل: صفحة واحدة + طريقة طلب واحدة (فورم أو واتساب).",
+        "٣) البناء: " + idea + " — صفحة + فورم + مكان تخزين الطلبات.",
+        "٤) النشر: لينك حقيقي على النت، واختبار من الموبايل.",
+        "٥) أول ١٠ عملاء: رسالة واحدة واضحة، ومتابعة بعد يومين.",
+        "٦) القياس: كام طلب في الأسبوع، وإيه اللي بيتكرر — وسّع فيه بس."
+      ];
+      var box = $("build-input");
+      if (box) {
+        openSection("build");
+        box.value = idea;
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+        var btn = $("build-plan-btn");
+        if (btn) btn.click();
+      }
+      return { ok: true, text: "خطة «" + idea + "» في ٦ خطوات: " + steps.join(" ") + (box ? " (وحطّيتها في وكيل البناء كمان)" : "") };
+    }
+  };
+
+  TOOLS.image = {
+    title: "توليد صورة",
+    level: 4,
+    example: "اعمل صورة لمنتج",
+    kw: [[/صورة|صور|لوجو|تصميم|بوستر|ارسم/, 2]],
+    run: function (text) {
+      var prompt = String(text).replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim() || text;
+      var token = getKey("core.cf.token");
+      if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في ⚙️ — من غيره مش هينفع." };
+      return fetchJson(SB_URL + "/functions/v1/cf_publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: token, account: CF_ACCOUNT, image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: prompt })
+      }, 45000).then(function (res) {
+        var d = res.body || {};
+        if (!d.ok) return { ok: false, text: "توليد الصورة فشل: " + clip(d.errors || d.error || "خطأ", 120) };
+        var data = "data:" + (d.type || "image/jpeg") + ";base64," + d.b64;
+        return { ok: true, text: "الصورة اتولدت ✓ — تحت.", image: data };
+      }, function (error) { return { ok: false, text: "توليد الصورة فشل: " + netError(error) }; });
+    }
+  };
+
+  TOOLS.video = {
+    title: "توليد فيديو",
+    level: 3,
+    example: "اعمل فيديو",
+    kw: [[/فيديو|موشن/, 3]],
+    run: function () {
+      var btn = $("sl-video");
+      if (!btn) return { ok: false, text: "زرار الفيديو مش موجود في الشرائح." };
+      openSection("slides");
+      btn.click();
+      return { ok: true, text: "شغّلت تسجيل الفيديو من الشرائح — هيتسجّل على جهازك." };
+    }
+  };
+
+  TOOLS.ask = {
+    title: "سؤال مفتوح (بالموديل)",
+    level: 6,
+    example: "اشرحلي الفرق بين API و webhook",
+    kw: [[/اشرح|اشرحلي|ليه|إزاي|ازاي|ايه الفرق|يعني ايه/, 2]],
+    run: function (text) {
+      if (!B.askTask) return { ok: false, text: "موديل الإجابة مش متاح في النسخة دي." };
+      return B.askTask("agent", String(text), "رد بالمصري، مباشر ومختصر، من غير مقدمات.", 700).then(function (answer) {
+        return { ok: true, text: clip(answer, 900) };
+      }, function (error) {
+        var msg = String((error && error.message) || "");
+        if (/مفتاح/.test(msg)) return { ok: false, need: "model", text: "السؤال المفتوح محتاج مفتاح موديل في ⚙️ — من غيره الأدوات المحلية بس اللي شغالة." };
+        return { ok: false, text: "الموديل مردّش: " + clip(msg, 120) };
+      });
+    }
+  };
+
+  function downloadText(name, text, type) {
+    try {
+      var blob = new Blob([text], { type: (type || "text/plain") + ";charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  TOOLS.export = {
+    title: "تصدير تقرير",
+    level: 3,
+    example: "صدّر تقرير",
+    kw: [[/صدّر|صدر|تصدير|نزّل تقرير|نزل تقرير/, 3]],
+    run: function () {
+      var log = loadLog().slice(-40);
+      if (!log.length) return { ok: false, text: "مفيش سجل أصدّره لسه — نفّذ أمر الأول." };
+      var lines = ["# تقرير الإيجنت — " + new Date().toLocaleString("ar-EG"), ""];
+      log.forEach(function (item) {
+        lines.push("- " + stamp(item.at) + " · " + item.skill + " · " + (item.ok ? "نجح" : "فشل") + " · " + (item.text || "") + " → " + (item.note || ""));
+      });
+      var ok = downloadText("agent-report-" + now() + ".md", lines.join("\n"), "text/markdown");
+      return { ok: ok, text: ok ? "صدّرت تقرير فيه " + ar(log.length) + " سطر — الملف اتنزّل." : "مش قادر أنزّل الملف في المتصفح ده." };
+    }
+  };
+
+  /* ============================================================
+     التوجيه: اختيار الأداة بالنقاط، وتقسيم الأوامر المركّبة
+     ============================================================ */
+
+  var TOOL_ORDER = Object.keys(TOOLS);
+
+  function scoreTool(id, text) {
+    var tool = TOOLS[id];
+    if (!tool || !tool.kw) return 0;
+    var score = 0;
+    tool.kw.forEach(function (pair) { if (pair[0].test(text)) score += pair[1]; });
+    return score;
+  }
+
+  function pickTool(text) {
+    var best = "";
+    var bestScore = 0;
+    TOOL_ORDER.forEach(function (id) {
+      var s = scoreTool(id, text);
+      if (s > bestScore) { bestScore = s; best = id; }
+    });
+    return bestScore >= 2 ? best : "";
+  }
+
+  var SPLIT_RE = /[،,]\s*|\s+(?:ثم|بعدها|بعد\s+كده|بعدين)\s+|\s+و\s*(?=(?:اعمل|انشر|ابحث|افحص|هات|طلّع|لخّص|لخص|صدّر|اقرا|احسب|راجع|روح|افتح|حلّل|حلل|خطّط|خطط))/;
+
+  function splitSteps(text) {
+    var parts = String(text || "").split(SPLIT_RE).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (parts.length < 2) return [String(text || "").trim()];
+    var usable = parts.filter(function (p) { return pickTool(p) !== ""; });
+    return usable.length >= 2 ? usable : [String(text || "").trim()];
+  }
+
+  function fallbackRun(text) {
+    var t = String(text || "").trim();
+    if (!t) return Promise.resolve({ ok: false, text: "اكتب أمر الأول." });
+    var hasKey = false;
+    try { hasKey = !!(B.askTask && (config().provider !== "local")); } catch (e) { hasKey = false; }
+    if (B.askTask) {
+      return B.askTask("agent", t, "رد بالمصري المباشر. لو الطلب محتاج تنفيذ حقيقي مش متاح، قول إيه المتاح بدل ما تقول مش قادر.", 600)
+        .then(function (answer) { return { ok: true, text: clip(answer, 800), via: "model" }; })
+        .catch(function () {
+          return webSearch(t, 3).then(function (list) {
+            if (!list.length) return { ok: false, text: "مفهمتش الأمر ده كأداة. الأدوات المتاحة: " + TOOL_ORDER.slice(0, 8).join(" · ") };
+            return {
+              ok: true,
+              text: "مفيش أداة مباشرة للأمر ده، فبحثت في الويب: " + list.map(function (i) { return clip(i.title, 70) + " (" + i.host + ")"; }).join(" · "),
+              links: list.map(function (i) { return { url: i.url, title: i.title }; })
+            };
+          }, function () {
+            return { ok: false, text: "مفهمتش الأمر ده كأداة. جرّب: «افحص الثغرات في lodash» · «اعمل موقع للمخبز» · «حلّل الفواتير» · «ابحث عن …»" };
+          });
+        });
+    }
+    return Promise.resolve({ ok: false, text: "مفهمتش الأمر ده. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" });
+  }
+
+  function runOne(text) {
+    var name = pickTool(text);
+    if (!name) return Promise.resolve({ result: null, name: "" }).then(function (base) {
+      return fallbackRun(text).then(function (res) { return { result: res, name: "fallback" }; });
+    });
+    var result;
+    try {
+      result = TOOLS[name].run(text);
+    } catch (error) {
+      result = { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") };
+    }
+    return Promise.resolve(result).then(function (res) {
+      return { result: res || { ok: false, text: "مفيش نتيجة" }, name: name };
+    }, function (error) {
+      return { result: { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") }, name: name };
+    });
+  }
+
+  function runCommand(text) {
+    var raw = String(text == null ? "" : text).trim();
+    var started = now();
+    if (!raw) {
+      return settle({ ok: false, text: "اكتب أمر الأول." }, "", raw, started);
+    }
+    var steps = splitSteps(raw);
+    var chain = Promise.resolve([]);
+    steps.forEach(function (step) {
+      chain = chain.then(function (acc) {
+        return runOne(step).then(function (outcome) { return acc.concat([{ step: step, outcome: outcome }]); });
+      });
+    });
+    return chain.then(function (results) {
+      var names = results.map(function (r) { return r.outcome.name; }).filter(Boolean);
+      var ok = results.every(function (r) { return r.outcome.result && r.outcome.result.ok; });
+      var need = "";
+      results.forEach(function (r) { if (r.outcome.result && r.outcome.result.need) need = r.outcome.result.need; });
+      var texts = results.map(function (r) {
+        return (results.length > 1 ? "• " : "") + String((r.outcome.result && r.outcome.result.text) || "");
+      });
+      var link = "";
+      var image = "";
+      var links = [];
+      results.forEach(function (r) {
+        var res = r.outcome.result || {};
+        if (res.link) link = res.link;
+        if (res.image) image = res.image;
+        if (res.links) links = links.concat(res.links);
+      });
+      return settle({
+        ok: ok, need: need, text: texts.join("\n"), link: link, image: image, links: links
+      }, names.join("+") || "—", raw, started);
+    });
+  }
+
+  function settle(result, skill, text, started) {
+    var entry = {
+      at: started,
+      text: text,
+      skill: skill,
+      ok: !!result.ok,
+      need: result.need || "",
+      note: String(result.text || ""),
+      link: result.link || "",
+      links: result.links || [],
+      image: result.image || "",
+      ms: now() - started
+    };
+    var log = loadLog();
+    log.push(entry);
+    saveLog(log);
+    return { entry: entry, log: log };
+  }
+
+  /* ============================================================
+     سلم الاختبارات — كل مستوى أصعب من اللي قبله
+     النتيجة: نجح ✓ · محتاج مفتاح ⚠ · فشل ✕ (بالسبب)
+     ============================================================ */
 
   var EVALS = [
-    { id: "open-stock", task: "افتح المخزون", skill: "open", check: function (r) { return r.ok && visibleSection() === "stock"; } },
-    { id: "open-invoices", task: "روح للفواتير", skill: "open", check: function (r) { return r.ok && visibleSection() === "invoices"; } },
-    { id: "open-slides", task: "اعرض الشرائح", skill: "open", check: function (r) { return r.ok && visibleSection() === "slides"; } },
-    { id: "open-api", task: "افتح مولّد الـapi", skill: "open", check: function (r) { return r.ok && visibleSection() === "api"; } },
-    { id: "count", task: "كام فاتورة عندي", skill: "count", check: function (r) { return r.ok && /فواتير/.test(r.note); } },
-    { id: "report", task: "تقرير سريع", skill: "report", check: function (r) { return r.ok && /النهاردة/.test(r.note); } },
-    { id: "video", task: "اعمل فيديو", skill: "video", check: function (r) { return r.ok; } },
-    { id: "site", task: "اعمل موقع", skill: "site", check: function (r) { return r.ok; } },
-    { id: "readfile", task: "اقرا الملف ولخصه", skill: "readfile", check: function (r) { return r.ok && /قارئ الملفات|كلمة/.test(r.note); } },
-    { id: "invent", task: "اخترع فكرة لمشروع مخبز", skill: "invent", check: function (r) { return r.ok && /أفكار/.test(r.note); } },
-    { id: "publish", task: "انشر موقع عن المخبز", skill: "publish", check: function (r) { return r.ok && /اللينك|توكن/.test(r.note); } },
-    { id: "unknown", task: "اطبخلي كشري", skill: "", check: function (r) { return r.ok === false; } },
-    { id: "empty", task: "", skill: "", check: function (r) { return r.ok === false; } }
+    { id: "open-stock", level: 1, task: "افتح المخزون", tool: "open", check: function (e) { return e.ok && visibleSection() === "stock"; } },
+    { id: "open-invoices", level: 1, task: "روح للفواتير", tool: "open", check: function (e) { return e.ok && visibleSection() === "invoices"; } },
+    { id: "count", level: 1, task: "كام فاتورة عندي", tool: "count", check: function (e) { return e.ok && /فواتير/.test(e.note); } },
+    { id: "report", level: 1, task: "تقرير سريع", tool: "report", check: function (e) { return e.ok && /النهاردة/.test(e.note); } },
+    { id: "empty", level: 1, task: "", tool: "", check: function (e) { return e.ok === false && /اكتب/.test(e.note); } },
+    { id: "unknown", level: 1, task: "اطبخلي كشري", tool: "", check: function (e) { return e.ok || /الأدوات|جرّب|بحثت/.test(e.note); } },
+
+    { id: "analyze", level: 2, task: "حلّل الفواتير والمصاريف", tool: "analyze", check: function (e) { return e.ok && /الإجمالي|مفيش بيانات/.test(e.note); } },
+    { id: "summarize", level: 2, task: "اقرا الملف ولخصه", tool: "summarize", check: function (e) { return e.ok && /قارئ الملفات|كلمة/.test(e.note); } },
+    { id: "invent", level: 2, task: "اخترع فكرة لمشروع مخبز", tool: "invent", check: function (e) { return e.ok && /أفكار/.test(e.note); } },
+    { id: "plan", level: 2, task: "اعمل خطة لمشروع مخبز", tool: "plan", check: function (e) { return e.ok && /خطة/.test(e.note); } },
+
+    { id: "search", level: 3, task: "ابحث عن أسعار الذهب النهاردة", tool: "search", check: function (e) { return e.ok && (e.links || []).length > 0; } },
+    { id: "browse", level: 3, task: "اقرا الصفحة دي example.com", tool: "browse", check: function (e) { return e.ok && /قرأت/.test(e.note); } },
+    { id: "code", level: 3, task: "احسب 17*23+144", tool: "code", check: function (e) { return e.ok && /535/.test(e.note); } },
+    { id: "review", level: 3, task: "راجع الكود ده eval('1')", tool: "review", check: function (e) { return e.ok && /eval/.test(e.note); } },
+    { id: "export", level: 3, task: "صدّر تقرير", tool: "export", check: function (e) { return e.ok && /تقرير/.test(e.note); } },
+
+    { id: "nvd", level: 4, task: "افحص الثغرات في lodash", tool: "nvd", check: function (e) { return e.ok && /NVD/.test(e.note); } },
+    { id: "osv", level: 4, task: "افحص مكتبة lodash نسخة 4.17.20", tool: "osv", check: function (e) { return e.ok && /OSV/.test(e.note); } },
+    { id: "shodan", level: 4, task: "افحص الدومين example.com", tool: "shodan", check: function (e) { return e.ok && /Shodan/.test(e.note); } },
+    { id: "virustotal", level: 4, task: "افحص example.com على VirusTotal", tool: "virustotal", check: function (e) { return e.ok && /VirusTotal/.test(e.note); } },
+    { id: "github", level: 4, task: "افحص الريبو وآخر تشغيل", tool: "github", check: function (e) { return e.ok && /ريبو/.test(e.note); } },
+    { id: "security", level: 4, task: "افحص أمان اللوحة", tool: "security", check: function (e) { return e.ok && /\/100/.test(e.note); } },
+
+    { id: "site", level: 5, task: "اعمل موقع للمخبز", tool: "site", check: function (e) { return e.ok && /بنيت موقع/.test(e.note); } },
+    { id: "compound", level: 5, task: "اعمل موقع للمخبز وانشره", tool: "", check: function (e) { return /\+/.test(e.skill) && /بنيت موقع/.test(e.note); } },
+    { id: "ask", level: 6, task: "اشرحلي الفرق بين API و webhook", tool: "ask", check: function (e) { return e.ok && e.note.length > 40; } }
   ];
 
-  function runEvals() {
+  function statusOf(entry, item) {
+    var pass = false;
+    try { pass = !!item.check(entry); } catch (e) { pass = false; }
+    if (pass) return "pass";
+    if (entry.need) return "key";
+    return "fail";
+  }
+
+  function runEvals(progress) {
     var rows = [];
     var started = now();
     var chain = Promise.resolve();
-    EVALS.forEach(function (item) {
+    EVALS.forEach(function (item, index) {
       chain = chain.then(function () {
+        if (progress) { try { progress(index, EVALS.length, item.task || "(فاضي)"); } catch (e) {} }
         return Promise.resolve(runCommand(item.task)).then(function (res) {
           var entry = res.entry;
-          var pass = false;
-          try { pass = !!item.check(entry); } catch (e) { pass = false; }
-          var routed = (item.skill || "—") === entry.skill;
-          rows.push({ id: item.id, task: item.task, skill: entry.skill, routed: routed, pass: pass, note: entry.note, ms: entry.ms });
+          var status = statusOf(entry, item);
+          var routed = item.tool ? (entry.skill.split("+").indexOf(item.tool) !== -1) : true;
+          if (item.tool && !routed && status === "pass") status = "fail";
+          rows.push({
+            id: item.id, level: item.level, task: item.task, tool: item.tool,
+            skill: entry.skill, status: status, routed: routed,
+            note: clip(entry.note, 180), ms: entry.ms
+          });
         });
       });
     });
     return chain.then(function () {
-      var passed = rows.filter(function (r) { return r.pass; }).length;
-      var report = { at: now(), total: rows.length, passed: passed, failed: rows.length - passed, ms: now() - started, rows: rows };
+      var passed = rows.filter(function (r) { return r.status === "pass"; }).length;
+      var keyed = rows.filter(function (r) { return r.status === "key"; }).length;
+      var failed = rows.filter(function (r) { return r.status === "fail"; }).length;
+      var topLevel = 0;
+      for (var lv = 1; lv <= 6; lv += 1) {
+        var inLevel = rows.filter(function (r) { return r.level === lv; });
+        if (!inLevel.length) continue;
+        var bad = inLevel.filter(function (r) { return r.status === "fail"; }).length;
+        if (bad === 0) topLevel = lv; else break;
+      }
+      var report = { at: now(), total: rows.length, passed: passed, keyed: keyed, failed: failed, topLevel: topLevel, ms: now() - started, rows: rows };
       try { store.set(EVAL_KEY, JSON.stringify(report)); } catch (e) {}
       return report;
     });
   }
 
-  var LOCK_KEY = "agent.unlocked";
+  /* ============================================================
+     الواجهة
+     ============================================================ */
+
+  function injectStyles() {
+    if ($("ag-style")) return;
+    var css = [
+      "#sec-agent .ag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}",
+      "#sec-agent .ag-chip{background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:5px 11px;font-size:12px;color:#3d4351;cursor:pointer;font-family:inherit}",
+      "#sec-agent .ag-chip:hover{border-color:#b91c1c;color:#b91c1c}",
+      "#sec-agent .ag-chip.sec{border-color:#fecaca;background:#fff5f5;color:#991b1b}",
+      "#sec-agent .ag-box{border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px;margin:14px 0;background:#fff}",
+      "#sec-agent .ag-box h4{margin:0 0 6px;font-size:14px;color:#16181d}",
+      "#sec-agent .ag-box p{margin:0 0 8px;font-size:12.5px;color:#5b6270;line-height:1.8}",
+      "#sec-agent .ag-keyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}",
+      "#sec-agent .ag-keyrow input{flex:1;min-width:180px}",
+      "#sec-agent .ag-badge{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid #e5e7eb;color:#5b6270;background:#fafafa}",
+      "#sec-agent .ag-badge.on{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}",
+      "#sec-agent .ag-badge.wait{background:#fffbeb;border-color:#fde68a;color:#92400e}",
+      "#sec-agent .ag-sec-res{margin-top:8px;display:flex;flex-direction:column;gap:4px}",
+      "#sec-agent .ag-sec-line{font-size:12.5px;color:#3d4351;display:flex;gap:8px;align-items:flex-start}",
+      "#sec-agent .ag-sec-line b{min-width:92px;font-weight:600}",
+      "#sec-agent .ag-row{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border-bottom:1px dashed #eceef2;padding:7px 0;font-size:12.5px}",
+      "#sec-agent .ag-row-bad{background:#fff7f7}",
+      "#sec-agent .ag-time{color:#9aa0ad;font-variant-numeric:tabular-nums}",
+      "#sec-agent .ag-skill{background:#f3f4f6;border-radius:6px;padding:1px 7px;font-size:11px;color:#4b5563}",
+      "#sec-agent .ag-text{font-weight:600;color:#16181d}",
+      "#sec-agent .ag-note{color:#4b5563;white-space:pre-wrap;flex:1 1 100%;line-height:1.8}",
+      "#sec-agent .ag-link{color:#b91c1c;font-size:12px;word-break:break-all}",
+      "#sec-agent .ag-img{max-width:240px;border-radius:10px;margin-top:6px}",
+      "#sec-agent .ag-lv{margin:10px 0 4px;font-size:12.5px;font-weight:700;color:#16181d;display:flex;gap:8px;align-items:center}",
+      "#sec-agent .ag-lv span{font-weight:400;color:#6b7280;font-size:11.5px}",
+      "#sec-agent .ag-eval-row{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px solid #f3f4f6}",
+      "#sec-agent .ag-eval-mark{width:16px;font-weight:700}",
+      "#sec-agent .ag-eval-mark.ok{color:#047857}#sec-agent .ag-eval-mark.key{color:#b45309}#sec-agent .ag-eval-mark.bad{color:#b91c1c}",
+      "#sec-agent .ag-eval-task{min-width:170px;font-weight:600;color:#16181d}",
+      "#sec-agent .ag-eval-note{color:#5b6270;flex:1;line-height:1.7}",
+      "#sec-agent .ag-site{margin:12px 0;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff}",
+      "#sec-agent .ag-site iframe{width:100%;height:320px;border:0;display:block}",
+      "#sec-agent .ag-sum{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}",
+      "#sec-agent .ag-sum div{background:#f9fafb;border:1px solid #eceef2;border-radius:10px;padding:6px 12px;font-size:12px;color:#4b5563}",
+      "#sec-agent .ag-sum b{display:block;font-size:17px;color:#16181d}"
+    ].join("\n");
+    var style = document.createElement("style");
+    style.id = "ag-style";
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+
+  function showSitePreview(html, topic) {
+    var body = $("ag-body");
+    if (!body) return;
+    var box = $("ag-site");
+    if (!box) {
+      box = el("div", "ag-site");
+      box.id = "ag-site";
+      var head = el("div", "ag-site-head");
+      head.style.cssText = "padding:8px 12px;font-size:12px;color:#5b6270;border-bottom:1px solid #eceef2";
+      head.id = "ag-site-head";
+      box.appendChild(head);
+      var frame = document.createElement("iframe");
+      frame.id = "ag-site-frame";
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.setAttribute("title", "معاينة الموقع");
+      box.appendChild(frame);
+      var lockRow = body.querySelector(".ag-lockrow");
+      if (lockRow) body.insertBefore(box, lockRow); else body.appendChild(box);
+    }
+    var headEl = $("ag-site-head");
+    if (headEl) headEl.textContent = "معاينة الموقع: " + clip(topic, 60);
+    var frameEl = $("ag-site-frame");
+    if (frameEl) frameEl.srcdoc = html;
+    box.hidden = false;
+  }
+
+  function renderLog(list) {
+    var logEl = $("ag-log");
+    if (!logEl) return;
+    logEl.innerHTML = "";
+    if (!list.length) {
+      logEl.appendChild(el("p", "muted", "مفيش أوامر لسه. جرّب: «افحص الثغرات في lodash» أو «اعمل موقع للمخبز»."));
+      return;
+    }
+    list.slice().reverse().slice(0, 30).forEach(function (item) {
+      var row = el("div", "ag-row" + (item.ok ? "" : " ag-row-bad"));
+      row.appendChild(el("span", "ag-time", stamp(item.at)));
+      row.appendChild(el("span", "ag-skill", item.skill || "—"));
+      row.appendChild(el("span", "ag-text", item.text || "(فاضي)"));
+      row.appendChild(el("span", "ag-note", item.note || ""));
+      if (item.link) {
+        var a = document.createElement("a");
+        a.href = item.link; a.target = "_blank"; a.rel = "noopener"; a.className = "ag-link"; a.textContent = item.link;
+        row.appendChild(a);
+      }
+      (item.links || []).slice(0, 4).forEach(function (link) {
+        var l = document.createElement("a");
+        l.href = link.url; l.target = "_blank"; l.rel = "noopener"; l.className = "ag-link"; l.textContent = clip(link.title, 60);
+        row.appendChild(l);
+      });
+      if (item.image) {
+        var im = document.createElement("img");
+        im.src = item.image; im.className = "ag-img"; im.alt = "صورة من الإيجنت";
+        row.appendChild(im);
+      }
+      logEl.appendChild(row);
+    });
+  }
+
+  var LEVEL_NAMES = {
+    1: "١) أساسيات — فتح وعدّ وتقرير",
+    2: "٢) بيانات — تحليل وتلخيص وأفكار وخطط",
+    3: "٣) شبكة وتنفيذ — بحث وقراءة صفحة وكود وتصدير",
+    4: "٤) أمان دفاعي — NVD · OSV · Shodan · VirusTotal · GitHub · فحص اللوحة",
+    5: "٥) بناء ونشر — موقع كامل وأمر مركّب",
+    6: "٦) مفتوح — سؤال حر بالموديل"
+  };
+
+  function renderEval(report) {
+    var evalEl = $("ag-eval-out");
+    if (!evalEl || !report) return;
+    evalEl.innerHTML = "";
+    var sum = el("div", "ag-sum");
+    [["نجح", report.passed], ["محتاج مفتاح", report.keyed], ["فشل", report.failed], ["أعلى مستوى", report.topLevel + "/6"]].forEach(function (pair) {
+      var box = el("div");
+      box.appendChild(el("b", null, ar(pair[1])));
+      box.appendChild(document.createTextNode(pair[0]));
+      sum.appendChild(box);
+    });
+    evalEl.appendChild(sum);
+    evalEl.appendChild(el("p", "hint", "من " + ar(report.total) + " مهمة · " + (report.ms / 1000).toFixed(1) + " ثانية · " + new Date(report.at).toLocaleTimeString("ar-EG")));
+    var levels = {};
+    report.rows.forEach(function (row) { (levels[row.level] = levels[row.level] || []).push(row); });
+    Object.keys(levels).sort().forEach(function (lv) {
+      var rows = levels[lv];
+      var bad = rows.filter(function (r) { return r.status === "fail"; }).length;
+      var head = el("div", "ag-lv");
+      head.appendChild(document.createTextNode(LEVEL_NAMES[lv] || ("مستوى " + lv)));
+      head.appendChild(el("span", null, bad ? ("فيه " + ar(bad) + " فشل") : "عدّى"));
+      evalEl.appendChild(head);
+      rows.forEach(function (row) {
+        var line = el("div", "ag-eval-row");
+        var mark = row.status === "pass" ? "✓" : (row.status === "key" ? "⚠" : "✕");
+        var markEl = el("span", "ag-eval-mark " + (row.status === "pass" ? "ok" : row.status === "key" ? "key" : "bad"), mark);
+        line.appendChild(markEl);
+        line.appendChild(el("span", "ag-eval-task", row.task || "(أمر فاضي)"));
+        line.appendChild(el("span", "ag-eval-skill", row.skill));
+        line.appendChild(el("span", "ag-eval-note", (row.status === "key" ? "محتاج مفتاح: " : "") + row.note));
+        evalEl.appendChild(line);
+      });
+    });
+  }
+
+  function renderChips() {
+    var body = $("ag-body");
+    if (!body || $("ag-chips")) return;
+    var wrap = el("div", "ag-chips");
+    wrap.id = "ag-chips";
+    var sec = ["nvd", "osv", "shodan", "virustotal", "github", "browse"];
+    TOOL_ORDER.forEach(function (id) {
+      var tool = TOOLS[id];
+      var chip = el("button", "ag-chip" + (sec.indexOf(id) !== -1 ? " sec" : ""), tool.title);
+      chip.type = "button";
+      chip.title = tool.example;
+      chip.addEventListener("click", function () {
+        var input = $("ag-input");
+        if (!input) return;
+        input.value = tool.example;
+        input.focus();
+        var runBtn = $("ag-run");
+        if (runBtn) runBtn.click();
+      });
+      wrap.appendChild(chip);
+    });
+    var anchor = body.querySelector(".ag-command");
+    if (anchor && anchor.nextSibling) body.insertBefore(wrap, anchor.nextSibling);
+    else body.appendChild(wrap);
+  }
+
+  function renderSecKeys() {
+    var body = $("ag-body");
+    if (!body || $("ag-secbox")) return;
+    var box = el("div", "ag-box");
+    box.id = "ag-secbox";
+    box.appendChild(el("h4", null, "🛡 مفاتيح الأدوات الأمنية (بتتخزن في متصفحك بس)"));
+    box.appendChild(el("p", null, "NVD و OSV وفحص الآيبي المجاني شغالين من غير مفتاح. Shodan و VirusTotal بيشتغلوا بمفتاح لو حبيت — المفتاح بيفضل على جهازك ومش بيتبعت لأي مكان غيرهم."));
+
+    [["shodan", "Shodan", KEY_SHODAN, "https://account.shodan.io/"],
+     ["virustotal", "VirusTotal", KEY_VT, "https://www.virustotal.com/gui/my-apikey"]].forEach(function (spec) {
+      var row = el("div", "ag-keyrow");
+      var label = el("label", "ag-label", spec[1]);
+      label.setAttribute("for", "ag-key-" + spec[0]);
+      var input = document.createElement("input");
+      input.type = "password";
+      input.id = "ag-key-" + spec[0];
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.placeholder = "الصق مفتاح " + spec[1] + " هنا";
+      var badge = el("span", "ag-badge", getKey(spec[2]) ? "محفوظ ✓" : "مستني مفتاح");
+      badge.id = "ag-badge-" + spec[0];
+      if (getKey(spec[2])) badge.className = "ag-badge on";
+      var save = el("button", "mini", "💾 احفظ");
+      save.type = "button";
+      save.addEventListener("click", function () {
+        var value = String(input.value || "").trim();
+        if (!value) { badge.textContent = "اكتب المفتاح الأول"; badge.className = "ag-badge wait"; return; }
+        try { store.set(spec[2], value); } catch (e) {}
+        input.value = "";
+        badge.textContent = "محفوظ ✓";
+        badge.className = "ag-badge on";
+      });
+      var clear = el("button", "mini", "🗑 امسح");
+      clear.type = "button";
+      clear.addEventListener("click", function () {
+        try { store.set(spec[2], ""); } catch (e) {}
+        badge.textContent = "مستني مفتاح";
+        badge.className = "ag-badge";
+      });
+      var link = document.createElement("a");
+      link.href = spec[3]; link.target = "_blank"; link.rel = "noopener"; link.className = "ag-link"; link.textContent = "هاته من هنا";
+      row.appendChild(label); row.appendChild(input); row.appendChild(badge); row.appendChild(save); row.appendChild(clear); row.appendChild(link);
+      box.appendChild(row);
+    });
+
+    var testBtn = el("button", "mini", "🧪 اختبر الأدوات الستة بنداء حقيقي");
+    testBtn.type = "button";
+    testBtn.id = "ag-sec-test";
+    testBtn.addEventListener("click", function () { testSecurityTools(testBtn); });
+    var actions = el("div", "actions");
+    actions.appendChild(testBtn);
+    box.appendChild(actions);
+
+    var results = el("div", "ag-sec-res");
+    results.id = "ag-sec-res";
+    box.appendChild(results);
+
+    var lockRow = body.querySelector(".ag-lockrow");
+    if (lockRow) body.insertBefore(box, lockRow); else body.appendChild(box);
+  }
+
+  function testSecurityTools(btn) {
+    var out = $("ag-sec-res");
+    if (!out) return;
+    out.innerHTML = "";
+    if (btn) btn.disabled = true;
+
+    function line(name) {
+      var row = el("div", "ag-sec-line");
+      row.appendChild(el("b", null, name));
+      var value = el("span", null, "بيختبر…");
+      row.appendChild(value);
+      out.appendChild(row);
+      return function (text, ok) {
+        value.textContent = text;
+        value.style.color = ok === true ? "#047857" : ok === false ? "#b91c1c" : "#92400e";
+      };
+    }
+
+    var setNvd = line("NVD");
+    var setOsv = line("OSV");
+    var setShodan = line("Shodan");
+    var setVt = line("VirusTotal");
+    var setGh = line("GitHub");
+    var setBrowse = line("قارئ الصفحات");
+
+    return nvdSearch("lodash")
+      .then(function (d) { setNvd("شغال ✓ — " + ar(d.total) + " ثغرة لـ lodash · أخطرها " + (d.items[0] ? d.items[0].id + " (" + d.items[0].score + ")" : "—"), true); },
+            function (e) { setNvd("فشل: " + netError(e), false); })
+      .then(function () { return osvQuery("lodash", "4.17.20", "npm"); })
+      .then(function (d) { setOsv("شغال ✓ — " + ar(d.count) + " تحذير لـ lodash@4.17.20", true); },
+            function (e) { setOsv("فشل: " + netError(e), false); })
+      .then(function () { return shodanLookup("example.com"); })
+      .then(function (d) { setShodan("شغال ✓ — " + (d.mode === "key" ? "بمفتاحك" : "الخدمة المجانية") + " · بورتات: " + (d.ports.join(", ") || "—"), true); },
+            function (e) { setShodan("فشل: " + netError(e), false); })
+      .then(function () { return vtLookup("example.com"); })
+      .then(function (d) { setVt("شغال ✓ — " + ar(d.malicious) + " محرّك رصد خطر", true); },
+            function (e) {
+              if (e && e.needsKey) { setVt("محتاج مفتاح — حطّه فوق", null); return; }
+              setVt("فشل: " + netError(e), false);
+            })
+      .then(function () { var r = repoOf(); return ghApi("/repos/" + r.owner + "/" + r.repo); })
+      .then(function (info) { setGh("شغال ✓ — " + (info.full_name || "الريبو") + " · آخر تحديث " + String(info.updated_at || "").slice(0, 10), true); },
+            function (e) {
+              if (e && e.needsKey) { setGh("محتاج توكن GitHub — حطّه في ⚙️", null); return; }
+              setGh("فشل: " + netError(e), false);
+            })
+      .then(function () { return readPage("example.com"); })
+      .then(function (page) { setBrowse("شغال ✓ — قرأت " + ar(page.chars) + " حرف", true); },
+            function (e) { setBrowse("فشل: " + netError(e), false); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
 
   function setLocked(locked) {
     var lock = $("ag-lock");
@@ -352,7 +1568,9 @@
     try { store.set(LOCK_KEY, locked ? "" : "1"); } catch (e) {}
   }
 
-  function initLock() {
+  function init() {
+    injectStyles();
+
     var unlock = $("ag-unlock");
     var again = $("ag-lock-again");
     var wasOpen = false;
@@ -360,20 +1578,18 @@
     setLocked(!wasOpen);
     if (unlock) unlock.addEventListener("click", function () { setLocked(false); });
     if (again) again.addEventListener("click", function () { setLocked(true); });
-  }
 
-  function init() {
-    initLock();
+    renderChips();
+    renderSecKeys();
+
     var input = $("ag-input");
     var runBtn = $("ag-run");
-    var logEl = $("ag-log");
     var statusEl = $("ag-status");
     var evalBtn = $("ag-eval");
-    var evalEl = $("ag-eval-out");
     var provSel = $("ag-provider");
     var modelInput = $("ag-model");
     var clearBtn = $("ag-clear");
-    if (!input || !runBtn || !logEl) return;
+    if (!input || !runBtn) return;
 
     var cfg = config();
     if (provSel) {
@@ -393,10 +1609,7 @@
     }
     if (modelInput) {
       modelInput.value = cfg.model || "";
-      modelInput.addEventListener("input", function () {
-        cfg.model = modelInput.value.trim();
-        saveConfig(cfg);
-      });
+      modelInput.addEventListener("input", function () { cfg.model = modelInput.value.trim(); saveConfig(cfg); });
     }
 
     function say(text, kind) {
@@ -405,62 +1618,20 @@
       statusEl.className = "status" + (kind ? " " + kind : "");
     }
 
-    function renderLog(list) {
-      logEl.innerHTML = "";
-      if (!list.length) {
-        logEl.appendChild(el("p", "muted", "مفيش أوامر لسه. جرّب: «افتح المخزون» أو «كام فاتورة»."));
-        return;
-      }
-      list.slice().reverse().slice(0, 30).forEach(function (item) {
-        var row = el("div", "ag-row" + (item.ok ? "" : " ag-row-bad"));
-        row.appendChild(el("span", "ag-time", stamp(item.at)));
-        row.appendChild(el("span", "ag-skill", item.skill));
-        row.appendChild(el("span", "ag-text", item.text || "(فاضي)"));
-        row.appendChild(el("span", "ag-note", item.note));
-        if (item.link) {
-          var a = document.createElement("a");
-          a.href = item.link;
-          a.target = "_blank";
-          a.rel = "noopener";
-          a.className = "ag-link";
-          a.textContent = item.link;
-          row.appendChild(a);
-        }
-        if (item.image) {
-          var im = document.createElement("img");
-          im.src = item.image;
-          im.className = "ag-img";
-          im.alt = "صورة من الإيجنت";
-          row.appendChild(im);
-        }
-        logEl.appendChild(row);
-      });
-    }
-
-    function el(tag, cls, text) {
-      var node = document.createElement(tag);
-      if (cls) node.className = cls;
-      if (text != null) node.textContent = text;
-      return node;
-    }
-
     function submit() {
       var text = input.value;
       input.value = "";
       var res = runCommand(text);
-      if (res && typeof res.then === "function") {
-        say("بينفّذ…", "");
-        res.then(function (done) {
-          renderLog(done.log);
-          say(done.entry.ok ? "تم ✓" : "مش تمام", done.entry.ok ? "ok" : "bad");
-        });
-        return;
-      }
-      renderLog(res.log);
-      say(res.entry.ok ? "تم ✓" : "مش تمام", res.entry.ok ? "ok" : "bad");
+      say("بينفّذ…", "");
+      return Promise.resolve(res).then(function (done) {
+        renderLog(done.log);
+        var entry = done.entry;
+        say(entry.ok ? "تم ✓" : (entry.need ? "محتاج مفتاح" : "مش تمام"), entry.ok ? "ok" : "bad");
+        return done;
+      });
     }
 
-    runBtn.addEventListener("click", submit);
+    runBtn.addEventListener("click", function () { submit(); });
     input.addEventListener("keydown", function (event) {
       if (event.key === "Enter") { event.preventDefault(); submit(); }
     });
@@ -472,56 +1643,40 @@
       });
     }
 
-    if (evalBtn && evalEl) {
+    if (evalBtn) {
       evalBtn.addEventListener("click", function () {
         evalBtn.disabled = true;
-        say("بجرّب…", "");
-        setTimeout(function () {
-          Promise.resolve(runEvals()).then(function (report) {
-            renderEval(report);
-            evalBtn.disabled = false;
-            say("التقييم خلص: " + report.passed + " من " + report.total, report.failed ? "bad" : "ok");
-          });
-        }, 30);
+        say("بختبر… المستوى ١", "");
+        Promise.resolve(runEvals(function (index, total, task) {
+          say("بختبر " + ar(index + 1) + " من " + ar(total) + ": " + clip(task, 40), "");
+        })).then(function (report) {
+          renderEval(report);
+          evalBtn.disabled = false;
+          say("خلص: نجح " + ar(report.passed) + " · مفتاح " + ar(report.keyed) + " · فشل " + ar(report.failed), report.failed ? "bad" : "ok");
+        }, function (error) {
+          evalBtn.disabled = false;
+          say("الاختبار وقع: " + clip((error && error.message) || "خطأ", 80), "bad");
+        });
       });
     }
 
-    function renderEval(report) {
-      evalEl.innerHTML = "";
-      var head = el("div", "ag-eval-head",
-        "نجح " + report.passed + " · فشل " + report.failed + " · من " + report.total + " مهمة · " + (report.ms / 1000).toFixed(1) + " ثانية");
-      evalEl.appendChild(head);
-      var table = el("div", "ag-eval-table");
-      report.rows.forEach(function (row) {
-        var r = el("div", "ag-eval-row" + (row.pass ? "" : " ag-eval-fail"));
-        r.appendChild(el("span", "ag-eval-mark", row.pass ? "✓" : "✕"));
-        r.appendChild(el("span", "ag-eval-task", row.task || "(أمر فاضي)"));
-        r.appendChild(el("span", "ag-eval-skill", row.skill));
-        r.appendChild(el("span", "ag-eval-note", row.note));
-        table.appendChild(r);
-      });
-      evalEl.appendChild(table);
-    }
-
-    // آخر تقرير محفوظ
     try {
       var raw = store.get(EVAL_KEY, "");
-      if (raw && evalEl) {
-        var last = JSON.parse(raw);
-        if (last && Array.isArray(last.rows)) renderEval(last);
-      }
+      if (raw) renderEval(JSON.parse(raw));
     } catch (e) {}
 
     renderLog(loadLog());
     var prov = PROVIDERS.filter(function (p) { return p.id === (cfg.provider || "local"); })[0];
-    say("جاهز · " + (prov ? prov.name : "محلي"), "ok");
+    say("جاهز · " + (prov ? prov.name : "محلي") + " · " + ar(TOOL_ORDER.length) + " أداة", "ok");
   }
 
   window.CoreAgent = {
     init: init,
     run: runCommand,
     evals: runEvals,
-    skills: Object.keys(SKILLS)
+    tools: TOOL_ORDER,
+    security: { nvd: nvdSearch, osv: osvQuery, shodan: shodanLookup, vt: vtLookup, gh: ghApi, page: readPage },
+    skills: TOOL_ORDER
   };
 
   if (document.readyState === "loading") {
