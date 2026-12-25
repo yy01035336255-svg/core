@@ -1803,6 +1803,21 @@
       createBtn.disabled = true;
       setStatus(statusEl, "بعمل الـ API…");
       try {
+        // من غير جلسة دخول: بنعمل API عامة على السيرفر بصلاحية السيرفر (RPC آمنة)
+        if (!miniApiSession()) {
+          var pub = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+          var rpcRes = await fetch(SITE_HOST + "/rest/v1/rpc/create_public_api", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "apikey": pub },
+            body: JSON.stringify({ p_slug: slug.replace(/-/g, "_"), p_title: title })
+          });
+          var rpcData = await rpcRes.json().catch(function () { return null; });
+          if (!rpcRes.ok || !rpcData || !rpcData.ok) throw new Error((rpcData && rpcData.error) || ("فشل إنشاء الـ API (HTTP " + rpcRes.status + ")"));
+          setStatus(statusEl, "اتعملت ✓ — اللينك: " + rpcData.url, "ok");
+          titleEl.value = "";
+          slugEl.value = "";
+          return;
+        }
         await miniApiCall("POST", "", { action: "create", title: title, slug: slug });
         setStatus(statusEl, "اتعملت ✓ — اللينك: " + apiEndpoint(slug), "ok");
         titleEl.value = "";
