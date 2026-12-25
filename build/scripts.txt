@@ -15,6 +15,7 @@ assets/sheets.js
 assets/slides.js
 assets/video.js
 assets/agent.js
+assets/providers-ui.js
 assets/filemanager.js
 assets/workspace.js
 assets/timetrack.js
