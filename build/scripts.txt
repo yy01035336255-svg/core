@@ -13,6 +13,7 @@ assets/translate.js
 assets/editor.js
 assets/sheets.js
 assets/slides.js
+assets/video.js
 assets/filemanager.js
 assets/workspace.js
 assets/timetrack.js
