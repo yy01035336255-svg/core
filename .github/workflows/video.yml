@@ -36,6 +36,7 @@ jobs:
           printf "file 'slide1.png'\nduration 3\n" > list.txt
           n=$(ls slide*.png | wc -l)
           for i in $(seq 2 $n); do printf "file 'slide$i.png'\nduration 3\n" >> list.txt; done
+          printf "file 'slide$n.png'\n" >> list.txt
           ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -t $((n*3)) -vf "fps=30,format=yuv420p" -c:v libx264 -preset veryfast -movflags +faststart video.mp4
           ls -l video.mp4
       - uses: actions/upload-artifact@v4
