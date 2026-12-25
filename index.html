@@ -1441,8 +1441,15 @@
     </section>
 
     <!-- ===== ايجنت: أمر + سجل + تقييم ===== -->
-    <section class="section" id="sec-agent" data-section="agent" hidden>
-      <div class="card">
+    <section class="section" id="sec-agent" data-section="agent" data-locked="1" hidden>
+      <div class="ag-lock" id="ag-lock">
+        <div class="ag-lock-badge">🔒</div>
+        <h2 class="ag-lock-title">ايجنت</h2>
+        <p class="ag-lock-text">مساحة التنفيذ الكاملة: يفتح كل أدوات اللوحة، ينفّذ المهمة للنهاية من غير أسئلة، ويطلّع مواقع وصور وبرامج ولينكات منشورة.</p>
+        <p class="ag-lock-note">مقفولة افتراضيًا — افتحها لما تحتاجها.</p>
+        <button class="ag-lock-btn" id="ag-unlock" type="button">افتح الإيجنت</button>
+      </div>
+      <div class="card ag-card" id="ag-body" hidden>
         <h2 class="card-title">🤖 ايجنت</h2>
         <p class="hint">اكتب أمرك بالعربي وهو ينفّذه جوه اللوحة: يفتح الأقسام، يعدّ ويحسب، يشغّل الفيديو أو مولّد المواقع، ويطلّع تقرير. كل خطوة بتتسجل في السجل تحت — والشغل كله على جهازك.</p>
         <div class="ag-command">
@@ -1463,6 +1470,7 @@
         <h3 class="ag-sub">اختبارات التقييم</h3>
         <p class="hint">مجموعة مهام ثابتة بتتقاس آليًا: كل مهمة ليها إجابة صحيحة واحدة، والنتيجة نجاح أو فشل — مش رأي.</p>
         <div class="ag-eval" id="ag-eval-out"></div>
+        <div class="actions ag-lockrow"><button class="mini" id="ag-lock-again" type="button">🔒 اقفل الإيجنت</button></div>
       </div>
     </section>
 
