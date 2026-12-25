@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.7">
+  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1627">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.7</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1627</span>
       </div>
     </div>
   </header>
@@ -61,6 +61,15 @@
       </div>
 
       <div class="home-stats" id="home-stats"></div>
+
+      <div class="home-empty" id="home-empty" hidden>
+        <p class="home-empty-line">ابدأ من ☰ أو اكتب طلبك هنا</p>
+        <div class="home-empty-actions">
+          <button class="ghost small" type="button" data-open="stock">ضيف صنف</button>
+          <button class="ghost small" type="button" data-open="invoices">اعمل فاتورة</button>
+          <button class="ghost small" type="button" id="home-empty-client">مشروع عميل</button>
+        </div>
+      </div>
 
       <div class="auto-card">
         <div class="auto-head">
@@ -2221,7 +2230,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=3.99.7"></script>
+      <script defer src="assets/bundle.min.js?v=3.99.1627"></script>
       <!-- build:scripts:end -->
 
 </body>
