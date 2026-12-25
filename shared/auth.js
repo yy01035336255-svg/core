@@ -54,7 +54,7 @@
   }
 
   /* مزوّدات الدخول الموحّد: جوجل هو الأساسي، وبيظهر زرار في بوابة الدخول. */
-  var PROVIDERS = ["google"];
+  var PROVIDERS = ["google", "github"];
   function config() {
     var cfg = configRaw();
     if (!cfg.providers || !cfg.providers.length) cfg.providers = PROVIDERS.slice();
@@ -192,6 +192,79 @@
       root.location.assign(target);
       return { ok: true };
     }
+  }
+
+
+  /* ===== بوابة الدخول الكاملة =====
+     بتغطي الشاشة كلها قبل أي محتوى: مفيش أقسام ولا بيانات غير بعد الدخول. */
+  function wall(options) {
+    options = options || {};
+    var doc = root.document;
+    if (!doc || doc.getElementById("core-wall")) return Promise.resolve(user());
+    if (isSignedIn()) return Promise.resolve(user());
+
+    var cfg = config();
+    var box = doc.createElement("div");
+    box.id = "core-wall";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("dir", "rtl");
+    box.style.cssText = [
+      "position:fixed", "inset:0", "z-index:2147483000", "display:flex",
+      "align-items:center", "justify-content:center", "padding:22px",
+      "background:radial-gradient(1200px 600px at 80% -10%,#12786a 0%,#0b3b33 45%,#07211d 100%)",
+      "font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif", "color:#fff"
+    ].join(";");
+
+    var providers = (cfg.providers || []).filter(function (p) { return p === "google" || p === "github"; });
+    var names = { google: "الدخول بجوجل", github: "الدخول بجيت هاب" };
+    var icons = { google: "G", github: "⌥" };
+    var buttons = providers.map(function (p) {
+      var bg = p === "google" ? "#ffffff" : "#161b22";
+      var fg = p === "google" ? "#1f1f1f" : "#ffffff";
+      var bd = p === "google" ? "1px solid #e3e3e3" : "1px solid #30363d";
+      return '<button type="button" data-provider="' + p + '" style="display:flex;align-items:center;justify-content:center;gap:10px;'
+        + 'width:100%;padding:15px 18px;margin-top:12px;border-radius:14px;border:' + bd + ';background:' + bg + ';color:' + fg + ';'
+        + 'font-size:17px;font-weight:700;cursor:pointer;font-family:inherit">'
+        + '<span style="font-weight:900;font-size:18px">' + icons[p] + '</span>' + names[p] + '</button>';
+    }).join("");
+
+    box.innerHTML = '<div style="width:100%;max-width:420px;text-align:center">'
+      + '<img src="assets/logo.svg" alt="" style="width:76px;height:76px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))">'
+      + '<h1 style="margin:0;font-size:27px;font-weight:800;letter-spacing:.2px">مستر يوسف</h1>'
+      + '<p style="margin:6px 0 26px;font-size:15px;color:#bfe3da">لوحة التحكم — الدخول مطلوب</p>'
+      + '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 16px">'
+      + buttons
+      + '<p id="core-wall-msg" style="margin:14px 0 0;font-size:13px;color:#ffd9d9;min-height:18px"></p>'
+      + '</div>'
+      + '<p style="margin:18px 0 0;font-size:12px;color:#8fb7ae">جلسة واحدة تفتح اللوحة وكل أدواتها على جهازك.</p>'
+      + '</div>';
+
+    doc.body.appendChild(box);
+    try { doc.body.style.overflow = "hidden"; } catch (e) {}
+
+    var msg = box.querySelector("#core-wall-msg");
+    box.querySelectorAll("[data-provider]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var provider = button.getAttribute("data-provider");
+        if (msg) msg.textContent = "بفتح " + (provider === "google" ? "جوجل" : "جيت هاب") + "…";
+        Promise.resolve(startOAuth(provider, root.location.origin + root.location.pathname)).then(function (result) {
+          if (result && !result.ok && msg) msg.textContent = result.message || "مش قادر أفتح صفحة الدخول.";
+        }).catch(function () { if (msg) msg.textContent = "مش قادر أفتح صفحة الدخول."; });
+      });
+    });
+
+    return new Promise(function (resolve) {
+      function close() {
+        try { box.remove(); } catch (e) {}
+        try { doc.body.style.overflow = ""; } catch (e) {}
+        resolve(user());
+      }
+      if (doc.addEventListener) {
+        doc.addEventListener("core:auth-changed", function () { if (isSignedIn()) close(); });
+      }
+      if (isSignedIn()) close();
+    });
   }
 
   var gatePromise = null;
@@ -362,6 +435,7 @@
     isSignedIn: isSignedIn,
     signOut: signOut,
     gate: gate,
+    wall: wall,
     autoDevice: autoDevice,
     startOAuth: startOAuth,
     absorbRedirect: absorbRedirect,
