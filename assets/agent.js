@@ -148,6 +148,50 @@
         return { ok: true, note: "شغّلت مولّد المواقع." };
       }
     },
+    image: {
+      title: "توليد صورة",
+      match: /صورة|صور|لوجو|تصميم|بوستر|ارسم|اعمل صورة/,
+      run: function (text) {
+        var prompt = String(text || "").replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim();
+        var token = "";
+        try { token = String(localStorage.getItem("core.cf.token") || ""); } catch (e) { token = ""; }
+        if (!token) return { ok: false, note: "محتاج توكن Cloudflare في ⚙️ عشان أولّد صور." };
+        return fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: prompt || text })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || !d.ok) return { ok: false, note: "توليد الصورة فشل: " + String((d && (d.errors || d.error)) || "").slice(0, 120) };
+          window.__agImage = "data:" + (d.type || "image/jpeg") + ";base64," + d.b64;
+          return { ok: true, note: "الصورة اتولدت ✓ — ظاهرة تحت.", image: window.__agImage };
+        }).catch(function (e) { return { ok: false, note: "مش قادر أولّد الصورة (" + (e && e.message || "شبكة") + ")." }; });
+      }
+    },
+    publish: {
+      title: "نشر موقع",
+      match: /انشر|نشر|ارفع/,
+      run: function () {
+        var btn = $("site-run");
+        if (!btn) return { ok: false, note: "مولّد المواقع مش موجود." };
+        openSection("site");
+        btn.click();
+        return { ok: true, note: "شغّلت مولّد المواقع — اكتب وصف الموقع واضغط «احفظ نسخة على حسابك»." };
+      }
+    },
+    plan: {
+      title: "تخطيط",
+      match: /خطة|خطط|خطّط|مشروع كامل/,
+      run: function (text) {
+        var box = $("build-input");
+        if (!box) return { ok: false, note: "وكيل البناء مش موجود." };
+        openSection("build");
+        box.value = String(text || "").slice(0, 300);
+        box.dispatchEvent(new Event("input", { bubbles: true }));
+        var btn = $("build-plan-btn");
+        if (btn) btn.click();
+        return { ok: true, note: "بجهّز خطة تنفيذ في وكيل البناء…" };
+      }
+    },
     report: {
       title: "تقرير سريع",
       match: /تقرير|ملخص|لخص/,
@@ -191,6 +235,7 @@
       skill: name || "—",
       ok: !!result.ok,
       note: result.note || "",
+      image: result.image || "",
       ms: now() - started
     };
     var log = loadLog();
@@ -232,7 +277,30 @@
     return report;
   }
 
+  var LOCK_KEY = "agent.unlocked";
+
+  function setLocked(locked) {
+    var lock = $("ag-lock");
+    var body = $("ag-body");
+    var sec = $("sec-agent");
+    if (lock) lock.hidden = !locked;
+    if (body) body.hidden = locked;
+    if (sec) sec.setAttribute("data-locked", locked ? "1" : "0");
+    try { store.set(LOCK_KEY, locked ? "" : "1"); } catch (e) {}
+  }
+
+  function initLock() {
+    var unlock = $("ag-unlock");
+    var again = $("ag-lock-again");
+    var wasOpen = false;
+    try { wasOpen = store.get(LOCK_KEY, "") === "1"; } catch (e) { wasOpen = false; }
+    setLocked(!wasOpen);
+    if (unlock) unlock.addEventListener("click", function () { setLocked(false); });
+    if (again) again.addEventListener("click", function () { setLocked(true); });
+  }
+
   function init() {
+    initLock();
     var input = $("ag-input");
     var runBtn = $("ag-run");
     var logEl = $("ag-log");
@@ -286,6 +354,13 @@
         row.appendChild(el("span", "ag-skill", item.skill));
         row.appendChild(el("span", "ag-text", item.text || "(فاضي)"));
         row.appendChild(el("span", "ag-note", item.note));
+        if (item.image) {
+          var im = document.createElement("img");
+          im.src = item.image;
+          im.className = "ag-img";
+          im.alt = "صورة من الإيجنت";
+          row.appendChild(im);
+        }
         logEl.appendChild(row);
       });
     }
