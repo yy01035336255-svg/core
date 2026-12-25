@@ -1,7 +1,8 @@
 /* ---- الدخول بحساب Google ----
    ١) بيلقط توكن الجلسة اللي سوبابيز بترجّعه في عنوان الصفحة قبل أي كود تاني
       (الراوتر بيمسح الـhash)، وبيحفظه في نفس مكان account.js.
-   ٢) بيضيف زرار «الدخول بجوجل» في قسم الحساب والمزامنة (٧). */
+   ٢) بيجيب بيانات صاحب الحساب ويحدّث الحالة.
+   ٣) بيضيف زرار «الدخول بجوجل» في قسم الحساب والمزامنة (٧). */
 (function () {
   "use strict";
 
@@ -14,6 +15,41 @@
       var raw = String(location.hash || "").replace(/^#/, "");
       if (raw && raw.indexOf("access_token=") !== -1) sessionStorage.setItem(PENDING, raw);
     } catch (error) {}
+  }
+
+  function sbUrl() {
+    try {
+      var saved = localStorage.getItem("core.sb.url");
+      if (saved) return String(saved).replace(/\/+$/, "");
+      var field = document.getElementById("sb-url");
+      if (field && field.value) return String(field.value).replace(/\/+$/, "");
+    } catch (error) {}
+    return DEFAULT_URL;
+  }
+
+  function apiKey() {
+    try {
+      var saved = localStorage.getItem("core.sb.key");
+      if (saved) return String(saved);
+    } catch (error) {}
+    var field = document.getElementById("sb-key");
+    return field && field.value ? String(field.value) : "";
+  }
+
+  function save(session) {
+    try { localStorage.setItem(SESSION, JSON.stringify(session)); } catch (error) {}
+  }
+
+  function fillUser(session, tries) {
+    var key = apiKey();
+    if (!key && tries < 8) { setTimeout(function () { fillUser(session, tries + 1); }, 400); return; }
+    fetch(sbUrl() + "/auth/v1/user", { headers: { Authorization: "Bearer " + session.access_token, apikey: key } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (user) {
+        if (user && user.id) { session.user = user; save(session); }
+        document.dispatchEvent(new CustomEvent("core:auth-changed"));
+      })
+      .catch(function () { document.dispatchEvent(new CustomEvent("core:auth-changed")); });
   }
 
   function apply() {
@@ -32,19 +68,10 @@
       expires_at: Date.now() + (expiresIn - 60) * 1000,
       user: null
     };
-    try { localStorage.setItem(SESSION, JSON.stringify(session)); } catch (error) { return; }
+    save(session);
     try { history.replaceState(null, "", location.pathname); } catch (error) { location.hash = ""; }
     document.dispatchEvent(new CustomEvent("core:auth-changed"));
-  }
-
-  function sbUrl() {
-    try {
-      var saved = localStorage.getItem("core.sb.url");
-      if (saved) return String(saved).replace(/\/+$/, "");
-      var field = document.getElementById("sb-url");
-      if (field && field.value) return String(field.value).replace(/\/+$/, "");
-    } catch (error) {}
-    return DEFAULT_URL;
+    fillUser(session, 0);
   }
 
   function start() {
