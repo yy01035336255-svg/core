@@ -16,7 +16,7 @@
 ### Variables
 | الاسم | القيمة |
 |---|---|
-| `CLOUDFLARE_ACCOUNT_ID` | `fbef67374209ddafdb601eae75c3da2a` |
+| `CLOUDFLARE_ACCOUNT_ID` | معرّف الحساب — من Cloudflare → Workers & Pages → في يمين الصفحة **Account ID** |
 
 > الـworkflow بيقبل `OWNER_UID` من الـsecrets أو من الـvariables (`secrets.OWNER_UID || vars.OWNER_UID`)، فحطه في المكان اللي يريحك.
 
