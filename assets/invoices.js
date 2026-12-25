@@ -154,7 +154,7 @@
       main.appendChild(meta);
       var tag = document.createElement("span");
       tag.className = "price-tag";
-      tag.textContent = fmt(item.total) + " ج.م";
+      tag.textContent = fmt(item.total) + " ج.م" + (item.paid === false ? " · آجل" : "");
       var open = document.createElement("button");
       open.type = "button";
       open.className = "mini";
@@ -218,7 +218,20 @@
     });
     if (changed) D.write(D.keys.items, items);
 
+    // الدفع: لو الفاتورة آجلة بتتحول دين على العميل في دفتر الديون
     var client = String(invoice.client || "").trim();
+    if (client && invoice.paid === false) {
+      var debts = D.debts ? D.debts() : [];
+      debts.push({
+        name: client,
+        amount: Number(invoice.total) || 0,
+        dir: "for",
+        note: "فاتورة " + (invoice.number || ""),
+        date: invoice.date || ""
+      });
+      D.write(D.keys.debts, debts);
+      report.debt = { name: client, amount: Number(invoice.total) || 0 };
+    }
     if (client) {
       var list = D.customers();
       var row = list.filter(function (c) { return String(c.name || "").trim() === client; })[0];
@@ -242,6 +255,25 @@
     var box = $("inv-print");
     if (box) box.innerHTML = buildPrintHtml(rows, client, number, result);
     try { window.print(); } catch (error) { setStatus("الطباعة مش متاحة في المتصفح ده.", "bad"); }
+  }
+
+  /* خانة «مدفوعة» بتتضاف جوّه فورم الفاتورة من غير ما نلمس index.html */
+  function paidBox() { return document.getElementById("inv-paid"); }
+  function ensurePaidBox() {
+    if (paidBox()) return paidBox();
+    var client = $("inv-client");
+    if (!client || !client.parentElement) return null;
+    var wrap = document.createElement("label");
+    wrap.className = "hint";
+    wrap.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:700";
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.id = "inv-paid";
+    box.checked = true;
+    wrap.appendChild(box);
+    wrap.appendChild(document.createTextNode("مدفوعة دلوقتي (لو شيلت العلامة هتتحول دين على العميل)"));
+    client.parentElement.appendChild(wrap);
+    return box;
   }
 
   function init() {
@@ -277,9 +309,10 @@
           taxPercent: taxPercent,
           total: result.total
         });
-        var saved = list[0];
+        saved.paid = paidBox() ? paidBox().checked : true;
+        var saved2 = saved;
         save(list);
-        var report = applySale(saved);
+        var report = applySale(saved2);
         renderList();
         if ($("inv-number")) $("inv-number").value = nextNumber(list);
         var extra = "";
@@ -292,6 +325,7 @@
       printBtn.dataset.bound = "1";
       printBtn.addEventListener("click", printInvoice);
     }
+    ensurePaidBox();
     if ($("inv-number")) $("inv-number").value = nextNumber(load());
     renderList();
     refreshTotal();
