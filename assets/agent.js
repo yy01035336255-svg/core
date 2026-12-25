@@ -1110,6 +1110,8 @@
       var box = $("file-text");
       if (body.indexOf("\n") === -1 && box && !box.hidden && String(box.value || "").indexOf(",") !== -1) body = String(box.value);
       if (body.indexOf(",") === -1) return { ok: false, text: "الصق الجدول (سطر العناوين الأول، وبعده الصفوف مفصولة بفاصلة) أو حمّل ملف CSV في قارئ الملفات." };
+      // خانة الأمر سطر واحد: بنقبل الصفوف مفصولة بـ | أو ؛ كبديل عن سطر جديد
+      if (body.indexOf("\n") === -1 && /[|؛]/.test(body)) body = body.replace(/\s*[|؛]\s*/g, "\n");
       var out = analyzeCsv(body);
       if (!out) return { ok: false, text: "الجدول مش مقروء — لازم سطر عناوين وصف واحد على الأقل." };
       LAST = { text: body, kind: "الجدول", at: now() };
