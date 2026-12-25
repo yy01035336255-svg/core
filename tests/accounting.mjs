@@ -294,6 +294,30 @@ check("دورة البيع: الفاتورة بتخصم من المخزون وب
   return "سكر 10 → 7 · أحمد 200";
 });
 
+check("فاتورة آجلة: بتتحول دين على العميل في دفتر الديون", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  const stock = [{ name: "زيت", qty: 5, unit: "لتر", price: 95, min: 0 }];
+  const debts = [];
+  const clients = [];
+  dom.window.CoreData = {
+    keys: { items: "stock.items.v1", customers: "customers.v1", debts: "debts.v1" },
+    items: () => stock, customers: () => clients, debts: () => debts,
+    write: () => true
+  };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
+  const report = dom.window.CoreInvoices.applySale({
+    client: "سلمى", number: 2, date: "2026-12-25", total: 95, paid: false,
+    rows: [{ name: "زيت", qty: 1, price: 95 }]
+  });
+  assert(debts.length === 1, "الدين ماتسجلش");
+  assert(debts[0].name === "سلمى" && debts[0].amount === 95 && debts[0].dir === "for", "بيانات الدين غلط");
+  assert(report.debt && report.debt.amount === 95, "التقرير مش فيه الدين");
+  dom.window.CoreInvoices.applySale({ client: "سلمى", number: 3, total: 40, paid: true, rows: [] });
+  assert(debts.length === 1, "الفاتورة المدفوعة اتحولت دين بالغلط");
+  return "دين ٩٥ على سلمى · المدفوعة ماتسجلتش";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
