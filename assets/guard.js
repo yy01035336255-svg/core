@@ -1,102 +1,68 @@
 /* ============================================================
-   حلقة السرعة: سجل التغييرات + حالة الاختبار التلقائي
+   مستر يوسف — شبكة أمان: مفيش فشل في صمت
    ------------------------------------------------------------
-   كل push على main بيشغّل اختبار (tests/smoke.mjs) على جيت هاب.
-   لو نجح، الصفحة بتتحدث عادي. لو فشل، الـ workflow بيرجّع آخر
-   commit لوحده. الكارت ده بيقرا آخر نتيجة من GitHub Actions API
-   العامة (مفيش أي مفتاح ولا حساب).
+   أي خطأ في أي سكربت، أو أي وعد بيرفض من غير ما حد يمسكه،
+   بيظهر في شريط واضح فوق الصفحة برسالة مفهومة — بدل ما يضيع
+   في الكونسول والمستخدم يفضل مستني.
    ============================================================ */
-
 (function () {
   "use strict";
 
-  var B = window.CoreBridge;
-  if (!B) return;
-  var $ = B.$;
-  var el = B.el;
+  var LOG_KEY = "core.errors.v1";
 
-  var REPO = (window.CoreRepo && window.CoreRepo.owner) ? window.CoreRepo.owner + "/" + window.CoreRepo.repo : "yy01035336255-svg/core";
-  var WORKFLOW = "guard.yml";
-  var statusEl, listEl;
-
-  function when(iso) {
-    if (!iso) return "";
-    var date = new Date(iso);
-    if (isNaN(date.getTime())) return "";
+  function remember(message) {
     try {
-      return date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
-    } catch (e) { return ""; }
+      var list = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      list.unshift({ at: new Date().toISOString(), message: String(message || "").slice(0, 300) });
+      localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (e) {}
   }
 
-  function verdict(run) {
-    if (!run) return { text: "مفيش تشغيل للاختبار لسه.", kind: "" };
-    if (run.status && run.status !== "completed") return { text: "الاختبار شغال دلوقتي…", kind: "" };
-    if (run.conclusion === "success") return { text: "آخر إصدار عدّى الاختبارات ✓ — " + when(run.updated_at || run.created_at), kind: "ok" };
-    if (run.conclusion === "failure") return { text: "الاختبار فشل — الإصدار اللي قبله رجع لوحده · " + when(run.updated_at || run.created_at), kind: "bad" };
-    return { text: "آخر تشغيل: " + (run.conclusion || run.status || "—"), kind: "" };
+  function friendly(message) {
+    var text = String(message || "");
+    if (/quota|QuotaExceeded/i.test(text)) return "التخزين في المتصفح امتلأ — نزّل نسخة احتياطية وامسح القديم.";
+    if (/Failed to fetch|NetworkError|network/i.test(text)) return "النت قطع — العملية محتاجة إنترنت. البيانات المحلية زي ما هي.";
+    if (/no-key|مفتاح/i.test(text)) return "العملية دي محتاجة مفتاح موديل — حطّه من ⚙️.";
+    if (!text) return "حصل خطأ غير متوقع.";
+    return text.slice(0, 160);
   }
 
-  async function renderStatus() {
-    if (!statusEl) return;
-    statusEl.textContent = "بقرأ آخر اختبار…";
-    statusEl.className = "status";
-    try {
-      var response = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/runs?per_page=1", {
-        headers: { "Accept": "application/vnd.github+json" }
-      });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      var data = await response.json();
-      var run = data && data.workflow_runs && data.workflow_runs[0];
-      var out = verdict(run);
-      statusEl.textContent = out.text;
-      statusEl.className = "status" + (out.kind ? " " + out.kind : "");
-      if (run && run.html_url) statusEl.setAttribute("title", run.html_url);
-    } catch (error) {
-      statusEl.textContent = "مش قادر أقرا حالة الاختبار دلوقتي.";
-      statusEl.className = "status";
-    }
+  function banner(message) {
+    var text = friendly(message);
+    remember(text);
+    var old = document.getElementById("guard-banner");
+    if (old) old.remove();
+    var bar = document.createElement("div");
+    bar.id = "guard-banner";
+    bar.style.cssText = "position:fixed;top:0;right:0;left:0;z-index:200;background:#7f1d1d;color:#fff;padding:10px 14px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between";
+    var msg = document.createElement("span");
+    msg.textContent = "⚠️ " + text;
+    var close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "✕";
+    close.style.cssText = "background:transparent;border:1px solid #fff;color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer";
+    close.addEventListener("click", function () { bar.remove(); });
+    bar.appendChild(msg);
+    bar.appendChild(close);
+    document.body.appendChild(bar);
+    return bar;
   }
 
-  async function renderLog() {
-    if (!listEl) return;
-    try {
-      var response = await fetch("assets/changelog.json?v=" + Date.now());
-      var log = await response.json();
-      var entries = (log && log.entries) || [];
-      listEl.innerHTML = "";
-      entries.forEach(function (entry, index) {
-        var block = el("div", "log-item" + (index === 0 ? " log-new" : ""));
-        var head = el("div", "log-head");
-        head.appendChild(el("strong", "", "v" + entry.version));
-        head.appendChild(el("span", "log-date", entry.date || ""));
-        if (index === 0) head.appendChild(el("span", "log-badge", "الجديد"));
-        block.appendChild(head);
-        block.appendChild(el("p", "log-title", entry.title || ""));
-        var ul = el("ul", "log-changes");
-        (entry.changes || []).forEach(function (line) {
-          ul.appendChild(el("li", "", line));
-        });
-        block.appendChild(ul);
-        listEl.appendChild(block);
-      });
-    } catch (error) {
-      listEl.innerHTML = "";
-      listEl.appendChild(el("p", "muted", "مش قادر أقرا سجل التغييرات."));
-    }
+  function recent() {
+    try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (e) { return []; }
   }
 
-  function init() {
-    statusEl = $("guard-status");
-    listEl = $("changelog-body");
-    if (!statusEl && !listEl) return;
-    renderLog();
-    renderStatus();
-    var tab = document.querySelector('.tab[data-section="soon"]');
-    if (tab) tab.addEventListener("click", function () { renderStatus(); });
-    document.addEventListener("core:section", function (event) {
-      if (event && event.detail && event.detail.name === "soon") renderStatus();
-    });
-  }
+  window.addEventListener("error", function (event) {
+    // أخطاء تحميل الصور/الملفات الخارجية مش بتهم المستخدم
+    if (event && event.target && event.target !== window && event.target.tagName) return;
+    banner((event && event.message) || "خطأ في الصفحة");
+  });
 
-  try { init(); } catch (error) { console.error("guard failed", error); }
+  window.addEventListener("unhandledrejection", function (event) {
+    var reason = event && event.reason;
+    var message = reason && (reason.message || reason.toString ? reason.message || String(reason) : "");
+    banner(message || "عملية فشلت من غير رسالة");
+  });
+
+  window.CoreGuard = { banner: banner, recent: recent, friendly: friendly };
 })();
