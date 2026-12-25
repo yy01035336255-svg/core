@@ -2365,3 +2365,6 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
 .ag-command button { background: #b3261e; border-color: #b3261e; }
 .ag-lockrow { margin-top: 14px; }
 .ag-img { display: block; width: 100%; max-width: 320px; border-radius: 12px; margin-top: 8px; border: 1px solid var(--line); }
+
+/* لينك ناتج الإيجنت */
+.ag-link{grid-column:1 / -1;display:inline-block;margin-top:6px;color:#c62828;font-size:13px;word-break:break-all;text-decoration:underline}

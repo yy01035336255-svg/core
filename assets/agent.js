@@ -31,6 +31,10 @@
 
   function now() { return Date.now(); }
 
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
   function stamp(ms) {
     var d = new Date(ms);
     return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
@@ -137,6 +141,27 @@
         return { ok: true, note: "شغّلت تسجيل الفيديو من الشرائح." };
       }
     },
+    publish: {
+      title: "نشر موقع ويرجّع اللينك",
+      match: /انشر|نشر|ارفع/,
+      run: function (text) {
+        var token = "";
+        try { token = String(localStorage.getItem("core.cf.token") || ""); } catch (e) { token = ""; }
+        if (!token) return { ok: false, note: "محتاج توكن Cloudflare في ⚙️ عشان أنشر وأجيب لينك." };
+        var topic = String(text || "").replace(/^(انشر|ارفع|نشر)\s+/g, "").replace(/^موقع\s+/, "").trim() || "صفحة";
+        var name = "site-" + Date.now().toString(36);
+        var html = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + esc(topic) + "</title><body style=\"font-family:system-ui,'Segoe UI',Tahoma,sans-serif;margin:0;background:#f7f7f8;color:#16181d\"><main style=\"max-width:720px;margin:0 auto;padding:56px 22px\"><h1 style=\"font-size:34px;margin:0 0 14px\">" + esc(topic) + "</h1><p style=\"font-size:18px;line-height:1.9;color:#4a4f5a\">صفحة اتعملت واتنشرت من اللوحة بأمر واحد. عدّلها من اللوحة في أي وقت.</p><div style=\"margin-top:26px;padding:18px 20px;background:#fff;border:1px solid #e6e8ec;border-radius:14px\"><strong>جاهزة للنشر</strong><p style=\"margin:8px 0 0;color:#4a4f5a\">اكتب تفاصيلك هنا، أو اطلب من الإيجنت يزوّد أقسام.</p></div></main></body></html>";
+        return fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", name: name, html: html })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || !d.ok) return { ok: false, note: "النشر فشل: " + String((d && (d.errors || d.error)) || "").slice(0, 140) };
+          window.__agLink = d.url || "";
+          return { ok: true, note: "الموقع اتنشر ✓ — اللينك تحت.", link: d.url || "" };
+        }).catch(function (e) { return { ok: false, note: "مش قادر أنشر (" + (e && e.message || "شبكة") + ")." }; });
+      }
+    },
     site: {
       title: "توليد موقع",
       match: /موقع|صفحة/,
@@ -199,17 +224,6 @@
         }).catch(function (e) { return { ok: false, note: "مش قادر أولّد الصورة (" + (e && e.message || "شبكة") + ")." }; });
       }
     },
-    publish: {
-      title: "نشر موقع",
-      match: /انشر|نشر|ارفع/,
-      run: function () {
-        var btn = $("site-run");
-        if (!btn) return { ok: false, note: "مولّد المواقع مش موجود." };
-        openSection("site");
-        btn.click();
-        return { ok: true, note: "شغّلت مولّد المواقع — اكتب وصف الموقع واضغط «احفظ نسخة على حسابك»." };
-      }
-    },
     plan: {
       title: "تخطيط",
       match: /خطة|خطط|خطّط|مشروع كامل/,
@@ -268,6 +282,7 @@
       ok: !!result.ok,
       note: result.note || "",
       image: result.image || "",
+      link: result.link || "",
       ms: now() - started
     };
     var log = loadLog();
@@ -289,6 +304,7 @@
     { id: "site", task: "اعمل موقع", skill: "site", check: function (r) { return r.ok; } },
     { id: "readfile", task: "اقرا الملف ولخصه", skill: "readfile", check: function (r) { return r.ok && /قارئ الملفات|كلمة/.test(r.note); } },
     { id: "invent", task: "اخترع فكرة لمشروع مخبز", skill: "invent", check: function (r) { return r.ok && /أفكار/.test(r.note); } },
+    { id: "publish", task: "انشر موقع عن المخبز", skill: "publish", check: function (r) { return r.ok && /اللينك|توكن/.test(r.note); } },
     { id: "unknown", task: "اطبخلي كشري", skill: "", check: function (r) { return r.ok === false; } },
     { id: "empty", task: "", skill: "", check: function (r) { return r.ok === false; } }
   ];
@@ -388,6 +404,15 @@
         row.appendChild(el("span", "ag-skill", item.skill));
         row.appendChild(el("span", "ag-text", item.text || "(فاضي)"));
         row.appendChild(el("span", "ag-note", item.note));
+        if (item.link) {
+          var a = document.createElement("a");
+          a.href = item.link;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.className = "ag-link";
+          a.textContent = item.link;
+          row.appendChild(a);
+        }
         if (item.image) {
           var im = document.createElement("img");
           im.src = item.image;
