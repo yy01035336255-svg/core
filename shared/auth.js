@@ -15,7 +15,7 @@
   var PREF_KEY = "core.auth.pref";
   /* المشروع الافتراضي: الرابط بس. المفتاح العام (anon) بيتحفظ على الجهاز من شاشة الإعدادات
      ومش بيتحط في المستودع عشان فحص الأسرار يعدّي. */
-  var DEFAULT_SUPABASE = { url: "https://mbetcmjxwarfgwctxiqb.supabase.co", key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1iZXRjbWp4d2FyZmd3Y3R4aXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1Mjg3MDQsImV4cCI6MjExMTEwNDcwNH0.mDg4-wPEAcUaP_hR8D8Zn5m6qbv3VfLHTJ4U99basuQ" };
+  var DEFAULT_SUPABASE = { url: "https://jbmhwoxrvcokvsaerlla.supabase.co", key: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa" };
 
   function readJson(key) {
     try { return JSON.parse(root.localStorage.getItem(key) || "null"); } catch (e) { return null; }
@@ -24,7 +24,7 @@
     try { root.localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
   }
 
-  function config() {
+  function configRaw() {
     var saved = readJson(CONFIG_KEY) || {};
     if (saved.url && saved.key) return saved;
     if (DEFAULT_SUPABASE.url && DEFAULT_SUPABASE.key) return { url: DEFAULT_SUPABASE.url, key: DEFAULT_SUPABASE.key };
@@ -40,6 +40,14 @@
       }
     } catch (e) {}
     return { url: "", key: "" };
+  }
+
+  /* مزوّدات الدخول الموحّد: جوجل هو الأساسي، وبيظهر زرار في بوابة الدخول. */
+  var PROVIDERS = ["google"];
+  function config() {
+    var cfg = configRaw();
+    if (!cfg.providers || !cfg.providers.length) cfg.providers = PROVIDERS.slice();
+    return cfg;
   }
 
   function setConfig(url, key) {
@@ -117,9 +125,27 @@
       });
       if (!params.access_token) return false;
       writeJson(SESSION_KEY, { mode: "supabase", email: "", token: params.access_token, refresh: params.refresh_token || "", at: new Date().toISOString() });
+      hydrate();
       try { root.history.replaceState(null, "", root.location.pathname + root.location.search); } catch (e) {}
       return true;
     } catch (e) { return false; }
+  }
+
+  /* بعد الرجوع من جوجل: التوكن لوحده مش كفاية — بنجيب المستخدم من السيرفر
+     عشان المعرّف (uid) يتحفظ، وكل صف في القاعدة يتكتب على صاحبه الصح. */
+  function hydrate() {
+    var s = session();
+    if (!s || !s.token || s.uid) return Promise.resolve(s);
+    var cfg = config();
+    if (!cfg.url || !cfg.key) return Promise.resolve(s);
+    return root.fetch(cfg.url + "/auth/v1/user", {
+      headers: { apikey: cfg.key, Authorization: "Bearer " + s.token }, cache: "no-store"
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (u) {
+      if (!u || !u.id) return s;
+      var next = Object.assign({}, session() || s, { uid: u.id, email: u.email || "" });
+      writeJson(SESSION_KEY, next);
+      return next;
+    }).catch(function () { return s; });
   }
 
   async function startOAuth(provider, redirectTo) {
@@ -174,16 +200,14 @@
         '<img class="my-gate__logo" src="' + (options.logo || "../shared/logo.svg") + '" alt="">',
         '<h1 class="my-gate__title">' + (accountMode ? "تسجيل الدخول" : (pass ? "ادخل رمز الجهاز" : "اعمل رمز دخول للجهاز")) + '</h1>',
         '<p class="my-gate__app">' + appName + '</p>',
+        '<div class="my-gate__social my-gate__social--top">' + (cfg.providers || []).map(function (p) {
+          return '<button class="my-gate__btn" type="button" data-provider="' + p + '">الدخول بـ ' + (p === "google" ? "Google" : "GitHub") + '</button>';
+        }).join("") + '</div>',
         accountMode
           ? '<div class="my-gate__field"><label class="my-gate__label" for="my-email">الإيميل</label><input class="my-gate__input" id="my-email" type="email" autocomplete="username" placeholder="you@example.com"></div>' +
             '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الباسورد</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>' +
             '<button class="my-gate__btn" type="button" id="my-go">دخول</button>' +
             '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-signup">حساب جديد (لسه مش مفعّل)</button>' +
-            (cfg.providers && cfg.providers.length
-              ? '<div class="my-gate__social">' + cfg.providers.map(function (p) {
-                  return '<button class="my-gate__btn my-gate__btn--ghost" type="button" data-provider="' + p + '">الدخول بـ ' + (p === "google" ? "Google" : "GitHub") + '</button>';
-                }).join("") + '</div>'
-              : '') +
             '<button class="my-gate__btn my-gate__btn--ghost" type="button" id="my-device">الدخول برمز الجهاز بدل الحساب</button>'
           : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass">الرمز</label><input class="my-gate__input" id="my-pass" type="password" autocomplete="current-password" placeholder="٦ حروف أو أرقام على الأقل"></div>' +
             (pass ? '' : '<div class="my-gate__field"><label class="my-gate__label" for="my-pass2">تأكيد الرمز</label><input class="my-gate__input" id="my-pass2" type="password" placeholder="اكتبه تاني"></div>') +
@@ -314,6 +338,7 @@
     gate: gate,
     autoDevice: autoDevice,
     startOAuth: startOAuth,
-    absorbRedirect: absorbRedirect
+    absorbRedirect: absorbRedirect,
+    hydrate: hydrate
   };
 })(typeof window !== "undefined" ? window : globalThis);
