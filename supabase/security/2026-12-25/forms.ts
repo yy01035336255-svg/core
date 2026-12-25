@@ -202,7 +202,8 @@ Deno.serve(async (req: Request) => {
     const fields = cleanFields(body.fields);
     if (!name) return json({ error: "missing_name" }, 400);
     if (!fields.length) return json({ error: "missing_fields" }, 400);
-    const slug = cleanSlug(body.slug || name) + "-" + Math.random().toString(36).slice(2, 6);
+    const base = cleanSlug(body.slug || name) || "f"; // الاسم العربي كان بيطلع slug فاضي → "f-xxxx"
+    const slug = base + "-" + Math.random().toString(36).slice(2, 6);
     const inserted = await sb("/rest/v1/user_forms", {
       method: "POST",
       headers: { Prefer: "return=representation" },
