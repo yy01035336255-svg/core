@@ -135,6 +135,36 @@
     anchor.parentElement.appendChild(input);
   }
 
+  /* QR للصنف: باركود بيتقرا بكاميرا الموبايل */
+  function qrSvg(text) {
+    if (typeof qrcode !== "function") return "";
+    var qr = qrcode(0, "M");
+    qr.addData(String(text || ""));
+    qr.make();
+    return qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+  }
+
+  function showQr(item) {
+    var host = document.getElementById("st-qr");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "st-qr";
+      host.style.cssText = "margin:10px 0;padding:10px;border:1px solid var(--my-line,#e5e7eb);border-radius:12px;background:#fff;text-align:center";
+      var anchor = $("st-list");
+      if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(host, anchor.nextSibling);
+      else return;
+    }
+    var label = item.name + (item.price ? " · " + item.price + " ج.م" : "") + (item.unit ? " · " + item.unit : "");
+    host.innerHTML = "";
+    var title = document.createElement("div");
+    title.style.cssText = "font-weight:800;margin-bottom:6px";
+    title.textContent = "باركود: " + label;
+    host.appendChild(title);
+    var svgWrap = document.createElement("div");
+    svgWrap.innerHTML = qrSvg(item.name + "|" + (item.qty || 0) + "|" + (item.price || ""));
+    host.appendChild(svgWrap);
+  }
+
   function render() {
     var list = load();
     var box = $("st-list");
@@ -226,6 +256,12 @@
       plus.textContent = "+";
       plus.addEventListener("click", function () { change(index, 1); });
 
+      var qrBtn = document.createElement("button");
+      qrBtn.type = "button";
+      qrBtn.className = "mini";
+      qrBtn.textContent = "QR";
+      qrBtn.addEventListener("click", function () { showQr(item); });
+
       var del = document.createElement("button");
       del.type = "button";
       del.className = "mini danger";
@@ -244,6 +280,7 @@
       row.appendChild(minus);
       row.appendChild(qty);
       row.appendChild(plus);
+      row.appendChild(qrBtn);
       row.appendChild(del);
       box.appendChild(row);
     });
@@ -288,7 +325,7 @@
     try { render(); } catch (error) {}
   });
 
-  window.CoreStock = { init: init, load: load, isLow: isLow, restockText: restockText, render: render, parseCsv: parseCsv, importRows: importRows };
+  window.CoreStock = { init: init, load: load, isLow: isLow, restockText: restockText, render: render, parseCsv: parseCsv, importRows: importRows, qrSvg: qrSvg };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
