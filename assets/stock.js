@@ -161,7 +161,10 @@
     title.textContent = "باركود: " + label;
     host.appendChild(title);
     var svgWrap = document.createElement("div");
+    svgWrap.style.cssText = "max-width:180px;margin:0 auto";
     svgWrap.innerHTML = qrSvg(item.name + "|" + (item.qty || 0) + "|" + (item.price || ""));
+    var svgEl = svgWrap.querySelector("svg");
+    if (svgEl) { svgEl.style.width = "100%"; svgEl.style.height = "auto"; }
     host.appendChild(svgWrap);
   }
 
