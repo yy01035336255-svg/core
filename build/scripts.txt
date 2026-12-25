@@ -1,3 +1,4 @@
+assets/google-auth.js
 assets/vendor/qrcode.min.js
 assets/app.js
 assets/dbforms.js
@@ -63,4 +64,3 @@ assets/home.js
 assets/lock.js
 assets/onboard.js
 assets/sync.js
-assets/google-auth.js
