@@ -63,7 +63,7 @@
       invoices: D.invoices ? D.invoices() : [],
       expenses: D.expenses ? D.expenses() : [],
       items: D.items ? D.items() : [],
-      tasks: D.tasks ? D.tasks() : []
+      tasks: D.appts ? D.appts() : (D.tasks ? D.tasks() : [])
     };
   }
 
