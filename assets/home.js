@@ -322,7 +322,7 @@
     if (off) l.push(id);
     try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
   }
-  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand };
+  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand, safeCalc: safeCalc };
 
   function injectCss() {
     if (document.querySelector("style[data-home]")) return;
@@ -500,6 +500,62 @@
     return { name: name, qty: qty, unit: unit, price: price };
   }
 
+  /* حاسبة آمنة: جمع/طرح/ضرب/قسمة وأقواس بس — مفيش Function ولا eval على كلام المستخدم */
+  function safeCalc(expr) {
+    var text = String(expr || "").replace(/\s+/g, "");
+    if (!text || !/^[0-9+\-*/().]+$/.test(text)) return null;
+    var i = 0;
+    function peek() { return text.charAt(i); }
+    function num() {
+      var start = i;
+      while (i < text.length && /[0-9.]/.test(text.charAt(i))) i += 1;
+      if (start === i) return null;
+      var v = Number(text.slice(start, i));
+      return isFinite(v) ? v : null;
+    }
+    function factor() {
+      var c = peek();
+      if (c === "-") { i += 1; var neg = factor(); return neg === null ? null : -neg; }
+      if (c === "+") { i += 1; return factor(); }
+      if (c === "(") {
+        i += 1;
+        var inner = expression();
+        if (inner === null || peek() !== ")") return null;
+        i += 1;
+        return inner;
+      }
+      return num();
+    }
+    function term() {
+      var value = factor();
+      if (value === null) return null;
+      while (peek() === "*" || peek() === "/") {
+        var op = text.charAt(i);
+        i += 1;
+        var rhs = factor();
+        if (rhs === null) return null;
+        if (op === "/") { if (rhs === 0) return null; value = value / rhs; }
+        else value = value * rhs;
+      }
+      return value;
+    }
+    function expression() {
+      var value = term();
+      if (value === null) return null;
+      while (peek() === "+" || peek() === "-") {
+        var op = text.charAt(i);
+        i += 1;
+        var rhs = term();
+        if (rhs === null) return null;
+        value = op === "+" ? value + rhs : value - rhs;
+      }
+      return value;
+    }
+    var result = expression();
+    if (result === null || i !== text.length) return null;
+    return Math.round(result * 1e10) / 1e10;
+  }
+
   function localRun(text) {
     var D = window.CoreData;
     if (!D) return null;
@@ -540,10 +596,8 @@
       var ex = t.replace(/[^0-9\+\-\*\/\.\(\)\s]/g, " ").replace(/\s+/g, "");
       var mm2 = ex.match(/[\d\.\+\-\*\/\(\)]+/);
       if (!mm2) return null;
-      try {
-        var val = Function("return (" + mm2[0] + ")")();
-        if (typeof val === "number" && isFinite(val)) return "✅ اتنفّذ — الحسبة: " + mm2[0] + " = " + val;
-      } catch (e) {}
+      var val = safeCalc(mm2[0]);
+      if (typeof val === "number" && isFinite(val)) return "✅ اتنفّذ — الحسبة: " + mm2[0] + " = " + val;
     }
     return null;
   }
