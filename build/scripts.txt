@@ -26,6 +26,7 @@ assets/tools.js
 assets/pricing.js
 assets/sale.js
 assets/clients.js
+assets/providers.js
 assets/invoices.js
 assets/catalog.js
 assets/stock.js
