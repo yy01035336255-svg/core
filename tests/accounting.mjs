@@ -477,6 +477,39 @@ check("باركود QR: بيتولد للصنف وبيتحول لـ SVG", () => 
   return "مصفوفة " + modules + "×" + modules;
 });
 
+/* ---------- القفل: تشفير وفك تشفير النسخة الاحتياطية ---------- */
+async function testLock() {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  Object.defineProperty(dom.window, "crypto", { value: globalThis.crypto, configurable: true });
+  dom.window.btoa = (s) => Buffer.from(s, "binary").toString("base64");
+  dom.window.atob = (s) => Buffer.from(s, "base64").toString("binary");
+  dom.window.TextEncoder = globalThis.TextEncoder;
+  dom.window.TextDecoder = globalThis.TextDecoder;
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/lock.js"), "utf8"));
+  const data = { "stock.items.v1": [{ name: "سكر", qty: 6 }], "customers.v1": [{ name: "أحمد" }] };
+  const pack = await dom.window.CoreLock.encrypt("1234", data);
+  if (!pack.ct || !pack.salt || !pack.iv) throw new Error("الحزمة ناقصة");
+  if (JSON.stringify(pack).indexOf("سكر") > -1) throw new Error("البيانات ظاهرة في الحزمة!");
+  const back = await dom.window.CoreLock.decrypt("1234", pack);
+  if (back["stock.items.v1"][0].name !== "سكر") throw new Error("فك التشفير غلط");
+  let wrongFailed = false;
+  try { await dom.window.CoreLock.decrypt("9999", pack); } catch (e) { wrongFailed = true; }
+  if (!wrongFailed) throw new Error("PIN غلط فتح النسخة!");
+  const pack2 = await dom.window.CoreLock.encrypt("1234", data);
+  if (pack2.ct === pack.ct) throw new Error("نفس التشفير مرتين — الـ IV مش عشوائي");
+  return "تشفير/فك تشفير · PIN غلط مرفوض";
+}
+
+try {
+  const note = await testLock();
+  results.push({ name: "القفل: نسخة مشفرة بـ PIN", ok: true });
+  console.log("PASS  القفل: نسخة مشفرة بـ PIN — " + note);
+} catch (e) {
+  results.push({ name: "القفل: نسخة مشفرة بـ PIN", ok: false });
+  console.log("FAIL  القفل: نسخة مشفرة بـ PIN — " + e.message);
+}
+
 /* ---------- عامل الخدمة: التنقل أوفلاين لازم يرجّع نفس الصفحة ---------- */
 async function testServiceWorker() {
   const store = new Map();
