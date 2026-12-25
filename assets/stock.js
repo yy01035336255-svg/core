@@ -32,7 +32,15 @@
 
   function setStatus(text, tone) {
     var el = $("st-status");
-    if (!el) return;
+    if (!el) {
+      // القسم مالوش خانة حالة في الصفحة — بنعملها أول مرة بعد القايمة
+      var anchor = $("st-list");
+      if (!anchor || !anchor.parentElement) return;
+      el = document.createElement("span");
+      el.id = "st-status";
+      el.className = "status";
+      anchor.parentElement.insertBefore(el, anchor.nextSibling);
+    }
     el.textContent = text || "";
     el.className = "status" + (tone ? " " + tone : "");
   }
