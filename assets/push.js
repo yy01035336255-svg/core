@@ -57,9 +57,25 @@
 
   async function saveSubscription(sub) {
     var s = session();
-    if (!s) throw new Error("سجّل دخولك من ⚙️ الأول عشان الإشعارات تتخزن في حسابك.");
     var json = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: { p256dh: b64u(sub.getKey("p256dh")), auth: b64u(sub.getKey("auth")) } };
     var url = String(store.get("core.sb.url", "") || SB_URL).replace(/\/+$/, "");
+    // من غير دخول: الحفظ عن طريق دالة على السيرفر
+    if (!s) {
+      var anon = await fetch(url + "/rest/v1/rpc/save_push_sub", {
+        method: "POST",
+        headers: {
+          "apikey": store.get("core.sb.key", "") || SB_KEY,
+          "Authorization": "Bearer " + (store.get("core.sb.key", "") || SB_KEY),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth, p_agent: String(navigator.userAgent || "").slice(0, 200) })
+      });
+      var anonData = null;
+      try { anonData = await anon.json(); } catch (e) { anonData = null; }
+      if (!anon.ok || !anonData || anonData.ok !== true) throw new Error("مش قادر أحفظ الإشعار (HTTP " + anon.status + ").");
+      store.set("core.push.on", new Date().toISOString());
+      return;
+    }
     var response = await fetch(url + "/rest/v1/push_subs?on_conflict=endpoint", {
       method: "POST",
       headers: {
