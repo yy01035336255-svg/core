@@ -1,0 +1,44 @@
+name: video
+# يبني فيديو MP4 من شرائح نصية: شرائح HTML → صور (Chrome) → ffmpeg.
+# بيتشغّل يدويًا من اللوحة (workflow_dispatch) أو من تبويب Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "عنوان الفيديو (ملف واحد لكل فيديو)"
+        required: true
+      slides:
+        description: 'الشرائح كـJSON: [{"title":"...","sub":"..."}]'
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: أدوات
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-ui-core
+      - name: كروم للتصوير
+        run: npm i --no-audit --no-fund puppeteer@23
+      - name: الشرائح من الـJSON
+        env:
+          SLIDES: ${{ inputs.slides }}
+          TITLE: ${{ inputs.title }}
+        run: node client-kit/video/make-slides.mjs
+      - name: MP4
+        run: |
+          cd dist-video
+          printf "file 'slide1.png'\nduration 3\n" > list.txt
+          n=$(ls slide*.png | wc -l)
+          for i in $(seq 2 $n); do printf "file 'slide$i.png'\nduration 3\n" >> list.txt; done
+          ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -t $((n*3)) -vf "fps=30,format=yuv420p" -c:v libx264 -preset veryfast -movflags +faststart video.mp4
+          ls -l video.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: dist-video/video.mp4
