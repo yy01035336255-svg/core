@@ -426,6 +426,19 @@ check("البحث الشامل: بيلاقي في المخزون والعملا�
   return "٣ نتائج في قسمين";
 });
 
+check("نص الفاتورة للواتساب: بنود وإجمالي بأرقام عربية", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
+  const text = dom.window.CoreInvoices.invoiceText(
+    [{ name: "سكر", qty: 2, price: 40 }], "أحمد", 3, { total: 80 }
+  );
+  assert(/فاتورة ٣/.test(text), "رقم الفاتورة مش عربي: " + text);
+  assert(/سكر/.test(text) && /٨٠ ج.م/.test(text), "البنود أو الإجمالي ناقص");
+  assert(/أحمد/.test(text), "اسم العميل ناقص");
+  return "فاتورة ٣ · ٨٠ ج.م";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
