@@ -477,6 +477,22 @@ check("باركود QR: بيتولد للصنف وبيتحول لـ SVG", () => 
   return "مصفوفة " + modules + "×" + modules;
 });
 
+check("الجولة التعريفية: بتظهر أول مرة بس", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.setTimeout = () => 0;
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/onboard.js"), "utf8"));
+  const O = dom.window.CoreOnboard;
+  assert(O.steps.length === 3, "عدد الخطوات غلط");
+  assert(O.seen() === false, "العلامة موجودة قبل ما تبدأ");
+  const card = O.show(false);
+  assert(card && dom.window.document.getElementById("onboard-host"), "الجولة مظهرتش");
+  O.markSeen();
+  assert(O.seen() === true, "العلامة ماتحفظتش");
+  assert(O.show(false) === null, "الجولة ظهرت تاني بعد ما اتشافت");
+  return "٣ خطوات · مرة واحدة";
+});
+
 /* ---------- القفل: تشفير وفك تشفير النسخة الاحتياطية ---------- */
 async function testLock() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
