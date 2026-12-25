@@ -1871,11 +1871,11 @@
   var RUN_TIMEOUT_MS = 5000;
   var RUN_MAX_CHARS = 6000;
 
-  function runnerHtml(code) {
+  function runnerHtml(code, token) {
     var safe = String(code || "");
     return "<!doctype html><html><head><meta charset='utf-8'></head><body><script>" +
       "var out = [];" +
-      "function send(kind, text) { try { parent.postMessage({ runner: true, kind: kind, text: String(text) }, '*'); } catch (e) {} }" +
+      "function send(kind, text) { try { parent.postMessage({ runner: true, token: " + JSON.stringify(String(token || "")) + ", kind: kind, text: String(text) }, '*'); } catch (e) {} }" +
       "function fmt(v) { try { if (typeof v === 'string') return v; return JSON.stringify(v); } catch (e) { return String(v); } }" +
       "['log','info','warn','error'].forEach(function (level) { console[level] = function () { send(level, Array.prototype.slice.call(arguments).map(fmt).join(' ')); }; });" +
       "try {" +
@@ -1888,6 +1888,9 @@
 
   function runInSandbox(code) {
     return new Promise(function (resolve) {
+      /* توكن عشوائي لكل تشغيل: الرسائل بتتقبل بس من الـiframe بتاعنا
+         ومعاها التوكن ده — مش أي رسالة من أي مصدر تاني. */
+      var token = "r" + Math.random().toString(36).slice(2) + Date.now().toString(36);
       var frame = document.createElement("iframe");
       frame.setAttribute("sandbox", "allow-scripts");
       frame.style.display = "none";
@@ -1906,6 +1909,8 @@
       function onMessage(event) {
         var data = event && event.data;
         if (!data || data.runner !== true) return;
+        if (event.source !== frame.contentWindow) return;
+        if (data.token !== token) return;
         if (data.kind === "done") { finish(""); return; }
         var prefix = data.kind === "error" ? "✗ " : (data.kind === "result" ? "→ " : "");
         lines.push(prefix + data.text);
@@ -1913,7 +1918,7 @@
 
       var timer = setTimeout(function () { finish("وقفت بعد ٥ ثواني — يمكن الكود فيه لفة طويلة."); }, RUN_TIMEOUT_MS);
       window.addEventListener("message", onMessage);
-      frame.srcdoc = runnerHtml(code);
+      frame.srcdoc = runnerHtml(code, token);
       document.body.appendChild(frame);
     });
   }
