@@ -73,6 +73,29 @@
     } catch (error) { setStatus("المتصفح مش سامح بالنسخ.", "bad"); }
   }
 
+  /* زرار تراجع بعد حذف عميل */
+  function showUndo(entry) {
+    var status = $("cust-status");
+    var listBox = $("cust-list");
+    var anchor = status || listBox;
+    if (!anchor || !anchor.parentElement) return;
+    var old = document.getElementById("cust-undo");
+    if (old) old.remove();
+    var btn = document.createElement("button");
+    btn.id = "cust-undo";
+    btn.type = "button";
+    btn.className = "mini";
+    btn.textContent = "تراجع";
+    btn.style.marginInlineStart = "8px";
+    btn.addEventListener("click", function () {
+      var back = window.CoreData && window.CoreData.restoreTrash ? window.CoreData.restoreTrash(entry.id) : null;
+      if (back) { render(); setStatus("رجع «" + back.name + "».", "ok"); }
+      else setStatus("مقدرتش أرجّعه — يمكن اتمسح من السلة.", "bad");
+      btn.remove();
+    });
+    anchor.parentElement.insertBefore(btn, anchor.nextSibling);
+  }
+
   function render() {
     var box = $("cu-list");
     if (!box) return;
@@ -138,8 +161,10 @@
       del.addEventListener("click", function () {
         var next = load().filter(function (row2) { return row2.id !== item.id; });
         save(next);
+        var entry = window.CoreData && window.CoreData.trashPush ? window.CoreData.trashPush("customers", item) : null;
         render();
         setStatus("اتمسح «" + item.name + "».", "ok");
+        if (entry) showUndo(entry);
       });
       row.appendChild(del);
 
