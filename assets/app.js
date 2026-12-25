@@ -4672,6 +4672,21 @@
       liveSteps = [];
       setLoading(true);
 
+      // طلب صورة؟ المسار المضمون: توليد مباشر على Workers AI بدل ما نستنى الموديل.
+      if (!attachment && /(اعمل|صمم|ارسم|ولّد|ولد|عايز|عايزة|محتاج|هات)\s+(لي\s+|لى\s+)?(صورة|لوجو|بوستر|تصميم|بانر|غلاف)/.test(String(outgoing.content || ""))) {
+        try {
+          var imgNote = await toolMakeImage({ prompt: outgoing.content });
+          thread.messages.push({ role: "assistant", content: imgNote, image: window.__coreLastImage || "", at: stamp() });
+          window.__coreLastImage = "";
+        } catch (imgError) {
+          thread.messages.push({ role: "assistant", content: (imgError && imgError.message) || "مش قادر أولّد الصورة دلوقتي.", at: stamp() });
+        }
+        persistThread();
+        renderThread();
+        setLoading(false);
+        return;
+      }
+
       try {
         var result;
         try {
