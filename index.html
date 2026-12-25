@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1661">
+  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1717">
   <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
   <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important}</style>
   <script>
@@ -34,7 +34,7 @@
       <button class="menu-btn" id="menu-toggle" type="button" aria-label="الأقسام" aria-expanded="false">☰</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1661</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1717</span>
       </div>
     </div>
   </header>
@@ -56,6 +56,7 @@
         <button class="tab nav-sec nav-pin" id="va-tab" type="button"><span class="tab-icon">🎙</span> المساعد</button>
         <button class="tab nav-sec nav-pin" data-open="path" type="button"><span class="tab-icon">🚀</span> ابدأ مشروع</button>
         <button class="tab nav-sec nav-pin" data-open="agent" type="button"><span class="tab-icon">🤖</span> ايجنت</button>
+        <button class="tab nav-sec nav-pin" data-open="agentcontrol" type="button"><span class="tab-icon">🎛</span> تحكم الإيجنت</button>
         <button class="tab nav-sec nav-pin" data-open="providers" type="button"><span class="tab-icon">🏷️</span> المزوّدين</button>
         <button class="tab nav-sec" data-open="group-work" type="button"><span class="tab-icon">💼</span> شغل</button>
         <button class="tab nav-sec" data-open="group-code" type="button"><span class="tab-icon">🧱</span> برمجة</button>
@@ -1487,6 +1488,15 @@
       </div>
     </section>
 
+    <!-- ===== تحكم الإيجنت: كل حاجة بمفتاح تشغيل/إيقاف ===== -->
+    <section class="section" id="sec-agentcontrol" data-section="agentcontrol" hidden>
+      <div class="card">
+        <h2 class="card-title">🎛 تحكم الإيجنت</h2>
+        <p class="hint">كل حاجة الإيجنت بيستخدمها في مكان واحد: أدواته، قدراته، والاتصالات اللي بيخرج بيها. المفتاح اللي جنب أي صف هو اللي بيشغّلها ويقفلها — وأنت اللي بتتحكم، مش هو.</p>
+        <div id="ac-root"></div>
+      </div>
+    </section>
+
     <!-- ===== العروض التقديمية ===== -->
     <section class="section" id="sec-slides" data-section="slides" hidden>
       <div class="card">
@@ -2299,7 +2309,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=3.99.1661"></script>
+      <script defer src="assets/bundle.min.js?v=3.99.1717"></script>
       <!-- build:scripts:end -->
 
 <script>
