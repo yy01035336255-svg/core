@@ -322,7 +322,7 @@
     if (off) l.push(id);
     try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
   }
-  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand, safeCalc: safeCalc, localRun: localRun, clearPending: function () { PENDING = null; } };
+  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand, safeCalc: safeCalc, localRun: localRun, searchAll: searchAll, clearPending: function () { PENDING = null; } };
 
   function injectCss() {
     if (document.querySelector("style[data-home]")) return;
@@ -573,6 +573,45 @@
 
   var PENDING = null; // أمر مستني تأكيد
 
+  /* بحث شامل في كل الأقسام (مخزون · عملاء · فواتير · مصاريف · ديون · مهام) */
+  function searchAll(D, q) {
+    var out = [];
+    var has = function (text) { return String(text || "").indexOf(q) > -1; };
+    if (D.items) {
+      D.items().forEach(function (row) {
+        if (has(row.name)) out.push("📦 مخزون: " + row.name + " — " + (row.qty || 0) + " " + (row.unit || ""));
+      });
+    }
+    if (D.customers) {
+      D.customers().forEach(function (row) {
+        if (has(row.name)) out.push("👤 عميل: " + row.name + (row.phone ? " — " + row.phone : "") + (row.total ? " · إجمالي " + row.total : ""));
+      });
+    }
+    if (D.invoices) {
+      D.invoices().forEach(function (row) {
+        var inRows = (row.rows || []).some(function (line) { return has(line.name); });
+        if (has(row.client) || inRows) out.push("🧾 فاتورة " + (row.number || "") + " — " + (row.client || "من غير اسم") + " · " + (row.total || 0) + " ج.م");
+      });
+    }
+    if (D.expenses) {
+      D.expenses().forEach(function (row) {
+        if (has(row.name)) out.push("💸 مصروف: " + row.name + " — " + (row.amount || 0) + " ج.م");
+      });
+    }
+    if (D.debts) {
+      D.debts().forEach(function (row) {
+        if (has(row.name)) out.push("📕 دين: " + row.name + " — " + (row.amount || 0) + " ج.م");
+      });
+    }
+    var tasks = D.appts ? D.appts() : (D.tasks ? D.tasks() : []);
+    if (tasks) {
+      tasks.forEach(function (row) {
+        if (has(row.title)) out.push("📌 مهمة: " + row.title + (row.date ? " — " + row.date : ""));
+      });
+    }
+    return out.slice(0, 20);
+  }
+
   function localRun(text) {
     var D = window.CoreData;
     if (!D) return null;
@@ -631,6 +670,16 @@
       var d = new Date(); var iso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
       D.addTask({ title: title, date: iso, from: "الرئيسية" });
       return "✅ اتنفّذ — المهام: ضفت «" + title + "» على " + iso + ".";
+    }
+
+    // بحث شامل: بيدوّر في كل الأقسام مرة واحدة
+    var find = t.match(/^(?:دوّر|دور|ابحث|بحث)\s+(?:على|عن|في)?\s*(.+)$/);
+    if (find) {
+      var q = cname(find[1]);
+      if (!q) return null;
+      var found = searchAll(D, q);
+      if (!found.length) return "مفيش نتائج لـ«" + q + "» في أي قسم.";
+      return "🔎 «" + q + "»:\n" + found.join("\n");
     }
 
     if (/(احسب|كم|حسبة)/.test(t) && /\d\s*[\+\-\*\/x×]\s*\d/.test(t)) {
