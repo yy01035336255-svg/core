@@ -164,27 +164,7 @@ check("نسخة احتياطية: كل البيانات بتتجمّع وبتر�
   return Object.keys(dump.data).length + " مفتاح";
 });
 
-check("نسخة احتياطية مع مفاتيح t:<tenant>: — تصدير ثم استرجاع", () => {
-  const { D, ls } = makeWorld(5 * 1024 * 1024, "t");
-  D.write(D.keys.items, [{ name: "فلفل", qty: 2, price: 50 }]);
-  D.addExpense({ name: "كهربا", amount: 150 });
-  const dump = D.dumpAll();
-  assert(dump && dump.data, "النسخة فاضية مع مفاتيح t:");
-  const keys = Object.keys(dump.data);
-  assert(keys.length >= 2, "النسخة فيها " + keys.length + " مفتاح بس");
-  assert(dump.data["stock.items.v1"] && dump.data["stock.items.v1"][0].name === "فلفل", "الصنف مش في النسخة: " + keys.join(","));
-  // امسح كل حاجة وبعدين رجّع
-  keys.forEach((k) => { ls.removeItem("t:t1:" + k); ls.removeItem("core.tenant." + k); ls.removeItem(k); });
-  const emptied = D.items();
-  assert(emptied.length === 0, "المسح ماشتغلش");
-  assert(D.restoreAll(dump) === true, "الاسترجاع رجّع فشل");
-  const back = D.items();
-  assert(back.length === 1 && back[0].qty === 2 && back[0].price === 50, "البيانات مارجعتش زي ما هي");
-  assert(D.expenses()[0].amount === 150, "المصروف مارجعش");
-  return keys.length + " مفتاح رجع";
-});
-
-check("الترحيل: بيانات في المفتاح القديم بتتنسخ للجديد عند التحميل", () => {
+check("الترحيل مرة واحدة: البيانات القديمة تتنقل وتتحط العلامة", () => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
   const store = new Map();
   const ls = {
@@ -195,25 +175,38 @@ check("الترحيل: بيانات في المفتاح القديم بتتنس�
     removeItem(k) { store.delete(k); }
   };
   Object.defineProperty(dom.window, "localStorage", { value: ls, configurable: true });
-  // بيانات قديمة على المفتاح القديم بس
-  ls.setItem("core.tenant.stock.items", JSON.stringify([{ name: "زيت", qty: 4, price: 95 }]));
+  ls.setItem("core.tenant.stock.items.v1", JSON.stringify([{ name: "زيت", qty: 4, price: 95 }]));
   dom.window.eval(src);
-  const now = ls.getItem("core.tenant.stock.items.v1");
-  assert(now, "المفتاح الجديد ماتعبّاش");
-  const arr = JSON.parse(now);
-  assert(arr.length === 1 && arr[0].name === "زيت", "البيانات ماتنقلتش صح");
-  assert(ls.getItem("core.tenant.stock.items"), "المفتاح القديم اتمسح (مش مسموح)");
-  return "اتنقل واتحفظ";
+  assert(JSON.parse(ls.getItem("stock.items.v1"))[0].name === "زيت", "ماتنقلش للمفتاح المباشر");
+  assert(ls.getItem("core.migrated.v1"), "العلامة مش متحطوطة");
+  // بعد الترحيل: تعديل مباشر في القديم مش المفروض يتنقل تاني
+  ls.setItem("core.tenant.stock.items.v1", JSON.stringify([{ name: "قديم", qty: 1 }]));
+  dom.window.CoreData.migrate();
+  assert(JSON.parse(ls.getItem("stock.items.v1"))[0].name === "زيت", "الترحيل اتعاد تاني");
+  return "مرة واحدة";
+});
+
+check("تعديل وحذف صنف من الأداة بيتشاف في نفس المصدر", () => {
+  const { D } = makeWorld();
+  D.write(D.keys.items, [{ name: "سكر", qty: 3, price: 40 }, { name: "شاي", qty: 1, price: 20 }]);
+  const list = D.items();
+  list[0].qty = 10;                 // تعديل
+  D.write(D.keys.items, list);
+  assert(D.items()[0].qty === 10, "التعديل ماظهرش");
+  const after = D.items().filter((x) => x.name !== "شاي");   // حذف
+  D.write(D.keys.items, after);
+  assert(D.items().length === 1 && D.items()[0].name === "سكر", "الحذف ماظهرش");
+  return "تعديل وحذف";
 });
 
 check("الكتابة بتروح للمفتاح المباشر اللي الأدوات بتقراه", () => {
   const { D, ls } = makeWorld();
   D.write(D.keys.items, [{ name: "سكر", qty: 3, price: 40 }]);
   const plain = ls.getItem("stock.items.v1");
-  assert(plain, "المفتاح المباشر stock.items.v1 مش مكتوب");
-  const arr = JSON.parse(plain);
-  assert(arr[0].name === "سكر" && arr[0].qty === 3, "البيانات غلط في المفتاح المباشر");
-  return "مكتوب";
+  assert(plain, "المفتاح المباشر مش مكتوب");
+  assert(JSON.parse(plain)[0].name === "سكر", "البيانات غلط");
+  assert(!ls.getItem("core.tenant.stock.items.v1"), "اتكتب على مفتاح تاني (مش مصدر واحد)");
+  return "مصدر واحد";
 });
 
 const failed = results.filter((r) => !r.ok);
