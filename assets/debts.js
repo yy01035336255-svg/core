@@ -170,7 +170,14 @@
     render();
   }
 
-  window.CoreDebts = { init: init, load: load, totals: totals, summaryText: summaryText };
+  // فاتورة آجلة بتتحول دين هنا — القايمة تتحدث لوحدها
+  document.addEventListener("core:data", function (event) {
+    var key = event && event.detail && event.detail.key;
+    if (key && String(key).indexOf("debts") !== 0) return;
+    try { render(); } catch (error) {}
+  });
+
+  window.CoreDebts = { init: init, load: load, totals: totals, summaryText: summaryText, render: render };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
