@@ -75,8 +75,8 @@
 
   /* زرار تراجع بعد حذف عميل */
   function showUndo(entry) {
-    var status = $("cust-status");
-    var listBox = $("cust-list");
+    var status = $("cu-status");
+    var listBox = $("cu-list");
     var anchor = status || listBox;
     if (!anchor || !anchor.parentElement) return;
     var old = document.getElementById("cust-undo");
