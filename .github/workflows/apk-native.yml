@@ -1,0 +1,63 @@
+name: apk-native
+
+# تطبيق أندرويد أصلي: Kotlin + واجهة HTML/JS في WebView.
+# الملفات محفوظة مسطّحة في apk/native والوركفلو بيرتّبها في مشروع Gradle.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: ترتيب المشروع
+        run: |
+          set -e
+          mkdir -p apk/native/app/src/main/java/com/youssef/nativeapp
+          mkdir -p apk/native/app/src/main/assets
+          cp apk/native/root.build.gradle apk/native/build.gradle
+          cp apk/native/app.build.gradle apk/native/app/build.gradle
+          cp apk/native/AndroidManifest.xml apk/native/app/src/main/AndroidManifest.xml
+          cp apk/native/MainActivity.kt apk/native/app/src/main/java/com/youssef/nativeapp/MainActivity.kt
+          cp apk/native/index.html apk/native/app/src/main/assets/index.html
+          echo "sdk.dir=$ANDROID_HOME" > apk/native/local.properties
+
+      - name: بناء APK
+        working-directory: apk/native
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: الحجم
+        run: ls -lh apk/native/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-apk
+          path: apk/native/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: نشر الملف في المستودع
+        if: success()
+        run: |
+          set -e
+          mkdir -p dist
+          cp apk/native/app/build/outputs/apk/debug/app-debug.apk dist/app-kotlin.apk
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/app-kotlin.apk
+          git commit -m "APK: kotlin build" || true
+          git push
