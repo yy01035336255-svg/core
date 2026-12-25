@@ -63,3 +63,4 @@ assets/home.js
 assets/lock.js
 assets/onboard.js
 assets/sync.js
+assets/google-auth.js
