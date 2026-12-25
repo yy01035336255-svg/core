@@ -89,7 +89,7 @@ const REQUIRED = [
   "version-badge", "tabs", "settings-sheet", "kb-body", "kb-save", "kb-ask", "kb-docs",
   "task-input", "task-add", "task-list", "inbox-body", "brief-body", "changelog-body", "guard-status",
   "build-input", "build-plan-btn", "build-apply", "build-list",
-  "home-stats", "home-latest", "home-tasks", "home-health", "home-at",
+  "home-latest", "home-tasks", "home-health", "home-at",
   "mon-url", "mon-needle", "mon-every", "mon-add", "mon-list", "mon-status",
   "backup-download", "backup-status", "backup-restore",
   "install-app", "install-hint", "net-status", "push-enable", "push-disable", "push-status",
