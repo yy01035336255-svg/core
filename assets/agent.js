@@ -405,6 +405,8 @@
 
   var TOOLS = {};
 
+  var LAST = { text: "", kind: "", at: 0 };
+
   TOOLS.open = {
     title: "فتح قسم",
     level: 1,
@@ -505,6 +507,8 @@
     run: function () {
       var box = $("file-text");
       var txt = box && !box.hidden ? String(box.value || "") : "";
+      var fromLast = false;
+      if (!txt && LAST.text && now() - LAST.at < 5 * 60 * 1000) { txt = LAST.text; fromLast = true; }
       if (!txt) {
         var inp = $("file-input");
         if (inp) { try { inp.click(); } catch (e) {} }
@@ -524,7 +528,7 @@
         return { s: s, score: score / Math.sqrt(index + 1) };
       }).sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
       var top = ranked.map(function (r) { return clip(r.s, 130); });
-      return { ok: true, text: "الملف: " + ar(words) + " كلمة · " + ar(sentences.length) + " جملة. أهم النقط: " + top.join(" • ") };
+      return { ok: true, text: (fromLast ? "من آخر " + (LAST.kind || "نتيجة") + ": " : "الملف: ") + ar(words) + " كلمة · " + ar(sentences.length) + " جملة. أهم النقط: " + top.join(" • ") };
     }
   };
 
@@ -555,6 +559,7 @@
       return webSearch(query, 5).then(function (list) {
         if (!list.length) return { ok: false, text: "مفيش نتايج للبحث ده — جرّب كلمات أقل." };
         var lines = list.slice(0, 4).map(function (item, i) { return "(" + (i + 1) + ") " + clip(item.title, 90) + " — " + item.host; });
+        LAST = { text: list.map(function (i) { return (i.title || "") + ". " + (i.snippet || ""); }).join(" "), kind: "بحث", at: now() };
         return {
           ok: true,
           text: "لقيت " + ar(list.length) + " مصدر: " + lines.join(" · "),
@@ -574,6 +579,7 @@
                 (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}(\/[^\s]*)?/i) || [])[0] || "";
       if (!url) return { ok: false, text: "اكتب اللينك اللي أقراه." };
       return readPage(url).then(function (page) {
+        LAST = { text: page.text, kind: "الصفحة", at: now() };
         var body = page.text.split("\n").filter(function (l) { return l.trim().length > 40; }).slice(0, 4).join(" ");
         return { ok: true, text: "قرأت «" + clip(page.title, 70) + "» (" + ar(page.chars) + " حرف). المهم: " + clip(body, 400) };
       }, function (error) { return { ok: false, text: "مش قادر أقرا الصفحة: " + netError(error) }; });
@@ -1083,10 +1089,14 @@
   var SPLIT_RE = /[،,]\s*|\s+(?:ثم|بعدها|بعد\s+كده|بعدين)\s+|\s+و\s*(?=(?:اعمل|انشر|ابحث|افحص|هات|طلّع|لخّص|لخص|صدّر|اقرا|احسب|راجع|روح|افتح|حلّل|حلل|خطّط|خطط))/;
 
   function splitSteps(text) {
+    var whole = String(text || "").trim();
     var parts = String(text || "").split(SPLIT_RE).map(function (s) { return s.trim(); }).filter(Boolean);
-    if (parts.length < 2) return [String(text || "").trim()];
+    if (parts.length < 2) return [whole];
     var usable = parts.filter(function (p) { return pickTool(p) !== ""; });
-    return usable.length >= 2 ? usable : [String(text || "").trim()];
+    if (usable.length < 2) return [whole];
+    var tools = usable.map(function (p) { return pickTool(p); });
+    var unique = tools.filter(function (t, i) { return tools.indexOf(t) === i; });
+    return unique.length >= 2 ? usable : [whole];
   }
 
   function fallbackRun(text) {
