@@ -464,7 +464,8 @@
     /* دايمًا بنحمّل النسخة الحالية من shared/data.js — الـbundle ممكن يكون فيه نسخة أقدم */
     if (window.CoreData && window.CoreData.migrate && window.CoreData.restoreAll) return cb();
     var s = document.createElement("script");
-    s.src = "shared/data.js?v=1.0.0";
+    // كاسر كاش متغيّر: الرقم الثابت كان بيخلّي المتصفح يخدم نسخة قديمة من data.js
+    s.src = "shared/data.js?v=" + (window.APP_VERSION || Date.now());
     s.onload = cb; s.onerror = cb;
     document.head.appendChild(s);
   }
