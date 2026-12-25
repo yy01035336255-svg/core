@@ -240,8 +240,22 @@
       + '<p style="margin:18px 0 0;font-size:12px;color:#8fb7ae">جلسة واحدة تفتح اللوحة وكل أدواتها على جهازك.</p>'
       + '</div>';
 
+    /* لو فيه بوابة قديمة على الصفحة، اتشال — البوابة الجديدة هي اللي تبان */
+    try { doc.querySelectorAll(".my-gate").forEach(function (n) { n.remove(); }); } catch (e) {}
     doc.body.appendChild(box);
+    try {
+      var sweeps = 0;
+      var sweep = setInterval(function () {
+        sweeps += 1;
+        try { doc.querySelectorAll(".my-gate").forEach(function (n) { n.remove(); }); } catch (e) {}
+        if (sweeps > 8) clearInterval(sweep);
+      }, 400);
+    } catch (e) {}
     try { doc.body.style.overflow = "hidden"; } catch (e) {}
+    var hide = doc.createElement("style");
+    hide.id = "core-wall-hide";
+    hide.textContent = "body > *:not(#core-wall){visibility:hidden !important;}";
+    (doc.head || doc.documentElement).appendChild(hide);
 
     var msg = box.querySelector("#core-wall-msg");
     box.querySelectorAll("[data-provider]").forEach(function (button) {
@@ -257,6 +271,7 @@
     return new Promise(function (resolve) {
       function close() {
         try { box.remove(); } catch (e) {}
+        try { var st = doc.getElementById("core-wall-hide"); if (st) st.remove(); } catch (e) {}
         try { doc.body.style.overflow = ""; } catch (e) {}
         resolve(user());
       }
