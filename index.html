@@ -13,6 +13,18 @@
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
   <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1661">
+  <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
+  <style id="core-lock-css">html.core-locked body > *:not(#core-wall){visibility:hidden !important}</style>
+  <script>
+  (function () {
+    var d = document.documentElement;
+    d.classList.add("core-locked");
+    try {
+      var s = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (!s || !s.token || s.mode === "device") localStorage.removeItem("core.auth.session");
+    } catch (e) {}
+  })();
+  </script>
   <script src="shared/auth.js"></script>
 </head>
 <body>
@@ -2322,12 +2334,23 @@
     }
   } catch (e) {}
   bridge();
-  /* بوابة الدخول: مفيش أي محتوى قبل الجلسة */
+  /* بوابة الدخول: مفيش أي محتوى قبل جلسة متأكدة من السيرفر */
+  function unlock() {
+    try { document.documentElement.classList.remove("core-locked"); } catch (e) {}
+  }
+  function gateNow() {
+    A.wall({ appName: "لوحة التحكم" }).then(bridge);
+  }
   try {
     if (!A.isSignedIn()) {
-      A.wall({ appName: "لوحة التحكم" }).then(bridge);
+      gateNow();
+    } else {
+      A.verify().then(function (ok) {
+        if (ok) { bridge(); unlock(); }
+        else { try { A.signOut(); } catch (e) {} gateNow(); }
+      }).catch(function () { gateNow(); });
     }
-  } catch (e) {}
+  } catch (e) { gateNow(); }
 })();
 </script>
 <script>

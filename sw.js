@@ -6,7 +6,7 @@
    الكاش بيتحدث لوحده مع كل إصدار، ومفيش أي بيانات حساب بتتخزن هنا.
    ============================================================ */
 
-var CACHE = "youssef-shell-v9";
+var CACHE = "youssef-shell-v10";
 var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.min.css", "assets/logo.svg", "assets/bundle.min.js"];
 
 self.addEventListener("install", function (event) {
