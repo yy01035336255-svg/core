@@ -4165,7 +4165,7 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders", "expenses", "shopping",
+    var names = ["agent", "home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders", "expenses", "shopping",
       "group-work", "group-code", "group-auto", "group-content"];
     // كل قسم تابع لأنهي صفحة — الترتيب ده هو اللي بيحدد التاب النشط
     var GROUP_OF_SECTION = {
