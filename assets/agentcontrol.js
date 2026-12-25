@@ -147,9 +147,13 @@
     A.isAllowed = function (id) { return isOn(id); };
     if (!A.__acWrapped && typeof A.run === "function") {
       var origRun = A.run;
-      A.run = function () {
+      A.run = function (text) {
+        var raw = String(text == null ? "" : text);
+        var parts = raw.split(/[،,]|\s+(?:ثم|بعدها|بعدين)\s+/).map(function (p) { return p.trim(); }).filter(Boolean);
+        running = { text: clip(raw, 80), at: Date.now(), queue: parts.slice(1) };
+        renderTasks([]);
         var out = origRun.apply(this, arguments);
-        Promise.resolve(out).then(function () { refreshLog(); }, function () { refreshLog(); });
+        Promise.resolve(out).then(function () { running = null; refreshLog(); }, function () { running = null; refreshLog(); });
         return out;
       };
       A.__acWrapped = true;
@@ -329,6 +333,8 @@
   /* ---------- الرسم ---------- */
 
   var root = null;
+  var tasksHost = null;
+  var running = null;
   var statusEl = null;
   var groupsHost = null;
   var storeHost = null;
@@ -387,6 +393,19 @@
       "#sec-agentcontrol .ac-ok{color:#047857;font-weight:700}",
       "#sec-agentcontrol .ac-bad{color:#b91c1c;font-weight:700}",
       "#sec-agentcontrol .ac-note2{color:#5c4747;flex:1;min-width:0}",
+      "#sec-agentcontrol .ac-tasks{display:flex;flex-direction:column;padding:4px 12px 10px}",
+      "#sec-agentcontrol .ac-task{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed #f3e4e4;font-size:13px}",
+      "#sec-agentcontrol .ac-task:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-num{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--ag-soft);color:var(--ag-dark);border:1px solid var(--ag-line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}",
+      "#sec-agentcontrol .ac-task-body{flex:1;min-width:0}",
+      "#sec-agentcontrol .ac-task-name{font-weight:600;color:var(--ag-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#sec-agentcontrol .ac-task-meta{font-size:11.5px;color:#a98a8a}",
+      "#sec-agentcontrol .ac-mark{flex:0 0 auto;font-size:22px;line-height:1;width:34px;text-align:center}",
+      "#sec-agentcontrol .ac-mark.done{color:#059669;font-size:30px;text-shadow:0 2px 6px rgba(5,150,105,.25)}",
+      "#sec-agentcontrol .ac-mark.fail{color:#b91c1c}",
+      "#sec-agentcontrol .ac-mark.run{color:#b45309}",
+      "#sec-agentcontrol .ac-mark.todo{color:#a98a8a}",
+      "#sec-agentcontrol .ac-chip{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;color:#7c5a5a;background:#fbf5f5}",
       "@media (max-width:520px){#sec-agentcontrol .ac-row{padding:10px 11px}#sec-agentcontrol .ac-desc{font-size:12px}}"
     ].join("\n");
     var style = document.createElement("style");
@@ -455,6 +474,56 @@
     if (note) head.appendChild(el("p", null, note));
     box.appendChild(head);
     return box;
+  }
+
+  function taskList(serverRows) {
+    var rows = [];
+    if (serverRows && serverRows.length) {
+      rows = serverRows.slice(0, 12).reverse().map(function (row) {
+        return { tool: row.tool || "", note: row.note || "", ok: row.ok, at: row.created_at };
+      });
+    } else {
+      rows = readLocalLog().slice(-12).map(function (item) {
+        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, at: item.at };
+      });
+    }
+    if (running) {
+      rows.push({ tool: "شغالة", note: running.text, ok: null, at: running.at, live: true });
+      (running.queue || []).forEach(function (step) {
+        rows.push({ tool: "", note: step, ok: null, at: running.at, queued: true });
+      });
+    }
+    return rows;
+  }
+
+  function renderTasks(serverRows) {
+    if (!tasksHost) return;
+    tasksHost.innerHTML = "";
+    var box = groupShell("المهام", "مهام الإيجنت الحقيقية مرقّمة — من سجل التشغيل. العلامة الخضراء معناها خلصت.");
+    var host = el("div", "ac-tasks");
+    var rows = taskList(serverRows);
+    if (!rows.length) {
+      host.appendChild(el("p", "ac-note", "مفيش مهام لسه. اكتب أمر في قسم «ايجنت» وأول مهمة هتظهر هنا على طول."));
+    }
+    rows.forEach(function (row, index) {
+      var line = el("div", "ac-task");
+      line.appendChild(el("span", "ac-num", ar(index + 1)));
+      var body = el("div", "ac-task-body");
+      body.appendChild(el("div", "ac-task-name", clip(row.note || "(بدون وصف)", 70)));
+      var meta = el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : ""));
+      body.appendChild(meta);
+      line.appendChild(body);
+      var mark = "…";
+      var cls = "todo";
+      if (row.live) { mark = "⏳"; cls = "run"; }
+      else if (row.queued) { mark = "…"; cls = "todo"; }
+      else if (row.ok === true) { mark = "✅"; cls = "done"; }
+      else if (row.ok === false) { mark = "❌"; cls = "fail"; }
+      line.appendChild(el("span", "ac-mark " + cls, mark));
+      host.appendChild(line);
+    });
+    box.appendChild(host);
+    tasksHost.appendChild(box);
   }
 
   function renderGroups() {
@@ -585,7 +654,7 @@
   }
 
   function refreshLog() {
-    logLoad().then(function (rows) { renderLog(rows); }, function () { renderLog([]); });
+    logLoad().then(function (rows) { renderLog(rows); renderTasks(rows); }, function () { renderLog([]); renderTasks([]); });
   }
 
   function build() {
@@ -606,6 +675,9 @@
     statusEl = el("div", "ac-sum");
     root.appendChild(statusEl);
 
+    tasksHost = el("div");
+    root.appendChild(tasksHost);
+
     groupsHost = el("div");
     root.appendChild(groupsHost);
 
@@ -618,6 +690,7 @@
     needsHost = el("div");
     root.appendChild(needsHost);
 
+    renderTasks([]);
     renderGroups();
     renderMemory([]);
     renderLog([]);
@@ -671,6 +744,20 @@
 
   document.addEventListener("core:agent-log", function () {
     if (root && root.getAttribute("data-ready") === "1") refreshLog();
+  });
+
+  // حدث المهام: أي جزء يبلّغ إن مهمة بدأت أو خلصت
+  document.addEventListener("agent:task", function (event) {
+    var detail = (event && event.detail) || {};
+    if (root && root.getAttribute("data-ready") === "1") {
+      if (detail.state === "running" && detail.text) {
+        running = { text: clip(detail.text, 80), at: Date.now(), queue: [] };
+        renderTasks([]);
+      } else {
+        running = null;
+        refreshLog();
+      }
+    }
   });
 
   document.addEventListener("core:section", function (event) {
