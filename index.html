@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
   <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1661">
+  <script src="shared/auth.js?v=1.1.0"></script>
 </head>
 <body>
 
@@ -2289,6 +2290,38 @@
       <script defer src="assets/bundle.min.js?v=3.99.1661"></script>
       <!-- build:scripts:end -->
 
+<script>
+/* ===== الدخول الموحّد بجوجل =====
+   نفس جلسة shared/auth.js اللي كل الأقسام بتستخدمها، وبتتحوّل كمان لجلسة
+   الحساب والمزامنة (core.sb.session) — بالمعرّف (uid) والإيميل، عشان المزامنة
+   تشتغل على طول بعد الرجوع من جوجل من غير ما تستنى تحديث التوكن. */
+(function () {
+  var A = window.CoreAuth;
+  if (!A) return;
+  function bridge() {
+    try {
+      var s = A.session && A.session();
+      if (!s || !s.token) return false;
+      var cur = JSON.parse(localStorage.getItem("core.sb.session") || "null");
+      if (cur && cur.access_token === s.token && cur.user && cur.user.id) return false;
+      localStorage.setItem("core.sb.session", JSON.stringify({
+        access_token: s.token,
+        refresh_token: s.refresh || "",
+        expires_at: Date.now() + 3500 * 1000,
+        user: { id: s.uid || "", email: s.email || "" }
+      }));
+      document.dispatchEvent(new CustomEvent("core:auth-changed"));
+      return true;
+    } catch (e) { return false; }
+  }
+  try {
+    if (A.absorbRedirect() && A.hydrate) {
+      A.hydrate().then(bridge).catch(function () {});
+    }
+  } catch (e) {}
+  bridge();
+})();
+</script>
 <script>
 /* تظبيط تمييز القسم بعد ترتيب أدوات الشغل / الذكاء الاصطناعي (٢٥/١٢/٢٠٢٦) */
 document.addEventListener("core:section", function (event) {
