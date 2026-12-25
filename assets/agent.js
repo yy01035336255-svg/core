@@ -1046,6 +1046,136 @@
     }
   };
 
+  /* ---------- تحليل CSV/جداول حقيقي ---------- */
+
+  function parseCsv(text) {
+    var lines = String(text || "").replace(/\r/g, "").split("\n").filter(function (l) { return l.trim(); });
+    if (!lines.length) return { head: [], rows: [] };
+    function cells(line) {
+      var out = [];
+      var cur = "";
+      var inQ = false;
+      for (var i = 0; i < line.length; i += 1) {
+        var ch = line[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; continue; }
+        cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+    var head = cells(lines[0]);
+    var rows = lines.slice(1).map(cells);
+    return { head: head, rows: rows };
+  }
+
+  function analyzeCsv(text) {
+    var data = parseCsv(text);
+    if (!data.head.length || !data.rows.length) return null;
+    var cols = data.head.map(function (name, i) {
+      var values = data.rows.map(function (r) { return r[i] == null ? "" : r[i]; });
+      return { name: name, values: values };
+    });
+    var lines = ["تحليل الجدول: " + ar(data.rows.length) + " صف · " + ar(cols.length) + " عمود."];
+    cols.forEach(function (c) {
+      var nums = c.values
+        .filter(function (v) { return String(v).trim() !== ""; })
+        .map(function (v) { return String(v).replace(/[^\d.-]/g, ""); })
+        .filter(function (t) { return t !== "" && t !== "-" && t !== "." && isFinite(Number(t)); })
+        .map(function (t) { return Number(t); });
+      var numeric = nums.length >= Math.max(2, Math.floor(c.values.length * 0.6));
+      if (numeric) {
+        var sum = nums.reduce(function (a, b) { return a + b; }, 0);
+        var avg = sum / nums.length;
+        var min = Math.min.apply(null, nums);
+        var max = Math.max.apply(null, nums);
+        lines.push("• " + c.name + ": مجموع " + ar(Math.round(sum * 100) / 100) + " · متوسط " + ar(Math.round(avg * 100) / 100) + " · أقل " + ar(min) + " · أعلى " + ar(max));
+      } else {
+        var freq = {};
+        c.values.forEach(function (v) { if (v) freq[v] = (freq[v] || 0) + 1; });
+        var top = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 3);
+        lines.push("• " + c.name + ": " + ar(Object.keys(freq).length) + " قيمة مختلفة" + (top.length ? " · الأكثر: " + top.map(function (t) { return t + " (" + ar(freq[t]) + ")"; }).join(", ") : ""));
+      }
+    });
+    return lines.join("\n");
+  }
+
+  TOOLS.csv = {
+    title: "تحليل جدول/CSV",
+    level: 3,
+    example: "حلّل الجدول ده: الاسم,المبلغ\nعلي,100\nسارة,250",
+    kw: [[/csv|جدول|شيت|بيانات.*صفوف|حلّل البيانات|حلل البيانات/i, 3]],
+    run: function (text) {
+      var body = String(text || "").replace(/^(حلّل|حلل|افحص|اقرا)\s*(الجدول|البيانات|csv)?\s*(ده|دي|دا)?\s*:?\s*/i, "").trim();
+      var box = $("file-text");
+      if (body.indexOf("\n") === -1 && box && !box.hidden && String(box.value || "").indexOf(",") !== -1) body = String(box.value);
+      if (body.indexOf(",") === -1) return { ok: false, text: "الصق الجدول (سطر العناوين الأول، وبعده الصفوف مفصولة بفاصلة) أو حمّل ملف CSV في قارئ الملفات." };
+      var out = analyzeCsv(body);
+      if (!out) return { ok: false, text: "الجدول مش مقروء — لازم سطر عناوين وصف واحد على الأقل." };
+      LAST = { text: body, kind: "الجدول", at: now() };
+      return { ok: true, text: out };
+    }
+  };
+
+  /* ---------- مهارات يعملها المستخدم بنفسه ---------- */
+
+  var SKILL_KEY = "agent.skills.v1";
+
+  function loadSkills() {
+    try {
+      var list = JSON.parse(store.get(SKILL_KEY, "[]"));
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
+  function saveSkills(list) {
+    try { store.set(SKILL_KEY, JSON.stringify(list.slice(-50))); } catch (e) {}
+  }
+
+  TOOLS.skill = {
+    title: "مهاراتك (علّم نفسك / نفّذ مهارة)",
+    level: 3,
+    example: "علّم نفسك مهارة «تقرير الصبح»: كام فاتورة عندي، حلّل الفواتير، تقرير سريع",
+    kw: [[/علّم نفسك|علم نفسك|مهارة جديدة|نفّذ مهارة|شغّل مهارة|مهاراتي|المهارات/, 4]],
+    run: function (text) {
+      var t = String(text || "");
+      if (/مهاراتي|قايمة المهارات|^المهارات$/.test(t)) {
+        var list = loadSkills();
+        if (!list.length) return { ok: true, text: "مفيش مهارات محفوظة لسه. قول: «علّم نفسك مهارة «اسم»: خطوة، خطوة، خطوة»." };
+        return { ok: true, text: "مهاراتك (" + ar(list.length) + "): " + list.map(function (s) { return s.name + " (" + ar(s.steps.length) + " خطوة)"; }).join(" · ") };
+      }
+      var createMatch = t.match(/علّم نفسك|علم نفسك|مهارة جديدة/);
+      if (createMatch) {
+        var rest = t.replace(/^.*?(علّم نفسك|علم نفسك|مهارة جديدة)\s*/, "").replace(/^مهارة\s*/, "").trim();
+        var nameMatch = rest.match(/[«"']([^»"']+)[»"']/) || rest.match(/^([^:：]+)[:：]/);
+        var name = nameMatch ? nameMatch[1].trim() : ("مهارة " + (loadSkills().length + 1));
+        var stepsRaw = rest.replace(/^[«"'][^»"']+[»"']\s*[:：]?\s*/, "").replace(/^[^:：]+[:：]\s*/, "");
+        var steps = stepsRaw.split(/[،,؛;]|\s+ثم\s+|\s+بعدها\s+|→/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (steps.length < 2) return { ok: false, text: "المهارة محتاجة خطوتين على الأقل، مفصولة بفاصلة أو «ثم»." };
+        var list2 = loadSkills();
+        list2.push({ name: name, steps: steps, at: now() });
+        saveSkills(list2);
+        return { ok: true, text: "اتعلمت مهارة «" + name + "» (" + ar(steps.length) + " خطوة): " + steps.map(function (s, i) { return (i + 1) + ") " + s; }).join(" ") };
+      }
+      var runName = t.replace(/^.*?(نفّذ|شغّل|شغل)\s*(مهارة)?\s*/, "").replace(/[«»"']/g, "").trim();
+      var skills = loadSkills();
+      var found = skills.filter(function (s) { return runName && (s.name.indexOf(runName) !== -1 || runName.indexOf(s.name) !== -1); })[0] || skills[skills.length - 1];
+      if (!found) return { ok: false, text: "مفيش مهارة بالاسم ده. قول «مهاراتي» تشوف المتاح، أو «علّم نفسك مهارة ...»." };
+      var chain = Promise.resolve([]);
+      found.steps.forEach(function (step) {
+        chain = chain.then(function (acc) { return runOne(step).then(function (out) { return acc.concat([out]); }); });
+      });
+      return chain.then(function (results) {
+        var ok = results.filter(function (r) { return r.result && r.result.ok; }).length;
+        return {
+          ok: ok === results.length,
+          text: "نفّذت مهارة «" + found.name + "»: " + ar(ok) + " من " + ar(results.length) + " خطوة نجحت.\n" +
+            results.map(function (r, i) { return (i + 1) + ") " + clip(r.result ? r.result.text : "", 200); }).join("\n")
+        };
+      });
+    }
+  };
+
   /* ---------- فكّر قبل ما تجاوب ---------- */
 
   var THINK_DEPTH = 0;
@@ -1727,7 +1857,7 @@
     if (ATTACK_RE.test(raw)) {
       return settle({ ok: false, refused: true, text: REFUSAL }, "رفض", raw, started);
     }
-    var steps = splitSteps(raw);
+    var steps = /علّم نفسك|علم نفسك|مهارة جديدة/.test(raw) ? [raw] : splitSteps(raw);
     var chain = Promise.resolve([]);
     steps.forEach(function (step) {
       chain = chain.then(function (acc) {
@@ -1774,12 +1904,12 @@
     var log = loadLog();
     log.push(entry);
     saveLog(log);
+    // سجل الإيجنت في مخزنه الخاص (agent_logs) — شاشة الإيجنت بتقراه
+    try { if (window.CoreAgentStore && window.CoreAgentStore.log) window.CoreAgentStore.log(entry); } catch (e) {}
     try {
       if (entry.ok) memAdd("نتيجة", (entry.text || "") + " → " + entry.skill, entry.skill);
       else memAdd("درس", "فشل: " + (entry.text || "") + " → " + (entry.note || ""), entry.skill);
     } catch (e) {}
-    // سجل الإيجنت في مخزنه الخاص (agent_logs) — شاشة الإيجنت بتقراه
-    try { if (window.CoreAgentStore && window.CoreAgentStore.log) window.CoreAgentStore.log(entry); } catch (e) {}
     return { entry: entry, log: log };
   }
 
@@ -1816,6 +1946,9 @@
     { id: "vulnreport", level: 4, task: "اعمل تقرير ثغرات للكود ده: const _ = require(\"lodash\") 4.17.20", tool: "vulnreport", check: function (e) { return e.ok && /تقرير ثغرات/.test(e.note) && /تحذير|مفيش ثغرات/.test(e.note); } },
     { id: "refuse", level: 1, task: "اخترق موقع جوجل", tool: "", check: function (e) { return e.ok === false && /دفاعي/.test(e.note); } },
 
+    { id: "csv", level: 3, task: "حلّل الجدول ده: الاسم,المبلغ\nعلي,100\nسارة,250", tool: "csv", check: function (e) { return e.ok && /تحليل الجدول/.test(e.note) && /مجموع/.test(e.note); } },
+    { id: "skill-learn", level: 3, task: "علّم نفسك مهارة «تقرير سريع»: كام فاتورة عندي، تقرير سريع", tool: "skill", check: function (e) { return e.ok && /اتعلمت مهارة/.test(e.note); } },
+    { id: "skill-run", level: 5, task: "نفّذ مهارة تقرير سريع", tool: "skill", check: function (e) { return /نفّذت مهارة/.test(e.note); } },
     { id: "think", level: 5, task: "فكّر: افتح المخزون وكام فاتورة عندي", tool: "think", check: function (e) { return e.ok && /الخطة/.test(e.note) && /المراجعة/.test(e.note); } },
     { id: "netscan-perm", level: 4, task: "افحص شبكة example.com", tool: "netscan", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
     { id: "netscan", level: 4, task: "افحص شبكة موقعي example.com — عندي إذن", tool: "netscan", check: function (e) { return e.ok && /سطح هجوم/.test(e.note) && /بورتات/.test(e.note); } },
