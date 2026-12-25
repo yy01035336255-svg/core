@@ -275,20 +275,28 @@
     } else {
       try { result = SKILLS[name].run(t); } catch (error) { result = { ok: false, note: "حصل خطأ: " + (error && error.message ? error.message : "غير معروف") }; }
     }
-    var entry = {
-      at: started,
-      text: t,
-      skill: name || "—",
-      ok: !!result.ok,
-      note: result.note || "",
-      image: result.image || "",
-      link: result.link || "",
-      ms: now() - started
+    var settle = function (r) {
+      var entry = {
+        at: started,
+        text: t,
+        skill: name || "—",
+        ok: !!r.ok,
+        note: r.note || "",
+        image: r.image || "",
+        link: r.link || "",
+        ms: now() - started
+      };
+      var log = loadLog();
+      log.push(entry);
+      saveLog(log);
+      return { entry: entry, log: log };
     };
-    var log = loadLog();
-    log.push(entry);
-    saveLog(log);
-    return { entry: entry, log: log };
+    if (result && typeof result.then === "function") {
+      return result.then(settle, function (error) {
+        return settle({ ok: false, note: "حصل خطأ: " + (error && error.message ? error.message : "غير معروف") });
+      });
+    }
+    return settle(result);
   }
 
   // ---------- اختبارات التقييم ----------
@@ -312,19 +320,24 @@
   function runEvals() {
     var rows = [];
     var started = now();
-    for (var i = 0; i < EVALS.length; i += 1) {
-      var item = EVALS[i];
-      var res = runCommand(item.task);
-      var entry = res.entry;
-      var pass = false;
-      try { pass = !!item.check(entry); } catch (e) { pass = false; }
-      var routed = (item.skill || "—") === entry.skill;
-      rows.push({ id: item.id, task: item.task, skill: entry.skill, routed: routed, pass: pass, note: entry.note, ms: entry.ms });
-    }
-    var passed = rows.filter(function (r) { return r.pass; }).length;
-    var report = { at: now(), total: rows.length, passed: passed, failed: rows.length - passed, ms: now() - started, rows: rows };
-    try { store.set(EVAL_KEY, JSON.stringify(report)); } catch (e) {}
-    return report;
+    var chain = Promise.resolve();
+    EVALS.forEach(function (item) {
+      chain = chain.then(function () {
+        return Promise.resolve(runCommand(item.task)).then(function (res) {
+          var entry = res.entry;
+          var pass = false;
+          try { pass = !!item.check(entry); } catch (e) { pass = false; }
+          var routed = (item.skill || "—") === entry.skill;
+          rows.push({ id: item.id, task: item.task, skill: entry.skill, routed: routed, pass: pass, note: entry.note, ms: entry.ms });
+        });
+      });
+    });
+    return chain.then(function () {
+      var passed = rows.filter(function (r) { return r.pass; }).length;
+      var report = { at: now(), total: rows.length, passed: passed, failed: rows.length - passed, ms: now() - started, rows: rows };
+      try { store.set(EVAL_KEY, JSON.stringify(report)); } catch (e) {}
+      return report;
+    });
   }
 
   var LOCK_KEY = "agent.unlocked";
@@ -433,8 +446,16 @@
 
     function submit() {
       var text = input.value;
-      var res = runCommand(text);
       input.value = "";
+      var res = runCommand(text);
+      if (res && typeof res.then === "function") {
+        say("بينفّذ…", "");
+        res.then(function (done) {
+          renderLog(done.log);
+          say(done.entry.ok ? "تم ✓" : "مش تمام", done.entry.ok ? "ok" : "bad");
+        });
+        return;
+      }
       renderLog(res.log);
       say(res.entry.ok ? "تم ✓" : "مش تمام", res.entry.ok ? "ok" : "bad");
     }
@@ -456,10 +477,11 @@
         evalBtn.disabled = true;
         say("بجرّب…", "");
         setTimeout(function () {
-          var report = runEvals();
-          renderEval(report);
-          evalBtn.disabled = false;
-          say("التقييم خلص: " + report.passed + " من " + report.total, report.failed ? "bad" : "ok");
+          Promise.resolve(runEvals()).then(function (report) {
+            renderEval(report);
+            evalBtn.disabled = false;
+            say("التقييم خلص: " + report.passed + " من " + report.total, report.failed ? "bad" : "ok");
+          });
         }, 30);
       });
     }
