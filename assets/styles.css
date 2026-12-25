@@ -2297,3 +2297,9 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
 .sl-gh .hint { margin: 8px 0; overflow-wrap: anywhere; word-break: break-word; }
 .sl-gh input { width: 100%; box-sizing: border-box; }
 .sl-gh .actions { margin-top: 8px; flex-wrap: wrap; }
+
+/* أهداف لمس ٤٤×٤٤ (شريط المحرر · خيارات المقارنة · أسهم الشرائح · «مدفوعة») */
+.ed-toolbar .mini { min-width: 44px; min-height: 44px; }
+#sl-up, #sl-down { min-width: 44px; min-height: 44px; }
+.switch-line { min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.inv-paid-line { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
