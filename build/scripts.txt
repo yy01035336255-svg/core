@@ -1,3 +1,4 @@
+assets/vendor/qrcode.min.js
 assets/app.js
 assets/dbforms.js
 assets/serverjobs.js
