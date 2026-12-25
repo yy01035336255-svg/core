@@ -127,6 +127,31 @@
     return result;
   }
 
+  /* مبيعات النهاردة: مجموع فواتير نفس اليوم */
+  function salesToday(list) {
+    var todayText = today();
+    var rows = (list || load()).filter(function (item) { return String(item.date || "") === todayText; });
+    var total = rows.reduce(function (sum, item) { return sum + (Number(item.total) || 0); }, 0);
+    return { count: rows.length, total: Math.round(total * 100) / 100 };
+  }
+
+  function renderSalesToday() {
+    var box = $("inv-total");
+    if (!box || !box.parentElement) return;
+    var line = $("inv-sales-today");
+    if (!line) {
+      line = document.createElement("p");
+      line.id = "inv-sales-today";
+      line.className = "hint";
+      line.style.fontWeight = "800";
+      box.parentElement.insertBefore(line, box.nextSibling);
+    }
+    var s = salesToday();
+    line.textContent = s.count
+      ? "مبيعات النهاردة: " + fmt(s.total) + " ج.م في " + arNum(s.count) + " فاتورة."
+      : "مبيعات النهاردة: لسه مفيش فواتير النهاردة.";
+  }
+
   function renderList() {
     var box = $("inv-list");
     if (!box) return;
@@ -314,6 +339,7 @@
         save(list);
         var report = applySale(saved);
         renderList();
+        renderSalesToday();
         if ($("inv-number")) $("inv-number").value = nextNumber(list);
         var extra = "";
         if (report.stock.length) extra += " · اخصم من المخزون: " + report.stock.map(function (x) { return x.name + " (" + fmt(x.qty) + ")"; }).join("، ");
@@ -329,10 +355,11 @@
     ensurePaidBox();
     if ($("inv-number")) $("inv-number").value = nextNumber(load());
     renderList();
+    renderSalesToday();
     refreshTotal();
   }
 
-  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml, applySale: applySale };
+  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml, applySale: applySale, salesToday: salesToday };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
