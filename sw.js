@@ -7,7 +7,7 @@
    ============================================================ */
 
 var CACHE = "youssef-shell-v7";
-var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.min.css", "assets/logo.svg"];
+var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.min.css", "assets/logo.svg", "assets/bundle.min.js"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -40,17 +40,20 @@ self.addEventListener("fetch", function (event) {
   // بنلمس ملفات الموقع بس — سوبابيز وجيت هاب والموديلات بيفضلوا زي ما هما
   if (url.origin !== self.location.origin) return;
 
-  // صفحات: الشبكة الأول، ولو مفيش نت نرجّع الصفحة المحفوظة
+  // صفحات: الشبكة الأول، ولو مفيش نت نرجّع نفس الصفحة المحفوظة (مش الصفحة الرئيسية)
   if (request.mode === "navigate") {
     event.respondWith(
       // no-store: الصفحة تيجي من الشبكة دايمًا لو فيه نت، عشان أي إصدار جديد يظهر فورًا
       fetch(new Request(request, { cache: "no-store" })).then(function (response) {
         var copy = response.clone();
-        caches.open(CACHE).then(function (cache) { cache.put("index.html", copy); });
+        caches.open(CACHE).then(function (cache) {
+          cache.put(request, copy);            // الصفحة بنفس عنوانها
+          return cache.put("index.html", response.clone()); // ونسخة احتياطية للرئيسية
+        });
         return response;
       }).catch(function () {
-        return caches.match("index.html").then(function (cached) {
-          return cached || caches.match("./");
+        return caches.match(request).then(function (hit) {
+          return hit || caches.match("index.html") || caches.match("./");
         });
       })
     );
