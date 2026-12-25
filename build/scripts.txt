@@ -59,4 +59,4 @@ assets/home.js
 assets/today.js
 assets/lock.js
 assets/onboard.js
-assets/sync.js
+asset
