@@ -22,6 +22,7 @@
     customers: "customers.v1",
     invoices: "invoices.v1",
     expenses: "expenses.v1",
+    debts: "debts.v1",
     appts: "ops.appts",
     repeat: "auto.repeat",
     rules: "auto.rules"
@@ -177,6 +178,7 @@
   function customers() { return list("customers"); }
   function invoices() { return list("invoices"); }
   function expenses() { return list("expenses"); }
+  function debts() { return list("debts"); }
   function appts() { return list("appts"); }
   function repeat() { return list("repeat"); }
   function rules() { return list("rules"); }
@@ -324,6 +326,7 @@
     customers: customers,
     invoices: invoices,
     expenses: expenses,
+    debts: debts,
     appts: appts,
     repeat: repeat,
     rules: rules,
