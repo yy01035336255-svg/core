@@ -1400,9 +1400,9 @@
     var total = report.total || rowsAll.length;
     evalEl.innerHTML = "";
     var sum = el("div", "ag-sum");
-    [["نجح", passed], ["محتاج مفتاح", keyed], ["فشل", failed], ["أعلى مستوى", topLevel + "/6"]].forEach(function (pair) {
+    [["نجح", ar(passed)], ["محتاج مفتاح", ar(keyed)], ["فشل", ar(failed)], ["أعلى مستوى", ar(topLevel) + "/٦"]].forEach(function (pair) {
       var box = el("div");
-      box.appendChild(el("b", null, ar(pair[1])));
+      box.appendChild(el("b", null, pair[1]));
       box.appendChild(document.createTextNode(pair[0]));
       sum.appendChild(box);
     });
