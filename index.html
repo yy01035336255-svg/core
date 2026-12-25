@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1627">
+  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.1651">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
       <button class="menu-btn home-btn" id="home-btn" type="button" aria-label="الرئيسية" title="الرئيسية">🏠</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1627</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.1651</span>
       </div>
     </div>
   </header>
@@ -1470,14 +1470,27 @@
               <button class="mini" id="sl-prev" type="button">→ السابقة</button>
               <button class="mini" id="sl-next" type="button">التالية ←</button>
               <button class="primary" id="sl-present" type="button">▶ اعرض ملء الشاشة</button>
+              <button class="mini" id="sl-video" type="button">🎬 نزّل فيديو</button>
+              <button class="mini" id="sl-video-action" type="button">☁️ فيديو من GitHub</button>
               <button class="mini" id="sl-print" type="button">🖨 اطبع / احفظ PDF</button>
               <button class="mini" id="sl-save" type="button">⬇️ نزّل العرض</button>
               <input id="sl-file" type="file" accept=".json,application/json" hidden>
               <button class="mini" id="sl-pick" type="button">📎 حمّل عرض</button>
               <button class="mini" id="sl-new" type="button">✨ عرض جديد</button>
-              <span class="status" id="sl-status"></span>
+              <span class="status" id="sl-status-slides"></span>
             </div>
             <p class="hint" id="sl-count">شريحة ١ من ٢</p>
+            <details class="sl-gh" id="sl-gh-box">
+              <summary>⚙️ توكن GitHub (لفيديو GitHub)</summary>
+              <p class="hint">الزرار «🎬 نزّل فيديو» بيبني الفيديو على جهازك على طول ومن غير أي توكن. الزرار «☁️ فيديو من GitHub» بيبني على GitHub (جودة أعلى وملف MP4) ومحتاج توكن من عندك. التوكن بيتخزن في متصفحك بس — مش في الكود ولا بيتبعت لحد غير github.com. الصلاحية المطلوبة: <b>Actions: read &amp; write</b> و<b>Contents: read</b> على المستودع.</p>
+              <label for="sl-gh-token">التوكن</label>
+              <input id="sl-gh-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… أو ghp_…">
+              <div class="actions">
+                <button class="mini" id="sl-gh-save" type="button">💾 احفظ على الجهاز</button>
+                <button class="mini" id="sl-gh-clear" type="button">🗑 امسح</button>
+                <span class="status" id="sl-gh-status"></span>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -2230,7 +2243,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=3.99.1627"></script>
+      <script defer src="assets/bundle.min.js?v=3.99.1651"></script>
       <!-- build:scripts:end -->
 
 <script>
