@@ -2263,3 +2263,16 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
 .tool-paid { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.5; }
 .tool-paid-off { color: #a35700; }
 .tool-paid-on { color: #0f6b5c; }
+
+/* لمس أسهل على الموبايل: أزرار الأيقونات ٤٤×٤٤ بكسل على الأقل (٢٥/١٢/٢٠٢٦) */
+@media (max-width: 640px) {
+  .icon-btn,
+  .drawer-close,
+  .va-sheet-close {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
