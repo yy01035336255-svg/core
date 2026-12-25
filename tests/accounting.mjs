@@ -404,6 +404,28 @@ check("لوحة النهاردة: بتحسب مبيعات ومصاريف وصا�
   return "مبيعات ١٦٠ · مصاريف ٤٠ · صافي ١٢٠";
 });
 
+check("البحث الشامل: بيلاقي في المخزون والعملاء والفواتير مرة واحدة", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.setInterval = () => 0;
+  dom.window.setTimeout = () => 0;
+  dom.window.CoreData = {
+    keys: { items: "stock.items.v1" },
+    items: () => [{ name: "سكر", qty: 6, unit: "كيلو" }],
+    customers: () => [{ name: "سكرجي", phone: "0100" }],
+    invoices: () => [{ number: 1, client: "سكرجي", total: 60, rows: [{ name: "سكر" }] }],
+    expenses: () => [], debts: () => [], appts: () => []
+  };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/home.js"), "utf8"));
+  const res = dom.window.CorePrograms.localRun("دوّر على سكر");
+  assert(/مخزون/.test(res), "مالقاش المخزون: " + res);
+  assert(/عميل/.test(res), "مالقاش العميل");
+  assert(/فاتورة/.test(res), "مالقاش الفاتورة");
+  const none = dom.window.CorePrograms.localRun("دوّر على حاجةمشموجودة");
+  assert(/مفيش نتائج/.test(none), "المفيش نتائج مش شغال: " + none);
+  return "٣ نتائج في قسمين";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
