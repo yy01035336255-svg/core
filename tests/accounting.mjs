@@ -459,6 +459,24 @@ check("استيراد CSV: بيقرا الأصناف ويضيف الجديد و�
   return "زيت جديد · سكر اتحدّث";
 });
 
+check("باركود QR: بيتولد للصنف وبيتحول لـ SVG", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/vendor/qrcode.min.js"), "utf8"));
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/stock.js"), "utf8"));
+  const q = dom.window.qrcode(0, "M");
+  q.addData("سكر|6|40");
+  q.make();
+  const modules = q.getModuleCount();
+  assert(modules >= 21 && modules <= 177, "حجم المصفوفة غلط: " + modules);
+  const svg = dom.window.CoreStock.qrSvg("سكر|6|40");
+  assert(typeof svg === "string" && svg.indexOf("<svg") === 0, "مفيش SVG");
+  assert(svg.length > 200, "الـ SVG فاضي");
+  const other = dom.window.CoreStock.qrSvg("زيت|4|95");
+  assert(other !== svg, "نفس الكود لنصين مختلفين");
+  return "مصفوفة " + modules + "×" + modules;
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
