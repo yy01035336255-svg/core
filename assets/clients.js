@@ -171,6 +171,20 @@
     var acc = account();
     if (!token()) throw new Error("حط توكن Cloudflare في الإعدادات الأول.");
     if (!acc) throw new Error("حط الـAccount ID بتاع Cloudflare في الإعدادات.");
+    // النشر بقى يمر على السيرفر (Edge Function) لأن Cloudflare مش بتسمح بالطلبات
+    // من المتصفح على نطاق تاني (CORS). السيرفر بيرفع ويرجّع اللينك.
+    var html = files && (files["index.html"] || files["/index.html"]);
+    if (html) {
+      var fn = await fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: token(), account: acc, name: slug, html: html })
+      });
+      var fd = await fn.json().catch(function () { return null; });
+      if (fn.ok && fd && fd.ok && fd.url) return fd.url;
+      var why = fd && (fd.error || (fd.errors && fd.errors[0] && fd.errors[0].message)) || ("HTTP " + fn.status);
+      throw new Error("النشر فشل: " + why);
+    }
     try { await cf("/accounts/" + acc + "/pages/projects", { method: "POST", body: JSON.stringify({ name: slug, production_branch: "main" }) }); }
     catch (error) { if (!/exist|already/i.test(error.message)) throw error; }
     var form = new FormData();

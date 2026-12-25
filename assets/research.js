@@ -17,7 +17,7 @@
   var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
   var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
   var MODEL_GROQ = "openai/gpt-oss-120b";
-  var MODEL_GOOGLE = "gemini-3.8-flash";
+  var MODEL_GOOGLE = "gemini-flash-lite-latest";
 
   var statusEl, resultsEl, summaryEl;
   var lastResults = [];
