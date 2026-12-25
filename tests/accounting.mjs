@@ -334,6 +334,23 @@ check("مبيعات النهاردة: بتجمع فواتير اليوم بس", 
   return "٢ فاتورة = ١٠٠ ج.م";
 });
 
+check("سلة المهملات: الحذف بيتحفظ وينفع يترجع", () => {
+  const { D } = makeWorld();
+  D.write(D.keys.items, [{ name: "سكر", qty: 6, price: 40, unit: "كيلو", min: 0 }]);
+  const entry = D.trashPush("stock", D.items()[0]);
+  assert(entry && entry.id, "مفيش سجل في السلة");
+  assert(D.trashList().length === 1, "السلة فاضية");
+  const list = D.items();
+  list.splice(0, 1);
+  D.write(D.keys.items, list);
+  assert(D.items().length === 0, "الحذف مش شغال");
+  const back = D.restoreTrash(entry.id);
+  assert(back && back.name === "سكر", "التراجع مش رجّع الصنف");
+  assert(D.items().length === 1 && D.items()[0].name === "سكر", "الصنف مش رجع للمخزون");
+  assert(D.trashList().length === 0, "السلة ماتفضّتش بعد التراجع");
+  return "سكر رجع للمخزون";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
