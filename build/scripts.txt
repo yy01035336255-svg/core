@@ -37,7 +37,8 @@ assets/vcard.js
 assets/wordmark.js
 assets/shareimage.js
 assets/discount.js
-assets/suppliers.jsassets/digest.js
+assets/suppliers.js
+assets/digest.js
 assets/wages.js
 assets/delivery.js
 assets/reminders.js
