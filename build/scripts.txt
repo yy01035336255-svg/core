@@ -53,3 +53,4 @@ assets/push.js
 assets/projects.js
 assets/research.js
 assets/home.js
+assets/today.js
