@@ -318,6 +318,22 @@ check("فاتورة آجلة: بتتحول دين على العميل في دف�
   return "دين ٩٥ على سلمى · المدفوعة ماتسجلتش";
 });
 
+check("مبيعات النهاردة: بتجمع فواتير اليوم بس", () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
+  const todayText = new Date().toLocaleDateString("ar-EG");
+  const list = [
+    { number: 1, date: todayText, total: 60 },
+    { number: 2, date: todayText, total: 40 },
+    { number: 3, date: "قديم", total: 999 }
+  ];
+  const s = dom.window.CoreInvoices.salesToday(list);
+  assert(s.count === 2, "العدد غلط: " + s.count);
+  assert(s.total === 100, "المجموع غلط: " + s.total);
+  return "٢ فاتورة = ١٠٠ ج.م";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log("\n" + (results.length - failed.length) + "/" + results.length + " اختبار حسابي ناجح");
 if (failed.length) {
