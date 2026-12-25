@@ -585,10 +585,14 @@
     var item = list.find(function (row) { return row.id === id; });
     if (!item) return;
     var status = result.status;
-    var rejected = status === 401 || status === 403;
+    var msg = String(result.message || "");
+    // المرفوض = المزوّد نفسه رفض المفتاح (401/403، أو 400 بيقول المفتاح مش صالح).
+    // أي خطأ تاني (موديل مش موجود 404، حد استخدام 429، سيرفر 5xx، شبكة) مش ذنب المفتاح،
+    // فمينفعش نعلّم عليه «مرفوض» ونقفل بيه كل الأدوات.
+    var rejected = status === 401 || status === 403 ||
+      (status === 400 && /api[_ ]?key|invalid.*key|key.*invalid|API_KEY_INVALID/i.test(msg));
     var unreachable = !result.ok && !status;
-    // المرفوض من المزوّد = مفتاح مش نافع. «مفيش نت» مش رفض، فبنسيبه للاختبار الجاي.
-    item.bad = rejected || (!result.ok && !unreachable);
+    item.bad = rejected;
     var message = result.message || (result.ok ? "المفتاح شغال ✓" : "المفتاح مش شغال.");
     if (item.bad) {
       if (readActive() === id) {
