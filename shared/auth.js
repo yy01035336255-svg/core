@@ -65,9 +65,64 @@
   }
 
   function session() { return readJson(SESSION_KEY); }
+
+  /* ===== صلاحية التوكن =====
+     بنقرا تاريخ الانتهاء (exp) من التوكن نفسه من غير أي طلب شبكة،
+     ونجدده بالـrefresh_token قبل ما يخلص، ونمسح الجلسة لو التجديد فشل. */
+  function tokenExpiry(token) {
+    try {
+      var part = String(token || "").split(".")[1];
+      if (!part) return 0;
+      var pad = part.replace(/-/g, "+").replace(/_/g, "/");
+      while (pad.length % 4) pad += "=";
+      var json = JSON.parse(root.atob(pad));
+      return (json && json.exp) ? Number(json.exp) : 0;
+    } catch (e) { return 0; }
+  }
+  function tokenExpired(token, skew) {
+    var exp = tokenExpiry(token);
+    if (!exp) return false;
+    return (Math.floor(Date.now() / 1000) + (skew || 0)) >= exp;
+  }
+  async function refreshSession() {
+    var s = session();
+    if (!s || !s.refresh) return false;
+    var cfg = config();
+    if (!cfg.url || !cfg.key) return false;
+    try {
+      var r = await root.fetch(cfg.url + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { apikey: cfg.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: s.refresh }),
+        cache: "no-store"
+      });
+      if (!r.ok) { signOut(); notify(); return false; }
+      var b = await r.json().catch(function () { return {}; });
+      if (!b || !b.access_token) { signOut(); notify(); return false; }
+      writeJson(SESSION_KEY, Object.assign({}, session() || s, {
+        token: b.access_token,
+        refresh: b.refresh_token || s.refresh,
+        at: new Date().toISOString(),
+        mode: "supabase"
+      }));
+      notify();
+      return true;
+    } catch (e) { return false; }
+  }
+  async function ensureFresh() {
+    var s = session();
+    if (!s || !s.token) return false;
+    if (!tokenExpired(s.token, 60)) return true;
+    if (s.refresh && await refreshSession()) return true;
+    signOut();
+    notify();
+    return false;
+  }
+
   function isSignedIn() {
     var s = session();
     if (!s || !s.at || !s.token) return false;
+    if (tokenExpired(s.token, 0)) { signOut(); notify(); return false; }
     return s.mode === "supabase" || s.mode === undefined;
   }
   function user() { var s = session(); return s ? { email: s.email || "", mode: s.mode, at: s.at } : null; }
@@ -202,6 +257,14 @@
     return root.fetch(cfg.url + "/auth/v1/user", {
       headers: { apikey: cfg.key, Authorization: "Bearer " + s.token }, cache: "no-store"
     }).then(function (r) {
+      /* 401 يعني التوكن خلص أو اترفض: محاولة تجديد واحدة قبل مسح الجلسة */
+      if (r.status === 401 && s.refresh) {
+        return refreshSession().then(function (ok) {
+          if (!ok) { signOut(); return false; }
+          var nx = session() || {};
+          return !!nx.token;
+        });
+      }
       if (!r.ok) { signOut(); return false; }
       return r.json().then(function (u) {
         if (!u || !u.id) { signOut(); return false; }
@@ -475,6 +538,10 @@
     startOAuth: startOAuth,
     absorbRedirect: absorbRedirect,
     hydrate: hydrate,
-    notify: notify
+    notify: notify,
+    tokenExpiry: tokenExpiry,
+    tokenExpired: tokenExpired,
+    refreshSession: refreshSession,
+    ensureFresh: ensureFresh
   };
 })(typeof window !== "undefined" ? window : globalThis);
