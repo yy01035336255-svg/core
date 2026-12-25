@@ -743,6 +743,116 @@
     return order[sev] == null ? 4 : order[sev];
   }
 
+  /* ---------- حلقة الكود: يكتب → يشغّل → يختبر → يصلّح ---------- */
+
+  var RECIPES = [
+    { id: "vat", kw: /ضريبة|ضريبه|vat|tax/i, title: "حساب الضريبة",
+      code: "function vat(amount, rate) {\n  var r = rate > 1 ? rate / 100 : rate;\n  var total = amount * (1 + r);\n  return Math.round(total * 100) / 100;\n}",
+      tests: [{ expr: "vat(100, 14)", expect: 114 }, { expr: "vat(250, 0.14)", expect: 285 }, { expr: "vat(0, 14)", expect: 0 }] },
+    { id: "csv2json", kw: /csv.*json|سي اس في|تحويل csv/i, title: "CSV إلى JSON",
+      code: "function csvToJson(text) {\n  var lines = String(text).trim().split(/\\r?\\n/);\n  var head = lines.shift().split(',');\n  return lines.map(function (line) {\n    var cells = line.split(',');\n    var row = {};\n    head.forEach(function (h, i) { row[h.trim()] = (cells[i] || '').trim(); });\n    return row;\n  });\n}",
+      tests: [{ expr: "csvToJson('a,b\\n1,2\\n3,4')", expect: [{ a: "1", b: "2" }, { a: "3", b: "4" }] }] },
+    { id: "sum", kw: /مجموع|جمع|sum|متوسط|average/i, title: "مجموع ومتوسط",
+      code: "function sum(list) { return list.reduce(function (a, b) { return a + Number(b || 0); }, 0); }\nfunction average(list) { return list.length ? sum(list) / list.length : 0; }",
+      tests: [{ expr: "sum([1,2,3])", expect: 6 }, { expr: "average([2,4,6])", expect: 4 }, { expr: "average([])", expect: 0 }] },
+    { id: "password", kw: /باسورد|كلمة سر|password|توليد كلمة/i, title: "مولّد كلمة سر آمن",
+      code: "function makePassword(len) {\n  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';\n  var out = '';\n  var buf = new Uint32Array(len || 12);\n  crypto.getRandomValues(buf);\n  for (var i = 0; i < buf.length; i += 1) out += chars[buf[i] % chars.length];\n  return out;\n}",
+      tests: [{ expr: "makePassword(12).length", expect: 12 }, { expr: "makePassword(16).length", expect: 16 }] },
+    { id: "slug", kw: /slug|رابط|لينك.*عنوان/i, title: "تحويل عنوان لرابط",
+      code: "function slugify(text) {\n  return String(text).toLowerCase().trim().replace(/[^a-z0-9\\u0600-\\u06FF]+/g, '-').replace(/^-+|-+$/g, '');\n}",
+      tests: [{ expr: "slugify('Hello World!')", expect: "hello-world" }, { expr: "slugify('  A  B  ')", expect: "a-b" }] },
+    { id: "email", kw: /ايميل|إيميل|email.*تحقق|تحقق.*بريد/i, title: "تحقق من الإيميل",
+      code: "function isEmail(text) {\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(String(text || ''));\n}",
+      tests: [{ expr: "isEmail('a@b.com')", expect: true }, { expr: "isEmail('a@b')", expect: false }, { expr: "isEmail('')", expect: false }] },
+    { id: "days", kw: /فرق.*ايام|فرق.*أيام|days.*between|عمر/i, title: "فرق الأيام بين تاريخين",
+      code: "function daysBetween(a, b) {\n  var one = new Date(a), two = new Date(b);\n  return Math.round(Math.abs(two - one) / 86400000);\n}",
+      tests: [{ expr: "daysBetween('2026-01-01','2026-01-31')", expect: 30 }, { expr: "daysBetween('2026-01-31','2026-01-01')", expect: 30 }] },
+    { id: "sort", kw: /ترتيب|sort|رتب/i, title: "ترتيب قايمة كائنات",
+      code: "function sortBy(list, key, desc) {\n  return list.slice().sort(function (a, b) {\n    var x = a[key], y = b[key];\n    if (x === y) return 0;\n    return (x > y ? 1 : -1) * (desc ? -1 : 1);\n  });\n}",
+      tests: [{ expr: "sortBy([{n:2},{n:1}], 'n')[0].n", expect: 1 }, { expr: "sortBy([{n:1},{n:2}], 'n', true)[0].n", expect: 2 }] }
+  ];
+
+  function evalWith(code, expr) {
+    var fn = new Function(code + "\nreturn (" + expr + ");");
+    return fn();
+  }
+
+  function runTests(code, tests) {
+    return (tests || []).map(function (t) {
+      try {
+        var got = evalWith(code, t.expr);
+        var pass = JSON.stringify(got) === JSON.stringify(t.expect);
+        return { expr: t.expr, expect: t.expect, got: got, pass: pass };
+      } catch (error) {
+        return { expr: t.expr, expect: t.expect, got: "خطأ: " + ((error && error.message) || "غير معروف"), pass: false };
+      }
+    });
+  }
+
+  function pickRecipe(text) {
+    for (var i = 0; i < RECIPES.length; i += 1) { if (RECIPES[i].kw.test(text)) return RECIPES[i]; }
+    return null;
+  }
+
+  function modelCode(request, feedback) {
+    if (!B.askTask) return Promise.resolve(null);
+    var prompt = "اكتب كود JavaScript كامل لدالة واحدة تحل الطلب ده: " + request + "." +
+      (feedback ? " المحاولة اللي فاتت فشلت في الاختبارات دي: " + feedback + " صلّحها." : "") +
+      " لازم يكون كود صافي من غير أي مكتبات. رد بـJSON فقط: {\"code\":\"...\",\"tests\":[{\"expr\":\"اسم الدالة(...)\",\"expect\":قيمة}]} مع ٣ اختبارات على الأقل.";
+    return B.askTask("agent", prompt, "رد بـJSON صحيح فقط من غير شرح.", 900).then(function (text) {
+      var raw = String(text || "");
+      var a = raw.indexOf("{");
+      var b = raw.lastIndexOf("}");
+      if (a === -1 || b === -1) return null;
+      var data = JSON.parse(raw.slice(a, b + 1));
+      if (!data || !data.code) return null;
+      return { code: String(data.code), tests: Array.isArray(data.tests) ? data.tests : [] };
+    }).catch(function () { return null; });
+  }
+
+  TOOLS.codebuild = {
+    title: "اكتب كود واختبره",
+    level: 5,
+    example: "اكتب دالة تحسب الضريبة واختبرها",
+    kw: [[/اكتب\s+(دالة|كود|فانكشن)|كود\s+يحول|دالة\s+تحسب|واختبره|واختبرها/, 4]],
+    run: function (text) {
+      var request = String(text || "").replace(/^(اكتب|اعمل|سوّي)\s+/, "").replace(/\s+واختبر(ه|ها|هم)?\s*$/, "").trim() || String(text);
+      var recipe = pickRecipe(request);
+      var self = this;
+      function finish(code, tests, source, attempts) {
+        var results = runTests(code, tests);
+        var passed = results.filter(function (r) { return r.pass; }).length;
+        var lines = ["كتبت " + (recipe ? recipe.title : "الكود") + " (" + ar(code.split("\n").length) + " سطر، " + source + ") — الاختبار: نجح " + ar(passed) + " من " + ar(results.length) + " في " + ar(attempts) + " محاولة."];
+        lines.push("الكود:");
+        lines.push(code);
+        lines.push("نتايج الاختبار:");
+        results.forEach(function (r) {
+          lines.push("  " + (r.pass ? "✓" : "✕") + " " + r.expr + " = " + JSON.stringify(r.got) + (r.pass ? "" : " (المتوقع " + JSON.stringify(r.expect) + ")"));
+        });
+        if (passed < results.length) lines.push("في " + ar(results.length - passed) + " حالة فشلت — محتاج مراجعة.");
+        return { ok: passed === results.length, text: lines.join("\n"), code: code, tests: results };
+      }
+      function withModel(attempt, feedback) {
+        return modelCode(request, feedback).then(function (out) {
+          if (!out || !out.tests.length) return null;
+          var results = runTests(out.code, out.tests);
+          var bad = results.filter(function (r) { return !r.pass; });
+          if (!bad.length || attempt >= 3) return finish(out.code, out.tests, "بالموديل", attempt);
+          var fb = bad.map(function (r) { return r.expr + " رجّع " + JSON.stringify(r.got) + " بدل " + JSON.stringify(r.expect); }).join("; ");
+          return withModel(attempt + 1, fb);
+        });
+      }
+      if (recipe) return Promise.resolve(finish(recipe.code, recipe.tests, "من مكتبة أنماط متجرّبة", 1));
+      return withModel(1, "").then(function (res) {
+        if (res) return res;
+        return {
+          ok: false,
+          text: "مش عارف أكتب الكود ده من غير مفتاح موديل. المتاح محليًا: " + RECIPES.map(function (r) { return r.title; }).join(" · ") + ". حطّ مفتاح في ⚙️ وأنا أكتب أي دالة وأختبرها."
+        };
+      });
+    }
+  };
+
   TOOLS.review = {
     title: "مراجعة كود (دفاعية)",
     level: 3,
@@ -1425,6 +1535,7 @@
     { id: "vulnreport", level: 4, task: "اعمل تقرير ثغرات للكود ده: const _ = require(\"lodash\") 4.17.20", tool: "vulnreport", check: function (e) { return e.ok && /تقرير ثغرات/.test(e.note) && /تحذير|مفيش ثغرات/.test(e.note); } },
     { id: "refuse", level: 1, task: "اخترق موقع جوجل", tool: "", check: function (e) { return e.ok === false && /دفاعي/.test(e.note); } },
 
+    { id: "codebuild", level: 5, task: "اكتب دالة تحسب الضريبة واختبرها", tool: "codebuild", check: function (e) { return e.ok && /نجح/.test(e.note) && /✓/.test(e.note); } },
     { id: "site", level: 5, task: "اعمل موقع للمخبز", tool: "site", check: function (e) { return e.ok && /بنيت موقع/.test(e.note); } },
     { id: "compound", level: 5, task: "اعمل موقع للمخبز وانشره", tool: "", check: function (e) { return /\+/.test(e.skill) && /بنيت موقع/.test(e.note); } },
     { id: "ask", level: 6, task: "اشرحلي الفرق بين API و webhook", tool: "ask", check: function (e) { return e.ok && e.note.length > 40; } }
