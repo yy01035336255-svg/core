@@ -82,15 +82,27 @@
     }
     var googleKey = store.get("core.key.google", "");
     if (googleKey) {
-      var g = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL_GOOGLE + ":generateContent?key=" + encodeURIComponent(googleKey), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
-        })
-      });
+      // مهلة واضحة: لو الموديل اتأخر أكتر من دقيقتين بنقفل الطلب ونقول للمستخدم،
+      // بدل ما الشاشة تفضل «بفكر…» للأبد.
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 120000);
+      var g;
+      try {
+        g = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL_GOOGLE + ":generateContent?key=" + encodeURIComponent(googleKey), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: user }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+          })
+        });
+      } catch (error) {
+        clearTimeout(timer);
+        throw new Error(error && error.name === "AbortError" ? "الموديل خد أكتر من دقيقتين ووقفناه — جرّب تاني أو قسّم الطلب." : "مش قادر أوصل للموديل (" + (error && error.message ? error.message : "شبكة") + ").");
+      }
+      clearTimeout(timer);
       if (!g.ok) throw new Error("Google: HTTP " + g.status);
       var gd = await g.json();
       var parts = (((gd.candidates || [])[0] || {}).content || {}).parts || [];
