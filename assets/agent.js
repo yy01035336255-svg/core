@@ -1387,18 +1387,29 @@
   function renderEval(report) {
     var evalEl = $("ag-eval-out");
     if (!evalEl || !report) return;
+    var rowsAll = Array.isArray(report.rows) ? report.rows : [];
+    if (!rowsAll.length || !rowsAll[0].level) {
+      evalEl.innerHTML = "";
+      evalEl.appendChild(el("p", "hint", "فيه تقرير قديم من نسخة سابقة. دوس «🧪 جرّب الاختبارات» يجيب نتيجة النسخة الجديدة."));
+      return;
+    }
+    var passed = report.passed || 0;
+    var keyed = report.keyed || 0;
+    var failed = report.failed || 0;
+    var topLevel = report.topLevel || 0;
+    var total = report.total || rowsAll.length;
     evalEl.innerHTML = "";
     var sum = el("div", "ag-sum");
-    [["نجح", report.passed], ["محتاج مفتاح", report.keyed], ["فشل", report.failed], ["أعلى مستوى", report.topLevel + "/6"]].forEach(function (pair) {
+    [["نجح", passed], ["محتاج مفتاح", keyed], ["فشل", failed], ["أعلى مستوى", topLevel + "/6"]].forEach(function (pair) {
       var box = el("div");
       box.appendChild(el("b", null, ar(pair[1])));
       box.appendChild(document.createTextNode(pair[0]));
       sum.appendChild(box);
     });
     evalEl.appendChild(sum);
-    evalEl.appendChild(el("p", "hint", "من " + ar(report.total) + " مهمة · " + (report.ms / 1000).toFixed(1) + " ثانية · " + new Date(report.at).toLocaleTimeString("ar-EG")));
+    evalEl.appendChild(el("p", "hint", "من " + ar(total) + " مهمة · " + ((report.ms || 0) / 1000).toFixed(1) + " ثانية · " + new Date(report.at || now()).toLocaleTimeString("ar-EG")));
     var levels = {};
-    report.rows.forEach(function (row) { (levels[row.level] = levels[row.level] || []).push(row); });
+    rowsAll.forEach(function (row) { (levels[row.level] = levels[row.level] || []).push(row); });
     Object.keys(levels).sort().forEach(function (lv) {
       var rows = levels[lv];
       var bad = rows.filter(function (r) { return r.status === "fail"; }).length;
@@ -1650,6 +1661,7 @@
         Promise.resolve(runEvals(function (index, total, task) {
           say("بختبر " + ar(index + 1) + " من " + ar(total) + ": " + clip(task, 40), "");
         })).then(function (report) {
+          openSection("agent");
           renderEval(report);
           evalBtn.disabled = false;
           say("خلص: نجح " + ar(report.passed) + " · مفتاح " + ar(report.keyed) + " · فشل " + ar(report.failed), report.failed ? "bad" : "ok");
