@@ -477,6 +477,48 @@ check("باركود QR: بيتولد للصنف وبيتحول لـ SVG", () => 
   return "مصفوفة " + modules + "×" + modules;
 });
 
+/* ---------- المزامنة: لازم تفضل مقفولة ومفيش أي طلب شبكة ---------- */
+async function testSync() {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
+  dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
+  dom.window.CoreConfig = { supabaseUrl: "https://example.invalid" };
+  let calls = 0;
+  dom.window.fetch = async () => { calls += 1; return { ok: true, json: async () => ({}) }; };
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/sync.js"), "utf8"));
+  const S = dom.window.CoreSync;
+  if (S.enabled() !== false) throw new Error("المزامنة مفتوحة افتراضيًا!");
+  let failed = false;
+  try { await S.push({ x: 1 }); } catch (e) { failed = true; }
+  if (!failed) throw new Error("push نجح وهي مقفولة!");
+  let failedPull = false;
+  try { await S.pull(); } catch (e) { failedPull = true; }
+  if (!failedPull) throw new Error("pull نجح وهي مقفولة!");
+  if (calls !== 0) throw new Error("في " + calls + " طلب شبكة اتبعت وهي مقفولة!");
+  const merged = S.merge(
+    { "stock.items.v1": { updatedAt: 10, v: "قديم" } },
+    { "stock.items.v1": { updatedAt: 20, v: "جديد" }, "customers.v1": { updatedAt: 5, v: "عميل" } }
+  );
+  if (merged.data["stock.items.v1"].v !== "جديد") throw new Error("التعارض ماتحلّش بالأحدث");
+  if (!merged.conflicts.length) throw new Error("التعارض ماتسجلش");
+  if (S.role() !== "owner") throw new Error("الدور الافتراضي مش مالك");
+  if (!S.can("deleteCustomer")) throw new Error("المالك مش قادر يمسح عميل");
+  S.setRole("employee");
+  if (S.can("deleteCustomer")) throw new Error("الموظف قادر يمسح عميل!");
+  if (!S.can("sell")) throw new Error("الموظف مش قادر يبيع");
+  S.setRole("owner");
+  if (S.enabled() !== false) throw new Error("المفتاح اتفتح لوحده");
+  return "مقفولة · صفر طلبات · الأدوار والتعارض شغالين";
+}
+
+try {
+  const note = await testSync();
+  results.push({ name: "المزامنة: مقفولة ومفيش طلبات شبكة", ok: true });
+  console.log("PASS  المزامنة: مقفولة ومفيش طلبات شبكة — " + note);
+} catch (e) {
+  results.push({ name: "المزامنة: مقفولة ومفيش طلبات شبكة", ok: false });
+  console.log("FAIL  المزامنة: مقفولة ومفيش طلبات شبكة — " + e.message);
+}
+
 check("الجولة التعريفية: بتظهر أول مرة بس", () => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
   dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
