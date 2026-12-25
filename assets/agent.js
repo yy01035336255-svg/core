@@ -312,6 +312,7 @@
   }
 
   function webSearch(query, limit) {
+    if (!permOn("conn-cloudflare")) return Promise.reject(new Error("Cloudflare مقفول منك في شاشة الإيجنت"));
     return fetchJson(SEARCH_WORKER + "/?q=" + encodeURIComponent(query), {}, 20000).then(function (res) {
       if (!res.ok || !res.body || !Array.isArray(res.body.results)) {
         throw new Error("البحث رجّع HTTP " + res.status);
@@ -1777,6 +1778,8 @@
       if (entry.ok) memAdd("نتيجة", (entry.text || "") + " → " + entry.skill, entry.skill);
       else memAdd("درس", "فشل: " + (entry.text || "") + " → " + (entry.note || ""), entry.skill);
     } catch (e) {}
+    // سجل الإيجنت في مخزنه الخاص (agent_logs) — شاشة الإيجنت بتقراه
+    try { if (window.CoreAgentStore && window.CoreAgentStore.log) window.CoreAgentStore.log(entry); } catch (e) {}
     return { entry: entry, log: log };
   }
 
