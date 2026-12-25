@@ -1,0 +1,68 @@
+name: apk
+
+# بناء APK من كود الويب — Capacitor + Android SDK على رانر جيت هاب نفسه.
+# مفيش أي خدمة خارجية ومفيش مفاتيح: كل حاجة داخل حساب المستودع.
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: "اسم التطبيق"
+        default: "Core"
+      app_id:
+        description: "معرّف التطبيق (com.example.app)"
+        default: "com.youssef.core"
+      web_dir:
+        description: "مجلد ملفات الويب"
+        default: "apk/www"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prep project
+        run: |
+          set -e
+          WEB_DIR="${{ inputs.web_dir }}"
+          rm -rf apk/build
+          mkdir -p apk/build/www
+          cp -r "$WEB_DIR"/. apk/build/www/
+          cd apk/build
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          printf '{"appId":"%s","appName":"%s","webDir":"www"}' "${{ inputs.app_id }}" "${{ inputs.app_name }}" > capacitor.config.json
+          npx cap add android
+
+      - name: Build debug APK
+        run: |
+          set -e
+          cd apk/build/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: apk/build/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Size
+        run: ls -lh apk/build/android/app/build/outputs/apk/debug/app-debug.apk
