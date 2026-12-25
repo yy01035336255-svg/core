@@ -2305,15 +2305,24 @@
     if (state) { ideaEl.value = state.idea || ""; render(); }
   }
 
-  var PROMPT_WORDS = [["مخبز", "bakery"], ["لوجو", "logo"], ["شعار", "logo"], ["عيش", "bread"], ["كرواسون", "croissant"], ["كيك", "cake"], ["حلويات", "pastries"], ["قهوة", "coffee"], ["كافيه", "cafe"], ["مطعم", "restaurant"], ["منتج", "product"], ["عطر", "perfume"], ["ملابس", "clothing"], ["عصير", "juice"], ["محل", "shop"], ["سيارة", "car"], ["بيت", "house"]];
-
-  function enrichPrompt(prompt) {
+  async function enrichPrompt(prompt) {
     var text = String(prompt || "");
-    var words = [];
-    for (var i = 0; i < PROMPT_WORDS.length; i += 1) {
-      if (text.indexOf(PROMPT_WORDS[i][0]) > -1 && words.indexOf(PROMPT_WORDS[i][1]) === -1) words.push(PROMPT_WORDS[i][1]);
+    var key = "";
+    try { key = String(store.get("core.key.google", "") || ""); } catch (e) { key = ""; }
+    if (key) {
+      try {
+        var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=" + encodeURIComponent(key), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Convert this Arabic image request into ONE precise English prompt for an image model, max 55 words. Say the subject, the type (logo / product photo / banner / card), the style, background, colors and lighting. If it is a logo say 'flat vector logo, simple bold icon, centered, plain background'. Always end with 'no text, no lettering'. Request: " + text }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 160 } })
+        });
+        var data = await res.json();
+        var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+        var line = parts.map(function (p) { return p.text || ""; }).join(" ").replace(/\s+/g, " ").trim();
+        if (line.length > 12) return line;
+      } catch (e) {}
     }
-    return (words.length ? words.join(", ") + ". " : "") + text + ". Clean centered composition, soft studio light, high detail, no lettering.";
+    return text + ". Clean centered composition, soft studio light, high detail, no lettering.";
   }
 
   async function toolMakeImage(args) {
@@ -2325,7 +2334,7 @@
     var response = await fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: enrichPrompt(prompt) })
+      body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: await enrichPrompt(prompt) })
     });
     var data = await response.json().catch(function () { return null; });
     if (!response.ok || !data || !data.ok) {
