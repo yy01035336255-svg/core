@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.7";
+  var APP_VERSION = "3.99.1717";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -1297,7 +1297,8 @@
     askTask: function (task, prompt) { return askTask(task, prompt, "", 200); }
   };
 
-  async function askTask(task, prompt, system, maxTokens) {
+  async function askTask(task, prompt, system, maxTokens, opts) {
+    var skip = (opts && Array.isArray(opts.skip)) ? opts.skip : [];
     var candidates = projectCandidates();
     if (!candidates.length) {
       var pick = routeFor(task);
@@ -1308,6 +1309,7 @@
     for (var i = 0; i < candidates.length; i++) {
       var option = candidates[i];
       if (!option.key) continue;
+      if (skip.indexOf(option.providerKey) !== -1) continue;
       tried.push(option.providerKey);
       try {
         var result = await option.provider.call(option.key, option.model, [{ role: "user", content: prompt }],
@@ -1321,7 +1323,10 @@
         if (!isCapOrRefusal(error)) throw error;
       }
     }
-    if (!tried.length) throw new Error("محتاج مفتاح موديل في ⚙️ الأول — أي مزوّد، وأنا أختار الأنسب.");
+    if (!tried.length) {
+      if (skip.length) throw new Error("المزوّد اللي الإيجنت محتاجه مقفول من «تحكم الإيجنت» — افتحه من هناك.");
+      throw new Error("محتاج مفتاح موديل في ⚙️ الأول — أي مزوّد، وأنا أختار الأنسب.");
+    }
     throw new Error("كل مفاتيح المشاريع رفضت أو خلص حدها (" + tried.join("، ") + ") — جرّب تاني بعد شوية أو ضيف مفتاح تاني.");
   }
 
@@ -4226,7 +4231,7 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["agent", "providers", "home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders", "expenses", "shopping",
+    var names = ["agent", "agentcontrol", "providers", "home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders", "expenses", "shopping",
       "group-work", "group-code", "group-auto", "group-content"];
     // كل قسم تابع لأنهي صفحة — الترتيب ده هو اللي بيحدد التاب النشط
     var GROUP_OF_SECTION = {

@@ -109,6 +109,25 @@
     try { return String(store.get(name, "") || "").trim(); } catch (e) { return ""; }
   }
 
+  /* ---------- مفاتيح التشغيل/الإيقاف من «تحكم الإيجنت» ----------
+     المستخدم هو اللي بيقفل ويفتح. لو حاجة مقفولة، الإيجنت ميشغّلهاش
+     ويرجّع رسالة واضحة — مش يحاول ويفشل من غير سبب مفهوم. */
+  function allowed(id) {
+    var S = window.CoreAgentSettings;
+    if (!S || !S.isOn) return true;
+    try { return S.isOn(id); } catch (e) { return true; }
+  }
+
+  function lockText(id) {
+    var S = window.CoreAgentSettings;
+    var label = (S && S.label) ? S.label(id) : id;
+    return "🔒 «" + label + "» مقفولة منك في «تحكم الإيجنت» — افتحها من هناك وأنا أشغّلها على طول.";
+  }
+
+  function locked(id) {
+    return { ok: false, locked: true, text: lockText(id) };
+  }
+
   function ghToken() {
     try {
       return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
@@ -208,6 +227,7 @@
   }
 
   function webSearch(query, limit) {
+    if (!allowed("conn-cloudflare")) return Promise.reject(new Error("Cloudflare مقفول منك في «تحكم الإيجنت»"));
     return fetchJson(SEARCH_WORKER + "/?q=" + encodeURIComponent(query), {}, 20000).then(function (res) {
       if (!res.ok || !res.body || !Array.isArray(res.body.results)) {
         throw new Error("البحث رجّع HTTP " + res.status);
@@ -381,6 +401,11 @@
   }
 
   function ghApi(path, options) {
+    if (!allowed("conn-github")) {
+      var shut = new Error("GitHub مقفول منك في «تحكم الإيجنت»");
+      shut.locked = "conn-github";
+      return Promise.reject(shut);
+    }
     var token = ghToken();
     if (!token) {
       var err = new Error("محتاج توكن GitHub");
@@ -1209,6 +1234,7 @@
     example: "انشر الموقع وهات اللينك",
     kw: [[/انشر|نشر|ارفع|طلّع لينك|هات اللينك/, 3]],
     run: function (text) {
+      if (!allowed("publish")) return locked("publish");
       var site = window.__agSite;
       if (!site) {
         var saved = null;
@@ -1278,6 +1304,9 @@
     example: "اعمل صورة لمنتج",
     kw: [[/صورة|صور|لوجو|تصميم|بوستر|ارسم/, 2]],
     run: function (text) {
+      if (!allowed("image")) return locked("image");
+      if (!allowed("conn-cloudflare")) return locked("conn-cloudflare");
+      if (!allowed("conn-supabase")) return locked("conn-supabase");
       var prompt = String(text).replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim() || text;
       var token = getKey("core.cf.token");
       if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في ⚙️ — من غيره مش هينفع." };
@@ -1314,11 +1343,14 @@
     example: "اشرحلي الفرق بين API و webhook",
     kw: [[/اشرح|اشرحلي|ليه|إزاي|ازاي|ايه الفرق|يعني ايه/, 2]],
     run: function (text) {
+      if (!allowed("ask")) return locked("ask");
       if (!B.askTask) return { ok: false, text: "موديل الإجابة مش متاح في النسخة دي." };
-      return B.askTask("agent", String(text), "رد بالمصري، مباشر ومختصر، من غير مقدمات.", 700).then(function (answer) {
+      var skip = allowed("conn-google") ? [] : ["google"];
+      return B.askTask("agent", String(text), "رد بالمصري، مباشر ومختصر، من غير مقدمات.", 700, { skip: skip }).then(function (answer) {
         return { ok: true, text: clip(answer, 900) };
       }, function (error) {
         var msg = String((error && error.message) || "");
+        if (/مقفول/.test(msg)) return { ok: false, text: clip(msg, 160) };
         if (/مفتاح/.test(msg)) return { ok: false, need: "model", text: "السؤال المفتوح محتاج مفتاح موديل في ⚙️ — من غيره الأدوات المحلية بس اللي شغالة." };
         return { ok: false, text: "الموديل مردّش: " + clip(msg, 120) };
       });
@@ -1397,8 +1429,10 @@
   function fallbackRun(text) {
     var t = String(text || "").trim();
     if (!t) return Promise.resolve({ ok: false, text: "اكتب أمر الأول." });
+    if (!allowed("search") && !allowed("ask")) return Promise.resolve(locked("search"));
 
     function withModel() {
+      if (!allowed("ask")) return Promise.resolve(locked("ask"));
       if (!B.askTask) {
         return Promise.resolve({ ok: false, text: "مفهمتش الأمر ده. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" });
       }
@@ -1408,6 +1442,8 @@
           return { ok: false, text: "مفهمتش الأمر ده كأداة. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" };
         });
     }
+
+    if (!allowed("search")) return withModel();
 
     // البحث الأول (سريع ومجاني) — وبعدين الموديل لو البحث ملقاش حاجة
     return webSearch(t, 3).then(function (list) {
@@ -1423,6 +1459,9 @@
 
   function runOne(text) {
     var name = pickTool(text);
+    if (name && !allowed(name)) {
+      return Promise.resolve({ result: locked(name), name: name });
+    }
     if (!name) return Promise.resolve({ result: null, name: "" }).then(function (base) {
       return fallbackRun(text).then(function (res) { return { result: res, name: "fallback" }; });
     });
@@ -1499,6 +1538,7 @@
     var log = loadLog();
     log.push(entry);
     saveLog(log);
+    try { document.dispatchEvent(new CustomEvent("core:agent-log", { detail: { entry: entry } })); } catch (e) {}
     return { entry: entry, log: log };
   }
 
@@ -1975,6 +2015,7 @@
 
     if (evalBtn) {
       evalBtn.addEventListener("click", function () {
+        if (!allowed("test")) { say(lockText("test"), "bad"); return; }
         evalBtn.disabled = true;
         say("بختبر… المستوى ١", "");
         Promise.resolve(runEvals(function (index, total, task) {
