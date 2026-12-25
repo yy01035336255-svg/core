@@ -72,6 +72,69 @@
     anchor.parentElement.insertBefore(btn, anchor.nextSibling);
   }
 
+  /* استيراد أصناف من CSV: name,qty,unit,price,min — أول سطر ممكن يكون عناوين */
+  function parseCsv(text) {
+    var lines = String(text || "").replace(/\r/g, "").split("\n").filter(function (line) { return line.trim(); });
+    if (!lines.length) return [];
+    var head = lines[0].toLowerCase();
+    if (/name|اسم|صنف/.test(head)) lines = lines.slice(1);
+    return lines.map(function (line) {
+      var parts = line.split(",").map(function (cell) { return cell.trim(); });
+      return {
+        name: parts[0] || "",
+        qty: Number(parts[1]) || 0,
+        unit: parts[2] || "قطعة",
+        price: parts[3] === undefined || parts[3] === "" ? "" : Number(parts[3]),
+        min: Number(parts[4]) || 0
+      };
+    }).filter(function (row) { return row.name; });
+  }
+
+  function importRows(rows) {
+    var list = load();
+    var added = 0, updated = 0;
+    rows.forEach(function (row) {
+      var hit = list.filter(function (x) { return String(x.name || "").trim() === row.name; })[0];
+      if (hit) { hit.qty = row.qty; if (row.unit) hit.unit = row.unit; if (row.price !== "") hit.price = row.price; hit.min = row.min; updated += 1; }
+      else { list.push(row); added += 1; }
+    });
+    save(list);
+    render();
+    return { added: added, updated: updated, total: list.length };
+  }
+
+  function importUi() {
+    var anchor = $("st-list");
+    if (!anchor || !anchor.parentElement) return;
+    if (document.getElementById("st-import")) return;
+    var input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".csv,text/csv";
+    input.id = "st-import-file";
+    input.style.display = "none";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mini";
+    btn.id = "st-import";
+    btn.textContent = "📥 استورد CSV";
+    btn.style.marginInlineStart = "8px";
+    btn.addEventListener("click", function () { input.click(); });
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var res = importRows(parseCsv(String(reader.result || "")));
+          setStatus("استوردت: " + res.added + " جديد و" + res.updated + " اتحدّث. الإجمالي " + res.total + " صنف.", "ok");
+        } catch (error) { setStatus("الملف مش مقروء — لازم CSV بسيط.", "bad"); }
+      };
+      reader.readAsText(file);
+    });
+    anchor.parentElement.insertBefore(btn, anchor.nextSibling);
+    anchor.parentElement.appendChild(input);
+  }
+
   function render() {
     var list = load();
     var box = $("st-list");
@@ -197,6 +260,7 @@
   function init() {
     var add = $("st-add");
     if (!add) return;
+    importUi();
     if (!add.dataset.bound) {
       add.dataset.bound = "1";
       add.addEventListener("click", function () {
@@ -224,7 +288,7 @@
     try { render(); } catch (error) {}
   });
 
-  window.CoreStock = { init: init, load: load, isLow: isLow, restockText: restockText, render: render };
+  window.CoreStock = { init: init, load: load, isLow: isLow, restockText: restockText, render: render, parseCsv: parseCsv, importRows: importRows };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
