@@ -1,0 +1,48 @@
+name: client-agent
+
+# وكيل مشاريع العملاء: بيقرا الطلبات من قاعدة البيانات بمفتاح service_role
+# (مش موجود في الكود — سر في GitHub Actions)، بيبني من القالب، بيفحص التسليم،
+# وبينشر على Cloudflare Pages، وبيسجّل كل خطوة في client_runs.
+# مفيش تنفيذ من غير سطر في السجل، ومفيش تنفيذ لطلب مش بتاع صاحب المنصة.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: الكود
+        uses: actions/checkout@v4
+
+      - name: نود
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: شغّل الوكيل
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OWNER_UID: ${{ secrets.OWNER_UID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: node client-kit/agent.mjs
+
+      - name: احفظ ملفات التسليم
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-sites
+          path: dist-clients/*.zip
+          if-no-files-found: ignore
