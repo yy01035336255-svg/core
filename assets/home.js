@@ -209,6 +209,7 @@
 
     if (!session()) {
       render(report);
+      toggleEmpty(true);
       var stats = $("home-stats");
       if (stats) {
         stats.innerHTML = "";
@@ -229,10 +230,25 @@
     try { report.worker = await workerReady(); } catch (error) { report.worker = "error"; }
     try { report.health = await siteHealth(); } catch (error) {}
     render(report);
+    toggleEmpty(!((report.tasks && report.tasks.all && report.tasks.all.length) || (report.reports && report.reports.length)));
+  }
+
+  function toggleEmpty(show) {
+    var box = $("home-empty");
+    if (box) box.hidden = !show;
   }
 
   function init() {
     if (!$("home-stats")) return;
+    var clientBtn = $("home-empty-client");
+    if (clientBtn) clientBtn.addEventListener("click", function () {
+      var settings = $("open-settings");
+      if (settings) settings.click();
+      setTimeout(function () {
+        var block = $("cl-block");
+        if (block && block.scrollIntoView) block.scrollIntoView({ block: "center" });
+      }, 400);
+    });
     load();
     var refresh = $("home-refresh");
     if (refresh) refresh.addEventListener("click", load);
@@ -383,7 +399,8 @@
     back.className = "pside__back";
     document.body.appendChild(side);
     document.body.appendChild(back);
-    document.body.classList.add("pside-on");
+    // على الموبايل القايمة مقفولة افتراضيًا — بتتفتح بس من ☰ أو زرار «البرامج»
+    if (window.innerWidth > 640) document.body.classList.add("pside-on");
 
     function openSide() { side.classList.add("open"); back.classList.add("show"); }
     function closeSide() { side.classList.remove("open"); back.classList.remove("show"); }
