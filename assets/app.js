@@ -2311,7 +2311,10 @@
     try { key = String(store.get("core.key.google", "") || ""); } catch (e) { key = ""; }
     if (key) {
       try {
+        var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+        var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
         var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=" + encodeURIComponent(key), {
+          signal: ctrl ? ctrl.signal : undefined,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Convert this Arabic image request into ONE precise English prompt for an image model, max 55 words. Say the subject, the type (logo / product photo / banner / card), the style, background, colors and lighting. If it is a logo say 'flat vector logo, simple bold icon, centered, plain background'. Always end with 'no text, no lettering'. Request: " + text }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 160 } })
