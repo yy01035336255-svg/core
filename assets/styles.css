@@ -2276,3 +2276,9 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
     justify-content: center;
   }
 }
+
+/* حالة الترحيب في الرئيسية (٢٥/١٢/٢٠٢٦) */
+.home-empty { border: 1px solid var(--line, #e3e8ee); border-radius: 14px; padding: 14px 16px; margin: 12px 0; background: var(--soft, #f6f8fa); }
+.home-empty-line { margin: 0 0 10px; font-weight: 700; }
+.home-empty-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.home-empty-actions button { min-height: 44px; }
