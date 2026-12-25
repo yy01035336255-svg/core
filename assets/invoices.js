@@ -21,6 +21,16 @@
     catch (error) { return String(rounded); }
   }
 
+  /* أي نص جاي من المستخدم بيتعمله escape قبل ما يدخل HTML */
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function arNum(value) {
     return String(value).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; });
   }
@@ -178,6 +188,17 @@
     });
   }
 
+  /* بناء HTML الفاتورة للطباعة — كل نص مستخدم بيتعمله escape */
+  function buildPrintHtml(rows, client, number, result) {
+    return "<div class='inv-print'><h1>فاتورة " + esc(arNum(number)) + "</h1>" +
+      "<p>التاريخ: " + esc(today()) + (client ? " · العميل: " + esc(client) : "") + "</p>" +
+      "<table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>" +
+      rows.map(function (row) {
+        return "<tr><td>" + esc(row.name) + "</td><td>" + fmt(row.qty) + "</td><td>" + fmt(row.price) + "</td><td>" + fmt(row.qty * row.price) + "</td></tr>";
+      }).join("") +
+      "</tbody></table><p class='inv-print-total'>الإجمالي: " + fmt(result.total) + " ج.م</p></div>";
+  }
+
   function printInvoice() {
     var list = load();
     var rows = readRows();
@@ -185,15 +206,8 @@
     var result = refreshTotal();
     var client = ($("inv-client") || {}).value || "";
     var number = ($("inv-number") || {}).value || nextNumber(list);
-    var html = "<div class='inv-print'><h1>فاتورة " + arNum(number) + "</h1>" +
-      "<p>التاريخ: " + today() + (client ? " · العميل: " + client : "") + "</p>" +
-      "<table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>" +
-      rows.map(function (row) {
-        return "<tr><td>" + row.name + "</td><td>" + fmt(row.qty) + "</td><td>" + fmt(row.price) + "</td><td>" + fmt(row.qty * row.price) + "</td></tr>";
-      }).join("") +
-      "</tbody></table><p class='inv-print-total'>الإجمالي: " + fmt(result.total) + " ج.م</p></div>";
     var box = $("inv-print");
-    if (box) box.innerHTML = html;
+    if (box) box.innerHTML = buildPrintHtml(rows, client, number, result);
     try { window.print(); } catch (error) { setStatus("الطباعة مش متاحة في المتصفح ده.", "bad"); }
   }
 
@@ -245,7 +259,7 @@
     refreshTotal();
   }
 
-  window.CoreInvoices = { init: init, compute: compute, load: load };
+  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
