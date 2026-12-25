@@ -15,6 +15,7 @@ assets/editor.js
 assets/sheets.js
 assets/slides.js
 assets/video.js
+assets/agentcontrol.js
 assets/agent.js
 assets/providers-ui.js
 assets/filemanager.js
