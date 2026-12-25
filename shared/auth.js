@@ -119,10 +119,21 @@
     return false;
   }
 
+  var refreshing = null;
   function isSignedIn() {
     var s = session();
     if (!s || !s.at || !s.token) return false;
-    if (tokenExpired(s.token, 0)) { signOut(); notify(); return false; }
+    if (tokenExpired(s.token, 0)) {
+      /* التوكن خلص: لو فيه refresh_token بنجدده في الخلفية من غير ما نطرد
+         المستخدم لشاشة الدخول؛ ولو مفيش، ساعتها بس نمسح الجلسة. */
+      if (!s.refresh) { signOut(); notify(); return false; }
+      if (!refreshing) {
+        refreshing = ensureFresh().catch(function () { return false; }).then(function (ok) {
+          refreshing = null;
+          return ok;
+        });
+      }
+    }
     return s.mode === "supabase" || s.mode === undefined;
   }
   function user() { var s = session(); return s ? { email: s.email || "", mode: s.mode, at: s.at } : null; }
