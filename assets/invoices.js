@@ -309,15 +309,16 @@
           taxPercent: taxPercent,
           total: result.total
         });
+        var saved = list[0];
         saved.paid = paidBox() ? paidBox().checked : true;
-        var saved2 = saved;
         save(list);
-        var report = applySale(saved2);
+        var report = applySale(saved);
         renderList();
         if ($("inv-number")) $("inv-number").value = nextNumber(list);
         var extra = "";
         if (report.stock.length) extra += " · اخصم من المخزون: " + report.stock.map(function (x) { return x.name + " (" + fmt(x.qty) + ")"; }).join("، ");
         if (report.customer) extra += " · العميل " + report.customer.name + " إجماليه " + fmt(report.customer.total) + " ج.م";
+        if (report.debt) extra += " · آجل: " + fmt(report.debt.amount) + " ج.م على " + report.debt.name + " في دفتر الديون";
         setStatus("اتحفظت فاتورة " + arNum(number) + " بإجمالي " + fmt(result.total) + " ج.م." + extra, "ok");
       });
     }
