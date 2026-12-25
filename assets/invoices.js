@@ -50,6 +50,7 @@
   }
 
   function nextNumber(list) {
+    if (window.CoreSale && window.CoreSale.nextNumber) return window.CoreSale.nextNumber();
     var max = 0;
     list.forEach(function (item) {
       var n = parseInt(String(item.number || "").replace(/\D/g, ""), 10);
@@ -149,7 +150,13 @@
     btn.style.marginInlineStart = "8px";
     btn.addEventListener("click", function () {
       var back = window.CoreData && window.CoreData.restoreTrash ? window.CoreData.restoreTrash(entry.id) : null;
-      if (back) { renderList(); renderSalesToday(); setStatus("رجعت الفاتورة رقم " + arNum(back.number) + ".", "ok"); }
+      if (back) {
+        var again = window.CoreSale ? window.CoreSale.reapply(back) : { ok: false, error: "دالة البيع لسه ما اتحمّلتش" };
+        renderList();
+        renderSalesToday();
+        if (again && again.ok) setStatus("رجعت الفاتورة رقم " + arNum(back.number) + " وطبّقت أثرها تاني (مخزون + دين + عميل).", "ok");
+        else setStatus("رجعت الفاتورة بس مقدرتش أطبّق أثرها: " + ((again && again.error) || "خطأ"), "bad");
+      }
       else setStatus("مقدرتش أرجّعها — يمكن اتمسحت من السلة.", "bad");
       btn.remove();
     });
@@ -220,14 +227,13 @@
       del.className = "mini danger";
       del.textContent = "احذف";
       del.addEventListener("click", function () {
-        var next = load();
-        var removed = next.splice(index, 1)[0];
-        save(next);
-        var entry = window.CoreData && window.CoreData.trashPush ? window.CoreData.trashPush("invoices", removed) : null;
+        if (!window.CoreSale) { setStatus("دالة البيع لسه ما اتحمّلتش — اعمل تحديث للصفحة.", "bad"); return; }
+        var out = window.CoreSale.cancel(item.number);
         renderList();
         renderSalesToday();
-        setStatus("اتمسحت الفاتورة.", "ok");
-        if (entry) showUndo(entry);
+        if (!out.ok) { setStatus("مقدرتش أحذف الفاتورة: " + out.error, "bad"); return; }
+        setStatus("اتمسحت الفاتورة " + arNum(item.number) + " — ورجّعت المخزون والدين وإجمالي العميل.", "ok");
+        if (out.trash) showUndo(out.trash);
       });
       row.appendChild(main);
       row.appendChild(tag);
@@ -246,52 +252,6 @@
         return "<tr><td>" + esc(row.name) + "</td><td>" + fmt(row.qty) + "</td><td>" + fmt(row.price) + "</td><td>" + fmt(row.qty * row.price) + "</td></tr>";
       }).join("") +
       "</tbody></table><p class='inv-print-total'>الإجمالي: " + fmt(result.total) + " ج.م</p></div>";
-  }
-
-  /* دورة البيع: الفاتورة بتخصم من المخزون وبتتسجل على العميل في نفس الخطوة */
-  function applySale(invoice) {
-    var report = { stock: [], customer: null };
-    var D = window.CoreData;
-    if (!D || !invoice) return report;
-    var items = D.items();
-    var changed = false;
-    (invoice.rows || []).forEach(function (row) {
-      var name = String(row.name || "").trim();
-      var qty = Number(row.qty) || 0;
-      if (!name || !qty) return;
-      var hit = items.filter(function (x) { return String(x.name || "").trim() === name; })[0];
-      if (!hit) return;
-      hit.qty = Math.round(((Number(hit.qty) || 0) - qty) * 100) / 100;
-      changed = true;
-      report.stock.push({ name: name, qty: hit.qty });
-    });
-    if (changed) D.write(D.keys.items, items);
-
-    // الدفع: لو الفاتورة آجلة بتتحول دين على العميل في دفتر الديون
-    var client = String(invoice.client || "").trim();
-    if (client && invoice.paid === false) {
-      var debts = D.debts ? D.debts() : [];
-      debts.push({
-        name: client,
-        amount: Number(invoice.total) || 0,
-        dir: "for",
-        note: "فاتورة " + (invoice.number || ""),
-        date: invoice.date || ""
-      });
-      D.write(D.keys.debts, debts);
-      report.debt = { name: client, amount: Number(invoice.total) || 0 };
-    }
-    if (client) {
-      var list = D.customers();
-      var row = list.filter(function (c) { return String(c.name || "").trim() === client; })[0];
-      if (!row) { row = { name: client, total: 0, invoices: 0 }; list.push(row); }
-      row.total = Math.round(((Number(row.total) || 0) + (Number(invoice.total) || 0)) * 100) / 100;
-      row.invoices = (Number(row.invoices) || 0) + 1;
-      row.last = invoice.date || "";
-      D.write(D.keys.customers, list);
-      report.customer = row;
-    }
-    return report;
   }
 
   /* نص الفاتورة للواتساب — عربي بسيط وسطور واضحة */
@@ -369,32 +329,37 @@
       saveBtn.addEventListener("click", function () {
         var rows = readRows();
         if (!rows.length) { setStatus("مفيش بنود تحفظها.", "bad"); return; }
+        if (!window.CoreSale) { setStatus("دالة البيع لسه ما اتحمّلتش — اعمل تحديث للصفحة.", "bad"); return; }
         var list = load();
         var discount = parseFloat(($("inv-discount") || {}).value) || 0;
         var taxPercent = parseFloat(($("inv-tax") || {}).value) || 0;
-        var result = compute(rows, discount, taxPercent);
-        var number = ($("inv-number") || {}).value || nextNumber(list);
-        list.unshift({
-          number: number,
-          client: ($("inv-client") || {}).value || "",
-          date: today(),
+        /* الخانة بتيجي متملّية بالرقم الجاي؛ لو المستخدم ماغيّرهاش نسيبه يختار بنفسه */
+        var typed = String(($("inv-number") || {}).value || "").trim();
+        var auto = String(nextNumber(list));
+        var out = window.CoreSale.commit({
           rows: rows,
+          client: ($("inv-client") || {}).value || "",
           discount: discount,
           taxPercent: taxPercent,
-          total: result.total
+          paid: paidBox() ? paidBox().checked : true,
+          number: (typed && typed !== auto) ? typed : ""
         });
-        var saved = list[0];
-        saved.paid = paidBox() ? paidBox().checked : true;
-        save(list);
-        var report = applySale(saved);
+        if (!out.ok) {
+          setStatus("ماحفظتش: " + ((out.errors || []).join(" · ") || out.error || "خطأ"), "bad");
+          if (/مستخدم قبل كده/.test(String(out.error)) && $("inv-number")) $("inv-number").value = auto;
+          renderList();
+          renderSalesToday();
+          return;
+        }
+        var report = out.report || {};
         renderList();
         renderSalesToday();
-        if ($("inv-number")) $("inv-number").value = nextNumber(list);
+        if ($("inv-number")) $("inv-number").value = nextNumber(load());
         var extra = "";
-        if (report.stock.length) extra += " · اخصم من المخزون: " + report.stock.map(function (x) { return x.name + " (" + fmt(x.qty) + ")"; }).join("، ");
+        if (report.stock && report.stock.length) extra += " · اخصم من المخزون: " + report.stock.map(function (x) { return x.name + " (" + fmt(x.qty) + ")"; }).join("، ");
         if (report.customer) extra += " · العميل " + report.customer.name + " إجماليه " + fmt(report.customer.total) + " ج.م";
         if (report.debt) extra += " · آجل: " + fmt(report.debt.amount) + " ج.م على " + report.debt.name + " في دفتر الديون";
-        setStatus("اتحفظت فاتورة " + arNum(number) + " بإجمالي " + fmt(result.total) + " ج.م." + extra, "ok");
+        setStatus("اتحفظت فاتورة " + arNum(out.invoice.number) + " بإجمالي " + fmt(out.total) + " ج.م." + extra, "ok");
       });
     }
     var waBtn = $("inv-wa");
@@ -421,7 +386,7 @@
     refreshTotal();
   }
 
-  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml, applySale: applySale, salesToday: salesToday, invoiceText: invoiceText };
+  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml, salesToday: salesToday, invoiceText: invoiceText, nextNumber: nextNumber };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
