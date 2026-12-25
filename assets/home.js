@@ -322,7 +322,7 @@
     if (off) l.push(id);
     try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
   }
-  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList };
+  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand };
 
   function injectCss() {
     if (document.querySelector("style[data-home]")) return;
@@ -472,28 +472,48 @@
   function fnum(t) { var m = dg(t).match(/\d+(?:\.\d+)?/); return m ? Number(m[0]) : 0; }
   function cname(s) { return String(s || "").replace(/[«»"'.,،؛:]/g, " ").replace(/\s+/g, " ").trim(); }
 
+  /* أمر المخزون: الاسم نضيف من غير أرقام، الكمية أول رقم، والسعر اللي بعد «بـ/بسعر» أو آخر رقم */
+  function parseStockCommand(text) {
+    var body = String(text || "").replace(/^.*?(ضيف|اضف|أضف)\s+(صنف\s+)?/, "");
+    var pm = body.match(/(?:بسعر|بـ|\sب)\s*(\d+(?:\.\d+)?)/);
+    var price = pm ? Number(pm[1]) : null;
+    var nums = (body.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    var qty;
+    if (pm) {
+      var others = nums.filter(function (v) { return v !== price; });
+      qty = others.length ? others[0] : 1;
+    } else if (nums.length >= 2) {
+      qty = nums[0];
+      price = nums[nums.length - 1];
+    } else {
+      qty = nums.length ? nums[0] : 1;
+    }
+    var unit = "قطعة";
+    ["كيلو", "لتر", "متر", "كرتونة", "علبة", "كيس"].forEach(function (u) { if (body.indexOf(u) > -1) unit = u; });
+    if (body.indexOf("علب") > -1) unit = "علبة";
+    if (body.indexOf("قطع") > -1) unit = "قطعة";
+    var name = cname(body
+      .replace(/(?:بسعر|بـ|\sب)\s*\d+(?:\.\d+)?/g, " ")
+      .replace(/\d+(?:\.\d+)?/g, " ")
+      .replace(/كيلو|لتر|متر|كرتونة|علبة|علب|كيس|قطعة|قطع/g, " "));
+    return { name: name, qty: qty, unit: unit, price: price };
+  }
+
   function localRun(text) {
     var D = window.CoreData;
     if (!D) return null;
     var t = dg(text).trim();
     if (!t) return null;
 
-    if (/(ضيف|اضف|أضف)\s+صنف/.test(t)) {
-      var body = t.replace(/^.*?(ضيف|اضف|أضف)\s+صنف\s*/, "");
-      var unit = "قطعة";
-      ["كيلو", "لتر", "متر", "كرتونة", "علبة", "كيس"].forEach(function (u) { if (body.indexOf(u) > -1) unit = u; });
-      var pm = body.match(/(?:بـ|ب)\s*(\d+(?:\.\d+)?)/);
-      var price = pm ? Number(pm[1]) : 0;
-      var rest = body.replace(/(?:بـ|ب)\s*\d+(?:\.\d+)?.*$/, "");
-      var qty = fnum(rest) || 1;
-      var name = cname(rest.replace(/\d+\s*(كيلو|لتر|متر|قطعة|علبة|كرتونة|كيس)?/, "").replace(/(كيلو|لتر|متر|قطعة|علبة|كرتونة|كيس)/g, ""));
-      if (!name) return null;
+    if (/(ضيف|اضف|أضف)\s+(صنف|\d)/.test(t) && !/(مهمة|موعد|مصروف|فاتورة)/.test(t)) {
+      var p = parseStockCommand(t);
+      if (!p.name) return null;
       var list = D.items();
-      var hit = list.filter(function (x) { return String(x.name || "").trim() === name; })[0];
-      if (hit) { hit.qty = Number(hit.qty || 0) + qty; if (price) hit.price = price; }
-      else list.push({ name: name, qty: qty, unit: unit, price: price, min: 0 });
+      var hit = list.filter(function (x) { return String(x.name || "").trim() === p.name; })[0];
+      if (hit) { hit.qty = Number(hit.qty || 0) + p.qty; if (p.price != null) hit.price = p.price; }
+      else list.push({ name: p.name, qty: p.qty, unit: p.unit, price: p.price == null ? "" : p.price, min: 0 });
       if (D.write(D.keys.items, list) === false) return "❌ مقدرتش أحفظ في المخزون — التخزين ممتلئ. خد نسخة احتياطية من الزرار تحت.";
-      return "✅ اتنفّذ — المخزون: " + (hit ? "زوّدت " : "ضفت ") + name + " " + qty + " " + unit + (price ? " بـ" + price : "") + ". الرقم اتحدّث في أداة المخزون.";
+      return "✅ اتنفّذ — المخزون: " + (hit ? "زوّدت " : "ضفت ") + p.name + " " + p.qty + " " + p.unit + (p.price != null ? " بـ" + p.price : "") + ". الرقم اتحدّث في أداة المخزون.";
     }
 
     if (/(سجّل|سجل|سجّلت)\s+مصروف/.test(t)) {
