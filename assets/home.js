@@ -322,7 +322,7 @@
     if (off) l.push(id);
     try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
   }
-  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand, safeCalc: safeCalc };
+  window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand, safeCalc: safeCalc, localRun: localRun, clearPending: function () { PENDING = null; } };
 
   function injectCss() {
     if (document.querySelector("style[data-home]")) return;
@@ -556,11 +556,52 @@
     return Math.round(result * 1e10) / 1e10;
   }
 
+  function runPending(D) {
+    if (!PENDING) return null;
+    if (PENDING.type === "delete-stock") {
+      var list = D.items();
+      var idx = -1;
+      list.forEach(function (x, i) { if (String(x.name || "").trim() === PENDING.name) idx = i; });
+      if (idx < 0) return "الصنف «" + PENDING.name + "» مش موجود خلاص.";
+      var removed = list.splice(idx, 1)[0];
+      if (D.write(D.keys.items, list) === false) return "❌ مقدرتش أحفظ — التخزين ممتلئ.";
+      if (D.trashPush) D.trashPush("stock", removed);
+      return "✅ اتمسح «" + removed.name + "» من المخزون، وراح لسلة المهملات.";
+    }
+    return null;
+  }
+
+  var PENDING = null; // أمر مستني تأكيد
+
   function localRun(text) {
     var D = window.CoreData;
     if (!D) return null;
     var t = dg(text).trim();
     if (!t) return null;
+
+    // تأكيد أو إلغاء الأمر اللي مستني
+    if (PENDING) {
+      if (/^(أيوه|ايوه|أكيد|اكيد|تمام|ماشي|ينفع|نفّذ|نفذ|آه|اه)$/.test(t)) {
+        var done = runPending(D);
+        PENDING = null;
+        return done;
+      }
+      if (/^(لأ|لا|بلاش|الغاء|إلغاء|بطل|cancel)$/i.test(t)) {
+        PENDING = null;
+        return "تمام — لغيت الأمر. مفيش حاجة اتغيرت.";
+      }
+      PENDING = null; // أي كلام تاني = أمر جديد
+    }
+
+    // حذف صنف: بنسأل الأول قبل ما نمسح
+    var del = t.match(/^(?:امسح|احذف|شيل)\s+(?:صنف\s+)?(.+)$/);
+    if (del && !/مهمة|موعد|مصروف|فاتورة/.test(t)) {
+      var want = cname(del[1]);
+      var hit = D.items().filter(function (x) { return String(x.name || "").trim() === want; })[0];
+      if (!hit) return "مفيش صنف اسمه «" + want + "» في المخزون.";
+      PENDING = { type: "delete-stock", name: want };
+      return "متأكد إنك عايز تمسح «" + want + "» من المخزون؟ اكتب «أيوه» وأنا أنفّذ، أو «لأ» وأنا ألغي. (لو اتمسح هيروح لسلة المهملات وينفع يترجع)";
+    }
 
     if (/(ضيف|اضف|أضف)\s+(صنف|\d)/.test(t) && !/(مهمة|موعد|مصروف|فاتورة)/.test(t)) {
       var p = parseStockCommand(t);
