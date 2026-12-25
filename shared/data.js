@@ -276,7 +276,38 @@
     };
   }
 
+  /* تصليح مرة واحدة: اسم صنف بينتهي برقم مساوي للسعر المخزّن → الرقم يتشال من الاسم.
+     مفيش حذف لأي صنف، وأي صف بيتغيّر بيتسجل قبل/بعد في CoreData.lastMigration. */
+  var REPAIRED = "core.stock.repair.v1";
+  var LAST_MIGRATION = [];
+  function repairStockNames() {
+    var log = [];
+    try { if (root.localStorage.getItem(REPAIRED)) return log; } catch (e) { return log; }
+    var list = items();
+    list.forEach(function (item) {
+      if (!item || typeof item.name !== "string") return;
+      var m = item.name.match(/^(.*\S)\s+(\d+(?:\.\d+)?)$/);
+      if (!m) return;
+      var price = Number(item.price);
+      if (!isFinite(price) || price === 0) return;
+      if (Number(m[2]) !== price) return;
+      var before = item.name;
+      item.name = m[1].trim();
+      log.push({ from: before, to: item.name, price: price });
+    });
+    if (log.length && write(KEYS.items, list) === false) {
+      try { root.localStorage.setItem(REPAIRED, new Date().toISOString()); } catch (e) {}
+      return [];
+    }
+    try { root.localStorage.setItem(REPAIRED, new Date().toISOString()); } catch (e) {}
+    LAST_MIGRATION.length = 0;
+    log.forEach(function (row) { LAST_MIGRATION.push(row); });
+    if (log.length && typeof console !== "undefined" && console.log) console.log("تصليح أسماء المخزون:", log);
+    return log;
+  }
+
   try { migrateOnce(); } catch (e) {}
+  try { repairStockNames(); } catch (e) {}
 
   root.CoreData = {
     keys: KEYS,
@@ -287,6 +318,8 @@
     restoreAll: restoreAll,
     downloadBackup: downloadBackup,
     migrate: migrateOnce,
+    repairStockNames: repairStockNames,
+    lastMigration: LAST_MIGRATION,
     items: items,
     customers: customers,
     invoices: invoices,
