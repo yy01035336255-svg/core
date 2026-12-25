@@ -294,6 +294,31 @@
     return report;
   }
 
+  /* نص الفاتورة للواتساب — عربي بسيط وسطور واضحة */
+  function invoiceText(rows, client, number, result) {
+    var lines = ["*فاتورة " + arNum(number) + "*"];
+    if (client) lines.push("العميل: " + client);
+    lines.push("التاريخ: " + today());
+    (rows || []).forEach(function (row) {
+      lines.push("• " + row.name + " — " + fmt(row.qty) + " × " + fmt(row.price) + " = " + fmt((Number(row.qty) || 0) * (Number(row.price) || 0)) + " ج.م");
+    });
+    lines.push("الإجمالي: " + fmt(result.total) + " ج.م");
+    return lines.join("\n");
+  }
+
+  function shareWhatsapp() {
+    var list = load();
+    var rows = readRows();
+    if (!rows.length) { setStatus("ضيف بند واحد على الأقل الأول.", "bad"); return; }
+    var result = refreshTotal();
+    var client = ($("inv-client") || {}).value || "";
+    var number = ($("inv-number") || {}).value || nextNumber(list);
+    var text = invoiceText(rows, client, number, result);
+    var url = "https://wa.me/?text=" + encodeURIComponent(text);
+    try { window.open(url, "_blank", "noopener"); setStatus("فتحت واتساب بالفاتورة — اختار العميل وابعت.", "ok"); }
+    catch (error) { setStatus("المتصفح منع فتح واتساب — انسخ النص وابعته.", "bad"); }
+  }
+
   function printInvoice() {
     var list = load();
     var rows = readRows();
@@ -372,6 +397,19 @@
         setStatus("اتحفظت فاتورة " + arNum(number) + " بإجمالي " + fmt(result.total) + " ج.م." + extra, "ok");
       });
     }
+    var waBtn = $("inv-wa");
+    if (!waBtn && printBtn && printBtn.parentElement) {
+      waBtn = document.createElement("button");
+      waBtn.id = "inv-wa";
+      waBtn.type = "button";
+      waBtn.className = "mini";
+      waBtn.textContent = "📲 واتساب";
+      printBtn.parentElement.insertBefore(waBtn, printBtn.nextSibling);
+    }
+    if (waBtn && !waBtn.dataset.bound) {
+      waBtn.dataset.bound = "1";
+      waBtn.addEventListener("click", shareWhatsapp);
+    }
     if (printBtn && !printBtn.dataset.bound) {
       printBtn.dataset.bound = "1";
       printBtn.addEventListener("click", printInvoice);
@@ -383,7 +421,7 @@
     refreshTotal();
   }
 
-  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml, applySale: applySale, salesToday: salesToday };
+  window.CoreInvoices = { init: init, compute: compute, load: load, buildPrintHtml: buildPrintHtml, applySale: applySale, salesToday: salesToday, invoiceText: invoiceText };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else setTimeout(init, 0);
