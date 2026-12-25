@@ -58,4 +58,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add dist/app-python.apk
           git commit -m "APK: python build (Kivy)" || true
-          git push origin HEAD:main
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done

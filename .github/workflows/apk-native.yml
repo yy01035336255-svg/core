@@ -58,7 +58,10 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add dist/native-build.log || true
           git commit -m "native build log" || true
-          git push origin HEAD:main || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
 
       - name: الحجم
         run: ls -lh apk/native/app/build/outputs/apk/debug/app-debug.apk
@@ -79,4 +82,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add dist/app-kotlin.apk
           git commit -m "APK: kotlin build" || true
-          git push origin HEAD:main
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
