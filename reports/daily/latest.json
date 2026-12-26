@@ -1,14 +1,19 @@
 {
-  "at": "2026-12-26T17:56:45.254Z",
+  "at": "2026-12-26T22:50:42.820Z",
   "date": "2026-12-26",
   "queue": {
-    "total": 12,
+    "total": 13,
     "done": 10,
     "failed": 0,
     "queued": 0,
     "running": 0,
-    "rejected": 0,
+    "rejected": 1,
     "last": [
+      {
+        "command": "status",
+        "status": "rejected",
+        "note": "الإيجنت مقفول"
+      },
       {
         "command": "read version.json",
         "status": "test",
@@ -28,11 +33,6 @@
         "command": "list test",
         "status": "done",
         "note": "test: data_test.dart · logic_test.dart · widget_test.dart"
-      },
-      {
-        "command": "status",
-        "status": "done",
-        "note": "المستودع: خاص · main · آخر بناء: Build APK — completed/failure · آخر APK: app-ar"
       }
     ]
   },
@@ -46,6 +46,6 @@
     ],
     "commits": 8
   },
-  "text": "أوامر: 12 في آخر ٢٤ ساعة — نجح 10 · فشل 0 · مستني 0\nآخر الأوامر: read version.json (test) · list sites (test) · status (done) · list test (done) · status (done)\nمواقع اتبنت: 4 — fltest · matgar9 · matgar3 · matgar2\nمفيش حاجة محتاجة منك النهارده.",
+  "text": "أوامر: 13 في آخر ٢٤ ساعة — نجح 10 · فشل 0 · مستني 0\nآخر الأوامر: status (rejected) · read version.json (test) · list sites (test) · status (done) · list test (done)\nمواقع اتبنت: 4 — fltest · matgar9 · matgar3 · matgar2\nمفيش حاجة محتاجة منك النهارده.",
   "saved": true
 }
