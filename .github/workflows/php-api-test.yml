@@ -1,0 +1,67 @@
+name: php-api-test
+
+# اختبار حقيقي لـAPI الـPHP: بياخد dist/php-api.zip زي ما هو، يفكّه، يشغّله بسيرفر PHP
+# حقيقي، ويعمل نداءات HTTP فعلية. الهدف إن «شغّال» على صفحة المراجعة تبقى نتيجة تجربة مش رأي.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "dist/php-api.zip"
+      - ".github/workflows/php-api-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تنزيل PHP
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq php-cli
+          php -v | head -1
+
+      - name: تشغيل الـAPI من الـzip نفسه
+        run: |
+          rm -rf /tmp/api && mkdir -p /tmp/api
+          unzip -o dist/php-api.zip -d /tmp/api
+          ls -l /tmp/api
+          cd /tmp/api
+          nohup php -S 127.0.0.1:8080 > /tmp/php.log 2>&1 &
+          sleep 3
+          echo "--- php log ---"; cat /tmp/php.log
+
+      - name: نداءات HTTP حقيقية
+        run: |
+          set -uo pipefail
+          echo '### PHP API — نداءات حقيقية' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fail=0
+          call() {
+            label="$1"; method="$2"; path="$3"; data="${4:-}"
+            if [ -n "$data" ]; then
+              body=$(curl -sS -X "$method" -H 'Content-Type: application/json' -d "$data" -w '\n%{http_code}' "http://127.0.0.1:8080$path")
+            else
+              body=$(curl -sS -X "$method" -w '\n%{http_code}' "http://127.0.0.1:8080$path")
+            fi
+            code=$(printf '%s' "$body" | tail -n1)
+            text=$(printf '%s' "$body" | sed '$d')
+            printf '%s -> %s\n%s\n\n' "$label" "$code" "$text" >> "$GITHUB_STEP_SUMMARY"
+            echo "== $label -> $code"
+            printf '%s\n' "$text" | head -c 400
+            echo
+            if [ "$code" != "200" ]; then fail=1; fi
+          }
+          call "GET /" GET "/"
+          call "GET /health" GET "/health"
+          call "GET /items" GET "/items"
+          call "POST /items" POST "/items" '{"title":"تجربة من GitHub Actions"}'
+          call "GET /items بعد الإضافة" GET "/items"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$fail" != "0" ]; then echo "فيه نداء مش 200"; exit 1; fi
+          echo "كل النداءات رجّعت 200"
