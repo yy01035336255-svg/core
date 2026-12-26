@@ -60,3 +60,11 @@ jobs:
           SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
           SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
         run: node agent/health.mjs || true
+
+      # ضمان التقرير اليومي: لو تقرير النهاردة (القاهرة) مش موجود، بيشغّله.
+      # جدولة daily-report نفسها بتتأخر عند جيت هاب، فده شبكة أمان.
+      - name: ضمان التقرير اليومي
+        if: always()
+        env:
+          AGENT_PAT: ${{ secrets.AGENT_PAT }}
+        run: node agent/ensure-report.mjs || true
