@@ -2140,6 +2140,127 @@
     }
   };
 
+  /* ---------- باتش جاهز (diff + وصف PR) ---------- */
+  function ptUnesc(s) {
+    return String(s || "").replace(/\\n/g, "\n").replace(/\\t/g, "\t");
+  }
+  function ptLines(s) {
+    var x = ptUnesc(s).replace(/\r\n/g, "\n");
+    return x === "" ? [] : x.split("\n");
+  }
+  function ptDiff(a, b) {
+    var n = a.length, m = b.length, i, j;
+    if (n * m > 4000000) return null;
+    var dp = [];
+    for (i = 0; i <= n; i += 1) { dp.push(new Array(m + 1)); for (j = 0; j <= m; j += 1) dp[i][j] = 0; }
+    for (i = n - 1; i >= 0; i -= 1) {
+      for (j = m - 1; j >= 0; j -= 1) {
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    var ops = []; i = 0; j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) { ops.push({ t: "=", s: a[i] }); i += 1; j += 1; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ t: "-", s: a[i] }); i += 1; }
+      else { ops.push({ t: "+", s: b[j] }); j += 1; }
+    }
+    while (i < n) { ops.push({ t: "-", s: a[i] }); i += 1; }
+    while (j < m) { ops.push({ t: "+", s: b[j] }); j += 1; }
+    return ops;
+  }
+  function ptRange(start, len) {
+    if (len === 1) return String(start);
+    if (len === 0) return start + ",0";
+    return start + "," + len;
+  }
+  function ptHunks(ops, ctx) {
+    var o = 1, nw = 1;
+    var ann = ops.map(function (op) {
+      var rec = { t: op.t, s: op.s, oldNo: op.t === "+" ? null : o, newNo: op.t === "-" ? null : nw };
+      if (op.t !== "+") o += 1;
+      if (op.t !== "-") nw += 1;
+      return rec;
+    });
+    var changes = [];
+    ann.forEach(function (r, idx) { if (r.t !== "=") changes.push(idx); });
+    if (!changes.length) return { hunks: [], ann: ann };
+    var groups = [], start = changes[0], end = changes[0], k;
+    for (k = 1; k < changes.length; k += 1) {
+      if (changes[k] - end <= ctx * 2) end = changes[k];
+      else { groups.push([start, end]); start = changes[k]; end = changes[k]; }
+    }
+    groups.push([start, end]);
+    var hunks = groups.map(function (g) {
+      var from = Math.max(0, g[0] - ctx), to = Math.min(ann.length - 1, g[1] + ctx);
+      var slice = ann.slice(from, to + 1);
+      var prev = ann[from - 1];
+      var oStart = slice[0].oldNo != null ? slice[0].oldNo : (prev && prev.oldNo != null ? prev.oldNo + 1 : 1);
+      var nStart = slice[0].newNo != null ? slice[0].newNo : (prev && prev.newNo != null ? prev.newNo + 1 : 1);
+      var oLen = 0, nLen = 0;
+      slice.forEach(function (r) { if (r.t !== "+") oLen += 1; if (r.t !== "-") nLen += 1; });
+      var range = "-" + ptRange(oLen ? oStart : oStart - 1, oLen) + " +" + ptRange(nLen ? nStart : nStart - 1, nLen);
+      return { head: "@@ " + range + " @@", range: range, lines: slice.map(function (r) { return (r.t === "=" ? " " : r.t) + r.s; }), oLen: oLen, nLen: nLen };
+    });
+    return { hunks: hunks, ann: ann };
+  }
+
+  TOOLS.patch = {
+    title: "باتش جاهز — فرق ملف + وصف PR",
+    level: 5,
+    example: "باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}",
+    kw: [[/باتش|\bpatch\b|\bdiff\b|بول\s*ريكوست|\bPR\b|فرق\s+الملف/i, 6]],
+    run: function (text) {
+      var t = String(text || "").trim();
+      var body = t.replace(/^(?:باتش|\bpatch\b|\bdiff\b|اعمل\s+باتش|فرق\s+الملف)\s*:?\s*/i, "").trim();
+      if (!body) {
+        return {
+          ok: true,
+          text: "الباتش الجاهز بياخد ٣ حاجات: اسم الملف | الكود القديم | الكود الجديد.\n" +
+                "مثال: باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}\n" +
+                "لو الكود فيه سطور كتير اكتب \\n مكان كل سطر جديد، واقسم بـ >>> لو جوه الكود شرطة |.\n" +
+                "بيطلعلك: diff حقيقي بصيغة git + عدد السطور اللي زادت ونقصت + وصف PR جاهز للنسخ."
+        };
+      }
+      var parts = body.indexOf(">>>") !== -1 ? body.split(">>>") : body.split("|");
+      if (parts.length < 3) {
+        return { ok: false, text: "ناقص جزء. الصيغة: باتش اسم-الملف | القديم | الجديد (أو افصل بـ >>>)." };
+      }
+      var file = parts[0].trim().replace(/^["'«]|["'»]$/g, "") || "file.txt";
+      var oldText = String(parts[1] || "").replace(/^\s+|\s+$/g, "");
+      var newText = String(parts.slice(2).join(">>>")).replace(/^\s+|\s+$/g, "");
+      var a = ptLines(oldText), b = ptLines(newText);
+      var ops = ptDiff(a, b);
+      if (!ops) return { ok: false, text: "الملفين كبار أوي على المقارنة هنا (" + ar(a.length) + " × " + ar(b.length) + " سطر). جزّأ التغيير." };
+      var adds = ops.filter(function (o) { return o.t === "+"; }).length;
+      var dels = ops.filter(function (o) { return o.t === "-"; }).length;
+      if (!adds && !dels) {
+        return { ok: true, text: "مفيش تغيير: «" + file + "» القديم والجديد متطابقين (" + ar(a.length) + " سطر). مفيش باتش يتعمل." };
+      }
+      var res = ptHunks(ops, 3);
+      var diff = ["--- a/" + file, "+++ b/" + file].concat(res.hunks.map(function (h) {
+        return [h.head].concat(h.lines).join("\n");
+      })).join("\n");
+      var firstAdd = ops.filter(function (o) { return o.t === "+"; })[0];
+      var summary = [];
+      res.hunks.forEach(function (h, i) {
+        var add = h.lines.filter(function (l) { return l.charAt(0) === "+"; }).length;
+        var del = h.lines.filter(function (l) { return l.charAt(0) === "-"; }).length;
+        summary.push("- مقطع " + ar(i + 1) + " (" + h.range + "): +" + ar(add) + " / −" + ar(del));
+      });
+      var pr = "العنوان: تعديل " + file + " (+" + ar(adds) + " / −" + ar(dels) + ")\n\n" +
+        "إيه اللي اتغير:\n" + summary.join("\n") + "\n\n" +
+        "أول سطر متضاف: " + (firstAdd ? clip(firstAdd.s.trim(), 90) : "—") + "\n" +
+        "الملفات المتأثرة: " + file + " (ملف واحد)\n" +
+        "خطة الاختبار: شغّل اختبارات المشروع على " + file + "، وتأكد إن عدد السطور الجديد = " + ar(b.length) + ".";
+      var shown = diff.length > 4000 ? diff.slice(0, 4000) + "\n… (الباقي مقصوص للعرض)" : diff;
+      return {
+        ok: true,
+        text: "باتش جاهز لـ«" + file + "»: +" + ar(adds) + " سطر / −" + ar(dels) + " سطر · " + ar(res.hunks.length) + " مقطع · الملف بقى " + ar(b.length) + " سطر.\n\n" +
+              shown + "\n\n— وصف PR جاهز —\n" + pr
+      };
+    }
+  };
+
   TOOLS.usage = {
     title: "عدّاد التوكنز",
     level: 3,
@@ -2691,6 +2812,9 @@
     { id: "codebuild", level: 5, task: "اكتب دالة تحسب الضريبة واختبرها", tool: "codebuild", check: function (e) { return e.ok && /نجح/.test(e.note) && /✓/.test(e.note); } },
     { id: "site", level: 5, task: "اعمل موقع للمخبز", tool: "site", check: function (e) { return e.ok && /بنيت موقع/.test(e.note); } },
     { id: "compound", level: 5, task: "اعمل موقع للمخبز وانشره", tool: "", check: function (e) { return /\+/.test(e.skill) && /بنيت موقع/.test(e.note); } },
+    { id: "patch-diff", level: 5, task: "باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}", tool: "patch", check: function (e) { return e.ok && /\+\+\+ b\/cart\.js/.test(e.note) && /\+١ سطر/.test(e.note) && /@@ -1 \+1 @@/.test(e.note); } },
+    { id: "patch-same", level: 5, task: "باتش cart.js | let x=1 | let x=1", tool: "patch", check: function (e) { return e.ok && /مفيش تغيير/.test(e.note); } },
+    { id: "patch-esc", level: 5, task: "باتش app.js | let a=1\nlet b=2 | let a=1\nlet b=3\nlet c=4", tool: "patch", check: function (e) { return e.ok && /\+٢ سطر/.test(e.note) && /−١ سطر/.test(e.note); } },
     { id: "ask", level: 6, task: "اشرحلي الفرق بين API و webhook", tool: "ask", check: function (e) { return e.ok && e.note.length > 40; } }
   ];
 
