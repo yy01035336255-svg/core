@@ -2747,7 +2747,12 @@
     if ($("ag-style")) return;
     var css = [
       "#sec-agent .ag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}",
-      "#sec-agent .ag-lab-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}",
+            "#sec-agent .ag-usagebar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:rgba(20,184,166,.16);border:1px solid rgba(20,184,166,.45);border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:12.5px}",
+      "#sec-agent .ag-usagebar-text{flex:1;line-height:1.5}",
+      "#sec-agent .ag-usagebar-sub{opacity:.8}",
+      "#sec-agent .ag-usagebar-x{border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer;padding:0 4px}",
+      "#sec-agent .ag-usagebar-link{color:#5eead4;text-decoration:none;font-weight:700;white-space:nowrap}",
+"#sec-agent .ag-lab-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}",
       "#sec-agent .ag-lab-row select,#sec-agent .ag-lab-row input{flex:1;min-width:150px;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;font:inherit}",
       "#sec-agent .ag-lab-out{white-space:pre-wrap;font-size:13px;line-height:1.7;background:rgba(0,0,0,.22);border-radius:10px;padding:10px 12px;margin-top:6px}",
       "#sec-agent .ag-lab-list{margin-top:8px;font-size:12px}",
@@ -2909,6 +2914,73 @@
     });
   }
 
+
+
+  /* ---------- شريط إشعار التوكن أعلى قسم الإيجنت ---------- */
+
+  var USAGE_DISMISS_KEY = "agent.usagebar.dismissed.v1";
+
+  function usageBarState() {
+    var U = window.CoreUsage;
+    if (!U || !U.stats) return null;
+    var s = U.stats();
+    var limits = U.limits ? U.limits() : { work: s.budget, talk: s.budget };
+    var queue = [];
+    try { queue = JSON.parse(localStorage.getItem("core.usage.queue.v1") || "[]") || []; } catch (e) { queue = []; }
+    var last = queue.length ? queue[queue.length - 1] : null;
+    var work = 0, talk = 0;
+    (s.calls || []).forEach(function (c) {
+      if (c.day !== s.day) return;
+      var t = (c.tin || 0) + (c.tout || 0);
+      if (/محادثة|chat/i.test(String(c.agent || ""))) talk += t; else work += t;
+    });
+    return { stats: s, limits: limits, last: last, work: work, talk: talk };
+  }
+
+  function renderUsageBar() {
+    var body = $("ag-body");
+    if (!body) return;
+    var box = $("ag-usagebar");
+    if (!box) {
+      box = el("div", "ag-usagebar");
+      box.id = "ag-usagebar";
+      body.insertBefore(box, body.firstChild);
+    }
+    var st = usageBarState();
+    if (!st) { box.style.display = "none"; return; }
+
+    var dismissed = "";
+    try { dismissed = store.get(USAGE_DISMISS_KEY, ""); } catch (e) { dismissed = ""; }
+    var lastId = st.last ? String(st.last.at) : "";
+
+    if (st.last && lastId !== dismissed) {
+      box.style.display = "flex";
+      box.innerHTML = "";
+      var text = el("div", "ag-usagebar-text");
+      text.appendChild(el("b", null, st.last.title || "إشعار توكن"));
+      text.appendChild(el("span", "ag-usagebar-sub", " · " + String(st.last.body || "").slice(0, 120)));
+      box.appendChild(text);
+      var close = el("button", "ag-usagebar-x", "×");
+      close.type = "button";
+      close.title = "قفل الإشعار";
+      close.addEventListener("click", function () {
+        try { store.set(USAGE_DISMISS_KEY, lastId); } catch (e) {}
+        box.style.display = "none";
+      });
+      box.appendChild(close);
+      return;
+    }
+
+    var pctWork = st.limits.work ? Math.max(0, Math.round((st.limits.work - st.work) * 100 / st.limits.work)) : 100;
+    var pctTalk = st.limits.talk ? Math.max(0, Math.round((st.limits.talk - st.talk) * 100 / st.limits.talk)) : 100;
+    box.style.display = "flex";
+    box.innerHTML = "";
+    box.appendChild(el("div", "ag-usagebar-text", "توكن الشغل: فاضل " + pctWork + "% · توكن الكلام: فاضل " + pctTalk + "% · النهاردة " + (st.stats.today.total || 0) + " توكن"));
+    var link = el("a", "ag-usagebar-link", "الشاشة");
+    link.href = "usage/";
+    link.target = "_blank";
+    box.appendChild(link);
+  }
 
   /* ---------- مختبر الوكلاء: اكتب مهمة، اختار وكيل، شوف النتيجة والاستهلاك ---------- */
 
@@ -3169,6 +3241,8 @@
     renderChips();
     renderSecKeys();
     try { renderLab(); } catch (e) {}
+    try { renderUsageBar(); } catch (e) {}
+    try { window.addEventListener("core:usage-alert", function () { try { renderUsageBar(); } catch (e) {} }); } catch (e) {}
 
     var input = $("ag-input");
     var runBtn = $("ag-run");
