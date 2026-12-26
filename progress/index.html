@@ -123,6 +123,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     try { sess = JSON.parse(localStorage.getItem("core.auth.session") || "null"); } catch (e) { sess = null; }
     function show(q) {
       chips.innerHTML = "";
+      // المراقبة الذاتية متوقفة مؤقتًا بطلب المستخدم (الجدولة اتشالت من health.yml)،
+      // فلوحة الحالة مش محدثة. لما ترجّع الـcron، رجّع القيمة دي false.
+      var MONITOR_PAUSED = true;
+      if (MONITOR_PAUSED) chip("لوحة الحالة مش محدثة", "active");
       var down = !!q.stalled;
       chip(down ? "واقف" : "شغال", down ? "active" : "done");
       chip("آخر نشاط: " + (q.idle_minutes === null || q.idle_minutes === undefined ? "مش معروف" : q.idle_minutes + " دقيقة"));
