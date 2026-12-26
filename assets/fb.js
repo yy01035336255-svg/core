@@ -120,7 +120,14 @@
   (function earlyRedirect() {
     try {
       var here = String(location.href || "");
-      if (here.indexOf("apiKey=") === -1 && here.indexOf("__/auth") === -1 && here.indexOf("authType=") === -1) return;
+      var saved = "";
+      try { saved = sessionStorage.getItem("core.fb.ret") || ""; } catch (e) {}
+      if (here.indexOf("apiKey=") === -1 && here.indexOf("__/auth") === -1 && here.indexOf("authType=") === -1) {
+        if (!saved) return;
+        /* العنوان اتسمى قبل كده — بنرجّعه لحظة قراءة النتيجة وبعدها ننضّفه */
+        try { history.replaceState(null, "", saved); } catch (e) { return; }
+      }
+      try { sessionStorage.removeItem("core.fb.ret"); } catch (e) {}
       init().then(function (r) {
         return mods.auth.getRedirectResult(r.auth);
       }).then(function (res) {
