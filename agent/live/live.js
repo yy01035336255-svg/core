@@ -222,18 +222,36 @@
     }).then(function () { $("send").disabled = false; });
   }
 
+  function uid() {
+    var s = session();
+    if (!s) return "";
+    try {
+      var part = s.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      var payload = JSON.parse(atob(part));
+      return payload.sub || "";
+    } catch (e) { return ""; }
+  }
+
+  /* مفتاح الموديل بيتحفظ في حسابك على سوبابيز (settings + RLS) — مش في المتصفح ولا في agent_secret */
   function saveModelKey() {
     var box = $("model-key");
     var value = String(box.value || "").trim();
     if (value.length < 8) { $("model-note").textContent = "المفتاح قصير أوي."; return; }
+    var id = uid();
+    if (!id) { $("model-note").textContent = "سجّل دخولك الأول."; return; }
     $("model-save").disabled = true;
-    rest("/agent_secret?on_conflict=name", {
-      method: "POST",
-      prefer: "resolution=merge-duplicates,return=minimal",
-      body: [{ name: "model_key", value: value }]
+    rest("/settings?select=data&user_id=eq." + encodeURIComponent(id)).then(function (rows) {
+      var data = (rows && rows[0] && rows[0].data) || {};
+      var keys = Object.assign({}, data.keys || {});
+      keys.model_key = value;
+      return rest("/settings?on_conflict=user_id", {
+        method: "POST",
+        prefer: "resolution=merge-duplicates,return=minimal",
+        body: [{ user_id: id, data: Object.assign({}, data, { keys: keys }), updated_at: new Date().toISOString() }]
+      });
     }).then(function () {
       box.value = "";
-      $("model-note").textContent = "اتحفظ ✓ — المراجعة هتسأل الموديل من الدورة الجاية.";
+      $("model-note").textContent = "اتحفظ في حسابك ✓ (سوبابيز + RLS) — مش في المتصفح.";
     }).catch(function (error) {
       $("model-note").textContent = "مش قادر أحفظ: " + (error && error.message ? error.message : error);
     }).then(function () { $("model-save").disabled = false; });
