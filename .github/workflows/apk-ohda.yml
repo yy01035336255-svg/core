@@ -1,0 +1,113 @@
+name: apk-ohda
+
+# عُهدة — تطبيق إيصال تسليم متبادل بين جهازين، أوفلاين بالكامل.
+# الملفات مسطّحة في apk/ohda والوركفلو بيرتّبها، وبيشغّل التطبيق على محاكي
+# أندرويد حقيقي بعد البناء (تثبيت + فتح + لقطة + logcat).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: ترتيب المشروع
+        run: |
+          set -e
+          P=apk/ohda
+          mkdir -p $P/app/src/main/java/com/youssef/ohda
+          cp $P/root.build.gradle $P/build.gradle
+          cp $P/app.build.gradle $P/app/build.gradle
+          cp $P/AndroidManifest.xml $P/app/src/main/AndroidManifest.xml
+          cp $P/MainActivity.kt $P/app/src/main/java/com/youssef/ohda/MainActivity.kt
+          cp $P/CustodyStore.kt $P/app/src/main/java/com/youssef/ohda/CustodyStore.kt
+          echo "sdk.dir=$ANDROID_HOME" > $P/local.properties
+          printf 'android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx3g\n' > $P/gradle.properties
+
+      - name: بناء APK
+        working-directory: apk/ohda
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace > /tmp/ohda.log 2>&1
+          code=$?
+          tail -60 /tmp/ohda.log
+          if [ $code -ne 0 ]; then
+            mkdir -p ../../dist
+            cp /tmp/ohda.log ../../dist/ohda-build.log
+          fi
+          exit $code
+
+      - name: نشر سجل الفشل
+        if: failure()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/ohda-build.log || true
+          git commit -m "ohda build log" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
+
+      - name: الحجم
+        run: ls -lh apk/ohda/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ohda-apk
+          path: apk/ohda/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: تجربة تثبيت وفتح على محاكي
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r apk/ohda/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.youssef.ohda/.MainActivity
+            sleep 6
+            adb shell screencap -p /sdcard/ohda.png
+            adb pull /sdcard/ohda.png apk/ohda/ohda-screen.png
+            adb shell dumpsys activity activities | grep -i "com.youssef.ohda" | head -5
+            adb logcat -d | grep -iE "FATAL|AndroidRuntime.*ohda" | head -20 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ohda-screen
+          path: apk/ohda/ohda-screen.png
+          if-no-files-found: warn
+
+      - name: نشر الملف في المستودع
+        if: success()
+        run: |
+          set -e
+          mkdir -p dist
+          cp apk/ohda/app/build/outputs/apk/debug/app-debug.apk dist/app-ohda.apk
+          cp apk/ohda/ohda-screen.png dist/ohda-screen.png || true
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add -f dist/app-ohda.apk dist/ohda-screen.png
+          git commit -m "APK: ohda build" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
