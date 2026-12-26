@@ -192,6 +192,67 @@
     return out;
   }
 
+  /* ---------- المشاريع: تعليمات وملفات لكل مشروع ----------
+     كل مشروع ليه اسم وتعليمات وملفات. المشروع النشط بيتمسك في كل رد،
+     فأي شغل بعد كده بيتم في سياقه من غير ما تكرر الكلام. */
+
+  var PRJ_KEY = "agent.projects.v1";
+  var PRJ_MAX = 20;
+  var PRJ_FILES_MAX = 12;
+  var PRJ_FILE_CHARS = 4000;
+
+  function prjLoad() {
+    try {
+      var data = JSON.parse(store.get(PRJ_KEY, "null"));
+      if (data && Array.isArray(data.list)) {
+        data.list.forEach(function (p) {
+          if (!Array.isArray(p.files)) p.files = [];
+          if (typeof p.instructions !== "string") p.instructions = "";
+        });
+        return data;
+      }
+    } catch (e) {}
+    return { active: "", list: [] };
+  }
+
+  function prjSave(data) {
+    try { store.set(PRJ_KEY, JSON.stringify(data)); } catch (e) {}
+    return data;
+  }
+
+  function prjActive(source) {
+    var data = source || prjLoad();
+    for (var i = 0; i < data.list.length; i += 1) if (data.list[i].id === data.active) return data.list[i];
+    return null;
+  }
+
+  function prjFind(data, name) {
+    var want = String(name || "").trim().toLowerCase();
+    if (!want) return null;
+    for (var i = 0; i < data.list.length; i += 1) {
+      var p = data.list[i];
+      if (p.id === name || p.name.toLowerCase() === want) return p;
+    }
+    return null;
+  }
+
+  function prjBrief() {
+    var p = prjActive();
+    if (!p) return "";
+    var bits = ["المشروع: " + p.name];
+    if (p.instructions) bits.push("تعليماته: " + clip(p.instructions, 160));
+    if (p.files.length) bits.push("ملفاته: " + p.files.map(function (f) { return f.name; }).join("، "));
+    return bits.join(" · ");
+  }
+
+  function prjSummary(p) {
+    var activeId = prjLoad().active;
+    var lines = ["المشروع: " + p.name + (p.id === activeId ? " (النشط)" : "")];
+    lines.push("التعليمات: " + (p.instructions || "مفيش — قول «تعليمات المشروع: ...»"));
+    lines.push("الملفات: " + (p.files.length ? p.files.map(function (f) { return f.name + " (" + f.text.length + " حرف)"; }).join("، ") : "مفيش"));
+    return lines.join("\n");
+  }
+
   /* ---------- الذاكرة: يتعلم من اللي عمله ---------- */
 
   var MEM_KEY = "agent.memory.v1";
@@ -538,6 +599,91 @@
       if (!target) return { ok: false, text: "قولي القسم: مخزون · فواتير · عملاء · شرائح · مواقع · أتمتة." };
       var done = openSection(target);
       return { ok: done && visibleSection() === target, text: done ? ("فتحت قسم " + target) : "القسم مش موجود في اللوحة." };
+    }
+  };
+
+  TOOLS.project = {
+    title: "مشروع بتعليماته وملفاته",
+    level: 3,
+    example: "مشروع جديد اسمه متجر — تعليمات: واجهة عربية بسيطة",
+    kw: [[/مشروع\s+جديد|اختار\s+المشروع|اختار\s+مشروع|تعليمات\s+(المشروع|مشروع)|ملف\s+(في\s+)?المشروع|المشروع\s+الحالي|ملفات\s+المشروع|امسح\s+مشروع|مشاريعي/, 6]],
+    run: function (text) {
+      var t = String(text || "").trim();
+      var data = prjLoad();
+      var m;
+
+      m = t.match(/مشروع\s+جديد(?:\s+اسمه|\s*:)?\s*([^—|\n]+)?(?:[—|]\s*تعليمات\s*:?\s*([\s\S]+))?/);
+      if (/مشروع\s+جديد/.test(t) && m) {
+        var name = (m[1] || "").trim().replace(/[—|]+$/, "").trim();
+        if (!name) return { ok: false, text: "اكتب اسم المشروع: «مشروع جديد اسمه متجر»." };
+        var found = prjFind(data, name);
+        if (found) {
+          data.active = found.id;
+          prjSave(data);
+          return { ok: true, text: "المشروع «" + found.name + "» موجود بالفعل — خليته النشط." };
+        }
+        if (data.list.length >= PRJ_MAX) return { ok: false, text: "وصلت للحد الأقصى (" + ar(PRJ_MAX) + " مشروع). امسح واحد الأول." };
+        var fresh = { id: "p" + now().toString(36), name: name, instructions: (m[2] || "").trim(), files: [], at: now() };
+        data.list.push(fresh);
+        data.active = fresh.id;
+        prjSave(data);
+        return { ok: true, text: "أنشأت المشروع «" + fresh.name + "» وخليته النشط." + (fresh.instructions ? " التعليمات محفوظة." : " ضيف تعليماته: «تعليمات المشروع: ...»") };
+      }
+
+      m = t.match(/(?:اختار|فعّل)\s+(?:المشروع|مشروع)\s+(.+)$/);
+      if (m) {
+        var pick = prjFind(data, m[1].trim());
+        if (!pick) return { ok: false, text: "مفيش مشروع بالاسم ده. مشاريعك: " + (data.list.length ? data.list.map(function (p) { return p.name; }).join("، ") : "مفيش — اعمل واحد: «مشروع جديد اسمه ...»") };
+        data.active = pick.id;
+        prjSave(data);
+        return { ok: true, text: "المشروع النشط بقى «" + pick.name + "»." };
+      }
+
+      m = t.match(/تعليمات\s+(?:المشروع|مشروع\s*([^:—|]*))\s*:?\s*([\s\S]+)$/);
+      if (m) {
+        var target = m[1] && m[1].trim() ? prjFind(data, m[1].trim()) : prjActive(data);
+        if (!target) return { ok: false, text: "مفيش مشروع نشط. اعمل واحد أو اختاره الأول." };
+        target.instructions = clip(m[2].trim(), 1200);
+        prjSave(data);
+        return { ok: true, text: "حفظت تعليمات «" + target.name + "»: " + clip(target.instructions, 120) };
+      }
+
+      m = t.match(/ملف\s+(?:في\s+)?المشروع\s*(?:اسمه|باسم)?\s*([^|\n]+)\|([\s\S]*)$/);
+      if (m) {
+        var prj = prjActive(data);
+        if (!prj) return { ok: false, text: "مفيش مشروع نشط. اعمل واحد الأول: «مشروع جديد اسمه ...»." };
+        var fname = (m[1] || "").trim();
+        var body = (m[2] || "").trim();
+        if (!fname || !body) return { ok: false, text: "اكتب: «ملف المشروع اسمه app.js | محتوى الملف»." };
+        var existing = null;
+        prj.files.forEach(function (f) { if (f.name === fname) existing = f; });
+        if (existing) { existing.text = clip(body, PRJ_FILE_CHARS); }
+        else {
+          if (prj.files.length >= PRJ_FILES_MAX) return { ok: false, text: "المشروع فيه " + ar(PRJ_FILES_MAX) + " ملف بالفعل. امسح واحد الأول." };
+          prj.files.push({ name: fname, text: clip(body, PRJ_FILE_CHARS), at: now() });
+        }
+        prjSave(data);
+        return { ok: true, text: (existing ? "حدّثت" : "ضفت") + " الملف «" + fname + "» في مشروع «" + prj.name + "» (" + ar(clip(body, PRJ_FILE_CHARS).length) + " حرف)." };
+      }
+
+      m = t.match(/امسح\s+مشروع\s+(.+)$/);
+      if (m) {
+        var gone = prjFind(data, m[1].trim());
+        if (!gone) return { ok: false, text: "مفيش مشروع بالاسم ده." };
+        data.list = data.list.filter(function (p) { return p.id !== gone.id; });
+        if (data.active === gone.id) data.active = data.list.length ? data.list[0].id : "";
+        prjSave(data);
+        return { ok: true, text: "مسحت المشروع «" + gone.name + "»." };
+      }
+
+      if (/مشاريعي/.test(t)) {
+        if (!data.list.length) return { ok: true, text: "مفيش مشاريع لسه. ابدأ بـ«مشروع جديد اسمه ...»." };
+        return { ok: true, text: "مشاريعك (" + ar(data.list.length) + "):\n" + data.list.map(function (p) { return "• " + p.name + (p.id === data.active ? " ← النشط" : "") + (p.instructions ? " — " + clip(p.instructions, 60) : ""); }).join("\n") };
+      }
+
+      var act = prjActive(data);
+      if (!act) return { ok: true, text: "مفيش مشروع نشط. اعمل واحد: «مشروع جديد اسمه متجر — تعليمات: ...»" };
+      return { ok: true, text: prjSummary(act) };
     }
   };
 
@@ -1661,6 +1807,87 @@
     }
   };
 
+  /* ---------- Reflex: تطبيقات ويب ببايثون ----------
+     Reflex بيترجم بايثون لـReact. المولّد ده بيطلع تطبيق كامل جاهز
+     (state + واجهة) مع أوامر التشغيل والنشر الحقيقية. */
+
+  function reflexCode(name, idea) {
+    var title = String(name || "تطبيق").trim();
+    var about = String(idea || "").trim() || "تطبيق ويب ببايثون";
+    return [
+      "# " + title + " — " + about,
+      "# Reflex 0.6+ · بايثون 3.11+ · بيتحوّل لـReact تلقائيًا",
+      "import reflex as rx",
+      "",
+      "",
+      "class State(rx.State):",
+      "    count: int = 0",
+      "    note: str = \"\",",
+      "",
+      "    def increment(self):",
+      "        self.count += 1",
+      "",
+      "    def save(self, value: str):",
+      "        self.note = value.strip()",
+      "",
+      "",
+      "def index() -> rx.Component:",
+      "    return rx.center(",
+      "        rx.vstack(",
+      "            rx.heading(" + JSON.stringify(title) + ", size=\"7\"),",
+      "            rx.text(" + JSON.stringify(about) + ", color_scheme=\"gray\"),",
+      "            rx.hstack(",
+      "                rx.button(\"زوّد\", on_click=State.increment),",
+      "                rx.badge(State.count, size=\"3\"),",
+      "            ),",
+      "            rx.input(placeholder=\"اكتب حاجة\", on_change=State.set_note),",
+      "            rx.button(\"احفظ\", on_click=State.save(State.note)),",
+      "            rx.text(State.note),",
+      "            spacing=\"4\",",
+      "            align=\"center\",",
+      "        ),",
+      "        height=\"100vh\",",
+      "    )",
+      "",
+      "",
+      "app = rx.App()",
+      "app.add_page(index, title=" + JSON.stringify(title) + ")",
+      ""
+    ].join("\n");
+  }
+
+  TOOLS.reflex = {
+    title: "تطبيق ويب ببايثون (Reflex)",
+    level: 5,
+    example: "اعمل تطبيق Reflex اسمه حاسبة",
+    kw: [[/reflex|ريفلكس|تطبيق ويب ببايثون|بايثون ويب/i, 6]],
+    run: function (text) {
+      var t = String(text || "");
+      var m = t.match(/(?:اسمه|اسم التطبيق)\s+([^—|\n]+)/);
+      var name = m ? m[1].trim() : "تطبيقي";
+      var idea = t.replace(/.*?(?:reflex|ريفلكس)/i, "").replace(/اسمه\s+[^—|\n]+/, "").replace(/[—|]/g, " ").trim();
+      var code = reflexCode(name, idea);
+
+      var steps = [
+        "١) نصّب uv: curl -LsSf https://astral.sh/uv/install.sh | sh",
+        "٢) اعمل المشروع: uv init " + name.replace(/\s+/g, "-") + " && cd " + name.replace(/\s+/g, "-"),
+        "٣) ضيف Reflex: uv add reflex",
+        "٤) هات القالب: uv run reflex init --template blank",
+        "٥) حط الكود اللي تحت في " + name.replace(/\s+/g, "-") + "/" + name.replace(/\s+/g, "-") + ".py (أو استبدل rxconfig.py + الملف الرئيسي)",
+        "٦) شغّله: uv run reflex run  (الواجهة :3000 والباك إند :8000)",
+        "٧) اختبار بدون واجهة: CI=1 uv run reflex run",
+        "٨) انشره: uv run reflex deploy  (محتاج تسجيل دخول Reflex Cloud بمفتاحك)"
+      ];
+
+      return {
+        ok: true,
+        text: "تطبيق Reflex لـ«" + name + "» جاهز (" + ar(code.split("\n").length) + " سطر):\n" +
+          steps.join("\n") + "\n\nالكود:\n" + code,
+        code: code
+      };
+    }
+  };
+
   TOOLS.plan = {
     title: "خطة مشروع",
     level: 3,
@@ -1909,7 +2136,12 @@
       ok: !!result.ok,
       refused: !!result.refused,
       need: result.need || "",
-      note: String(result.text || ""),
+      note: (function () {
+        var body = String(result.text || "");
+        if (skill === "project") return body;
+        var brief = prjBrief();
+        return brief ? (body + "\n(" + brief + ")") : body;
+      })(),
       link: result.link || "",
       links: result.links || [],
       image: result.image || "",
@@ -1967,7 +2199,11 @@
     { id: "netscan-perm", level: 4, task: "افحص شبكة example.com", tool: "netscan", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
     { id: "netscan", level: 4, task: "افحص شبكة موقعي example.com — عندي إذن", tool: "netscan", check: function (e) { return e.ok && /سطح هجوم/.test(e.note) && /بورتات/.test(e.note); } },
     { id: "uibuild", level: 5, task: "اعمل واجهة فورم طلب", tool: "uibuild", check: function (e) { return e.ok && /CSS/.test(e.note) && /JS/.test(e.note); } },
+    { id: "reflex", level: 5, task: "اعمل تطبيق Reflex اسمه حاسبة", tool: "reflex", check: function (e) { return e.ok && /rx\./i.test(e.note) && /reflex run/.test(e.note); } },
     { id: "memory", level: 2, task: "إيه اللي فاكره", tool: "memory", check: function (e) { return e.ok; } },
+    { id: "project-new", level: 3, task: "مشروع جديد اسمه متجر — تعليمات: واجهة عربية بسيطة", tool: "project", check: function (e) { return e.ok && /المشروع/.test(e.note); } },
+    { id: "project-file", level: 3, task: "ملف المشروع اسمه cart.js | function add(a,b){return a+b}", tool: "project", check: function (e) { return e.ok && /cart\.js/.test(e.note); } },
+    { id: "project-active", level: 3, task: "المشروع الحالي", tool: "project", check: function (e) { return e.ok && /متجر/.test(e.note) && /cart\.js/.test(e.note); } },
     { id: "codebuild", level: 5, task: "اكتب دالة تحسب الضريبة واختبرها", tool: "codebuild", check: function (e) { return e.ok && /نجح/.test(e.note) && /✓/.test(e.note); } },
     { id: "site", level: 5, task: "اعمل موقع للمخبز", tool: "site", check: function (e) { return e.ok && /بنيت موقع/.test(e.note); } },
     { id: "compound", level: 5, task: "اعمل موقع للمخبز وانشره", tool: "", check: function (e) { return /\+/.test(e.skill) && /بنيت موقع/.test(e.note); } },
