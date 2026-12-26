@@ -20,8 +20,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * شاشة الإعدادات: المفتاح الرئيسي، القدرات المسموحة، إعدادات القناة،
- * توكن الجهاز، أمر يدوي، السجل، وزرار إيقاف فوري.
+ * شاشة الإعدادات: المفتاح الرئيسي، القدرات المسموحة، حالة القناة،
+ * أمر يدوي، السجل، وزرار إيقاف فوري.
+ *
+ * مفيش أي إعداد بيتكتب هنا: معرّف الجهاز بيتولّد لوحده، والقناة جاهزة من أول تشغيل.
  * الخدمة نفسها مش بتنفّذ أي حاجة والمفتاح مقفول.
  */
 class MainActivity : AppCompatActivity() {
@@ -31,10 +33,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var logView: TextView
     private lateinit var commandInput: EditText
     private lateinit var resultView: TextView
-    private lateinit var tokenView: TextView
+    private lateinit var deviceView: TextView
     private lateinit var channelStatus: TextView
-    private lateinit var urlInput: EditText
-    private lateinit var keyInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,65 +89,24 @@ class MainActivity : AppCompatActivity() {
 
         channelStatus = TextView(this).apply {
             setTextColor(Color.parseColor("#FDE68A"))
-            textSize = 12f
-            setPadding(0, 0, 0, 8)
+            textSize = 13f
+            setPadding(0, 0, 0, 6)
         }
         root.addView(channelStatus)
 
-        urlInput = EditText(this).apply {
-            hint = "رابط المشروع"
-            setText(AgentPrefs.supabaseUrl(this@MainActivity))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#94A3B8"))
-            textSize = 12f
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-        }
-        root.addView(urlInput)
-
-        keyInput = EditText(this).apply {
-            hint = "المفتاح العام (publishable)"
-            setText(AgentPrefs.anonKey(this@MainActivity))
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#94A3B8"))
-            textSize = 12f
-            inputType = InputType.TYPE_CLASS_TEXT
-        }
-        root.addView(keyInput)
-
-        root.addView(Button(this).apply {
-            text = "حفظ إعدادات القناة"
-            setOnClickListener {
-                AgentPrefs.setSupabaseUrl(this@MainActivity, urlInput.text.toString())
-                AgentPrefs.setAnonKey(this@MainActivity, keyInput.text.toString())
-                AgentPrefs.log(this@MainActivity, "المستخدم", "إعدادات القناة", "اتحفظت")
-                toast("اتحفظت")
-                refresh()
-            }
-        })
-
-        root.addView(sectionLabel("توكن الجهاز"))
-
-        tokenView = TextView(this).apply {
-            setTextColor(Color.parseColor("#E2E8F0"))
-            textSize = 11f
+        deviceView = TextView(this).apply {
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 10f
             typeface = android.graphics.Typeface.MONOSPACE
             setPadding(0, 0, 0, 8)
-            text = AgentPrefs.deviceToken(this@MainActivity)
         }
-        root.addView(tokenView)
+        root.addView(deviceView)
 
         root.addView(Button(this).apply {
-            text = "انسخ التوكن"
+            text = "معرّف جديد (يلغي أي وصول قديم للجهاز)"
             setOnClickListener {
-                copyToken()
-            }
-        })
-
-        root.addView(Button(this).apply {
-            text = "توليد توكن جديد (يلغي القديم)"
-            setOnClickListener {
-                tokenView.text = AgentPrefs.newToken(this@MainActivity)
-                toast("اتولّد توكن جديد — القديم بقى ملغي")
+                deviceView.text = "معرّف الجهاز: " + AgentPrefs.newDeviceId(this@MainActivity)
+                toast("اتولّد معرّف جديد — القديم بقى ملغي")
                 refresh()
             }
         })
@@ -234,18 +193,12 @@ class MainActivity : AppCompatActivity() {
         refresh()
     }
 
-    private fun copyToken() {
-        val token = AgentPrefs.deviceToken(this)
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("a11y token", token))
-        toast("التوكن اتنسخ")
-    }
-
     private fun refresh() {
         val connected = AgentAccessibilityService.instance != null
         statusText.text = if (connected) "الخدمة متصلة ✓" else "الخدمة مش متصلة — فعّلها من الإعدادات"
         master.isChecked = AgentPrefs.isMasterOn(this)
         channelStatus.text = "حالة القناة: " + AgentPrefs.channelStatus(this)
+        deviceView.text = "معرّف الجهاز: " + AgentPrefs.deviceId(this)
         val lines = AgentPrefs.readLog(this)
         logView.text = if (lines.isEmpty()) "—" else lines.take(40).joinToString("\n")
     }
