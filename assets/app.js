@@ -5674,9 +5674,8 @@
     // توكن جيت هاب (لو المستخدم حاطه) — من غيره مفيش طلبات لـapi.github.com
     // عشان الودجات ما تضربش حد المعدل المجاني وتطلع ٤٠٣ في الكونسول
     function ghToken() {
-      try {
-        return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
-      } catch (e) { return ""; }
+      /* التوكن في الذاكرة + حسابك على السيرفر بس — مفيش نسخة في التخزين المحلي */
+      return (window.YC && window.YC.ghToken) ? window.YC.ghToken.get() : "";
     }
 
     async function api(path) {
