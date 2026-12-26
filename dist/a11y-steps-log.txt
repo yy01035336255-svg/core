@@ -1,0 +1,15 @@
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... }
+dist/app-a11y.apk: 1 file pushed, 0 skipped. 325.9 MB/s (3190875 bytes in 0.009s)
+Starting: Intent { act=android.intent.action.VIEW dat=file:///... typ=application/vnd.android.package-archive }
+Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW dat=file:///... typ=application/vnd.android.package-archive flg=0x10000000 }
+  mCurrentFocus=Window{9edbbce u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+Starting: Intent { cmp=com.android.settings/.Settings }
+  mCurrentFocus=Window{e7a3a23 u0 com.android.settings/com.android.settings.Settings}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+Warning: Activity not started, its current task has been brought to the front
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{7541455 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
