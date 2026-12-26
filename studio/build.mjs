@@ -35,7 +35,8 @@ const kind = String(arg("kind", "static") || "static");
 const title = String(arg("title", "") || slug).slice(0, 60);
 
 const ROOT = process.cwd();
-const ZIP = path.join(ROOT, ".studio", "in", slug + ".zip");
+const ZIP = [path.join(ROOT, ".studio", "in", slug + ".zip"), path.join(ROOT, "studio", "in", slug + ".zip")]
+  .find((candidate) => fs.existsSync(candidate)) || path.join(ROOT, ".studio", "in", slug + ".zip");
 const WORK = path.join(ROOT, ".studio", "work", slug);
 const STATUS = path.join(ROOT, ".studio", "out", slug + ".json");
 const OUT = path.join(ROOT, "sites", slug);
