@@ -1823,11 +1823,17 @@
         report.plan90 = ["فحص دوري كل ٣ شهور", "تنبيه عند أي تغيير في DNS أو البورتات", "مراجعة صلاحيات الوصول"];
 
         try { localStorage.setItem("agent.syscheck.report", JSON.stringify(report)); } catch (e) {}
+        var viewUrl = "reports/syscheck/view.html";
+        try {
+          var abs = new URL(viewUrl, location.href).href;
+          setTimeout(function () { try { window.open(abs, "_blank"); } catch (e) {} }, 300);
+          viewUrl = abs;
+        } catch (e) {}
 
         var lines = ["تقرير أمان — " + host + " (" + (ip || "بدون آيبي") + ")"];
         lines.push("الدرجة: " + report.score + "/100 · حرجة " + report.counts.critical + " · عالية " + report.counts.high + " · متوسطة " + report.counts.medium + " · معلومة " + report.counts.info);
         report.findings.slice(0, 5).forEach(function (f) { lines.push("• " + f.title + " [" + f.severity + "]"); });
-        lines.push("التقرير الكامل (غلاف + ملخص + أدلة + خطة + إخلاء مسؤولية) جاهز للطباعة PDF.");
+        lines.push("التقرير الكامل (غلاف + ملخص + أدلة + خطة + إخلاء مسؤولية) جاهز للطباعة PDF: " + viewUrl);
         return { ok: true, text: lines.join("\n") };
       }, function () {
         var weight2 = { critical: 30, high: 14, medium: 7, low: 3, info: 0 };
