@@ -94,3 +94,42 @@ jobs:
           ls -l dist/app-ohda.apk
           unzip -l dist/app-ohda.apk | head -20
           unzip -l dist/app-ohda.apk | grep -cE 'classes.*dex|resources.arsc|AndroidManifest.xml'
+
+      - name: تجهيز KVM
+        if: always()
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+
+      - name: تجربة تثبيت وفتح على محاكي
+        if: always()
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r apk/ohda/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.youssef.ohda/.MainActivity
+            sleep 8
+            adb shell screencap -p /sdcard/ohda.png
+            adb pull /sdcard/ohda.png apk/ohda/ohda-screen.png
+            adb shell dumpsys activity activities | grep -i "com.youssef.ohda" | head -3 || true
+            adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20 || true
+
+      - name: نشر صورة الشاشة
+        if: always()
+        run: |
+          if [ -f apk/ohda/ohda-screen.png ]; then
+            cp apk/ohda/ohda-screen.png dist/ohda-screen.png
+            git add -f dist/ohda-screen.png
+            git commit -m "ohda screen" || true
+            for i in 1 2 3; do if git push origin HEAD:main; then break; fi; git pull --rebase origin main || true; done
+          else
+            echo "no screenshot"
+          fi
