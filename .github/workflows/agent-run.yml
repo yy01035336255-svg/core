@@ -5,7 +5,8 @@ name: agent-run
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # دقايق مش على رأس العشرة — جيت هاب بيأخّر الجدولة في الدقايق المزدحمة
+    - cron: "4,14,24,34,44,54 * * * *"
   workflow_dispatch:
     inputs:
       command:
