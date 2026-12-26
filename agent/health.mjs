@@ -7,7 +7,6 @@
    اللي صفحة المتابعة والتطبيق بيقروه. لو التشغيل واقف بيعلّم
    status=down عشان الإصلاح الذاتي في health.yml يتنفّذ.
    ============================================================ */
-import { readFileSync, writeFileSync } from "node:fs";
 
 const SB = (process.env.SB_URL || "https://jbmhwoxrvcokvsaerlla.supabase.co").replace(/\/+$/, "");
 const KEY = process.env.SB_KEY || "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
@@ -59,7 +58,6 @@ function minutesSince(iso) {
 }
 
 async function main() {
-  const health = JSON.parse(readFileSync("assets/health.json", "utf8"));
   await signIn();
 
   const queue = await rest("/agent_queue?select=status");
@@ -93,17 +91,38 @@ async function main() {
     checked_at: new Date().toISOString(),
   };
 
-  // بنكتب في صفحة المتابعة بس — مش بنلمس حالة الموقع نفسه
+  // بنكتب صف واحد بس في agent_logs (source=health) — صفحة المتابعة بتقراه
+  // من غير أي كوميت على main
+  const payload = {
+    waiting: waiting,
+    failed: failed,
+    running: running,
+    last_log_at: lastLog,
+    last_run_at: run ? run.at : null,
+    last_run_conclusion: run ? run.conclusion : null,
+    idle_minutes: idle,
+    stalled: stalled,
+    checked_at: new Date().toISOString(),
+  };
   const parts = [];
   parts.push(stalled ? "التشغيل الذاتي واقف: آخر نشاط من " + (idle === null ? "مش معروف" : idle + " دقيقة") : "التشغيل شغال (آخر نشاط من " + idle + " دقيقة)");
   if (runBad) parts.push("آخر run " + run.conclusion);
   if (failed) parts.push(failed + " أمر فشل");
   if (waiting) parts.push(waiting + " أمر مستني");
-  health.queue.note = parts.join(" · ");
+  payload.note = parts.join(" · ");
 
-  writeFileSync("assets/health.json", JSON.stringify(health) + "\n", "utf8");
-  console.log(JSON.stringify(health.queue));
-  console.log("queue: " + health.queue.note);
+  await fetch(SB + "/rest/v1/agent_logs?source=eq.health", {
+    method: "DELETE",
+    headers: { apikey: KEY, Authorization: "Bearer " + TOKEN, Prefer: "return=minimal" },
+  });
+  const saved = await fetch(SB + "/rest/v1/agent_logs", {
+    method: "POST",
+    headers: { apikey: KEY, Authorization: "Bearer " + TOKEN, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify([{ tool: "health", ok: !stalled, note: JSON.stringify(payload), ms: 0, source: "health" }]),
+  });
+  console.log(JSON.stringify(payload));
+  console.log("حفظ الحالة: " + (saved.ok ? "تمام" : "فشل " + saved.status));
+  if (!saved.ok) process.exit(1);
 }
 
 main().catch((error) => {
