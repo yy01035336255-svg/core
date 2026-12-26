@@ -42,36 +42,22 @@ jobs:
           script: |
             adb root >/dev/null 2>&1 || true
             adb install -r dist/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
-            for pkg in com.android.providers.media com.android.providers.downloads com.google.android.documentsui com.android.chrome com.google.android.packageinstaller; do
-              adb shell appops set $pkg REQUEST_INSTALL_PACKAGES allow >> dist/a11y-steps-log.txt 2>&1
-            done
-            adb shell rm -f /sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
-            adb push dist/app-a11y.apk /sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
-            adb shell am start -a android.intent.action.VIEW_DOWNLOADS >> dist/a11y-steps-log.txt 2>&1
-            sleep 6
-            adb shell uiautomator dump /sdcard/d1.xml >/dev/null 2>&1
-            adb pull /sdcard/d1.xml /tmp/d1.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/d1.xml "app-a11y.apk" >> dist/a11y-steps-log.txt 2>&1
-            sleep 12
-            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
-            adb shell uiautomator dump /sdcard/d2.xml >/dev/null 2>&1
-            adb pull /sdcard/d2.xml /tmp/d2.xml >/dev/null 2>&1
-            echo "--- dump2 ---" >> dist/a11y-steps-log.txt
-            tr '>' '\n' < /tmp/d2.xml | grep -o 'text="[^"]*"' | sort -u | head -30 >> dist/a11y-steps-log.txt
-            python3 apk/a11y/tap.py /tmp/d2.xml "Install" >> dist/a11y-steps-log.txt 2>&1
-            sleep 3
-            adb shell uiautomator dump /sdcard/d3.xml >/dev/null 2>&1
-            adb pull /sdcard/d3.xml /tmp/d3.xml >/dev/null 2>&1
-            echo "--- dump3 ---" >> dist/a11y-steps-log.txt
-            tr '>' '\n' < /tmp/d3.xml | grep -o 'text="[^"]*"' | sort -u | head -30 >> dist/a11y-steps-log.txt
-            python3 apk/a11y/tap.py /tmp/d3.xml "Install" >> dist/a11y-steps-log.txt 2>&1
+            adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d "https://yy01035336255-svg.github.io/core/apps/a11y/?v=9" >> dist/a11y-steps-log.txt 2>&1
             sleep 14
-            adb exec-out screencap -p > dist/steps-2-install.png
+            adb shell uiautomator dump /sdcard/a1.xml >/dev/null 2>&1
+            adb pull /sdcard/a1.xml /tmp/a1.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/a1.xml "Use without an account" >> dist/a11y-steps-log.txt 2>&1
+            sleep 6
+            adb shell uiautomator dump /sdcard/a2.xml >/dev/null 2>&1
+            adb pull /sdcard/a2.xml /tmp/a2.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/a2.xml "No thanks" >> dist/a11y-steps-log.txt 2>&1
+            sleep 8
+            adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d "https://yy01035336255-svg.github.io/core/apps/a11y/?v=9" >> dist/a11y-steps-log.txt 2>&1
+            sleep 10
+            adb exec-out screencap -p > dist/steps-1-page.png
             adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
-            adb exec-out screencap -p > dist/steps-2-installed.png
-            adb shell pm list packages com.youssef.a11y >> dist/a11y-steps-log.txt 2>&1
-            cp -f dist/steps-2-install.png apps/a11y/step2b.png
-            ls -l apps/a11y/*.png >> dist/a11y-steps-log.txt
+            cp -f dist/steps-1-page.png apps/a11y/step1.png
+            ls -l apps/a11y/step1.png >> dist/a11y-steps-log.txt
 
       - name: نشر اللقطات
         if: always()
