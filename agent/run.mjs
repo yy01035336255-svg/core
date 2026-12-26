@@ -202,6 +202,27 @@ async function cmdApk() {
   return { ok: true, note: "APK: " + asset.name + " · " + Math.round(asset.size / 1048576) + " ميجا · " + asset.created_at, data: { url: asset.browser_download_url, tag: rel.data.tag_name } };
 }
 
+
+/* ---------- إشعار المستخدم ---------- */
+
+const OWNER = process.env.OWNER_UID || "239d4a93-00e1-4363-b561-aac117eab53d";
+
+async function notify(results) {
+  if (!results.length) return false;
+  const okCount = results.filter((r) => r.ok).length;
+  const failed = results.filter((r) => !r.ok).map((r) => r.command);
+  const lines = results.slice(0, 6).map((r) => (r.ok ? "✓ " : "✗ ") + r.command);
+  const body = "دفعة من " + results.length + " أمر — " + okCount + " تم" +
+    (failed.length ? " · فشل: " + failed.join(", ") : "") + " · " + lines.join(" · ");
+  const result = await sb("/watch_reports", {
+    method: "POST",
+    prefer: "return=minimal",
+    body: [{ user_id: OWNER, title: "الإيجنت خلّص " + results.length + " أمر", kind: "agent", body: body.slice(0, 300) }],
+  });
+  out((result.ok ? "OK   " : "FAIL ") + "notify — " + body.slice(0, 120));
+  return result.ok;
+}
+
 /* ---------- التنفيذ ---------- */
 
 function parse(text) {
@@ -267,18 +288,21 @@ async function main() {
 
   if (single) {
     const result = await execute(single);
+    await notify([{ command: single.split(/\s+/)[0], ok: result.ok }]);
     process.exit(result.ok ? 0 : 1);
   }
 
   if (!useQueue) { out("مفيش أمر. استخدم --command أو --queue"); process.exit(0); }
 
   const rows = queued;
+  const done = [];
   for (const row of rows) {
     // لو المستخدم قفل الزرار في نص الطابور، الباقي بيترفض ويتسجل
     const again = await switchState();
     if (!again.enabled) {
       await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(row.command).slice(0, 100), 0);
       await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "rejected", note: "الإيجنت مقفول" } });
+      done.push({ command: row.command, ok: false });
       continue;
     }
     await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "running" } });
@@ -288,7 +312,9 @@ async function main() {
       prefer: "return=minimal",
       body: { status: result.ok ? "done" : "failed", note: String(result.note || "").slice(0, 300) },
     });
+    done.push({ command: row.command, ok: result.ok });
   }
+  await notify(done);
 }
 
 main().catch(async (error) => {

@@ -206,6 +206,15 @@
     });
     loadLogs();
     loadQueue();
+    // تحديث تلقائي كل ١٥ ثانية — الصفحة مش محتاجة refresh يدوي
+    var timer = setInterval(function () {
+      if (document.hidden) return;
+      loadSwitch().catch(function () {});
+      loadLogs();
+      loadQueue();
+    }, 15000);
+    window.addEventListener("beforeunload", function () { clearInterval(timer); });
+
     $("switch-btn").addEventListener("click", toggle);
     $("send").addEventListener("click", send);
     $("cmd").addEventListener("keydown", function (event) { if (event.key === "Enter") send(); });
