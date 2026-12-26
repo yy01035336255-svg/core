@@ -6,6 +6,10 @@ name: apk-dotnet
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'apk/dotnet/**'
+      - '.github/workflows/apk-dotnet.yml'
 
 permissions:
   contents: write
@@ -58,6 +62,15 @@ jobs:
             git pull --rebase origin main || true
           done
 
+      - name: فحص التوقيع
+        run: |
+          set -e
+          APK=$(find apk/dotnet -name "*.apk" | head -1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs "$APK"; else
+            grep -q "APK Sig Block 42" "$APK" || { echo "UNSIGNED APK"; exit 1; }
+          fi
+
       - name: نشر الملف في المستودع
         if: success()
         run: |
@@ -81,7 +94,7 @@ jobs:
         run: |
           set -e
           SIZE=$(stat -c%s dist/app-csharp.apk)
-          python3 apk/update-size.py app-csharp.apk $SIZE
+          python3 apk/update-size.py app-csharp.apk $SIZE || true
           git add apps/index.html
           git commit -m "apps: تحديث حجم app-csharp.apk" || true
           for i in 1 2 3; do
