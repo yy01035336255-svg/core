@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عدّاد التوكنز — اللوحة</title>
+<style>
+  :root{--ink:#0b1f1c;--muted:#5b6b68;--line:#d8e2e0;--brand:#0f766e;--brand2:#14b8a6;--bad:#b91c1c;--warn:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef3f2;color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,sans-serif;font-size:14px;line-height:1.7}
+  header{background:#0b3b36;color:#d7f5ef;padding:18px 20px}
+  header h1{margin:0;font-size:20px}
+  header p{margin:4px 0 0;font-size:12.5px;color:#9fd8cd}
+  main{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .card h2{margin:0 0 8px;font-size:14px;color:var(--brand)}
+  .big{font-size:26px;font-weight:900;line-height:1.2}
+  .sub{font-size:12px;color:var(--muted)}
+  .bar{height:10px;background:#e6efed;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right}
+  th{color:var(--muted);font-weight:700;font-size:11.5px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10.5px;border:1px solid var(--line);color:var(--muted)}
+  .tag.est{color:var(--warn);border-color:#f3d3a3;background:#fff8ee}
+  .ok{color:var(--brand);font-weight:800}
+  .bad{color:var(--bad);font-weight:800}
+  .empty{color:var(--muted);text-align:center;padding:22px 0}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input[type=number]{width:140px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit}
+  button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--brand2);color:#052e2b}
+  .b-off{background:#e6efed;color:#0b1f1c}
+  code{background:#0b1f1c;color:#d7f5ef;padding:1px 6px;border-radius:6px;font-size:11px;direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <h1>عدّاد التوكنز</h1>
+  <p>كل نداء مزوّد بيتسجل هنا: المزوّد · عدد الطلبات · التوكنز الداخلة والخارجة · الوكيل اللي طلب · نجح ولا فشل. الرقم اللي جنبه «تقديري» محسوب من طول النص لأن المزوّد مرجّعش عدّاد.</p>
+</header>
+<main>
+  <div class="grid">
+    <div class="card">
+      <h2>النهاردة</h2>
+      <div class="big" id="t-today">0</div>
+      <div class="sub" id="t-today-sub">توكن · 0 طلب</div>
+    </div>
+    <div class="card">
+      <h2>الشهر</h2>
+      <div class="big" id="t-month">0</div>
+      <div class="sub" id="t-month-sub">توكن · 0 طلب</div>
+    </div>
+    <div class="card">
+      <h2>الإجمالي من الحد</h2>
+      <div class="big" id="t-all">0</div>
+      <div class="sub" id="t-all-sub">من 800,000 · الباقي 800,000</div>
+      <div class="bar"><i id="bar" style="width:0%"></i></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="row">
+      <strong>الحد الكلي (توكن)</strong>
+      <input id="budget" type="number" min="0" step="10000" value="800000">
+      <button id="save-budget">احفظ</button>
+      <button class="b-off" id="refresh">تحديث</button>
+      <span class="sub" id="budget-note"></span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h2>لكل مزوّد</h2>
+    <div id="providers"><div class="empty">مفيش نداءات لسه.</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <h2>أداء الوكلاء</h2>
+    <div id="agents"><div class="empty">مفيش نداءات لسه.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>آخر النداءات</h2>
+    <div id="calls"><div class="empty">مفيش نداءات لسه.</div></div>
+  </div>
+</main>
+<script>
+  function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function when(ts){ try { return new Date(ts).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}); } catch(e){ return ""; } }
+
+  function stats(){
+    if (window.CoreUsage && window.CoreUsage.stats) return window.CoreUsage.stats();
+    // fallback: اقرأ المخزن مباشرة لو app.js مش محمّل
+    var data = null;
+    try { var raw = localStorage.getItem("core.usage.v1"); data = raw ? JSON.parse(raw) : null; if (typeof data === "string") data = JSON.parse(data); } catch(e){}
+    if (!data || !data.days) return { today:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, month:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, all:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, budget:800000, remaining:800000, usedPct:0, calls:[], agents:[] };
+    return { today:null, month:null, all:null, budget:800000, remaining:0, usedPct:0, calls:data.calls||[], agents:[], raw:data };
+  }
+
+  function sumRaw(days, filter){
+    var out={providers:{},req:0,tin:0,tout:0,est:0};
+    Object.keys(days).forEach(function(d){
+      if (filter && !filter(d)) return;
+      Object.keys(days[d]||{}).forEach(function(p){
+        var b=days[d][p]||{};
+        if(!out.providers[p]) out.providers[p]={req:0,tin:0,tout:0,est:0};
+        out.providers[p].req+=b.req||0; out.providers[p].tin+=b.tin||0; out.providers[p].tout+=b.tout||0; out.providers[p].est+=b.est||0;
+        out.req+=b.req||0; out.tin+=b.tin||0; out.tout+=b.tout||0; out.est+=b.est||0;
+      });
+    });
+    out.total=out.tin+out.tout;
+    return out;
+  }
+
+  function agentsFrom(calls){
+    var map={};
+    (calls||[]).forEach(function(c){
+      var a=c.agent||"غير معروف";
+      if(!map[a]) map[a]={agent:a,req:0,ok:0,fail:0,tin:0,tout:0,est:0};
+      var t=map[a]; t.req++; t.tin+=c.tin||0; t.tout+=c.tout||0; if(c.est)t.est++;
+      if(c.ok===false)t.fail++; else t.ok++;
+    });
+    return Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return b.req-a.req;});
+  }
+
+  function render(){
+    var s = stats();
+    var data = s.raw;
+    var today = new Date(); var y=today.getFullYear();
+    var mm=String(today.getMonth()+1); if(mm.length<2)mm="0"+mm;
+    var dd=String(today.getDate()); if(dd.length<2)dd="0"+dd;
+    var dayKey=y+"-"+mm+"-"+dd;
+
+    if (data) {
+      s.today = sumRaw(data.days, function(d){return d===dayKey;});
+      s.month = sumRaw(data.days, function(d){return d.slice(0,7)===dayKey.slice(0,7);});
+      s.all = sumRaw(data.days);
+      s.calls = (data.calls||[]).slice(-40).reverse();
+      s.agents = agentsFrom(data.calls||[]);
+      s.remaining = Math.max(0, (s.budget||800000) - s.all.total);
+      s.usedPct = s.budget ? Math.min(100, Math.round(s.all.total*100/s.budget)) : 0;
+    }
+
+    document.getElementById("t-today").textContent = fmt(s.today.total);
+    document.getElementById("t-today-sub").textContent = "توكن · " + fmt(s.today.req) + " طلب" + (s.today.est ? (" · " + fmt(s.today.est) + " تقديري") : "");
+    document.getElementById("t-month").textContent = fmt(s.month.total);
+    document.getElementById("t-month-sub").textContent = "توكن · " + fmt(s.month.req) + " طلب";
+    document.getElementById("t-all").textContent = fmt(s.all.total);
+    document.getElementById("t-all-sub").textContent = "من " + fmt(s.budget) + " · الباقي " + fmt(s.remaining);
+    document.getElementById("bar").style.width = (s.usedPct||0) + "%";
+    document.getElementById("budget").value = s.budget || 800000;
+
+    var pv = s.month.providers || {};
+    var names = Object.keys(pv);
+    document.getElementById("providers").innerHTML = names.length ? ('<table><thead><tr><th>المزوّد</th><th>طلبات (الشهر)</th><th>داخلة</th><th>خارجة</th><th>الإجمالي</th><th>تقديري</th></tr></thead><tbody>' +
+      names.sort(function(a,b){return (pv[b].tin+pv[b].tout)-(pv[a].tin+pv[a].tout);}).map(function(p){
+        var b=pv[p];
+        return '<tr><td>'+esc(p)+'</td><td>'+fmt(b.req)+'</td><td>'+fmt(b.tin)+'</td><td>'+fmt(b.tout)+'</td><td><b>'+fmt(b.tin+b.tout)+'</b></td><td>'+(b.est?('<span class="tag est">'+fmt(b.est)+' تقديري</span>'):'—')+'</td></tr>';
+      }).join("") + '</tbody></table>') : '<div class="empty">مفيش نداءات الشهر ده.</div>';
+
+    var ag = s.agents || [];
+    document.getElementById("agents").innerHTML = ag.length ? ('<table><thead><tr><th>الوكيل / المهمة</th><th>طلبات</th><th>نجح</th><th>فشل</th><th>توكن</th><th>تقديري</th></tr></thead><tbody>' +
+      ag.map(function(a){
+        return '<tr><td>'+esc(a.agent)+'</td><td>'+fmt(a.req)+'</td><td class="ok">'+fmt(a.ok)+'</td><td class="bad">'+fmt(a.fail)+'</td><td>'+fmt(a.tin+a.tout)+'</td><td>'+(a.est?('<span class="tag est">'+fmt(a.est)+'</span>'):'—')+'</td></tr>';
+      }).join("") + '</tbody></table>') : '<div class="empty">مفيش نداءات لسه.</div>';
+
+    var cs = s.calls || [];
+    document.getElementById("calls").innerHTML = cs.length ? ('<table><thead><tr><th>الوقت</th><th>الوكيل</th><th>المهمة</th><th>المزوّد</th><th>داخلة</th><th>خارجة</th><th>النتيجة</th></tr></thead><tbody>' +
+      cs.map(function(c){
+        return '<tr><td>'+when(c.at)+'</td><td>'+esc(c.agent||"—")+'</td><td>'+esc(String(c.task||"").slice(0,70))+'</td><td>'+esc(c.provider||"")+(c.model?(' · '+esc(String(c.model).slice(0,22))):'')+'</td><td>'+fmt(c.tin)+(c.est?' <span class="tag est">تقديري</span>':'')+'</td><td>'+fmt(c.tout)+'</td><td>'+(c.ok===false?('<span class="bad">فشل</span> <span class="sub">'+esc(c.err||"")+'</span>'):'<span class="ok">نجح</span>')+'</td></tr>';
+      }).join("") + '</tbody></table>') : '<div class="empty">مفيش نداءات لسه — أول ما أي وكيل يكلّم مزوّد، السطر هيظهر هنا.</div>';
+  }
+
+  document.getElementById("save-budget").addEventListener("click", function(){
+    var v = Number(document.getElementById("budget").value) || 800000;
+    if (window.CoreUsage && window.CoreUsage.setBudget) window.CoreUsage.setBudget(v);
+    else { try { localStorage.setItem("core.usage.budget", String(v)); } catch(e){} }
+    document.getElementById("budget-note").textContent = "اتحفظ: " + fmt(v);
+    render();
+  });
+  document.getElementById("refresh").addEventListener("click", render);
+  render();
+  setInterval(render, 15000);
+</script>
+</body>
+</html>
