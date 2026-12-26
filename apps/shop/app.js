@@ -64,12 +64,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
   }
 
-  function money(n) { return fmt(n) + ' ج.م'; }
+  function money(n) { return '\u200E' + fmt(n) + ' ج.م'; }
 
   function pct(n) {
     if (!isFinite(n)) return '—';
     var r = Math.round(n * 10) / 10;
-    return String(r) + '٪';
+    return '\u200E' + String(r) + '%';
   }
 
   function $(id) { return document.getElementById(id); }
