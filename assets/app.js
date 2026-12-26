@@ -398,7 +398,150 @@
     return stats;
   }
 
+
+  /* ---------- إشعارات التوكن: عتبات مرة واحدة في اليوم ----------
+     توكن الشغل: ٧٠ · ٥٠ · ١٠ · ٢ · ٠٪ (نسبة متبقية)
+     توكن الكلام: ١٠ · ٠٪
+     كل عتبة تتبعت مرة واحدة بس في اليوم، وبتتسجل في watch_reports عشان تظهر في التطبيق.
+  ------------------------------------------------------------ */
+  var USAGE_NOTIFY_KEY = "core.usage.notified.v1";
+  var USAGE_QUEUE_KEY = "core.usage.queue.v1";
+  var USAGE_LIMITS_KEY = "core.usage.limits.v1";
+  var USAGE_THRESHOLDS = { work: [70, 50, 10, 2, 0], talk: [10, 0] };
+  var SB_NOTIFY_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  var SB_NOTIFY_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+
+  function usageKindOf(task) {
+    var t = String(task || "").toLowerCase();
+    return (t === "chat" || t === "المحادثة") ? "talk" : "work";
+  }
+
+  function usageLimits() {
+    var d = {};
+    try { d = JSON.parse(localStorage.getItem(USAGE_LIMITS_KEY) || "{}") || {}; } catch (e) { d = {}; }
+    var base = usageBudget();
+    return { work: Number(d.work) > 0 ? Number(d.work) : base, talk: Number(d.talk) > 0 ? Number(d.talk) : base };
+  }
+
+  function usageSetLimits(work, talk) {
+    var d = { work: Number(work) || 0, talk: Number(talk) || 0 };
+    try { localStorage.setItem(USAGE_LIMITS_KEY, JSON.stringify(d)); } catch (e) {}
+    return usageLimits();
+  }
+
+  function usageNotifiedLoad() {
+    try { return JSON.parse(localStorage.getItem(USAGE_NOTIFY_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+
+  function usageNotifiedSave(obj) {
+    try { localStorage.setItem(USAGE_NOTIFY_KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+
+  function usageConsumed(kind) {
+    var data = usageLoad();
+    var day = usageDay();
+    var total = 0;
+    (data.calls || []).forEach(function (c) {
+      if (c.day !== day) return;
+      if (usageKindOf(c.agentKind || c.agent) !== kind) return;
+      total += (c.tin || 0) + (c.tout || 0);
+    });
+    return total;
+  }
+
+  function usageQueueLoad() {
+    try { return JSON.parse(localStorage.getItem(USAGE_QUEUE_KEY) || "[]") || []; } catch (e) { return []; }
+  }
+
+  function usageQueueSave(list) {
+    try { localStorage.setItem(USAGE_QUEUE_KEY, JSON.stringify((list || []).slice(-40))); } catch (e) {}
+  }
+
+  function usageSession() {
+    try {
+      if (window.CoreAuth && window.CoreAuth.session) {
+        var s = window.CoreAuth.session();
+        if (s && s.access_token && s.user && s.user.id) return s;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function usageSendRow(row) {
+    var s = usageSession();
+    if (!s) return Promise.resolve(false);
+    return fetch(SB_NOTIFY_URL + "/rest/v1/watch_reports", {
+      method: "POST",
+      headers: {
+        "apikey": SB_NOTIFY_KEY,
+        "Authorization": "Bearer " + s.access_token,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify([{ user_id: s.user.id, title: row.title, kind: row.kind, body: row.body }])
+    }).then(function (r) { return r.ok; }, function () { return false; });
+  }
+
+  function usageFlushQueue() {
+    var q = usageQueueLoad();
+    if (!q.length) return Promise.resolve(0);
+    var s = usageSession();
+    if (!s) return Promise.resolve(0);
+    var rest = [];
+    var sent = 0;
+    var chain = Promise.resolve();
+    q.forEach(function (row) {
+      chain = chain.then(function () {
+        return usageSendRow(row).then(function (ok) { if (ok) sent += 1; else rest.push(row); });
+      });
+    });
+    return chain.then(function () { usageQueueSave(rest); return sent; });
+  }
+
+  function usageNotify(kind, pctLeft, consumed, limit, thresholds) {
+    var day = usageDay();
+    var state = usageNotifiedLoad();
+    if (!state[day]) state[day] = {};
+    if (!state[day][kind]) state[day][kind] = [];
+    var list = thresholds || USAGE_THRESHOLDS[kind] || [];
+    var fired = [];
+    list.forEach(function (th) {
+      if (pctLeft > th) return;
+      if (state[day][kind].indexOf(th) !== -1) return;
+      state[day][kind].push(th);
+      var label = kind === "talk" ? "توكن الكلام" : "توكن الشغل";
+      var title = label + ": فاضل " + th + "%";
+      var body = "استهلكت " + consumed.toLocaleString("en-US") + " من " + limit.toLocaleString("en-US") +
+                 " توكن النهاردة (" + (100 - pctLeft) + "%). فاضل " + pctLeft + "%.";
+      var row = { title: title, kind: "usage", body: body, at: Date.now() };
+      fired.push(row);
+      usageQueueSave(usageQueueLoad().concat([row]));
+      try { window.dispatchEvent(new CustomEvent("core:usage-alert", { detail: row })); } catch (e) {}
+    });
+    if (fired.length) {
+      usageNotifiedSave(state);
+      usageFlushQueue();
+    }
+    return fired;
+  }
+
+  function usageCheck(thresholdsOverride) {
+    var limits = usageLimits();
+    var out = [];
+    ["work", "talk"].forEach(function (kind) {
+      var consumed = usageConsumed(kind);
+      var limit = limits[kind] || usageBudget();
+      if (!limit) return;
+      var pctLeft = Math.max(0, Math.round((limit - consumed) * 100 / limit));
+      var th = thresholdsOverride && thresholdsOverride[kind] ? thresholdsOverride[kind] : null;
+      out = out.concat(usageNotify(kind, pctLeft, consumed, limit, th));
+    });
+    return out;
+  }
+
   window.CoreUsage = {
+    check: usageCheck, notify: usageNotify, limits: usageLimits, setLimits: usageSetLimits,
+    flush: usageFlushQueue, THRESHOLDS: USAGE_THRESHOLDS,
     record: usageRecord, patch: usagePatch, stats: usageStats,
     budget: usageBudget, setBudget: usageSetBudget, load: usageLoad,
     estimate: usageEstimate, KEY: USAGE_KEY, BUDGET_KEY: USAGE_BUDGET_KEY
@@ -1497,6 +1640,7 @@
             agent: taskLabel(task), task: String(prompt || "").replace(/\s+/g, " ").slice(0, 140),
             ok: true, ms: Date.now() - startedAt
           });
+          usageCheck();
         } catch (e) {}
         return String((result && result.text) || "").trim();
       } catch (error) {
