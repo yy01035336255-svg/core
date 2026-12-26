@@ -477,6 +477,13 @@
     }
     if (talk) setKeysLink(talk.provider);
     render();
+    // مفتاح كان معلّق (اتلصق وقفل قبل اختيار المزوّد) بيرجع يظهر لوحده
+    if (!pending) {
+      try {
+        var savedPending = JSON.parse(localStorage.getItem("core.keys.pending.v1") || "null");
+        if (savedPending && savedPending.key) pending = savedPending;
+      } catch (e) {}
+    }
     renderAsk();
     // أي مفتاح محفوظ من قبل ومعدّاش اختبار: بنختبره مرة واحدة على مزوّده هو،
     // ومش بيرد غير لما يعدّي. الاختبار بيروح لمزوّد واحد بس: مزوّد المفتاح.
@@ -537,6 +544,9 @@
 
   function askProvider(value, role) {
     pending = { key: String(value || "").trim(), role: role === "projects" ? "projects" : "chat" };
+    // المفتاح بيتحفظ كـ«معلّق» فورًا: لو المستخدم قفل الصفحة قبل ما يختار المزوّد،
+    // مش محتاج يلصق تاني — هيتلقى الاختيار لما يرجع.
+    try { localStorage.setItem("core.keys.pending.v1", JSON.stringify(pending)); } catch (e) {}
     renderAsk();
   }
 
@@ -553,6 +563,7 @@
       btn.addEventListener("click", function () {
         var waiting = pending;
         pending = null;
+        try { localStorage.removeItem("core.keys.pending.v1"); } catch (e) {}
         renderAsk();
         if (!waiting) return;
         var input = $("key");
@@ -566,7 +577,11 @@
     cancel.type = "button";
     cancel.className = "mini";
     cancel.textContent = "إلغاء";
-    cancel.addEventListener("click", function () { pending = null; renderAsk(); });
+    cancel.addEventListener("click", function () {
+      pending = null;
+      try { localStorage.removeItem("core.keys.pending.v1"); } catch (e) {}
+      renderAsk();
+    });
     row.appendChild(cancel);
     box.hidden = false;
   }
