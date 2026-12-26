@@ -1,3 +1,11 @@
   Determining projects to restore...
-/usr/share/dotnet/sdk/8.0.428/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.ImportWorkloads.targets(38,5): error NETSDK1147: To build this project, the following workloads must be installed: android [/home/runner/work/core/core/apk/dotnet/CSharpApp.csproj]
-/usr/share/dotnet/sdk/8.0.428/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.ImportWorkloads.targets(38,5): error NETSDK1147: To install these workloads, run the following command: dotnet workload restore [/home/runner/work/core/core/apk/dotnet/CSharpApp.csproj]
+  Restored /home/runner/work/core/core/apk/dotnet/CSharpApp.csproj (in 922 ms).
+/usr/share/dotnet/packs/Microsoft.Android.Sdk.Linux/34.0.154/tools/Xamarin.Android.Common.targets(616,3): error XA1018: Specified AndroidManifest file does not exist: /home/runner/work/core/core/apk/dotnet/AndroidManifest.xml. [/home/runner/work/core/core/apk/dotnet/CSharpApp.csproj]
+
+Build FAILED.
+
+/usr/share/dotnet/packs/Microsoft.Android.Sdk.Linux/34.0.154/tools/Xamarin.Android.Common.targets(616,3): error XA1018: Specified AndroidManifest file does not exist: /home/runner/work/core/core/apk/dotnet/AndroidManifest.xml. [/home/runner/work/core/core/apk/dotnet/CSharpApp.csproj]
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:00.78
