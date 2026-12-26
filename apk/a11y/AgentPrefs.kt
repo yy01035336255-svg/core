@@ -34,7 +34,8 @@ object AgentPrefs {
         log(ctx, if (on) "المفتاح الرئيسي: مفتوح" else "المفتاح الرئيسي: مقفول", "تم")
     }
 
-    fun isCapOn(ctx: Context, cap: String): Boolean = prefs(ctx).getBoolean(cap, true)
+    /* أول تشغيل: كل القدرات مقفولة. المستخدم هو اللي بيفتح اللي يحتاجه. */
+    fun isCapOn(ctx: Context, cap: String): Boolean = prefs(ctx).getBoolean(cap, false)
 
     fun setCap(ctx: Context, cap: String, on: Boolean) {
         prefs(ctx).edit().putBoolean(cap, on).apply()
