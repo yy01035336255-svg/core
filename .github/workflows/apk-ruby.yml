@@ -1,0 +1,61 @@
+name: apk-ruby
+
+# مسار Ruby: مفيش رَن تايم Ruby على أندرويد، فالمسار ده بيطلع **موقع/PWA**
+# (مش APK): بيتأكد إن الملفات كاملة، بيجرّب تشغيل ruby -c على أي ملف .rb،
+# وبينشر dist/ruby-site.zip.
+#
+# لو محتاج تطبيق موبايل من نفس الفكرة: اطلع APK من مسار HTML/JS.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: فحص الملفات
+        run: |
+          set -e
+          for f in index.html app.js sw.js manifest.webmanifest README.md; do
+            if [ ! -f "apk/ruby-site/$f" ]; then echo "ناقص: $f"; exit 1; fi
+          done
+          node -e "JSON.parse(require('fs').readFileSync('apk/ruby-site/manifest.webmanifest','utf8')); console.log('manifest سليم')"
+          node --check apk/ruby-site/app.js && echo "app.js سليم"
+          node --check apk/ruby-site/sw.js && echo "sw.js سليم"
+          find apk/ruby-site -name '*.rb' -print -exec ruby -c {} \;
+
+      - name: تجهيز النسخة المنشورة
+        run: |
+          set -e
+          mkdir -p dist
+          rm -f dist/ruby-site.zip
+          (cd apk/ruby-site && zip -qr "$GITHUB_WORKSPACE/dist/ruby-site.zip" .)
+          ls -lh dist/ruby-site.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ruby-site
+          path: dist/ruby-site.zip
+          if-no-files-found: error
+
+      - name: نشر الملف في المستودع
+        run: |
+          set -e
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/ruby-site.zip
+          git commit -m "Ruby: موقع PWA جاهز للنشر" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
