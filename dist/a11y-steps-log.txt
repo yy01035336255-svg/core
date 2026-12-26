@@ -112,3 +112,12 @@ tap 160 608
 -rw-r--r-- 1 runner runner  29285 Dec 26 23:46 apps/a11y/step3b.png
 Performing Streamed Install
 Success
+Performing Streamed Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+tap 160 531
+tap 137 533
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+  mCurrentFocus=Window{601a9bf u0 com.android.chrome/com.google.android.apps.chrome.Main}
+-rw-r--r-- 1 runner runner 46526 Dec 26 23:56 apps/a11y/step1.png
