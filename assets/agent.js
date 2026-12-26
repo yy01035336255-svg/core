@@ -2917,6 +2917,37 @@
     });
   }
 
+  // كتابة صف السجل على السيرفر مباشرة (لوحة «تحكم الإيجنت» بتتحمّل بس لما تفتحها،
+  // فلو معتمدين عليها وحدها الصفوف ما بتوصلش للسيرفر)
+  function sbLog(entry) {
+    try {
+      if (window.CoreAgentStore) return;
+      var raw = null;
+      try { raw = JSON.parse(store.get("core.sb.session", "") || "null"); } catch (e) { raw = null; }
+      var tok = raw && raw.access_token;
+      if (!tok) return;
+      var note = String(entry.text || entry.note || "");
+      if (entry.state === "key") note += " · محتاج مفتاح" + (entry.need ? ": " + entry.need : "");
+      else if (entry.state === "permit") note += " · محتاج إذن";
+      fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/rest/v1/agent_logs", {
+        method: "POST",
+        headers: {
+          apikey: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa",
+          Authorization: "Bearer " + tok,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify([{
+          tool: String(entry.skill || "").slice(0, 60),
+          ok: !!entry.ok,
+          note: note.slice(0, 400),
+          ms: Number(entry.ms || 0),
+          source: "agent"
+        }])
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function settle(result, skill, text, started) {
     var entry = {
       at: started,
@@ -2942,6 +2973,7 @@
     saveLog(log);
     // سجل الإيجنت في مخزنه الخاص (agent_logs) — شاشة الإيجنت بتقراه
     try { if (window.CoreAgentStore && window.CoreAgentStore.log) window.CoreAgentStore.log(entry); } catch (e) {}
+    sbLog(entry);
     try {
       if (entry.ok) memAdd("نتيجة", (entry.text || "") + " → " + entry.skill, entry.skill);
       else memAdd("درس", "فشل: " + (entry.text || "") + " → " + (entry.note || ""), entry.skill);
