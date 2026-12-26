@@ -247,10 +247,16 @@
     var provider = store.get(STORE.provider, DEFAULT_PROVIDER);
     var model = $("model") ? $("model").value : "";
     var tab = store.get("core.tab", "ai");
+    // بنقرا الصف الأول وبنحافظ على أي مفاتيح تانية (زي تقدّم الأكاديمية)
+    var existing = {};
+    try {
+      var rows = await sbFetch("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(user.id));
+      existing = (Array.isArray(rows) && rows[0] && rows[0].data) || {};
+    } catch (error) {}
     await sbFetch("/rest/v1/settings?on_conflict=user_id", {
       method: "POST",
       headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
-      body: [{ user_id: user.id, data: { provider: provider, model: model, tab: tab }, updated_at: new Date().toISOString() }]
+      body: [{ user_id: user.id, data: Object.assign({}, existing, { provider: provider, model: model, tab: tab }), updated_at: new Date().toISOString() }]
     });
     return true;
   }
