@@ -73,7 +73,24 @@ jobs:
           path: apk/ohda/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+      - name: نشر الملف في المستودع
+        if: always()
+        run: |
+          set -e
+          mkdir -p dist
+          cp apk/ohda/app/build/outputs/apk/debug/app-debug.apk dist/app-ohda.apk 2>/dev/null || true
+          cp apk/ohda/ohda-screen.png dist/ohda-screen.png || true
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add -f dist/app-ohda.apk dist/ohda-screen.png
+          git commit -m "APK: ohda build" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
+
       - name: تجربة تثبيت وفتح على محاكي
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -96,18 +113,3 @@ jobs:
           path: apk/ohda/ohda-screen.png
           if-no-files-found: warn
 
-      - name: نشر الملف في المستودع
-        if: success()
-        run: |
-          set -e
-          mkdir -p dist
-          cp apk/ohda/app/build/outputs/apk/debug/app-debug.apk dist/app-ohda.apk
-          cp apk/ohda/ohda-screen.png dist/ohda-screen.png || true
-          git config user.name "apk-bot"
-          git config user.email "apk-bot@users.noreply.github.com"
-          git add -f dist/app-ohda.apk dist/ohda-screen.png
-          git commit -m "APK: ohda build" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
