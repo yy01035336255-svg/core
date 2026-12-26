@@ -1,0 +1,104 @@
+name: studio-build
+
+# بناء مشروع مرفوع كزيب من «استوديو الزيب» (studio/zip.html).
+# الصفحة بتحفظ الزيب في .studio/in/<slug>.zip وبعدين بتطلب الـworkflow ده
+# بـ slug + kind، فالسيرفر بيفك الزيب ويبني: npm build أو flutter build web
+# أو فحص بايثون، وبيحط الناتج في sites/<slug>/ اللي بيتنشر على GitHub Pages.
+#
+# الحالة بتتكتب في .studio/out/<slug>.json في كل خطوة، والصفحة بتقراها وتعرضها
+# لحظة بلحظة. لو فشل أي حاجة، السبب بيتكتب بالعربي في نفس الملف.
+# .studio مش بيتنشر على الموقع — مجلد شغل جوه المستودع بس.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "اسم المشروع (حروف إنجليزي وأرقام وشرطة)"
+        required: true
+        type: string
+      kind:
+        description: "static | web | python | flutter"
+        required: true
+        default: "static"
+        type: string
+      title:
+        description: "اسم المشروع اللي هيظهر"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: studio-${{ inputs.slug }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: الكود
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: نود
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: بايثون
+        if: inputs.kind == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: فلاتر
+        if: inputs.kind == 'flutter'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: بناء المشروع
+        id: build
+        env:
+          STUDIO_SLUG: ${{ inputs.slug }}
+          STUDIO_KIND: ${{ inputs.kind }}
+          STUDIO_TITLE: ${{ inputs.title }}
+        run: node studio/build.mjs --slug "$STUDIO_SLUG" --kind "$STUDIO_KIND" --title "$STUDIO_TITLE"
+
+      - name: حفظ الناتج والحالة
+        if: always()
+        run: |
+          git config user.name "studio-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A .studio sites studio/in
+          if git diff --cached --quiet; then
+            echo "مفيش تغيير"
+            exit 0
+          fi
+          git commit -m "studio: ${{ inputs.slug }} (${{ inputs.kind }}) [skip ci]"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "اتدفع"
+              exit 0
+            fi
+            echo "الدفع اترفض — بحاول تاني بعد سحب"
+            git pull --rebase --autostash origin main || true
+            sleep 5
+          done
+          echo "الدفع فشل بعد ٣ محاولات"
+          exit 1
+
+      - name: نشر على الموقع
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # الدفع اللي فوق بيستخدم GITHUB_TOKEN، والدفع ده مش بيفتح workflow تاني،
+          # فبنطلب deploy.yml هنا بعد ما البناء ينجح عشان اللينك يبقى حي.
+          gh workflow run deploy.yml --ref main
+          echo "طلب النشر اتبعت"
