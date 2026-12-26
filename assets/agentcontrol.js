@@ -450,6 +450,17 @@
     }, 15000);
   }
 
+  function memoryPrompt(text, rows) {
+    var list = (rows || []).filter(function (row) { return row && row.key; });
+    if (!list.length) return text;
+    var lines = list.slice(0, 12).map(function (row) {
+      var val = row.value;
+      if (val && typeof val === "object") { try { val = JSON.stringify(val); } catch (e) { val = ""; } }
+      return "• " + String(row.project || "core") + "/" + String(row.key) + ": " + clip(val, 140);
+    });
+    return "ذاكرة المشروع (سياق قبل التنفيذ):\n" + lines.join("\n") + "\n\nالأمر: " + text;
+  }
+
   var queueBusy = false;
 
   function runQueue() {
@@ -468,7 +479,9 @@
             .then(function () {
               var engine = window.CoreAgent;
               if (!engine || typeof engine.run !== "function") throw new Error("محرّك الإيجنت مش محمّل");
-              return Promise.resolve(engine.run(row.text));
+              return projLoad().then(function (memoryRows) {
+                return Promise.resolve(engine.run(memoryPrompt(row.text, memoryRows)));
+              });
             })
             .then(function (out) {
               var text = "";
@@ -486,8 +499,11 @@
               try { skill = String((out && out.entry && out.entry.skill) || ""); } catch (e) {}
               var tokenLine = used == null ? "" : (used > 0 ? " · توكنز " + ar(used) : " · توكنز ٠ (مسار " + (skill && skill !== "fallback" ? skill : "بحث") + " — مفيش موديل)");
               var note = clip(text, 200) + " · خد " + ar(secs) + " ثانية" + tokenLine;
+              var learnKey = "أمر " + stamp(new Date()) + " — " + clip(row.text, 34);
               return cmdPatch(row.id, { status: "done", note: note })
-                .then(function () { return logWrite({ text: "طابور: " + clip(row.text, 70), ok: true, tool: "queue" }, "main"); });
+                .then(function () { return projSave("الطابور", learnKey, clip(text, 240)); })
+                .then(function () { return logWrite({ text: "طابور: " + clip(row.text, 70), ok: true, tool: "queue" }, "main"); })
+                .then(function () { if (projHost) refreshProject(); });
             }, function (error) {
               var secs2 = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
               return cmdPatch(row.id, { status: "failed", note: clip((error && error.message) || "فشل", 160) + " · خد " + ar(secs2) + " ثانية" })
@@ -1347,6 +1363,7 @@
   };
 
   window.CoreAgentQueue.poll = startPolling;
+  window.CoreAgentQueue.memoryPrompt = memoryPrompt;
   window.CoreAgentQueue.usage = usageTotals;
 
   window.CoreAgentVoice = {
