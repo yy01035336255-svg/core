@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير «افحص نظامي»</title>
+<style>
+  html,body{margin:0;background:#eef3f2;font-family:"Segoe UI",Tahoma,sans-serif}
+  .bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;
+    padding:10px 16px;background:#0b3b36;color:#d7f5ef;font-size:13px}
+  .bar b{font-weight:800}
+  .bar button{padding:9px 16px;border:0;border-radius:10px;background:#14b8a6;color:#052e2b;font-weight:800;cursor:pointer;font:inherit}
+  iframe{border:0;width:100%;height:calc(100vh - 44px);display:block;background:#eef3f2}
+  @media print{.bar{display:none} iframe{height:100vh}}
+</style>
+</head>
+<body>
+<div class="bar"><b>تقرير «افحص نظامي»</b><span id="msg"></span><button id="pr">اطبع / احفظ PDF</button></div>
+<iframe id="f" src="template.html"></iframe>
+<script>
+  var f = document.getElementById('f');
+  var msg = document.getElementById('msg');
+  function render() {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem('agent.syscheck.report') || 'null'); } catch (e) { d = null; }
+    if (!d) {
+      msg.textContent = 'مفيش تقرير محفوظ — اطلب من الإيجنت: «تقرير افحص نظامي لموقعي example.com — عندي إذن»';
+      return;
+    }
+    try { f.contentWindow.renderReport(d); msg.textContent = 'جاهز: ' + d.target + ' · ' + d.score + '/100'; }
+    catch (e) { msg.textContent = 'مش قادر أعرض التقرير: ' + e.message; }
+  }
+  f.addEventListener('load', render);
+  document.getElementById('pr').addEventListener('click', function () { f.contentWindow.focus(); f.contentWindow.print(); });
+</script>
+</body>
+</html>
