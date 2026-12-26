@@ -260,6 +260,24 @@
     if (!user) return { ok: false, reason: "no-session" };
     await sbEnsureSession();
 
+    // مفاتيح المزوّدين المحفوظة على السيرفر: تتحط في المتصفح من غير ما المستخدم يلزقها
+    try {
+      var keyRows = await sbFetch("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(user.id));
+      var keyData = (Array.isArray(keyRows) && keyRows[0] && keyRows[0].data) || {};
+      var savedKeys = keyData && keyData.keys ? keyData.keys : null;
+      var keyMap = { google: "core.key.google", groq: "core.key.groq", openrouter: "core.key.openrouter", deepseek: "core.key.deepseek", anthropic: "core.key.anthropic", cerebras: "core.key.cerebras", zai: "core.key.zai" };
+      if (savedKeys) {
+        Object.keys(keyMap).forEach(function (name) {
+          var value = savedKeys[name];
+          if (value && String(value).length > 8) {
+            store.set(keyMap[name], String(value));
+            store.set("core.prov.key." + (name === "google" ? "gemini" : name), String(value));
+          }
+        });
+        document.dispatchEvent(new CustomEvent("core:models-changed"));
+      }
+    } catch (e) {}
+
     var remoteThreads = await sbFetch("/rest/v1/threads?select=thread_key,title,model,messages,updated_at&order=updated_at.desc&limit=50");
     var localThreads = loadThreads();
     var byKey = {};
