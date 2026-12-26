@@ -793,17 +793,40 @@
 
   /* ---------- ٣) التخزين (في المتصفح بس) ---------- */
 
+  /* المفاتيح السرّية (مفاتيح المزوّدين والتوكنات) مبتتحفظش في المتصفح خلاص:
+     بتفضل في الذاكرة للتاب الحالي، والمصدر هو حسابك على السيرفر.
+     أي نسخة قديمة في التخزين المحلي بتتنقل للذاكرة وتتمسح أول قراءة. */
   var store = {
+    _mem: {},
+    _secret: /^(core\.key\.|core\.prov\.key\.|path\.gh\.|core\.gh\.)/,
     get: function (name, fallback) {
+      if (this._secret.test(name)) {
+        if (Object.prototype.hasOwnProperty.call(this._mem, name)) return this._mem[name];
+        try {
+          var old = localStorage.getItem(name);
+          if (old !== null) { this._mem[name] = old; localStorage.removeItem(name); return old; }
+        } catch (e) {}
+        return fallback;
+      }
       try {
         var raw = localStorage.getItem(name);
         return raw === null ? fallback : raw;
       } catch (e) { return fallback; }
     },
     set: function (name, value) {
+      if (this._secret.test(name)) {
+        this._mem[name] = String(value);
+        try { localStorage.removeItem(name); } catch (e) {}
+        return true;
+      }
       try { localStorage.setItem(name, value); return true; } catch (e) { return false; }
     },
     remove: function (name) {
+      if (this._secret.test(name)) {
+        delete this._mem[name];
+        try { localStorage.removeItem(name); } catch (e) {}
+        return;
+      }
       try { localStorage.removeItem(name); } catch (e) {}
     }
   };
