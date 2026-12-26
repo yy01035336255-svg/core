@@ -293,6 +293,79 @@
     return scored.slice(0, limit || 3).map(function (x) { return x.m; });
   }
 
+
+  /* ---------- قواعد التعلم: كل فشل يتحوّل قاعدة تُقرأ قبل المهام ---------- */
+
+  var RULES_KEY = "agent.rules.v1";
+  var RULES_MAX = 120;
+
+  function rulesLoad() {
+    try { var l = JSON.parse(store.get(RULES_KEY, "[]")); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+  }
+
+  function rulesSave(list) {
+    try { store.set(RULES_KEY, JSON.stringify((list || []).slice(-RULES_MAX))); } catch (e) {}
+  }
+
+  function ruleAdd(text, source, pattern, why) {
+    var body = clip(String(text || ""), 240);
+    if (!body) return null;
+    var list = rulesLoad();
+    var found = list.filter(function (r) { return r.text === body; })[0];
+    if (found) { found.disabled = false; rulesSave(list); return found; }
+    var nextId = 1;
+    list.forEach(function (r) { if (r.id >= nextId) nextId = r.id + 1; });
+    var item = {
+      id: nextId, text: body, pattern: pattern || "", why: why || "",
+      source: source || "", at: now(), disabled: false, hits: 0
+    };
+    list.push(item);
+    rulesSave(list);
+    return item;
+  }
+
+  function rulesActive() { return rulesLoad().filter(function (r) { return !r.disabled; }); }
+
+  function rulesMatch(text) {
+    var out = [];
+    rulesActive().forEach(function (r) {
+      if (!r.pattern) return;
+      try { if (new RegExp(r.pattern, "i").test(String(text || ""))) out.push(r); } catch (e) {}
+    });
+    return out;
+  }
+
+  function rulesTouch(hints) {
+    if (!hints || !hints.length) return;
+    var all = rulesLoad();
+    all.forEach(function (r) {
+      if (hints.some(function (h) { return h.id === r.id; })) r.hits = (r.hits || 0) + 1;
+    });
+    rulesSave(all);
+  }
+
+  function ruleLearn(text, note, skill) {
+    var t = String(text || ""), n = String(note || "");
+    if (/إذن/.test(n)) {
+      return ruleAdd("أي فحص لموقع مش بتاعنا لازم يتبعه «عندي إذن» أو «موقعي» في نفس الأمر.",
+        "فشل: " + clip(t, 60), "فحص|افحص|سكان|تقرير", "الفحص بيرفض من غير إذن");
+    }
+    if (/مفتاح|توكن/.test(n)) {
+      return ruleAdd("الأداة «" + (skill || "—") + "» محتاجة مفتاح — تتسمّى «محتاجة مفتاح» مش فشل ومتحسبش خطأ.",
+        "فشل: " + clip(t, 60), "", "نقص مفتاح مش عيب تنفيذ");
+    }
+    if (/اكتب/.test(n)) {
+      return ruleAdd("لو الأمر ناقص هدف أو رقم، اسأل عن الناقص في سطر واحد قبل التنفيذ.",
+        "فشل: " + clip(t, 60), "", "أمر ناقص");
+    }
+    if (!skill || skill === "—") {
+      return ruleAdd("لو مفيش أداة للأمر، اقترح أقرب أداة أو اشرح البديل بدل «مش فاهم».",
+        "فشل: " + clip(t, 60), "", "أداة مش موجودة");
+    }
+    return ruleAdd("الأمر «" + clip(t, 60) + "» فشل — قبل إعادته راجع المدخلات أو استخدم أداة أقرب.",
+      "فشل: " + clip(t, 60), "", "فشل تنفيذ");
+  }
+
   /* ---------- قراءة بيانات اللوحة ---------- */
 
   function readArray(key) {
@@ -1868,6 +1941,61 @@
     }
   };
 
+  TOOLS.rules = {
+    title: "قواعد التعلم",
+    level: 3,
+    example: "قواعدي",
+    kw: [[/قواعد(ي|ي\?| التعلم| الإيجنت| الايجنت)?$|قاعدة جديدة|عطّل قاعدة|عطل قاعدة|فعّل قاعدة|فعل قاعدة|امسح قاعدة|امسح القواعد|أضف قاعدة|اضف قاعدة/i, 7]],
+    run: function (text) {
+      var t = String(text || "").trim();
+      var list = rulesLoad();
+      var m;
+      var byId = function (id) { return list.filter(function (r) { return String(r.id) === String(id); })[0]; };
+
+      m = t.match(/(?:عطّل|عطل|وقف)\s+قاعدة\s*(\d+)/);
+      if (m) {
+        var off = byId(m[1]);
+        if (!off) return { ok: false, text: "مفيش قاعدة بالرقم " + m[1] + ". اكتب «قواعدي» تشوف الأرقام." };
+        off.disabled = true; rulesSave(list);
+        return { ok: true, text: "عطّلت قاعدة " + m[1] + ": " + off.text };
+      }
+
+      m = t.match(/(?:فعّل|فعل|شغّل)\s+قاعدة\s*(\d+)/);
+      if (m) {
+        var on = byId(m[1]);
+        if (!on) return { ok: false, text: "مفيش قاعدة بالرقم " + m[1] + ". اكتب «قواعدي» تشوف الأرقام." };
+        on.disabled = false; rulesSave(list);
+        return { ok: true, text: "فعّلت قاعدة " + m[1] + ": " + on.text };
+      }
+
+      m = t.match(/(?:امسح|احذف)\s+قاعدة\s*(\d+)/);
+      if (m) {
+        var before = list.length;
+        list = list.filter(function (r) { return String(r.id) !== String(m[1]); });
+        if (list.length === before) return { ok: false, text: "مفيش قاعدة بالرقم " + m[1] + "." };
+        rulesSave(list);
+        return { ok: true, text: "مسحت قاعدة " + m[1] + "." };
+      }
+
+      m = t.match(/(?:أضف|اضف)\s+قاعدة\s*:?\s*([\s\S]+)/);
+      if (m) {
+        var added = ruleAdd(m[1], "أمر المستخدم", "", "");
+        return { ok: !!added, text: added ? ("اتسجلت قاعدة " + added.id + ": " + added.text) : "القاعدة فاضية." };
+      }
+
+      if (!list.length) {
+        return { ok: true, text: "مفيش قواعد لسه — أي فشل بيتحوّل قاعدة تلقائي، وتقدر تضيف واحدة: «أضف قاعدة: ...»." };
+      }
+      var active = list.filter(function (r) { return !r.disabled; }).length;
+      var lines = ["قواعد التعلم (" + active + " مفعّلة من " + list.length + "):"];
+      list.forEach(function (r) {
+        lines.push((r.disabled ? "⏸ " : "✓ ") + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
+      });
+      lines.push("للتحكم: «عطّل قاعدة ٢» · «فعّل قاعدة ٢» · «امسح قاعدة ٢» · «أضف قاعدة: ...». الصفحة: rules/");
+      return { ok: true, text: lines.join("\n") };
+    }
+  };
+
   /* ---------- بناء ونشر ---------- */
 
   function slugOf(text) {
@@ -2286,8 +2414,16 @@
         if (res.image) image = res.image;
         if (res.links) links = links.concat(res.links);
       });
+      var hintLine = "";
+      try {
+        var hints = rulesMatch(raw);
+        if (hints.length) {
+          rulesTouch(hints);
+          hintLine = "\n📘 قاعدة متعلقة: " + hints.slice(0, 2).map(function (h) { return h.text; }).join(" · ");
+        }
+      } catch (e) {}
       return settle({
-        ok: ok, need: need, text: texts.join("\n"), link: link, image: image, links: links
+        ok: ok, need: need, text: texts.join("\n") + hintLine, link: link, image: image, links: links
       }, names.join("+") || "—", raw, started);
     });
   }
@@ -2319,6 +2455,9 @@
     try {
       if (entry.ok) memAdd("نتيجة", (entry.text || "") + " → " + entry.skill, entry.skill);
       else memAdd("درس", "فشل: " + (entry.text || "") + " → " + (entry.note || ""), entry.skill);
+    } catch (e) {}
+    try {
+      if (!entry.ok && !entry.refused) ruleLearn(text, entry.note || "", skill || "");
     } catch (e) {}
     return { entry: entry, log: log };
   }
@@ -2353,6 +2492,9 @@
     { id: "virustotal", level: 4, task: "افحص example.com على VirusTotal", tool: "virustotal", check: function (e) { return e.ok && /VirusTotal/.test(e.note); } },
     { id: "github", level: 4, task: "افحص الريبو وآخر تشغيل", tool: "github", check: function (e) { return e.ok && /ريبو/.test(e.note); } },
     { id: "security", level: 4, task: "افحص أمان اللوحة", tool: "security", check: function (e) { return e.ok && /\/100/.test(e.note); } },
+    { id: "rules-list", level: 3, task: "قواعدي", tool: "rules", check: function (e) { return e.ok && /قواعد التعلم|مفيش قواعد/.test(e.note); } },
+    { id: "rules-add", level: 3, task: "أضف قاعدة: قبل أي رفع قارن الملف بالنسخة الأصلية", tool: "rules", check: function (e) { return e.ok && /اتسجلت قاعدة/.test(e.note); } },
+    { id: "rules-off", level: 3, task: "عطّل قاعدة 1", tool: "rules", check: function (e) { return e.ok && /عطّلت قاعدة/.test(e.note); } },
     { id: "syscheck-perm", level: 5, task: "تقرير افحص نظامي لموقع example.com", tool: "syscheck", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
     { id: "syscheck", level: 5, task: "تقرير افحص نظامي لموقعي example.com — عندي إذن", tool: "syscheck", check: function (e) { return e.ok && /\/100/.test(e.note) && /تقرير أمان/.test(e.note); } },
     { id: "vulnreport", level: 4, task: "اعمل تقرير ثغرات للكود ده: const _ = require(\"lodash\") 4.17.20", tool: "vulnreport", check: function (e) { return e.ok && /تقرير ثغرات/.test(e.note) && /تحذير|مفيش ثغرات/.test(e.note); } },
@@ -2846,6 +2988,7 @@
     getPermissions: allPermissions,
     PERMS_KEY: PERM_KEY,
     memory: { list: memLoad, add: memAdd, recall: memRecall, KEY: MEM_KEY },
+    rules: { list: rulesLoad, add: ruleAdd, match: rulesMatch, learn: ruleLearn, KEY: RULES_KEY },
     skills: TOOL_ORDER
   };
 
