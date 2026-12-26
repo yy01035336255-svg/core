@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراجعة ٣١ ديسمبر — كل حاجة جاهزة</title>
+<meta name="theme-color" content="#0B3B36">
+<style>
+  :root { --bg:#0B3B36; --card:#0F4A44; --line:#17564F; --text:#F8FAFC; --soft:#A7F3D0; --warn:#FDE68A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:22px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; text-align:center; }
+  .sub { text-align:center; color:var(--soft); font-size:13px; margin:0 0 22px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  h2 span.n { width:26px;height:26px;border-radius:50%;background:#0F766E;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto; }
+  ul { margin:0; padding-inline-start:20px; font-size:13.5px; line-height:1.9; color:#E2F3EE; }
+  li b { color:#fff; }
+  a.btn { display:inline-block; text-decoration:none; font-weight:800; font-size:14px; padding:11px 18px; border-radius:12px; background:#14b8a6; color:#052e2b; margin:6px 6px 0 0; }
+  a.btn.alt { background:#0F766E; color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { text-align:start; padding:7px 6px; border-bottom:1px dashed var(--line); }
+  th { color:var(--soft); font-weight:700; font-size:12px; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(52,211,153,.16); color:#6EE7B7; }
+  .dec { font-size:13px; line-height:1.9; color:#E2F3EE; }
+  .dec b { color:#fff; }
+  .dec em { color:var(--warn); font-style:normal; }
+  .foot { text-align:center; color:#64748B; font-size:11px; margin-top:18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>مراجعة ٣١ ديسمبر</h1>
+  <p class="sub">كل حاجة جاهزة · مفيش أي خطوة عليك قبل يوم ٣١</p>
+
+  <section>
+    <h2><span class="n">١</span> التطبيقات — صفحة واحدة</h2>
+    <table>
+      <tr><th>التطبيق</th><th>الحجم</th><th>الحالة</th></tr>
+      <tr><td>مساعد إمكانية الوصول</td><td>٣.١٩ ميجا</td><td><span class="pill">جديد · متجرّب على ١٢/١٣/١٤</span></td></tr>
+      <tr><td>تطبيق اللوحة (ويب)</td><td>٣.٧٥ ميجا</td><td><span class="pill">جاهز</span></td></tr>
+      <tr><td>Kotlin + واجهة ويب</td><td>٣.١٨ ميجا</td><td><span class="pill">جاهز</span></td></tr>
+      <tr><td>Java + واجهة ويب</td><td>٨ كيلو</td><td><span class="pill">جاهز</span></td></tr>
+      <tr><td>Kotlin + Python</td><td>١٧.٤٨ ميجا</td><td><span class="pill">جاهز</span></td></tr>
+      <tr><td>عُهدة — إيصال تسليم</td><td>٣.١٨ ميجا</td><td><span class="pill">جاهز</span></td></tr>
+    </table>
+    <a class="btn" href="../">افتح صفحة التطبيقات (كل اللينكات)</a>
+    <a class="btn alt" href="../a11y/">تثبيت مساعد الوصولية (٣ خطوات)</a>
+  </section>
+
+  <section>
+    <h2><span class="n">٢</span> اللي اتعمل</h2>
+    <ul>
+      <li><b>مساعد الوصولية v1.3:</b> شاشة واحدة بزرار واحد «شغّل الوصولية»، والتطبيق بيعرف لوحده إذا كانت الخدمة شغالة. مفيش توكنز ولا إعدادات.</li>
+      <li><b>قناة أوامر آمنة:</b> التطبيق بيسجّل نفسه تلقائي بمعرّف جهاز عشوائي، وبيسأل Supabase كل ٤ ثواني (١٥ لو المفتاح مقفول). الأوامر: فتح تطبيق · ضغط · كتابة · رجوع · قراءة الشاشة.</li>
+      <li><b>الأمان:</b> سرّ القناة عند الإيجنت بس (مش في التطبيق). مفيش تنفيذ من غير السرّ. المفتاح الرئيسي مقفول افتراضيًا وكل قدرة ليها مفتاحها. قراءة الشاشة ممنوعة على تطبيقات المراسلة والإيميل والسوشيال. مفيش لقطات شاشة.</li>
+      <li><b>السجل:</b> كل أمر بيتسجل (مين طلبه · إمتى · اتنفّذ ولا اترفض · النتيجة) على الجهاز وفي قاعدة البيانات.</li>
+      <li><b>تثبيت متحقَّق:</b> الـAPK اتثبت واتفتح على أندرويد ١٢ و١٣ و١٤ (محاكي حقيقي، ٣/٣ نجاح).</li>
+      <li><b>صفحة تثبيت:</b> ٣ خطوات وصورة لكل خطوة.</li>
+      <li><b>لوحة مفاتيح الأدوات:</b> ٦٠ أداة بمفتاح تشغيل/إيقاف + مفتاح رئيسي واحد، والفصل حقيقي (الأداة المقفولة مابتفتحش وأدوات الوكيل بترفض التنفيذ).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="n">٣</span> قرارات اتاخدت بدالك (غيّرها لو حابب)</h2>
+    <div class="dec">
+      <p><b>١. المفاتيح للأدوات الظاهرة بس</b> (٦٠ أداة)، مش للوحدات الداخلية زي ملف الحساب ومكتبات البناء. <em>السبب:</em> مفتاح لحاجة مش شايفها مش معناه حاجة.</p>
+      <p><b>٢. سرّ القناة عند الإيجنت، مش في التطبيق.</b> <em>السبب:</em> أي سرّ جوه الـAPK بيبقى مع أي حد عنده الـAPK — والـAPK نفسه متاح للتحميل. كده اللي عنده الـAPK بس مايقدرش يبعت أمر.</p>
+      <p><b>٣. التوقيع توقيع تطوير (debug).</b> بيثبت عادي على كل الأجهزة. <em>لو هنحدّث التطبيق بعد ٣١،</em> محتاجين مفتاح توقيع ثابت (١٠ دقايق شغل) عشان التحديث يشتغل من غير ما نشيل النسخة القديمة.</p>
+      <p><b>٤. صورة الخطوة ٢</b> في صفحة التثبيت هي شاشة التطبيق، مش شاشة التثبيت بتاعة النظام — لأن شاشة النظام مش قابلة للتصوير من المحاكي، ومش هحط صورة مش حقيقية.</p>
+      <p><b>٥. علامة ✓ الخضراء</b> (لما الخدمة تكون شغالة) متحققتش على جهاز حقيقي — الكود بيقرا حالة الخدمة من النظام كل ١.٥ ثانية، بس التجربة الفعلية محتاجة تليفونك.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">٤</span> اللي محتاج تليفونك يوم ٣١ (٣ حاجات بس)</h2>
+    <ul>
+      <li>تفتح لينك التحميل وتدوس <b>«نزّل التطبيق»</b>.</li>
+      <li>تفتح الملف وتسمح بالتثبيت (مرة واحدة).</li>
+      <li>تفتح التطبيق → <b>«شغّل الوصولية»</b> → تفعّل «مساعد يوسف» → ترجع وتفتح <b>المفتاح الرئيسي</b>.</li>
+    </ul>
+  </section>
+
+  <p class="foot">آخر تحديث: ٢٦ ديسمبر ٢٠٢٦ · كل حاجة منشورة ومتحققة إلا اللي مكتوب عليه «محتاج تليفونك».</p>
+</div>
+</body>
+</html>
