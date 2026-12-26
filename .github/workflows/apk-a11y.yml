@@ -91,3 +91,16 @@ jobs:
             if git push origin HEAD:main; then break; fi
             git pull --rebase origin main || true
           done
+
+      - name: تحديث الحجم في صفحة التطبيقات
+        if: success()
+        run: |
+          set -e
+          SIZE=$(stat -c%s dist/app-a11y.apk)
+          python3 apk/update-size.py app-a11y.apk $SIZE
+          git add apps/index.html
+          git commit -m "apps: تحديث حجم app-a11y.apk" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
