@@ -68,12 +68,12 @@ jobs:
           done
 
       - name: الحجم
-        run: ls -lh apk/pycha/app/build/outputs/apk/debug/app-debug.apk
+        run: ls -lh apk/pycha/app/build/outputs/apk/debug/*.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: pycha-apk
-          path: apk/pycha/app/build/outputs/apk/debug/app-debug.apk
+          path: apk/pycha/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: نشر الملف في المستودع
@@ -81,7 +81,7 @@ jobs:
         run: |
           set -e
           mkdir -p dist
-          cp apk/pycha/app/build/outputs/apk/debug/app-debug.apk dist/app-pycha.apk
+          cp $(ls apk/pycha/app/build/outputs/apk/debug/*.apk | head -1) dist/app-pycha.apk
           git config user.name "apk-bot"
           git config user.email "apk-bot@users.noreply.github.com"
           git add -f dist/app-pycha.apk
