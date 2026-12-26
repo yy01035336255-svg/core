@@ -60,7 +60,11 @@ jobs:
             python3 apk/a11y/tap.py /tmp/ui4.xml "Allow" || python3 apk/a11y/tap.py /tmp/ui4.xml "OK"
             sleep 3
             adb shell am start -n com.youssef.a11y/.MainActivity
-            sleep 8
+            sleep 5
+            adb shell monkey -p com.youssef.a11y -c android.intent.category.LAUNCHER 1 || true
+            sleep 6
+            adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -4 | tee dist/a11y-focus.txt
+            adb logcat -d -t 400 | grep -iE 'youssef|AndroidRuntime' | tail -40 | tee dist/a11y-logcat.txt
             adb exec-out screencap -p > dist/a11y-screen-on.png
             adb shell dumpsys activity activities | grep -iE 'mResumedActivity' | head -2 | tee dist/a11y-resumed-on.txt
             ls -l dist/a11y-screen.png dist/a11y-screen-settings.png dist/a11y-screen-on.png
@@ -70,7 +74,7 @@ jobs:
         run: |
           git config user.name "apk-bot"
           git config user.email "apk-bot@users.noreply.github.com"
-          git add -f dist/a11y-screen.png dist/a11y-screen-settings.png dist/a11y-screen-on.png dist/a11y-resumed.txt dist/a11y-resumed-on.txt || true
+          git add -f dist/a11y-screen.png dist/a11y-screen-settings.png dist/a11y-screen-on.png dist/a11y-resumed.txt dist/a11y-resumed-on.txt dist/a11y-focus.txt dist/a11y-logcat.txt || true
           git commit -m "a11y: لقطات من محاكي أندرويد" || true
           for i in 1 2 3; do
             if git push origin HEAD:main; then break; fi
