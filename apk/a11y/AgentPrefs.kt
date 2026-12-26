@@ -9,11 +9,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * حالة المساعد على الجهاز: المفتاح الرئيسي، القدرات المسموحة، توكن الجهاز،
- * إعدادات القناة، والسجل.
+ * حالة المساعد على الجهاز: المفتاح الرئيسي، القدرات المسموحة، معرّف الجهاز، والسجل.
  *
- * كل حاجة هنا محلية على الموبايل. توكن الجهاز بيتولّد على الجهاز نفسه،
- * ومش بيتكتب في الكود ولا في المستودع.
+ * معرّف الجهاز بيتولّد على الجهاز نفسه (٣٢ بايت عشوائي) من غير أي إدخال من المستخدم.
+ * التطبيق مش شايل أي سرّ: المصادقة على كتابة الأوامر بسرّ عند الإيجنت،
+ * والجهاز بيتعرف بمعرّفه العشوائي بس.
  */
 object AgentPrefs {
 
@@ -28,15 +28,11 @@ object AgentPrefs {
     private const val FILE = "agent_a11y"
     private const val KEY_MASTER = "master"
     private const val KEY_LOG = "log"
-    private const val KEY_TOKEN = "device_token"
-    private const val KEY_URL = "supabase_url"
-    private const val KEY_ANON = "supabase_anon"
+    private const val KEY_DEVICE = "device_id"
     private const val KEY_LAST = "channel_last"
-    private const val KEY_REG = "registered_token"
 
     /* عنوان المشروع. المفتاح العام (publishable) مفتاح عام بطبيعته ومش سر:
-       هو بيسمح ينادي الدوال بس، والدوال نفسها بترفض أي طلب من غير توكن الجهاز.
-       المستخدم يقدر يغيّره من الإعدادات لو حب. */
+       هو بيسمح ينادي الدوال بس، والدوال نفسها بترفض أي أمر من غير سرّ الإيجنت. */
     const val DEFAULT_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co"
     const val DEFAULT_ANON = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
 
@@ -58,56 +54,41 @@ object AgentPrefs {
         log(ctx, "المستخدم", "قدرة " + capLabel(cap), if (on) "اتفتحت" else "اتقفلت")
     }
 
-    /* ---------- توكن الجهاز ---------- */
+    /* ---------- معرّف الجهاز ---------- */
 
-    fun deviceToken(ctx: Context): String {
-        val stored = prefs(ctx).getString(KEY_TOKEN, null)
-        if (stored != null && stored.length >= 20) return stored
-        return newToken(ctx)
+    fun deviceId(ctx: Context): String {
+        val stored = prefs(ctx).getString(KEY_DEVICE, null)
+        if (stored != null && stored.length >= 32) return stored
+        return newDeviceId(ctx)
     }
 
-    /** توكن جديد — أي توكن قديم بيتلغي فورًا. */
-    fun newToken(ctx: Context): String {
+    /** معرّف جديد — بيستخدم لو المستخدم عايز يقطع أي وصول قديم للجهاز. */
+    fun newDeviceId(ctx: Context): String {
         val bytes = ByteArray(32)
         SecureRandom().nextBytes(bytes)
-        val token = Base64.encodeToString(
+        val id = Base64.encodeToString(
             bytes,
             Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
         )
-        prefs(ctx).edit().putString(KEY_TOKEN, token).apply()
-        log(ctx, "المستخدم", "توكن الجهاز", "اتولّد توكن جديد")
-        return token
+        prefs(ctx).edit().putString(KEY_DEVICE, id).apply()
+        log(ctx, "النظام", "معرّف الجهاز", "اتولّد معرّف جديد")
+        return id
     }
 
     /* ---------- إعدادات القناة ---------- */
 
     fun supabaseUrl(ctx: Context): String {
-        val v = prefs(ctx).getString(KEY_URL, DEFAULT_URL) ?: DEFAULT_URL
+        val v = prefs(ctx).getString("supabase_url", DEFAULT_URL) ?: DEFAULT_URL
         return if (v.isBlank()) DEFAULT_URL else v.trim()
     }
 
-    fun setSupabaseUrl(ctx: Context, url: String) {
-        prefs(ctx).edit().putString(KEY_URL, url.trim()).apply()
-    }
-
     fun anonKey(ctx: Context): String {
-        val v = prefs(ctx).getString(KEY_ANON, "") ?: ""
+        val v = prefs(ctx).getString("supabase_anon", "") ?: ""
         return if (v.isBlank()) DEFAULT_ANON else v.trim()
-    }
-
-    fun setAnonKey(ctx: Context, key: String) {
-        prefs(ctx).edit().putString(KEY_ANON, key.trim()).apply()
     }
 
     fun isChannelReady(ctx: Context): Boolean =
         anonKey(ctx).length > 20 && supabaseUrl(ctx).startsWith("http")
-
-    /** آخر توكن اتسجل على السيرفر — لو اتغير لازم نسجّل من جديد. */
-    fun registeredToken(ctx: Context): String = prefs(ctx).getString(KEY_REG, "") ?: ""
-
-    fun setRegisteredToken(ctx: Context, token: String) {
-        prefs(ctx).edit().putString(KEY_REG, token).apply()
-    }
 
     fun setChannelStatus(ctx: Context, text: String) {
         prefs(ctx).edit().putString(KEY_LAST, text).apply()
