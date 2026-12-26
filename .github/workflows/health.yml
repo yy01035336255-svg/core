@@ -44,6 +44,15 @@ jobs:
           cat assets/health.json
           echo "status=$STATUS" >> "$GITHUB_ENV"
 
+      - name: افحص التشغيل الذاتي (الطابور + آخر نشاط)
+        env:
+          AGENT_EMAIL: ${{ secrets.AGENT_EMAIL }}
+          AGENT_PASSWORD: ${{ secrets.AGENT_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
+          SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
+        run: node agent/health.mjs
+
       - name: إصلاح تلقائي لو الموقع واقع أو قديم
         if: env.status == 'down' || env.status == 'stale'
         env:
