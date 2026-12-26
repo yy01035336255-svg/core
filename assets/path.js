@@ -306,8 +306,9 @@
 
   window.YC = window.YC || {};
   window.YC.ghToken = { get: ghToken, set: setGhToken, load: loadGhToken, clear: function () { return setGhToken(""); } };
-  /* جسر للقراء القدام: أي كود لسه بيقرا التوكن من التخزين المحلي بياخده من الذاكرة،
-     ومفيش أي نسخة متخزنة على الجهاز. */
+  /* جسر مؤقت (٢٧/١٢/٢٠٢٦): المصدر الحقيقي للتوكن هو settings في سوبابيز، والذاكرة للتاب الحالي.
+     الجسر ده عشان كود قديم لسه بيقرا localStorage.getItem("path.gh.token") — بياخده من الذاكرة.
+     اللي يعدّل بعد كده: استخدم window.YC.ghToken.get() وامسح الجسر. */
   try {
     var _getItem = Storage.prototype.getItem;
     Storage.prototype.getItem = function (key) {
