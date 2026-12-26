@@ -178,7 +178,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function makeQR(text) {
-    var qr = qrcode(0, 'M');
+    var qr = qrcode(0, 'L');
     qr.addData(text);
     qr.make();
     return qr;
@@ -236,14 +236,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function qrText(d) {
-    return 'فاتورة صيانة — أداة المحل\n' +
-      'رقم: ' + d.no + '\n' +
-      'التاريخ: ' + d.date + '\n' +
-      'العميل: ' + d.name + '\n' +
-      'الجهاز: ' + d.device + '\n' +
-      'العطل: ' + d.fault + '\n' +
-      'السعر: ' + money(d.price) + '\n' +
-      'الضمان: ' + d.warranty + ' يوم';
+    var lines = [
+      'فاتورة صيانة ' + d.no + ' — ' + d.date,
+      d.name + (d.phone && d.phone !== '—' ? ' · ' + d.phone : ''),
+      d.device,
+      d.fault,
+      money(d.price) + (d.warranty > 0 ? ' · ضمان ' + d.warranty + ' يوم' : '')
+    ];
+    return lines.join('\n');
   }
 
   /* QR كـ canvas بحدود بكسل واضحة (أوضح للمسح من الـ SVG) */
