@@ -73,6 +73,10 @@
   <div class="card" style="margin-bottom:14px">
     <h2>لكل مزوّد</h2>
     <div id="providers"><div class="empty">مفيش نداءات لسه.</div></div>
+
+    <h2>الحدود المجانية (من توثيق كل مزوّد)</h2>
+    <p class="sub">الأرقام دي من صفحات التوثيق الرسمية — مش من الذاكرة. الحدود بتتغير، والرابط جنب كل مزوّد هو المصدر.</p>
+    <div id="freelimits"><div class="empty">بيتحمّل…</div></div>
   </div>
 
   <div class="card" style="margin-bottom:14px">
@@ -153,7 +157,26 @@
     document.getElementById("t-month").textContent = fmt(s.month.total);
     document.getElementById("t-month-sub").textContent = "توكن · " + fmt(s.month.req) + " طلب";
     document.getElementById("t-all").textContent = fmt(s.all.total);
-    document.getElementById("t-all-sub").textContent = "من " + fmt(s.budget) + " · الباقي " + fmt(s.remaining);
+    var rawData = {};
+    try { rawData = JSON.parse(localStorage.getItem("core.usage.v1") || "{}") || {}; } catch (e) { rawData = {}; }
+    var rawDays = rawData.days || {};
+    var realToday = 0, realMonth = 0, estTokens = 0;
+    Object.keys(rawDays || {}).forEach(function (day) {
+      Object.keys(rawDays[day] || {}).forEach(function (key) {
+        var b = rawDays[day][key] || {};
+        var real = (b.rtin === undefined && b.rout === undefined) ? (b.est ? 0 : ((b.tin || 0) + (b.tout || 0))) : ((b.rtin || 0) + (b.rout || 0));
+        if (day === todayKey) realToday += real;
+        if (day.slice(0, 7) === monthKey) realMonth += real;
+        if (b.est) estTokens += ((b.tin || 0) + (b.tout || 0));
+      });
+    });
+    var estNote = estTokens ? ("منها " + fmt(estTokens) + " توكن من نداءات من غير عدّاد (مش محسوبة في الأعمدة)") : "";
+    // الأرقام الكبيرة فوق: حقيقية بس
+    var tToday = document.getElementById("t-today"), tMonth = document.getElementById("t-month"), tAll = document.getElementById("t-all");
+    if (tToday) tToday.textContent = fmt(realToday);
+    if (tMonth) tMonth.textContent = fmt(realMonth);
+    if (tAll) tAll.textContent = fmt(realMonth);
+    document.getElementById("t-all-sub").textContent = "من " + fmt(s.budget) + " · الباقي " + fmt(s.remaining) + (estNote ? " · " + estNote : "");
     document.getElementById("bar").style.width = (s.usedPct||0) + "%";
     document.getElementById("budget").value = s.budget || 800000;
 
@@ -165,6 +188,32 @@
       { id: "openrouter_free", label: "مجاني · OpenRouter Free", key: "core.key.openrouter_free" },
       { id: "openrouter", label: "مدفوع · OpenRouter", key: "core.key.openrouter_paid" }
     ];
+    var FREELIMITS = [
+      { id: "groq", label: "مجاني · Groq", key: "https://console.groq.com/keys",
+        src: "https://console.groq.com/docs/rate-limits",
+        doc: "gpt-oss-120b و gpt-oss-20b و qwen3.8-27b: ١٠ طلب/دقيقة · ١٠٠ طلب/يوم · ٨ آلاف توكن/دقيقة · ٢٠٠ ألف توكن/يوم (الحدود الأساسية المعلنة في التوثيق)",
+        rpd: 100, tpd: 200000 },
+      { id: "google", label: "مجاني · Google AI Studio", key: "https://aistudio.google.com/apikey",
+        src: "https://ai.google.dev/gemini-api/docs/rate-limits",
+        doc: "الحدود لكل موديل ولكل مشروع (RPM · TPM · RPD) وبتتصفّر نص الليل بتوقيت المحيط الهادي. الرقم بالظبط لحسابك بيظهر في لوحة AI Studio.",
+        rpd: null, tpd: null },
+      { id: "openrouter_free", label: "مجاني · OpenRouter Free", key: "https://openrouter.ai/keys",
+        src: "https://openrouter.ai/docs/api-reference/limits",
+        doc: "موديلات :free — ٢٠ طلب/دقيقة، و٥٠ طلب/يوم لو مشتريت أقل من ١٠ كريدت (١٠٠٠ طلب/يوم لو ١٠ كريدت أو أكتر)",
+        rpd: 50, tpd: null },
+      { id: "deepseek", label: "DeepSeek", key: "https://platform.deepseek.com/api_keys",
+        src: "https://api-docs.deepseek.com/quick_start/pricing",
+        doc: "بمفتاحك ومدفوع حسب الاستخدام — الأسعار على صفحة التسعير، ومفيش حد يومي معلن للتوكنز.",
+        rpd: null, tpd: null },
+      { id: "anthropic", label: "Claude", key: "https://console.anthropic.com/settings/keys",
+        src: "https://docs.anthropic.com/en/api/rate-limits",
+        doc: "بمفتاحك — الحدود بتتحدد حسب الخطة والاستخدام وبتظهر في التوثيق/الحساب، ومفيش خطة مجانية معلنة.",
+        rpd: null, tpd: null }
+    ];
+    var docLimit = function (id) {
+      var hit = FREELIMITS.filter(function (x) { return x.id === id; })[0];
+      return hit || null;
+    };
     var caps = {};
     try { caps = JSON.parse(localStorage.getItem("core.usage.provcaps.v1") || "{}") || {}; } catch (e) { caps = {}; }
     var raw = {};
@@ -192,7 +241,8 @@
       });
       var connected = false;
       try { connected = !!localStorage.getItem(p.key); } catch (e) {}
-      var cap = Number(caps[p.id]) || 0;
+      var dl = docLimit(p.id);
+      var cap = Number(caps[p.id]) || (dl && dl.tpd ? dl.tpd : 0);
       return { id: p.id, label: p.label, connected: connected, today: t, month: m, cap: cap,
         remaining: cap ? Math.max(0, cap - m.real) : null,
         pct: cap ? Math.min(100, Math.round(m.real * 100 / cap)) : null };
@@ -208,6 +258,28 @@
         return '<tr><td>' + esc(p.label) + noNum + '</td><td>' + conn + '</td><td>' + today + '</td><td>' + month +
           '</td><td><input class="cap" data-id="' + esc(p.id) + '" type="number" min="0" step="1000" value="' + (p.cap || '') + '" placeholder="حد"></td><td>' + rem + '</td><td>' + pct + '</td></tr>';
       }).join("") + '</tbody></table>') : '<div class="empty">مفيش مزوّدين معرّفين.</div>';
+
+    var flHost = document.getElementById("freelimits");
+    if (flHost) {
+      flHost.innerHTML = '<table><thead><tr><th>المزوّد</th><th>الحد المجاني الموثّق</th><th>فاضل النهاردة</th><th>مفتاح مجاني</th><th>المصدر</th></tr></thead><tbody>' +
+        FREELIMITS.map(function (f) {
+          var todayReq = 0, todayReal = 0;
+          Object.keys(rawDays[todayKey] || {}).forEach(function (k) {
+            var b = rawDays[todayKey][k] || {};
+            var match = k === f.id || k === f.label || f.label.indexOf(k) !== -1 || k.indexOf(f.id) !== -1;
+            if (!match) return;
+            todayReq += b.req || 0;
+            todayReal += (b.rtin === undefined && b.rout === undefined) ? (b.est ? 0 : ((b.tin || 0) + (b.tout || 0))) : ((b.rtin || 0) + (b.rout || 0));
+          });
+          var left = [];
+          if (f.rpd) left.push(fmt(Math.max(0, f.rpd - todayReq)) + " طلب");
+          if (f.tpd) left.push(fmt(Math.max(0, f.tpd - todayReal)) + " توكن");
+          var leftTxt = left.length ? left.join(" · ") : '<span class="sub">الحد الرقمي مش معلن — شوف لوحة المزوّد</span>';
+          return '<tr><td>' + esc(f.label) + '</td><td class="sub">' + esc(f.doc) + '</td><td>' + leftTxt + '</td>' +
+            '<td><a href="' + esc(f.key) + '" target="_blank" rel="noopener">مفتاح مجاني</a></td>' +
+            '<td><a href="' + esc(f.src) + '" target="_blank" rel="noopener">التوثيق</a></td></tr>';
+        }).join("") + '</tbody></table>';
+    }
 
     [].slice.call(document.querySelectorAll("#providers input.cap")).forEach(function(inp){
       inp.addEventListener("change", function(){
