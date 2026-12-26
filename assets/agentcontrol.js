@@ -656,15 +656,22 @@
     return box;
   }
 
+  function needState(row) {
+    if (row && (row.state === "key" || row.state === "ok" || row.state === "fail")) return row.state;
+    if (row && row.need) return "key";
+    if (row && row.ok === false && /محتاج (مفتاح|توكن)|محتاج مفتاح موديل/.test(String(row.note || ""))) return "key";
+    return row && row.ok === true ? "ok" : (row && row.ok === false ? "fail" : "");
+  }
+
   function taskList(serverRows) {
     var rows = [];
     if (serverRows && serverRows.length) {
       rows = serverRows.slice().reverse().map(function (row) {
-        return { tool: row.tool || "", note: row.note || "", ok: row.ok, state: row.state || "", need: row.need || "", at: row.created_at, source: row.source || "agent" };
+        return { tool: row.tool || "", note: row.note || "", ok: row.ok, state: needState(row), need: row.need || "", at: row.created_at, source: row.source || "agent" };
       });
     } else {
       rows = readLocalLog().map(function (item) {
-        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, state: item.state || (item.ok ? "ok" : (item.need ? "key" : "fail")), need: item.need || "", at: item.at, source: "agent" };
+        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, state: needState(item), need: item.need || "", at: item.at, source: "agent" };
       });
     }
     var agentRows = rows.filter(function (r) { return r.source !== "main"; }).slice(-12);
