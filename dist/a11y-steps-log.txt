@@ -110,3 +110,5 @@ tap 160 608
 -rw-r--r-- 1 runner runner 144751 Dec 26 23:43 apps/a11y/step3.png
 -rw-r--r-- 1 runner runner  29610 Dec 26 23:46 apps/a11y/step3a.png
 -rw-r--r-- 1 runner runner  29285 Dec 26 23:46 apps/a11y/step3b.png
+Performing Streamed Install
+Success
