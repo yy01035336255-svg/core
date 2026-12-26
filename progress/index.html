@@ -89,6 +89,61 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   <p class="pg-foot" id="pg-foot"></p>
 </div>
 
+  <section class="pg-item" id="selfrun" style="margin-bottom:12px">
+    <div class="pg-top">
+      <span class="pg-num">⚙️</span>
+      <div class="pg-ttl">
+        <b>التشغيل الذاتي</b>
+        <div class="pg-chips" id="sr-chips"><span class="pg-chip">بيقرا…</span></div>
+        <ul class="pg-log" id="sr-log"></ul>
+      </div>
+    </div>
+  </section>
+
+  <script>
+  (function () {
+    "use strict";
+    var chips = document.getElementById("sr-chips");
+    var log = document.getElementById("sr-log");
+    if (!chips) return;
+    function chip(text, tone) {
+      var span = document.createElement("span");
+      span.className = "pg-chip" + (tone ? " pg-chip--" + tone : "");
+      span.textContent = text;
+      chips.appendChild(span);
+    }
+    function line(text) {
+      var li = document.createElement("li");
+      li.textContent = text;
+      log.appendChild(li);
+    }
+    fetch("../assets/health.json?cb=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (h) {
+        var q = h.queue || {};
+        chips.innerHTML = "";
+        var down = !!q.stalled;
+        chip(down ? "واقف" : "شغال", down ? "active" : "done");
+        chip("آخر نشاط: " + (q.idle_minutes === null || q.idle_minutes === undefined ? "مش معروف" : q.idle_minutes + " دقيقة"));
+        chip("مستني: " + (q.waiting || 0));
+        chip("فشل: " + (q.failed || 0), q.failed ? "active" : "");
+        if (q.running) chip("شغال دلوقتي: " + q.running);
+        if (q.note) line(q.note);
+        if (q.last_run_at) line("آخر تشغيل: " + String(q.last_run_at).replace("T", " ").slice(0, 16));
+        if (q.last_run_conclusion) line("نتيجة آخر run: " + q.last_run_conclusion);
+      })
+      .catch(function () { chips.innerHTML = ""; chip("مش قادر أقرا الحالة"); });
+
+    fetch("../reports/daily/latest.json?cb=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (report) {
+        if (!report || !report.text) return;
+        line("آخر تقرير يومي: " + (report.date || "") + " — " + String(report.text).split("\n")[0]);
+      })
+      .catch(function () {});
+  })();
+  </script>
+
 <script src="../shared/sites.js?v=1.2.1"></script>
 <script src="../shared/auth.js?v=1.2.0"></script>
 <script src="../shared/gate-boot.js?v=1.2.0"></script>
