@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">مساعد يوسف</string>
+    <string name="service_description">بيسمح للمساعد ينفّذ أوامر بسيطة على الشاشة: فتح تطبيق، ضغط زر بالاسم، كتابة نص، رجوع، قراءة الشاشة. بيشتغل بس لما المفتاح الرئيسي مفتوح، وكل أمر بيتسجل.</string>
+</resources>
