@@ -1,0 +1,286 @@
+#!/usr/bin/env node
+/* ============================================================
+   إيجنت مستر يوسف — مشغّل الإيجنت (سيرفر)
+   ------------------------------------------------------------
+   ده المسار الوحيد اللي الإيجنت بيشتغل منه. كل أمر بيعدّي على:
+     ١) حساب الإيجنت على المنصة (Supabase) — جلسة خاصة بيه، مش جلسة المستخدم.
+     ٢) زرار الإيقاف (agent_switch) — لو مقفول، الأمر بيترفض وبيتسجل.
+     ٣) مراجعة قبل أي حفظ (review) — والنتيجة بتتسجل في اللوحة.
+   الاستخدام:
+     node agent/run.mjs --command "status"
+     node agent/run.mjs --queue            (بينفّذ أوامر الطابور)
+   ============================================================ */
+import { createHash } from "node:crypto";
+
+const SB_URL = (process.env.SB_URL || "https://jbmhwoxrvcokvsaerlla.supabase.co").replace(/\/+$/, "");
+const SB_KEY = process.env.SB_KEY || "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+const EMAIL = process.env.AGENT_EMAIL || "";
+const PASS = process.env.AGENT_PASSWORD || "";
+const PAT = process.env.AGENT_PAT || "";
+const APP = process.env.APP_REPO || "yy01035336255-svg/noor-al-islam";
+const CORE = process.env.CORE_REPO || "yy01035336255-svg/core";
+
+let TOKEN = "";
+
+const out = (line) => console.log(line);
+
+/* ---------- سوبابيز: حساب الإيجنت ---------- */
+
+async function signIn() {
+  if (!EMAIL || !PASS) throw new Error("مفيش بيانات حساب الإيجنت (AGENT_EMAIL / AGENT_PASSWORD)");
+  const response = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: EMAIL, password: PASS }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || !data.access_token) {
+    throw new Error("دخول حساب الإيجنت فشل: " + (data && (data.error_description || data.msg) || response.status));
+  }
+  TOKEN = data.access_token;
+  return data.user;
+}
+
+async function sb(path, options = {}) {
+  const response = await fetch(SB_URL + "/rest/v1" + path, {
+    method: options.method || "GET",
+    headers: {
+      apikey: SB_KEY,
+      Authorization: "Bearer " + TOKEN,
+      "Content-Type": "application/json",
+      Prefer: options.prefer || "return=representation",
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (error) { data = text; }
+  return { ok: response.ok, status: response.status, data };
+}
+
+async function log(tool, ok, note, ms = 0, source = "agent") {
+  const clean = String(note == null ? "" : note).slice(0, 400);
+  const result = await sb("/agent_logs", {
+    method: "POST",
+    prefer: "return=minimal",
+    body: [{ tool: String(tool).slice(0, 60), ok: !!ok, note: clean, ms: Number(ms) || 0, source }],
+  });
+  out((ok ? "OK   " : "FAIL ") + tool + " — " + clean);
+  return result.ok;
+}
+
+/* ---------- زرار الإيقاف ---------- */
+
+async function switchState() {
+  const result = await sb("/agent_switch?id=eq.main&select=enabled,updated_at");
+  if (!result.ok || !Array.isArray(result.data) || !result.data.length) {
+    // لو الزرار نفسه مش مقروء، الإيجنت بيقف — الأمان قبل الشغل
+    return { enabled: false, reason: "زرار الإيقاف مش مقروء (" + result.status + ")" };
+  }
+  return { enabled: result.data[0].enabled === true, at: result.data[0].updated_at };
+}
+
+/* ---------- جيت هاب ---------- */
+
+async function gh(path, options = {}) {
+  if (!PAT) throw new Error("مفيش مفتاح الإيجنت (AGENT_PAT)");
+  const response = await fetch("https://api.github.com" + path, {
+    method: options.method || "GET",
+    headers: {
+      Authorization: "Bearer " + PAT,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "core-agent",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (error) { data = { raw: text.slice(0, 300) }; }
+  return { ok: response.ok, status: response.status, data };
+}
+
+async function ghFile(path, ref = "main") {
+  const result = await gh("/repos/" + APP + "/contents/" + encodeURI(path) + "?ref=" + ref);
+  if (!result.ok) return null;
+  const content = Buffer.from(String(result.data.content || ""), "base64").toString("utf8");
+  return { sha: result.data.sha, size: result.data.size, content };
+}
+
+/* ---------- المراجعة قبل الحفظ ---------- */
+
+const ALLOWED = [".dart", ".yaml", ".yml", ".md", ".json", ".xml", ".kt", ".gradle", ".properties", ".html", ".css", ".js", ".txt"];
+const SECRETS = [/ghp_[A-Za-z0-9]{20,}/, /sk-[A-Za-z0-9]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, new RegExp("service" + "_role")];
+
+function review(path, content, previous) {
+  const reasons = [];
+  const clean = String(content || "");
+  if (!clean.trim()) reasons.push("المحتوى فاضي");
+  if (clean.length > 200000) reasons.push("المحتوى أكبر من ٢٠٠ كيلو");
+  if (path.startsWith("/") || path.includes("..")) reasons.push("مسار غير مسموح");
+  if (!ALLOWED.some((ext) => path.toLowerCase().endsWith(ext))) reasons.push("نوع الملف مش في القائمة المسموحة");
+  if (/^\.git\//.test(path)) reasons.push("ممنوع لمس .git");
+  SECRETS.forEach((re) => { if (re.test(clean)) reasons.push("فيه حاجة شكلها مفتاح سرّي"); });
+  if (previous && previous.content === clean) reasons.push("مفيش أي تغيير عن النسخة الحالية");
+  const diff = previous ? clean.length - previous.content.length : clean.length;
+  return {
+    ok: reasons.length === 0,
+    reasons,
+    path,
+    size: clean.length,
+    delta: diff,
+    sha: createHash("sha256").update(clean).digest("hex").slice(0, 12),
+    at: new Date().toISOString(),
+  };
+}
+
+/* ---------- الأوامر ---------- */
+
+async function cmdStatus() {
+  const repo = await gh("/repos/" + APP);
+  const runs = await gh("/repos/" + APP + "/actions/runs?per_page=1");
+  const rel = await gh("/repos/" + APP + "/releases/latest");
+  const run = (runs.data && runs.data.workflow_runs && runs.data.workflow_runs[0]) || null;
+  const asset = (rel.data && rel.data.assets && rel.data.assets[0]) || null;
+  const parts = [
+    "المستودع: " + (repo.ok ? (repo.data.private ? "خاص" : "عام") + " · " + repo.data.default_branch : "مش مقروء"),
+    run ? "آخر بناء: " + run.name + " — " + run.status + (run.conclusion ? "/" + run.conclusion : "") : "مفيش بناء",
+    asset ? "آخر APK: " + asset.name + " (" + Math.round(asset.size / 1048576) + " ميجا)" : "مفيش APK منشور",
+  ];
+  return { ok: true, note: parts.join(" · "), data: { run: run && run.html_url, apk: asset && asset.browser_download_url } };
+}
+
+async function cmdList(path) {
+  const target = String(path || "").replace(/^\/+/, "");
+  const result = await gh("/repos/" + APP + "/contents/" + encodeURI(target));
+  if (!result.ok) return { ok: false, note: "المسار مش موجود (" + result.status + ")" };
+  const items = (Array.isArray(result.data) ? result.data : []).map((i) => (i.type === "dir" ? i.name + "/" : i.name));
+  return { ok: true, note: target + ": " + items.slice(0, 20).join(" · ") + (items.length > 20 ? " … (" + items.length + ")" : ""), data: items };
+}
+
+async function cmdRead(path) {
+  const file = await ghFile(String(path || ""));
+  if (!file) return { ok: false, note: "الملف مش موجود: " + path };
+  return { ok: true, note: path + " · " + file.size + " بايت · " + file.sha.slice(0, 7) + " · " + file.content.slice(0, 180).replace(/\s+/g, " "), data: file };
+}
+
+async function cmdWrite(path, base64, message) {
+  const target = String(path || "").replace(/^\/+/, "");
+  if (!target) return { ok: false, note: "مفيش مسار" };
+  const content = Buffer.from(String(base64 || ""), "base64").toString("utf8");
+  const previous = await ghFile(target);
+  const verdict = review(target, content, previous);
+  await log("review", verdict.ok, (verdict.ok ? "المراجعة عدّت" : "المراجعة رفضت: " + verdict.reasons.join("، ")) + " · " + target + " · " + verdict.size + " بايت", 0);
+  if (!verdict.ok) return { ok: false, note: "اترفض قبل الحفظ — " + verdict.reasons.join("، ") };
+  const body = {
+    message: message || ("agent: تحديث " + target),
+    content: Buffer.from(content, "utf8").toString("base64"),
+    branch: "main",
+  };
+  if (previous) body.sha = previous.sha;
+  const result = await gh("/repos/" + APP + "/contents/" + encodeURI(target), { method: "PUT", body });
+  if (!result.ok) return { ok: false, note: "الرفع فشل (" + result.status + "): " + JSON.stringify(result.data).slice(0, 160) };
+  const sha = (result.data && result.data.commit && result.data.commit.sha) || "";
+  return { ok: true, note: "اتحفظ بعد المراجعة · commit " + sha.slice(0, 7), data: { commit: sha, url: result.data && result.data.commit && result.data.commit.html_url } };
+}
+
+async function cmdBuild() {
+  const dispatch = await gh("/repos/" + CORE + "/actions/workflows/noor-build.yml/dispatches", {
+    method: "POST",
+    body: { ref: "main", inputs: { reason: "طلب من الإيجنت" } },
+  });
+  if (!dispatch.ok) return { ok: false, note: "طلب البناء مرفوض (" + dispatch.status + ")" };
+  return { ok: true, note: "طلب البناء اتبعت — بيتنفّذ على مستودع المنصة (عام) وبيحط الـAPK في المستودع الخاص" };
+}
+
+async function cmdApk() {
+  const rel = await gh("/repos/" + APP + "/releases/latest");
+  if (!rel.ok) return { ok: false, note: "مفيش إصدار منشور (" + rel.status + ")" };
+  const asset = (rel.data.assets || [])[0];
+  if (!asset) return { ok: false, note: "الإصدار " + rel.data.tag_name + " مفيهوش ملف" };
+  return { ok: true, note: "APK: " + asset.name + " · " + Math.round(asset.size / 1048576) + " ميجا · " + asset.created_at, data: { url: asset.browser_download_url, tag: rel.data.tag_name } };
+}
+
+/* ---------- التنفيذ ---------- */
+
+function parse(text) {
+  const clean = String(text || "").trim();
+  const [head, ...rest] = clean.split(/\s+/);
+  const command = (head || "").toLowerCase();
+  if (command === "write") {
+    // write <path> <base64> [رسالة]
+    return { command, path: rest[0], base64: rest[1], message: rest.slice(2).join(" ") };
+  }
+  return { command, arg: rest.join(" ") };
+}
+
+async function execute(text) {
+  const started = Date.now();
+  const parsed = parse(text);
+  let result;
+  try {
+    if (parsed.command === "status") result = await cmdStatus();
+    else if (parsed.command === "list") result = await cmdList(parsed.arg);
+    else if (parsed.command === "read") result = await cmdRead(parsed.arg);
+    else if (parsed.command === "write") result = await cmdWrite(parsed.path, parsed.base64, parsed.message);
+    else if (parsed.command === "build") result = await cmdBuild();
+    else if (parsed.command === "apk") result = await cmdApk();
+    else result = { ok: false, note: "أمر غير معروف: " + parsed.command };
+  } catch (error) {
+    result = { ok: false, note: "خطأ: " + (error && error.message ? error.message : error) };
+  }
+  const ms = Date.now() - started;
+  await log(parsed.command || "unknown", result.ok, (parsed.arg || parsed.path || "") + " · " + result.note, ms);
+  return result;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const commandIndex = args.indexOf("--command");
+  const single = commandIndex >= 0 ? args[commandIndex + 1] : "";
+  const useQueue = args.includes("--queue");
+
+  const user = await signIn();
+  out("حساب الإيجنت: " + user.email + " (" + user.id + ")");
+
+  const gate = await switchState();
+  if (!gate.enabled) {
+    const what = single || "طابور";
+    await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + what + (gate.reason ? " (" + gate.reason + ")" : ""), 0);
+    if (useQueue) {
+      const pending = await sb("/agent_queue?status=eq.queued&select=id,command");
+      for (const row of pending.data || []) {
+        await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "rejected", note: "الإيجنت مقفول" } });
+      }
+    }
+    out("مقفول — مفيش تنفيذ.");
+    process.exit(3);
+  }
+
+  if (single) {
+    const result = await execute(single);
+    process.exit(result.ok ? 0 : 1);
+  }
+
+  if (!useQueue) { out("مفيش أمر. استخدم --command أو --queue"); process.exit(0); }
+
+  const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command");
+  const rows = Array.isArray(pending.data) ? pending.data : [];
+  if (!rows.length) { out("الطابور فاضي"); return; }
+  for (const row of rows) {
+    await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "running" } });
+    const result = await execute(row.command);
+    await sb("/agent_queue?id=eq." + row.id, {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: { status: result.ok ? "done" : "failed", note: String(result.note || "").slice(0, 300) },
+    });
+  }
+}
+
+main().catch(async (error) => {
+  out("فشل: " + (error && error.message ? error.message : error));
+  try { await log("error", false, String(error && error.message || error).slice(0, 300)); } catch (e) {}
+  process.exit(1);
+});
