@@ -79,6 +79,11 @@
     <div id="agents"><div class="empty">مفيش نداءات لسه.</div></div>
   </div>
 
+  <div class="card" style="margin-bottom:14px">
+    <h2>سجل أداء الإيجنت (أوامر فعلية)</h2>
+    <div id="agentlog"><div class="empty">مفيش أوامر مسجّلة.</div></div>
+  </div>
+
   <div class="card">
     <h2>آخر النداءات</h2>
     <div id="calls"><div class="empty">مفيش نداءات لسه.</div></div>
@@ -172,6 +177,26 @@
       }).join("") + '</tbody></table>') : '<div class="empty">مفيش نداءات لسه — أول ما أي وكيل يكلّم مزوّد، السطر هيظهر هنا.</div>';
   }
 
+  function agentLog(){
+    var raw=null;
+    try { raw = localStorage.getItem("agent.log.v1"); } catch(e){ return []; }
+    if(!raw) return [];
+    try { var v=JSON.parse(raw); if(typeof v==="string") v=JSON.parse(v); return Array.isArray(v)?v:[]; } catch(e){ return []; }
+  }
+
+  function renderAgentLog(){
+    var list = agentLog().slice(-25).reverse();
+    var box = document.getElementById("agentlog");
+    if(!box) return;
+    if(!list.length){ box.innerHTML = '<div class="empty">مفيش أوامر مسجّلة.</div>'; return; }
+    box.innerHTML = '<table><thead><tr><th>الوقت</th><th>الأمر</th><th>الأداة</th><th>النتيجة</th><th>المدة</th></tr></thead><tbody>' +
+      list.map(function(e){
+        var t=""; try { t = new Date(e.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}); } catch(x){}
+        var ok = e.ok === true;
+        return '<tr><td>'+t+'</td><td>'+esc(String(e.text||"").slice(0,60))+'</td><td dir="ltr">'+esc(e.skill||"—")+'</td><td>'+(ok?'<span class="ok">نجح</span>':'<span class="bad">فشل</span>')+'</td><td>'+fmt(e.ms||0)+' مللي</td></tr>';
+      }).join("") + '</tbody></table>';
+  }
+
   document.getElementById("save-budget").addEventListener("click", function(){
     var v = Number(document.getElementById("budget").value) || 800000;
     if (window.CoreUsage && window.CoreUsage.setBudget) window.CoreUsage.setBudget(v);
@@ -179,8 +204,9 @@
     document.getElementById("budget-note").textContent = "اتحفظ: " + fmt(v);
     render();
   });
-  document.getElementById("refresh").addEventListener("click", render);
+  document.getElementById("refresh").addEventListener("click", function(){ render(); renderAgentLog(); });
   render();
+  renderAgentLog();
   setInterval(render, 15000);
 </script>
 </body>
