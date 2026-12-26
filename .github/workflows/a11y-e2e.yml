@@ -7,6 +7,9 @@ name: a11y-e2e
 #   ٤) فتح المفتاح الرئيسي + مفتاح «فتح تطبيق» من الواجهة نفسها
 #   ٥) سيب الشاشة ٤ دقايق: الإيجنت بيبعت أمر من القناة، واللقطات بتصوّر التنفيذ
 # النتايج بتترفع في dist/ عشان تتقرا من بره.
+#
+# ملاحظة مهمة: android-emulator-runner بينفّذ كل سطر لوحده بـsh -c،
+# فممنوع متغيّرات شِل بين السطور — كل المسارات مكتوبة كاملة.
 
 on:
   workflow_dispatch:
@@ -41,48 +44,30 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set +e
-            L=dist/a11y-e2e-log.txt
-            : > $L
-            echo "== تثبيت ==" >> $L
-            adb install -r dist/app-a11y.apk 2>&1 | tail -3 | tee -a $L
-
-            echo "== تشغيل خدمة الوصولية من النظام ==" >> $L
-            adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService | tee -a $L
-            adb shell settings put secure accessibility_enabled 1 | tee -a $L
-            adb shell settings get secure enabled_accessibility_services | tee -a $L
-
-            adb shell am start -n com.youssef.a11y/.MainActivity | tee -a $L
-            sleep 8
+            adb install -r dist/app-a11y.apk 2>&1 | tail -3 >> dist/a11y-e2e-log.txt
+            adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService >> dist/a11y-e2e-log.txt 2>&1
+            adb shell settings put secure accessibility_enabled 1 >> dist/a11y-e2e-log.txt 2>&1
+            adb shell settings get secure enabled_accessibility_services >> dist/a11y-e2e-log.txt 2>&1
+            adb shell am start -n com.youssef.a11y/.MainActivity >> dist/a11y-e2e-log.txt 2>&1
+            sleep 10
             adb exec-out screencap -p > dist/e2e-1-on.png
-            echo "== dumpsys accessibility ==" >> $L
-            adb shell dumpsys accessibility 2>&1 | grep -iE 'youssef|enabled services' | head -8 | tee -a $L
-
-            echo "== فتح المفتاح الرئيسي + مفتاح فتح تطبيق ==" >> $L
+            adb shell dumpsys accessibility 2>&1 | grep -iE 'youssef|enabled services' | head -8 >> dist/a11y-e2e-log.txt
             adb shell uiautomator dump /sdcard/e1.xml >/dev/null 2>&1
             adb pull /sdcard/e1.xml /tmp/e1.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/e1.xml "المفتاح الرئيسي" | tee -a $L
+            python3 apk/a11y/tap.py /tmp/e1.xml "المفتاح الرئيسي" >> dist/a11y-e2e-log.txt 2>&1
             sleep 2
             adb shell uiautomator dump /sdcard/e2.xml >/dev/null 2>&1
             adb pull /sdcard/e2.xml /tmp/e2.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/e2.xml "فتح تطبيق" | tee -a $L
+            python3 apk/a11y/tap.py /tmp/e2.xml "فتح تطبيق" >> dist/a11y-e2e-log.txt 2>&1
             sleep 3
             adb exec-out screencap -p > dist/e2e-2-switches.png
-
-            echo "== استنى الأمر من القناة (٤ دقايق) ==" >> $L
-            for i in $(seq 1 16); do
-              sleep 15
-              adb exec-out screencap -p > /tmp/shot-$i.png
-              adb shell dumpsys window 2>/dev/null | grep -iE 'mCurrentFocus' | head -1 >> $L
-            done
-
+            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-e2e-log.txt
+            for i in $(seq 1 16); do sleep 15; adb exec-out screencap -p > /tmp/shot-$i.png; adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-e2e-log.txt; done
             adb exec-out screencap -p > dist/e2e-3-after.png
             cp /tmp/shot-8.png dist/e2e-4-mid.png
             cp /tmp/shot-16.png dist/e2e-5-last.png
-            echo "== سجل التطبيق ==" >> $L
-            adb logcat -d 2>&1 | grep -iE 'a11y|youssef|supabase' | tail -60 >> $L
-            echo "== آخر الحالة ==" >> $L
-            adb shell dumpsys window 2>/dev/null | grep -iE 'mCurrentFocus' | head -2 >> $L
+            adb logcat -d 2>&1 | grep -iE 'a11y|youssef|supabase' | tail -60 >> dist/a11y-e2e-log.txt
+            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -2 >> dist/a11y-e2e-log.txt
 
       - name: نشر النتايج
         if: always()
