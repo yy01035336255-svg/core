@@ -31,10 +31,12 @@ jobs:
           dotnet-version: "8.0.x"
 
       - name: تثبيت أدوات أندرويد
+        working-directory: apk/dotnet
         run: |
           set -e
-          dotnet workload install android --skip-manifest-update
-          dotnet --info | head -20
+          dotnet --version
+          dotnet workload install android
+          dotnet workload list
 
       - name: بناء APK
         working-directory: apk/dotnet
