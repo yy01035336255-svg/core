@@ -2747,6 +2747,13 @@
     if ($("ag-style")) return;
     var css = [
       "#sec-agent .ag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}",
+      "#sec-agent .ag-lab-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}",
+      "#sec-agent .ag-lab-row select,#sec-agent .ag-lab-row input{flex:1;min-width:150px;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;font:inherit}",
+      "#sec-agent .ag-lab-out{white-space:pre-wrap;font-size:13px;line-height:1.7;background:rgba(0,0,0,.22);border-radius:10px;padding:10px 12px;margin-top:6px}",
+      "#sec-agent .ag-lab-list{margin-top:8px;font-size:12px}",
+      "#sec-agent .ag-lab-run{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}",
+      "#sec-agent .ag-lab-mark.ok{color:#5eead4}#sec-agent .ag-lab-mark.bad{color:#fca5a5}",
+      "#sec-agent .ag-lab-agent{min-width:80px;opacity:.85}#sec-agent .ag-lab-task{flex:1;opacity:.75}#sec-agent .ag-lab-tok{white-space:nowrap;opacity:.9}",
       "#sec-agent .ag-chip{background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:5px 11px;font-size:12px;color:#3d4351;cursor:pointer;font-family:inherit}",
       "#sec-agent .ag-chip:hover{border-color:#b91c1c;color:#b91c1c}",
       "#sec-agent .ag-chip.sec{border-color:#fecaca;background:#fff5f5;color:#991b1b}",
@@ -2900,6 +2907,103 @@
         evalEl.appendChild(line);
       });
     });
+  }
+
+
+  /* ---------- مختبر الوكلاء: اكتب مهمة، اختار وكيل، شوف النتيجة والاستهلاك ---------- */
+
+  var LAB_TASKS = [
+    { id: "agent", label: "الإيجنت (تنفيذ أوامر)" },
+    { id: "write", label: "الكتابة (محتوى)" },
+    { id: "message", label: "الرسايل" },
+    { id: "site", label: "بناء المواقع" },
+    { id: "chat", label: "المحادثة" }
+  ];
+
+  function labLastCall() {
+    try {
+      var U = window.CoreUsage;
+      if (!U || !U.stats) return null;
+      var s = U.stats();
+      return (s.calls && s.calls.length) ? s.calls[0] : null;
+    } catch (e) { return null; }
+  }
+
+  function renderLab() {
+    var body = $("ag-body");
+    if (!body || $("ag-lab")) return;
+    var box = el("div", "ag-box");
+    box.id = "ag-lab";
+
+    box.appendChild(el("div", "ag-box-title", "مختبر الوكلاء — جرّب وكيل بنفسك"));
+
+    var row = el("div", "ag-lab-row");
+    var sel = document.createElement("select");
+    sel.id = "ag-lab-agent";
+    LAB_TASKS.forEach(function (t) {
+      var o = document.createElement("option");
+      o.value = t.id; o.textContent = t.label;
+      sel.appendChild(o);
+    });
+    var inp = document.createElement("input");
+    inp.id = "ag-lab-task";
+    inp.type = "text";
+    inp.placeholder = "اكتب المهمة… (مثال: اكتب إعلان قصير لمخبز)";
+    var btn = el("button", "ag-btn", "شغّل");
+    btn.type = "button";
+    row.appendChild(sel); row.appendChild(inp); row.appendChild(btn);
+    box.appendChild(row);
+
+    var out = el("div", "ag-lab-out");
+    out.id = "ag-lab-out";
+    out.textContent = "النتيجة هتظهر هنا مع عدد التوكنز اللي النداء صرفها.";
+    box.appendChild(out);
+
+    var list = el("div", "ag-lab-list");
+    list.id = "ag-lab-list";
+    box.appendChild(list);
+
+    var renderRuns = function () {
+      var calls = [];
+      try { calls = (window.CoreUsage.stats().calls || []).slice(0, 5); } catch (e) {}
+      if (!calls.length) { list.textContent = "مفيش تجارب لسه."; return; }
+      list.innerHTML = "";
+      calls.forEach(function (c) {
+        var line = el("div", "ag-lab-run");
+        line.appendChild(el("span", "ag-lab-mark " + (c.ok === false ? "bad" : "ok"), c.ok === false ? "✕" : "✓"));
+        line.appendChild(el("span", "ag-lab-agent", c.agent || "—"));
+        line.appendChild(el("span", "ag-lab-task", String(c.task || "").slice(0, 60)));
+        line.appendChild(el("span", "ag-lab-tok", (c.tin + c.tout) + " توكن" + (c.est ? " (تقديري)" : "")));
+        list.appendChild(line);
+      });
+    };
+
+    btn.addEventListener("click", function () {
+      var task = sel.value;
+      var text = String(inp.value || "").trim();
+      if (!text) { out.textContent = "اكتب المهمة الأول."; return; }
+      if (!B.askTask) { out.textContent = "الموديل مش متاح في النسخة دي."; return; }
+      out.textContent = "بيشتغل…";
+      btn.disabled = true;
+      var started = now();
+      B.askTask(task, text, "", 400).then(function (answer) {
+        var call = labLastCall();
+        var took = now() - started;
+        out.textContent = String(answer || "").slice(0, 600) +
+          "\n— " + (call ? (call.provider + " · " + call.model + " · " + (call.tin + call.tout) + " توكن" + (call.est ? " (تقديري)" : "") + " · " + took + " مللي") : ("خلص في " + took + " مللي"));
+        renderRuns();
+      }, function (error) {
+        var call = labLastCall();
+        out.textContent = "فشل: " + clip((error && error.message) || "خطأ", 160) +
+          (call ? ("\n— " + call.provider + " · فشل · " + (call.tin + call.tout) + " توكن (تقديري)") : "");
+        renderRuns();
+      }).then(function () { btn.disabled = false; });
+    });
+
+    var anchor = $("ag-secbox") || $("ag-chips");
+    if (anchor && anchor.parentNode === body) body.insertBefore(box, anchor.nextSibling);
+    else body.appendChild(box);
+    renderRuns();
   }
 
   function renderChips() {
@@ -3064,6 +3168,7 @@
 
     renderChips();
     renderSecKeys();
+    try { renderLab(); } catch (e) {}
 
     var input = $("ag-input");
     var runBtn = $("ag-run");
