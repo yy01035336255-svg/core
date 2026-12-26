@@ -81,7 +81,6 @@
       var el = nodes[i];
       var id = el.getAttribute("data-open");
       if (!id || GROUPS[id] || seen[id]) continue;
-      seen[id] = 1;
       var item = el.closest ? el.closest(".section-item") : null;
       var labelEl = item ? item.querySelector(".section-label") : null;
       var iconEl = item ? item.querySelector(".section-icon") : null;
@@ -90,6 +89,7 @@
       if (!group && el.closest && el.closest("#tabs")) group = "pinned";
       /* اختصارات الشاشة الرئيسية مش أدوات — مالهاش مفتاح، والمفتاح الحقيقي على الأداة نفسها */
       if (group === "home") continue;
+      seen[id] = 1;
       out.push({
         id: id,
         label: String((labelEl ? labelEl.textContent : el.textContent) || id).trim(),
@@ -279,6 +279,17 @@
         set(e.target.getAttribute("data-switch"), e.target.checked);
         var row = e.target.closest(".switches-row");
         if (row) row.classList.toggle("is-off", !e.target.checked);
+        var counter = doc.querySelector(".switches-count");
+        if (counter) {
+          var onCount = 0, allCount = 0;
+          var bs = wrap.querySelectorAll("input[data-switch]");
+          for (var j = 0; j < bs.length; j++) {
+            if (bs[j].disabled) continue;
+            allCount++;
+            if (bs[j].checked) onCount++;
+          }
+          counter.textContent = onCount + " من " + allCount + " شغالة";
+        }
       });
     }
     wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
