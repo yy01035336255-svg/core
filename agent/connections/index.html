@@ -84,10 +84,10 @@
   var PLATFORMS = [
     { id: "github", name: "GitHub", account: "yy01035336255-svg", where: "التوكن في الخزنة · محدود بالمستودع", check: "github" },
     { id: "supabase", name: "Supabase", account: "jbmhwoxrvcokvsaerlla · قلب الأسد", where: "مفتاح publishable + RLS", check: "supabase" },
-    { id: "firebase", name: "Firebase", account: "youssef-core", where: "إعداد عام (backend-config)", check: "firebase" },
+    { id: "firebase", name: "Firebase", account: "youssef-core", where: "إعداد عام (backend-config)", check: "none", hint: "مفيش فحص حي — الإعداد متسجل في backend-config" },
     { id: "google", name: "Google (الدخول)", account: "yy01035336255@gmail.com", where: "جلسة الدخول في المتصفح", check: "session" },
-    { id: "cloudflare", name: "Cloudflare", account: "مش متحقق", where: "التوكن في الخزنة", check: "none" },
-    { id: "vercel", name: "Vercel", account: "—", where: "مفيش مفتاح", check: "none" }
+    { id: "cloudflare", name: "Cloudflare", account: "مش متحقق", where: "التوكن في الخزنة", check: "none", hint: "مفيش فحص حي — الحالة من الإعداد" },
+    { id: "vercel", name: "Vercel", account: "—", where: "مفيش مفتاح", check: "none", hint: "مفيش مفتاح متسجل — مش مربوط" }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -129,18 +129,13 @@
         .then(function (d) {
           var run = (d.workflow_runs || [])[0];
           if (!run) return { state: "on", note: "المستودع مقروء · مفيش تشغيل لسه", last: "" };
-          return { state: "on", note: "المستودع مقروء · آخر تشغيل: " + run.name + " — " + (run.conclusion || run.status), last: run.updated_at };
+          return { state: "on", note: "المستودع مقروء · آخر نشاط: " + run.name + " — " + (run.conclusion || run.status), last: run.updated_at };
         });
     },
     supabase: function () {
       return fetch(SB_URL + "/auth/v1/health", { headers: { apikey: SB_KEY } })
         .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(function () { return { state: "on", note: "المشروع رادّ على الفحص", last: "" }; });
-    },
-    firebase: function () {
-      return fetch("https://youssef-core.firebaseapp.com/__/firebase/init.json")
-        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-        .then(function () { return { state: "on", note: "المشروع مظبوط ورادّ", last: "" }; });
     },
     session: function () {
       var s = session();
@@ -149,7 +144,7 @@
         .then(function (rows) { return { state: "on", note: "الجلسة شغالة على حسابك", last: (rows && rows[0] && rows[0].created_at) || "" }; })
         .catch(function (e) { return { state: "off", note: e && e.status === 401 ? "الجلسة انتهت" : "الجلسة مش مربوطة", last: "" }; });
     },
-    none: function () { return Promise.resolve({ state: "wait", note: "مفيش فحص حي للمنصة دي — الحالة من الإعداد", last: "" }); }
+    none: function (p) { return Promise.resolve({ state: "none", note: (p && p.hint) || "مفيش فحص حي", last: "" }); }
   };
 
   var results = {};
@@ -159,7 +154,7 @@
     PLATFORMS.forEach(function (p) {
       var r = results[p.id] || { state: "wait", note: "بيتفحص…", last: "" };
       var cls = r.state === "on" ? "on" : (r.state === "off" ? "off" : "wait");
-      var label = r.state === "on" ? "مربوط ✓" : (r.state === "off" ? "مش مربوط" : "بيتأكد");
+      var label = r.state === "on" ? "مربوط ✓" : (r.state === "off" ? "مش مربوط" : (r.state === "none" ? "مفيش فحص" : "بيتأكد"));
       var canCut = r.state === "on" && !!session();
       html += "<div class='p'><div><div class='name'>" + esc(p.name) + "</div>" +
         "<div class='meta'>الحساب: " + esc(p.account) + "</div>" +
@@ -223,7 +218,7 @@
   function runChecks() {
     $("stamp").textContent = "بيفحص…";
     var jobs = PLATFORMS.map(function (p) {
-      return (checks[p.check] || checks.none)().then(
+      return (checks[p.check] || checks.none)(p).then(
         function (r) { results[p.id] = r; },
         function (e) { results[p.id] = { state: "off", note: "الفحص فشل: " + (e && e.message ? e.message : e), last: "" }; }
       );
