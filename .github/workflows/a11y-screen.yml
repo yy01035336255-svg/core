@@ -1,0 +1,62 @@
+name: a11y-screen
+
+# تجربة حقيقية على محاكي أندرويد: التطبيق بيفتح، والزرار الكبير بيفتح إعدادات الوصولية.
+# بينشر لقطتين: الشاشة الأولى، والشاشة اللي بعد الضغط.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: محاكي + لقطات
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            adb install -r dist/app-a11y.apk
+            adb shell am start -n com.youssef.a11y/.MainActivity
+            sleep 10
+            adb exec-out screencap -p > dist/a11y-screen.png
+            adb shell uiautomator dump /sdcard/ui.xml
+            adb pull /sdcard/ui.xml /tmp/ui.xml
+            python3 apk/a11y/tap.py /tmp/ui.xml "شغّل الوصولية"
+            sleep 6
+            adb shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity' | head -3 | tee dist/a11y-resumed.txt
+            adb exec-out screencap -p > dist/a11y-screen-settings.png
+            ls -l dist/a11y-screen.png dist/a11y-screen-settings.png
+
+      - name: نشر اللقطات
+        if: always()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add -f dist/a11y-screen.png dist/a11y-screen-settings.png dist/a11y-resumed.txt || true
+          git commit -m "a11y: لقطات من محاكي أندرويد" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
