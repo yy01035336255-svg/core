@@ -413,11 +413,22 @@
   var pollEl = null;
 
   function pollLabel() {
-    return "بيدوّر على أوامر كل ٣٠ ثانية" + (lastPoll ? " · آخر فحص " + stamp(lastPoll) : "");
+    return "بيدوّر على أوامر كل ١٥ ثانية — ٢٤ ساعة" + (lastPoll ? " · آخر فحص " + stamp(lastPoll) : "");
   }
 
   function paintPoll() {
     if (pollEl) pollEl.textContent = pollLabel();
+  }
+
+  function agentSwitch() {
+    if (!session()) return Promise.resolve({ enabled: true, paused: false });
+    return rest("/agent_switch?select=enabled,paused_until&id=eq.main", { prefer: "return=representation" })
+      .then(function (rows) {
+        var row = (rows || [])[0];
+        if (!row) return { enabled: true, paused: false };
+        var until = row.paused_until ? new Date(row.paused_until).getTime() : 0;
+        return { enabled: row.enabled !== false, paused: until > Date.now() };
+      }, function () { return { enabled: true, paused: false }; });
   }
 
   function startPolling() {
@@ -425,12 +436,18 @@
     pollTimer = setInterval(function () {
       lastPoll = Date.now();
       paintPoll();
-      if (queueBusy || !isNight()) return;
-      cmdLoad().then(function (rows) {
-        var pending = (rows || []).filter(function (row) { return row.status === "queued"; });
-        if (pending.length) { renderQueue(rows); runQueue(); }
+      if (queueBusy) return;
+      agentSwitch().then(function (sw) {
+        if (!sw.enabled || sw.paused) return;
+        return cmdLoad().then(function (rows) {
+          var list = rows || [];
+          var pending = list.filter(function (row) { return row.status === "queued"; });
+          var moving = list.some(function (row) { return row.status === "running"; });
+          if (pending.length) { renderQueue(list); runQueue(); }
+          else if (moving) refreshQueue();
+        });
       }, function () {});
-    }, 30000);
+    }, 15000);
   }
 
   var queueBusy = false;
@@ -465,7 +482,10 @@
               var after = usageTotals();
               var used = (before && after) ? Math.max(0, after.total - before.total) : null;
               var secs = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-              var note = clip(text, 200) + " · خد " + ar(secs) + " ثانية" + (used != null ? " · توكنز " + ar(used) : "");
+              var skill = "";
+              try { skill = String((out && out.entry && out.entry.skill) || ""); } catch (e) {}
+              var tokenLine = used == null ? "" : (used > 0 ? " · توكنز " + ar(used) : " · توكنز ٠ (مسار " + (skill && skill !== "fallback" ? skill : "بحث") + " — مفيش موديل)");
+              var note = clip(text, 200) + " · خد " + ar(secs) + " ثانية" + tokenLine;
               return cmdPatch(row.id, { status: "done", note: note })
                 .then(function () { return logWrite({ text: "طابور: " + clip(row.text, 70), ok: true, tool: "queue" }, "main"); });
             }, function (error) {
@@ -1290,7 +1310,8 @@
     refreshLog();
     refreshQueue().then(function () {
       var pending = queueRows.filter(function (row) { return row.status === "queued"; });
-      if (pending.length && isNight()) runQueue();
+      if (!pending.length) return;
+      agentSwitch().then(function (sw) { if (sw.enabled && !sw.paused) runQueue(); }, function () {});
     });
     refreshProject();
     startPolling();
