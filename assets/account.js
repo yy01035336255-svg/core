@@ -272,6 +272,7 @@
           if (value && String(value).length > 8) {
             store.set(keyMap[name], String(value));
             store.set("core.prov.key." + (name === "google" ? "gemini" : name), String(value));
+            if (name === "openrouter") store.set("core.key.openrouter_free", String(value));
           }
         });
         document.dispatchEvent(new CustomEvent("core:models-changed"));
