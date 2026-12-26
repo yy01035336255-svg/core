@@ -1,5 +1,5 @@
 /* أداة المحل — service worker للعمل بدون إنترنت */
-var CACHE = 'shop-tool-v1';
+var CACHE = 'shop-tool-v2';
 var ASSETS = ['./', './index.html', './app.js'];
 
 self.addEventListener('install', function (e) {
@@ -21,17 +21,32 @@ self.addEventListener('activate', function (e) {
 });
 
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      if (hit) return hit;
-      return fetch(e.request).then(function (res) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+
+  // الصفحة: من الشبكة الأول (علشان التحديثات)، ومن الكاش لو مفيش إنترنت
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).then(function (res) {
         var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
         return res;
       }).catch(function () {
-        return caches.match('./index.html');
-      });
+        return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); });
+      })
+    );
+    return;
+  }
+
+  // الملفات: من الكاش فورًا مع تحديث في الخلفية
+  e.respondWith(
+    caches.match(req).then(function (hit) {
+      var net = fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        return res;
+      }).catch(function () { return hit; });
+      return hit || net;
     })
   );
 });
