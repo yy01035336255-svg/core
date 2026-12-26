@@ -88,6 +88,19 @@ jobs:
             git pull --rebase origin main || true
           done
 
+      - name: تحديث الحجم في صفحة التطبيقات
+        if: success()
+        run: |
+          set -e
+          SIZE=$(stat -c%s dist/app-ohda.apk)
+          python3 apk/update-size.py app-ohda.apk $SIZE
+          git add apps/index.html
+          git commit -m "apps: تحديث حجم app-ohda.apk" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
+
       - name: فحص محتوى APK
         if: always()
         run: |
