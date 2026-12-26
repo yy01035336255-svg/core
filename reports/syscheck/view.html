@@ -10,12 +10,29 @@
     padding:10px 16px;background:#0b3b36;color:#d7f5ef;font-size:13px}
   .bar b{font-weight:800}
   .bar button{padding:9px 16px;border:0;border-radius:10px;background:#14b8a6;color:#052e2b;font-weight:800;cursor:pointer;font:inherit}
-  iframe{border:0;width:100%;height:calc(100vh - 44px);display:block;background:#eef3f2}
+  .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .meta input{padding:7px 10px;border:0;border-radius:8px;font:inherit;background:#d7f5ef;color:#052e2b;min-width:120px}
+  .meta input#m-target{min-width:150px;direction:ltr;text-align:left}
+  .meta button{background:#d7f5ef;color:#052e2b}
+  .hintline{color:#9fd8ce;font-size:12px}
+  iframe{border:0;width:100%;height:calc(100vh - 88px);display:block;background:#eef3f2}
   @media print{.bar{display:none} iframe{height:100vh}}
 </style>
 </head>
 <body>
-<div class="bar"><b>تقرير «افحص نظامي»</b><span id="msg"></span><button id="pr">اطبع / احفظ PDF</button></div>
+<div class="bar">
+  <b>تقرير «افحص نظامي»</b>
+  <form class="meta" id="meta" autocomplete="off">
+    <input id="m-customer" placeholder="اسم العميل" aria-label="اسم العميل">
+    <input id="m-target" placeholder="الموقع / الهدف" aria-label="الموقع أو الهدف">
+    <input id="m-date" type="date" aria-label="التاريخ">
+    <input id="m-scope" placeholder="نطاق الفحص" aria-label="نطاق الفحص">
+    <button type="submit">حدّث التقرير</button>
+  </form>
+  <span class="hintline" id="hint"></span>
+  <span id="msg"></span>
+  <button id="pr" type="button">اطبع / احفظ PDF</button>
+</div>
 <iframe id="f" src="template.html"></iframe>
 <script>
   var f = document.getElementById('f');
@@ -30,8 +47,55 @@
     try { f.contentWindow.renderReport(d); msg.textContent = 'جاهز: ' + d.target + ' · ' + d.score + '/100'; }
     catch (e) { msg.textContent = 'مش قادر أعرض التقرير: ' + e.message; }
   }
-  f.addEventListener('load', render);
-  document.getElementById('pr').addEventListener('click', function () { f.contentWindow.focus(); f.contentWindow.print(); });
+  var F = {
+    customer: document.getElementById('m-customer'),
+    target: document.getElementById('m-target'),
+    date: document.getElementById('m-date'),
+    scope: document.getElementById('m-scope')
+  };
+
+  function stored() {
+    try { return JSON.parse(localStorage.getItem('agent.syscheck.report') || 'null'); } catch (e) { return null; }
+  }
+  function save(d) {
+    try { localStorage.setItem('agent.syscheck.report', JSON.stringify(d)); } catch (e) {}
+  }
+  function fill(d) {
+    if (!d) return;
+    F.customer.value = d.customer || "";
+    F.target.value = d.target || "";
+    F.date.value = (d.date || "").slice(0, 10);
+    F.scope.value = [].concat(d.scope || []).join(" · ");
+  }
+
+  f.addEventListener('load', function () {
+    var d = stored();
+    fill(d);
+    render();
+  });
+
+  document.getElementById('meta').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var d = stored();
+    if (!d) { msg.textContent = 'مفيش تقرير لسه — اعمل الفحص الأول.'; return; }
+    d.customer = F.customer.value.trim();
+    d.target = F.target.value.trim();
+    d.date = F.date.value || d.date;
+    d.scope = F.scope.value.split(/\s*[·,،\n]\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+    save(d);
+    render();
+    msg.textContent = 'اتحدّث: ' + (d.customer || "عميل") + ' · ' + d.target;
+  });
+
+  function printReport() {
+    try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {}
+  }
+  document.getElementById('pr').addEventListener('click', printReport);
+
+  // view.html?print=1 → يفتح نافذة الطباعة على طول (اختيار «حفظ كـ PDF» يطلع ملف)
+  if (/[?&]print=1/.test(location.search)) {
+    setTimeout(function () { if (stored()) printReport(); }, 600);
+  }
 </script>
 </body>
 </html>

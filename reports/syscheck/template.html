@@ -34,7 +34,7 @@
   .bars{flex:1;display:flex;flex-direction:column;gap:6px}
   .bar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
   .bar .track{flex:1;height:7px;background:#eef3f2;border-radius:99px;overflow:hidden}
-  .bar .fill{height:100%;border-radius:99px}
+  .bar .fill{display:block;height:100%;border-radius:99px}
   .foot{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;border-top:1px solid var(--line);padding-top:8px}
   table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px}
   th,td{border:1px solid var(--line);padding:7px 8px;text-align:right;vertical-align:top}
@@ -91,6 +91,7 @@ window.renderReport = function (data) {
         '<div class="kicker">تقرير فحص أمان</div>' +
         '<h1>' + esc(d.customer || "عميل") + '</h1>' +
         '<div class="target">الهدف: <span dir="ltr">' + esc(d.target || "") + '</span></div>' +
+        (d.scope && d.scope.length ? '<div class="target">نطاق الفحص: ' + esc([].concat(d.scope).join(" · ")) + '</div>' : '') +
         '<div class="scorebox">' +
           '<div class="score"><span>' + (d.score == null ? "—" : esc(d.score)) + '</span><small>/100</small></div>' +
           '<div class="bars">' + ["critical","high","medium","low","info"].map(bar).join("") + '</div>' +
@@ -134,7 +135,7 @@ window.renderReport = function (data) {
         '</div>';
       }).join("") +
       '<h2>المنهجية والحدود</h2>' +
-      '<ul style="padding-inline-start:20px">' + (d.scope || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ul>' +
+      '<ul style="padding-inline-start:20px">' + [].concat(d.scope || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ul>' +
       '<div class="disc">هذا التقرير يوثّق حالة الهدف وقت الفحص فقط. الفحص تم بموافقة صاحب الهدف وبدون أي محاولة تعطيل أو تعديل أو وصول لبيانات. النتائج إثبات حالة، وليست تنفيذًا لأي حكم أو مطالبة.</div>' +
       '<div class="foot"><span>سري — للعميل المذكور فقط</span><span>صفحة 3</span></div>' +
     '</section>';
