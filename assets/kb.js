@@ -22,6 +22,8 @@
 
   var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
   var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+  // الوكيل على كلاودفلير: إمبدنج وإجابة على Workers AI — من غير أي مفتاح في المتصفح
+  var WORKER = "https://muddy-lab-5564.yy01035336255.workers.dev";
   var CHUNK_CHARS = 700;
   var CHUNK_OVERLAP = 100;
 
@@ -204,14 +206,62 @@
     return new Error("محتاج مفتاح Google في ⚙️ (من Google AI Studio، مجاني) — المفتاح بيفضل في المتصفح.");
   }
 
+  // ---------------------------------------------------------------- كلاودفلير (Workers AI)
+  async function workerCall(path, body) {
+    var session = sbSession();
+    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    var response;
+    try {
+      response = await fetch(WORKER + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {
+      throw new Error("مش قادر أوصل للوكيل على كلاودفلير — اتأكد من النت وجرّب تاني.");
+    }
+    var data = null;
+    try { data = await response.json(); } catch (e) { data = null; }
+    if (response.status === 501) throw new Error("الوكيل على كلاودفلير محتاج Workers AI binding اسمه AI (Settings ← Functions في كلاودفلير).");
+    if (response.status === 401) throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+    if (response.status === 429) throw new Error("وصلت لحد الاستخدام " + ((data && data.window === "day") ? "(الحد اليومي)" : "(الحد بالساعة)") + " — جرّب بعد شوية.");
+    if (!response.ok || (data && data.ok === false)) {
+      throw new Error(data && (data.hint || data.error) ? "الوكيل: " + String(data.hint || data.error) : "الوكيل رد بـ HTTP " + response.status);
+    }
+    return data || {};
+  }
+
+  async function embedOnWorker(texts) {
+    var data = await workerCall("/kb/embed", { texts: texts });
+    var vectors = Array.isArray(data.vectors) ? data.vectors : [];
+    if (!vectors.length) throw new Error("الوكيل رجع من غير متجهات — جرّب تاني.");
+    return vectors.map(normalize);
+  }
+
+  async function askOnWorker(question, context) {
+    var data = await workerCall("/kb/ask", { question: question, context: context });
+    var answer = String(data.answer || "").trim();
+    if (!answer) throw new Error("الرد رجع فاضي — جرّب سؤال أوضح، أو ضيف النص في مكتبتك الأول.");
+    return answer;
+  }
+
+  // كلاودفلير هو الأساس (من غير أي مفتاح) — ومفتاح Google لو موجود يبقى خطة بديلة
   async function embed(texts) {
-    if (!googleKey()) throw noModel();
-    return await embedViaGoogle(texts);
+    try {
+      return await embedOnWorker(texts);
+    } catch (error) {
+      if (!googleKey()) throw error;
+      return await embedViaGoogle(texts);
+    }
   }
 
   async function askModel(question, context) {
-    if (!googleKey()) throw noModel();
-    return await askViaGoogle(question, context);
+    try {
+      return await askOnWorker(question, context);
+    } catch (error) {
+      if (!googleKey()) throw error;
+      return await askViaGoogle(question, context);
+    }
   }
 
   // ---------------------------------------------------------------- الحفظ
@@ -421,7 +471,7 @@
 
     if (indexBtn) {
       indexBtn.addEventListener("click", async function () {
-        setStatus("بفهرس بمفتاح Google…");
+        setStatus("بفهرس على كلاودفلير…");
         try {
           var done = await indexPending();
           setStatus(done ? "اتفهرست " + done + " قطعة ✓" : "مفيش قطع جديدة محتاجة فهرسة.", "ok");
