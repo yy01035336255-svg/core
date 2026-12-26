@@ -5,6 +5,10 @@ name: apk-java
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'apk/java/**'
+      - '.github/workflows/apk-java.yml'
 
 permissions:
   contents: write
