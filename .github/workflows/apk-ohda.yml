@@ -78,38 +78,19 @@ jobs:
         run: |
           set -e
           mkdir -p dist
-          cp apk/ohda/app/build/outputs/apk/debug/app-debug.apk dist/app-ohda.apk 2>/dev/null || true
-          cp apk/ohda/ohda-screen.png dist/ohda-screen.png || true
+          cp apk/ohda/app/build/outputs/apk/debug/app-debug.apk dist/app-ohda.apk
           git config user.name "apk-bot"
           git config user.email "apk-bot@users.noreply.github.com"
-          git add -f dist/app-ohda.apk dist/ohda-screen.png
+          git add -f dist/app-ohda.apk
           git commit -m "APK: ohda build" || true
           for i in 1 2 3; do
             if git push origin HEAD:main; then break; fi
             git pull --rebase origin main || true
           done
 
-      - name: تجربة تثبيت وفتح على محاكي
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          disable-animations: true
-          script: |
-            adb install -r apk/ohda/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n com.youssef.ohda/.MainActivity
-            sleep 6
-            adb shell screencap -p /sdcard/ohda.png
-            adb pull /sdcard/ohda.png apk/ohda/ohda-screen.png
-            adb shell dumpsys activity activities | grep -i "com.youssef.ohda" | head -5
-            adb logcat -d | grep -iE "FATAL|AndroidRuntime.*ohda" | head -20 || true
-
-      - uses: actions/upload-artifact@v4
+      - name: فحص محتوى APK
         if: always()
-        with:
-          name: ohda-screen
-          path: apk/ohda/ohda-screen.png
-          if-no-files-found: warn
-
+        run: |
+          ls -l dist/app-ohda.apk
+          unzip -l dist/app-ohda.apk | head -20
+          unzip -l dist/app-ohda.apk | grep -cE 'classes.*dex|resources.arsc|AndroidManifest.xml'
