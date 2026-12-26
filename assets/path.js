@@ -259,16 +259,41 @@
     }).catch(function () { return false; });
   }
 
+  /* أول تحميل: بننقل أي توكن قديم من التخزين المحلي للسيرفر، وبعدها بنمسحه من المتصفح.
+     لو السيرفر فيه توكن بالفعل، السيرفر هو اللي بيكسب والنسخة المحلية بتتشال. */
+  function legacyToken() {
+    var found = "";
+    GH_LEGACY.forEach(function (k) {
+      try { var a = store.get(k, ""); if (a) found = String(a); } catch (e) {}
+      try { var b = localStorage.getItem(k); if (b) found = String(b); } catch (e) {}
+    });
+    return found;
+  }
+
   function loadGhToken() {
-    dropLegacy();
+    var legacy = legacyToken();
     var s = sbSession();
-    if (!s || !s.id || !sbUrl()) return Promise.resolve("");
+    if (!s || !s.id || !sbUrl()) {
+      if (legacy) ghTokenCache = legacy;
+      return Promise.resolve(ghTokenCache);
+    }
     return readSettings(s).then(function (rows) {
       var data = (rows && rows[0] && rows[0].data) || {};
       var token = (data.keys && data.keys.github) || "";
-      ghTokenCache = token ? String(token) : "";
+      if (token) { ghTokenCache = String(token); dropLegacy(); return ghTokenCache; }
+      if (legacy) {
+        ghTokenCache = legacy;
+        return saveServerToken(legacy).then(function (ok) {
+          if (ok) dropLegacy();
+          return ghTokenCache;
+        });
+      }
+      dropLegacy();
+      return "";
+    }).catch(function () {
+      if (legacy) ghTokenCache = legacy;
       return ghTokenCache;
-    }).catch(function () { return ""; });
+    });
   }
 
   function setGhToken(token) {
