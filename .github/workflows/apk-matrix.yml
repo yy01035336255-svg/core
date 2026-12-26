@@ -6,6 +6,10 @@ name: apk-matrix
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "تطبيقات محددة (فاصلة بينهم) — فاضي = الكل"
+        default: ""
 
 permissions:
   contents: write
@@ -42,7 +46,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/apk-matrix.sh 31
+          script: ONLY_APKS="${{ inputs.only }}" bash tools/apk-matrix.sh 31
 
       - name: أندرويد ١٣ (API 33)
         uses: reactivecircus/android-emulator-runner@v2
@@ -52,7 +56,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/apk-matrix.sh 33
+          script: ONLY_APKS="${{ inputs.only }}" bash tools/apk-matrix.sh 33
 
       - name: أندرويد ١٤ (API 34)
         uses: reactivecircus/android-emulator-runner@v2
@@ -62,7 +66,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/apk-matrix.sh 34
+          script: ONLY_APKS="${{ inputs.only }}" bash tools/apk-matrix.sh 34
 
       - name: ارفع اللقطات والجدول
         run: |

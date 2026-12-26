@@ -5,8 +5,10 @@ API="${1:-31}"
 mkdir -p dist/matrix
 CSV="dist/matrix/results.csv"
 [ -f "$CSV" ] || echo "التطبيق,النتيجة,أندرويد,السبب" > "$CSV"
+ONLY="${ONLY_APKS:-}"
 for apk in dist/*.apk; do
   [ -e "$apk" ] || continue
+  if [ -n "$ONLY" ]; then case ",$ONLY," in *",$(basename "$apk" .apk),"*) ;; *) continue;; esac; fi
   name=$(basename "$apk" .apk)
   before=$(adb shell pm list packages 2>/dev/null | sort)
   out=$(adb install -r "$apk" 2>&1)

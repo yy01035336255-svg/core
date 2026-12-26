@@ -15,6 +15,9 @@ on:
       web_dir:
         description: "مجلد ملفات الويب"
         default: "apk/www"
+      out_name:
+        description: "اسم ملف الـAPK في dist"
+        default: "app-web.apk"
 
 permissions:
   contents: write
@@ -76,11 +79,11 @@ jobs:
         run: |
           set -e
           mkdir -p dist
-          cp apk/build/android/app/build/outputs/apk/debug/app-debug.apk dist/app-web.apk
+          cp apk/build/android/app/build/outputs/apk/debug/app-debug.apk "dist/${{ inputs.out_name }}"
           git config user.name "apk-bot"
           git config user.email "apk-bot@users.noreply.github.com"
-          git add dist/app-web.apk
-          git commit -m "APK: web build (Capacitor)" || true
+          git add "dist/${{ inputs.out_name }}"
+          git commit -m "APK: ${{ inputs.out_name }} (Capacitor)" || true
           for i in 1 2 3; do
             if git push origin HEAD:main; then break; fi
             git pull --rebase origin main || true
@@ -90,8 +93,8 @@ jobs:
         if: success()
         run: |
           set -e
-          SIZE=$(stat -c%s dist/app-web.apk)
-          python3 apk/update-size.py app-web.apk $SIZE
+          SIZE=$(stat -c%s "dist/${{ inputs.out_name }}")
+          python3 apk/update-size.py "${{ inputs.out_name }}" $SIZE
           git add apps/index.html
           git commit -m "apps: تحديث حجم app-web.apk" || true
           for i in 1 2 3; do
