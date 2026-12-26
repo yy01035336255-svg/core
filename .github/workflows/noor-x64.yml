@@ -60,23 +60,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set +e
-            APK=$(ls app/build/app/outputs/flutter-apk/*.apk | head -1)
-            echo "APK=$APK"
-            mkdir -p out
-            adb install -r "$APK" 2>&1 | tee out/install.txt
-            PKG=$(adb shell pm list packages | sed 's/package://' | tr -d '\r' | grep -iE 'noor|islam' | head -1)
-            echo "PKG=$PKG"
-            if [ -z "$PKG" ]; then
-              PKG=$(adb shell pm list packages -3 | sed 's/package://' | tr -d '\r' | head -1)
-            fi
-            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-            sleep 20
-            adb exec-out screencap -p > out/noor-x64-api34.png
-            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee out/focus.txt
-            adb shell pidof "$PKG" | tee out/pid.txt
-            adb logcat -d | grep -iE 'FATAL|AndroidRuntime' | tail -30 > out/logcat.txt
+          script: bash tools/noor-x64-test.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
