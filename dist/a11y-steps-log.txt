@@ -13,3 +13,16 @@ Warning: Activity not started, its current task has been brought to the front
 tap 160 449
 tap 160 608
   mCurrentFocus=Window{7541455 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+not found: نزّل التطبيق
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+not found: app-a11y.apk
+  mCurrentFocus=Window{4248dcb u0 com.google.android.documentsui/com.android.documentsui.ViewDownloadsActivity}
+Performing Streamed Install
+Success
+Starting: Intent { act=android.settings.ACCESSIBILITY_SETTINGS }
+  mCurrentFocus=Window{9e548f1 u0 com.android.settings/com.android.settings.Settings$AccessibilitySettingsActivity}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{88030c1 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
