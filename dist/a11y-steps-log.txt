@@ -72,3 +72,15 @@ Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
 tap 160 449
 tap 160 608
   mCurrentFocus=Window{c3ff213 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Performing Streamed Install
+Success
+dist/app-a11y.apk: 1 file pushed, 0 skipped. 666.4 MB/s (3190875 bytes in 0.005s)
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+tap 109 381
+  mCurrentFocus=Window{f231444 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+not found: Install
+  mCurrentFocus=Window{f231444 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{b4fa814 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
