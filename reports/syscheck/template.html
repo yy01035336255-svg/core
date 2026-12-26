@@ -29,7 +29,7 @@
   .covtitle h1{font-size:34px;margin:6px 0 10px}
   .covtitle .target{font-size:15px;color:var(--muted)}
   .scorebox{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:26mm}
-  .score{font-size:40px;font-weight:900;line-height:1;color:var(--brand)}
+  .score{display:flex;align-items:baseline;gap:4px;font-size:40px;font-weight:900;line-height:1;color:var(--brand)}
   .score small{font-size:13px;color:var(--muted);font-weight:600}
   .bars{flex:1;display:flex;flex-direction:column;gap:6px}
   .bar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
@@ -92,7 +92,7 @@ window.renderReport = function (data) {
         '<h1>' + esc(d.customer || "عميل") + '</h1>' +
         '<div class="target">الهدف: <span dir="ltr">' + esc(d.target || "") + '</span></div>' +
         '<div class="scorebox">' +
-          '<div class="score">' + (d.score == null ? "—" : esc(d.score)) + '<small> /100</small></div>' +
+          '<div class="score"><span>' + (d.score == null ? "—" : esc(d.score)) + '</span><small>/100</small></div>' +
           '<div class="bars">' + ["critical","high","medium","low","info"].map(bar).join("") + '</div>' +
         '</div>' +
       '</div>' +
