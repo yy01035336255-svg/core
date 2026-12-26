@@ -225,6 +225,9 @@
   if (cmdGo) cmdGo.addEventListener("click", function () { runCommand(cmdInput.value); });
   if (cmdInput) cmdInput.addEventListener("keydown", function (e) { if (e.key === "Enter") runCommand(cmdInput.value); });
 
+  render();
+  try { window.addEventListener("core:auth-changed", render); window.addEventListener("storage", render); } catch (e) {}
+
   if (window.CoreShell) CoreShell.mount({ name: "المركز", logo: "../shared/logo.svg", hub: "../hub/" });
 })();
 </script>
