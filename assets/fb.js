@@ -38,14 +38,32 @@
 
   async function user() {
     var r = await init();
-    return r.auth.currentUser;
+    if (r.auth.currentUser) return r.auth.currentUser;
+    /* لو رجعنا من إعادة توجيه جوجل، الجلسة بتتحل هنا */
+    var redirected = await redirectResult();
+    return redirected || r.auth.currentUser;
   }
 
   async function signIn() {
     var r = await init();
-    var provider = new r.auth.GoogleAuthProvider();
-    var res = await r.auth.signInWithPopup(r.auth, provider);
-    return res && res.user ? res.user : null;
+    var provider = new mods.auth.GoogleAuthProvider();
+    try {
+      var res = await r.auth.signInWithPopup(r.auth, provider);
+      return res && res.user ? res.user : null;
+    } catch (error) {
+      /* المتصفح منع النافذة أو قفلها — نكمل بإعادة التوجيه */
+      await mods.auth.signInWithRedirect(r.auth, provider);
+      return null;
+    }
+  }
+
+  /* نتيجة الدخول بعد إعادة التوجيه (بترجع المستخدم أول ما الصفحة تفتح تاني) */
+  async function redirectResult() {
+    try {
+      var r = await init();
+      var res = await mods.auth.getRedirectResult(r.auth);
+      return res && res.user ? res.user : null;
+    } catch (error) { return null; }
   }
 
   async function signOut() {
@@ -104,6 +122,7 @@
     ready: ready,
     user: user,
     signIn: signIn,
+    redirectResult: redirectResult,
     signOut: signOut,
     getDoc: getDoc,
     setDoc: setDoc,
