@@ -752,6 +752,21 @@
       syncSeg();
     });
 
+    /* فتح المعاينة في تاب لوحده — الزرار كان موجود من غير أي كود */
+    $("openBtn").addEventListener("click", function () {
+      var p = state.current;
+      if (!p || !p.code) { toast("مفيش برنامج مفتوح — ابنِ برنامج الأول"); return; }
+      var url = "";
+      try {
+        url = URL.createObjectURL(new Blob([p.code], { type: "text/html;charset=utf-8" }));
+        var w = window.open(url, "_blank");
+        if (!w) { toast("المتصفح منع فتح تاب جديد — اسمح بالنوافذ المنبثقة"); }
+      } catch (e) {
+        toast("مش قادر أفتح تاب جديد");
+      }
+      if (url) setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
+    });
+
     $("code").addEventListener("input", onCodeInput);
 
     $("plist").addEventListener("click", function (e) {
