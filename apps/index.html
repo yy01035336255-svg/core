@@ -2,157 +2,159 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تطبيقات مستر يوسف</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3b36">
+<title>تطبيقات مستر يوسف — صفحة واحدة</title>
 <style>
-  :root { --bg:#0b3b36; --card:#0f4d46; --line:rgba(255,255,255,.16); --txt:#f8fafc; --muted:#a7c4bf; --ok:#34d399; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font-family: system-ui, Tahoma, sans-serif; line-height:1.9; }
-  header { padding:28px 20px 10px; text-align:center; }
-  h1 { font-size:1.35rem; margin:0 0 6px; }
-  header p { margin:0; color:var(--muted); font-size:.9rem; }
-  main { max-width:900px; margin:0 auto; padding:16px 16px 48px; display:grid; gap:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:grid; gap:10px; }
-  .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .top b { font-size:1rem; }
-  .tag { font-size:.72rem; font-weight:700; padding:2px 9px; border-radius:999px; background:rgba(52,211,153,.16); color:var(--ok); }
-  .desc { margin:0; font-size:.88rem; color:#dbeae7; }
-  .meta { font-size:.78rem; color:var(--muted); }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  a.btn { display:inline-block; text-decoration:none; font-weight:800; font-size:.88rem; padding:10px 16px; border-radius:10px; background:#14b8a6; color:#052e2b; }
-  a.btn--ghost { background:transparent; color:#5eead4; border:1px solid var(--line); }
-  ol { margin:6px 0 0; padding-inline-start:20px; font-size:.82rem; color:#dbeae7; }
-  footer { text-align:center; color:var(--muted); font-size:.78rem; padding:0 16px 32px; }
-  code { background:rgba(0,0,0,.25); padding:1px 6px; border-radius:6px; font-size:.8rem; direction:ltr; display:inline-block; }
-
-  .note{font-size:.9rem;color:#4b5563;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;line-height:1.8}
+  :root { --bg:#082b27; --card:#0f4d46; --card2:#0c3f3a; --line:rgba(255,255,255,.14); --txt:#f4fbf9; --muted:#9fc4bd; --ok:#34d399; --accent:#14b8a6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:linear-gradient(180deg,#0b3b36,#082b27 40%); color:var(--txt);
+         font-family: "Noto Kufi Arabic", system-ui, Tahoma, sans-serif; line-height:1.8; }
+  header { padding:26px 18px 6px; text-align:center; }
+  h1 { font-size:1.3rem; margin:0 0 4px; font-weight:800; }
+  header .sub { margin:0; color:var(--muted); font-size:.86rem; }
+  .one { max-width:760px; margin:14px auto 0; padding:0 16px; }
+  .one .box { background:rgba(20,184,166,.12); border:1px solid rgba(20,184,166,.35); border-radius:14px;
+              padding:10px 14px; font-size:.84rem; color:#c9f5ec; }
+  main { max-width:760px; margin:0 auto; padding:14px 16px 30px; }
+  h2 { font-size:.95rem; margin:18px 4px 8px; color:#bfe9e1; font-weight:700; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px;
+          margin-bottom:10px; display:flex; gap:12px; align-items:center; }
+  .n { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:rgba(52,211,153,.15);
+       color:var(--ok); display:flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:800; }
+  .body { flex:1; min-width:0; }
+  .name { font-size:.95rem; font-weight:800; margin:0 0 2px; }
+  .line { font-size:.8rem; color:#cfe6e1; margin:0; }
+  .meta { font-size:.72rem; color:var(--muted); margin-top:3px; }
+  a.dl { flex:0 0 auto; text-decoration:none; background:var(--accent); color:#04231f; font-weight:800;
+         font-size:.82rem; padding:10px 14px; border-radius:11px; white-space:nowrap; }
+  a.dl:active { transform:scale(.97); }
+  a.dl.ghost { background:transparent; color:#5eead4; border:1px solid var(--line); }
+  footer { max-width:760px; margin:0 auto; padding:6px 18px 40px; text-align:center; color:var(--muted); font-size:.76rem; }
+  footer a { color:#5eead4; }
+  @media (max-width:420px) { .card { padding:11px 12px; gap:9px; } a.dl { padding:9px 11px; font-size:.78rem; } }
 </style>
 </head>
 <body>
+
 <header>
   <h1>تطبيقات مستر يوسف</h1>
-  <p>كل النسخ هنا تُبنى تلقائيًا على GitHub Actions — والحجم بيتحدّث تلقائيًا بعد كل بناء ناجح.</p>
-  <p class="note">اللغات: HTML/CSS/JS · Kotlin · Python · Java · Go · C# بيطلعوا APK. أما PHP وRuby فمالهمش رَن تايم على أندرويد، فبيطلعوا API وموقع/PWA جاهزين للنشر — ولو عايزهم تطبيق، حوّلهم لموقع واطلع منه APK بمسار HTML/JS. وCSS مش لغة بناء: مغطّاة بمسار HTML/JS</p>
+  <p class="sub">كل البرامج في صفحة واحدة — نزّل وثبّت.</p>
 </header>
 
-<main id="list"></main>
+<div class="one">
+  <div class="box"><b>التثبيت في خطوة واحدة:</b> اضغط «نزّل» ← افتح الملف ← «تثبيت». ولو ظهر تحذير «مصدر غير معروف»، اسمح بيه من الإعدادات مرة واحدة.</div>
+</div>
 
-<footer>التثبيت: نزّل الملف من الموبايل ← افتحه ← «تثبيت» ← لو ظهر تحذير «تطبيق من مصدر غير معروف» اسمح به من الإعدادات.</footer>
+<main>
+  <h2>تطبيقات أندرويد (APK)</h2>
 
-<script>
-  var APPS = [
-    {
-      file: "app-go.apk",
-      size: 89229168,
-      name: "تطبيق Go + واجهة fyne",
-      lang: "Go · fyne",
-      desc: "تطبيق أندرويد أصلي بلغة Go، اتبنى بـfyne والـAndroid NDK، وفيه زرار بيرجع رد من Go (١ + ١).",
-      steps: ["ثبّت وافتح", "اضغط «اضغط»", "هيظهر رد من Go — ١ + ١ = 2"]
-    },
-    {
-      file: "app-csharp.apk",
-      size: 12475144,
-      name: "تطبيق C# أصلي (.NET for Android)",
-      lang: "C# · .NET 8",
-      desc: "تطبيق أندرويد أصلي بلغة C# على .NET for Android، بواجهة LinearLayout وزرار بيرجع رد من C#.",
-      steps: ["ثبّت وافتح", "اضغط «اضغط»", "هيظهر رد من C# — ١ + ١ = 2"]
-    },
-    {
-      file: "php-api.zip",
-      size: 2091,
-      label: "نزّل الـAPI (ZIP)",
-      name: "PHP — API جاهز للنشر",
-      lang: "PHP",
-      desc: "PHP مالهاش رَن تايم على أندرويد، فالمخرج هنا API جاهز للنشر على أي هوست PHP: index.php بيرجّع JSON.",
-      steps: ["فك الضغط", "ارفع الملفات على هوست PHP", "افتح index.php?x=1&y=2 — هيرجّع JSON بالنتيجة"]
-    },
-    {
-      file: "ruby-site.zip",
-      size: 2629,
-      label: "نزّل الموقع (ZIP)",
-      name: "Ruby — موقع/PWA جاهز للنشر",
-      lang: "Ruby · HTML",
-      desc: "Ruby مالهاش رَن تايم على أندرويد، فالمخرج هنا موقع/PWA جاهز للنشر (HTML + service worker).",
-      steps: ["فك الضغط", "ارفع الملفات على أي هوست ستاتيك", "افتح index.html — يشتغل زي PWA"]
-    },
-    {
-      file: "app-web.apk",
-      size: 3750171,
-      name: "تطبيق اللوحة (ويب)",
-      lang: "HTML · CSS · JavaScript",
-      desc: "بيفتح لوحتك جوه التطبيق، ومعاه صفحة بديل لو مفيش نت وزرار «حاول تاني».",
-      steps: ["ثبّت الملف", "افتح التطبيق — هيفتح اللوحة على طول", "لو النت مقطوع هيظهر بديل عربي"]
-    },
-    {
-      file: "app-kotlin.apk",
-      size: 3178050,
-      name: "تطبيق Kotlin + واجهة ويب",
-      lang: "Kotlin · HTML · JavaScript",
-      desc: "تطبيق أندرويد أصلي بواجهة ويب، وفيه جسر بين الواجهة وKotlin (زرار بيرجع رد من Kotlin).",
-      steps: ["ثبّت وافتح", "اضغط «نادي Kotlin»", "هيظهر الرد ونتيجة 17+25 محسوبة في Kotlin"]
-    },
-    {
-      file: "app-java.apk",
-      size: 8272,
-      name: "تطبيق Java + واجهة ويب",
-      lang: "Java · HTML · JavaScript",
-      desc: "تطبيق أندرويد أصلي بلغة Java، والواجهة HTML/JS جوه WebView، وفيه جسر بين الواجهة وJava (زرار بيرجع رد من Java).",
-      steps: ["ثبّت وافتح", "اضغط «نادي Java»", "هيظهر الرد ونتيجة 17+25 محسوبة في Java"]
-    },
-    {
-      file: "app-pycha.apk",
-      size: 17480342,
-      name: "تطبيق Kotlin + Python",
-      lang: "Kotlin · Python",
-      desc: "منطق التطبيق ببايثون جواه (Chaquopy)، والواجهة Kotlin. شغال من غير نت.",
-      steps: ["ثبّت وافتح", "الشاشة بتحسب 17+25 بكود بايثون", "محتاج معمارية arm64 (كل الموبايلات الحديثة)"]
-    },
-    {
-      file: "app-a11y.apk",
-      size: 3190875,
-      name: "مساعد إمكانية الوصول",
-      lang: "Kotlin · AccessibilityService",
-      desc: "خدمة بتنفّذ أوامر بسيطة (افتح تطبيق · اضغط · اكتب · رجوع · اقرا الشاشة) عن طريق قناة آمنة مع الإيجنت — من غير أي إعداد، مفتاح رئيسي مقفول افتراضيًا، وسجل لكل أمر.",
-      steps: [
-        "ثبّت التطبيق وافتحه",
-        "اضغط «افتح إعدادات إمكانية الوصول» وفعّل «مساعد يوسف» وارجع للتطبيق",
-        "افتح المفتاح الرئيسي + القدرات اللي تحتاجها (كله مقفول افتراضيًا)",
-        "خلاص — القناة بتشتغل لوحدها من غير أي إعداد"
-      ]
-    },
-    {
-      file: "app-ohda.apk",
-      size: 3182196,
-      name: "عُهدة — إيصال تسليم متبادل",
-      lang: "Kotlin · أوفلاين",
-      desc: "إيصال بيتوقّع من الجهازين وجه لوجه بكودين قصيرين، من غير نت ولا حساب. أي تعديل بعد التوقيع بيكسر البصمة، والعهدة موجودة على الجهازين.",
-      steps: ["ثبّت وافتح", "اكتب صنف العهدة والسعر والميعاد", "الطرف التاني يكتب الكود ويرجّع كود التوقيع", "الإيصال يتقفل بتوقيعين على الجهازين"]
-    }
-  ];
+  <div class="card">
+    <div class="n">١</div>
+    <div class="body">
+      <p class="name">تطبيق اللوحة (ويب)</p>
+      <p class="line">بيفتح لوحتك جوه التطبيق، وفيه صفحة بديل لو النت قطع.</p>
+      <p class="meta">APK · 3.6 ميجا</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-web.apk" download>نزّل</a>
+  </div>
 
-  function human(n) {
-    if (!n) return "—";
-    if (n > 1048576) return (n / 1048576).toFixed(2) + " ميجا";
-    return Math.round(n / 1024) + " كيلو";
-  }
+  <div class="card">
+    <div class="n">٢</div>
+    <div class="body">
+      <p class="name">مساعد إمكانية الوصول</p>
+      <p class="line">ينفّذ أوامر بسيطة: افتح تطبيق · اضغط · اكتب · اقرا الشاشة.</p>
+      <p class="meta">APK · 3 ميجا</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-a11y.apk" download>نزّل</a>
+  </div>
 
-  function card(app) {
-    var url = "https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/" + app.file;
-    var el = document.createElement("section");
-    el.className = "card";
-    el.innerHTML =
-      '<div class="top"><b>' + app.name + '</b><span class="tag">' + app.lang + '</span></div>' +
-      '<p class="desc">' + app.desc + '</p>' +
-      '<div class="row"><a class="btn" href="' + url + '" download>' + (app.label || "نزّل APK") + '</a>' +
-      '<span class="meta">الحجم: ' + human(app.size) + '</span></div>' +
-      '<ol>' + app.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + '</ol>';
-    return el;
-  }
+  <div class="card">
+    <div class="n">٣</div>
+    <div class="body">
+      <p class="name">عُهدة — إيصال تسليم</p>
+      <p class="line">إيصال بيتوقّع من الجهازين وجه لوجه بكودين، من غير نت ولا حساب.</p>
+      <p class="meta">APK · 3 ميجا</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-ohda.apk" download>نزّل</a>
+  </div>
 
-  var list = document.getElementById("list");
-  APPS.forEach(function (app) {
-    try { list.appendChild(card(app)); } catch (e) {}
-  });
-</script>
+  <div class="card">
+    <div class="n">٤</div>
+    <div class="body">
+      <p class="name">Kotlin + واجهة ويب</p>
+      <p class="line">تطبيق أصلي بواجهة ويب، وفيه جسر بيرجّع رد من Kotlin.</p>
+      <p class="meta">APK · 3 ميجا</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-kotlin.apk" download>نزّل</a>
+  </div>
+
+  <div class="card">
+    <div class="n">٥</div>
+    <div class="body">
+      <p class="name">Java + واجهة ويب</p>
+      <p class="line">تطبيق أصلي بلغة Java، والواجهة HTML جوه WebView بجسر لـJava.</p>
+      <p class="meta">APK · 8 كيلو</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-java.apk" download>نزّل</a>
+  </div>
+
+  <div class="card">
+    <div class="n">٦</div>
+    <div class="body">
+      <p class="name">Kotlin + Python</p>
+      <p class="line">المنطق ببايثون جوه التطبيق (Chaquopy) — شغال من غير نت.</p>
+      <p class="meta">APK · 17 ميجا</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-pycha.apk" download>نزّل</a>
+  </div>
+
+  <div class="card">
+    <div class="n">٧</div>
+    <div class="body">
+      <p class="name">C# أصلي (.NET)</p>
+      <p class="line">تطبيق أندرويد أصلي بلغة C#، وزرار بيرجّع رد من C#.</p>
+      <p class="meta">APK · 12 ميجا</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-csharp.apk" download>نزّل</a>
+  </div>
+
+  <div class="card">
+    <div class="n">٨</div>
+    <div class="body">
+      <p class="name">Go + واجهة fyne</p>
+      <p class="line">تطبيق أصلي بلغة Go، وزرار بيرجّع رد من Go. أكبر ملف — نزّله على واي فاي.</p>
+      <p class="meta">APK · 85 ميجا</p>
+    </div>
+    <a class="dl" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-go.apk" download>نزّل</a>
+  </div>
+
+  <h2>حاجات بتتنشر مش بتتثبّت</h2>
+
+  <div class="card">
+    <div class="n">٩</div>
+    <div class="body">
+      <p class="name">PHP — API جاهز</p>
+      <p class="line">ارفع الملفات على هوست PHP، وافتح index.php — بيرجّع JSON.</p>
+      <p class="meta">ZIP · 2 كيلو</p>
+    </div>
+    <a class="dl ghost" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/php-api.zip" download>نزّل ZIP</a>
+  </div>
+
+  <div class="card">
+    <div class="n">١٠</div>
+    <div class="body">
+      <p class="name">Ruby — موقع/PWA</p>
+      <p class="line">ارفع الملفات على أي هوست ستاتيك، وافتح index.html — يشتغل زي PWA.</p>
+      <p class="meta">ZIP · 3 كيلو</p>
+    </div>
+    <a class="dl ghost" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/ruby-site.zip" download>نزّل ZIP</a>
+  </div>
+</main>
+
+<footer>
+  صفحة واحدة لكل البرامج · <a href="https://yy01035336255-svg.github.io/core/">رجوع للوحة</a>
+</footer>
+
 </body>
 </html>
