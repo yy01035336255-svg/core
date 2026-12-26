@@ -50,13 +50,31 @@ jobs:
             adb shell uiautomator dump /sdcard/d1.xml >/dev/null 2>&1
             adb pull /sdcard/d1.xml /tmp/d1.xml >/dev/null 2>&1
             python3 apk/a11y/tap.py /tmp/d1.xml "app-a11y.apk" >> dist/a11y-steps-log.txt 2>&1
-            sleep 9
+            sleep 7
+            adb exec-out screencap -p > dist/steps-2-unknown.png
+            adb shell uiautomator dump /sdcard/d2.xml >/dev/null 2>&1
+            adb pull /sdcard/d2.xml /tmp/d2.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/d2.xml "Settings" >> dist/a11y-steps-log.txt 2>&1
+            sleep 6
+            adb shell uiautomator dump /sdcard/d3.xml >/dev/null 2>&1
+            adb pull /sdcard/d3.xml /tmp/d3.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/d3.xml "Allow from this source" >> dist/a11y-steps-log.txt 2>&1
+            sleep 4
+            adb exec-out screencap -p > dist/steps-2-allow.png
+            adb shell input keyevent 4
+            sleep 3
+            adb shell am start -a android.intent.action.VIEW_DOWNLOADS >> dist/a11y-steps-log.txt 2>&1
+            sleep 5
+            adb shell uiautomator dump /sdcard/d4.xml >/dev/null 2>&1
+            adb pull /sdcard/d4.xml /tmp/d4.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/d4.xml "app-a11y.apk" >> dist/a11y-steps-log.txt 2>&1
+            sleep 12
             adb exec-out screencap -p > dist/steps-2-install.png
             adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
             adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService >> dist/a11y-steps-log.txt 2>&1
             adb shell settings put secure accessibility_enabled 1 >> dist/a11y-steps-log.txt 2>&1
-            adb shell am start -n com.android.settings/.accessibility.AccessibilitySettings >> dist/a11y-steps-log.txt 2>&1
-            sleep 8
+            adb shell am start -a android.settings.ACCESSIBILITY_SETTINGS >> dist/a11y-steps-log.txt 2>&1
+            sleep 9
             adb exec-out screencap -p > dist/steps-3-accessibility.png
             adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
             adb shell am start -n com.youssef.a11y/.MainActivity >> dist/a11y-steps-log.txt 2>&1
@@ -80,7 +98,7 @@ jobs:
           git config user.name "a11y-bot"
           git config user.email "a11y-bot@users.noreply.github.com"
           ls -l dist/steps-*.png dist/a11y-steps-log.txt || true
-          git add -f dist/steps-1-page.png dist/steps-1b-after-tap.png dist/steps-2-downloads.png dist/steps-2-install.png dist/steps-3-accessibility.png dist/steps-4-app-off.png dist/steps-4-app-switches.png dist/a11y-steps-log.txt || true
+          git add -f dist/steps-1-page.png dist/steps-1b-after-tap.png dist/steps-2-downloads.png dist/steps-2-install.png dist/steps-2-unknown.png dist/steps-2-allow.png dist/steps-3-accessibility.png dist/steps-4-app-off.png dist/steps-4-app-switches.png dist/a11y-steps-log.txt || true
           git commit -m "a11y: لقطات خطوات التثبيت من المحاكي" || true
           for i in 1 2 3; do
             if git push origin HEAD:main; then break; fi
