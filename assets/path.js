@@ -208,19 +208,84 @@
   var GH_REPO = (window.CoreRepo && window.CoreRepo.repo) || "core";
   var GH_BRANCH = "main";
   var GH_PAGES = (window.CoreRepo && window.CoreRepo.pagesBase) ? window.CoreRepo.pagesBase.replace(/\/$/, "") : "https://yy01035336255-svg.github.io/core";
+  /* التوكن مش بيتحفظ في المتصفح خلاص:
+     بيتخزن في صف المستخدم في سوبابيز (settings.data.keys.github) محمي بـRLS،
+     ويفضل في الذاكرة بس للتاب الحالي. أي نسخة قديمة في التخزين المحلي بتتشال أول تحميل. */
   var GH_TOKEN_KEY = "path.gh.token";
+  var GH_LEGACY = ["path.gh.token", "core.gh.videoToken"];
+  var ghTokenCache = "";
 
-  function ghToken() {
-    var value = store.get(GH_TOKEN_KEY, "");
-    return value ? String(value) : "";
+  function ghToken() { return ghTokenCache ? String(ghTokenCache) : ""; }
+
+  function sbSession() {
+    var raw = null;
+    try { raw = JSON.parse(store.get("core.auth.session") || "null"); } catch (e) { raw = null; }
+    if (raw && raw.token) return { token: raw.token, id: (raw.user && raw.user.id) || "" };
+    try { raw = JSON.parse(store.get("core.sb.session") || "null"); } catch (e) { raw = null; }
+    if (raw && raw.access_token) return { token: raw.access_token, id: (raw.user && raw.user.id) || "" };
+    return null;
+  }
+
+  function sbCfg() { return (window.YC_CONFIG && window.YC_CONFIG.supabase) || {}; }
+  function sbHeaders(s) {
+    return { apikey: sbCfg().key || "", Authorization: "Bearer " + s.token, "Content-Type": "application/json" };
+  }
+  function sbUrl() { return (sbCfg().url || "") + "/rest/v1"; }
+
+  function dropLegacy() {
+    GH_LEGACY.forEach(function (k) {
+      try { store.remove(k); } catch (e) {}
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
+
+  function readSettings(s) {
+    return fetch(sbUrl() + "/settings?select=data&user_id=eq." + encodeURIComponent(s.id), { headers: sbHeaders(s) })
+      .then(function (r) { return r.ok ? r.json() : []; });
+  }
+
+  function saveServerToken(value) {
+    var s = sbSession();
+    if (!s || !s.id || !sbUrl()) return Promise.resolve(false);
+    return readSettings(s).then(function (rows) {
+      var data = (rows && rows[0] && rows[0].data) || {};
+      var keys = Object.assign({}, data.keys || {});
+      if (value) { keys.github = value; } else { delete keys.github; }
+      return fetch(sbUrl() + "/settings?on_conflict=user_id", {
+        method: "POST",
+        headers: Object.assign({ Prefer: "resolution=merge-duplicates,return=minimal" }, sbHeaders(s)),
+        body: JSON.stringify([{ user_id: s.id, data: Object.assign({}, data, { keys: keys }), updated_at: new Date().toISOString() }])
+      }).then(function (r) { return r.ok; });
+    }).catch(function () { return false; });
+  }
+
+  function loadGhToken() {
+    dropLegacy();
+    var s = sbSession();
+    if (!s || !s.id || !sbUrl()) return Promise.resolve("");
+    return readSettings(s).then(function (rows) {
+      var data = (rows && rows[0] && rows[0].data) || {};
+      var token = (data.keys && data.keys.github) || "";
+      ghTokenCache = token ? String(token) : "";
+      return ghTokenCache;
+    }).catch(function () { return ""; });
   }
 
   function setGhToken(token) {
     var clean = String(token || "").trim();
-    if (!clean) { store.remove(GH_TOKEN_KEY); return false; }
-    store.set(GH_TOKEN_KEY, clean);
-    return true;
+    ghTokenCache = clean;
+    dropLegacy();
+    saveServerToken(clean);
+    return !!clean;
   }
+
+  window.YC = window.YC || {};
+  window.YC.ghToken = { get: ghToken, set: setGhToken, load: loadGhToken, clear: function () { return setGhToken(""); } };
+  try {
+    document.addEventListener("core:auth-changed", function () { loadGhToken(); });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { loadGhToken(); });
+    else loadGhToken();
+  } catch (e) {}
 
   function ghHeaders(token) {
     return {
