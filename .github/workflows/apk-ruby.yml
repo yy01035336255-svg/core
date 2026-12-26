@@ -8,6 +8,10 @@ name: apk-ruby
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'apk/ruby-site/**'
+      - '.github/workflows/apk-ruby.yml'
 
 permissions:
   contents: write
