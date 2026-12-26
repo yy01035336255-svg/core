@@ -1,0 +1,94 @@
+name: apk-go
+
+# تطبيق أندرويد بلغة Go (fyne) — Go مش بيتحول لـAPK لوحده: fyne هو اللي
+# بيبني الحزمة على أندرويد باستخدام Android NDK (موجود على الـrunner).
+# الملفات في apk/go: main.go + go.mod + go.sum (الاعتماديات مقفولة).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: تأكيد الاعتماديات
+        working-directory: apk/go
+        run: |
+          set -e
+          go mod verify
+          go vet ./... || true
+
+      - name: تثبيت fyne
+        run: |
+          set -e
+          go install fyne.io/fyne/v2/cmd/fyne@v2.5.2
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+
+      - name: بناء APK
+        working-directory: apk/go
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
+        run: |
+          set +e
+          export PATH="$HOME/go/bin:$PATH"
+          fyne package -os android -app-id com.youssef.goapp -name "Go App" -icon icon.png > /tmp/go-build.log 2>&1
+          code=$?
+          tail -60 /tmp/go-build.log
+          ls -la || true
+          if [ $code -ne 0 ]; then
+            mkdir -p ../../dist
+            cp /tmp/go-build.log ../../dist/go-build.log
+          fi
+          exit $code
+
+      - name: نشر سجل الفشل
+        if: failure()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/go-build.log || true
+          git commit -m "go build log" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
+
+      - name: نشر الملف في المستودع
+        if: success()
+        run: |
+          set -e
+          APK=$(ls apk/go/*.apk | head -1)
+          echo "APK: $APK"
+          mkdir -p dist
+          cp "$APK" dist/app-go.apk
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/app-go.apk
+          git commit -m "APK: go build" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
+
+      - name: تحديث الحجم في صفحة التطبيقات
+        if: success()
+        run: |
+          set -e
+          SIZE=$(stat -c%s dist/app-go.apk)
+          python3 apk/update-size.py app-go.apk $SIZE
+          git add apps/index.html
+          git commit -m "apps: تحديث حجم app-go.apk" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
