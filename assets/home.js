@@ -181,9 +181,17 @@
       healthEl.appendChild(healthRow("الحساب", signedIn ? "داخل" : "مش داخل", signedIn ? "ok" : "warn", signedIn ? "" : "سجّل من ⚙️"));
       healthEl.appendChild(healthRow("سوبابيز", report.db, report.db === "متصل" ? "ok" : "bad"));
       if (report.health) {
-        var hs = report.health.status === "ok" ? "شغال" : (report.health.status === "stale" ? "نشر متأخر" : "واقع");
-        healthEl.appendChild(healthRow("الموقع المنشور", hs, report.health.status === "ok" ? "ok" : (report.health.status === "stale" ? "warn" : "bad"),
-          report.health.note && report.health.status !== "ok" ? report.health.note : when(report.health.checked_at)));
+        // المراقبة الذاتية متوقفة مؤقتًا (بطلب المستخدم): مفيش فحص جديد كل نص ساعة.
+        // فلو آخر فحص قديم، بنقول إن اللوحة مش محدثة بدل ما نعرض حالة قديمة كأنها حقيقية.
+        var healthAt = report.health.checked_at ? new Date(report.health.checked_at).getTime() : 0;
+        var healthAgeMin = healthAt ? Math.round((Date.now() - healthAt) / 60000) : 0;
+        var frozen = !healthAt || healthAgeMin > 120;
+        var hs = frozen ? "مش محدثة" : (report.health.status === "ok" ? "شغال" : (report.health.status === "stale" ? "نشر متأخر" : "واقع"));
+        var hk = frozen ? "warn" : (report.health.status === "ok" ? "ok" : (report.health.status === "stale" ? "warn" : "bad"));
+        var hd = frozen
+          ? "المراقبة متوقفة مؤقتًا — آخر فحص " + (when(report.health.checked_at) || "مش معروف")
+          : (report.health.note && report.health.status !== "ok" ? report.health.note : when(report.health.checked_at));
+        healthEl.appendChild(healthRow("الموقع المنشور", hs, hk, hd));
       }
       healthEl.appendChild(healthRow("المكتبة", report.docs + " مستند", "ok"));
       var gkey = store.get("core.key.google", "");
