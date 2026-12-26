@@ -10,5 +10,7 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- .NET 8 أندرويد بقى EOL؛ بنقفل الفحص ده عن قصد لأن البناء نفسه شغال -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
   </PropertyGroup>
 </Project>
