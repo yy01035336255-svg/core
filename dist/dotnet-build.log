@@ -1,5 +1,5 @@
   Determining projects to restore...
-  Restored /home/runner/work/core/core/apk/dotnet/CSharpApp.csproj (in 922 ms).
+  Restored /home/runner/work/core/core/apk/dotnet/CSharpApp.csproj (in 556 ms).
 /usr/share/dotnet/packs/Microsoft.Android.Sdk.Linux/34.0.154/tools/Xamarin.Android.Common.targets(616,3): error XA1018: Specified AndroidManifest file does not exist: /home/runner/work/core/core/apk/dotnet/AndroidManifest.xml. [/home/runner/work/core/core/apk/dotnet/CSharpApp.csproj]
 
 Build FAILED.
@@ -8,4 +8,4 @@ Build FAILED.
     0 Warning(s)
     1 Error(s)
 
-Time Elapsed 00:00:00.78
+Time Elapsed 00:00:00.99
