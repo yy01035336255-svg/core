@@ -47,14 +47,22 @@ jobs:
             sleep 6
             adb shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity' | head -3 | tee dist/a11y-resumed.txt
             adb exec-out screencap -p > dist/a11y-screen-settings.png
-            ls -l dist/a11y-screen.png dist/a11y-screen-settings.png
+            adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService
+            adb shell settings put secure accessibility_enabled 1
+            sleep 3
+            adb shell am force-stop com.youssef.a11y
+            adb shell am start -n com.youssef.a11y/.MainActivity
+            sleep 8
+            adb exec-out screencap -p > dist/a11y-screen-on.png
+            adb shell dumpsys activity activities | grep -iE 'mResumedActivity' | head -2 | tee dist/a11y-resumed-on.txt
+            ls -l dist/a11y-screen.png dist/a11y-screen-settings.png dist/a11y-screen-on.png
 
       - name: نشر اللقطات
         if: always()
         run: |
           git config user.name "apk-bot"
           git config user.email "apk-bot@users.noreply.github.com"
-          git add -f dist/a11y-screen.png dist/a11y-screen-settings.png dist/a11y-resumed.txt || true
+          git add -f dist/a11y-screen.png dist/a11y-screen-settings.png dist/a11y-screen-on.png dist/a11y-resumed.txt dist/a11y-resumed-on.txt || true
           git commit -m "a11y: لقطات من محاكي أندرويد" || true
           for i in 1 2 3; do
             if git push origin HEAD:main; then break; fi
