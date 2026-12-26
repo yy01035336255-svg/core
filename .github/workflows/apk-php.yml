@@ -1,0 +1,75 @@
+name: apk-php
+
+# مسار PHP: مفيش رَن تايم PHP على أندرويد، فالمسار ده بيطلع **API جاهز للنشر**
+# (مش APK): بيفحص الصيغة، بيشغّل السيرفر المدمج، بيجرّب المسارات كلها،
+# وبينشر dist/php-api.zip.
+#
+# لو محتاج تطبيق موبايل من نفس الفكرة: حوّلها لموقع واطلع منه APK بمسار HTML/JS.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: فحص الصيغة
+        run: php -l apk/php-api/index.php
+
+      - name: تشغيل واختبار المسارات
+        run: |
+          set -e
+          mkdir -p apk/php-api/data
+          php -S 127.0.0.1:8080 -t apk/php-api > /tmp/php-server.log 2>&1 &
+          SERVER=$!
+          trap 'kill $SERVER 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          echo "--- /health"; curl -fsS http://127.0.0.1:8080/health
+          echo; echo "--- /items (فاضي)"; curl -fsS http://127.0.0.1:8080/items
+          echo; echo "--- POST /items"
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"title":"اختبار"}' http://127.0.0.1:8080/items
+          echo; echo "--- /items (بعد الإضافة)"; curl -fsS http://127.0.0.1:8080/items
+          echo
+          COUNT=$(curl -fsS http://127.0.0.1:8080/items | grep -o '"title"' | wc -l)
+          if [ "$COUNT" -lt 1 ]; then echo "الإضافة مش شغالة"; exit 1; fi
+          echo "OK — $COUNT عنصر"
+
+      - name: تجهيز النسخة المنشورة
+        run: |
+          set -e
+          rm -rf /tmp/php-dist && mkdir -p /tmp/php-dist dist
+          cp apk/php-api/index.php apk/php-api/README.md /tmp/php-dist/
+          cd /tmp/php-dist && zip -qr "$GITHUB_WORKSPACE/dist/php-api.zip" .
+          cd "$GITHUB_WORKSPACE" && ls -lh dist/php-api.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php-api
+          path: dist/php-api.zip
+          if-no-files-found: error
+
+      - name: نشر الملف في المستودع
+        run: |
+          set -e
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/php-api.zip
+          git commit -m "PHP: API جاهز للنشر" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
