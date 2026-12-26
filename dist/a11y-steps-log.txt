@@ -26,3 +26,18 @@ Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
 tap 160 449
 tap 160 608
   mCurrentFocus=Window{88030c1 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Performing Streamed Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+tap 160 531
+tap 137 533
+tap 160 232
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+tap 109 381
+  mCurrentFocus=Window{e3ed2fb u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallStaging}
+Starting: Intent { cmp=com.android.settings/.Settings }
+  mCurrentFocus=Window{c6c7411 u0 com.android.settings/com.android.settings.Settings}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{11f462b u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
