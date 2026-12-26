@@ -2368,3 +2368,47 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
 
 /* لينك ناتج الإيجنت */
 .ag-link{grid-column:1 / -1;display:inline-block;margin-top:6px;color:#c62828;font-size:13px;word-break:break-all;text-decoration:underline}
+
+
+/* ===== مفاتيح الأدوات (لوحة واحدة) ===== */
+.tool-off { opacity: .45; position: relative; }
+.tool-off .section-label, .tool-off .tab-icon { text-decoration: line-through; }
+.tool-off { cursor: not-allowed; }
+.tool-lock { position: absolute; top: 6px; left: 8px; font-size: 12px; opacity: .9; }
+.section-item { position: relative; }
+
+.switches-off-banner {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 14px; background: #7f1d1d; color: #fff; font-size: 13px;
+}
+.switches-toast {
+  position: fixed; bottom: 24px; inset-inline: 0; margin: auto; width: max-content; max-width: 90vw;
+  z-index: 90; background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px;
+}
+.switches-panel {
+  position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.55);
+  display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto;
+}
+.switches-card {
+  width: 100%; max-width: 560px; background: var(--card, #fff); color: var(--text, #111);
+  border-radius: 16px; border: 1px solid var(--line, #e5e7eb); padding: 16px;
+}
+.switches-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 16px; }
+.switches-master {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; margin-bottom: 12px;
+  background: var(--soft, #f8fafc);
+}
+.switches-master label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.switches-count { font-size: 12px; opacity: .7; }
+.switches-group { margin-bottom: 12px; }
+.switches-group-title { font-size: 12px; font-weight: 700; opacity: .65; margin: 6px 0; }
+.switches-row { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-bottom: 1px dashed var(--line, #eef2f7); font-size: 14px; }
+.switches-row.is-off span { opacity: .5; text-decoration: line-through; }
+.switches-row input { width: 18px; height: 18px; }
+@media (prefers-color-scheme: dark) {
+  .switches-card { background: #111827; color: #e5e7eb; border-color: #1f2937; }
+  .switches-master { background: #0b1220; border-color: #1f2937; }
+  .switches-row { border-color: #1f2937; }
+}
