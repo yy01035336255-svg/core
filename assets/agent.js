@@ -2925,6 +2925,7 @@
       ok: !!result.ok,
       refused: !!result.refused,
       need: result.need || "",
+      state: result.ok ? "ok" : (result.need ? "key" : "fail"),
       note: (function () {
         var body = String(result.text || "");
         if (skill === "project") return body;
@@ -3097,6 +3098,13 @@
       "#sec-agent .ag-sec-line b{min-width:92px;font-weight:600}",
       "#sec-agent .ag-row{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border-bottom:1px dashed #eceef2;padding:7px 0;font-size:12.5px}",
       "#sec-agent .ag-row-bad{background:#fff7f7}",
+      "#sec-agent .ag-row-key{background:#fffbeb}",
+      "#sec-agent .ag-mark{font-weight:700;min-width:14px;text-align:center}",
+      "#sec-agent .ag-mark-ok{color:#0f766e}",
+      "#sec-agent .ag-mark-key{color:#b45309}",
+      "#sec-agent .ag-mark-bad{color:#b91c1c}",
+      "#sec-agent .ag-need{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;border-radius:999px;padding:1px 8px;font-size:11px}",
+      "#sec-agent .ag-eval-mark.key{color:#b45309}",
       "#sec-agent .ag-time{color:#9aa0ad;font-variant-numeric:tabular-nums}",
       "#sec-agent .ag-skill{background:#f3f4f6;border-radius:6px;padding:1px 7px;font-size:11px;color:#4b5563}",
       "#sec-agent .ag-text{font-weight:600;color:#16181d}",
@@ -3157,9 +3165,12 @@
       return;
     }
     list.slice().reverse().slice(0, 30).forEach(function (item) {
-      var row = el("div", "ag-row" + (item.ok ? "" : " ag-row-bad"));
+      var st = item.state || (item.ok ? "ok" : (item.need ? "key" : "fail"));
+      var row = el("div", "ag-row" + (st === "fail" ? " ag-row-bad" : (st === "key" ? " ag-row-key" : "")));
+      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "✓" : (st === "key" ? "⚠" : "✗")));
       row.appendChild(el("span", "ag-time", stamp(item.at)));
       row.appendChild(el("span", "ag-skill", item.skill || "—"));
+      if (st === "key") row.appendChild(el("span", "ag-need", "محتاج مفتاح" + (item.need ? ": " + item.need : "")));
       row.appendChild(el("span", "ag-text", item.text || "(فاضي)"));
       row.appendChild(el("span", "ag-note", item.note || ""));
       if (item.link) {
