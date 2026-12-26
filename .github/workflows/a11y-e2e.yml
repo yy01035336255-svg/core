@@ -1,0 +1,98 @@
+name: a11y-e2e
+
+# تجربة القناة كاملة على محاكي أندرويد ١٤ — من غير تليفون المستخدم:
+#   ١) تثبيت الـAPK
+#   ٢) تشغيل خدمة الوصولية من إعدادات النظام (adb) — مش بدوس على التليفون
+#   ٣) لقطة لعلامة ✓ الخضراء
+#   ٤) فتح المفتاح الرئيسي + مفتاح «فتح تطبيق» من الواجهة نفسها
+#   ٥) سيب الشاشة ٤ دقايق: الإيجنت بيبعت أمر من القناة، واللقطات بتصوّر التنفيذ
+# النتايج بتترفع في dist/ عشان تتقرا من بره.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: أندرويد ١٤ — القناة end-to-end
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            L=dist/a11y-e2e-log.txt
+            : > $L
+            echo "== تثبيت ==" >> $L
+            adb install -r dist/app-a11y.apk 2>&1 | tail -3 | tee -a $L
+
+            echo "== تشغيل خدمة الوصولية من النظام ==" >> $L
+            adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService | tee -a $L
+            adb shell settings put secure accessibility_enabled 1 | tee -a $L
+            adb shell settings get secure enabled_accessibility_services | tee -a $L
+
+            adb shell am start -n com.youssef.a11y/.MainActivity | tee -a $L
+            sleep 8
+            adb exec-out screencap -p > dist/e2e-1-on.png
+            echo "== dumpsys accessibility ==" >> $L
+            adb shell dumpsys accessibility 2>&1 | grep -iE 'youssef|enabled services' | head -8 | tee -a $L
+
+            echo "== فتح المفتاح الرئيسي + مفتاح فتح تطبيق ==" >> $L
+            adb shell uiautomator dump /sdcard/e1.xml >/dev/null 2>&1
+            adb pull /sdcard/e1.xml /tmp/e1.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/e1.xml "المفتاح الرئيسي" | tee -a $L
+            sleep 2
+            adb shell uiautomator dump /sdcard/e2.xml >/dev/null 2>&1
+            adb pull /sdcard/e2.xml /tmp/e2.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/e2.xml "فتح تطبيق" | tee -a $L
+            sleep 3
+            adb exec-out screencap -p > dist/e2e-2-switches.png
+
+            echo "== استنى الأمر من القناة (٤ دقايق) ==" >> $L
+            for i in $(seq 1 16); do
+              sleep 15
+              adb exec-out screencap -p > /tmp/shot-$i.png
+              adb shell dumpsys window 2>/dev/null | grep -iE 'mCurrentFocus' | head -1 >> $L
+            done
+
+            adb exec-out screencap -p > dist/e2e-3-after.png
+            cp /tmp/shot-8.png dist/e2e-4-mid.png
+            cp /tmp/shot-16.png dist/e2e-5-last.png
+            echo "== سجل التطبيق ==" >> $L
+            adb logcat -d 2>&1 | grep -iE 'a11y|youssef|supabase' | tail -60 >> $L
+            echo "== آخر الحالة ==" >> $L
+            adb shell dumpsys window 2>/dev/null | grep -iE 'mCurrentFocus' | head -2 >> $L
+
+      - name: نشر النتايج
+        if: always()
+        run: |
+          git config user.name "a11y-bot"
+          git config user.email "a11y-bot@users.noreply.github.com"
+          ls -l dist/e2e-*.png dist/a11y-e2e-log.txt || true
+          git add -f dist/e2e-1-on.png dist/e2e-2-switches.png dist/e2e-3-after.png dist/e2e-4-mid.png dist/e2e-5-last.png dist/a11y-e2e-log.txt || true
+          git commit -m "a11y: تجربة القناة end-to-end على محاكي ١٤" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
