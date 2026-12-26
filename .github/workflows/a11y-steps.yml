@@ -1,0 +1,89 @@
+name: a11y-steps
+
+# لقطات شاشة حقيقية من محاكي أندرويد ١٤ لخطوات التثبيت اللي المستخدم هيعملها بتليفونه:
+#   ١) صفحة التنزيل في المتصفح
+#   ٢) شاشة التثبيت بتاعة النظام
+#   ٣) شاشة إعدادات الوصولية وفيها «مساعد يوسف»
+#   ٤) شاشة التطبيق: المفتاح الرئيسي + القدرات
+# مفيش أي رسم — كلها `adb exec-out screencap` من المحاكي.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: أندرويد ١٤ — لقطات الخطوات
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put system screen_brightness 200
+            adb shell am start -a android.intent.action.VIEW -d "https://yy01035336255-svg.github.io/core/apps/a11y/" >> dist/a11y-steps-log.txt 2>&1
+            sleep 14
+            adb exec-out screencap -p > dist/steps-1-page.png
+            adb push dist/app-a11y.apk /sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
+            adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
+            sleep 8
+            adb exec-out screencap -p > dist/steps-2-install.png
+            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
+            adb install -r dist/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
+            adb shell am start -n com.youssef.a11y/.MainActivity >> dist/a11y-steps-log.txt 2>&1
+            sleep 6
+            adb exec-out screencap -p > dist/steps-4-app-off.png
+            adb shell am start -n com.android.settings/.Settings\$AccessibilitySettingsActivity >> dist/a11y-steps-log.txt 2>&1
+            sleep 6
+            adb exec-out screencap -p > dist/steps-3-accessibility.png
+            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
+            adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService >> dist/a11y-steps-log.txt 2>&1
+            adb shell settings put secure accessibility_enabled 1 >> dist/a11y-steps-log.txt 2>&1
+            adb shell am start -n com.youssef.a11y/.MainActivity >> dist/a11y-steps-log.txt 2>&1
+            sleep 8
+            adb shell uiautomator dump /sdcard/s1.xml >/dev/null 2>&1
+            adb pull /sdcard/s1.xml /tmp/s1.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/s1.xml "المفتاح الرئيسي" >> dist/a11y-steps-log.txt 2>&1
+            sleep 2
+            adb shell uiautomator dump /sdcard/s2.xml >/dev/null 2>&1
+            adb pull /sdcard/s2.xml /tmp/s2.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/s2.xml "فتح تطبيق" >> dist/a11y-steps-log.txt 2>&1
+            sleep 2
+            adb shell input swipe 160 520 160 220 300
+            sleep 2
+            adb exec-out screencap -p > dist/steps-4-app-switches.png
+            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
+
+      - name: نشر اللقطات
+        if: always()
+        run: |
+          git config user.name "a11y-bot"
+          git config user.email "a11y-bot@users.noreply.github.com"
+          ls -l dist/steps-*.png dist/a11y-steps-log.txt || true
+          git add -f dist/steps-1-page.png dist/steps-2-install.png dist/steps-3-accessibility.png dist/steps-4-app-off.png dist/steps-4-app-switches.png dist/a11y-steps-log.txt || true
+          git commit -m "a11y: لقطات خطوات التثبيت من المحاكي" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
