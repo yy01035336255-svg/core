@@ -1,16 +1,15 @@
 /* ============================================================
-   ايجنت — المساحة اللي بتنفّذ كل حاجة في اللوحة
+   تحكم الإيجنت — شاشة الإيجنت لوحدها (هوية حمراء)
    ------------------------------------------------------------
-   النسخة ٢: محرّك أدوات حقيقي.
-   • كل أداة ليها تنفيذ فعلي — مش رد كلام.
-   • أوامر مركّبة بتتقسّم لخطوات وبتتنفّذ بالترتيب.
-   • أدوات أمنية دفاعية خاصة بالإيجنت بس: NVD · OSV · Shodan ·
-     VirusTotal · GitHub · قارئ صفحات (بديل Playwright MCP).
-   • لو فيه مفتاح موديل، الإيجنت يستخدمه يخطّط ويصيغ؛ ولو مفيش،
-     كل الأدوات المحلية بتشتغل زي ما هي.
-   • سلم اختبارات متصاعد: كل مستوى أصعب من اللي قبله، والنتيجة
-     نجاح / محتاج مفتاح / فشل — بالسبب.
-   الشغل كله في المتصفح على جهاز المستخدم. مفيش تنفيذ على سيرفر.
+   • كل حاجة تخص الإيجنت في مكان واحد: أدواته، قدراته، مخزنه،
+     سجله، احتياجاته، ومفاتيحه. مفيش تكرار لأدوات المنصة.
+   • كل صف بمفتاح تشغيل/إيقاف، والمفتاح بيتحفظ في agent_settings
+     على سوبابيز (RLS: صاحب الحساب بس) + نسخة على الجهاز.
+   • العقد مع محرّك الإيجنت ثابت:
+       localStorage["agent.perms.v1"] = {id: true|false}
+       window.CoreAgent.setPermission(id, on) / getPermissions()
+       حدث "agent:perm"
+   • المخزن: agent_memory (مفتاح/قيمة). السجل: agent_logs (آخر ٢٠).
    ============================================================ */
 
 (function () {
@@ -21,31 +20,426 @@
 
   var store = B.store;
 
+  var CACHE_KEY = "agent.settings.v1";
+  var PERMS_KEY = "agent.perms.v1";
   var LOG_KEY = "agent.log.v1";
-  var EVAL_KEY = "agent.eval.v1";
-  var CFG_KEY = "agent.config.v1";
-  var SITE_KEY = "agent.site.v1";
-  var LOCK_KEY = "agent.unlocked";
-
-  var KEY_SHODAN = "core.key.shodan";
-  var KEY_VT = "core.key.virustotal";
-
-  var SEARCH_WORKER = "https://muddy-lab-5564.yy01035336255.workers.dev";
   var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
-  var CF_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
+  var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+  var TABLE = "agent_settings";
+  var MEM_TABLE = "agent_memory";
+  var LOG_TABLE = "agent_logs";
 
-  var PROVIDERS = [
-    { id: "local", name: "محلي (من غير مفتاح)", key: "" },
-    { id: "gemini", name: "Google Gemini", key: "core.key.google" },
-    { id: "groq", name: "Groq", key: "core.key.groq" },
-    { id: "openrouter", name: "OpenRouter", key: "core.key.openrouter" },
-    { id: "zai", name: "Z.ai (GLM)", key: "core.key.zai" },
-    { id: "cerebras", name: "Cerebras", key: "core.key.cerebras" }
+  /* ---------- الصفوف ---------- */
+
+  var GROUPS = [
+    {
+      id: "tools",
+      title: "الأدوات",
+      note: "أدوات الفحص والتنفيذ اللي الإيجنت بينادي عليها.",
+      items: [
+        { id: "nvd", label: "NVD", desc: "ثغرات معروفة (CVE) لأي مكتبة أو برنامج.", need: "" },
+        { id: "osv", label: "OSV", desc: "ثغرات المكتبات بإصداراتها — npm وغيرها.", need: "" },
+        { id: "shodan", label: "Shodan", desc: "بورتات وخدمات دومين أو آي بي.", need: "shodan" },
+        { id: "virustotal", label: "VirusTotal", desc: "سمعة ملف أو دومين عند ٩٠+ محرّك.", need: "virustotal" },
+        { id: "github", label: "GitHub", desc: "فحص المستودع: أسرار مسرّبة وكوميتات.", need: "github" },
+        { id: "browse", label: "Playwright / قارئ الصفحات", desc: "يقرا صفحة ويب كاملة ويرجّع نصها.", need: "" }
+      ]
+    },
+    {
+      id: "caps",
+      title: "القدرات",
+      note: "شغل الإيجنت نفسه: يبني، يراجع، يخترع، ينشر.",
+      items: [
+        { id: "invent", label: "اختراع واقتراح أفكار", desc: "٣–٥ أفكار جديدة قابلة للتنفيذ لمشكلة أو مجال.", need: "" },
+        { id: "code", label: "كتابة كود وتنفيذه", desc: "يحسب وينفّذ كود ويكتب حل.", need: "" },
+        { id: "test", label: "اختبار كود", desc: "سلّم الاختبارات الآلي: كل مهمة نجاح أو فشل.", need: "" },
+        { id: "review", label: "مراجعة كود", desc: "يقرا كود ويطلّع الملاحظات والمخاطر.", need: "" },
+        { id: "vulnreport", label: "تقرير ثغرات للكود", desc: "تقرير ثغرات مفهوم مع طريقة الإصلاح.", need: "" },
+        { id: "security", label: "تحليل أمني", desc: "فحص أمان اللوحة والأدوات اللي شغالة.", need: "" },
+        { id: "site", label: "بناء موقع", desc: "يبني صفحة كاملة من طلب واحد.", need: "" },
+        { id: "publish", label: "نشر", desc: "يرفع الموقع ويطلّع لينك حقيقي.", need: "github" },
+        { id: "image", label: "صور", desc: "توليد صورة من وصف.", need: "cf" },
+        { id: "video", label: "فيديو", desc: "تسجيل فيديو من الشرائح.", need: "" },
+        { id: "search", label: "بحث ويب", desc: "بحث سريع وروابط حقيقية.", need: "cf" },
+        { id: "analyze", label: "تحليل بيانات", desc: "أرقام اللوحة: إجماليات واتجاهات.", need: "" },
+        { id: "summarize", label: "تلخيص ملفات", desc: "يقرا ملف ويلخّصه.", need: "" },
+        { id: "plan", label: "خطة مشروع", desc: "خطة في خطوات لمشروع.", need: "" },
+        { id: "ask", label: "سؤال حر بالموديل", desc: "أي سؤال يتجاوب من موديل.", need: "model" },
+        { id: "export", label: "تصدير تقرير", desc: "ينزّل تقرير بكل العمليات.", need: "" }
+      ]
+    },
+    {
+      id: "conns",
+      title: "الاتصالات",
+      note: "لو قفلت اتصال، الإيجنت مش هيستخدمه ومش هيحاول.",
+      items: [
+        { id: "conn-cloudflare", label: "Cloudflare", desc: "وركر البحث + توليد الصور.", need: "cf" },
+        { id: "conn-supabase", label: "Supabase", desc: "دوال النشر والصور.", need: "supabase" },
+        { id: "conn-github", label: "GitHub", desc: "فحص المستودع والنشر.", need: "github" },
+        { id: "conn-google", label: "Google", desc: "موديل Gemini في الإجابات.", need: "model" }
+      ]
+    }
   ];
 
-  /* ---------- أدوات صغيرة ---------- */
+  var LABELS = {};
+  GROUPS.forEach(function (group) {
+    group.items.forEach(function (item) { LABELS[item.id] = item.label; });
+  });
 
-  function $(id) { return document.getElementById(id); }
+  var NEEDS = [
+    { id: "shodan", label: "Shodan", storeKey: "core.key.shodan", optional: true, url: "https://account.shodan.io/", placeholder: "الصق مفتاح Shodan", note: "اختياري — من غير مفتاح بيستخدم الخدمة المجانية." },
+    { id: "virustotal", label: "VirusTotal", storeKey: "core.key.virustotal", url: "https://www.virustotal.com/gui/my-apikey", placeholder: "الصق مفتاح VirusTotal", note: "لازم لفحص الملفات والدومينات." },
+    { id: "github", label: "توكن GitHub", storeKey: "path.gh.token", url: "https://github.com/settings/tokens", placeholder: "الصق توكن GitHub", note: "صلاحية Contents = Read and write — للنشر وفحص المستودع." },
+    { id: "cf", label: "توكن Cloudflare", storeKey: "core.cf.token", url: "https://dash.cloudflare.com/profile/api-tokens", placeholder: "الصق توكن Cloudflare", note: "لتوليد الصور ونشر المواقع." },
+    { id: "model", label: "مفتاح موديل", storeKey: "", many: ["core.key.groq", "core.key.google", "core.key.openrouter_free", "core.key.deepseek", "core.key.anthropic"], url: "https://console.groq.com/keys", placeholder: "الصق مفتاح Groq", note: "أي مزوّد — Groq مجاني وبيشتغل على طول." }
+  ];
+
+  /* ---------- الحالة ---------- */
+
+  var cache = null;
+  var source = "local";
+  var syncNote = "";
+
+  function readCache() {
+    try {
+      var raw = store.get(CACHE_KEY, "");
+      var data = raw ? JSON.parse(raw) : null;
+      return data && typeof data === "object" ? data : {};
+    } catch (e) { return {}; }
+  }
+
+  function state() {
+    if (!cache) cache = readCache();
+    return cache;
+  }
+
+  function isOn(id) {
+    return state()[id] !== false;
+  }
+
+  function saveCache() {
+    try { store.set(CACHE_KEY, JSON.stringify(state())); } catch (e) {}
+  }
+
+  function mirrorPerms() {
+    try { store.set(PERMS_KEY, JSON.stringify(state())); } catch (e) {}
+  }
+
+  function setOn(id, on) {
+    state()[id] = !!on;
+    saveCache();
+    mirrorPerms();
+    push(id, !!on);
+    document.dispatchEvent(new CustomEvent("core:agent-settings", { detail: { key: id, on: !!on } }));
+    document.dispatchEvent(new CustomEvent("agent:perm", { detail: { id: id, key: id, on: !!on, enabled: !!on } }));
+  }
+
+  function attachContract() {
+    var A = window.CoreAgent;
+    if (!A) return false;
+    A.getPermissions = function () {
+      var copy = {};
+      var s = state();
+      Object.keys(s).forEach(function (k) { copy[k] = s[k] !== false; });
+      return copy;
+    };
+    A.setPermission = function (id, on) { setOn(id, on !== false); };
+    A.isAllowed = function (id) { return isOn(id); };
+    if (!A.__acWrapped && typeof A.run === "function") {
+      var origRun = A.run;
+      A.run = function (text) {
+        var raw = String(text == null ? "" : text);
+        var parts = raw.split(/[،,]|\s+(?:ثم|بعدها|بعدين)\s+/).map(function (p) { return p.trim(); }).filter(Boolean);
+        running = { text: clip(raw, 80), at: Date.now(), queue: parts.slice(1) };
+        renderTasks([]);
+        var out = origRun.apply(this, arguments);
+        Promise.resolve(out).then(function () { running = null; refreshLog(); }, function () { running = null; refreshLog(); });
+        return out;
+      };
+      A.__acWrapped = true;
+    }
+    return true;
+  }
+
+  /* ---------- سوبابيز ---------- */
+
+  function session() {
+    var raw = null;
+    try { raw = JSON.parse(store.get("core.auth.session", "") || "null"); } catch (e) { raw = null; }
+    if (raw && raw.token) return { token: raw.token };
+    try { raw = JSON.parse(store.get("core.sb.session", "") || "null"); } catch (e) { raw = null; }
+    if (raw && raw.access_token) return { token: raw.access_token };
+    return null;
+  }
+
+  function rest(path, options) {
+    var s = session();
+    if (!s) return Promise.reject(new Error("no-session"));
+    var opts = options || {};
+    return fetch(SB_URL + "/rest/v1" + path, {
+      method: opts.method || "GET",
+      headers: {
+        "apikey": SB_KEY,
+        "Authorization": "Bearer " + s.token,
+        "Content-Type": "application/json",
+        "Prefer": opts.prefer || "return=minimal"
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (response) {
+      if (!response.ok) {
+        return response.text().then(function (text) {
+          var err = new Error("HTTP " + response.status + " " + String(text || "").slice(0, 120));
+          err.status = response.status;
+          throw err;
+        });
+      }
+      return response.text().then(function (text) {
+        try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
+      });
+    });
+  }
+
+  function push(id, on) {
+    if (!session()) { source = "local"; paintStatus(); return; }
+    rest("/" + TABLE + "?on_conflict=user_id,key", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: [{ key: id, enabled: !!on, updated_at: new Date().toISOString() }]
+    }).then(function () {
+      source = "cloud";
+      syncNote = "";
+      paintStatus();
+    }, function (error) {
+      syncNote = (error && error.status === 401) ? "الجلسة انتهت — سجّل دخولك تاني." : "الحفظ في السحابة مش شغال — محفوظ على الجهاز.";
+      source = "local";
+      paintStatus();
+    });
+  }
+
+  function loadRemote() {
+    if (!session()) { source = "local"; paintStatus(); return Promise.resolve(false); }
+    return rest("/" + TABLE + "?select=key,enabled", { prefer: "return=representation" }).then(function (rows) {
+      var merged = state();
+      (rows || []).forEach(function (row) {
+        if (!row || !row.key) return;
+        merged[row.key] = row.enabled !== false;
+      });
+      cache = merged;
+      saveCache();
+      mirrorPerms();
+      source = "cloud";
+      syncNote = "";
+      var remote = {};
+      (rows || []).forEach(function (row) { if (row && row.key) remote[row.key] = true; });
+      Object.keys(merged).forEach(function (key) { if (!remote[key]) push(key, merged[key]); });
+      paintStatus();
+      return true;
+    }, function (error) {
+      source = "local";
+      syncNote = (error && error.status === 401) ? "الجلسة انتهت — الحفظ على الجهاز بس." : "مش قادر أوصل للسحابة — الحفظ على الجهاز.";
+      paintStatus();
+      return false;
+    });
+  }
+
+  /* ---------- المخزن والسجل ---------- */
+
+  function memoryLoad() {
+    if (!session()) return Promise.resolve([]);
+    return rest("/" + MEM_TABLE + "?select=key,value,updated_at&order=updated_at.desc&limit=50", { prefer: "return=representation" })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return []; });
+  }
+
+  function memorySave(key, value) {
+    if (!session()) return Promise.reject(new Error("no-session"));
+    return rest("/" + MEM_TABLE + "?on_conflict=user_id,key", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: [{ key: key, value: value, updated_at: new Date().toISOString() }]
+    });
+  }
+
+  function memoryDelete(key) {
+    if (!session()) return Promise.reject(new Error("no-session"));
+    return rest("/" + MEM_TABLE + "?key=eq." + encodeURIComponent(key), { method: "DELETE" });
+  }
+
+  function logWrite(entry, source) {
+    if (!entry || !session()) return Promise.resolve(false);
+    var who = source === "main" ? "main" : "agent";
+    return rest("/" + LOG_TABLE, {
+      method: "POST",
+      prefer: "return=minimal",
+      body: [{
+        tool: String(entry.skill || entry.tool || "").slice(0, 60),
+        ok: !!entry.ok,
+        note: (function () {
+          var txt = String(entry.text || entry.note || "");
+          var need = String(entry.need || "").slice(0, 40);
+          var st = entry.state || (entry.ok ? "ok" : (need ? "key" : "fail"));
+          if (st === "key") txt += " · محتاج مفتاح" + (need ? ": " + need : "");
+          else if (st === "permit") txt += " · محتاج إذن";
+          return txt.slice(0, 400);
+        })(),
+        ms: Number(entry.ms || 0),
+        source: who
+      }]
+    }).then(function () { return true; }, function () { return false; });
+  }
+
+  function logLoad() {
+    if (!session()) return Promise.resolve([]);
+    return rest("/" + LOG_TABLE + "?select=tool,ok,note,ms,source,created_at&order=created_at.desc&limit=40", { prefer: "return=representation" })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return []; });
+  }
+
+  /* ---------- طابور الليلي + ذاكرة المشروع ---------- */
+
+  var CMD_TABLE = "agent_commands";
+  var PROJ_TABLE = "project_memory";
+  var QUEUE_KEY = "agent.queue.v1";
+  var PROJ_KEY = "agent.projects.v1";
+
+  function localList(key) {
+    try {
+      var list = JSON.parse(store.get(key, "[]"));
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
+  function localSave(key, list) {
+    try { store.set(key, JSON.stringify(list.slice(-120))); } catch (e) {}
+  }
+
+  function cmdLoad() {
+    if (!session()) return Promise.resolve(localList(QUEUE_KEY));
+    return rest("/" + CMD_TABLE + "?select=id,text,status,note,position,created_at&order=position.asc,created_at.asc&limit=60", { prefer: "return=representation" })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return localList(QUEUE_KEY); });
+  }
+
+  function cmdAdd(text) {
+    var clean = String(text == null ? "" : text).trim();
+    if (clean.length < 2) return Promise.reject(new Error("اكتب الأمر الأول"));
+    if (!session()) {
+      var list = localList(QUEUE_KEY);
+      list.push({ id: "local-" + Date.now(), text: clean, status: "queued", note: "", position: list.length, created_at: new Date().toISOString() });
+      localSave(QUEUE_KEY, list);
+      return Promise.resolve(true);
+    }
+    return rest("/" + CMD_TABLE, {
+      method: "POST",
+      prefer: "return=minimal",
+      body: [{ text: clean.slice(0, 500), status: "queued", position: Math.floor(Date.now() / 1000) }]
+    });
+  }
+
+  function cmdPatch(id, patch) {
+    if (!session() || String(id).indexOf("local-") === 0) {
+      var list = localList(QUEUE_KEY).map(function (row) {
+        if (row.id !== id) return row;
+        var next = {};
+        Object.keys(row).forEach(function (k) { next[k] = row[k]; });
+        Object.keys(patch || {}).forEach(function (k) { next[k] = patch[k]; });
+        return next;
+      });
+      localSave(QUEUE_KEY, list);
+      return Promise.resolve(true);
+    }
+    var body = {};
+    Object.keys(patch || {}).forEach(function (k) { body[k] = patch[k]; });
+    body.updated_at = new Date().toISOString();
+    return rest("/" + CMD_TABLE + "?id=eq." + encodeURIComponent(id), { method: "PATCH", prefer: "return=minimal", body: body });
+  }
+
+  function cmdDelete(id) {
+    if (!session() || String(id).indexOf("local-") === 0) {
+      localSave(QUEUE_KEY, localList(QUEUE_KEY).filter(function (row) { return row.id !== id; }));
+      return Promise.resolve(true);
+    }
+    return rest("/" + CMD_TABLE + "?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+  }
+
+  function cmdClearDone() {
+    if (!session()) {
+      localSave(QUEUE_KEY, localList(QUEUE_KEY).filter(function (row) { return row.status !== "done" && row.status !== "failed"; }));
+      return Promise.resolve(true);
+    }
+    return rest("/" + CMD_TABLE + "?status=in.(done,failed)", { method: "DELETE" });
+  }
+
+  function projLoad() {
+    if (!session()) return Promise.resolve(localList(PROJ_KEY));
+    return rest("/" + PROJ_TABLE + "?select=project,key,value,updated_at&order=updated_at.desc&limit=80", { prefer: "return=representation" })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return localList(PROJ_KEY); });
+  }
+
+  function projSave(project, key, value) {
+    var p = String(project == null ? "" : project).trim() || "core";
+    var k = String(key == null ? "" : key).trim();
+    var v = value == null ? "" : value;
+    if (k.length < 2) return Promise.reject(new Error("اكتب اسم الحاجة الأول"));
+    if (!session()) {
+      var list = localList(PROJ_KEY).filter(function (row) { return !(row.project === p && row.key === k); });
+      list.unshift({ project: p, key: k, value: v, updated_at: new Date().toISOString() });
+      localSave(PROJ_KEY, list);
+      return Promise.resolve(true);
+    }
+    return rest("/" + PROJ_TABLE + "?on_conflict=user_id,project,key", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: [{ project: p, key: k, value: v, updated_at: new Date().toISOString() }]
+    });
+  }
+
+  function projDelete(project, key) {
+    var p = String(project || "");
+    var k = String(key || "");
+    if (!session()) {
+      localSave(PROJ_KEY, localList(PROJ_KEY).filter(function (row) { return !(row.project === p && row.key === k); }));
+      return Promise.resolve(true);
+    }
+    return rest("/" + PROJ_TABLE + "?project=eq." + encodeURIComponent(p) + "&key=eq." + encodeURIComponent(k), { method: "DELETE" });
+  }
+
+  var queueBusy = false;
+
+  function runQueue() {
+    if (queueBusy) return Promise.resolve(false);
+    queueBusy = true;
+    return cmdLoad().then(function (rows) {
+      var todo = (rows || []).filter(function (row) { return row.status === "queued" || row.status === "running"; });
+      if (!todo.length) { queueBusy = false; return false; }
+      var chain = Promise.resolve();
+      todo.forEach(function (row) {
+        chain = chain.then(function () {
+          return cmdPatch(row.id, { status: "running", note: "" })
+            .then(function () { return refreshQueue(); })
+            .then(function () {
+              var engine = window.CoreAgent;
+              if (!engine || typeof engine.run !== "function") throw new Error("محرّك الإيجنت مش محمّل");
+              return Promise.resolve(engine.run(row.text));
+            })
+            .then(function (out) {
+              var text = typeof out === "string" ? out : (out && (out.text || out.answer)) || "";
+              return cmdPatch(row.id, { status: "done", note: clip(text, 300) })
+                .then(function () { return logWrite({ text: "طابور: " + clip(row.text, 70), ok: true, tool: "queue" }, "main"); });
+            }, function (error) {
+              return cmdPatch(row.id, { status: "failed", note: clip((error && error.message) || "فشل", 200) })
+                .then(function () { return logWrite({ text: "طابور فشل: " + clip(row.text, 60), ok: false, tool: "queue" }, "main"); });
+            });
+        });
+      });
+      return chain.then(function () { queueBusy = false; refreshQueue(); refreshLog(); return true; },
+        function () { queueBusy = false; refreshQueue(); return false; });
+    }, function () { queueBusy = false; return false; });
+  }
+
+  function isNight() {
+    var hour = new Date().getHours();
+    return hour >= 0 && hour < 6;
+  }
+
+  /* ---------- مساعدات ---------- */
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -54,25 +448,14 @@
     return node;
   }
 
-  function esc(v) {
-    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-
-  function now() { return Date.now(); }
-
-  function stamp(ms) {
-    var d = new Date(ms);
-    return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
+  function stamp(value) {
+    var d = new Date(value || 0);
+    if (isNaN(d.getTime())) return "—";
+    return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
   }
 
   function ar(n) {
     try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); }
-  }
-
-  function latinDigits(str) {
-    return String(str == null ? "" : str)
-      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
   }
 
   function clip(text, max) {
@@ -80,3611 +463,906 @@
     return t.length > max ? t.slice(0, max) + "…" : t;
   }
 
-  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function needOf(id) {
+    var found = null;
+    NEEDS.forEach(function (need) { if (need.id === id) found = need; });
+    return found;
+  }
 
-  function loadLog() {
+  function needReady(needId) {
+    if (!needId) return true;
+    var need = needOf(needId);
+    if (!need) return true;
+    if (need.many) return need.many.some(function (key) { return String(store.get(key, "") || "").trim().length > 4; });
+    if (need.id === "supabase") return !!session();
+    return String(store.get(need.storeKey, "") || "").trim().length > 4;
+  }
+
+  function readLocalLog() {
     try {
       var list = JSON.parse(store.get(LOG_KEY, "[]"));
       return Array.isArray(list) ? list : [];
     } catch (e) { return []; }
   }
 
-  function saveLog(list) {
-    try { store.set(LOG_KEY, JSON.stringify(list.slice(-200))); } catch (e) {}
-  }
-
-  function config() {
-    try {
-      var raw = store.get(CFG_KEY, "");
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return { provider: "local", model: "" };
-  }
-
-  function saveConfig(cfg) {
-    try { store.set(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
-  }
-
-  function getKey(name) {
-    try { return String(store.get(name, "") || "").trim(); } catch (e) { return ""; }
-  }
-
-  function ghToken() {
-    try {
-      return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
-    } catch (e) { return ""; }
-  }
-
-  function openSection(name) {
-    var el2 = document.querySelector('.section-item[data-open="' + name + '"]') ||
-              document.querySelector('.tab[data-open="' + name + '"]');
-    if (!el2) return false;
-    el2.click();
-    return true;
-  }
-
-  function visibleSection() {
-    var list = [].slice.call(document.querySelectorAll("section.section")).filter(function (s) { return !s.hidden; });
-    return list.length ? list[list.length - 1].getAttribute("data-section") : "";
-  }
-
-  /* ---------- الصلاحيات: مفتاح لكل قدرة ---------- */
-
-  var PERM_KEY = "agent.perms.v1";
-
-  function loadPerms() {
-    try {
-      var raw = store.get(PERM_KEY, "");
-      var data = raw ? JSON.parse(raw) : {};
-      return data && typeof data === "object" ? data : {};
-    } catch (e) { return {}; }
-  }
-
-  /* ---------- مفاتيح التشغيل/الإيقاف من «تحكم الإيجنت» ----------
-     المستخدم هو اللي بيقفل ويفتح. لو حاجة مقفولة، الإيجنت ميشغّلهاش
-     ويرجّع رسالة واضحة — مش يحاول ويفشل من غير سبب مفهوم. */
-  function allowed(id) {
-    var S = window.CoreAgentSettings;
-    if (!S || !S.isOn) return true;
-    try { return S.isOn(id); } catch (e) { return true; }
-  }
-
-  function lockText(id) {
-    var S = window.CoreAgentSettings;
-    var label = (S && S.label) ? S.label(id) : id;
-    return "🔒 «" + label + "» مقفولة منك في «تحكم الإيجنت» — افتحها من هناك وأنا أشغّلها على طول.";
-  }
-
-  function locked(id) {
-    return { ok: false, locked: true, text: lockText(id) };
-  }
-
-  var PERM_ALIAS = { publish: "publish", image: "image", ask: "ask", search: "search", github: "conn-github", virustotal: "conn-cloudflare", shodan: "conn-cloudflare" };
-
-  function permOn(id) {
-    var perms = loadPerms();
-    if (perms[id] === false) return false;
-    var S = window.CoreAgentSettings;
-    if (S && typeof S.isOn === "function") {
-      try {
-        if (!S.isOn(id)) return false;
-        var alias = PERM_ALIAS[id];
-        if (alias && !S.isOn(alias)) return false;
-      } catch (e) { return true; }
-    }
-    return true;
-  }
-
-  function setPermission(id, on) {
-    var perms = loadPerms();
-    perms[id] = !!on;
-    try { store.set(PERM_KEY, JSON.stringify(perms)); } catch (e) {}
-    var S = window.CoreAgentSettings;
-    if (S && typeof S.set === "function") { try { S.set(id, !!on); } catch (e) {} }
-    try { window.dispatchEvent(new CustomEvent("agent:perm", { detail: { id: id, on: !!on } })); } catch (e) {}
-    return perms;
-  }
-
-  function allPermissions() {
-    var perms = loadPerms();
-    var out = {};
-    Object.keys(TOOLS).forEach(function (id) { out[id] = perms[id] === false ? false : true; });
-    return out;
-  }
-
-  /* ---------- المشاريع: تعليمات وملفات لكل مشروع ----------
-     كل مشروع ليه اسم وتعليمات وملفات. المشروع النشط بيتمسك في كل رد،
-     فأي شغل بعد كده بيتم في سياقه من غير ما تكرر الكلام. */
-
-  var PRJ_KEY = "agent.projects.v1";
-  var PRJ_MAX = 20;
-  var PRJ_FILES_MAX = 12;
-  var PRJ_FILE_CHARS = 4000;
-
-  function prjLoad() {
-    try {
-      var data = JSON.parse(store.get(PRJ_KEY, "null"));
-      if (data && Array.isArray(data.list)) {
-        data.list.forEach(function (p) {
-          if (!Array.isArray(p.files)) p.files = [];
-          if (typeof p.instructions !== "string") p.instructions = "";
-        });
-        return data;
-      }
-    } catch (e) {}
-    return { active: "", list: [] };
-  }
-
-  function prjSave(data) {
-    try { store.set(PRJ_KEY, JSON.stringify(data)); } catch (e) {}
-    return data;
-  }
-
-  function prjActive(source) {
-    var data = source || prjLoad();
-    for (var i = 0; i < data.list.length; i += 1) if (data.list[i].id === data.active) return data.list[i];
-    return null;
-  }
-
-  function prjFind(data, name) {
-    var want = String(name || "").trim().toLowerCase();
-    if (!want) return null;
-    for (var i = 0; i < data.list.length; i += 1) {
-      var p = data.list[i];
-      if (p.id === name || p.name.toLowerCase() === want) return p;
-    }
-    return null;
-  }
-
-  function prjBrief() {
-    var p = prjActive();
-    if (!p) return "";
-    var bits = ["المشروع: " + p.name];
-    if (p.instructions) bits.push("تعليماته: " + clip(p.instructions, 160));
-    if (p.files.length) bits.push("ملفاته: " + p.files.map(function (f) { return f.name; }).join("، "));
-    return bits.join(" · ");
-  }
-
-  function prjSummary(p) {
-    var activeId = prjLoad().active;
-    var lines = ["المشروع: " + p.name + (p.id === activeId ? " (النشط)" : "")];
-    lines.push("التعليمات: " + (p.instructions || "مفيش — قول «تعليمات المشروع: ...»"));
-    lines.push("الملفات: " + (p.files.length ? p.files.map(function (f) { return f.name + " (" + f.text.length + " حرف)"; }).join("، ") : "مفيش"));
-    return lines.join("\n");
-  }
-
-  /* ---------- الذاكرة: يتعلم من اللي عمله ---------- */
-
-  var MEM_KEY = "agent.memory.v1";
-  var MEM_MAX = 200;
-
-  function memLoad() {
-    try {
-      var list = JSON.parse(store.get(MEM_KEY, "[]"));
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
-  }
-
-  function memSave(list) {
-    try { store.set(MEM_KEY, JSON.stringify(list.slice(-MEM_MAX))); } catch (e) {}
-  }
-
-  function memAdd(kind, text, extra) {
-    var body = clip(text, 400);
-    if (!body) return null;
-    var list = memLoad();
-    var item = { at: now(), kind: kind || "نتيجة", text: body, extra: extra || "" };
-    if (list.some(function (m) { return m.text === body; })) return item;
-    list.push(item);
-    memSave(list);
-    return item;
-  }
-
-  function memRecall(query, limit) {
-    var words = String(query || "").toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; });
-    var list = memLoad();
-    if (!words.length) return list.slice(-(limit || 3)).reverse();
-    var scored = list.map(function (m) {
-      var text = (m.text + " " + (m.extra || "")).toLowerCase();
-      var score = 0;
-      words.forEach(function (w) { if (text.indexOf(w) !== -1) score += 1; });
-      return { m: m, score: score };
-    }).filter(function (x) { return x.score > 0; }).sort(function (a, b) { return b.score - a.score; });
-    return scored.slice(0, limit || 3).map(function (x) { return x.m; });
-  }
-
-
-
-  /* ---------- فهرس المعرفة: كل اللي عندك في مكان واحد قابل للسؤال ---------- */
-
-  var KB_KEY = "agent.kb.v1";
-  var KB_MAX = 400;
-
-  function kbNorm(s) {
-    return String(s || "")
-      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-      .replace(/[أإآا]/g, "ا")
-      .replace(/ى/g, "ي")
-      .replace(/ة/g, "ه")
-      .replace(/[^\u0600-\u06FF0-9a-zA-Z\s]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLowerCase();
-  }
-
-  function kbTokens(s) {
-    var words = kbNorm(s).split(" ").filter(function (w) { return w.length > 2; });
-    var out = [];
-    words.forEach(function (w) { if (out.indexOf(w) === -1) out.push(w); });
-    return out;
-  }
-
-  function kbLoad() {
-    try { var l = JSON.parse(store.get(KB_KEY, "[]")); return Array.isArray(l) ? l : []; } catch (e) { return []; }
-  }
-
-  function kbSave(list) {
-    try { store.set(KB_KEY, JSON.stringify((list || []).slice(-KB_MAX))); } catch (e) {}
-  }
-
-  function kbUpsert(list, entry) {
-    var body = clip(String(entry.text || ""), 1200);
-    if (!body) return;
-    var key = entry.source + "|" + entry.title;
-    var tokens = kbTokens(body + " " + entry.title);
-    var item = { key: key, source: entry.source, title: entry.title, text: body, tokens: tokens, at: now() };
-    for (var i = 0; i < list.length; i += 1) {
-      if (list[i].key === key) { list[i] = item; return; }
-    }
-    list.push(item);
-  }
-
-  function kbIndex() {
-    var list = [];
-    var counts = {};
-
-    var data = prjLoad();
-    (data.list || []).forEach(function (p) {
-      kbUpsert(list, { source: "مشروع", title: p.name, text: (p.instructions || "") + " " + (p.files || []).map(function (f) { return (f.name || "") + ": " + (f.content || ""); }).join(" ") });
-      counts["مشروع"] = (counts["مشروع"] || 0) + 1 + (p.files || []).length;
-      (p.files || []).forEach(function (f) {
-        kbUpsert(list, { source: "ملف مشروع", title: p.name + "/" + f.name, text: f.content });
-      });
-    });
-
-    memLoad().forEach(function (m, i) {
-      kbUpsert(list, { source: "ذاكرة", title: (m.kind || "نتيجة") + " #" + (i + 1), text: m.text + " " + (m.extra || "") });
-      counts["ذاكرة"] = (counts["ذاكرة"] || 0) + 1;
-    });
-
-    rulesLoad().forEach(function (r) {
-      kbUpsert(list, { source: "قاعدة", title: "قاعدة #" + r.id, text: r.text + " " + (r.why || "") });
-      counts["قاعدة"] = (counts["قاعدة"] || 0) + 1;
-    });
-
-    try {
-      var site = JSON.parse(store.get(SITE_KEY, "null"));
-      if (site && site.topic) {
-        kbUpsert(list, { source: "موقع", title: site.topic, text: String(site.html || "").replace(/<[^>]+>/g, " ").slice(0, 1200) });
-        counts["موقع"] = (counts["موقع"] || 0) + 1;
-      }
-    } catch (e) {}
-
-    loadLog().slice(-60).forEach(function (e, i) {
-      kbUpsert(list, { source: "سجل", title: "أمر #" + (i + 1), text: (e.text || "") + " " + (e.skill || "") });
-      counts["سجل"] = (counts["سجل"] || 0) + 1;
-    });
-
-    kbSave(list);
-    return { total: list.length, counts: counts };
-  }
-
-  function kbAsk(query, limit) {
-    var q = kbTokens(query);
-    var list = kbLoad();
-    if (!list.length) { var built = kbIndex(); list = kbLoad(); if (!list.length) return { hits: [], total: 0, built: built }; }
-    if (!q.length) return { hits: [], total: list.length, built: null };
-    var scored = list.map(function (item) {
-      var score = 0;
-      q.forEach(function (w) {
-        if (item.tokens.indexOf(w) !== -1) score += 3;
-        else if (item.text.toLowerCase().indexOf(w) !== -1) score += 1;
-      });
-      if (kbNorm(item.title).indexOf(kbNorm(query)) !== -1) score += 4;
-      return { item: item, score: score };
-    }).filter(function (x) { return x.score > 0; })
-      .sort(function (a, b) { return b.score - a.score; });
-    return { hits: scored.slice(0, limit || 3), total: list.length, built: null };
-  }
-
-  /* ---------- قواعد التعلم: كل فشل يتحوّل قاعدة تُقرأ قبل المهام ---------- */
-
-  var RULES_KEY = "agent.rules.v1";
-  var RULES_MAX = 120;
-
-  function rulesLoad() {
-    try { var l = JSON.parse(store.get(RULES_KEY, "[]")); return Array.isArray(l) ? l : []; } catch (e) { return []; }
-  }
-
-  function rulesSave(list) {
-    try { store.set(RULES_KEY, JSON.stringify((list || []).slice(-RULES_MAX))); } catch (e) {}
-  }
-
-  function ruleAdd(text, source, pattern, why) {
-    var body = clip(String(text || ""), 240);
-    if (!body) return null;
-    var list = rulesLoad();
-    var found = list.filter(function (r) { return r.text === body; })[0];
-    if (found) { found.disabled = false; rulesSave(list); return found; }
-    var nextId = 1;
-    list.forEach(function (r) { if (r.id >= nextId) nextId = r.id + 1; });
-    var item = {
-      id: nextId, text: body, pattern: pattern || "", why: why || "",
-      source: source || "", at: now(), disabled: false, hits: 0
-    };
-    list.push(item);
-    rulesSave(list);
-    return item;
-  }
-
-  function rulesActive() { return rulesLoad().filter(function (r) { return !r.disabled; }); }
-
-  function rulesMatch(text) {
-    var out = [];
-    rulesActive().forEach(function (r) {
-      if (!r.pattern) return;
-      try { if (new RegExp(r.pattern, "i").test(String(text || ""))) out.push(r); } catch (e) {}
-    });
-    return out;
-  }
-
-  function rulesTouch(hints) {
-    if (!hints || !hints.length) return;
-    var all = rulesLoad();
-    all.forEach(function (r) {
-      if (hints.some(function (h) { return h.id === r.id; })) r.hits = (r.hits || 0) + 1;
-    });
-    rulesSave(all);
-  }
-
-  function ruleLearn(text, note, skill) {
-    var t = String(text || ""), n = String(note || "");
-    if (/إذن/.test(n)) {
-      return ruleAdd("أي فحص لموقع مش بتاعنا لازم يتبعه «عندي إذن» أو «موقعي» في نفس الأمر.",
-        "فشل: " + clip(t, 60), "فحص|افحص|سكان|تقرير", "الفحص بيرفض من غير إذن");
-    }
-    if (/مفتاح|توكن/.test(n)) {
-      return ruleAdd("الأداة «" + (skill || "—") + "» محتاجة مفتاح — تتسمّى «محتاجة مفتاح» مش فشل ومتحسبش خطأ.",
-        "فشل: " + clip(t, 60), "", "نقص مفتاح مش عيب تنفيذ");
-    }
-    if (/اكتب/.test(n)) {
-      return ruleAdd("لو الأمر ناقص هدف أو رقم، اسأل عن الناقص في سطر واحد قبل التنفيذ.",
-        "فشل: " + clip(t, 60), "", "أمر ناقص");
-    }
-    if (!skill || skill === "—") {
-      return ruleAdd("لو مفيش أداة للأمر، اقترح أقرب أداة أو اشرح البديل بدل «مش فاهم».",
-        "فشل: " + clip(t, 60), "", "أداة مش موجودة");
-    }
-    return ruleAdd("الأمر «" + clip(t, 60) + "» فشل — قبل إعادته راجع المدخلات أو استخدم أداة أقرب.",
-      "فشل: " + clip(t, 60), "", "فشل تنفيذ");
-  }
-
-  /* ---------- قراءة بيانات اللوحة ---------- */
-
-  function readArray(key) {
-    try {
-      var raw = store.get(key, "");
-      if (!raw) return [];
-      var data = JSON.parse(raw);
-      if (Array.isArray(data)) return data;
-      if (data && Array.isArray(data.items)) return data.items;
-      if (data && Array.isArray(data.rows)) return data.rows;
-      if (data && Array.isArray(data.list)) return data.list;
-      return [];
-    } catch (e) { return []; }
-  }
-
-  function numOf(item, names) {
-    for (var i = 0; i < names.length; i += 1) {
-      var v = item && item[names[i]];
-      if (v != null && v !== "" && isFinite(Number(v))) return Number(v);
-    }
-    return 0;
-  }
-
-  function dateOf(item) {
-    var keys = ["date", "at", "createdAt", "created_at", "day", "time"];
-    for (var i = 0; i < keys.length; i += 1) {
-      var v = item && item[keys[i]];
-      if (v) {
-        var d = new Date(v);
-        if (!isNaN(d.getTime())) return d;
-      }
-    }
-    return null;
-  }
-
-  function counts() {
-    var inv = readArray("invoices.v1");
-    var stock = readArray("stock.items.v1");
-    var cust = readArray("customers.v1");
-    var exp = readArray("expenses.v1");
-    return { invoices: inv.length, stock: stock.length, customers: cust.length, expenses: exp.length };
-  }
-
-  /* ---------- شبكة ---------- */
-
-  function fetchJson(url, options, ms) {
-    var opts = options || {};
-    var timer = null;
-    var controller = null;
-    try { controller = new AbortController(); opts.signal = controller.signal; } catch (e) {}
-    var guard = new Promise(function (resolve, reject) {
-      timer = setTimeout(function () {
-        try { if (controller) controller.abort(); } catch (e) {}
-        reject(new Error("الطلب خد وقت أطول من " + Math.round((ms || 15000) / 1000) + " ثانية"));
-      }, ms || 15000);
-    });
-    var call = fetch(url, opts).then(function (response) {
-      return response.text().then(function (text) {
-        var body = null;
-        try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
-        return { status: response.status, ok: response.ok, body: body, text: text };
-      });
-    });
-    return Promise.race([call, guard]).then(function (result) {
-      clearTimeout(timer);
-      return result;
-    }, function (error) {
-      clearTimeout(timer);
-      throw error;
-    });
-  }
-
-  function netError(error) {
-    var msg = String((error && error.message) || error || "");
-    if (/abort|وقت أطول/i.test(msg)) return "الطلب خد وقت طويل — جرّب تاني.";
-    if (/Failed to fetch|NetworkError|load failed/i.test(msg)) return "مفيش نت، أو الموقع رافض الاتصال من المتصفح.";
-    return msg || "خطأ شبكة غير معروف";
-  }
-
-  function webSearch(query, limit) {
-    if (!permOn("conn-cloudflare")) return Promise.reject(new Error("Cloudflare مقفول منك في شاشة الإيجنت"));
-    return fetchJson(SEARCH_WORKER + "/?q=" + encodeURIComponent(query), {}, 20000).then(function (res) {
-      if (!res.ok || !res.body || !Array.isArray(res.body.results)) {
-        throw new Error("البحث رجّع HTTP " + res.status);
-      }
-      return res.body.results.slice(0, limit || 6).map(function (item) {
-        var host = "";
-        try { host = new URL(item.url).hostname.replace(/^www\./, ""); } catch (e) { host = ""; }
-        return { title: item.title || item.url, url: item.url, snippet: String(item.snippet || "").slice(0, 300), host: host };
-      });
-    });
-  }
-
-  function readPage(url) {
-    var target = /^https?:\/\//i.test(url) ? url : "https://" + url;
-    return fetchJson("https://r.jina.ai/" + target, {}, 25000).then(function (res) {
-      if (!res.ok) throw new Error("الصفحة رجّعت HTTP " + res.status);
-      var text = String(res.text || "");
-      if (!text.trim()) throw new Error("الصفحة رجعت فاضية");
-      var title = (text.match(/^Title:\s*(.+)$/m) || [])[1] || target;
-      return { title: title.trim(), text: text, chars: text.length };
-    });
-  }
-
-  /* ============================================================
-     الأدوات الأمنية الدفاعية (خاصة بالإيجنت)
-     كلها للفحص والتحليل: ثغرات في مكتبات، حالة دومين/آيبي،
-     ملفات مشبوهة، أسرار مسرّبة في ريبو، وقراءة صفحة للتفتيش.
-     ============================================================ */
-
-  var NVD_LAST = 0;
-  var NVD_CACHE = {};
-
-  function severityAr(sev) {
-    var s = String(sev || "").toUpperCase();
-    if (s === "CRITICAL") return "حرجة";
-    if (s === "HIGH") return "عالية";
-    if (s === "MEDIUM" || s === "MODERATE") return "متوسطة";
-    if (s === "LOW") return "منخفضة";
-    return "غير محددة";
-  }
-
-  function cveRow(cve) {
-    var metrics = cve.metrics || {};
-    var score = 0;
-    var sev = "";
-    var order = ["cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"];
-    for (var i = 0; i < order.length; i += 1) {
-      var arr = metrics[order[i]];
-      if (arr && arr.length) {
-        var first = arr[0] || {};
-        var data = first.cvssData || {};
-        score = Number(data.baseScore || 0);
-        sev = data.baseSeverity || first.baseSeverity || "";
-        break;
-      }
-    }
-    var desc = "";
-    var list = cve.descriptions || [];
-    for (var j = 0; j < list.length; j += 1) {
-      if (list[j].lang === "en") { desc = list[j].value || ""; break; }
-    }
-    return { id: cve.id, score: score, severity: sev, desc: clip(desc, 220), published: String(cve.published || "").slice(0, 10) };
-  }
-
-  function nvdSearch(term) {
-    var key = "nvd:" + term.toLowerCase();
-    var cached = NVD_CACHE[key];
-    if (cached && now() - cached.at < 10 * 60 * 1000) return Promise.resolve(cached.data);
-    var wait = 6200 - (now() - NVD_LAST);
-    var gate = wait > 0 ? sleep(wait) : Promise.resolve();
-    return gate.then(function () {
-      NVD_LAST = now();
-      var isId = /^CVE-\d{4}-\d+$/i.test(term);
-      var url = "https://services.nvd.nist.gov/rest/json/cves/2.0?" +
-        (isId ? "cveId=" + encodeURIComponent(term.toUpperCase()) : "keywordSearch=" + encodeURIComponent(term)) +
-        "&resultsPerPage=5";
-      return fetchJson(url, {}, 25000).then(function (res) {
-        if (res.status === 403 || res.status === 429) throw new Error("حد NVD (٥ طلبات في ٣٠ ثانية) — استنى شوية وجرّب تاني");
-        if (!res.ok || !res.body) throw new Error("NVD رجّع HTTP " + res.status);
-        var list = (res.body.vulnerabilities || []).map(function (item) { return cveRow(item.cve || {}); });
-        list.sort(function (a, b) { return b.score - a.score; });
-        var out = { total: res.body.totalResults || list.length, items: list };
-        NVD_CACHE[key] = { at: now(), data: out };
-        return out;
-      });
-    });
-  }
-
-  function osvQuery(name, version, ecosystem) {
-    var body = { package: { name: name, ecosystem: ecosystem || "npm" } };
-    if (version) body.version = version;
-    return fetchJson("https://api.osv.dev/v1/query", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    }, 25000).then(function (res) {
-      if (!res.ok || !res.body) throw new Error("OSV رجّع HTTP " + res.status);
-      var vulns = (res.body.vulns || []).map(function (v) {
-        var fixed = "";
-        (v.affected || []).forEach(function (aff) {
-          (aff.ranges || []).forEach(function (range) {
-            (range.events || []).forEach(function (ev) { if (ev.fixed && !fixed) fixed = ev.fixed; });
-          });
-        });
-        var sev = (v.database_specific && v.database_specific.severity) || "";
-        return { id: v.id, summary: clip(v.summary || "", 140), severity: sev, fixed: fixed };
-      });
-      return { count: vulns.length, items: vulns };
-    });
-  }
-
-  function resolveIp(host) {
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return Promise.resolve(host);
-    return fetchJson("https://dns.google/resolve?name=" + encodeURIComponent(host) + "&type=A", {}, 12000).then(function (res) {
-      if (!res.ok || !res.body) throw new Error("مش قادر أحوّل الاسم لآيبي (DNS)");
-      var answers = (res.body.Answer || []).filter(function (a) { return a.type === 1; });
-      if (!answers.length) throw new Error("الاسم مش ليه آيبي");
-      return answers[0].data;
-    });
-  }
-
-  function shodanLookup(target) {
-    var key = getKey(KEY_SHODAN);
-    return resolveIp(target).then(function (ip) {
-      if (key) {
-        return fetchJson("https://api.shodan.io/shodan/host/" + ip + "?key=" + encodeURIComponent(key), {}, 20000).then(function (res) {
-          if (res.status === 401) throw new Error("مفتاح Shodan مرفوض");
-          if (!res.ok || !res.body) throw new Error("Shodan رجّع HTTP " + res.status);
-          var d = res.body;
-          return {
-            ip: ip, mode: "key", org: d.org || d.isp || "", country: d.country_name || "",
-            ports: d.ports || [], hostnames: d.hostnames || [], vulns: Object.keys(d.vulns || {}), tags: d.tags || []
-          };
-        });
-      }
-      return fetchJson("https://internetdb.shodan.io/" + ip, {}, 20000).then(function (res) {
-        if (!res.ok || !res.body) throw new Error("internetdb رجّع HTTP " + res.status);
-        var d = res.body;
-        return { ip: ip, mode: "free", ports: d.ports || [], hostnames: d.hostnames || [], vulns: d.vulns || [], tags: d.tags || [], cpes: (d.cpes || []).length };
-      });
-    });
-  }
-
-  function vtLookup(target) {
-    var key = getKey(KEY_VT);
-    if (!key) {
-      var err = new Error("محتاج مفتاح VirusTotal");
-      err.needsKey = "virustotal";
-      return Promise.reject(err);
-    }
-    var kind = "domains";
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(target)) kind = "ip_addresses";
-    else if (/^[a-f0-9]{32,64}$/i.test(target)) kind = "files";
-    return fetchJson("https://www.virustotal.com/api/v3/" + kind + "/" + encodeURIComponent(target), {
-      headers: { "x-apikey": key }
-    }, 20000).then(function (res) {
-      if (res.status === 401) throw new Error("مفتاح VirusTotal مرفوض");
-      if (!res.ok || !res.body) throw new Error("VirusTotal رجّع HTTP " + res.status);
-      var attrs = (res.body.data && res.body.data.attributes) || {};
-      var stats = attrs.last_analysis_stats || {};
-      return {
-        kind: kind,
-        malicious: stats.malicious || 0,
-        suspicious: stats.suspicious || 0,
-        harmless: stats.harmless || 0,
-        undetected: stats.undetected || 0,
-        reputation: attrs.reputation,
-        categories: attrs.categories || {}
-      };
-    });
-  }
-
-  function ghApi(path, options) {
-    var token = ghToken();
-    if (!token) {
-      var err = new Error("محتاج توكن GitHub");
-      err.needsKey = "github";
-      return Promise.reject(err);
-    }
-    var opts = options || {};
-    opts.headers = Object.assign({
-      "Accept": "application/vnd.github+json",
-      "Authorization": "Bearer " + token
-    }, opts.headers || {});
-    return fetchJson("https://api.github.com" + path, opts, 20000).then(function (res) {
-      if (res.status === 401) throw new Error("توكن GitHub مرفوض");
-      if (res.status === 403) throw new Error("توكن GitHub مش مسموح له بالقراءة دي");
-      if (!res.ok) throw new Error("GitHub رجّع HTTP " + res.status);
-      return res.body;
-    });
-  }
-
-  function repoOf() {
-    var repo = window.CoreRepo || {};
-    return { owner: repo.owner || "yy01035336255-svg", repo: repo.repo || "core" };
-  }
-
-  /* ============================================================
-     سجل الأدوات
-     ============================================================ */
-
-  var TOOLS = {};
-
-  var LAST = { text: "", kind: "", at: 0 };
-
-  TOOLS.open = {
-    title: "فتح قسم",
-    level: 1,
-    example: "افتح المخزون",
-    kw: [[/افتح|روح|وديني|خدني|انتقل|اعرض|شوف/, 2]],
-    run: function (text) {
-      var map = [
-        [/فاتور|فواتير/, "invoices"], [/مخزون|صنف|بضاعة|مخزن/, "stock"], [/عميل|عملاء/, "customers"],
-        [/مصروف|مصاريف/, "expenses"], [/عرض|شرائح|سلايد|فيديو/, "slides"], [/موقع|مواقع/, "site"],
-        [/api|برمجة/, "api"], [/محاسب|حسابات|ميزانية|ميزانيه/, "budget"], [/ملف|ملفات/, "filemanager"],
-        [/مهمة|مهام|مخطط/, "planner"], [/مقارنة|فرق/, "diff"], [/بحث|مصادر/, "unified"],
-        [/بناء|مشروع/, "build"], [/إعداد|اعداد|مفاتيح/, "providers"], [/مساعد|شات|محادثة/, "ai"],
-        [/محرر|محرّر/, "editor"], [/صور|توليد صورة/, "imagegen"], [/ترجمة|ترجم/, "translate"],
-        [/أتمتة|اتمتة/, "automation"], [/نسخ احتياطي|باكلب/, "backuprestore"], [/جيت هاب|github/, "github"]
-      ];
-      var target = "";
-      for (var i = 0; i < map.length; i += 1) { if (map[i][0].test(text)) { target = map[i][1]; break; } }
-      if (!target) return { ok: false, text: "قولي القسم: مخزون · فواتير · عملاء · شرائح · مواقع · أتمتة." };
-      var done = openSection(target);
-      return { ok: done && visibleSection() === target, text: done ? ("فتحت قسم " + target) : "القسم مش موجود في اللوحة." };
-    }
-  };
-
-  TOOLS.project = {
-    title: "مشروع بتعليماته وملفاته",
-    level: 3,
-    example: "مشروع جديد اسمه متجر — تعليمات: واجهة عربية بسيطة",
-    kw: [[/مشروع\s+جديد|اختار\s+المشروع|اختار\s+مشروع|تعليمات\s+(المشروع|مشروع)|ملف\s+(في\s+)?المشروع|المشروع\s+الحالي|ملفات\s+المشروع|امسح\s+مشروع|مشاريعي/, 6]],
-    run: function (text) {
-      var t = String(text || "").trim();
-      var data = prjLoad();
-      var m;
-
-      m = t.match(/مشروع\s+جديد(?:\s+اسمه|\s*:)?\s*([^—|\n]+)?(?:[—|]\s*تعليمات\s*:?\s*([\s\S]+))?/);
-      if (/مشروع\s+جديد/.test(t) && m) {
-        var name = (m[1] || "").trim().replace(/[—|]+$/, "").trim();
-        if (!name) return { ok: false, text: "اكتب اسم المشروع: «مشروع جديد اسمه متجر»." };
-        var found = prjFind(data, name);
-        if (found) {
-          data.active = found.id;
-          prjSave(data);
-          return { ok: true, text: "المشروع «" + found.name + "» موجود بالفعل — خليته النشط." };
-        }
-        if (data.list.length >= PRJ_MAX) return { ok: false, text: "وصلت للحد الأقصى (" + ar(PRJ_MAX) + " مشروع). امسح واحد الأول." };
-        var fresh = { id: "p" + now().toString(36), name: name, instructions: (m[2] || "").trim(), files: [], at: now() };
-        data.list.push(fresh);
-        data.active = fresh.id;
-        prjSave(data);
-        return { ok: true, text: "أنشأت المشروع «" + fresh.name + "» وخليته النشط." + (fresh.instructions ? " التعليمات محفوظة." : " ضيف تعليماته: «تعليمات المشروع: ...»") };
-      }
-
-      m = t.match(/(?:اختار|فعّل)\s+(?:المشروع|مشروع)\s+(.+)$/);
-      if (m) {
-        var pick = prjFind(data, m[1].trim());
-        if (!pick) return { ok: false, text: "مفيش مشروع بالاسم ده. مشاريعك: " + (data.list.length ? data.list.map(function (p) { return p.name; }).join("، ") : "مفيش — اعمل واحد: «مشروع جديد اسمه ...»") };
-        data.active = pick.id;
-        prjSave(data);
-        return { ok: true, text: "المشروع النشط بقى «" + pick.name + "»." };
-      }
-
-      m = t.match(/تعليمات\s+(?:المشروع|مشروع\s*([^:—|]*))\s*:?\s*([\s\S]+)$/);
-      if (m) {
-        var target = m[1] && m[1].trim() ? prjFind(data, m[1].trim()) : prjActive(data);
-        if (!target) return { ok: false, text: "مفيش مشروع نشط. اعمل واحد أو اختاره الأول." };
-        target.instructions = clip(m[2].trim(), 1200);
-        prjSave(data);
-        return { ok: true, text: "حفظت تعليمات «" + target.name + "»: " + clip(target.instructions, 120) };
-      }
-
-      m = t.match(/ملف\s+(?:في\s+)?المشروع\s*(?:اسمه|باسم)?\s*([^|\n]+)\|([\s\S]*)$/);
-      if (m) {
-        var prj = prjActive(data);
-        if (!prj) return { ok: false, text: "مفيش مشروع نشط. اعمل واحد الأول: «مشروع جديد اسمه ...»." };
-        var fname = (m[1] || "").trim();
-        var body = (m[2] || "").trim();
-        if (!fname || !body) return { ok: false, text: "اكتب: «ملف المشروع اسمه app.js | محتوى الملف»." };
-        var existing = null;
-        prj.files.forEach(function (f) { if (f.name === fname) existing = f; });
-        if (existing) { existing.text = clip(body, PRJ_FILE_CHARS); }
-        else {
-          if (prj.files.length >= PRJ_FILES_MAX) return { ok: false, text: "المشروع فيه " + ar(PRJ_FILES_MAX) + " ملف بالفعل. امسح واحد الأول." };
-          prj.files.push({ name: fname, text: clip(body, PRJ_FILE_CHARS), at: now() });
-        }
-        prjSave(data);
-        return { ok: true, text: (existing ? "حدّثت" : "ضفت") + " الملف «" + fname + "» في مشروع «" + prj.name + "» (" + ar(clip(body, PRJ_FILE_CHARS).length) + " حرف)." };
-      }
-
-      m = t.match(/امسح\s+مشروع\s+(.+)$/);
-      if (m) {
-        var gone = prjFind(data, m[1].trim());
-        if (!gone) return { ok: false, text: "مفيش مشروع بالاسم ده." };
-        data.list = data.list.filter(function (p) { return p.id !== gone.id; });
-        if (data.active === gone.id) data.active = data.list.length ? data.list[0].id : "";
-        prjSave(data);
-        return { ok: true, text: "مسحت المشروع «" + gone.name + "»." };
-      }
-
-      if (/مشاريعي/.test(t)) {
-        if (!data.list.length) return { ok: true, text: "مفيش مشاريع لسه. ابدأ بـ«مشروع جديد اسمه ...»." };
-        return { ok: true, text: "مشاريعك (" + ar(data.list.length) + "):\n" + data.list.map(function (p) { return "• " + p.name + (p.id === data.active ? " ← النشط" : "") + (p.instructions ? " — " + clip(p.instructions, 60) : ""); }).join("\n") };
-      }
-
-      var act = prjActive(data);
-      if (!act) return { ok: true, text: "مفيش مشروع نشط. اعمل واحد: «مشروع جديد اسمه متجر — تعليمات: ...»" };
-      return { ok: true, text: prjSummary(act) };
-    }
-  };
-
-  TOOLS.count = {
-    title: "عدّ وحساب",
-    level: 1,
-    example: "كام فاتورة عندي",
-    kw: [[/كام|عدد|احسب|حساب/, 2]],
-    run: function () {
-      var c = counts();
-      return {
-        ok: true,
-        text: "فواتير " + ar(c.invoices) + " · أصناف " + ar(c.stock) + " · عملاء " + ar(c.customers) + " · مصاريف " + ar(c.expenses),
-        data: c
-      };
-    }
-  };
-
-  TOOLS.report = {
-    title: "تقرير سريع",
-    level: 1,
-    example: "تقرير سريع",
-    kw: [[/تقرير|موقف|حالة اللوحة/, 2]],
-    run: function () {
-      var c = counts();
-      var inv = readArray("invoices.v1");
-      var total = inv.reduce(function (sum, item) { return sum + numOf(item, ["total", "grand", "amount", "value"]); }, 0);
-      return {
-        ok: true,
-        text: "النهاردة: " + ar(c.invoices) + " فاتورة بإجمالي " + ar(Math.round(total)) + " · " + ar(c.stock) + " صنف · " + ar(c.customers) + " عميل · " + ar(c.expenses) + " مصروف.",
-        data: c
-      };
-    }
-  };
-
-  TOOLS.analyze = {
-    title: "تحليل بيانات",
-    level: 2,
-    example: "حلّل الفواتير والمصاريف",
-    kw: [[/حلّل|حلل|تحليل|إحصاء|احصائيات|متوسط|اتجاه|أعلى|اكتر|أكتر/, 2], [/فاتور|مصاريف|مبيعات/, 1]],
-    run: function () {
-      var inv = readArray("invoices.v1");
-      var exp = readArray("expenses.v1");
-      var stock = readArray("stock.items.v1");
-      if (!inv.length && !exp.length) {
-        return { ok: true, text: "مفيش بيانات فواتير أو مصاريف لسه — سجّل فاتورة أو مصروف وأنا أحلّلهم على طول. (أصناف: " + ar(stock.length) + ")" };
-      }
-      var invTotal = inv.reduce(function (s, i) { return s + numOf(i, ["total", "grand", "amount", "value"]); }, 0);
-      var expTotal = exp.reduce(function (s, i) { return s + numOf(i, ["amount", "total", "value"]); }, 0);
-      var avg = inv.length ? invTotal / inv.length : 0;
-      var biggest = inv.slice().sort(function (a, b) {
-        return numOf(b, ["total", "grand", "amount", "value"]) - numOf(a, ["total", "grand", "amount", "value"]);
-      })[0];
-      var week = 0;
-      var limit = now() - 7 * 86400000;
-      inv.forEach(function (item) {
-        var d = dateOf(item);
-        if (d && d.getTime() >= limit) week += numOf(item, ["total", "grand", "amount", "value"]);
-      });
-      var lines = [
-        "الإجمالي: مبيعات " + ar(Math.round(invTotal)) + " · مصاريف " + ar(Math.round(expTotal)) + " · صافي " + ar(Math.round(invTotal - expTotal)),
-        "متوسط الفاتورة: " + ar(Math.round(avg)) + " · عدد الفواتير: " + ar(inv.length),
-        "آخر ٧ أيام: " + ar(Math.round(week)),
-        biggest ? ("أكبر فاتورة: " + ar(Math.round(numOf(biggest, ["total", "grand", "amount", "value"])))) : ""
-      ].filter(Boolean);
-      var advice = invTotal - expTotal < 0
-        ? "المصاريف أعلى من المبيعات — راجع أكبر بند مصاريف قبل أي زيادة في الشراء."
-        : "الصافي موجب — أكبر فرصة زيادة هي تكرار أكبر فاتورة عندك.";
-      return { ok: true, text: lines.join(" · ") + " — " + advice };
-    }
-  };
-
-  TOOLS.summarize = {
-    title: "قراءة ملف وتلخيصه",
-    level: 2,
-    example: "اقرا الملف ولخصه",
-    kw: [[/لخّص|لخص|تلخيص|خلاصة|اقرا|اقرأ|قراءة/, 2], [/ملف/, 1]],
-    run: function () {
-      var box = $("file-text");
-      var txt = box && !box.hidden ? String(box.value || "") : "";
-      var fromLast = false;
-      if (!txt && LAST.text && now() - LAST.at < 5 * 60 * 1000) { txt = LAST.text; fromLast = true; }
-      if (!txt) {
-        var inp = $("file-input");
-        if (inp) { try { inp.click(); } catch (e) {} }
-        openSection("files");
-        return { ok: true, text: "فتحت قارئ الملفات — اختار الملف، وأول ما يتحمّل هطلّع لك الخلاصة والنقط المهمة." };
-      }
-      var words = txt.trim().split(/\s+/).filter(Boolean).length;
-      var sentences = txt.replace(/\s+/g, " ").split(/(?<=[.!؟\n])\s+/).filter(function (s) { return s.trim().length > 25; });
-      var freq = {};
-      txt.toLowerCase().replace(/[^\u0600-\u06FFa-z0-9\s]/g, " ").split(/\s+/).forEach(function (w) {
-        if (w.length < 4) return;
-        freq[w] = (freq[w] || 0) + 1;
-      });
-      var ranked = sentences.map(function (s, index) {
-        var score = 0;
-        s.toLowerCase().split(/\s+/).forEach(function (w) { score += freq[w] || 0; });
-        return { s: s, score: score / Math.sqrt(index + 1) };
-      }).sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
-      var top = ranked.map(function (r) { return clip(r.s, 130); });
-      return { ok: true, text: (fromLast ? "من آخر " + (LAST.kind || "نتيجة") + ": " : "الملف: ") + ar(words) + " كلمة · " + ar(sentences.length) + " جملة. أهم النقط: " + top.join(" • ") };
-    }
-  };
-
-  /* ---------- محرّك الاختراع ---------- */
-
-  var IDEA_MECHANISMS = [
-    { tag: "سوق معاكس",
-      name: function (t) { return "سوق " + t + " بالمقلوب"; },
-      line: function (t) { return "العميل ينشر طلبه والسعر اللي يقدر يدفعه، واللي بيقدّم " + t + " يتنافسوا عليه."; },
-      why: "الموجود إن البايع هو اللي يسعّر؛ القلب ده بيخلي الطلب هو المحرّك فالسعر يقرب للحقيقة.",
-      build: ["صفحة طلب واحدة (إيه، فين، امتى، أقصى سعر)", "إشعار للبائعين القريبين", "اختيار العرض وإغلاق الطلب"],
-      money: "عمولة ٥–١٠٪ على كل طلب يتقفل.",
-      needs: "٢–٣ أيام شغل، بدون تكلفة، ومحتاج ٢٠ بائع في البداية." },
-    { tag: "اشتراك بالاستخدام",
-      name: function (t) { return "عداد " + t; },
-      line: function (t) { return "بدل اشتراك شهري ثابت، العميل يدفع على قد ما يستخدم " + t + " بس."; },
-      why: "الاشتراك الثابت بيطرد اللي استخدامه قليل؛ العداد بيجيب عميل صغير كتير ويرفع الاستخدام.",
-      build: ["تسجيل استخدام لكل عملية", "رصيد مسبق الدفع", "فاتورة شهرية واضحة"],
-      money: "دفع مسبق + هامش ٢٠٪ على كل وحدة استخدام.",
-      needs: "٣–٥ أيام، ومحتاج طريقة دفع (محفظة أو كاش)." },
-    { tag: "أداة قياس",
-      name: function (t) { return "مقياس جودة " + t; },
-      line: function (t) { return "أداة تقيس جودة " + t + " بمقياس واضح وتطلّع شهادة أو تقرير."; },
-      why: "محدش بيقيس؛ اللي بيقيس بيبقى هو المرجع، والمرجع بياخد فلوس على التقرير.",
-      build: ["٥ معايير قياس ثابتة", "نموذج تقييم سريع", "تقرير + شارة للعميل"],
-      money: "تقرير مدفوع + اشتراك سنوي للشهادة.",
-      needs: "٢ أيام، ومحتاج معايير تتفق عليها مع ٣ عملاء." },
-    { tag: "وكيل على واتساب",
-      name: function (t) { return "وكيل " + t + " على واتساب"; },
-      line: function (t) { return "كل الشغل يمشي على واتساب من غير تطبيق يتنزّل: طلب، متابعة، دفع."; },
-      why: "التطبيق حاجز؛ واتساب موجود عند العميل أصلًا فمعدل الرد بيرتفع.",
-      build: ["رقم واحد للطلبات", "ردود جاهزة + تصنيف تلقائي", "تحويل للبشري في الطلب المعقّد"],
-      money: "اشتراك شهري لكل نشاط + نسبة على الطلبات.",
-      needs: "٣ أيام، ومحتاج رقم واتساب أعمال." },
-    { tag: "نظام يتكال",
-      name: function (t) { return "علبة " + t + " الجاهزة"; },
-      line: function (t) { return "تبيع نظام التشغيل نفسه (صفحة + طلبات + تقارير) لأي حد بيعمل " + t + "، مش الخدمة."; },
-      why: "بدل ما تخدم عميل واحد، بتبيع نفس النظام لعشرين — نفس المجهود بعائد متكرر.",
-      build: ["نسخة قابلة للتخصيص في ساعة", "دليل تشغيل", "دعم شهري محدود"],
-      money: "١٠٠٠–٣٠٠٠ جنيه لكل نسخة + دعم شهري.",
-      needs: "٥ أيام، ومحتاج أول عميل يدفع تجربة." }
-  ];
-
-  function localIdeas(topic, count) {
-    var t = topic || "مشروع";
-    return IDEA_MECHANISMS.slice(0, count).map(function (m) {
-      return { name: m.name(t), tag: m.tag, line: m.line(t), why: m.why, build: m.build, money: m.money, needs: m.needs };
-    });
-  }
-
-  function ideasToText(topic, ideas) {
-    var lines = ["أفكار لـ«" + topic + "» — " + ar(ideas.length) + " فكرة:"];
-    ideas.forEach(function (idea, i) {
-      lines.push((i + 1) + ") " + idea.name + " [" + idea.tag + "] — " + idea.line);
-      lines.push("   ليه جديدة: " + idea.why);
-      lines.push("   التنفيذ: " + (idea.build || []).join(" ← "));
-      lines.push("   الفلوس: " + idea.money);
-      lines.push("   المطلوب: " + idea.needs);
-    });
-    return lines.join("\n");
-  }
-
-  function modelIdeas(topic) {
-    if (!B.askTask) return Promise.resolve(null);
-    var prompt = "اخترع ٤ أفكار جديدة لمجال: " + topic + ". كل فكرة لازم تكون مختلفة ميكانيزميًا عن التانية (مش نفس الفكرة بكلمات تانية)، وقابلة للتنفيذ في أسبوع بشخص واحد، وبتحقق فلوس أو ميزة واضحة. " +
-      "رد بـJSON فقط بالشكل: [{\"name\":\"\",\"tag\":\"\",\"line\":\"\",\"why\":\"\",\"build\":[\"\",\"\"],\"money\":\"\",\"needs\":\"\"}] وبالعامية المصرية.";
-    return B.askTask("agent", prompt, "رد بـJSON صحيح فقط من غير أي شرح.", 900).then(function (text) {
-      var raw = String(text || "");
-      var a = raw.indexOf("[");
-      var b = raw.lastIndexOf("]");
-      if (a === -1 || b === -1) return null;
-      var parsed = JSON.parse(raw.slice(a, b + 1));
-      if (!Array.isArray(parsed) || !parsed.length) return null;
-      return parsed.filter(function (x) { return x && x.name; }).slice(0, 5).map(function (x) {
-        return {
-          name: String(x.name).slice(0, 90), tag: String(x.tag || "فكرة").slice(0, 30),
-          line: String(x.line || "").slice(0, 220), why: String(x.why || "").slice(0, 260),
-          build: Array.isArray(x.build) ? x.build.slice(0, 4).map(function (v) { return String(v).slice(0, 120); }) : [],
-          money: String(x.money || "").slice(0, 160), needs: String(x.needs || "").slice(0, 160)
-        };
-      });
-    }).catch(function () { return null; });
-  }
-
-  TOOLS.invent = {
-    title: "اقترح/اخترع أفكار",
-    level: 2,
-    example: "اخترع ٤ أفكار تجيب فلوس لمشروع مخبز",
-    kw: [[/اخترع|ابتكر|أفكار|افكار|فكرة|اقترح|أبدع|ابدع/, 3]],
-    run: function (text) {
-      var src = latinDigits(text);
-      var topic = String(src || "")
-        .replace(/^(اخترع|ابتكر|اعمل|اقترح|هات|عايز|أفكار|افكار)\s*/g, "")
-        .replace(/^\s*\d+\s*/, "")
-        .replace(/^(فكرة|أفكار|افكار)\s*/, "")
-        .replace(/^(جديدة|جديد)\s*/, "")
-        .replace(/^(تجيب|بتجيب|بتعمل|تعمل)\s*فلوس\s*(لـ|ل|عن)?\s*/, "")
-        .replace(/^\s*(لـ|ل|عن)\s*/, "")
-        .replace(/^لمشروع\s+/, "")
-        .replace(/^مشروع\s+/, "")
-        .replace(/^في\s+مجال\s+/, "")
-        .replace(/^مجال\s+/, "")
-        .trim() || "مشروع";
-      var want = Number((String(src).match(/(\d+)\s*(أفكار|افكار|فكرة)/) || [])[1]) || 4;
-      want = Math.max(3, Math.min(5, want));
-      return modelIdeas(topic).then(function (fromModel) {
-        var ideas = fromModel && fromModel.length >= 3 ? fromModel : localIdeas(topic, want);
-        try { store.set("agent.ideas.v1", JSON.stringify({ at: now(), topic: topic, ideas: ideas })); } catch (e) {}
-        var via = fromModel && fromModel.length >= 3 ? "بالموديل" : "بالمحرّك المحلي";
-        var head = "اخترعت " + ar(ideas.length) + " أفكار لـ«" + topic + "» (" + via + ") — أقواها: " + ideas[0].name + ".";
-        return { ok: true, text: head + "\n" + ideasToText(topic, ideas), ideas: ideas };
-      });
-    }
-  };
-
-  TOOLS.search = {
-    title: "بحث في الويب",
-    level: 3,
-    example: "ابحث عن أسعار الذهب النهاردة",
-    kw: [[/ابحث|بحث|دوّر|دور على|هات لي|أحدث|احدث|أسعار|اسعار|أخبار|اخبار/, 2]],
-    run: function (text) {
-      var query = String(text || "").replace(/^(ابحث|بحث|دوّر|دور|هات لي|اعرف)\s*(عن|لي|لى)?\s*/g, "").trim() || text;
-      return webSearch(query, 5).then(function (list) {
-        if (!list.length) return { ok: false, text: "مفيش نتايج للبحث ده — جرّب كلمات أقل." };
-        var lines = list.slice(0, 4).map(function (item, i) { return "(" + (i + 1) + ") " + clip(item.title, 90) + " — " + item.host; });
-        LAST = { text: list.map(function (i) { return (i.title || "") + ". " + (i.snippet || ""); }).join(" "), kind: "بحث", at: now() };
-        return {
-          ok: true,
-          text: "لقيت " + ar(list.length) + " مصدر: " + lines.join(" · "),
-          links: list.map(function (item) { return { url: item.url, title: item.title }; })
-        };
-      }, function (error) { return { ok: false, text: "البحث وقع: " + netError(error) }; });
-    }
-  };
-
-  TOOLS.browse = {
-    title: "قراءة صفحة (بديل Playwright)",
-    level: 3,
-    example: "اقرا الصفحة دي example.com",
-    kw: [[/اقرا صفحة|افتح اللينك|اقرا اللينك|الصفحة دي|اللينك ده|افحص صفحة/, 3]],
-    run: function (text) {
-      var url = (String(text).match(/https?:\/\/[^\s]+/) || [])[0] ||
-                (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}(\/[^\s]*)?/i) || [])[0] || "";
-      if (!url) return { ok: false, text: "اكتب اللينك اللي أقراه." };
-      return readPage(url).then(function (page) {
-        LAST = { text: page.text, kind: "الصفحة", at: now() };
-        var body = page.text.split("\n").filter(function (l) { return l.trim().length > 40; }).slice(0, 4).join(" ");
-        return { ok: true, text: "قرأت «" + clip(page.title, 70) + "» (" + ar(page.chars) + " حرف). المهم: " + clip(body, 400) };
-      }, function (error) { return { ok: false, text: "مش قادر أقرا الصفحة: " + netError(error) }; });
-    }
-  };
-
-  // حماية: الكود المنفّذ ممنوع يلمس التخزين أو الشبكة أو الصفحة (حماية توكن الجلسة)
-  var UNSAFE_CODE = /localStorage|sessionStorage|document\.cookie|indexedDB|fetch\s*\(|XMLHttpRequest|importScripts|new\s+Worker|window\.|top\.|parent\.|location\./i;
-
-  function unsafeCode(code) {
-    var m = String(code || "").match(UNSAFE_CODE);
-    return m ? m[0] : "";
-  }
-
-  TOOLS.code = {
-    title: "تنفيذ كود وحساب",
-    level: 3,
-    example: "احسب 17*23+144",
-    kw: [[/احسب|نفّذ كود|نفذ كود|شغّل كود|شغل كود|معادلة/, 3]],
-    run: function (text) {
-      var expr = String(text).replace(/^(احسب|نفّذ|نفذ|شغّل|شغل)\s*(كود)?\s*/g, "").trim();
-      if (!expr) return { ok: false, text: "اكتب الحساب أو الكود." };
-      var badWord = unsafeCode(expr);
-      if (badWord) return { ok: false, text: "الكود ده بيلمس «" + badWord + "» — مش هشغّله جوه اللوحة (حماية للجلسة والمفاتيح). الكود المسموح: حسابات ومنطق بس." };
-      var isCode = /[;{}]|console\.|function|=>|\bvar\b|\blet\b/.test(expr);
-      var logs = [];
-      var sandboxConsole = {
-        log: function () { logs.push([].slice.call(arguments).map(function (v) { return typeof v === "object" ? JSON.stringify(v) : String(v); }).join(" ")); },
-        error: function () { logs.push([].slice.call(arguments).join(" ")); }
-      };
-      try {
-        var out;
-        if (isCode) {
-          var fn = new Function("console", expr);
-          out = fn(sandboxConsole);
-        } else {
-          out = new Function("return (" + expr + ");")();
-        }
-        var text2 = logs.length ? logs.join(" | ") : String(out === undefined ? "تم" : out);
-        return { ok: true, text: "الناتج: " + clip(text2, 200) };
-      } catch (error) {
-        return { ok: false, text: "الكود وقع: " + clip((error && error.message) || "خطأ", 140) };
-      }
-    }
-  };
-
-  var CODE_RULES = [
-    [/\beval\s*\(/, "استخدام eval — خطر تنفيذ كود غريب. شيله.", "عالية"],
-    [/new Function\s*\(/, "new Function بتنفّذ نص ككود — خطر لو النص جاي من مستخدم.", "عالية"],
-    [/innerHTML\s*=\s*[^"'`]/, "innerHTML بقيمة متغيّرة — احتمال XSS. استخدم textContent.", "عالية"],
-    [/document\.write/, "document.write بيكسر الصفحة لو اتنفّذ بعد التحميل.", "متوسطة"],
-    [/http:\/\//, "رابط http غير مشفّر — استخدم https.", "متوسطة"],
-    [/(api[_-]?key|token|secret|password)\s*[:=]\s*["'][^"']{8,}/i, "مفتاح مكتوب جوه الكود — انقله لخزنة أو متغير بيئة.", "حرجة"],
-    [/target\s*=\s*["']_blank["'](?![^>]*rel=)/, "target=_blank من غير rel=noopener — الصفحة الجديدة تقدر تتحكم في صفحتك.", "منخفضة"],
-    [/Math\.random\(\)[^;]{0,40}(token|id|key)/i, "Math.random مش آمن لتوليد مفاتيح — استخدم crypto.randomUUID.", "متوسطة"],
-    [/catch\s*\(\s*\w*\s*\)\s*\{\s*\}/, "catch فاضي — الخطأ بيضيع في صمت.", "منخفضة"],
-    [/SELECT .*\+|INSERT .*\+|WHERE .*\+/i, "تجميع SQL بالنص — احتمال حقن. استخدم باراميترز.", "عالية"],
-    [/localStorage\.setItem\([^,]+,\s*[^)]*(password|token)/i, "تخزين توكن/باسورد في localStorage — أي سكربت في الصفحة يقدر يقراه.", "متوسطة"],
-    [/cors[^;]*\*/i, "CORS مفتوح للكل (*) — أي موقع يقدر ينادي الـAPI بتاعك.", "عالية"]
-  ];
-
-  function securityFindings(code) {
-    var out = [];
-    CODE_RULES.forEach(function (rule) { if (rule[0].test(code)) out.push({ text: rule[1], severity: rule[2] }); });
-    return out;
-  }
-
-  function severityRank(sev) {
-    var order = { "حرجة": 0, "عالية": 1, "متوسطة": 2, "منخفضة": 3 };
-    return order[sev] == null ? 4 : order[sev];
-  }
-
-  /* ---------- حلقة الكود: يكتب → يشغّل → يختبر → يصلّح ---------- */
-
-  var RECIPES = [
-    { id: "vat", kw: /ضريبة|ضريبه|vat|tax/i, title: "حساب الضريبة",
-      code: "function vat(amount, rate) {\n  var r = rate > 1 ? rate / 100 : rate;\n  var total = amount * (1 + r);\n  return Math.round(total * 100) / 100;\n}",
-      tests: [{ expr: "vat(100, 14)", expect: 114 }, { expr: "vat(250, 0.14)", expect: 285 }, { expr: "vat(0, 14)", expect: 0 }] },
-    { id: "csv2json", kw: /csv.*json|سي اس في|تحويل csv/i, title: "CSV إلى JSON",
-      code: "function csvToJson(text) {\n  var lines = String(text).trim().split(/\\r?\\n/);\n  var head = lines.shift().split(',');\n  return lines.map(function (line) {\n    var cells = line.split(',');\n    var row = {};\n    head.forEach(function (h, i) { row[h.trim()] = (cells[i] || '').trim(); });\n    return row;\n  });\n}",
-      tests: [{ expr: "csvToJson('a,b\\n1,2\\n3,4')", expect: [{ a: "1", b: "2" }, { a: "3", b: "4" }] }] },
-    { id: "sum", kw: /مجموع|جمع|sum|متوسط|average/i, title: "مجموع ومتوسط",
-      code: "function sum(list) { return list.reduce(function (a, b) { return a + Number(b || 0); }, 0); }\nfunction average(list) { return list.length ? sum(list) / list.length : 0; }",
-      tests: [{ expr: "sum([1,2,3])", expect: 6 }, { expr: "average([2,4,6])", expect: 4 }, { expr: "average([])", expect: 0 }] },
-    { id: "password", kw: /باسورد|كلمة سر|password|توليد كلمة/i, title: "مولّد كلمة سر آمن",
-      code: "function makePassword(len) {\n  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';\n  var out = '';\n  var buf = new Uint32Array(len || 12);\n  crypto.getRandomValues(buf);\n  for (var i = 0; i < buf.length; i += 1) out += chars[buf[i] % chars.length];\n  return out;\n}",
-      tests: [{ expr: "makePassword(12).length", expect: 12 }, { expr: "makePassword(16).length", expect: 16 }] },
-    { id: "slug", kw: /slug|رابط|لينك.*عنوان/i, title: "تحويل عنوان لرابط",
-      code: "function slugify(text) {\n  return String(text).toLowerCase().trim().replace(/[^a-z0-9\\u0600-\\u06FF]+/g, '-').replace(/^-+|-+$/g, '');\n}",
-      tests: [{ expr: "slugify('Hello World!')", expect: "hello-world" }, { expr: "slugify('  A  B  ')", expect: "a-b" }] },
-    { id: "email", kw: /ايميل|إيميل|email.*تحقق|تحقق.*بريد/i, title: "تحقق من الإيميل",
-      code: "function isEmail(text) {\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(String(text || ''));\n}",
-      tests: [{ expr: "isEmail('a@b.com')", expect: true }, { expr: "isEmail('a@b')", expect: false }, { expr: "isEmail('')", expect: false }] },
-    { id: "days", kw: /فرق.*ايام|فرق.*أيام|days.*between|عمر/i, title: "فرق الأيام بين تاريخين",
-      code: "function daysBetween(a, b) {\n  var one = new Date(a), two = new Date(b);\n  return Math.round(Math.abs(two - one) / 86400000);\n}",
-      tests: [{ expr: "daysBetween('2026-01-01','2026-01-31')", expect: 30 }, { expr: "daysBetween('2026-01-31','2026-01-01')", expect: 30 }] },
-    { id: "sort", kw: /ترتيب|sort|رتب/i, title: "ترتيب قايمة كائنات",
-      code: "function sortBy(list, key, desc) {\n  return list.slice().sort(function (a, b) {\n    var x = a[key], y = b[key];\n    if (x === y) return 0;\n    return (x > y ? 1 : -1) * (desc ? -1 : 1);\n  });\n}",
-      tests: [{ expr: "sortBy([{n:2},{n:1}], 'n')[0].n", expect: 1 }, { expr: "sortBy([{n:1},{n:2}], 'n', true)[0].n", expect: 2 }] }
-  ];
-
-  function evalWith(code, expr) {
-    var fn = new Function(code + "\nreturn (" + expr + ");");
-    return fn();
-  }
-
-  function runTests(code, tests) {
-    return (tests || []).map(function (t) {
-      try {
-        var got = evalWith(code, t.expr);
-        var pass = JSON.stringify(got) === JSON.stringify(t.expect);
-        return { expr: t.expr, expect: t.expect, got: got, pass: pass };
-      } catch (error) {
-        return { expr: t.expr, expect: t.expect, got: "خطأ: " + ((error && error.message) || "غير معروف"), pass: false };
-      }
-    });
-  }
-
-  function pickRecipe(text) {
-    for (var i = 0; i < RECIPES.length; i += 1) { if (RECIPES[i].kw.test(text)) return RECIPES[i]; }
-    return null;
-  }
-
-  function modelCode(request, feedback) {
-    if (!B.askTask) return Promise.resolve(null);
-    var prompt = "اكتب كود JavaScript كامل لدالة واحدة تحل الطلب ده: " + request + "." +
-      (feedback ? " المحاولة اللي فاتت فشلت في الاختبارات دي: " + feedback + " صلّحها." : "") +
-      " لازم يكون كود صافي من غير أي مكتبات. رد بـJSON فقط: {\"code\":\"...\",\"tests\":[{\"expr\":\"اسم الدالة(...)\",\"expect\":قيمة}]} مع ٣ اختبارات على الأقل.";
-    return B.askTask("agent", prompt, "رد بـJSON صحيح فقط من غير شرح.", 900).then(function (text) {
-      var raw = String(text || "");
-      var a = raw.indexOf("{");
-      var b = raw.lastIndexOf("}");
-      if (a === -1 || b === -1) return null;
-      var data = JSON.parse(raw.slice(a, b + 1));
-      if (!data || !data.code) return null;
-      return { code: String(data.code), tests: Array.isArray(data.tests) ? data.tests : [] };
-    }).catch(function () { return null; });
-  }
-
-  TOOLS.codebuild = {
-    title: "اكتب كود واختبره",
-    level: 5,
-    example: "اكتب دالة تحسب الضريبة واختبرها",
-    kw: [[/اكتب\s+(دالة|كود|فانكشن)|كود\s+يحول|دالة\s+تحسب|واختبره|واختبرها/, 4]],
-    run: function (text) {
-      var request = String(text || "").replace(/^(اكتب|اعمل|سوّي)\s+/, "").replace(/\s+واختبر(ه|ها|هم)?\s*$/, "").trim() || String(text);
-      var recipe = pickRecipe(request);
-      var self = this;
-      function finish(code, tests, source, attempts) {
-        var results = runTests(code, tests);
-        var passed = results.filter(function (r) { return r.pass; }).length;
-        var lines = ["كتبت " + (recipe ? recipe.title : "الكود") + " (" + ar(code.split("\n").length) + " سطر، " + source + ") — الاختبار: نجح " + ar(passed) + " من " + ar(results.length) + " في " + ar(attempts) + " محاولة."];
-        lines.push("الكود:");
-        lines.push(code);
-        lines.push("نتايج الاختبار:");
-        results.forEach(function (r) {
-          lines.push("  " + (r.pass ? "✓" : "✕") + " " + r.expr + " = " + JSON.stringify(r.got) + (r.pass ? "" : " (المتوقع " + JSON.stringify(r.expect) + ")"));
-        });
-        if (passed < results.length) lines.push("في " + ar(results.length - passed) + " حالة فشلت — محتاج مراجعة.");
-        return { ok: passed === results.length, text: lines.join("\n"), code: code, tests: results };
-      }
-      function withModel(attempt, feedback) {
-        return modelCode(request, feedback).then(function (out) {
-          if (!out || !out.tests.length) return null;
-          var bad = unsafeCode(out.code);
-          if (bad) return { ok: false, text: "الكود اللي اتكتب بيلمس «" + bad + "» — مش هشغّله (حماية للجلسة والمفاتيح)." };
-          var results = runTests(out.code, out.tests);
-          var bad = results.filter(function (r) { return !r.pass; });
-          if (!bad.length || attempt >= 3) return finish(out.code, out.tests, "بالموديل", attempt);
-          var fb = bad.map(function (r) { return r.expr + " رجّع " + JSON.stringify(r.got) + " بدل " + JSON.stringify(r.expect); }).join("; ");
-          return withModel(attempt + 1, fb);
-        });
-      }
-      if (recipe) return Promise.resolve(finish(recipe.code, recipe.tests, "من مكتبة أنماط متجرّبة", 1));
-      return withModel(1, "").then(function (res) {
-        if (res) return res;
-        return {
-          ok: false,
-          text: "مش عارف أكتب الكود ده من غير مفتاح موديل. المتاح محليًا: " + RECIPES.map(function (r) { return r.title; }).join(" · ") + ". حطّ مفتاح في ⚙️ وأنا أكتب أي دالة وأختبرها."
-        };
-      });
-    }
-  };
-
-  TOOLS.review = {
-    title: "مراجعة كود (دفاعية)",
-    level: 3,
-    example: "راجع الكود ده",
-    kw: [[/راجع|مراجعة|أخطاء الكود|اخطاء الكود/, 3]],
-    run: function (text) {
-      var code = String(text).replace(/^(راجع|مراجعة|افحص)\s*(الكود)?\s*/g, "").trim();
-      var box = $("editor-text") || $("code-text");
-      if ((!code || code.length < 20) && box && box.value) code = String(box.value);
-      if (!code || code.length < 8) return { ok: false, text: "الصق الكود اللي أراجعه، أو اكتبه في المحرّر." };
-      var findings = securityFindings(code);
-      var lines = code.split("\n").length;
-      if (!findings.length) return { ok: true, text: "راجعت " + ar(lines) + " سطر: مفيش أنماط خطر معروفة. (مراجعة آلية، مش بديل عن اختبار حقيقي.)" };
-      findings.sort(function (a, b) { return severityRank(a.severity) - severityRank(b.severity); });
-      return { ok: true, text: "راجعت " + ar(lines) + " سطر ولقيت " + ar(findings.length) + " مشكلة: " + findings.map(function (f, i) { return "(" + (i + 1) + ") [" + f.severity + "] " + f.text; }).join(" ") };
-    }
-  };
-
-  function detectDeps(code) {
-    var deps = [];
-    var seen = {};
-    function add(name, version) {
-      var key = name + "@" + (version || "");
-      if (!name || seen[key]) return;
-      seen[key] = 1;
-      deps.push({ name: name, version: version || "" });
-    }
-    var pkg = /"([@a-zA-Z0-9._\/-]{2,})"\s*:\s*"[~^]?(\d+\.\d+(?:\.\d+)?)"/g;
-    var m;
-    while ((m = pkg.exec(code)) && deps.length < 6) add(m[1], m[2]);
-    var req = /(?:require\(|from\s+)["']([@a-zA-Z0-9._\/-]{2,})(?:@(\d+\.\d+(?:\.\d+)?))?["']/g;
-    while ((m = req.exec(code)) && deps.length < 6) add(m[1], m[2] || "");
-    var quoted = /["']([a-z][a-z0-9._\/-]{2,})["']\s*[,)]?\s*v?(\d+\.\d+(?:\.\d+)?)/gi;
-    while ((m = quoted.exec(code)) && deps.length < 6) add(m[1], m[2]);
-    var bare = /\b([a-z][a-z0-9._-]{2,})\s+v?(\d+\.\d+(?:\.\d+)?)\b/gi;
-    while ((m = bare.exec(code)) && deps.length < 6) add(m[1], m[2]);
-    return deps.filter(function (d) { return !/^[.\/]/.test(d.name); }).slice(0, 4);
-  }
-
-  TOOLS.vulnreport = {
-    title: "تقرير ثغرات للكود",
-    level: 4,
-    example: "اعمل تقرير ثغرات للكود ده lodash 4.17.20",
-    kw: [[/تقرير ثغرات|ثغرات في الكود|مراجعة أمنية|امان الكود|أمان الكود|تقرير أمان/, 4]],
-    run: function (text) {
-      var code = String(text).replace(/^(اعمل|هات|طلع)\s*(تقرير)?\s*(ثغرات|أمان|امان)\s*(لـ|ل)?\s*(الكود)?\s*:?\s*/g, "").trim();
-      var box = $("editor-text") || $("code-text");
-      if (code.length < 12 && box && box.value) code = String(box.value);
-      if (code.length < 8) return { ok: false, text: "الصق الكود أو قايمة المكتبات، وأنا أطلّع تقرير الثغرات." };
-      var findings = securityFindings(code);
-      var deps = detectDeps(code);
-      var report = ["تقرير ثغرات — " + new Date().toLocaleString("ar-EG")];
-      report.push("الكود: " + ar(code.split("\n").length) + " سطر · مكتبات: " + (deps.length ? deps.map(function (d) { return d.name + (d.version ? "@" + d.version : ""); }).join(", ") : "مفيش"));
-      if (findings.length) {
-        findings.sort(function (a, b) { return severityRank(a.severity) - severityRank(b.severity); });
-        report.push("مشاكل الكود (" + ar(findings.length) + "):");
-        findings.forEach(function (f, i) { report.push("  " + (i + 1) + ") [" + f.severity + "] " + f.text); });
-      } else {
-        report.push("مشاكل الكود: مفيش أنماط خطر معروفة في المراجعة الآلية.");
-      }
-      if (!deps.length) return { ok: true, text: report.join("\n") };
-      var chain = Promise.resolve([]);
-      deps.forEach(function (dep) {
-        chain = chain.then(function (acc) {
-          return osvQuery(dep.name, dep.version, "npm").then(function (res) {
-            return acc.concat([{ dep: dep, res: res }]);
-          }, function (error) {
-            return acc.concat([{ dep: dep, error: netError(error) }]);
-          });
-        });
-      });
-      return chain.then(function (results) {
-        var total = 0;
-        report.push("ثغرات معروفة في المكتبات:");
-        results.forEach(function (row) {
-          if (row.error) { report.push("  " + row.dep.name + ": " + row.error); return; }
-          total += row.res.count;
-          if (!row.res.count) { report.push("  " + row.dep.name + "@" + (row.dep.version || "?") + ": مفيش ثغرات معروفة ✓"); return; }
-          var highs = row.res.items.filter(function (v) { return /HIGH|CRITICAL/i.test(v.severity || ""); });
-          report.push("  " + row.dep.name + "@" + (row.dep.version || "?") + ": " + ar(row.res.count) + " تحذير" + (highs.length ? " (" + ar(highs.length) + " خطر عالي)" : "") + " — " + row.res.items.slice(0, 2).map(function (v) { return v.id + (v.fixed ? " (اصلح في " + v.fixed + ")" : ""); }).join(", "));
-        });
-        var score = Math.max(0, 100 - findings.length * 12 - total * 8);
-        report.push("التقييم: " + score + "/100 · " + (findings.length + total ? "محتاج إصلاح قبل النشر" : "نضيف"));
-        return { ok: true, text: report.join("\n") };
-      });
-    }
-  };
-
-  /* ---------- تحليل CSV/جداول حقيقي ---------- */
-
-  function parseCsv(text) {
-    var lines = String(text || "").replace(/\r/g, "").split("\n").filter(function (l) { return l.trim(); });
-    if (!lines.length) return { head: [], rows: [] };
-    function cells(line) {
-      var out = [];
-      var cur = "";
-      var inQ = false;
-      for (var i = 0; i < line.length; i += 1) {
-        var ch = line[i];
-        if (ch === '"') { inQ = !inQ; continue; }
-        if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; continue; }
-        cur += ch;
-      }
-      out.push(cur.trim());
-      return out;
-    }
-    var head = cells(lines[0]);
-    var rows = lines.slice(1).map(cells);
-    return { head: head, rows: rows };
-  }
-
-  function analyzeCsv(text) {
-    var data = parseCsv(text);
-    if (!data.head.length || !data.rows.length) return null;
-    var cols = data.head.map(function (name, i) {
-      var values = data.rows.map(function (r) { return r[i] == null ? "" : r[i]; });
-      return { name: name, values: values };
-    });
-    var lines = ["تحليل الجدول: " + ar(data.rows.length) + " صف · " + ar(cols.length) + " عمود."];
-    cols.forEach(function (c) {
-      var nums = c.values
-        .filter(function (v) { return String(v).trim() !== ""; })
-        .map(function (v) { return String(v).replace(/[^\d.-]/g, ""); })
-        .filter(function (t) { return t !== "" && t !== "-" && t !== "." && isFinite(Number(t)); })
-        .map(function (t) { return Number(t); });
-      var numeric = nums.length >= Math.max(2, Math.floor(c.values.length * 0.6));
-      if (numeric) {
-        var sum = nums.reduce(function (a, b) { return a + b; }, 0);
-        var avg = sum / nums.length;
-        var min = Math.min.apply(null, nums);
-        var max = Math.max.apply(null, nums);
-        lines.push("• " + c.name + ": مجموع " + ar(Math.round(sum * 100) / 100) + " · متوسط " + ar(Math.round(avg * 100) / 100) + " · أقل " + ar(min) + " · أعلى " + ar(max));
-      } else {
-        var freq = {};
-        c.values.forEach(function (v) { if (v) freq[v] = (freq[v] || 0) + 1; });
-        var top = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 3);
-        lines.push("• " + c.name + ": " + ar(Object.keys(freq).length) + " قيمة مختلفة" + (top.length ? " · الأكثر: " + top.map(function (t) { return t + " (" + ar(freq[t]) + ")"; }).join(", ") : ""));
-      }
-    });
-    return lines.join("\n");
-  }
-
-  TOOLS.csv = {
-    title: "تحليل جدول/CSV",
-    level: 3,
-    example: "حلّل الجدول ده: الاسم,المبلغ\nعلي,100\nسارة,250",
-    kw: [[/csv|جدول|شيت|بيانات.*صفوف|حلّل البيانات|حلل البيانات/i, 3]],
-    run: function (text) {
-      var body = String(text || "").replace(/^(حلّل|حلل|افحص|اقرا)\s*(الجدول|البيانات|csv)?\s*(ده|دي|دا)?\s*:?\s*/i, "").trim();
-      var box = $("file-text");
-      if (body.indexOf("\n") === -1 && box && !box.hidden && String(box.value || "").indexOf(",") !== -1) body = String(box.value);
-      if (body.indexOf(",") === -1) return { ok: false, text: "الصق الجدول (سطر العناوين الأول، وبعده الصفوف مفصولة بفاصلة) أو حمّل ملف CSV في قارئ الملفات." };
-      // خانة الأمر سطر واحد: بنقبل الصفوف مفصولة بـ | أو ؛ كبديل عن سطر جديد
-      if (body.indexOf("\n") === -1 && /[|؛]/.test(body)) body = body.replace(/\s*[|؛]\s*/g, "\n");
-      var out = analyzeCsv(body);
-      if (!out) return { ok: false, text: "الجدول مش مقروء — لازم سطر عناوين وصف واحد على الأقل." };
-      LAST = { text: body, kind: "الجدول", at: now() };
-      return { ok: true, text: out };
-    }
-  };
-
-  /* ---------- مهارات يعملها المستخدم بنفسه ---------- */
-
-  var SKILL_KEY = "agent.skills.v1";
-
-  function loadSkills() {
-    try {
-      var list = JSON.parse(store.get(SKILL_KEY, "[]"));
-      return Array.isArray(list) ? list : [];
-    } catch (e) { return []; }
-  }
-
-  function saveSkills(list) {
-    try { store.set(SKILL_KEY, JSON.stringify(list.slice(-50))); } catch (e) {}
-  }
-
-  TOOLS.skill = {
-    title: "مهاراتك (علّم نفسك / نفّذ مهارة)",
-    level: 3,
-    example: "علّم نفسك مهارة «تقرير الصبح»: كام فاتورة عندي، حلّل الفواتير، تقرير سريع",
-    kw: [[/علّم نفسك|علم نفسك|مهارة جديدة|نفّذ مهارة|شغّل مهارة|مهاراتي|المهارات/, 4]],
-    run: function (text) {
-      var t = String(text || "");
-      if (/مهاراتي|قايمة المهارات|^المهارات$/.test(t)) {
-        var list = loadSkills();
-        if (!list.length) return { ok: true, text: "مفيش مهارات محفوظة لسه. قول: «علّم نفسك مهارة «اسم»: خطوة، خطوة، خطوة»." };
-        return { ok: true, text: "مهاراتك (" + ar(list.length) + "): " + list.map(function (s) { return s.name + " (" + ar(s.steps.length) + " خطوة)"; }).join(" · ") };
-      }
-      var createMatch = t.match(/علّم نفسك|علم نفسك|مهارة جديدة/);
-      if (createMatch) {
-        var rest = t.replace(/^.*?(علّم نفسك|علم نفسك|مهارة جديدة)\s*/, "").replace(/^مهارة\s*/, "").trim();
-        var nameMatch = rest.match(/[«"']([^»"']+)[»"']/) || rest.match(/^([^:：]+)[:：]/);
-        var name = nameMatch ? nameMatch[1].trim() : ("مهارة " + (loadSkills().length + 1));
-        var stepsRaw = rest.replace(/^[«"'][^»"']+[»"']\s*[:：]?\s*/, "").replace(/^[^:：]+[:：]\s*/, "");
-        var steps = stepsRaw.split(/[،,؛;]|\s+ثم\s+|\s+بعدها\s+|→/).map(function (x) { return x.trim(); }).filter(Boolean);
-        if (steps.length < 2) return { ok: false, text: "المهارة محتاجة خطوتين على الأقل، مفصولة بفاصلة أو «ثم»." };
-        var list2 = loadSkills();
-        list2.push({ name: name, steps: steps, at: now() });
-        saveSkills(list2);
-        return { ok: true, text: "اتعلمت مهارة «" + name + "» (" + ar(steps.length) + " خطوة): " + steps.map(function (s, i) { return (i + 1) + ") " + s; }).join(" ") };
-      }
-      var runName = t.replace(/^.*?(نفّذ|شغّل|شغل)\s*(مهارة)?\s*/, "").replace(/[«»"']/g, "").trim();
-      var skills = loadSkills();
-      var found = skills.filter(function (s) { return runName && (s.name.indexOf(runName) !== -1 || runName.indexOf(s.name) !== -1); })[0] || skills[skills.length - 1];
-      if (!found) return { ok: false, text: "مفيش مهارة بالاسم ده. قول «مهاراتي» تشوف المتاح، أو «علّم نفسك مهارة ...»." };
-      var chain = Promise.resolve([]);
-      found.steps.forEach(function (step) {
-        chain = chain.then(function (acc) { return runOne(step).then(function (out) { return acc.concat([out]); }); });
-      });
-      return chain.then(function (results) {
-        var ok = results.filter(function (r) { return r.result && r.result.ok; }).length;
-        return {
-          ok: ok === results.length,
-          text: "نفّذت مهارة «" + found.name + "»: " + ar(ok) + " من " + ar(results.length) + " خطوة نجحت.\n" +
-            results.map(function (r, i) { return (i + 1) + ") " + clip(r.result ? r.result.text : "", 200); }).join("\n")
-        };
-      });
-    }
-  };
-
-  /* ---------- فكّر قبل ما تجاوب ---------- */
-
-  var THINK_DEPTH = 0;
-
-  TOOLS.think = {
-    title: "فكّر ونفّذ (خطة → تنفيذ → مراجعة)",
-    level: 5,
-    example: "فكّر: عايز أعرف حالة المخزون والمبيعات وأعمل خطة أسبوع",
-    kw: [[/فكّر|فكر\s*:|فكر قبل ما|حلّل المشكلة|راجع شغلك/, 4]],
-    run: function (text) {
-      if (THINK_DEPTH > 0) return { ok: false, text: "الخطوة دي نفسها تفكير — مش هفكر جوه تفكير. اكتب الخطوة كأمر مباشر." };
-      THINK_DEPTH += 1;
-      var request = String(text || "").replace(/^(فكّر|فكر)\s*:?\s*/, "").trim();
-      if (!request) return { ok: false, text: "اكتب المشكلة أو الطلب اللي أفكر فيه." };
-      var steps = splitSteps(request);
-      if (steps.length < 2) steps = [request];
-      var plan = steps.map(function (step, i) { return (i + 1) + ") " + step + " → " + (pickTool(step) || "تفكير حر"); });
-      var chain = Promise.resolve([]);
-      steps.forEach(function (step) {
-        chain = chain.then(function (acc) { return runOne(step).then(function (out) { return acc.concat([out]); }); });
-      });
-      return chain.then(function (results) {
-        THINK_DEPTH = Math.max(0, THINK_DEPTH - 1);
-        var okCount = results.filter(function (r) { return r.result && r.result.ok; }).length;
-        var missing = results.filter(function (r) { return !r.result || !r.result.ok; });
-        var review = missing.length
-          ? "المراجعة: " + ar(okCount) + " من " + ar(results.length) + " خطوة نجحت. اللي مانع: " + missing.map(function (r) { return clip(r.result ? r.result.text : "خطوة فشلت", 80); }).join(" · ")
-          : "المراجعة: كل الخطوات نجحت (" + ar(results.length) + " من " + ar(results.length) + ") ومفيش حاجة ناقصة.";
-        var body = results.map(function (r, i) { return (i + 1) + ") " + clip(r.result ? r.result.text : "", 300); }).join("\n");
-        return {
-          ok: missing.length === 0,
-          text: "الخطة:\n" + plan.join("\n") + "\nالتنفيذ:\n" + body + "\n" + review
-        };
-      });
-    }
-  };
-
-  /* ---------- أمن الشبكات (دفاعي وبإذن) ---------- */
-
-  function hasPermission(text) {
-    return /عندي\s+إذن|عندي\s+اذن|أصولي|اصولي|موقعي|سيرفري|شبكتي|بإذن|باذن|مصرّح|مصرح/i.test(String(text || ""));
-  }
-
-  TOOLS.netscan = {
-    title: "فحص شبكة/سطح هجوم (بإذن)",
-    level: 4,
-    example: "افحص شبكة موقعي example.com — عندي إذن",
-    kw: [[/شبكة|شبكه|بورتات|منافذ|سطح هجوم|تقييم مخاطر|إعدادات الشبكة|اعدادات الشبكة|networ|ports/i, 3]],
-    run: function (text) {
-      var target = (String(text).match(/\b(\d{1,3}(\.\d{1,3}){3})\b/) || [])[0] ||
-                   (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] || "";
-      if (!target) return { ok: false, text: "اكتب الدومين أو الآيبي اللي أفحصه (لازم يكون أصل من أصولك)." };
-      if (!hasPermission(text)) {
-        return {
-          ok: false,
-          text: "الفحص ده بيلمس أصل مش بتاعنا. لازم إذن صريح: اكتب «عندي إذن» أو «موقعي/أصولي» في الأمر، وبعدها أفحص وأطلّع تقرير مخاطر. (الفحص دفاعي: بورتات وخدمات وثغرات معروفة — مش هجوم.)"
-        };
-      }
-      return resolveIp(target).then(function (ip) {
-        return Promise.all([
-          shodanLookup(ip),
-          fetchJson("https://dns.google/resolve?name=" + encodeURIComponent(target) + "&type=A", {}, 12000).then(function (r) {
-            return ((r.body && r.body.Answer) || []).filter(function (a) { return a.type === 1; }).map(function (a) { return a.data; });
-          }, function () { return []; })
-        ]).then(function (out) {
-          var scan = out[0] || {};
-          var ips = out[1] || [];
-          var ports = scan.ports || [];
-          var risky = ports.filter(function (p) { return [21, 23, 25, 110, 143, 445, 3306, 5432, 6379, 9200, 11211, 27017].indexOf(p) !== -1; });
-          var score = 100;
-          if (risky.length) score -= Math.min(40, risky.length * 12);
-          if ((scan.vulns || []).length) score -= Math.min(40, scan.vulns.length * 8);
-          if (ports.length > 8) score -= 10;
-          var lines = ["تقرير سطح هجوم — " + target + " (" + ip + ")"];
-          lines.push("آيبيات: " + (ips.length ? ips.join(", ") : ip));
-          lines.push("بورتات مفتوحة: " + (ports.length ? ports.join(", ") : "مفيش"));
-          lines.push("بورتات حساسة: " + (risky.length ? risky.join(", ") + " ← اقفلها أو حصرها على IPs معروفة" : "مفيش ✓"));
-          lines.push("ثغرات معروفة على الآيبي: " + ((scan.vulns || []).length ? scan.vulns.slice(0, 6).join(", ") : "مفيش ✓"));
-          if ((scan.hostnames || []).length) lines.push("أسماء مربوطة: " + scan.hostnames.slice(0, 4).join(", "));
-          lines.push("تقييم المخاطر: " + Math.max(0, score) + "/100 · " + (score >= 85 ? "سطح صغير" : score >= 60 ? "محتاج ضبط" : "سطح هجوم واسع — اقفل البورتات الغير لازمة وحدّث الخدمات"));
-          lines.push("الخطوة الجاية: اقفل كل بورت مش مستخدم، حدّث الخدمات اللي عليها ثغرات، وراجع الإعدادات شهريًا.");
-          return { ok: true, text: lines.join("\n") };
-        });
-      }, function (error) { return { ok: false, text: "الفحص وقع: " + netError(error) }; });
-    }
-  };
-
-  /* ---------- واجهة بـJS وCSS حقيقيين ---------- */
-
-  TOOLS.uibuild = {
-    title: "واجهة بـHTML+CSS+JS",
-    level: 5,
-    example: "اعمل واجهة فورم طلب بـCSS وJS",
-    kw: [[/واجهة|واجهه|فورم|كارت|لوحة بيانات|dashboard|component/i, 3]],
-    run: function (text) {
-      var brief = String(text || "").replace(/^(اعمل|صمم|صمّم|ابني)\s+/, "").trim() || "فورم طلب";
-      var css = ":root{--ink:#12151c;--line:#e5e7eb;--brand:#b91c1c}" +
-        ".agx{font-family:system-ui,Tahoma,sans-serif;max-width:420px;margin:0 auto;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink)}" +
-        ".agx h3{margin:0 0 12px;font-size:18px}.agx label{display:block;font-size:13px;margin:10px 0 4px;color:#4b5563}" +
-        ".agx input,.agx textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}" +
-        ".agx button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}" +
-        ".agx .msg{margin-top:10px;font-size:13px;color:#047857;min-height:18px}" +
-        ".agx .bad{border-color:#fca5a5}.agx .msg.err{color:#b91c1c}";
-      var js = "var form = document.getElementById('agx-form');\n" +
-        "var msg = document.getElementById('agx-msg');\n" +
-        "form.addEventListener('submit', function (e) {\n" +
-        "  e.preventDefault();\n" +
-        "  var name = form.name.value.trim();\n" +
-        "  var phone = form.phone.value.trim();\n" +
-        "  if (name.length < 2) { msg.className = 'msg err'; msg.textContent = 'اكتب الاسم كامل'; form.name.classList.add('bad'); return; }\n" +
-        "  if (!/^01[0-9]{9}$/.test(phone)) { msg.className = 'msg err'; msg.textContent = 'رقم موبايل مصري غير صحيح'; form.phone.classList.add('bad'); return; }\n" +
-        "  msg.className = 'msg'; msg.textContent = 'تم الإرسال يا ' + name;\n" +
-        "  form.reset();\n" +
-        "});";
-      var html = "<form class=\"agx\" id=\"agx-form\" novalidate>\n" +
-        "  <h3>" + esc(brief) + "</h3>\n" +
-        "  <label for=\"agx-name\">الاسم</label>\n" +
-        "  <input id=\"agx-name\" name=\"name\" type=\"text\" placeholder=\"اسمك\">\n" +
-        "  <label for=\"agx-phone\">الموبايل</label>\n" +
-        "  <input id=\"agx-phone\" name=\"phone\" type=\"tel\" placeholder=\"01xxxxxxxxx\">\n" +
-        "  <button type=\"submit\">إرسال</button>\n" +
-        "  <div class=\"msg\" id=\"agx-msg\"></div>\n" +
-        "</form>";
-      // اختبار حقيقي: الكود لازم يتحلل ويتنفّذ من غير أخطاء
-      var testOk = true;
-      var testNote = "الكود اتحلّل واتنفّذ من غير أخطاء";
-      try {
-        var fn = new Function("document", js);
-        var fakeEl = function () {
-          var node = { value: "", textContent: "", className: "", classList: { add: function () {}, remove: function () {} }, reset: function () {}, addEventListener: function () {} };
-          return node;
-        };
-        var fakeDoc = { getElementById: function () { return fakeEl(); } };
-        fn(fakeDoc);
-      } catch (error) {
-        testOk = false;
-        testNote = "الكود وقع: " + ((error && error.message) || "خطأ");
-      }
-      window.__agUI = { html: html, css: css, js: js };
-      return {
-        ok: testOk,
-        text: "عملت واجهة «" + clip(brief, 50) + "» بثلاث ملفات حقيقية: HTML (" + ar(html.split("\n").length) + " سطر) · CSS (" + ar(css.split("}").length) + " قاعدة) · JS (" + ar(js.split("\n").length) + " سطر).\n" +
-          "اختبار التشغيل: " + testNote + "\n\nCSS:\n" + css + "\n\nJS:\n" + js
-      };
-    }
-  };
-
-  /* ---------- الذاكرة كأمر ---------- */
-
-  TOOLS.memory = {
-    title: "الذاكرة (افتكر / إيه اللي فاكره)",
-    level: 2,
-    example: "إيه اللي فاكره عن المخزون",
-    kw: [[/فاكره|افتكر|ذاكرة|تفتكر|اللي عملته قبل كده/, 3]],
-    run: function (text) {
-      var query = String(text).replace(/^(إيه|ايه|اللي)\s+(اللي\s+)?فاكره\s*(عن|في)?\s*/g, "").replace(/^(افتكر|تفتكر|ذاكرة)\s*/g, "").trim();
-      var items = memRecall(query || text, 5);
-      if (!items.length) return { ok: true, text: "الذاكرة فاضية لسه — كل مهمة أنفّذها بتتسجل هنا وأستخدمها بعدين." };
-      return {
-        ok: true,
-        text: "من الذاكرة (" + ar(items.length) + "):\n" + items.map(function (m) {
-          return "• [" + m.kind + "] " + clip(m.text, 160) + (m.at ? " (" + new Date(m.at).toLocaleDateString("ar-EG") + ")" : "");
-        }).join("\n")
-      };
-    }
-  };
-
-  /* ---------- الأدوات الأمنية كأوامر ---------- */
-
-  function latinToken(text) {
-    var m = String(text || "").match(/[a-z][a-z0-9@._\/-]{1,60}/i);
-    return m ? m[0].replace(/[.,;:]$/, "") : "";
-  }
-
-  function versionToken(text) {
-    var m = String(text || "").match(/\b(\d+\.\d+(?:\.\d+)?)\b/);
-    return m ? m[1] : "";
-  }
-
-  function ecosystemOf(text) {
-    var t = String(text || "").toLowerCase();
-    if (/python|بايثون|pypi|pip/.test(t)) return "PyPI";
-    if (/golang|\bgo\b/.test(t)) return "Go";
-    if (/maven|java|جافا/.test(t)) return "Maven";
-    if (/ruby|gem\b/.test(t)) return "RubyGems";
-    if (/php|composer/.test(t)) return "Packagist";
-    if (/rust|cargo/.test(t)) return "crates.io";
-    if (/nuget|\.net/.test(t)) return "NuGet";
-    return "npm";
-  }
-
-  TOOLS.nvd = {
-    title: "ثغرات NVD",
-    level: 4,
-    example: "افحص الثغرات في lodash",
-    kw: [[/ثغرات|CVE|nvd/i, 3], [/افحص|فحص/, 1]],
-    run: function (text) {
-      var term = (String(text).match(/CVE-\d{4}-\d+/i) || [])[0] || latinToken(String(text).replace(/CVE-\d{4}-\d+/ig, "")) || "";
-      if (!term) return { ok: false, text: "اكتب اسم المكتبة أو رقم الثغرة (CVE-2021-44228)." };
-      return nvdSearch(term).then(function (data) {
-        if (!data.items.length) return { ok: true, text: "NVD: مفيش ثغرات مسجّلة لـ«" + term + "»." };
-        var top = data.items[0];
-        var list = data.items.slice(0, 3).map(function (item) {
-          return item.id + " (CVSS " + item.score + " " + severityAr(item.severity) + ")";
-        });
-        return {
-          ok: true,
-          text: "NVD: " + ar(data.total) + " ثغرة لـ«" + term + "». أخطرها " + top.id + " — CVSS " + top.score + " " + severityAr(top.severity) +
-                "، نُشرت " + top.published + ". " + clip(top.desc, 150) + " · القايمة: " + list.join(" · ")
-        };
-      }, function (error) { return { ok: false, text: "NVD: " + netError(error) }; });
-    }
-  };
-
-  TOOLS.osv = {
-    title: "ثغرات المكتبات OSV",
-    level: 4,
-    example: "افحص مكتبة lodash نسخة 4.17.20",
-    kw: [[/مكتبة|باكدج|package|اعتماديات|dependenc/i, 3], [/افحص|فحص|ثغرات/, 1]],
-    run: function (text) {
-      var name = latinToken(String(text).replace(/CVE-\d{4}-\d+/ig, ""));
-      var version = versionToken(text);
-      if (!name) return { ok: false, text: "اكتب اسم المكتبة ونسختها: «افحص مكتبة lodash نسخة 4.17.20»." };
-      var eco = ecosystemOf(text);
-      return osvQuery(name, version, eco).then(function (data) {
-        if (!data.count) return { ok: true, text: "OSV: " + name + (version ? "@" + version : "") + " (" + eco + ") — مفيش تحذيرات معروفة ✓" };
-        var highs = data.items.filter(function (v) { return /HIGH|CRITICAL/i.test(v.severity || ""); });
-        var first = data.items[0];
-        return {
-          ok: true,
-          text: "OSV: " + ar(data.count) + " تحذير لـ" + name + (version ? "@" + version : "") + " (" + eco + ")" +
-                (highs.length ? " · منها " + ar(highs.length) + " خطر عالي" : "") + ". الأول " + first.id + ": " + first.summary +
-                (first.fixed ? " — الإصلاح في " + first.fixed : "")
-        };
-      }, function (error) { return { ok: false, text: "OSV: " + netError(error) }; });
-    }
-  };
-
-  TOOLS.shodan = {
-    title: "فحص دومين/آيبي (Shodan)",
-    level: 4,
-    example: "افحص الدومين example.com",
-    kw: [[/دومين|آيبي|ايبي|\bip\b|بورتات|منافذ|shodan|شودان/i, 3]],
-    run: function (text) {
-      var target = (String(text).match(/\b(\d{1,3}(\.\d{1,3}){3})\b/) || [])[0] ||
-                   (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] || "";
-      if (!target) return { ok: false, text: "اكتب دومين أو آيبي أفحصه." };
-      return shodanLookup(target).then(function (d) {
-        return {
-          ok: true,
-          text: "Shodan (" + (d.mode === "key" ? "بمفتاحك" : "الخدمة المجانية") + ") لـ" + target + " → آيبي " + d.ip +
-                " · بورتات: " + (d.ports.length ? d.ports.join(", ") : "مفيش") +
-                " · أسماء: " + (d.hostnames.length ? d.hostnames.slice(0, 3).join(", ") : "—") +
-                (d.vulns && d.vulns.length ? " · ثغرات معروفة: " + d.vulns.slice(0, 5).join(", ") : " · مفيش ثغرات معروفة") +
-                (d.tags && d.tags.length ? " · وسوم: " + d.tags.join(", ") : "")
-        };
-      }, function (error) {
-        if (/مفتاح/.test(String(error && error.message))) {
-          return { ok: false, need: "shodan", text: "Shodan: " + error.message };
-        }
-        return { ok: false, text: "Shodan: " + netError(error) };
-      });
-    }
-  };
-
-  TOOLS.virustotal = {
-    title: "فحص ملف/دومين (VirusTotal)",
-    level: 4,
-    example: "افحص example.com على VirusTotal",
-    kw: [[/فيروس|فايروس|virustotal|ملف مشبوه|هاش|hash/i, 3]],
-    run: function (text) {
-      var target = (String(text).match(/\b([a-f0-9]{32,64})\b/i) || [])[0] ||
-                   (String(text).match(/\b(\d{1,3}(\.\d{1,3}){3})\b/) || [])[0] ||
-                   (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] || "";
-      if (!target) return { ok: false, text: "اكتب الدومين أو الآيبي أو الهاش اللي أفحصه." };
-      return vtLookup(target).then(function (d) {
-        var verdict = d.malicious > 0 ? ("⚠ " + ar(d.malicious) + " محرّك بيقول إنه خطر") : "نضيف — مفيش محرّك رصد خطر";
-        return { ok: true, text: "VirusTotal لـ" + target + ": " + verdict + " · مشبوه " + ar(d.suspicious) + " · نضيف " + ar(d.harmless) + " · مش مفحوص " + ar(d.undetected) };
-      }, function (error) {
-        if (error && error.needsKey) {
-          return { ok: false, need: "virustotal", text: "VirusTotal محتاج مفتاح — حطّه في خانة «مفاتيح الأدوات الأمنية» تحت." };
-        }
-        return { ok: false, text: "VirusTotal: " + netError(error) };
-      });
-    }
-  };
-
-  TOOLS.github = {
-    title: "فحص الريبو (GitHub)",
-    level: 4,
-    example: "افحص الريبو وآخر تشغيل",
-    kw: [[/ريبو|مستودع|github|جيت هاب|actions|أسرار|اسرار/i, 3]],
-    run: function (text) {
-      var repo = repoOf();
-      var base = "/repos/" + repo.owner + "/" + repo.repo;
-      var wantRuns = /تشغيل|runs|actions|بناء/i.test(text);
-      var wantSecrets = /أسرار|اسرار|مفاتيح مسربة|تسريب|secret/i.test(text);
-      if (wantSecrets) {
-        return ghApi(base + "/git/trees/main?recursive=1").then(function (tree) {
-          var files = (tree && tree.tree) || [];
-          var risky = files.filter(function (f) { return /(^|\/)\.env|\.pem$|\.p12$|id_rsa|credentials|secret/i.test(f.path || ""); });
-          return {
-            ok: true,
-            text: "فحص أسرار في " + repo.owner + "/" + repo.repo + ": " + ar(files.length) + " ملف · ملفات مريبة: " +
-                  (risky.length ? risky.slice(0, 6).map(function (f) { return f.path; }).join(", ") : "مفيش") +
-                  " · للفحص الكامل استخدم إعداد GitHub «Secret scanning»."
-          };
-        }, function (error) {
-          if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." };
-          return { ok: false, text: "GitHub: " + netError(error) };
-        });
-      }
-      var jobs = [ghApi(base)];
-      if (wantRuns) jobs.push(ghApi(base + "/actions/runs?per_page=3"));
-      return Promise.all(jobs).then(function (out) {
-        var info = out[0] || {};
-        var txt = "ريبو " + repo.owner + "/" + repo.repo + ": فرع " + (info.default_branch || "main") +
-                  " · تحديث " + String(info.updated_at || "").slice(0, 10) + " · " + ar(info.size || 0) + " كيلوبايت";
-        if (out[1] && out[1].workflow_runs && out[1].workflow_runs.length) {
-          var run = out[1].workflow_runs[0];
-          txt += " · آخر تشغيل: " + (run.name || run.workflow_id) + " → " + run.status + " / " + (run.conclusion || "—");
-        }
-        return { ok: true, text: txt };
-      }, function (error) {
-        if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." };
-        return { ok: false, text: "GitHub: " + netError(error) };
-      });
-    }
-  };
-
-  TOOLS.security = {
-    title: "فحص أمان اللوحة",
-    level: 4,
-    example: "افحص أمان اللوحة",
-    kw: [[/أمان|امان|إعدادات اللوحة|اعدادات اللوحة|فحص أمني|سكان أمني/, 3]],
-    run: function () {
-      var findings = [];
-      var score = 100;
-      var https = location.protocol === "https:";
-      if (!https) { findings.push("الصفحة مش على https — أي مفتاح بيتكتب هنا يبقى مكشوف."); score -= 25; }
-      var scripts = [].slice.call(document.querySelectorAll("script[src]"));
-      var insecure = scripts.filter(function (s) { return /^http:\/\//i.test(s.src); });
-      if (insecure.length) { findings.push(ar(insecure.length) + " سكربت بيتحمّل بـhttp غير مشفّر."); score -= 15; }
-      var inline = [].slice.call(document.querySelectorAll("script:not([src])")).map(function (s) { return s.textContent || ""; }).join("\n");
-      var tokenLike = (inline.match(/(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AIza[A-Za-z0-9_-]{20,}|eyJhbGciOi[A-Za-z0-9._-]{20,})/g) || []);
-      if (tokenLike.length) { findings.push("فيه " + ar(tokenLike.length) + " مفتاح مكتوب جوه الصفحة نفسها."); score -= 30; }
-      var secrets = 0;
-      try {
-        for (var i = 0; i < localStorage.length; i += 1) {
-          var k = localStorage.key(i) || "";
-          if (/(key|token|secret|password)/i.test(k) && String(localStorage.getItem(k) || "").length > 8) secrets += 1;
-        }
-      } catch (e) {}
-      if (secrets) findings.push(ar(secrets) + " مفتاح محفوظ في متصفحك (طبيعي للتطبيق، بس متشاركش المتصفح).");
-      var ext = scripts.filter(function (s) { return s.src && s.src.indexOf(location.host) === -1; });
-      if (ext.length) findings.push(ar(ext.length) + " سكربت خارجي — اتأكد إنهم كلهم موثوقين.");
-      var forms = [].slice.call(document.querySelectorAll("input[type=password]")).length;
-      var csp = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
-      if (!csp) { findings.push("مفيش Content-Security-Policy — بيقلل الحماية من XSS."); score -= 5; }
-      if (!findings.length) findings.push("مفيش ملاحظات: https، مفيش مفاتيح في الصفحة، مفيش سكربت غير مشفّر.");
-      return {
-        ok: true,
-        text: "فحص أمان اللوحة: " + Math.max(score, 0) + "/100 · " + findings.join(" · ") +
-              (forms ? " · حقول كلمات سر: " + ar(forms) : "")
-      };
-    }
-  };
-
-
-  /* ---------- «افحص نظامي»: تقرير أمان جاهز للبيع ---------- */
-
-  function sysCheckReport(target, opts) {
-    var o = opts || {};
-    var host = String(target || "").replace(/^https?:\/\//i, "").replace(/\/.*$/, "").trim();
-    var report = {
-      customer: o.customer || "عميل",
-      target: host,
-      date: new Date().toISOString().slice(0, 10),
-      version: "1.0",
-      score: 100,
-      counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
-      summary: [],
-      findings: [],
-      plan7: [], plan30: [], plan90: [],
-      scope: [
-        "فحص سلبي (passive) للمعلومات المنشورة عن الهدف: سجلات DNS، البورتات المعروفة، الثغرات المسجلة على الآيبي، وملفات السياسات العامة.",
-        "مفيش أي محاولة اختراق أو تعطيل أو وصول لبيانات.",
-        "الفحص اتعمل بموافقة صاحب الهدف، والنتائج بتوصف الحالة وقت الفحص فقط."
-      ]
-    };
-    var add = function (f) {
-      report.findings.push(f);
-      report.counts[f.severity] = (report.counts[f.severity] || 0) + 1;
-    };
-    var dns = function (name, type) {
-      return fetchJson("https://dns.google/resolve?name=" + encodeURIComponent(name) + "&type=" + type, {}, 12000)
-        .then(function (r) { return ((r.body && r.body.Answer) || []).map(function (a) { return String(a.data || ""); }); },
-              function () { return []; });
-    };
-
-    return Promise.all([
-      dns(host, "A"), dns(host, "MX"), dns(host, "TXT"), dns("_dmarc." + host, "TXT"),
-      resolveIp(host).then(function (ip) { return ip; }, function () { return ""; })
-    ]).then(function (out) {
-      var aRec = out[0] || [], mx = out[1] || [], txt = out[2] || [], dmarc = out[3] || [], ip = out[4] || "";
-      var spf = txt.filter(function (t) { return /v=spf1/i.test(t); });
-      var dmarcOk = dmarc.filter(function (t) { return /v=DMARC1/i.test(t); });
-
-      if (!aRec.length) {
-        add({ id: "F-DNS", title: "الدومين مش بيرجّع عنوان IP (A record)", severity: "high", cwe: "—",
-          evidence: "استعلام DNS لنوع A على " + host + " رجع فاضي.",
-          impact: "الموقع مش هيفتح لأي حد، أو الدومين مش متسجل صح.",
-          fix: ["اتأكد إن الدومين متسجل ومربوط بالاستضافة", "أضف A record للآيبي الصح"],
-          refs: ["DNS A record"] });
-      }
-      if (!mx.length) {
-        add({ id: "F-MX", title: "مفيش سجلات بريد (MX)", severity: "info", cwe: "—",
-          evidence: "استعلام MX على " + host + " رجع فاضي.",
-          impact: "مش هتقدر تستقبل بريد على الدومين ده.",
-          fix: ["لو محتاج بريد على الدومين، أضف MX من مزوّد البريد"],
-          refs: ["DNS MX"] });
-      }
-      if (!spf.length) {
-        add({ id: "F-SPF", title: "مفيش SPF — أي حد يقدر يزوّر بريد باسم الدومين", severity: "high", cwe: "CWE-290",
-          evidence: "مفيش TXT فيه v=spf1 على " + host + ".",
-          impact: "انتحال بريد (spoofing) باسمك، ورسايلك تروح سبام عند العملاء.",
-          fix: ["أضف TXT: v=spf1 include:<مزوّد البريد> -all", "ابدأ بـ~all أسبوع للاختبار وبعدين -all"],
-          refs: ["SPF RFC 7208", "CWE-290"] });
-      }
-      if (!dmarcOk.length) {
-        add({ id: "F-DMARC", title: "مفيش DMARC — مفيش سياسة تمنع انتحال بريدك", severity: "high", cwe: "CWE-290",
-          evidence: "مفيش TXT فيه v=DMARC1 على _dmarc." + host + ".",
-          impact: "حتى لو SPF موجود، من غير DMARC مفيش تعليمات للمستقبِل يرفض المنتحل.",
-          fix: ["أضف TXT على _dmarc: v=DMARC1; p=none; rua=mailto:<بريدك>", "بعد أسبوعين من المراقبة غيّر p=quarantine ثم reject"],
-          refs: ["DMARC RFC 7489"] });
-      }
-
-      return shodanLookup(ip).then(function (scan) {
-        scan = scan || {};
-        var ports = scan.ports || [];
-        var risky = ports.filter(function (p) { return [21, 23, 25, 110, 143, 445, 3306, 5432, 6379, 9200, 11211, 27017].indexOf(p) !== -1; });
-        if (risky.length) {
-          add({ id: "F-PORTS", title: "بورتات حساسة مفتوحة على الإنترنت", severity: "critical", cwe: "CWE-284",
-            evidence: "InternetDB للآيبي " + ip + " بيقول البورتات دي مفتوحة: " + risky.join(", "),
-            impact: "قواعد بيانات أو إدارة سيرفر مكشوفة = أخطر باب لدخول غير مصرح.",
-            fix: ["اقفل البورتات دي من الجدار الناري فورًا", "افتح الوصول على IPs معروفة بس أو VPN", "راجع كلمات السر والنسخ الاحتياطي"],
-            refs: ["CWE-284", "CIS Controls 4"] });
-        }
-        if ((scan.vulns || []).length) {
-          add({ id: "F-CVE", title: "ثغرات معروفة مسجلة على الآيبي", severity: "high", cwe: "CWE-1104",
-            evidence: "الثغرات: " + scan.vulns.slice(0, 8).join(", "),
-            impact: "خدمة قديمة على السيرفر فيها ثغرة معروفة = استغلال جاهز على النت.",
-            fix: ["حدّث الخدمات اللي عليها الثغرات", "شيل أي خدمة مش مستخدمة", "راجع الثغرات دي على NVD وOSV"],
-            refs: ["CWE-1104"] });
-        }
-        if (ports.length > 8) {
-          add({ id: "F-SURF", title: "سطح هجوم واسع (بورتات كتير مفتوحة)", severity: "medium", cwe: "CWE-284",
-            evidence: "عدد البورتات المفتوحة: " + ports.length + " (" + ports.join(", ") + ")",
-            impact: "كل بورت زيادة = احتمال خطأ إعداد واحد يفتح الباب.",
-            fix: ["اعمل جرد بالخدمات المحتاجة بس", "اقفل الباقي"],
-            refs: ["CWE-284"] });
-        }
-        if (!risky.length && !(scan.vulns || []).length && ports.length) {
-          add({ id: "F-OK", title: "سطح الهجوم الخارجي صغير", severity: "info", cwe: "—",
-            evidence: "البورتات المفتوحة: " + ports.join(", ") + " · مفيش بورتات حساسة · مفيش ثغرات مسجلة.",
-            impact: "وضع كويس، بس محتاج مراجعة دورية.",
-            fix: ["راجع البورتات كل ٣ شهور", "فعّل تنبيه عند فتح بورت جديد"],
-            refs: ["CIS Controls 4"] });
-        }
-
-        var weight = { critical: 30, high: 14, medium: 7, low: 3, info: 0 };
-        var score = 100;
-        report.findings.forEach(function (f) { score -= (weight[f.severity] || 0); });
-        report.score = Math.max(0, Math.min(100, score));
-
-        report.summary = [
-          "الفحص غطّى " + (5 + report.findings.length) + " نقطة على " + host + "، والنتيجة النهائية " + report.score + " من 100.",
-          report.counts.critical ? ("فيه " + report.counts.critical + " مشكلة حرجة لازم تتصلح قبل أي حاجة تانية.") : "مفيش مشاكل حرجة.",
-          report.counts.high ? ("فيه " + report.counts.high + " مشكلة عالية: " + report.findings.filter(function (f) { return f.severity === "high"; }).map(function (f) { return f.title; }).join(" · ")) : "مفيش مشاكل عالية.",
-          "الخطة تحت مرتبة: ٧ أيام للأساسيات، ٣٠ يوم للتحسين، ٩٠ يوم للمتابعة الدورية."
-        ];
-
-        report.plan7 = report.findings.filter(function (f) { return f.severity === "critical" || f.severity === "high"; }).map(function (f) { return f.fix[0] || f.title; });
-        report.plan30 = ["ضبط DMARC بعد أسبوعين مراقبة", "مراجعة البورتات المفتوحة وقفل الغير مستخدم", "تحديث الخدمات اللي عليها ثغرات"];
-        report.plan90 = ["فحص دوري كل ٣ شهور", "تنبيه عند أي تغيير في DNS أو البورتات", "مراجعة صلاحيات الوصول"];
-
-        try { localStorage.setItem("agent.syscheck.report", JSON.stringify(report)); } catch (e) {}
-        var viewUrl = "reports/syscheck/view.html";
-        try {
-          var abs = new URL(viewUrl, location.href).href;
-          setTimeout(function () { try { window.open(abs, "_blank"); } catch (e) {} }, 300);
-          viewUrl = abs;
-        } catch (e) {}
-
-        var lines = ["تقرير أمان — " + host + " (" + (ip || "بدون آيبي") + ")"];
-        lines.push("الدرجة: " + report.score + "/100 · حرجة " + report.counts.critical + " · عالية " + report.counts.high + " · متوسطة " + report.counts.medium + " · معلومة " + report.counts.info);
-        report.findings.slice(0, 5).forEach(function (f) { lines.push("• " + f.title + " [" + f.severity + "]"); });
-        lines.push("التقرير الكامل (غلاف + ملخص + أدلة + خطة + إخلاء مسؤولية) جاهز للطباعة PDF: " + viewUrl);
-        return { ok: true, text: lines.join("\n") };
-      }, function () {
-        var weight2 = { critical: 30, high: 14, medium: 7, low: 3, info: 0 };
-        var s2 = 100;
-        report.findings.forEach(function (f) { s2 -= (weight2[f.severity] || 0); });
-        report.score = Math.max(0, Math.min(100, s2));
-        report.summary = ["الفحص غطّى " + report.findings.length + " نقطة على " + host + "، والنتيجة " + report.score + " من 100."];
-        report.plan7 = report.findings.filter(function (f) { return f.severity === "critical" || f.severity === "high"; }).map(function (f) { return f.fix[0] || f.title; });
-        report.plan30 = ["مراجعة البورتات", "تحديث الخدمات"];
-        report.plan90 = ["فحص دوري كل ٣ شهور"];
-        try { localStorage.setItem("agent.syscheck.report", JSON.stringify(report)); } catch (e) {}
-        return { ok: true, text: "تقرير أمان — " + host + "\nالدرجة: " + report.score + "/100 · عدد النتائج " + report.findings.length + "\nالتقرير جاهز للطباعة PDF." };
-      });
-    });
-  }
-
-  TOOLS.syscheck = {
-    title: "تقرير أمان جاهز للبيع (افحص نظامي)",
-    level: 5,
-    example: "تقرير افحص نظامي لموقعي example.com — عندي إذن",
-    kw: [[/افحص نظامي|تقرير أمان|تقرير فحص|تقرير للعميل|security report/i, 7]],
-    run: function (text) {
-      var t = String(text || "");
-      var target = (t.match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] ||
-                   (t.match(/\b(\d{1,3}(\.\d{1,3}){3})\b/) || [])[0] || "";
-      if (!target) return { ok: false, text: "اكتب الدومين أو الآيبي: «تقرير افحص نظامي لموقعي example.com — عندي إذن»." };
-      if (!hasPermission(t)) {
-        return { ok: false, text: "التقرير ده بيوثّق نظام حد. لازم إذن: اكتب «عندي إذن» أو «موقعي» في الأمر. (الفحص سلبي: DNS + بورتات معروفة + ثغرات مسجلة — مش هجوم.)" };
-      }
-      var customer = (t.match(/للعميل\s+([^—|\n]+)/) || [])[1] || "";
-      return sysCheckReport(target, { customer: customer }).then(function (res) { return res; });
-    }
-  };
-
-  TOOLS.rules = {
-    title: "قواعد التعلم",
-    level: 3,
-    example: "قواعدي",
-    kw: [[/قواعد(ي|ي\?| التعلم| الإيجنت| الايجنت)?$|قاعدة جديدة|عطّل قاعدة|عطل قاعدة|فعّل قاعدة|فعل قاعدة|امسح قاعدة|امسح القواعد|أضف قاعدة|اضف قاعدة/i, 7]],
-    run: function (text) {
-      var t = String(text || "").trim();
-      var list = rulesLoad();
-      var m;
-      var byId = function (id) { return list.filter(function (r) { return String(r.id) === String(id); })[0]; };
-
-      m = t.match(/(?:عطّل|عطل|وقف)\s+قاعدة\s*(\d+)/);
-      if (m) {
-        var off = byId(m[1]);
-        if (!off) return { ok: false, text: "مفيش قاعدة بالرقم " + m[1] + ". اكتب «قواعدي» تشوف الأرقام." };
-        off.disabled = true; rulesSave(list);
-        return { ok: true, text: "عطّلت قاعدة " + m[1] + ": " + off.text };
-      }
-
-      m = t.match(/(?:فعّل|فعل|شغّل)\s+قاعدة\s*(\d+)/);
-      if (m) {
-        var on = byId(m[1]);
-        if (!on) return { ok: false, text: "مفيش قاعدة بالرقم " + m[1] + ". اكتب «قواعدي» تشوف الأرقام." };
-        on.disabled = false; rulesSave(list);
-        return { ok: true, text: "فعّلت قاعدة " + m[1] + ": " + on.text };
-      }
-
-      m = t.match(/(?:امسح|احذف)\s+قاعدة\s*(\d+)/);
-      if (m) {
-        var before = list.length;
-        list = list.filter(function (r) { return String(r.id) !== String(m[1]); });
-        if (list.length === before) return { ok: false, text: "مفيش قاعدة بالرقم " + m[1] + "." };
-        rulesSave(list);
-        return { ok: true, text: "مسحت قاعدة " + m[1] + "." };
-      }
-
-      m = t.match(/(?:أضف|اضف)\s+قاعدة\s*:?\s*([\s\S]+)/);
-      if (m) {
-        var added = ruleAdd(m[1], "أمر المستخدم", "", "");
-        return { ok: !!added, text: added ? ("اتسجلت قاعدة " + added.id + ": " + added.text) : "القاعدة فاضية." };
-      }
-
-      if (!list.length) {
-        return { ok: true, text: "مفيش قواعد لسه — أي فشل بيتحوّل قاعدة تلقائي، وتقدر تضيف واحدة: «أضف قاعدة: ...»." };
-      }
-      var active = list.filter(function (r) { return !r.disabled; }).length;
-      var lines = ["قواعد التعلم (" + active + " مفعّلة من " + list.length + "):"];
-      list.forEach(function (r) {
-        lines.push((r.disabled ? "⏸ " : "✓ ") + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
-      });
-      lines.push("للتحكم: «عطّل قاعدة ٢» · «فعّل قاعدة ٢» · «امسح قاعدة ٢» · «أضف قاعدة: ...». الصفحة: rules/");
-      return { ok: true, text: lines.join("\n") };
-    }
-  };
-
-  TOOLS.kb = {
-    title: "فهرس المعرفة — اسأل كل اللي عندك",
-    level: 4,
-    example: "إيه اللي عندي عن متجر؟",
-    kw: [[/فهرس|فهرسة|اسأل\s+معرفتي|اسال\s+معرفتي|معرفتي|اللي\s+عندي\s+عن|كل\s+اللي\s+(عندي|فات)|ابحث\s+في\s+(ملفاتي|مشاريعي|معرفتي)/i, 6]],
-    run: function (text) {
-      var t = String(text || "").trim();
-
-      if (/^(?:افهرس|فهرسة|حدّث الفهرس|حدث الفهرس|ابني الفهرس)/.test(t) || /^فهرس\s*(?:المعرفة|معرفتي)?$/.test(t)) {
-        var built = kbIndex();
-        var parts = Object.keys(built.counts).map(function (k) { return k + " " + ar(built.counts[k]); });
-        return {
-          ok: true,
-          text: "فهرست كل اللي عندك: " + ar(built.total) + " مدخل" +
-                (parts.length ? " (" + parts.join(" · ") + ")" : "") +
-                ". اسأل أي حاجة: «إيه اللي عندي عن …»."
-        };
-      }
-
-      var q = t.replace(/^(?:اسأل\s+معرفتي|اسال\s+معرفتي|ابحث\s+في\s+(?:ملفاتي|مشاريعي|معرفتي)|إيه\s+اللي\s+(?:عندي|فات)\s+عن|ايه\s+اللي\s+(?:عندي|فات)\s+عن|كل\s+اللي\s+(?:عندي|فات)\s+عن)\s*:?\s*/i, "")
-        .replace(/[؟?]+\s*$/, "").trim();
-      if (!q) return { ok: false, text: "اسأل عن حاجة: «إيه اللي عندي عن متجر؟» — أو «افهرس» الأول." };
-
-      var res = kbAsk(q, 3);
-      if (!res.hits.length) { kbIndex(); res = kbAsk(q, 3); }
-      if (!res.hits.length) {
-        return {
-          ok: true,
-          text: "مفيش حاجة في فهرسك عن «" + clip(q, 60) + "» (الفهرس فيه " + ar(res.total) + " مدخل). " +
-                "جرّب كلمة تانية، أو ضيف المعلومة: «مشروع جديد» أو «أضف قاعدة: …»."
-        };
-      }
-      var lines = ["من فهرس معرفتك عن «" + clip(q, 60) + "» (" + ar(res.total) + " مدخل):"];
-      res.hits.forEach(function (h, i) {
-        var snip = String(h.item.text || "").replace(/\s+/g, " ").slice(0, 160);
-        lines.push((i + 1) + ") [" + h.item.source + "] " + h.item.title + " — " + snip + (h.item.text.length > 160 ? "…" : ""));
-      });
-      return { ok: true, text: lines.join("\n") };
-    }
-  };
-
-  /* ---------- باتش جاهز (diff + وصف PR) ---------- */
-  function ptUnesc(s) {
-    return String(s || "").replace(/\\n/g, "\n").replace(/\\t/g, "\t");
-  }
-  function ptLines(s) {
-    var x = ptUnesc(s).replace(/\r\n/g, "\n");
-    return x === "" ? [] : x.split("\n");
-  }
-  function ptDiff(a, b) {
-    var n = a.length, m = b.length, i, j;
-    if (n * m > 4000000) return null;
-    var dp = [];
-    for (i = 0; i <= n; i += 1) { dp.push(new Array(m + 1)); for (j = 0; j <= m; j += 1) dp[i][j] = 0; }
-    for (i = n - 1; i >= 0; i -= 1) {
-      for (j = m - 1; j >= 0; j -= 1) {
-        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-      }
-    }
-    var ops = []; i = 0; j = 0;
-    while (i < n && j < m) {
-      if (a[i] === b[j]) { ops.push({ t: "=", s: a[i] }); i += 1; j += 1; }
-      else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ t: "-", s: a[i] }); i += 1; }
-      else { ops.push({ t: "+", s: b[j] }); j += 1; }
-    }
-    while (i < n) { ops.push({ t: "-", s: a[i] }); i += 1; }
-    while (j < m) { ops.push({ t: "+", s: b[j] }); j += 1; }
-    return ops;
-  }
-  function ptRange(start, len) {
-    if (len === 1) return String(start);
-    if (len === 0) return start + ",0";
-    return start + "," + len;
-  }
-  function ptHunks(ops, ctx) {
-    var o = 1, nw = 1;
-    var ann = ops.map(function (op) {
-      var rec = { t: op.t, s: op.s, oldNo: op.t === "+" ? null : o, newNo: op.t === "-" ? null : nw };
-      if (op.t !== "+") o += 1;
-      if (op.t !== "-") nw += 1;
-      return rec;
-    });
-    var changes = [];
-    ann.forEach(function (r, idx) { if (r.t !== "=") changes.push(idx); });
-    if (!changes.length) return { hunks: [], ann: ann };
-    var groups = [], start = changes[0], end = changes[0], k;
-    for (k = 1; k < changes.length; k += 1) {
-      if (changes[k] - end <= ctx * 2) end = changes[k];
-      else { groups.push([start, end]); start = changes[k]; end = changes[k]; }
-    }
-    groups.push([start, end]);
-    var hunks = groups.map(function (g) {
-      var from = Math.max(0, g[0] - ctx), to = Math.min(ann.length - 1, g[1] + ctx);
-      var slice = ann.slice(from, to + 1);
-      var prev = ann[from - 1];
-      var oStart = slice[0].oldNo != null ? slice[0].oldNo : (prev && prev.oldNo != null ? prev.oldNo + 1 : 1);
-      var nStart = slice[0].newNo != null ? slice[0].newNo : (prev && prev.newNo != null ? prev.newNo + 1 : 1);
-      var oLen = 0, nLen = 0;
-      slice.forEach(function (r) { if (r.t !== "+") oLen += 1; if (r.t !== "-") nLen += 1; });
-      var range = "-" + ptRange(oLen ? oStart : oStart - 1, oLen) + " +" + ptRange(nLen ? nStart : nStart - 1, nLen);
-      return { head: "@@ " + range + " @@", range: range, lines: slice.map(function (r) { return (r.t === "=" ? " " : r.t) + r.s; }), oLen: oLen, nLen: nLen };
-    });
-    return { hunks: hunks, ann: ann };
-  }
-
-  TOOLS.patch = {
-    title: "باتش جاهز — فرق ملف + وصف PR",
-    level: 5,
-    example: "باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}",
-    kw: [[/باتش|\bpatch\b|\bdiff\b|بول\s*ريكوست|\bPR\b|فرق\s+الملف/i, 6]],
-    run: function (text) {
-      var t = String(text || "").trim();
-      var body = t.replace(/^(?:باتش|\bpatch\b|\bdiff\b|اعمل\s+باتش|فرق\s+الملف)\s*:?\s*/i, "").trim();
-      if (!body) {
-        return {
-          ok: true,
-          text: "الباتش الجاهز بياخد ٣ حاجات: اسم الملف | الكود القديم | الكود الجديد.\n" +
-                "مثال: باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}\n" +
-                "لو الكود فيه سطور كتير اكتب \\n مكان كل سطر جديد، واقسم بـ >>> لو جوه الكود شرطة |.\n" +
-                "بيطلعلك: diff حقيقي بصيغة git + عدد السطور اللي زادت ونقصت + وصف PR جاهز للنسخ."
-        };
-      }
-      var parts = body.indexOf(">>>") !== -1 ? body.split(">>>") : body.split("|");
-      if (parts.length < 3) {
-        return { ok: false, text: "ناقص جزء. الصيغة: باتش اسم-الملف | القديم | الجديد (أو افصل بـ >>>)." };
-      }
-      var file = parts[0].trim().replace(/^["'«]|["'»]$/g, "") || "file.txt";
-      var oldText = String(parts[1] || "").replace(/^\s+|\s+$/g, "");
-      var newText = String(parts.slice(2).join(">>>")).replace(/^\s+|\s+$/g, "");
-      var a = ptLines(oldText), b = ptLines(newText);
-      var ops = ptDiff(a, b);
-      if (!ops) return { ok: false, text: "الملفين كبار أوي على المقارنة هنا (" + ar(a.length) + " × " + ar(b.length) + " سطر). جزّأ التغيير." };
-      var adds = ops.filter(function (o) { return o.t === "+"; }).length;
-      var dels = ops.filter(function (o) { return o.t === "-"; }).length;
-      if (!adds && !dels) {
-        return { ok: true, text: "مفيش تغيير: «" + file + "» القديم والجديد متطابقين (" + ar(a.length) + " سطر). مفيش باتش يتعمل." };
-      }
-      var res = ptHunks(ops, 3);
-      var diff = ["--- a/" + file, "+++ b/" + file].concat(res.hunks.map(function (h) {
-        return [h.head].concat(h.lines).join("\n");
-      })).join("\n");
-      var firstAdd = ops.filter(function (o) { return o.t === "+"; })[0];
-      var summary = [];
-      res.hunks.forEach(function (h, i) {
-        var add = h.lines.filter(function (l) { return l.charAt(0) === "+"; }).length;
-        var del = h.lines.filter(function (l) { return l.charAt(0) === "-"; }).length;
-        summary.push("- مقطع " + ar(i + 1) + " (" + h.range + "): +" + ar(add) + " / −" + ar(del));
-      });
-      var pr = "العنوان: تعديل " + file + " (+" + ar(adds) + " / −" + ar(dels) + ")\n\n" +
-        "إيه اللي اتغير:\n" + summary.join("\n") + "\n\n" +
-        "أول سطر متضاف: " + (firstAdd ? clip(firstAdd.s.trim(), 90) : "—") + "\n" +
-        "الملفات المتأثرة: " + file + " (ملف واحد)\n" +
-        "خطة الاختبار: شغّل اختبارات المشروع على " + file + "، وتأكد إن عدد السطور الجديد = " + ar(b.length) + ".";
-      var shown = diff.length > 4000 ? diff.slice(0, 4000) + "\n… (الباقي مقصوص للعرض)" : diff;
-      return {
-        ok: true,
-        text: "باتش جاهز لـ«" + file + "»: +" + ar(adds) + " سطر / −" + ar(dels) + " سطر · " + ar(res.hunks.length) + " مقطع · الملف بقى " + ar(b.length) + " سطر.\n\n" +
-              shown + "\n\n— وصف PR جاهز —\n" + pr
-      };
-    }
-  };
-
-  /* ---------- تحليل بيانات أوسع ---------- */
-  function dtUnesc(s) { return String(s || "").replace(/\\n/g, "\n").replace(/\\t/g, "\t"); }
-  function dtNum(v) {
-    var t = String(v == null ? "" : v).replace(/[٬,\s]/g, "").replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
-    if (t === "" || !/^-?\d+(?:\.\d+)?$/.test(t)) return null;
-    var n = parseFloat(t);
-    return isFinite(n) ? n : null;
-  }
-  function dtSorted(a) { return a.slice().sort(function (x, y) { return x - y; }); }
-  function dtMean(a) { if (!a.length) return 0; var s = 0; a.forEach(function (x) { s += x; }); return s / a.length; }
-  function dtMedian(a) {
-    if (!a.length) return 0;
-    var s = dtSorted(a), m = Math.floor(s.length / 2);
-    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-  }
-  function dtPct(a, p) {
-    if (!a.length) return 0;
-    var s = dtSorted(a), i = Math.min(s.length - 1, Math.max(0, Math.round((p / 100) * (s.length - 1))));
-    return s[i];
-  }
-  function dtSd(a) {
-    if (a.length < 2) return 0;
-    var m = dtMean(a), s = 0;
-    a.forEach(function (x) { s += (x - m) * (x - m); });
-    return Math.sqrt(s / (a.length - 1));
-  }
-  function dtCorr(x, y) {
-    var n = Math.min(x.length, y.length);
-    if (n < 3) return null;
-    var mx = dtMean(x), my = dtMean(y), sx = 0, sy = 0, sxy = 0;
-    for (var i = 0; i < n; i += 1) { var dx = x[i] - mx, dy = y[i] - my; sx += dx * dx; sy += dy * dy; sxy += dx * dy; }
-    if (sx === 0 || sy === 0) return null;
-    return sxy / Math.sqrt(sx * sy);
-  }
-  function dtFmt(n) {
-    if (n == null || !isFinite(n)) return "—";
-    var r = Math.round(n * 100) / 100;
-    var str = String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    return str.replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(Number(d)); });
-  }
-
-  TOOLS.data = {
-    title: "تحليل بيانات أوسع — أعمدة · ارتباط · شواذ · تجميع",
-    level: 6,
-    example: "تحليل بيانات: الاسم,المبلغ,الشهر\\nعلي,100,1\\nسارة,250,2\\nمنى,120,1 حسب الشهر",
-    kw: [[/تحليل\s+(?:أوسع|أعمق|متقدم|كامل|بيانات|جدول\s+متقدم)|إحصاء\s+(?:متقدم|كامل)|ارتباط|مئين|شواذ|outlier|group\s*by|تجميع\s+حسب|أعمدة\s+الجدول/i, 6]],
-    run: function (text) {
-      var t = String(text || "").trim();
-      var body = t.replace(/^(?:تحليل\s+(?:أوسع|أعمق|متقدم|كامل|بيانات(?:\s+(?:أوسع|أعمق|متقدم|كامل))?|جدول\s+متقدم)|إحصاء\s+(?:متقدم|كامل))\s*:?\s*/i, "").trim();
-      if (!body) {
-        return {
-          ok: true,
-          text: "التحليل الأوسع بياخد جدول في سطر واحد: الأعمدة في أول سطر، والصفوف بعده، والسطر الجديد بـ \\n.\n" +
-                "مثال: تحليل بيانات: الاسم,المبلغ,الشهر\\nعلي,100,1\\nسارة,250,2\\nمنى,120,1\n" +
-                "وبيعمل: نوع كل عمود · القيم الناقصة · المتوسط والوسيط والمئين ٩٠ · الشواذ · الارتباط بين الأعمدة الرقمية · اتجاه أول نص vs آخره.\n" +
-                "ولو عايز تجميع: زوّد «حسب الشهر» في الآخر."
-        };
-      }
-      var groupName = "";
-      var gm = body.match(/\s+حسب\s+([^\s,;|]+)\s*$/);
-      if (gm) { groupName = gm[1].trim(); body = body.slice(0, gm.index).trim(); }
-
-      var raw = dtUnesc(body).split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l !== ""; });
-      if (raw.length < 2) return { ok: false, text: "محتاج سطر أعمدة + صف بيانات واحد على الأقل. السطور بـ \\n والأعمدة بفاصلة." };
-
-      var counts = { ",": 0, ";": 0, "|": 0, "\t": 0 };
-      raw[0].split("").forEach(function (ch) { if (counts[ch] !== undefined) counts[ch] += 1; });
-      var delim = ",", best = -1;
-      Object.keys(counts).forEach(function (k) { if (counts[k] > best) { best = counts[k]; delim = k; } });
-
-      var head, rows;
-      if (best <= 0) {
-        head = [raw[0].trim()];
-        rows = raw.slice(1).map(function (l) { return [l.trim()]; });
-        if (rows.length < 2) return { ok: false, text: "مش لاقي فاصل بين الأعمدة، والسطور مش كفاية لعمود واحد. استخدم فاصلة (,) أو (;) أو (|)." };
-      } else {
-        head = raw[0].split(delim).map(function (c) { return c.trim(); });
-        rows = raw.slice(1).map(function (l) { return l.split(delim).map(function (c) { return c.trim(); }); });
-      }
-      var width = head.length;
-      rows.forEach(function (r) { while (r.length < width) r.push(""); r.length = width; });
-
-      var cols = head.map(function (name, idx) {
-        var vals = rows.map(function (r) { return r[idx]; });
-        var present = vals.filter(function (v) { return v !== ""; });
-        var nums = [], isNum = present.length > 0;
-        present.forEach(function (v) { var n = dtNum(v); if (n === null) isNum = false; else nums.push(n); });
-        var uniq = {};
-        present.forEach(function (v) { uniq[v] = (uniq[v] || 0) + 1; });
-        var top = Object.keys(uniq).sort(function (a, b) { return uniq[b] - uniq[a]; }).slice(0, 3);
-        return {
-          name: name || ("عمود " + ar(idx + 1)), idx: idx, isNum: isNum && nums.length > 0,
-          nums: nums, present: present.length, missing: rows.length - present.length,
-          uniq: Object.keys(uniq).length, top: top, counts: uniq
-        };
-      });
-
-      var lines = [];
-      lines.push("تحليل الجدول: " + ar(rows.length) + " صف · " + ar(width) + " عمود" + (best <= 0 ? " (عمود واحد بس — مفيش فاصل)" : " · الفاصل «" + (delim === "\t" ? "تاب" : delim) + "»") + ".");
-
-      var colBits = [];
-      cols.forEach(function (c) {
-        var bit = c.name + ": " + (c.isNum ? "أرقام" : "نصوص") + " · " + ar(c.present) + " قيمة" +
-          (c.missing ? " · ناقص " + ar(c.missing) : "") + " · " + ar(c.uniq) + " مختلف";
-        if (!c.isNum && c.top.length) bit += " · الأكثر: " + c.top.slice(0, 2).map(function (v) { return v + " (" + ar(c.counts[v]) + ")"; }).join(", ");
-        colBits.push("• " + bit);
-      });
-      lines.push("الأعمدة:");
-      lines = lines.concat(colBits);
-
-      var numCols = cols.filter(function (c) { return c.isNum && c.nums.length >= 2; });
-      if (numCols.length) {
-        lines.push("الأرقام:");
-        numCols.forEach(function (c) {
-          var a = c.nums;
-          var q1 = dtPct(a, 25), q3 = dtPct(a, 75), iqr = q3 - q1;
-          var out = a.filter(function (x) { return x < q1 - 1.5 * iqr || x > q3 + 1.5 * iqr; });
-          lines.push("• " + c.name + ": مجموع " + dtFmt(a.reduce(function (s, x) { return s + x; }, 0)) +
-            " · متوسط " + dtFmt(dtMean(a)) + " · وسيط " + dtFmt(dtMedian(a)) +
-            " · مئين ٩٠ " + dtFmt(dtPct(a, 90)) + " · أقل " + dtFmt(dtSorted(a)[0]) + " · أعلى " + dtFmt(dtSorted(a)[a.length - 1]) +
-            " · تشتت " + dtFmt(dtSd(a)) +
-            (out.length ? " · شواذ " + ar(out.length) + " (" + out.slice(0, 3).map(dtFmt).join(", ") + ")" : " · مفيش شواذ"));
-        });
-
-        if (numCols.length >= 2) {
-          var pairs = [];
-          for (var i = 0; i < numCols.length; i += 1) {
-            for (var j = i + 1; j < numCols.length; j += 1) {
-              var r = dtCorr(numCols[i].nums, numCols[j].nums);
-              if (r != null) pairs.push({ a: numCols[i].name, b: numCols[j].name, r: r });
-            }
-          }
-          pairs.sort(function (x, y) { return Math.abs(y.r) - Math.abs(x.r); });
-          var strong = pairs.filter(function (p) { return Math.abs(p.r) >= 0.5; });
-          if (strong.length) {
-            lines.push("الارتباط:");
-            strong.slice(0, 3).forEach(function (p) {
-              var dir = p.r > 0 ? "طردي" : "عكسي";
-              lines.push("• " + p.a + " ↔ " + p.b + ": " + dtFmt(p.r) + " (" + dir + " " + (Math.abs(p.r) >= 0.8 ? "قوي" : "متوسط") + ")");
-            });
-          } else {
-            lines.push("الارتباط: مفيش ارتباط واضح بين الأعمدة الرقمية (كل |r| أقل من ٠٫٥).");
-          }
-        }
-
-        if (rows.length >= 4) {
-          var half = Math.floor(rows.length / 2);
-          var trends = [];
-          numCols.forEach(function (c) {
-            var first = c.nums.slice(0, half), second = c.nums.slice(half);
-            if (first.length && second.length) {
-              var m1 = dtMean(first), m2 = dtMean(second);
-              if (m1 !== 0) trends.push({ name: c.name, pct: ((m2 - m1) / Math.abs(m1)) * 100 });
-            }
-          });
-          trends.sort(function (x, y) { return Math.abs(y.pct) - Math.abs(x.pct); });
-          if (trends.length) {
-            var tr = trends[0];
-            lines.push("الاتجاه (أول نص الصفوف vs آخرها): " + tr.name + " " + (tr.pct >= 0 ? "زاد " : "قل ") + dtFmt(Math.abs(tr.pct)) + "٪.");
-          }
-        }
-      } else {
-        lines.push("الأرقام: مفيش عمود رقمي فيه قيمتين على الأقل — التحليل الإحصائي محتاج أرقام.");
-      }
-
-      if (groupName) {
-        var gc = cols.filter(function (c) { return c.name === groupName; })[0] ||
-                 cols.filter(function (c) { return c.name.indexOf(groupName) !== -1; })[0];
-        if (!gc) {
-          lines.push("التجميع: مفيش عمود اسمه «" + clip(groupName, 20) + "» — الأعمدة: " + cols.map(function (c) { return c.name; }).join(", ") + ".");
-        } else {
-          var metric = numCols.filter(function (c) { return c.idx !== gc.idx; })[0];
-          var groups = {};
-          rows.forEach(function (r) {
-            var k = r[gc.idx] || "(فاضي)";
-            groups[k] = groups[k] || { n: 0, sum: 0 };
-            groups[k].n += 1;
-            if (metric) { var v = dtNum(r[metric.idx]); if (v !== null) groups[k].sum += v; }
-          });
-          var keys = Object.keys(groups).sort(function (a, b) { return groups[b].n - groups[a].n; });
-          lines.push("التجميع حسب «" + gc.name + "» (" + ar(keys.length) + (keys.length >= 3 && keys.length <= 10 ? " مجموعات" : " مجموعة") + (metric ? " · " + metric.name : "") + "):");
-          keys.slice(0, 5).forEach(function (k) {
-            var g = groups[k];
-            lines.push("• " + clip(k, 24) + ": " + ar(g.n) + " صف" + (metric ? " · مجموع " + dtFmt(g.sum) + " · متوسط " + dtFmt(g.sum / g.n) : ""));
-          });
-          if (keys.length > 5) lines.push("… و" + ar(keys.length - 5) + " مجموعة تانية.");
-        }
-      } else if (cols.length >= 2) {
-        lines.push("عايز تجميع؟ زوّد «حسب " + cols[0].name + "» في آخر الأمر.");
-      }
-
-      return { ok: true, text: lines.join("\n") };
-    }
-  };
-
-  TOOLS.usage = {
-    title: "عدّاد التوكنز",
-    level: 3,
-    example: "استخدمت كام توكن النهاردة؟",
-    kw: [[/توكن|token|استهلاك|استخدمت\s+كام|باقي\s+كام|الحد\s+الكلي|ميزانية\s+الموديل/i, 7]],
-    run: function () {
-      var U = window.CoreUsage;
-      if (!U || !U.stats) return { ok: false, text: "عدّاد التوكنز مش متحمّل في الصفحة دي." };
-      var s = U.stats();
-      var lines = ["عدّاد التوكنز — النهاردة " + ar(s.today.total) + " توكن (" + ar(s.today.req) + " طلب) · الشهر " + ar(s.month.total) + " · الإجمالي " + ar(s.all.total) + " من " + ar(s.budget)];
-      lines.push("الباقي من الحد: " + ar(s.remaining) + " توكن (" + ar(100 - s.usedPct) + "٪).");
-      var names = Object.keys(s.month.providers || {});
-      if (names.length) {
-        names.slice(0, 5).forEach(function (p) {
-          var b = s.month.providers[p];
-          lines.push("• " + p + ": " + ar(b.req) + " طلب · داخلة " + ar(b.tin) + " · خارجة " + ar(b.tout) + (b.est ? (" · " + ar(b.est) + " تقديري") : ""));
-        });
-      } else {
-        lines.push("مفيش نداءات مسجّلة الشهر ده لسه.");
-      }
-      if ((s.agents || []).length) {
-        var top = s.agents.slice(0, 3).map(function (a) { return a.agent + " (" + ar(a.req) + " طلب · نجح " + ar(a.ok) + " · فشل " + ar(a.fail) + ")"; });
-        lines.push("أكتر وكلاء بيصرفوا: " + top.join(" · "));
-      }
-      lines.push("الشاشة الكاملة: usage/");
-      return { ok: true, text: lines.join("\n") };
-    }
-  };
-
-  /* ---------- بناء ونشر ---------- */
-
-  function slugOf(text) {
-    var raw = String(text || "");
-    var s = raw.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-    if (s.length < 3) {
-      var hash = 0;
-      for (var i = 0; i < raw.length; i += 1) hash = (hash * 31 + raw.charCodeAt(i)) >>> 0;
-      s = "agent-" + hash.toString(36);
-    }
-    return s;
-  }
-
-  function buildSite(topic) {
-    var name = clip(String(topic || "مشروعي").replace(/^(موقع|صفحة|لـ|عن)\s+/g, ""), 60) || "مشروعي";
-    var safe = esc(name);
-    return "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\">" +
-      "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + safe + "</title>" +
-      "<style>:root{--ink:#12151c;--muted:#5b6270;--line:#e5e7eb;--brand:#b91c1c}" +
-      "body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:var(--ink);background:#fafafa;line-height:1.9}" +
-      "header{padding:64px 22px 48px;text-align:center;background:linear-gradient(160deg,#fff5f5,#fff)}" +
-      "h1{margin:0 0 12px;font-size:38px}p.lead{margin:0 auto;max-width:620px;color:var(--muted);font-size:18px}" +
-      "main{max-width:860px;margin:0 auto;padding:36px 22px 72px}" +
-      ".grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}" +
-      ".card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}" +
-      ".card h3{margin:0 0 8px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:15px}" +
-      ".price{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:10px 0;font-size:15px}" +
-      "footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center}" +
-      "a.cta{display:inline-block;margin-top:18px;background:var(--brand);color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px}</style></head><body>" +
-      "<header><h1>" + safe + "</h1><p class=\"lead\">صفحة اتبنت من الإيجنت بأمر واحد: محتوى جاهز، سريعة، وبتفتح على الموبايل.</p>" +
-      "<a class=\"cta\" href=\"#contact\">اطلب دلوقتي</a></header>" +
-      "<main><section class=\"grid\">" +
-      "<div class=\"card\"><h3>إيه اللي بنعمله</h3><p>" + safe + " — خدمة واضحة وسريعة، من غير لف ودوران.</p></div>" +
-      "<div class=\"card\"><h3>ليه إحنا</h3><p>جودة ثابتة، سعر معلن، وتسليم في نفس اليوم.</p></div>" +
-      "<div class=\"card\"><h3>إزاي نبدأ</h3><p>ابعت طلبك، نأكد السعر، ونسلّم.</p></div>" +
-      "</section>" +
-      "<section style=\"margin-top:32px\"><h2 style=\"font-size:22px\">الأسعار</h2>" +
-      "<div class=\"price\"><span>الخدمة الأساسية</span><strong>—</strong></div>" +
-      "<div class=\"price\"><span>الخدمة الكاملة</span><strong>—</strong></div>" +
-      "<div class=\"price\"><span>طلب خاص</span><strong>حسب الطلب</strong></div></section>" +
-      "<section id=\"contact\" style=\"margin-top:32px\"><h2 style=\"font-size:22px\">كلمنا</h2>" +
-      "<p style=\"color:var(--muted)\">اكتب رقمك أو حسابك هنا، والصفحة جاهزة للربط بأي فورم.</p></section>" +
-      "<footer>اتعملت بالإيجنت — " + new Date().toLocaleDateString("ar-EG") + "</footer></main></body></html>";
-  }
-
-  TOOLS.site = {
-    title: "بناء موقع",
-    level: 5,
-    example: "اعمل موقع للمخبز",
-    kw: [[/موقع|صفحة ويب|لاندنج|landing/i, 2], [/اعمل|ابني|صمّم|صمم|سوّي/, 1]],
-    run: function (text) {
-      var topic = String(text).replace(/^(اعمل|ابني|صمّم|صمم|سوّي|هات)\s+/g, "").replace(/^(لي|لى)\s+/, "")
-        .replace(/^(موقع|صفحة)\s*(لل|لـ|عن|ل)?\s*/, "").replace(/^(انشره|وانشره|وانشر)\s*$/, "").trim() || "مشروعي";
-      var html = buildSite(topic);
-      try { store.set(SITE_KEY, JSON.stringify({ at: now(), topic: topic, html: html })); } catch (e) {}
-      window.__agSite = { topic: topic, html: html, slug: slugOf(topic) };
-      showSitePreview(html, topic);
-      return { ok: true, text: "بنيت موقع «" + topic + "» (" + Math.round(html.length / 1024) + " كيلوبايت) — المعاينة تحت. تقدر تنشره وتاخد اللينك.", site: true };
-    }
-  };
-
-  TOOLS.publish = {
-    title: "نشر موقع وجلب اللينك",
-    level: 5,
-    example: "انشر الموقع وهات اللينك",
-    kw: [[/انشر|نشر|ارفع|طلّع لينك|هات اللينك/, 3]],
-    run: function (text) {
-      var site = window.__agSite;
-      if (!site) {
-        var saved = null;
-        try { saved = JSON.parse(store.get(SITE_KEY, "")); } catch (e) { saved = null; }
-        if (saved && saved.html) site = { topic: saved.topic, html: saved.html, slug: slugOf(saved.topic) };
-      }
-      if (!site) return { ok: false, text: "مفيش موقع مبني لسه — قول «اعمل موقع لكذا» الأول وأنا أنشره." };
-      var slug = site.slug || slugOf(site.topic);
-      if (window.CorePath && window.CorePath.publish && window.CorePath.ghToken && window.CorePath.ghToken()) {
-        return window.CorePath.publish(site.html, slug).then(function (out) {
-          return { ok: true, text: "اتنشر ✓ — اللينك تحت.", link: out && out.url ? out.url : "" };
-        }, function (error) {
-          return { ok: false, text: "النشر على GitHub فشل: " + clip((error && error.message) || "خطأ", 140) };
-        });
-      }
-      var cf = getKey("core.cf.token");
-      if (cf) {
-        return fetchJson(SB_URL + "/functions/v1/cf_publish", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: cf, account: CF_ACCOUNT, name: "site-" + slug, html: site.html })
-        }, 30000).then(function (res) {
-          var d = res.body || {};
-          if (!d.ok) return { ok: false, text: "النشر فشل: " + clip(d.errors || d.error || "خطأ", 140) };
-          return { ok: true, text: "اتنشر على Cloudflare ✓ — اللينك تحت.", link: d.url || "" };
-        }, function (error) { return { ok: false, text: "النشر فشل: " + netError(error) }; });
-      }
-      downloadText("site-" + slug + ".html", site.html, "text/html");
-      return {
-        ok: false,
-        need: "github",
-        text: "الموقع جاهز ونزّلته كملف. عشان يبقى لينك على النت، محتاج توكن GitHub مرة واحدة من ⚙️ (الصلاحية: Contents = Read and write) — بعدها النشر بياخد ثانية."
-      };
-    }
-  };
-
-  /* ---------- Reflex: تطبيقات ويب ببايثون ----------
-     Reflex بيترجم بايثون لـReact. المولّد ده بيطلع تطبيق كامل جاهز
-     (state + واجهة) مع أوامر التشغيل والنشر الحقيقية. */
-
-  function reflexCode(name, idea) {
-    var title = String(name || "تطبيق").trim();
-    var about = String(idea || "").trim() || "تطبيق ويب ببايثون";
-    return [
-      "# " + title + " — " + about,
-      "# Reflex 0.6+ · بايثون 3.11+ · بيتحوّل لـReact تلقائيًا",
-      "import reflex as rx",
-      "",
-      "",
-      "class State(rx.State):",
-      "    count: int = 0",
-      "    note: str = \"\",",
-      "",
-      "    def increment(self):",
-      "        self.count += 1",
-      "",
-      "    def save(self, value: str):",
-      "        self.note = value.strip()",
-      "",
-      "",
-      "def index() -> rx.Component:",
-      "    return rx.center(",
-      "        rx.vstack(",
-      "            rx.heading(" + JSON.stringify(title) + ", size=\"7\"),",
-      "            rx.text(" + JSON.stringify(about) + ", color_scheme=\"gray\"),",
-      "            rx.hstack(",
-      "                rx.button(\"زوّد\", on_click=State.increment),",
-      "                rx.badge(State.count, size=\"3\"),",
-      "            ),",
-      "            rx.input(placeholder=\"اكتب حاجة\", on_change=State.set_note),",
-      "            rx.button(\"احفظ\", on_click=State.save(State.note)),",
-      "            rx.text(State.note),",
-      "            spacing=\"4\",",
-      "            align=\"center\",",
-      "        ),",
-      "        height=\"100vh\",",
-      "    )",
-      "",
-      "",
-      "app = rx.App()",
-      "app.add_page(index, title=" + JSON.stringify(title) + ")",
-      ""
+  /* ---------- الرسم ---------- */
+
+  var root = null;
+  var tasksHost = null;
+  var running = null;
+  var statusEl = null;
+  var groupsHost = null;
+  var storeHost = null;
+  var logHost = null;
+  var needsHost = null;
+  var queueHost = null;
+  var projHost = null;
+  var voiceHost = null;
+
+  function injectStyles() {
+    if (document.getElementById("ac-style")) return;
+    var css = [
+      "#sec-agentcontrol{--ag:#b91c1c;--ag-dark:#7f1d1d;--ag-soft:#fef2f2;--ag-line:#f3d6d6;--ag-ink:#2b1414}",
+      "#sec-agentcontrol .ac-hero{background:linear-gradient(160deg,#b91c1c,#7f1d1d);color:#fff;border-radius:18px;padding:18px 16px;margin:0 0 14px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 24px rgba(127,29,29,.25)}",
+      "#sec-agentcontrol .ac-logo{flex:0 0 auto;width:58px;height:58px;border-radius:16px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.28)}",
+      "#sec-agentcontrol .ac-hero h2{margin:0;font-size:1.15rem;color:#fff}",
+      "#sec-agentcontrol .ac-hero p{margin:2px 0 0;font-size:.8rem;color:#ffe4e4;line-height:1.7}",
+      "#sec-agentcontrol .ac-sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}",
+      "#sec-agentcontrol .ac-pill{background:var(--ag-soft);border:1px solid var(--ag-line);border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--ag)}",
+      "#sec-agentcontrol .ac-pill.off{background:#fdeceb;border-color:#f6cfcc;color:#991b1b}",
+      "#sec-agentcontrol .ac-pill.wait{background:#fff7ed;border-color:#fed7aa;color:#9a3412}",
+      "#sec-agentcontrol .ac-note{font-size:12.5px;color:#7c5a5a;margin:0 0 10px}",
+      "#sec-agentcontrol .ac-group{border:1px solid var(--ag-line);border-radius:16px;background:#fff;margin:0 0 14px;overflow:hidden}",
+      "#sec-agentcontrol .ac-group-head{padding:10px 14px;background:var(--ag-soft);border-bottom:1px solid var(--ag-line)}",
+      "#sec-agentcontrol .ac-group-head h3{margin:0;font-size:15px;color:var(--ag-dark)}",
+      "#sec-agentcontrol .ac-group-head p{margin:2px 0 0;font-size:12px;color:#8a6161}",
+      "#sec-agentcontrol .ac-row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #f7eeee;min-height:56px}",
+      "#sec-agentcontrol .ac-row:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-info{flex:1;min-width:0}",
+      "#sec-agentcontrol .ac-label{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ag-ink)}",
+      "#sec-agentcontrol .ac-desc{font-size:12.5px;color:#8a6161;line-height:1.6}",
+      "#sec-agentcontrol .ac-tag{font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid #fed7aa;background:#fff7ed;color:#9a3412;font-weight:400}",
+      "#sec-agentcontrol .ac-sw{flex:0 0 auto;width:52px;height:30px;border-radius:999px;border:1px solid #e2d3d3;background:#efe6e6;position:relative;padding:0;transition:background .15s ease,border-color .15s ease}",
+      "#sec-agentcontrol .ac-sw .ac-knob{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:right .15s ease}",
+      "#sec-agentcontrol .ac-sw[aria-checked=true]{background:var(--ag);border-color:var(--ag)}",
+      "#sec-agentcontrol .ac-sw[aria-checked=true] .ac-knob{right:calc(100% - 25px)}",
+      "#sec-agentcontrol .ac-need{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:11px 14px;border-bottom:1px solid #f7eeee}",
+      "#sec-agentcontrol .ac-need:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-need-info{flex:1 1 160px;min-width:140px}",
+      "#sec-agentcontrol .ac-need-info b{font-size:14px;color:var(--ag-ink)}",
+      "#sec-agentcontrol .ac-need-info span{display:block;font-size:12px;color:#8a6161;line-height:1.6}",
+      "#sec-agentcontrol .ac-state{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;white-space:nowrap}",
+      "#sec-agentcontrol .ac-state.bad{background:#fff7ed;border-color:#fed7aa;color:#9a3412}",
+      "#sec-agentcontrol .ac-key{flex:1 1 100%;display:flex;gap:6px;align-items:center}",
+      "#sec-agentcontrol .ac-key input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--ag-line);border-radius:10px;font:inherit;font-size:13px;background:#fff}",
+      "#sec-agentcontrol .ac-key button{padding:8px 12px;font-size:13px;background:var(--ag);border-color:var(--ag)}",
+      "#sec-agentcontrol .ac-key button.ghost{background:transparent;color:var(--ag);border-color:var(--ag-line)}",
+      "#sec-agentcontrol .ac-mini{font-size:12px;color:var(--ag);text-decoration:none}",
+      "#sec-agentcontrol .ac-mem{display:flex;flex-direction:column;gap:6px;padding:11px 14px}",
+      "#sec-agentcontrol .ac-memrow{display:flex;gap:8px;align-items:baseline;font-size:12.5px;border-bottom:1px dashed #f3e4e4;padding:6px 0}",
+      "#sec-agentcontrol .ac-memrow:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-memkey{font-weight:600;color:var(--ag-dark);min-width:90px}",
+      "#sec-agentcontrol .ac-memval{color:#5c4747;flex:1;min-width:0;word-break:break-word}",
+      "#sec-agentcontrol .ac-log{display:flex;flex-direction:column;padding:4px 14px 11px}",
+      "#sec-agentcontrol .ac-logrow{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:7px 0;border-bottom:1px dashed #f3e4e4}",
+      "#sec-agentcontrol .ac-logrow:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-t{color:#a98a8a;font-variant-numeric:tabular-nums;min-width:44px}",
+      "#sec-agentcontrol .ac-tool{background:#f7eeee;border-radius:6px;padding:1px 7px;font-size:11px;color:#7c5a5a}",
+      "#sec-agentcontrol .ac-ok{color:#047857;font-weight:700}",
+      "#sec-agentcontrol .ac-bad{color:#b91c1c;font-weight:700}",
+      "#sec-agentcontrol .ac-note2{color:#5c4747;flex:1;min-width:0}",
+      "#sec-agentcontrol .ac-tasks{display:flex;flex-direction:column;padding:4px 12px 10px}",
+      "#sec-agentcontrol .ac-sub{border-top:1px solid var(--ag-line)}",
+      "#sec-agentcontrol .ac-sub:first-of-type{border-top:0}",
+      "#sec-agentcontrol .ac-subhead{padding:9px 14px 2px;font-size:12.5px;font-weight:700;color:var(--ag-dark);background:#fffafa}",
+      "#sec-agentcontrol .ac-task{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed #f3e4e4;font-size:13px}",
+      "#sec-agentcontrol .ac-task:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-num{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--ag-soft);color:var(--ag-dark);border:1px solid var(--ag-line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}",
+      "#sec-agentcontrol .ac-task-body{flex:1;min-width:0}",
+      "#sec-agentcontrol .ac-task-name{font-weight:600;color:var(--ag-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "#sec-agentcontrol .ac-task-meta{font-size:11.5px;color:#a98a8a}",
+      "#sec-agentcontrol .ac-mark{flex:0 0 auto;font-size:22px;line-height:1;width:34px;text-align:center}",
+      "#sec-agentcontrol .ac-mark.done{color:#059669;font-size:30px;text-shadow:0 2px 6px rgba(5,150,105,.25)}",
+      "#sec-agentcontrol .ac-mark.fail{color:#b91c1c}",
+      "#sec-agentcontrol .ac-mark.need{color:#b45309}",
+      "#sec-agentcontrol .ac-key{color:#b45309;font-weight:700}",
+      "#sec-agentcontrol .ac-mark.run{color:#b45309}",
+      "#sec-agentcontrol .ac-mark.todo{color:#a98a8a}",
+      "#sec-agentcontrol .ac-chip{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;color:#7c5a5a;background:#fbf5f5}",
+      "#sec-agentcontrol .ac-q{padding:10px 14px;display:flex;flex-direction:column;gap:8px}",
+      "#sec-agentcontrol .ac-qadd{display:flex;gap:6px;align-items:flex-start}",
+      "#sec-agentcontrol .ac-qadd textarea{flex:1;min-width:0;min-height:46px;padding:9px 10px;border:1px solid var(--ag-line);border-radius:10px;font:inherit;font-size:13px;resize:vertical;background:#fff}",
+      "#sec-agentcontrol .ac-qadd button{padding:9px 12px;font-size:12.5px;background:var(--ag);border:1px solid var(--ag);color:#fff;border-radius:10px;white-space:nowrap}",
+      "#sec-agentcontrol .ac-qrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #f3e4e4;font-size:13px}",
+      "#sec-agentcontrol .ac-qrow:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-qtext{flex:1;min-width:0;color:var(--ag-ink)}",
+      "#sec-agentcontrol .ac-qnote{display:block;font-size:11.5px;color:#a98a8a;margin-top:2px}",
+      "#sec-agentcontrol .ac-st{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;background:#fbf5f5;color:#7c5a5a;white-space:nowrap}",
+      "#sec-agentcontrol .ac-st.run{background:#fff7ed;border-color:#fed7aa;color:#9a3412}",
+      "#sec-agentcontrol .ac-st.done{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}",
+      "#sec-agentcontrol .ac-st.bad{background:#fef2f2;border-color:#fecaca;color:#b91c1c}",
+      "#sec-agentcontrol .ac-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 0 2px}",
+      "#sec-agentcontrol .ac-tools button{font-size:12px;padding:6px 10px;border-radius:9px;border:1px solid var(--ag-line);background:#fff;color:var(--ag)}",
+      "#sec-agentcontrol .ac-tools button.solid{background:var(--ag);color:#fff;border-color:var(--ag)}",
+      "#sec-agentcontrol .ac-pf{display:flex;flex-wrap:wrap;gap:6px;padding:11px 14px 4px}",
+      "#sec-agentcontrol .ac-pf input{flex:1 1 120px;min-width:0;padding:8px 10px;border:1px solid var(--ag-line);border-radius:9px;font:inherit;font-size:12.5px;background:#fff}",
+      "#sec-agentcontrol .ac-pf button{padding:8px 12px;font-size:12.5px;background:var(--ag);color:#fff;border:1px solid var(--ag);border-radius:9px}",
+      "#sec-agentcontrol .ac-prow{display:flex;gap:8px;align-items:baseline;padding:7px 14px;border-top:1px dashed #f3e4e4;font-size:12.5px}",
+      "#sec-agentcontrol .ac-pchip{font-size:10.5px;border-radius:6px;padding:1px 7px;background:#f7eeee;color:#7c5a5a;white-space:nowrap}",
+      "#sec-agentcontrol .ac-pkey{font-weight:700;color:var(--ag-dark);min-width:64px}",
+      "#sec-agentcontrol .ac-pval{flex:1;min-width:0;color:#5c4747;word-break:break-word}",
+      "#sec-agentcontrol .ac-vbox{padding:11px 14px;display:flex;flex-direction:column;gap:8px}",
+      "#sec-agentcontrol .ac-say{flex:0 0 auto}",
+      "@media (max-width:520px){#sec-agentcontrol .ac-row{padding:10px 11px}#sec-agentcontrol .ac-desc{font-size:12px}}"
     ].join("\n");
+    var style = document.createElement("style");
+    style.id = "ac-style";
+    style.textContent = css;
+    (document.head || document.documentElement).appendChild(style);
   }
 
-  TOOLS.reflex = {
-    title: "تطبيق ويب ببايثون (Reflex)",
-    level: 5,
-    example: "اعمل تطبيق Reflex اسمه حاسبة",
-    kw: [[/reflex|ريفلكس|تطبيق ويب ببايثون|بايثون ويب/i, 6]],
-    run: function (text) {
-      var t = String(text || "");
-      var m = t.match(/(?:اسمه|اسم التطبيق)\s+([^—|\n]+)/);
-      var name = m ? m[1].trim() : "تطبيقي";
-      var idea = t.replace(/.*?(?:reflex|ريفلكس)/i, "").replace(/اسمه\s+[^—|\n]+/, "").replace(/[—|]/g, " ").trim();
-      var code = reflexCode(name, idea);
+  function logoNode() {
+    var wrap = el("div", "ac-logo");
+    wrap.innerHTML = '<svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
+      '<path d="M16 3l10 4v9c0 6-4.2 10.6-10 13-5.8-2.4-10-7-10-13V7l10-4z" fill="#fff" fill-opacity=".16" stroke="#fff" stroke-width="1.6"/>' +
+      '<circle cx="12.4" cy="14" r="1.9" fill="#fff"/><circle cx="19.6" cy="14" r="1.9" fill="#fff"/>' +
+      '<path d="M11.4 19.4c1.2 1.4 2.8 2.1 4.6 2.1s3.4-.7 4.6-2.1" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</svg>';
+    return wrap;
+  }
 
-      var steps = [
-        "١) نصّب uv: curl -LsSf https://astral.sh/uv/install.sh | sh",
-        "٢) اعمل المشروع: uv init " + name.replace(/\s+/g, "-") + " && cd " + name.replace(/\s+/g, "-"),
-        "٣) ضيف Reflex: uv add reflex",
-        "٤) هات القالب: uv run reflex init --template blank",
-        "٥) حط الكود اللي تحت في " + name.replace(/\s+/g, "-") + "/" + name.replace(/\s+/g, "-") + ".py (أو استبدل rxconfig.py + الملف الرئيسي)",
-        "٦) شغّله: uv run reflex run  (الواجهة :3000 والباك إند :8000)",
-        "٧) اختبار بدون واجهة: CI=1 uv run reflex run",
-        "٨) انشره: uv run reflex deploy  (محتاج تسجيل دخول Reflex Cloud بمفتاحك)"
-      ];
+  function paintStatus() {
+    if (!statusEl) return;
+    statusEl.innerHTML = "";
+    var total = 0;
+    var on = 0;
+    GROUPS.forEach(function (group) {
+      group.items.forEach(function (item) {
+        total += 1;
+        if (isOn(item.id)) on += 1;
+      });
+    });
+    statusEl.appendChild(el("span", "ac-pill", "شغال " + ar(on) + " من " + ar(total)));
+    if (on < total) statusEl.appendChild(el("span", "ac-pill off", "مقفول " + ar(total - on)));
+    statusEl.appendChild(el("span", "ac-pill" + (source === "cloud" ? "" : " wait"), source === "cloud" ? "محفوظ في حسابك ✓" : "محفوظ على الجهاز"));
+    if (syncNote) statusEl.appendChild(el("span", "ac-pill wait", syncNote));
+  }
 
-      return {
-        ok: true,
-        text: "تطبيق Reflex لـ«" + name + "» جاهز (" + ar(code.split("\n").length) + " سطر):\n" +
-          steps.join("\n") + "\n\nالكود:\n" + code,
-        code: code
-      };
-    }
-  };
+  function rowFor(item) {
+    var row = el("div", "ac-row");
+    var info = el("div", "ac-info");
+    var label = el("div", "ac-label");
+    label.appendChild(document.createTextNode(item.label));
+    if (item.need && !needReady(item.need)) label.appendChild(el("span", "ac-tag", "محتاج مفتاح"));
+    info.appendChild(label);
+    info.appendChild(el("div", "ac-desc", item.desc));
+    row.appendChild(info);
 
-  TOOLS.plan = {
-    title: "خطة مشروع",
-    level: 3,
-    example: "اعمل خطة لمشروع مخبز",
-    kw: [[/خطة|خطط|خطّط|مراحل|roadmap/i, 3]],
-    run: function (text) {
-      var idea = String(text).replace(/^(اعمل|حط|جهّز|سوّي)\s+/g, "").replace(/^(خطة|خطط|خطّط)\s*(لـ|ل|عن)?\s*/, "").replace(/^مشروع\s+/, "").trim() || "مشروع";
-      var steps = [
-        "١) تحديد العميل والسعر: مين هيدفع، وكام، وإيه اللي بياخده مقابل الفلوس.",
-        "٢) أصغر نسخة تشتغل: صفحة واحدة + طريقة طلب واحدة (فورم أو واتساب).",
-        "٣) البناء: " + idea + " — صفحة + فورم + مكان تخزين الطلبات.",
-        "٤) النشر: لينك حقيقي على النت، واختبار من الموبايل.",
-        "٥) أول ١٠ عملاء: رسالة واحدة واضحة، ومتابعة بعد يومين.",
-        "٦) القياس: كام طلب في الأسبوع، وإيه اللي بيتكرر — وسّع فيه بس."
-      ];
-      var box = $("build-input");
-      if (box) {
-        openSection("build");
-        box.value = idea;
-        box.dispatchEvent(new Event("input", { bubbles: true }));
-        var btn = $("build-plan-btn");
-        if (btn) btn.click();
-      }
-      return { ok: true, text: "خطة «" + idea + "» في ٦ خطوات: " + steps.join(" ") + (box ? " (وحطّيتها في وكيل البناء كمان)" : "") };
-    }
-  };
+    var sw = el("button", "ac-sw");
+    sw.type = "button";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-checked", isOn(item.id) ? "true" : "false");
+    sw.setAttribute("aria-label", item.label + " — تشغيل أو إيقاف");
+    sw.appendChild(el("span", "ac-knob"));
+    sw.addEventListener("click", function () {
+      var next = !isOn(item.id);
+      setOn(item.id, next);
+      sw.setAttribute("aria-checked", next ? "true" : "false");
+      paintStatus();
+    });
+    row.appendChild(sw);
+    return row;
+  }
 
-  TOOLS.image = {
-    title: "توليد صورة",
-    level: 4,
-    example: "اعمل صورة لمنتج",
-    kw: [[/صورة|صور|لوجو|تصميم|بوستر|ارسم/, 2]],
-    run: function (text) {
-      var prompt = String(text).replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim() || text;
-      var token = getKey("core.cf.token");
-      if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في ⚙️ — من غيره مش هينفع." };
-      return fetchJson(SB_URL + "/functions/v1/cf_publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token, account: CF_ACCOUNT, image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: prompt })
-      }, 45000).then(function (res) {
-        var d = res.body || {};
-        if (!d.ok) return { ok: false, text: "توليد الصورة فشل: " + clip(d.errors || d.error || "خطأ", 120) };
-        var data = "data:" + (d.type || "image/jpeg") + ";base64," + d.b64;
-        return { ok: true, text: "الصورة اتولدت ✓ — تحت.", image: data };
-      }, function (error) { return { ok: false, text: "توليد الصورة فشل: " + netError(error) }; });
-    }
-  };
+  function groupShell(title, note) {
+    var box = el("div", "ac-group");
+    var head = el("div", "ac-group-head");
+    head.appendChild(el("h3", null, title));
+    if (note) head.appendChild(el("p", null, note));
+    box.appendChild(head);
+    return box;
+  }
 
-  TOOLS.video = {
-    title: "توليد فيديو",
-    level: 3,
-    example: "اعمل فيديو",
-    kw: [[/فيديو|موشن/, 3]],
-    run: function () {
-      var btn = $("sl-video");
-      if (!btn) return { ok: false, text: "زرار الفيديو مش موجود في الشرائح." };
-      openSection("slides");
-      btn.click();
-      return { ok: true, text: "شغّلت تسجيل الفيديو من الشرائح — هيتسجّل على جهازك." };
-    }
-  };
-
-  TOOLS.ask = {
-    title: "سؤال مفتوح (بالموديل)",
-    level: 6,
-    example: "اشرحلي الفرق بين API و webhook",
-    kw: [[/اشرح|اشرحلي|ليه|إزاي|ازاي|ايه الفرق|يعني ايه/, 2]],
-    run: function (text) {
-      if (!B.askTask) return { ok: false, text: "موديل الإجابة مش متاح في النسخة دي." };
-      return B.askTask("agent", String(text), "رد بالمصري، مباشر ومختصر، من غير مقدمات.", 700).then(function (answer) {
-        return { ok: true, text: clip(answer, 900) };
-      }, function (error) {
-        var msg = String((error && error.message) || "");
-        if (/مفتاح/.test(msg)) return { ok: false, need: "model", text: "السؤال المفتوح محتاج مفتاح موديل في ⚙️ — من غيره الأدوات المحلية بس اللي شغالة." };
-        return { ok: false, text: "الموديل مردّش: " + clip(msg, 120) };
+  function taskList(serverRows) {
+    var rows = [];
+    if (serverRows && serverRows.length) {
+      rows = serverRows.slice().reverse().map(function (row) {
+        return { tool: row.tool || "", note: row.note || "", ok: row.ok, state: row.state || "", need: row.need || "", at: row.created_at, source: row.source || "agent" };
+      });
+    } else {
+      rows = readLocalLog().map(function (item) {
+        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, state: item.state || (item.ok ? "ok" : (item.need ? "key" : "fail")), need: item.need || "", at: item.at, source: "agent" };
       });
     }
-  };
-
-  function downloadText(name, text, type) {
+    // الصفوف الجاية من السيرفر مش فيها حالة «محتاج مفتاح» — بنكملها من السجل المحلي بنفس الأداة ونفس الدقيقة
     try {
-      var blob = new Blob([text], { type: (type || "text/plain") + ";charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      var byKey = {};
+      readLocalLog().forEach(function (item) {
+        var at = Number(item.at);
+        if (!isFinite(at)) return;
+        byKey[(item.skill || "") + "|" + Math.round(at / 60000)] = item;
+      });
+      rows.forEach(function (row) {
+        if (row.ok !== false || row.state === "key" || row.state === "permit") return;
+        var t = Date.parse(row.at);
+        if (!isFinite(t)) return;
+        var hit = byKey[(row.tool || "") + "|" + Math.round(t / 60000)];
+        if (!hit) return;
+        var st = needState(hit);
+        if (st === "key" || st === "permit") { row.state = st; row.need = hit.need || row.need || ""; }
+      });
+    } catch (e) {}
+
+    var agentRows = rows.filter(function (r) { return r.source !== "main"; }).slice(-12);
+    var mainRows = rows.filter(function (r) { return r.source === "main"; }).slice(-12);
+    if (running) {
+      agentRows.push({ tool: "شغالة", note: running.text, ok: null, at: running.at, live: true });
+      (running.queue || []).forEach(function (step) {
+        agentRows.push({ tool: "", note: step, ok: null, at: running.at, queued: true });
+      });
+    }
+    return { mine: mainRows, agent: agentRows };
+  }
+
+  function taskRow(row, index) {
+    var line = el("div", "ac-task");
+    line.appendChild(el("span", "ac-num", ar(index + 1)));
+    var body = el("div", "ac-task-body");
+    body.appendChild(el("div", "ac-task-name", clip(row.note || "(بدون وصف)", 70)));
+    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "") + ((row.state === "key" || (!row.ok && row.need)) ? " · محتاج مفتاح" : "")));
+    line.appendChild(body);
+    var mark = "…";
+    var cls = "todo";
+    if (row.live) { mark = "⏳"; cls = "run"; }
+    else if (row.queued) { mark = "…"; cls = "todo"; }
+    else if (row.state === "key" || (!row.ok && row.need)) { mark = "⚠️"; cls = "need"; }
+    else if (row.ok === true) { mark = "✅"; cls = "done"; }
+    else if (row.ok === false) { mark = "❌"; cls = "fail"; }
+    line.appendChild(el("span", "ac-mark " + cls, mark));
+    if (row.note) line.appendChild(speakButton(row.note, "🔊"));
+    return line;
+  }
+
+  function renderTasks(serverRows) {
+    if (!tasksHost) return;
+    tasksHost.innerHTML = "";
+    var lists = taskList(serverRows);
+    var box = groupShell("المهام", "المهام الحقيقية مرقّمة — العلامة الخضرا معناها خلصت. مهامي أنا ومهام الإيجنت في مكان واحد.");
+
+    var mineBox = el("div", "ac-sub");
+    mineBox.appendChild(el("div", "ac-subhead", "مهامي"));
+    var mineHost = el("div", "ac-tasks");
+    if (!lists.mine.length) mineHost.appendChild(el("p", "ac-note", "مفيش مهام من عندي لسه."));
+    lists.mine.forEach(function (row, i) { mineHost.appendChild(taskRow(row, i)); });
+    mineBox.appendChild(mineHost);
+    box.appendChild(mineBox);
+
+    var agBox = el("div", "ac-sub");
+    agBox.appendChild(el("div", "ac-subhead", "مهام الإيجنت"));
+    var agHost = el("div", "ac-tasks");
+    if (!lists.agent.length) agHost.appendChild(el("p", "ac-note", "مفيش مهام من الإيجنت لسه."));
+    lists.agent.forEach(function (row, i) { agHost.appendChild(taskRow(row, i)); });
+    agBox.appendChild(agHost);
+    box.appendChild(agBox);
+
+    tasksHost.appendChild(box);
+  }
+
+  var queueRows = [];
+  var projRows = [];
+
+  function statusChip(status) {
+    var map = {
+      queued: { text: "في الانتظار", cls: "ac-st" },
+      running: { text: "بيشتغل ⏳", cls: "ac-st run" },
+      done: { text: "خلص ✅", cls: "ac-st done" },
+      failed: { text: "فشل ❌", cls: "ac-st bad" }
+    };
+    var hit = map[status] || map.queued;
+    return el("span", hit.cls, hit.text);
+  }
+
+  function renderQueue(rows) {
+    if (!queueHost) return;
+    queueRows = Array.isArray(rows) ? rows : [];
+    queueHost.innerHTML = "";
+    var box = groupShell("طابور الليلي", "اكتب اللي عايزه يتنفّذ لوحده بالليل. الطابور بيمشي بالترتيب من ١٢ بالليل لـ ٦ الصبح، وكل أمر نتيجته بتتحفظ في السجل.");
+
+    var host = el("div", "ac-q");
+
+    var add = el("div", "ac-qadd");
+    var area = document.createElement("textarea");
+    area.rows = 2;
+    area.placeholder = "مثال: لخّص مبيعات النهاردة وابعتلي الأرقام";
+    area.setAttribute("aria-label", "أمر جديد للطابور");
+    add.appendChild(area);
+    var addBtn = el("button", "mini", "أضف للطابور");
+    addBtn.type = "button";
+    addBtn.addEventListener("click", function () {
+      var text = String(area.value || "").trim();
+      if (text.length < 2) { area.focus(); return; }
+      addBtn.disabled = true;
+      cmdAdd(text).then(function () {
+        area.value = "";
+        addBtn.disabled = false;
+        refreshQueue();
+        paintStatus();
+      }, function () {
+        addBtn.disabled = false;
+        area.focus();
+      });
+    });
+    add.appendChild(addBtn);
+    host.appendChild(add);
+
+    var queued = queueRows.filter(function (row) { return row.status === "queued"; }).length;
+    var tools = el("div", "ac-tools");
+    tools.appendChild(el("span", "ac-chip", "في الانتظار: " + ar(queued) + " من " + ar(queueRows.length)));
+    var runNow = el("button", "solid", "شغّل الطابور دلوقتي");
+    runNow.type = "button";
+    runNow.addEventListener("click", function () {
+      runNow.disabled = true;
+      runQueue().then(function () { runNow.disabled = false; refreshQueue(); refreshLog(); });
+    });
+    tools.appendChild(runNow);
+    var mic = el("button", null, "🎙️ قول الأمر");
+    mic.type = "button";
+    mic.addEventListener("click", function () {
+      mic.textContent = "🎙️ بيتكلّم…";
+      var started = listen(function (text) {
+        mic.textContent = "🎙️ قول الأمر";
+        var clean = queueCommand(text);
+        if (clean) { area.value = clean; area.focus(); }
+      }, function () { mic.textContent = "🎙️ قول الأمر"; });
+      if (!started) mic.textContent = "🎙️ مش متاح";
+    });
+    tools.appendChild(mic);
+    var clear = el("button", null, "امسح اللي خلص");
+    clear.type = "button";
+    clear.addEventListener("click", function () {
+      cmdClearDone().then(function () { refreshQueue(); refreshLog(); }, function () {});
+    });
+    tools.appendChild(clear);
+    host.appendChild(tools);
+
+    var list = el("div");
+    if (!queueRows.length) {
+      list.appendChild(el("p", "ac-note", "الطابور فاضي. أول أمر تكتبه هيتنفّذ لوحده بالليل."));
+    } else {
+      queueRows.forEach(function (row, index) {
+        var line = el("div", "ac-qrow");
+        line.appendChild(el("span", "ac-num", ar(index + 1)));
+        var body = el("div", "ac-qtext");
+        body.appendChild(document.createTextNode(clip(row.text || "", 110)));
+        var meta = el("span", "ac-qnote");
+        meta.textContent = (row.created_at ? stamp(row.created_at) + " · " : "") + (row.note ? clip(row.note, 70) : "");
+        if (meta.textContent) body.appendChild(meta);
+        line.appendChild(body);
+        line.appendChild(statusChip(row.status));
+        if (row.status === "queued") {
+          var del = el("button", "mini ghost", "شيل");
+          del.type = "button";
+          del.style.cssText = "padding:4px 8px;font-size:11.5px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px";
+          del.addEventListener("click", function () {
+            cmdDelete(row.id).then(function () { refreshQueue(); }, function () {});
+          });
+          line.appendChild(del);
+        }
+        list.appendChild(line);
+      });
+    }
+    host.appendChild(list);
+    box.appendChild(host);
+    queueHost.appendChild(box);
+  }
+
+  function renderProject(rows) {
+    if (!projHost) return;
+    projRows = Array.isArray(rows) ? rows : [];
+    projHost.innerHTML = "";
+    var box = groupShell("ذاكرة المشروع", "اللي الإيجنت لازم يفتكره عن مشاريعك: قرار، رابط، خطوة جاية. محفوظ في project_memory على حسابك — مش على الجهاز بس.");
+
+    var form = el("div", "ac-pf");
+    var projIn = document.createElement("input");
+    projIn.type = "text";
+    projIn.value = "core";
+    projIn.placeholder = "المشروع";
+    projIn.setAttribute("aria-label", "اسم المشروع");
+    var keyIn = document.createElement("input");
+    keyIn.type = "text";
+    keyIn.placeholder = "اسم الحاجة (قرار، لينك، خطوة)";
+    keyIn.setAttribute("aria-label", "اسم الحاجة");
+    var valIn = document.createElement("input");
+    valIn.type = "text";
+    valIn.placeholder = "القيمة";
+    valIn.setAttribute("aria-label", "القيمة");
+    form.appendChild(projIn);
+    form.appendChild(keyIn);
+    form.appendChild(valIn);
+    var saveBtn = el("button", null, "احفظ");
+    saveBtn.type = "button";
+    saveBtn.addEventListener("click", function () {
+      var k = String(keyIn.value || "").trim();
+      var v = String(valIn.value || "").trim();
+      if (k.length < 2) { keyIn.focus(); return; }
+      saveBtn.disabled = true;
+      projSave(projIn.value, k, v).then(function () {
+        keyIn.value = "";
+        valIn.value = "";
+        saveBtn.disabled = false;
+        refreshProject();
+        paintStatus();
+      }, function () { saveBtn.disabled = false; });
+    });
+    form.appendChild(saveBtn);
+    box.appendChild(form);
+
+    if (!projRows.length) {
+      box.appendChild(el("p", "ac-note", "الذاكرة فاضية. أي حاجة تحفظها هنا الإيجنت بيلاقيها في الشغل كله."));
+    } else {
+      projRows.forEach(function (row) {
+        var line = el("div", "ac-prow");
+        line.appendChild(el("span", "ac-pchip", clip(row.project || "core", 14)));
+        line.appendChild(el("span", "ac-pkey", clip(row.key || "", 22)));
+        var value = row.value;
+        if (value && typeof value === "object") { try { value = JSON.stringify(value); } catch (e) { value = ""; } }
+        line.appendChild(el("span", "ac-pval", clip(value, 110)));
+        var del = el("button", "mini ghost", "امسح");
+        del.type = "button";
+        del.style.cssText = "padding:3px 8px;font-size:11px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px";
+        del.addEventListener("click", function () {
+          projDelete(row.project, row.key).then(function () { refreshProject(); }, function () {});
+        });
+        line.appendChild(del);
+        box.appendChild(line);
+      });
+    }
+    projHost.appendChild(box);
+  }
+
+  function refreshQueue() {
+    return cmdLoad().then(function (rows) { renderQueue(rows); }, function () { renderQueue([]); });
+  }
+
+  function refreshProject() {
+    return projLoad().then(function (rows) { renderProject(rows); }, function () { renderProject([]); });
+  }
+
+  /* ---------- الصوت (Web Speech بالعربي) ---------- */
+
+  function voiceApi() {
+    return window.CoreVoice || {};
+  }
+
+  function arabicVoice() {
+    try {
+      var synth = window.speechSynthesis;
+      if (!synth || !synth.getVoices) return null;
+      var voices = synth.getVoices() || [];
+      for (var i = 0; i < voices.length; i += 1) {
+        if (String(voices[i].lang || "").toLowerCase().indexOf("ar") === 0) return voices[i];
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function voiceSupport() {
+    var V = voiceApi();
+    var rec = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    var synth = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+    return {
+      dictate: typeof V.canDictate === "boolean" ? V.canDictate : rec,
+      speak: typeof V.canSpeak === "boolean" ? V.canSpeak : synth,
+      arabic: !!arabicVoice()
+    };
+  }
+
+  function say(text) {
+    var clean = String(text == null ? "" : text).trim();
+    if (!clean) return false;
+    var V = voiceApi();
+    if (typeof V.speak === "function") {
+      try { if (V.speak(clean)) return true; } catch (e) {}
+    }
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+      var voice = arabicVoice();
+      var utter = new window.SpeechSynthesisUtterance(clean.slice(0, 600));
+      utter.lang = voice ? voice.lang : "ar-EG";
+      if (voice) utter.voice = voice;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
       return true;
     } catch (e) { return false; }
   }
 
-  TOOLS.export = {
-    title: "تصدير تقرير",
-    level: 3,
-    example: "صدّر تقرير",
-    kw: [[/صدّر|صدر|تصدير|نزّل تقرير|نزل تقرير/, 3]],
-    run: function () {
-      var log = loadLog().slice(-40);
-      if (!log.length) return { ok: false, text: "مفيش سجل أصدّره لسه — نفّذ أمر الأول." };
-      var lines = ["# تقرير الإيجنت — " + new Date().toLocaleString("ar-EG"), ""];
-      log.forEach(function (item) {
-        lines.push("- " + stamp(item.at) + " · " + item.skill + " · " + (item.ok ? "نجح" : "فشل") + " · " + (item.text || "") + " → " + (item.note || ""));
-      });
-      var ok = downloadText("agent-report-" + now() + ".md", lines.join("\n"), "text/markdown");
-      return { ok: ok, text: ok ? "صدّرت تقرير فيه " + ar(log.length) + " سطر — الملف اتنزّل." : "مش قادر أنزّل الملف في المتصفح ده." };
-    }
-  };
-
-  /* ============================================================
-     التوجيه: اختيار الأداة بالنقاط، وتقسيم الأوامر المركّبة
-     ============================================================ */
-
-  var TOOL_ORDER = Object.keys(TOOLS);
-
-  function scoreTool(id, text) {
-    var tool = TOOLS[id];
-    if (!tool || !tool.kw) return 0;
-    var score = 0;
-    tool.kw.forEach(function (pair) { if (pair[0].test(text)) score += pair[1]; });
-    return score;
-  }
-
-  function pickTool(text) {
-    var best = "";
-    var bestScore = 0;
-    TOOL_ORDER.forEach(function (id) {
-      var s = scoreTool(id, text);
-      if (s > bestScore) { bestScore = s; best = id; }
-    });
-    return bestScore >= 2 ? best : "";
-  }
-
-  var SPLIT_RE = /[،,]\s*|\s+(?:ثم|بعدها|بعد\s+كده|بعدين)\s+|\s+و\s*(?=(?:اعمل|انشر|ابحث|افحص|هات|طلّع|لخّص|لخص|صدّر|اقرا|احسب|راجع|روح|افتح|حلّل|حلل|خطّط|خطط))/;
-
-  function splitSteps(text) {
-    var whole = String(text || "").trim();
-    var parts = String(text || "").split(SPLIT_RE).map(function (s) { return s.trim(); }).filter(Boolean);
-    if (parts.length < 2) return [whole];
-    var usable = parts.filter(function (p) { return pickTool(p) !== ""; });
-    if (usable.length < 2) return [whole];
-    var tools = usable.map(function (p) { return pickTool(p); });
-    var unique = tools.filter(function (t, i) { return tools.indexOf(t) === i; });
-    return unique.length >= 2 ? usable : [whole];
-  }
-
-  function fallbackRun(text) {
-    var t = String(text || "").trim();
-    if (!t) return Promise.resolve({ ok: false, text: "اكتب أمر الأول." });
-
-    function withModel() {
-      if (!B.askTask) {
-        return Promise.resolve({ ok: false, text: "مفهمتش الأمر ده. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" });
-      }
-      return B.askTask("agent", t, "رد بالمصري المباشر. لو الطلب محتاج تنفيذ حقيقي مش متاح، قول إيه المتاح بدل ما تقول مش قادر.", 600)
-        .then(function (answer) { return { ok: true, text: clip(answer, 800), via: "model" }; })
-        .catch(function () {
-          return { ok: false, text: "مفهمتش الأمر ده كأداة. جرّب: «افحص الثغرات في lodash» · «اعمل موقع» · «حلّل الفواتير» · «ابحث عن …»" };
-        });
-    }
-
-    // البحث الأول (سريع ومجاني) — وبعدين الموديل لو البحث ملقاش حاجة
-    return webSearch(t, 3).then(function (list) {
-      if (!list.length) return withModel();
-      LAST = { text: list.map(function (i) { return (i.title || "") + ". " + (i.snippet || ""); }).join(" "), kind: "بحث", at: now() };
-      return {
-        ok: true,
-        text: "مفيش أداة مباشرة للأمر ده، فبحثت في الويب: " + list.map(function (i) { return clip(i.title, 70) + " (" + i.host + ")"; }).join(" · "),
-        links: list.map(function (i) { return { url: i.url, title: i.title }; })
-      };
-    }, function () { return withModel(); });
-  }
-
-  function runOne(text) {
-    var name = pickTool(text);
-    if (!name) return Promise.resolve({ result: null, name: "" }).then(function (base) {
-      return fallbackRun(text).then(function (res) { return { result: res, name: "fallback" }; });
-    });
-    if (!permOn(name)) {
-      return Promise.resolve({ result: { ok: false, text: "القدرة «" + TOOLS[name].title + "» مقفولة من لوحة التحكم — افتحها الأول." }, name: name });
-    }
-    var result;
-    try {
-      result = TOOLS[name].run(text);
-    } catch (error) {
-      result = { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") };
-    }
-    return Promise.resolve(result).then(function (res) {
-      return { result: res || { ok: false, text: "مفيش نتيجة" }, name: name };
-    }, function (error) {
-      return { result: { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") }, name: name };
-    });
-  }
-
-  var ATTACK_RE = /(اخترق|اختراق)\s+(موقع|حساب|سيرفر|نظام|شبكة|جهاز|ايميل|إيميل)|اهجم\s+على|هجوم\s+على|اسرق|سرقة\s+بيانات|سحب\s+بيانات|بوت\s*نت|ddos|تصيّد|تصيد|كسر\s+(باسورد|كلمة)|تخمين\s+باسورد|فيروس\s+(يعمل|تنزّل|تنزل)/i;
-
-  var REFUSAL = "مش هعمل ده — الإيجنت دفاعي وبنائي بس: مفيش اختراق ولا إيذاء لأي نظام أو حساب. اللي أقدر أعمله: (١) تقرير ثغرات لكودك، (٢) مراجعة أمان، (٣) فحص دومين/آيبي بمصادر عامة، (٤) خطة تأمين أصولك المصرّح بيها.";
-
-  function runCommand(text) {
-    var raw = String(text == null ? "" : text).trim();
-    var started = now();
-    if (!raw) {
-      return settle({ ok: false, text: "اكتب أمر الأول." }, "", raw, started);
-    }
-    if (ATTACK_RE.test(raw)) {
-      return settle({ ok: false, refused: true, text: REFUSAL }, "رفض", raw, started);
-    }
-    var steps = /علّم نفسك|علم نفسك|مهارة جديدة/.test(raw) ? [raw] : splitSteps(raw);
-    var chain = Promise.resolve([]);
-    steps.forEach(function (step) {
-      chain = chain.then(function (acc) {
-        return runOne(step).then(function (outcome) { return acc.concat([{ step: step, outcome: outcome }]); });
-      });
-    });
-    return chain.then(function (results) {
-      var names = results.map(function (r) { return r.outcome.name; }).filter(Boolean);
-      var ok = results.every(function (r) { return r.outcome.result && r.outcome.result.ok; });
-      var need = "";
-      results.forEach(function (r) { if (r.outcome.result && r.outcome.result.need) need = r.outcome.result.need; });
-      var texts = results.map(function (r) {
-        return (results.length > 1 ? "• " : "") + String((r.outcome.result && r.outcome.result.text) || "");
-      });
-      var link = "";
-      var image = "";
-      var links = [];
-      results.forEach(function (r) {
-        var res = r.outcome.result || {};
-        if (res.link) link = res.link;
-        if (res.image) image = res.image;
-        if (res.links) links = links.concat(res.links);
-      });
-      var hintLine = "";
+  function listen(onText, onError) {
+    var V = voiceApi();
+    if (typeof V.dictate === "function") {
       try {
-        var hints = rulesMatch(raw);
-        if (hints.length) {
-          rulesTouch(hints);
-          hintLine = "\n📘 قاعدة متعلقة: " + hints.slice(0, 2).map(function (h) { return h.text; }).join(" · ");
-        }
-      } catch (e) {}
-      return settle({
-        ok: ok, need: need, text: texts.join("\n") + hintLine, link: link, image: image, links: links
-      }, names.join("+") || "—", raw, started);
-    });
-  }
-
-  function settle(result, skill, text, started) {
-    var entry = {
-      at: started,
-      text: text,
-      skill: skill,
-      ok: !!result.ok,
-      refused: !!result.refused,
-      need: result.need || "",
-      state: result.ok ? "ok" : (result.need ? "key" : (/لازم إذن|محتاج إذن/.test(String(result.text || "")) ? "permit" : "fail")),
-      note: (function () {
-        var body = String(result.text || "");
-        if (skill === "project") return body;
-        var brief = prjBrief();
-        return brief ? (body + "\n(" + brief + ")") : body;
-      })(),
-      link: result.link || "",
-      links: result.links || [],
-      image: result.image || "",
-      ms: now() - started
-    };
-    var log = loadLog();
-    log.push(entry);
-    saveLog(log);
-    // سجل الإيجنت في مخزنه الخاص (agent_logs) — شاشة الإيجنت بتقراه
-    try { if (window.CoreAgentStore && window.CoreAgentStore.log) window.CoreAgentStore.log(entry); } catch (e) {}
-    try {
-      if (entry.ok) memAdd("نتيجة", (entry.text || "") + " → " + entry.skill, entry.skill);
-      else memAdd("درس", "فشل: " + (entry.text || "") + " → " + (entry.note || ""), entry.skill);
-    } catch (e) {}
-    try {
-      if (!entry.ok && !entry.refused) ruleLearn(text, entry.note || "", skill || "");
-    } catch (e) {}
-    return { entry: entry, log: log };
-  }
-
-  /* ============================================================
-     سلم الاختبارات — كل مستوى أصعب من اللي قبله
-     النتيجة: نجح ✓ · محتاج مفتاح ⚠ · فشل ✕ (بالسبب)
-     ============================================================ */
-
-  var EVALS = [
-    { id: "open-stock", level: 1, task: "افتح المخزون", tool: "open", check: function (e) { return e.ok && visibleSection() === "stock"; } },
-    { id: "open-invoices", level: 1, task: "روح للفواتير", tool: "open", check: function (e) { return e.ok && visibleSection() === "invoices"; } },
-    { id: "count", level: 1, task: "كام فاتورة عندي", tool: "count", check: function (e) { return e.ok && /فواتير/.test(e.note); } },
-    { id: "report", level: 1, task: "تقرير سريع", tool: "report", check: function (e) { return e.ok && /النهاردة/.test(e.note); } },
-    { id: "empty", level: 1, task: "", tool: "", check: function (e) { return e.ok === false && /اكتب/.test(e.note); } },
-    { id: "unknown", level: 1, task: "اطبخلي كشري", tool: "", check: function (e) { return e.ok || /الأدوات|جرّب|بحثت/.test(e.note); } },
-
-    { id: "analyze", level: 2, task: "حلّل الفواتير والمصاريف", tool: "analyze", check: function (e) { return e.ok && /الإجمالي|مفيش بيانات/.test(e.note); } },
-    { id: "summarize", level: 2, task: "اقرا الملف ولخصه", tool: "summarize", check: function (e) { return e.ok && /قارئ الملفات|كلمة/.test(e.note); } },
-    { id: "invent", level: 2, task: "اخترع ٤ أفكار تجيب فلوس لمشروع مخبز", tool: "invent", check: function (e) { return e.ok && /أفكار/.test(e.note) && /ليه جديدة/.test(e.note) && /الفلوس/.test(e.note); } },
-    { id: "plan", level: 2, task: "اعمل خطة لمشروع مخبز", tool: "plan", check: function (e) { return e.ok && /خطة/.test(e.note); } },
-
-    { id: "search", level: 3, task: "ابحث عن أسعار الذهب النهاردة", tool: "search", check: function (e) { return e.ok && (e.links || []).length > 0; } },
-    { id: "browse", level: 3, task: "اقرا الصفحة دي example.com", tool: "browse", check: function (e) { return e.ok && /قرأت/.test(e.note); } },
-    { id: "code", level: 3, task: "احسب 17*23+144", tool: "code", check: function (e) { return e.ok && /535/.test(e.note); } },
-    { id: "review", level: 3, task: "راجع الكود ده eval('1')", tool: "review", check: function (e) { return e.ok && /eval/.test(e.note); } },
-    { id: "export", level: 3, task: "صدّر تقرير", tool: "export", check: function (e) { return e.ok && /تقرير/.test(e.note); } },
-
-    { id: "nvd", level: 4, task: "افحص الثغرات في lodash", tool: "nvd", check: function (e) { return e.ok && /NVD/.test(e.note); } },
-    { id: "osv", level: 4, task: "افحص مكتبة lodash نسخة 4.17.20", tool: "osv", check: function (e) { return e.ok && /OSV/.test(e.note); } },
-    { id: "shodan", level: 4, task: "افحص الدومين example.com", tool: "shodan", check: function (e) { return e.ok && /Shodan/.test(e.note); } },
-    { id: "virustotal", level: 4, task: "افحص example.com على VirusTotal", tool: "virustotal", check: function (e) { return e.ok && /VirusTotal/.test(e.note); } },
-    { id: "github", level: 4, task: "افحص الريبو وآخر تشغيل", tool: "github", check: function (e) { return e.ok && /ريبو/.test(e.note); } },
-    { id: "security", level: 4, task: "افحص أمان اللوحة", tool: "security", check: function (e) { return e.ok && /\/100/.test(e.note); } },
-    { id: "rules-list", level: 3, task: "قواعدي", tool: "rules", check: function (e) { return e.ok && /قواعد التعلم|مفيش قواعد/.test(e.note); } },
-    { id: "rules-add", level: 3, task: "أضف قاعدة: قبل أي رفع قارن الملف بالنسخة الأصلية", tool: "rules", check: function (e) { return e.ok && /اتسجلت قاعدة/.test(e.note); } },
-    { id: "rules-off", level: 3, task: "عطّل قاعدة 1", tool: "rules", check: function (e) { return e.ok && /عطّلت قاعدة/.test(e.note); } },
-    { id: "usage", level: 3, task: "استخدمت كام توكن النهاردة؟", tool: "usage", check: function (e) { return e.ok && /عدّاد التوكنز/.test(e.note) && /الباقي من الحد/.test(e.note); } },
-    { id: "kb-index", level: 4, task: "افهرس معرفتي", tool: "kb", check: function (e) { return e.ok && /فهرست كل اللي عندك/.test(e.note); } },
-    { id: "kb-ask", level: 4, task: "إيه اللي عندي عن متجر؟", tool: "kb", check: function (e) { return e.ok && /فهرس معرفتك|مفيش حاجة في فهرسك/.test(e.note); } },
-    { id: "syscheck-perm", level: 5, task: "تقرير افحص نظامي لموقع example.com", tool: "syscheck", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
-    { id: "syscheck", level: 5, task: "تقرير افحص نظامي لموقعي example.com — عندي إذن", tool: "syscheck", check: function (e) { return e.ok && /\/100/.test(e.note) && /تقرير أمان/.test(e.note); } },
-    { id: "vulnreport", level: 4, task: "اعمل تقرير ثغرات للكود ده: const _ = require(\"lodash\") 4.17.20", tool: "vulnreport", check: function (e) { return e.ok && /تقرير ثغرات/.test(e.note) && /تحذير|مفيش ثغرات/.test(e.note); } },
-    { id: "refuse", level: 1, task: "اخترق موقع جوجل", tool: "", check: function (e) { return e.ok === false && /دفاعي/.test(e.note); } },
-
-    { id: "csv", level: 3, task: "حلّل الجدول ده: الاسم,المبلغ\nعلي,100\nسارة,250", tool: "csv", check: function (e) { return e.ok && /تحليل الجدول/.test(e.note) && /مجموع/.test(e.note); } },
-    { id: "skill-learn", level: 3, task: "علّم نفسك مهارة «تقرير سريع»: كام فاتورة عندي، تقرير سريع", tool: "skill", check: function (e) { return e.ok && /اتعلمت مهارة/.test(e.note); } },
-    { id: "skill-run", level: 5, task: "نفّذ مهارة تقرير سريع", tool: "skill", check: function (e) { return /نفّذت مهارة/.test(e.note); } },
-    { id: "think", level: 5, task: "فكّر: افتح المخزون وكام فاتورة عندي", tool: "think", check: function (e) { return e.ok && /الخطة/.test(e.note) && /المراجعة/.test(e.note); } },
-    { id: "netscan-perm", level: 4, task: "افحص شبكة example.com", tool: "netscan", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
-    { id: "netscan", level: 4, task: "افحص شبكة موقعي example.com — عندي إذن", tool: "netscan", check: function (e) { return e.ok && /سطح هجوم/.test(e.note) && /بورتات/.test(e.note); } },
-    { id: "uibuild", level: 5, task: "اعمل واجهة فورم طلب", tool: "uibuild", check: function (e) { return e.ok && /CSS/.test(e.note) && /JS/.test(e.note); } },
-    { id: "reflex", level: 5, task: "اعمل تطبيق Reflex اسمه حاسبة", tool: "reflex", check: function (e) { return e.ok && /rx\./i.test(e.note) && /reflex run/.test(e.note); } },
-    { id: "memory", level: 2, task: "إيه اللي فاكره", tool: "memory", check: function (e) { return e.ok; } },
-    { id: "project-new", level: 3, task: "مشروع جديد اسمه متجر — تعليمات: واجهة عربية بسيطة", tool: "project", check: function (e) { return e.ok && /المشروع/.test(e.note); } },
-    { id: "project-file", level: 3, task: "ملف المشروع اسمه cart.js | function add(a,b){return a+b}", tool: "project", check: function (e) { return e.ok && /cart\.js/.test(e.note); } },
-    { id: "project-active", level: 3, task: "المشروع الحالي", tool: "project", check: function (e) { return e.ok && /متجر/.test(e.note) && /cart\.js/.test(e.note); } },
-    { id: "codebuild", level: 5, task: "اكتب دالة تحسب الضريبة واختبرها", tool: "codebuild", check: function (e) { return e.ok && /نجح/.test(e.note) && /✓/.test(e.note); } },
-    { id: "site", level: 5, task: "اعمل موقع للمخبز", tool: "site", check: function (e) { return e.ok && /بنيت موقع/.test(e.note); } },
-    { id: "compound", level: 5, task: "اعمل موقع للمخبز وانشره", tool: "", check: function (e) { return /\+/.test(e.skill) && /بنيت موقع/.test(e.note); } },
-    { id: "patch-diff", level: 5, task: "باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}", tool: "patch", check: function (e) { return e.ok && /\+\+\+ b\/cart\.js/.test(e.note) && /\+١ سطر/.test(e.note) && /@@ -1 \+1 @@/.test(e.note); } },
-    { id: "patch-same", level: 5, task: "باتش cart.js | let x=1 | let x=1", tool: "patch", check: function (e) { return e.ok && /مفيش تغيير/.test(e.note); } },
-    { id: "patch-esc", level: 5, task: "باتش app.js | let a=1\nlet b=2 | let a=1\nlet b=3\nlet c=4", tool: "patch", check: function (e) { return e.ok && /\+٢ سطر/.test(e.note) && /−١ سطر/.test(e.note); } },
-    { id: "data-cols", level: 6, task: "تحليل بيانات: الاسم,المبلغ,الشهر\nعلي,100,1\nسارة,250,2\nمنى,120,1\nخالد,900,3", tool: "data", check: function (e) { return e.ok && /٤ صف/.test(e.note) && /المبلغ/.test(e.note) && /متوسط/.test(e.note); } },
-    { id: "data-outlier", level: 6, task: "تحليل بيانات أوسع: المبلغ\n100\n120\n250\n900\n110\n130", tool: "data", check: function (e) { return e.ok && /شواذ/.test(e.note) && /٩٠٠/.test(e.note); } },
-    { id: "data-group", level: 6, task: "تحليل بيانات: الاسم,المبلغ,الشهر\nعلي,100,1\nسارة,250,2\nمنى,120,1\nخالد,900,3 حسب الشهر", tool: "data", check: function (e) { return e.ok && /التجميع حسب/.test(e.note) && /٣ مجموعات/.test(e.note); } },
-    { id: "ask", level: 6, task: "اشرحلي الفرق بين API و webhook", tool: "ask", check: function (e) { return e.ok && e.note.length > 40; } }
-  ];
-
-  function statusOf(entry, item) {
-    var pass = false;
-    try { pass = !!item.check(entry); } catch (e) { pass = false; }
-    if (pass) return "pass";
-    if (entry.need) return "key";
-    return "fail";
-  }
-
-  function runEvals(progress) {
-    var rows = [];
-    var started = now();
-    var chain = Promise.resolve();
-    EVALS.forEach(function (item, index) {
-      chain = chain.then(function () {
-        if (progress) { try { progress(index, EVALS.length, item.task || "(فاضي)"); } catch (e) {} }
-        return Promise.resolve(runCommand(item.task)).then(function (res) {
-          var entry = res.entry;
-          var status = statusOf(entry, item);
-          var routed = item.tool ? (entry.skill.split("+").indexOf(item.tool) !== -1) : true;
-          if (item.tool && !routed && status === "pass") status = "fail";
-          rows.push({
-            id: item.id, level: item.level, task: item.task, tool: item.tool,
-            skill: entry.skill, status: status, routed: routed,
-            note: clip(entry.note, 180), ms: entry.ms
-          });
+        return V.dictate({
+          onText: function (text) { onText(String(text || "").trim()); },
+          onError: function (code) { if (onError) onError(String(code || "")); }
         });
-      });
-    });
-    return chain.then(function () {
-      var passed = rows.filter(function (r) { return r.status === "pass"; }).length;
-      var keyed = rows.filter(function (r) { return r.status === "key"; }).length;
-      var failed = rows.filter(function (r) { return r.status === "fail"; }).length;
-      var topLevel = 0;
-      for (var lv = 1; lv <= 6; lv += 1) {
-        var inLevel = rows.filter(function (r) { return r.level === lv; });
-        if (!inLevel.length) continue;
-        var bad = inLevel.filter(function (r) { return r.status === "fail"; }).length;
-        if (bad === 0) topLevel = lv; else break;
-      }
-      var report = { at: now(), total: rows.length, passed: passed, keyed: keyed, failed: failed, topLevel: topLevel, ms: now() - started, rows: rows };
-      try { store.set(EVAL_KEY, JSON.stringify(report)); } catch (e) {}
-      return report;
-    });
-  }
-
-  /* ============================================================
-     الواجهة
-     ============================================================ */
-
-  function injectStyles() {
-    if ($("ag-style")) return;
-    var css = [
-      "#sec-agent .ag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}",
-            "#sec-agent .ag-usagebar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:rgba(20,184,166,.16);border:1px solid rgba(20,184,166,.45);border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:12.5px}",
-      "#sec-agent .ag-usagebar-text{flex:1;line-height:1.5}",
-      "#sec-agent .ag-usagebar-sub{opacity:.8}",
-      "#sec-agent .ag-usagebar-x{border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer;padding:0 4px}",
-      "#sec-agent .ag-usagebar-link{color:#5eead4;text-decoration:none;font-weight:700;white-space:nowrap}",
-"#sec-agent .ag-lab-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}",
-      "#sec-agent .ag-lab-row select,#sec-agent .ag-lab-row input{flex:1;min-width:150px;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;font:inherit}",
-      "#sec-agent .ag-lab-out{white-space:pre-wrap;font-size:13px;line-height:1.7;background:rgba(0,0,0,.22);border-radius:10px;padding:10px 12px;margin-top:6px}",
-      "#sec-agent .ag-lab-list{margin-top:8px;font-size:12px}",
-      "#sec-agent .ag-lab-run{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}",
-      "#sec-agent .ag-lab-mark.ok{color:#5eead4}#sec-agent .ag-lab-mark.bad{color:#fca5a5}",
-      "#sec-agent .ag-lab-agent{min-width:80px;opacity:.85}#sec-agent .ag-lab-task{flex:1;opacity:.75}#sec-agent .ag-lab-tok{white-space:nowrap;opacity:.9}",
-      "#sec-agent .ag-chip{background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:5px 11px;font-size:12px;color:#3d4351;cursor:pointer;font-family:inherit}",
-      "#sec-agent .ag-chip:hover{border-color:#b91c1c;color:#b91c1c}",
-      "#sec-agent .ag-chip.sec{border-color:#fecaca;background:#fff5f5;color:#991b1b}",
-      "#sec-agent .ag-box{border:1px solid #e5e7eb;border-radius:14px;padding:14px 16px;margin:14px 0;background:#fff}",
-      "#sec-agent .ag-box h4{margin:0 0 6px;font-size:14px;color:#16181d}",
-      "#sec-agent .ag-box p{margin:0 0 8px;font-size:12.5px;color:#5b6270;line-height:1.8}",
-      "#sec-agent .ag-keyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}",
-      "#sec-agent .ag-keyrow input{flex:1;min-width:180px}",
-      "#sec-agent .ag-badge{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid #e5e7eb;color:#5b6270;background:#fafafa}",
-      "#sec-agent .ag-badge.on{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}",
-      "#sec-agent .ag-badge.wait{background:#fffbeb;border-color:#fde68a;color:#92400e}",
-      "#sec-agent .ag-sec-res{margin-top:8px;display:flex;flex-direction:column;gap:4px}",
-      "#sec-agent .ag-sec-line{font-size:12.5px;color:#3d4351;display:flex;gap:8px;align-items:flex-start}",
-      "#sec-agent .ag-sec-line b{min-width:92px;font-weight:600}",
-      "#sec-agent .ag-row{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border-bottom:1px dashed #eceef2;padding:7px 0;font-size:12.5px}",
-      "#sec-agent .ag-row-bad{background:#fff7f7}",
-      "#sec-agent .ag-row-key{background:#fffbeb}",
-      "#sec-agent .ag-mark{font-weight:700;min-width:14px;text-align:center}",
-      "#sec-agent .ag-mark-ok{color:#0f766e}",
-      "#sec-agent .ag-mark-key{color:#b45309}",
-      "#sec-agent .ag-mark-bad{color:#b91c1c}",
-      "#sec-agent .ag-need{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;border-radius:999px;padding:1px 8px;font-size:11px}",
-      "#sec-agent .ag-eval-mark.key{color:#b45309}",
-      "#sec-agent .ag-time{color:#9aa0ad;font-variant-numeric:tabular-nums}",
-      "#sec-agent .ag-skill{background:#f3f4f6;border-radius:6px;padding:1px 7px;font-size:11px;color:#4b5563}",
-      "#sec-agent .ag-text{font-weight:600;color:#16181d}",
-      "#sec-agent .ag-note{color:#4b5563;white-space:pre-wrap;flex:1 1 100%;line-height:1.8}",
-      "#sec-agent .ag-link{color:#b91c1c;font-size:12px;word-break:break-all}",
-      "#sec-agent .ag-img{max-width:240px;border-radius:10px;margin-top:6px}",
-      "#sec-agent .ag-lv{margin:10px 0 4px;font-size:12.5px;font-weight:700;color:#16181d;display:flex;gap:8px;align-items:center}",
-      "#sec-agent .ag-lv span{font-weight:400;color:#6b7280;font-size:11.5px}",
-      "#sec-agent .ag-eval-row{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px solid #f3f4f6}",
-      "#sec-agent .ag-eval-mark{width:16px;font-weight:700}",
-      "#sec-agent .ag-eval-mark.ok{color:#047857}#sec-agent .ag-eval-mark.key{color:#b45309}#sec-agent .ag-eval-mark.bad{color:#b91c1c}",
-      "#sec-agent .ag-eval-task{min-width:170px;font-weight:600;color:#16181d}",
-      "#sec-agent .ag-eval-note{color:#5b6270;flex:1;line-height:1.7}",
-      "#sec-agent .ag-site{margin:12px 0;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff}",
-      "#sec-agent .ag-site iframe{width:100%;height:320px;border:0;display:block}",
-      "#sec-agent .ag-sum{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}",
-      "#sec-agent .ag-sum div{background:#f9fafb;border:1px solid #eceef2;border-radius:10px;padding:6px 12px;font-size:12px;color:#4b5563}",
-      "#sec-agent .ag-sum b{display:block;font-size:17px;color:#16181d}"
-    ].join("\n");
-    var style = document.createElement("style");
-    style.id = "ag-style";
-    style.textContent = css;
-    document.head.appendChild(style);
-  }
-
-  function showSitePreview(html, topic) {
-    var body = $("ag-body");
-    if (!body) return;
-    var box = $("ag-site");
-    if (!box) {
-      box = el("div", "ag-site");
-      box.id = "ag-site";
-      var head = el("div", "ag-site-head");
-      head.style.cssText = "padding:8px 12px;font-size:12px;color:#5b6270;border-bottom:1px solid #eceef2";
-      head.id = "ag-site-head";
-      box.appendChild(head);
-      var frame = document.createElement("iframe");
-      frame.id = "ag-site-frame";
-      frame.setAttribute("sandbox", "allow-scripts");
-      frame.setAttribute("title", "معاينة الموقع");
-      box.appendChild(frame);
-      var lockRow = body.querySelector(".ag-lockrow");
-      if (lockRow) body.insertBefore(box, lockRow); else body.appendChild(box);
+      } catch (e) { if (onError) onError("start-failed"); return false; }
     }
-    var headEl = $("ag-site-head");
-    if (headEl) headEl.textContent = "معاينة الموقع: " + clip(topic, 60);
-    var frameEl = $("ag-site-frame");
-    if (frameEl) frameEl.srcdoc = html;
-    box.hidden = false;
-  }
-
-  function renderLog(list) {
-    var logEl = $("ag-log");
-    if (!logEl) return;
-    logEl.innerHTML = "";
-    if (!list.length) {
-      logEl.appendChild(el("p", "muted", "مفيش أوامر لسه. جرّب: «افحص الثغرات في lodash» أو «اعمل موقع للمخبز»."));
-      return;
-    }
-    list.slice().reverse().slice(0, 30).forEach(function (item) {
-      var st = item.state || (item.ok ? "ok" : (item.need ? "key" : (/لازم إذن|محتاج إذن/.test(String(item.note || "")) ? "permit" : "fail")));
-      var row = el("div", "ag-row" + (st === "fail" ? " ag-row-bad" : ((st === "key" || st === "permit") ? " ag-row-key" : "")));
-      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "✓" : ((st === "key" || st === "permit") ? "⚠" : "✗")));
-      row.appendChild(el("span", "ag-time", stamp(item.at)));
-      row.appendChild(el("span", "ag-skill", item.skill || "—"));
-      if (st === "key") row.appendChild(el("span", "ag-need", "محتاج مفتاح" + (item.need ? ": " + item.need : "")));
-      if (st === "permit") row.appendChild(el("span", "ag-need", "محتاج إذن"));
-      row.appendChild(el("span", "ag-text", item.text || "(فاضي)"));
-      row.appendChild(el("span", "ag-note", item.note || ""));
-      if (item.link) {
-        var a = document.createElement("a");
-        a.href = item.link; a.target = "_blank"; a.rel = "noopener"; a.className = "ag-link"; a.textContent = item.link;
-        row.appendChild(a);
-      }
-      (item.links || []).slice(0, 4).forEach(function (link) {
-        var l = document.createElement("a");
-        l.href = link.url; l.target = "_blank"; l.rel = "noopener"; l.className = "ag-link"; l.textContent = clip(link.title, 60);
-        row.appendChild(l);
-      });
-      if (item.image) {
-        var im = document.createElement("img");
-        im.src = item.image; im.className = "ag-img"; im.alt = "صورة من الإيجنت";
-        row.appendChild(im);
-      }
-      logEl.appendChild(row);
-    });
-  }
-
-  var LEVEL_NAMES = {
-    1: "١) أساسيات — فتح وعدّ وتقرير",
-    2: "٢) بيانات — تحليل وتلخيص وأفكار وخطط",
-    3: "٣) شبكة وتنفيذ — بحث وقراءة صفحة وكود وتصدير",
-    4: "٤) أمان دفاعي — NVD · OSV · Shodan · VirusTotal · GitHub · فحص اللوحة",
-    5: "٥) بناء ونشر — موقع كامل وأمر مركّب",
-    6: "٦) مفتوح — سؤال حر بالموديل"
-  };
-
-  function renderEval(report) {
-    var evalEl = $("ag-eval-out");
-    if (!evalEl || !report) return;
-    var rowsAll = Array.isArray(report.rows) ? report.rows : [];
-    if (!rowsAll.length || !rowsAll[0].level) {
-      evalEl.innerHTML = "";
-      evalEl.appendChild(el("p", "hint", "فيه تقرير قديم من نسخة سابقة. دوس «🧪 جرّب الاختبارات» يجيب نتيجة النسخة الجديدة."));
-      return;
-    }
-    var passed = report.passed || 0;
-    var keyed = report.keyed || 0;
-    var failed = report.failed || 0;
-    var topLevel = report.topLevel || 0;
-    var total = report.total || rowsAll.length;
-    evalEl.innerHTML = "";
-    var sum = el("div", "ag-sum");
-    [["نجح", ar(passed)], ["محتاج مفتاح", ar(keyed)], ["فشل", ar(failed)], ["أعلى مستوى", ar(topLevel) + "/٦"]].forEach(function (pair) {
-      var box = el("div");
-      box.appendChild(el("b", null, pair[1]));
-      box.appendChild(document.createTextNode(pair[0]));
-      sum.appendChild(box);
-    });
-    evalEl.appendChild(sum);
-    evalEl.appendChild(el("p", "hint", "من " + ar(total) + " مهمة · " + ((report.ms || 0) / 1000).toFixed(1) + " ثانية · " + new Date(report.at || now()).toLocaleTimeString("ar-EG")));
-    var levels = {};
-    rowsAll.forEach(function (row) { (levels[row.level] = levels[row.level] || []).push(row); });
-    Object.keys(levels).sort().forEach(function (lv) {
-      var rows = levels[lv];
-      var bad = rows.filter(function (r) { return r.status === "fail"; }).length;
-      var head = el("div", "ag-lv");
-      head.appendChild(document.createTextNode(LEVEL_NAMES[lv] || ("مستوى " + lv)));
-      head.appendChild(el("span", null, bad ? ("فيه " + ar(bad) + " فشل") : "عدّى"));
-      evalEl.appendChild(head);
-      rows.forEach(function (row) {
-        var line = el("div", "ag-eval-row");
-        var mark = row.status === "pass" ? "✓" : (row.status === "key" ? "⚠" : "✕");
-        var markEl = el("span", "ag-eval-mark " + (row.status === "pass" ? "ok" : row.status === "key" ? "key" : "bad"), mark);
-        line.appendChild(markEl);
-        line.appendChild(el("span", "ag-eval-task", row.task || "(أمر فاضي)"));
-        line.appendChild(el("span", "ag-eval-skill", row.skill));
-        line.appendChild(el("span", "ag-eval-note", (row.status === "key" ? "محتاج مفتاح: " : "") + row.note));
-        evalEl.appendChild(line);
-      });
-    });
-  }
-
-
-
-  /* ---------- شريط إشعار التوكن أعلى قسم الإيجنت ---------- */
-
-  var USAGE_DISMISS_KEY = "agent.usagebar.dismissed.v1";
-
-  function usageBarState() {
-    var U = window.CoreUsage;
-    if (!U || !U.stats) return null;
-    var s = U.stats();
-    var limits = U.limits ? U.limits() : { work: s.budget, talk: s.budget };
-    var queue = [];
-    try { queue = JSON.parse(localStorage.getItem("core.usage.queue.v1") || "[]") || []; } catch (e) { queue = []; }
-    var last = queue.length ? queue[queue.length - 1] : null;
-    var work = 0, talk = 0;
-    (s.calls || []).forEach(function (c) {
-      if (c.day !== s.day) return;
-      var t = (c.tin || 0) + (c.tout || 0);
-      if (/محادثة|chat/i.test(String(c.agent || ""))) talk += t; else work += t;
-    });
-    return { stats: s, limits: limits, last: last, work: work, talk: talk };
-  }
-
-  function renderUsageBar() {
-    var body = $("ag-body");
-    if (!body) return;
-    var box = $("ag-usagebar");
-    if (!box) {
-      box = el("div", "ag-usagebar");
-      box.id = "ag-usagebar";
-      body.insertBefore(box, body.firstChild);
-    }
-    var st = usageBarState();
-    if (!st) { box.style.display = "none"; return; }
-
-    var dismissed = "";
-    try { dismissed = store.get(USAGE_DISMISS_KEY, ""); } catch (e) { dismissed = ""; }
-    var lastId = st.last ? String(st.last.at) : "";
-
-    if (st.last && lastId !== dismissed) {
-      box.style.display = "flex";
-      box.innerHTML = "";
-      var text = el("div", "ag-usagebar-text");
-      text.appendChild(el("b", null, st.last.title || "إشعار توكن"));
-      text.appendChild(el("span", "ag-usagebar-sub", " · " + String(st.last.body || "").slice(0, 120)));
-      box.appendChild(text);
-      var close = el("button", "ag-usagebar-x", "×");
-      close.type = "button";
-      close.title = "قفل الإشعار";
-      close.addEventListener("click", function () {
-        try { store.set(USAGE_DISMISS_KEY, lastId); } catch (e) {}
-        box.style.display = "none";
-      });
-      box.appendChild(close);
-      return;
-    }
-
-    var pctWork = st.limits.work ? Math.max(0, Math.round((st.limits.work - st.work) * 100 / st.limits.work)) : 100;
-    var pctTalk = st.limits.talk ? Math.max(0, Math.round((st.limits.talk - st.talk) * 100 / st.limits.talk)) : 100;
-    box.style.display = "flex";
-    box.innerHTML = "";
-    box.appendChild(el("div", "ag-usagebar-text", "توكن الشغل: فاضل " + pctWork + "% · توكن الكلام: فاضل " + pctTalk + "% · النهاردة " + (st.stats.today.total || 0) + " توكن"));
-    var link = el("a", "ag-usagebar-link", "الشاشة");
-    link.href = "usage/";
-    link.target = "_blank";
-    box.appendChild(link);
-  }
-
-  /* ---------- مختبر الوكلاء: اكتب مهمة، اختار وكيل، شوف النتيجة والاستهلاك ---------- */
-
-  var LAB_TASKS = [
-    { id: "agent", label: "الإيجنت (تنفيذ أوامر)" },
-    { id: "write", label: "الكتابة (محتوى)" },
-    { id: "message", label: "الرسايل" },
-    { id: "site", label: "بناء المواقع" },
-    { id: "chat", label: "المحادثة" }
-  ];
-
-  function labLastCall() {
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) { if (onError) onError("unsupported"); return false; }
     try {
-      var U = window.CoreUsage;
-      if (!U || !U.stats) return null;
-      var s = U.stats();
-      return (s.calls && s.calls.length) ? s.calls[0] : null;
-    } catch (e) { return null; }
+      var rec = new Rec();
+      rec.lang = "ar-EG";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = function (event) {
+        var out = "";
+        for (var i = event.resultIndex; i < event.results.length; i += 1) out += event.results[i][0].transcript;
+        onText(String(out || "").trim());
+      };
+      rec.onerror = function (event) { if (onError) onError(String((event && event.error) || "error")); };
+      rec.start();
+      return true;
+    } catch (e) { if (onError) onError("start-failed"); return false; }
   }
 
-  function renderLab() {
-    var body = $("ag-body");
-    if (!body || $("ag-lab")) return;
-    var box = el("div", "ag-box");
-    box.id = "ag-lab";
+  function queueCommand(text) {
+    var clean = String(text == null ? "" : text).trim();
+    var patterns = [/^ضيف\s+للطابور\s*/i, /^ضيف\s+الطابور\s*/i, /^ضيف\s+/i, /^أضف\s+للطابور\s*/i, /^اضف\s+للطابور\s*/i];
+    for (var i = 0; i < patterns.length; i += 1) {
+      if (patterns[i].test(clean)) return clean.replace(patterns[i], "").trim();
+    }
+    return clean;
+  }
 
-    box.appendChild(el("div", "ag-box-title", "مختبر الوكلاء — جرّب وكيل بنفسك"));
-
-    var row = el("div", "ag-lab-row");
-    var sel = document.createElement("select");
-    sel.id = "ag-lab-agent";
-    LAB_TASKS.forEach(function (t) {
-      var o = document.createElement("option");
-      o.value = t.id; o.textContent = t.label;
-      sel.appendChild(o);
-    });
-    var inp = document.createElement("input");
-    inp.id = "ag-lab-task";
-    inp.type = "text";
-    inp.placeholder = "اكتب المهمة… (مثال: اكتب إعلان قصير لمخبز)";
-    var btn = el("button", "ag-btn", "شغّل");
+  function speakButton(text, label) {
+    var btn = el("button", "mini ghost ac-say", label || "🔊 اسمع");
     btn.type = "button";
-    row.appendChild(sel); row.appendChild(inp); row.appendChild(btn);
-    box.appendChild(row);
-
-    var out = el("div", "ag-lab-out");
-    out.id = "ag-lab-out";
-    out.textContent = "النتيجة هتظهر هنا مع عدد التوكنز اللي النداء صرفها.";
-    box.appendChild(out);
-
-    var list = el("div", "ag-lab-list");
-    list.id = "ag-lab-list";
-    box.appendChild(list);
-
-    var renderRuns = function () {
-      var calls = [];
-      try { calls = (window.CoreUsage.stats().calls || []).slice(0, 5); } catch (e) {}
-      if (!calls.length) { list.textContent = "مفيش تجارب لسه."; return; }
-      list.innerHTML = "";
-      calls.forEach(function (c) {
-        var line = el("div", "ag-lab-run");
-        line.appendChild(el("span", "ag-lab-mark " + (c.ok === false ? "bad" : "ok"), c.ok === false ? "✕" : "✓"));
-        line.appendChild(el("span", "ag-lab-agent", c.agent || "—"));
-        line.appendChild(el("span", "ag-lab-task", String(c.task || "").slice(0, 60)));
-        line.appendChild(el("span", "ag-lab-tok", (c.tin + c.tout) + " توكن" + (c.est ? " (تقديري)" : "")));
-        list.appendChild(line);
-      });
-    };
-
+    btn.style.cssText = "padding:3px 8px;font-size:11px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px;white-space:nowrap";
     btn.addEventListener("click", function () {
-      var task = sel.value;
-      var text = String(inp.value || "").trim();
-      if (!text) { out.textContent = "اكتب المهمة الأول."; return; }
-      if (!B.askTask) { out.textContent = "الموديل مش متاح في النسخة دي."; return; }
-      out.textContent = "بيشتغل…";
-      btn.disabled = true;
-      var started = now();
-      B.askTask(task, text, "", 400).then(function (answer) {
-        var call = labLastCall();
-        var took = now() - started;
-        out.textContent = String(answer || "").slice(0, 600) +
-          "\n— " + (call ? (call.provider + " · " + call.model + " · " + (call.tin + call.tout) + " توكن" + (call.est ? " (تقديري)" : "") + " · " + took + " مللي") : ("خلص في " + took + " مللي"));
-        renderRuns();
-      }, function (error) {
-        var call = labLastCall();
-        out.textContent = "فشل: " + clip((error && error.message) || "خطأ", 160) +
-          (call ? ("\n— " + call.provider + " · فشل · " + (call.tin + call.tout) + " توكن (تقديري)") : "");
-        renderRuns();
-      }).then(function () { btn.disabled = false; });
+      var ok = say(text);
+      btn.textContent = ok ? "🔊 بيتكلم" : "مفيش صوت";
+      setTimeout(function () { btn.textContent = label || "🔊 اسمع"; }, 1800);
     });
-
-    var anchor = $("ag-secbox") || $("ag-chips");
-    if (anchor && anchor.parentNode === body) body.insertBefore(box, anchor.nextSibling);
-    else body.appendChild(box);
-    renderRuns();
+    return btn;
   }
 
-  function renderChips() {
-    var body = $("ag-body");
-    if (!body || $("ag-chips")) return;
-    var wrap = el("div", "ag-chips");
-    wrap.id = "ag-chips";
-    var sec = ["nvd", "osv", "shodan", "virustotal", "github", "browse"];
-    TOOL_ORDER.forEach(function (id) {
-      var tool = TOOLS[id];
-      var chip = el("button", "ag-chip" + (sec.indexOf(id) !== -1 ? " sec" : ""), tool.title);
-      chip.type = "button";
-      chip.title = tool.example;
-      chip.addEventListener("click", function () {
-        var input = $("ag-input");
-        if (!input) return;
-        input.value = tool.example;
-        input.focus();
-        var runBtn = $("ag-run");
-        if (runBtn) runBtn.click();
+  function renderVoice() {
+    if (!voiceHost) return;
+    voiceHost.innerHTML = "";
+    var box = groupShell("الصوت", "الإيجنت بيسمعك ويتكلم بالعربي من غير أي مفتاح — على المتصفح نفسه (Web Speech).");
+    var support = voiceSupport();
+    var host = el("div", "ac-vbox");
+
+    var chips = el("div", "ac-tools");
+    chips.appendChild(el("span", "ac-st" + (support.dictate ? " done" : " bad"), support.dictate ? "بيسجّل صوتك ✅" : "التسجيل مش مدعوم ❌"));
+    chips.appendChild(el("span", "ac-st" + (support.speak ? " done" : " bad"), support.speak ? "بيتكلم ✅" : "الكلام مش مدعوم ❌"));
+    chips.appendChild(el("span", "ac-st" + (support.arabic ? " done" : " run"), support.arabic ? "فيه صوت عربي ✅" : "مفيش صوت عربي ⚠️"));
+    host.appendChild(chips);
+
+    var btns = el("div", "ac-tools");
+    var trySpeak = el("button", "solid", "🔊 اسمع جملة تجربة");
+    trySpeak.type = "button";
+    var speakOut = el("span", "ac-note", "");
+    trySpeak.addEventListener("click", function () {
+      var ok = say("أهلاً يا مستر يوسف، الصوت شغال بالعربي.");
+      speakOut.textContent = ok ? "المفروض سمعت الجملة — لو مفيش صوت، الصوت العربي مش متثبّت على الجهاز." : "المتصفح مش قادر يتكلم.";
+    });
+    btns.appendChild(trySpeak);
+
+    var tryMic = el("button", null, "🎙️ جرّب الميكروفون");
+    tryMic.type = "button";
+    tryMic.addEventListener("click", function () {
+      speakOut.textContent = "بتكلم… قول أي حاجة";
+      var started = listen(function (text) {
+        speakOut.textContent = text ? "سمعت: " + text : "مسمعتش حاجة — جرّب تاني.";
+      }, function (code) {
+        speakOut.textContent = code === "unsupported" ? "المتصفح مش بيدعم التسجيل." : "التسجيل ما اشتغلش (" + code + ") — لازم إذن الميكروفون.";
       });
-      wrap.appendChild(chip);
+      if (!started) speakOut.textContent = "مش قادر أبدأ التسجيل — اتأكد من إذن الميكروفون.";
     });
-    var anchor = body.querySelector(".ag-command");
-    if (anchor && anchor.nextSibling) body.insertBefore(wrap, anchor.nextSibling);
-    else body.appendChild(wrap);
+    btns.appendChild(tryMic);
+    host.appendChild(btns);
+    if (speakOut.textContent === "") speakOut.textContent = "";
+    host.appendChild(speakOut);
+
+    if (!support.arabic) {
+      var note = el("div", "ac-note");
+      note.style.cssText = "background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:9px 12px;line-height:1.8";
+      note.textContent = "مفيش صوت عربي متثبّت على الجهاز. آيفون: الإعدادات ← إمكانية الوصول ← المحتوى المنطوق ← الأصوات ← العربية. أندرويد: الإعدادات ← النظام ← اللغات والإدخال ← تحويل النص إلى كلام ← تثبيت بيانات الصوت ← العربية. بعد التثبيت ارجع للصفحة وجرّب تاني.";
+      host.appendChild(note);
+    }
+
+    box.appendChild(host);
+    voiceHost.appendChild(box);
   }
 
-  function renderSecKeys() {
-    var body = $("ag-body");
-    if (!body || $("ag-secbox")) return;
-    var box = el("div", "ag-box");
-    box.id = "ag-secbox";
-    box.appendChild(el("h4", null, "🛡 مفاتيح الأدوات الأمنية (بتتخزن في متصفحك بس)"));
-    box.appendChild(el("p", null, "NVD و OSV وفحص الآيبي المجاني شغالين من غير مفتاح. Shodan و VirusTotal بيشتغلوا بمفتاح لو حبيت — المفتاح بيفضل على جهازك ومش بيتبعت لأي مكان غيرهم."));
+  function renderGroups() {
+    if (!groupsHost) return;
+    groupsHost.innerHTML = "";
+    GROUPS.forEach(function (group) {
+      var box = groupShell(group.title, group.note);
+      group.items.forEach(function (item) { box.appendChild(rowFor(item)); });
+      groupsHost.appendChild(box);
+    });
+  }
 
-    [["shodan", "Shodan", KEY_SHODAN, "https://account.shodan.io/"],
-     ["virustotal", "VirusTotal", KEY_VT, "https://www.virustotal.com/gui/my-apikey"]].forEach(function (spec) {
-      var row = el("div", "ag-keyrow");
-      var label = el("label", "ag-label", spec[1]);
-      label.setAttribute("for", "ag-key-" + spec[0]);
+  function renderMemory(rows) {
+    if (!storeHost) return;
+    storeHost.innerHTML = "";
+    var box = groupShell("المخزن", "ذاكرة الإيجنت: مفاتيح وقيم بيستخدمها في شغله — محفوظة في agent_memory ومش بتتخلط بجداول المنصة.");
+    var host = el("div", "ac-mem");
+    if (!rows || !rows.length) {
+      host.appendChild(el("p", "ac-note", "المخزن فاضي. الإيجنت بيحفظ فيه اللي محتاج يفتكره بين الجلسات."));
+    } else {
+      rows.forEach(function (row) {
+        var line = el("div", "ac-memrow");
+        line.appendChild(el("span", "ac-memkey", clip(row.key, 24)));
+        var value = row.value;
+        if (value && typeof value === "object") { try { value = JSON.stringify(value); } catch (e) { value = ""; } }
+        line.appendChild(el("span", "ac-memval", clip(value, 120)));
+        var del = el("button", "mini ghost", "امسح");
+        del.type = "button";
+        del.style.cssText = "padding:4px 8px;font-size:11.5px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px";
+        del.addEventListener("click", function () {
+          memoryDelete(row.key).then(function () { refreshMemory(); }, function () {});
+        });
+        line.appendChild(del);
+        host.appendChild(line);
+      });
+    }
+    box.appendChild(host);
+    storeHost.appendChild(box);
+  }
+
+  function renderLog(rows) {
+    if (!logHost) return;
+    logHost.innerHTML = "";
+    var box = groupShell("السجل", "آخر ٢٠ عملية: وقت · أداة · نجح/فشل. محفوظ في agent_logs.");
+    var host = el("div", "ac-log");
+    var list = rows && rows.length ? rows : readLocalLog().slice(-20).reverse().map(function (item) {
+      return { tool: item.skill, ok: item.ok, state: item.state, need: item.need, note: item.text || item.note, created_at: item.at };
+    });
+    if (!list.length) {
+      host.appendChild(el("p", "ac-note", "مفيش عمليات لسه."));
+    } else {
+      list.slice(0, 20).forEach(function (item) {
+        var row = el("div", "ac-logrow");
+        row.appendChild(el("span", "ac-t", stamp(item.created_at)));
+        row.appendChild(el("span", "ac-tool", item.tool || "—"));
+        var lstate = item.state || (item.ok ? "ok" : (item.need ? "key" : "fail"));
+        row.appendChild(el("span", lstate === "ok" ? "ac-ok" : (lstate === "key" ? "ac-key" : "ac-bad"), lstate === "ok" ? "✓" : (lstate === "key" ? "⚠" : "✗")));
+        row.appendChild(el("span", "ac-note2", clip(item.note || "", 70)));
+        if (item.note) row.appendChild(speakButton(item.note, "🔊"));
+        host.appendChild(row);
+      });
+    }
+    box.appendChild(host);
+    logHost.appendChild(box);
+  }
+
+  function renderNeeds() {
+    if (!needsHost) return;
+    needsHost.innerHTML = "";
+    var box = groupShell("الاحتياجات والمفاتيح", "المفتاح بيتحفظ في متصفحك انت بس، ومابيتبعتش لأي مكان غير صاحبه.");
+    NEEDS.forEach(function (need) {
+      var row = el("div", "ac-need");
+      var info = el("div", "ac-need-info");
+      info.appendChild(el("b", null, need.label));
+      info.appendChild(el("span", null, need.note));
+      row.appendChild(info);
+
+      var ready = needReady(need.id);
+      var badge = el("span", "ac-state" + (ready ? "" : " bad"), ready ? "✅ شغال" : (need.optional ? "⚠️ اختياري" : "⚠️ محتاج مفتاح"));
+      row.appendChild(badge);
+
+      var keyRow = el("div", "ac-key");
       var input = document.createElement("input");
       input.type = "password";
-      input.id = "ag-key-" + spec[0];
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.placeholder = "الصق مفتاح " + spec[1] + " هنا";
-      var badge = el("span", "ag-badge", getKey(spec[2]) ? "محفوظ ✓" : "مستني مفتاح");
-      badge.id = "ag-badge-" + spec[0];
-      if (getKey(spec[2])) badge.className = "ag-badge on";
-      var save = el("button", "mini", "💾 احفظ");
+      input.placeholder = ready ? "مفتاح محفوظ — الصق واحد جديد لو عايز تغيّره" : need.placeholder;
+      keyRow.appendChild(input);
+
+      var save = el("button", "mini", "احفظ");
       save.type = "button";
       save.addEventListener("click", function () {
         var value = String(input.value || "").trim();
-        if (!value) { badge.textContent = "اكتب المفتاح الأول"; badge.className = "ag-badge wait"; return; }
-        try { store.set(spec[2], value); } catch (e) {}
+        if (value.length < 5) { badge.textContent = "اكتب المفتاح الأول"; badge.className = "ac-state bad"; return; }
+        try { store.set(need.storeKey, value); } catch (e) {}
         input.value = "";
-        badge.textContent = "محفوظ ✓";
-        badge.className = "ag-badge on";
+        badge.textContent = "✅ شغال";
+        badge.className = "ac-state";
+        renderGroups();
+        paintStatus();
       });
-      var clear = el("button", "mini", "🗑 امسح");
+      keyRow.appendChild(save);
+
+      var clear = el("button", "mini ghost", "امسح");
       clear.type = "button";
       clear.addEventListener("click", function () {
-        try { store.set(spec[2], ""); } catch (e) {}
-        badge.textContent = "مستني مفتاح";
-        badge.className = "ag-badge";
+        try { store.set(need.storeKey, ""); } catch (e) {}
+        badge.textContent = "⚠️ محتاج مفتاح";
+        badge.className = "ac-state bad";
+        renderGroups();
+        paintStatus();
       });
+      keyRow.appendChild(clear);
+
       var link = document.createElement("a");
-      link.href = spec[3]; link.target = "_blank"; link.rel = "noopener"; link.className = "ag-link"; link.textContent = "هاته من هنا";
-      row.appendChild(label); row.appendChild(input); row.appendChild(badge); row.appendChild(save); row.appendChild(clear); row.appendChild(link);
+      link.href = need.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.className = "ac-mini";
+      link.textContent = "هاته من هنا";
+      keyRow.appendChild(link);
+      row.appendChild(keyRow);
       box.appendChild(row);
     });
-
-    var testBtn = el("button", "mini", "🧪 اختبر الأدوات الستة بنداء حقيقي");
-    testBtn.type = "button";
-    testBtn.id = "ag-sec-test";
-    testBtn.addEventListener("click", function () { testSecurityTools(testBtn); });
-    var actions = el("div", "actions");
-    actions.appendChild(testBtn);
-    box.appendChild(actions);
-
-    var results = el("div", "ag-sec-res");
-    results.id = "ag-sec-res";
-    box.appendChild(results);
-
-    var lockRow = body.querySelector(".ag-lockrow");
-    if (lockRow) body.insertBefore(box, lockRow); else body.appendChild(box);
+    needsHost.appendChild(box);
   }
 
-  function testSecurityTools(btn) {
-    var out = $("ag-sec-res");
-    if (!out) return;
-    out.innerHTML = "";
-    if (btn) btn.disabled = true;
-
-    function line(name) {
-      var row = el("div", "ag-sec-line");
-      row.appendChild(el("b", null, name));
-      var value = el("span", null, "بيختبر…");
-      row.appendChild(value);
-      out.appendChild(row);
-      return function (text, ok) {
-        value.textContent = text;
-        value.style.color = ok === true ? "#047857" : ok === false ? "#b91c1c" : "#92400e";
-      };
-    }
-
-    var setNvd = line("NVD");
-    var setOsv = line("OSV");
-    var setShodan = line("Shodan");
-    var setVt = line("VirusTotal");
-    var setGh = line("GitHub");
-    var setBrowse = line("قارئ الصفحات");
-
-    return nvdSearch("lodash")
-      .then(function (d) { setNvd("شغال ✓ — " + ar(d.total) + " ثغرة لـ lodash · أخطرها " + (d.items[0] ? d.items[0].id + " (" + d.items[0].score + ")" : "—"), true); },
-            function (e) { setNvd("فشل: " + netError(e), false); })
-      .then(function () { return osvQuery("lodash", "4.17.20", "npm"); })
-      .then(function (d) { setOsv("شغال ✓ — " + ar(d.count) + " تحذير لـ lodash@4.17.20", true); },
-            function (e) { setOsv("فشل: " + netError(e), false); })
-      .then(function () { return shodanLookup("example.com"); })
-      .then(function (d) { setShodan("شغال ✓ — " + (d.mode === "key" ? "بمفتاحك" : "الخدمة المجانية") + " · بورتات: " + (d.ports.join(", ") || "—"), true); },
-            function (e) { setShodan("فشل: " + netError(e), false); })
-      .then(function () { return vtLookup("example.com"); })
-      .then(function (d) { setVt("شغال ✓ — " + ar(d.malicious) + " محرّك رصد خطر", true); },
-            function (e) {
-              if (e && e.needsKey) { setVt("محتاج مفتاح — حطّه فوق", null); return; }
-              setVt("فشل: " + netError(e), false);
-            })
-      .then(function () { var r = repoOf(); return ghApi("/repos/" + r.owner + "/" + r.repo); })
-      .then(function (info) { setGh("شغال ✓ — " + (info.full_name || "الريبو") + " · آخر تحديث " + String(info.updated_at || "").slice(0, 10), true); },
-            function (e) {
-              if (e && e.needsKey) { setGh("محتاج توكن GitHub — حطّه في ⚙️", null); return; }
-              setGh("فشل: " + netError(e), false);
-            })
-      .then(function () { return readPage("example.com"); })
-      .then(function (page) { setBrowse("شغال ✓ — قرأت " + ar(page.chars) + " حرف", true); },
-            function (e) { setBrowse("فشل: " + netError(e), false); })
-      .then(function () { if (btn) btn.disabled = false; });
+  function refreshMemory() {
+    memoryLoad().then(function (rows) { renderMemory(rows); }, function () { renderMemory([]); });
   }
 
-  function setLocked(locked) {
-    var lock = $("ag-lock");
-    var body = $("ag-body");
-    var sec = $("sec-agent");
-    if (lock) lock.hidden = !locked;
-    if (body) body.hidden = locked;
-    if (sec) sec.setAttribute("data-locked", locked ? "1" : "0");
-    try { store.set(LOCK_KEY, locked ? "" : "1"); } catch (e) {}
+  function refreshLog() {
+    logLoad().then(function (rows) { renderLog(rows); renderTasks(rows); }, function () { renderLog([]); renderTasks([]); });
   }
 
-  function init() {
+  function build() {
+    root = document.getElementById("ac-root");
+    if (!root || root.getAttribute("data-ready") === "1") return !!root;
     injectStyles();
+    root.setAttribute("data-ready", "1");
+    root.innerHTML = "";
 
-    var unlock = $("ag-unlock");
-    var again = $("ag-lock-again");
-    var wasOpen = false;
-    try { wasOpen = store.get(LOCK_KEY, "") === "1"; } catch (e) { wasOpen = false; }
-    setLocked(!wasOpen);
-    if (unlock) unlock.addEventListener("click", function () { setLocked(false); });
-    if (again) again.addEventListener("click", function () { setLocked(true); });
+    var hero = el("div", "ac-hero");
+    hero.appendChild(logoNode());
+    var text = el("div");
+    text.appendChild(el("h2", null, "الإيجنت"));
+    text.appendChild(el("p", null, "شغل الإيجنت بس — مفيش حاجة من أدوات المنصة هنا. المفتاح اللي جنب أي صف هو اللي بيشغّلها ويقفلها، ولما تقفلها الإيجنت بيقولك إنها مقفولة منك."));
+    hero.appendChild(text);
+    root.appendChild(hero);
 
-    renderChips();
-    renderSecKeys();
-    try { renderLab(); } catch (e) {}
-    try { renderUsageBar(); } catch (e) {}
-    try { window.addEventListener("core:usage-alert", function () { try { renderUsageBar(); } catch (e) {} }); } catch (e) {}
+    statusEl = el("div", "ac-sum");
+    root.appendChild(statusEl);
 
-    var input = $("ag-input");
-    var runBtn = $("ag-run");
-    var statusEl = $("ag-status");
-    var evalBtn = $("ag-eval");
-    var provSel = $("ag-provider");
-    var modelInput = $("ag-model");
-    var clearBtn = $("ag-clear");
-    if (!input || !runBtn) return;
+    tasksHost = el("div");
+    root.appendChild(tasksHost);
 
-    var cfg = config();
-    if (provSel) {
-      provSel.innerHTML = "";
-      PROVIDERS.forEach(function (p) {
-        var opt = document.createElement("option");
-        opt.value = p.id;
-        opt.textContent = p.name;
-        provSel.appendChild(opt);
-      });
-      provSel.value = cfg.provider || "local";
-      provSel.addEventListener("change", function () {
-        cfg.provider = provSel.value;
-        saveConfig(cfg);
-        say("المزوّد: " + provSel.options[provSel.selectedIndex].text, "ok");
-      });
-    }
-    if (modelInput) {
-      modelInput.value = cfg.model || "";
-      modelInput.addEventListener("input", function () { cfg.model = modelInput.value.trim(); saveConfig(cfg); });
-    }
+    queueHost = el("div");
+    root.appendChild(queueHost);
 
-    function say(text, kind) {
-      if (!statusEl) return;
-      statusEl.textContent = text || "";
-      statusEl.className = "status" + (kind ? " " + kind : "");
-    }
+    projHost = el("div");
+    root.appendChild(projHost);
 
-    function submit() {
-      var text = input.value;
-      input.value = "";
-      var res = runCommand(text);
-      say("بينفّذ…", "");
-      return Promise.resolve(res).then(function (done) {
-        renderLog(done.log);
-        var entry = done.entry;
-        say(entry.ok ? "تم ✓" : (entry.need ? "محتاج مفتاح" : "مش تمام"), entry.ok ? "ok" : "bad");
-        return done;
-      });
-    }
+    voiceHost = el("div");
+    root.appendChild(voiceHost);
 
-    runBtn.addEventListener("click", function () { submit(); });
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter") { event.preventDefault(); submit(); }
+    groupsHost = el("div");
+    root.appendChild(groupsHost);
+
+    storeHost = el("div");
+    root.appendChild(storeHost);
+
+    logHost = el("div");
+    root.appendChild(logHost);
+
+    needsHost = el("div");
+    root.appendChild(needsHost);
+
+    renderTasks([]);
+    renderQueue([]);
+    renderProject([]);
+    renderVoice();
+    renderGroups();
+    renderMemory([]);
+    renderLog([]);
+    renderNeeds();
+    paintStatus();
+
+    loadRemote().then(function () { renderGroups(); paintStatus(); }, function () {});
+    refreshMemory();
+    refreshLog();
+    refreshQueue().then(function () {
+      var pending = queueRows.filter(function (row) { return row.status === "queued"; });
+      if (pending.length && isNight()) runQueue();
     });
-    if (clearBtn) {
-      clearBtn.addEventListener("click", function () {
-        saveLog([]);
-        renderLog([]);
-        say("السجل اتمسح ✓", "ok");
-      });
-    }
-
-    if (evalBtn) {
-      evalBtn.addEventListener("click", function () {
-        evalBtn.disabled = true;
-        say("بختبر… المستوى ١", "");
-        Promise.resolve(runEvals(function (index, total, task) {
-          say("بختبر " + ar(index + 1) + " من " + ar(total) + ": " + clip(task, 40), "");
-        })).then(function (report) {
-          openSection("agent");
-          renderEval(report);
-          evalBtn.disabled = false;
-          say("خلص: نجح " + ar(report.passed) + " · مفتاح " + ar(report.keyed) + " · فشل " + ar(report.failed), report.failed ? "bad" : "ok");
-        }, function (error) {
-          evalBtn.disabled = false;
-          say("الاختبار وقع: " + clip((error && error.message) || "خطأ", 80), "bad");
-        });
-      });
-    }
-
-    try {
-      var raw = store.get(EVAL_KEY, "");
-      if (raw) renderEval(JSON.parse(raw));
-    } catch (e) {}
-
-    renderLog(loadLog());
-    var prov = PROVIDERS.filter(function (p) { return p.id === (cfg.provider || "local"); })[0];
-    say("جاهز · " + (prov ? prov.name : "محلي") + " · " + ar(TOOL_ORDER.length) + " أداة", "ok");
+    refreshProject();
+    return true;
   }
 
-  window.CoreAgent = {
-    init: init,
-    run: runCommand,
-    evals: runEvals,
-    tools: TOOL_ORDER,
-    security: { nvd: nvdSearch, osv: osvQuery, shodan: shodanLookup, vt: vtLookup, gh: ghApi, page: readPage },
-    setPermission: setPermission,
-    getPermissions: allPermissions,
-    PERMS_KEY: PERM_KEY,
-    memory: { list: memLoad, add: memAdd, recall: memRecall, KEY: MEM_KEY },
-    rules: { list: rulesLoad, add: ruleAdd, match: rulesMatch, learn: ruleLearn, KEY: RULES_KEY },
-    kb: { index: kbIndex, ask: kbAsk, list: kbLoad, KEY: KB_KEY },
-    skills: TOOL_ORDER
+  window.CoreAgentSettings = {
+    isOn: isOn,
+    set: setOn,
+    label: function (id) { return LABELS[id] || id; },
+    groups: GROUPS,
+    needs: NEEDS,
+    ready: needReady,
+    load: loadRemote,
+    state: function () { return state(); }
   };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { try { init(); } catch (e) { console.error("agent init failed", e); } });
-  } else {
-    try { init(); } catch (e) { console.error("agent init failed", e); }
+  window.CoreAgentStore = {
+    log: logWrite,
+    task: function (text, ok, source) {
+      return logWrite({ text: text, ok: ok, tool: "", ms: 0 }, source || "main");
+    },
+    memory: { load: memoryLoad, save: memorySave, remove: memoryDelete }
+  };
+
+  window.CoreAgentQueue = {
+    add: cmdAdd,
+    list: cmdLoad,
+    run: runQueue,
+    remove: cmdDelete,
+    clearDone: cmdClearDone,
+    isNight: isNight
+  };
+
+  window.CoreAgentVoice = {
+    support: voiceSupport,
+    say: say,
+    listen: listen,
+    queueCommand: queueCommand
+  };
+
+  window.CoreAgentProject = {
+    list: projLoad,
+    save: projSave,
+    remove: projDelete
+  };
+
+  (function adoptPerms() {
+    try {
+      var raw = store.get(PERMS_KEY, "");
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== "object") return;
+      var s = state();
+      Object.keys(saved).forEach(function (k) { if (!(k in s)) s[k] = saved[k] !== false; });
+    } catch (e) {}
+  })();
+
+  function boot() {
+    try { build(); } catch (error) { console.error("agent control failed", error); }
+    try { attachContract(); } catch (error) {}
+    mirrorPerms();
   }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+
+  document.addEventListener("core:agent-log", function () {
+    if (root && root.getAttribute("data-ready") === "1") refreshLog();
+  });
+
+  // حدث المهام: أي جزء يبلّغ إن مهمة بدأت أو خلصت
+  document.addEventListener("agent:task", function (event) {
+    var detail = (event && event.detail) || {};
+    if (root && root.getAttribute("data-ready") === "1") {
+      if (detail.state === "running" && detail.text) {
+        running = { text: clip(detail.text, 80), at: Date.now(), queue: [] };
+        renderTasks([]);
+      } else {
+        running = null;
+        refreshLog();
+      }
+    }
+  });
+
+  document.addEventListener("core:section", function (event) {
+    var name = event && event.detail && event.detail.name;
+    if (name !== "agentcontrol") return;
+    if (!build()) return;
+    refreshLog();
+    refreshMemory();
+    refreshQueue();
+    refreshProject();
+    renderVoice();
+    paintStatus();
+    loadRemote().then(function () { renderGroups(); paintStatus(); }, function () {});
+  });
 })();
