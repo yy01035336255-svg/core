@@ -1,0 +1,27 @@
+name: cleanup-fltest
+
+# مرة واحدة: يمسح ديمو الاختبار sites/fltest ويمسح نفسه في نفس الـcommit.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: مسح
+        run: |
+          git config user.name "studio-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -r --ignore-unmatch sites/fltest
+          git rm --ignore-unmatch .github/workflows/cleanup-fltest.yml
+          if git diff --cached --quiet; then
+            echo "مفيش حاجة تتمسح"
+            exit 0
+          fi
+          git commit -m "cleanup: مسح ديمو الاختبار fltest [skip ci]"
+          git push origin HEAD:main
