@@ -306,6 +306,15 @@
 
   window.YC = window.YC || {};
   window.YC.ghToken = { get: ghToken, set: setGhToken, load: loadGhToken, clear: function () { return setGhToken(""); } };
+  /* جسر للقراء القدام: أي كود لسه بيقرا التوكن من التخزين المحلي بياخده من الذاكرة،
+     ومفيش أي نسخة متخزنة على الجهاز. */
+  try {
+    var _getItem = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === "path.gh.token" || key === "core.gh.videoToken") return ghTokenCache || null;
+      return _getItem.call(this, key);
+    };
+  } catch (e) {}
   try {
     document.addEventListener("core:auth-changed", function () { loadGhToken(); });
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { loadGhToken(); });
