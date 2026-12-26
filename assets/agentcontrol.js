@@ -656,25 +656,36 @@
     return box;
   }
 
-  function needState(row) {
-    if (row && (row.state === "key" || row.state === "ok" || row.state === "fail")) return row.state;
-    if (row && row.need) return "key";
-    if (row && row.ok === false && /محتاج (مفتاح|توكن)|محتاج مفتاح موديل/.test(String(row.note || ""))) return "key";
-    if (row && row.ok === false && /لازم إذن|محتاج إذن|عندي إذن/.test(String(row.note || ""))) return "permit";
-    return row && row.ok === true ? "ok" : (row && row.ok === false ? "fail" : "");
-  }
-
   function taskList(serverRows) {
     var rows = [];
     if (serverRows && serverRows.length) {
       rows = serverRows.slice().reverse().map(function (row) {
-        return { tool: row.tool || "", note: row.note || "", ok: row.ok, state: needState(row), need: row.need || "", at: row.created_at, source: row.source || "agent" };
+        return { tool: row.tool || "", note: row.note || "", ok: row.ok, state: row.state || "", need: row.need || "", at: row.created_at, source: row.source || "agent" };
       });
     } else {
       rows = readLocalLog().map(function (item) {
-        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, state: needState(item), need: item.need || "", at: item.at, source: "agent" };
+        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, state: item.state || (item.ok ? "ok" : (item.need ? "key" : "fail")), need: item.need || "", at: item.at, source: "agent" };
       });
     }
+    // الصفوف الجاية من السيرفر مش فيها حالة «محتاج مفتاح» — بنكملها من السجل المحلي بنفس الأداة ونفس الدقيقة
+    try {
+      var byKey = {};
+      readLocalLog().forEach(function (item) {
+        var at = Number(item.at);
+        if (!isFinite(at)) return;
+        byKey[(item.skill || "") + "|" + Math.round(at / 60000)] = item;
+      });
+      rows.forEach(function (row) {
+        if (row.ok !== false || row.state === "key" || row.state === "permit") return;
+        var t = Date.parse(row.at);
+        if (!isFinite(t)) return;
+        var hit = byKey[(row.tool || "") + "|" + Math.round(t / 60000)];
+        if (!hit) return;
+        var st = needState(hit);
+        if (st === "key" || st === "permit") { row.state = st; row.need = hit.need || row.need || ""; }
+      });
+    } catch (e) {}
+
     var agentRows = rows.filter(function (r) { return r.source !== "main"; }).slice(-12);
     var mainRows = rows.filter(function (r) { return r.source === "main"; }).slice(-12);
     if (running) {
@@ -691,13 +702,13 @@
     line.appendChild(el("span", "ac-num", ar(index + 1)));
     var body = el("div", "ac-task-body");
     body.appendChild(el("div", "ac-task-name", clip(row.note || "(بدون وصف)", 70)));
-    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "") + (row.state === "key" || (!row.ok && row.need) ? " · محتاج مفتاح" : (row.state === "permit" ? " · محتاج إذن" : ""))));
+    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "") + ((row.state === "key" || (!row.ok && row.need)) ? " · محتاج مفتاح" : "")));
     line.appendChild(body);
     var mark = "…";
     var cls = "todo";
     if (row.live) { mark = "⏳"; cls = "run"; }
     else if (row.queued) { mark = "…"; cls = "todo"; }
-    else if (row.state === "key" || row.state === "permit" || (!row.ok && row.need)) { mark = "⚠️"; cls = "need"; }
+    else if (row.state === "key" || (!row.ok && row.need)) { mark = "⚠️"; cls = "need"; }
     else if (row.ok === true) { mark = "✅"; cls = "done"; }
     else if (row.ok === false) { mark = "❌"; cls = "fail"; }
     line.appendChild(el("span", "ac-mark " + cls, mark));
@@ -1110,8 +1121,8 @@
         var row = el("div", "ac-logrow");
         row.appendChild(el("span", "ac-t", stamp(item.created_at)));
         row.appendChild(el("span", "ac-tool", item.tool || "—"));
-        var lstate = needState(item);
-        row.appendChild(el("span", lstate === "ok" ? "ac-ok" : ((lstate === "key" || lstate === "permit") ? "ac-key" : "ac-bad"), lstate === "ok" ? "✓" : ((lstate === "key" || lstate === "permit") ? "⚠" : "✗")));
+        var lstate = item.state || (item.ok ? "ok" : (item.need ? "key" : "fail"));
+        row.appendChild(el("span", lstate === "ok" ? "ac-ok" : (lstate === "key" ? "ac-key" : "ac-bad"), lstate === "ok" ? "✓" : (lstate === "key" ? "⚠" : "✗")));
         row.appendChild(el("span", "ac-note2", clip(item.note || "", 70)));
         if (item.note) row.appendChild(speakButton(item.note, "🔊"));
         host.appendChild(row);
