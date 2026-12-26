@@ -1,0 +1,65 @@
+name: a11y-shot
+
+# لقطة شاشة التثبيت (شاشة النظام) لصفحة التثبيت.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: محاكي + لقطات التثبيت
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            adb push dist/app-a11y.apk /sdcard/Download/app-a11y.apk
+            adb shell am start -a android.intent.action.VIEW \
+              -d "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fapp-a11y.apk" \
+              -t application/vnd.android.package-archive
+            sleep 7
+            adb exec-out screencap -p > apps/a11y/raw-installer.png
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee dist/a11y-shot-log.txt
+            adb shell am start -a android.settings.MANAGE_UNKNOWN_APP_SOURCES -d package:com.android.documentsui
+            sleep 5
+            adb exec-out screencap -p > apps/a11y/raw-unknown.png
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee -a dist/a11y-shot-log.txt
+            adb install -r dist/app-a11y.apk
+            adb shell input keyevent KEYCODE_HOME
+            sleep 4
+            adb exec-out screencap -p > apps/a11y/raw-home.png
+
+      - name: نشر اللقطات
+        if: always()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add -f apps/a11y/raw-installer.png apps/a11y/raw-unknown.png apps/a11y/raw-home.png dist/a11y-shot-log.txt || true
+          git commit -m "a11y: لقطات شاشة التثبيت" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
