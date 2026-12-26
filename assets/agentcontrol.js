@@ -490,6 +490,7 @@
   var needsHost = null;
   var queueHost = null;
   var projHost = null;
+  var voiceHost = null;
 
   function injectStyles() {
     if (document.getElementById("ac-style")) return;
@@ -581,6 +582,8 @@
       "#sec-agentcontrol .ac-pchip{font-size:10.5px;border-radius:6px;padding:1px 7px;background:#f7eeee;color:#7c5a5a;white-space:nowrap}",
       "#sec-agentcontrol .ac-pkey{font-weight:700;color:var(--ag-dark);min-width:64px}",
       "#sec-agentcontrol .ac-pval{flex:1;min-width:0;color:#5c4747;word-break:break-word}",
+      "#sec-agentcontrol .ac-vbox{padding:11px 14px;display:flex;flex-direction:column;gap:8px}",
+      "#sec-agentcontrol .ac-say{flex:0 0 auto}",
       "@media (max-width:520px){#sec-agentcontrol .ac-row{padding:10px 11px}#sec-agentcontrol .ac-desc{font-size:12px}}"
     ].join("\n");
     var style = document.createElement("style");
@@ -687,6 +690,7 @@
     else if (row.ok === true) { mark = "✅"; cls = "done"; }
     else if (row.ok === false) { mark = "❌"; cls = "fail"; }
     line.appendChild(el("span", "ac-mark " + cls, mark));
+    if (row.note) line.appendChild(speakButton(row.note, "🔊"));
     return line;
   }
 
@@ -772,6 +776,18 @@
       runQueue().then(function () { runNow.disabled = false; refreshQueue(); refreshLog(); });
     });
     tools.appendChild(runNow);
+    var mic = el("button", null, "🎙️ قول الأمر");
+    mic.type = "button";
+    mic.addEventListener("click", function () {
+      mic.textContent = "🎙️ بيتكلّم…";
+      var started = listen(function (text) {
+        mic.textContent = "🎙️ قول الأمر";
+        var clean = queueCommand(text);
+        if (clean) { area.value = clean; area.focus(); }
+      }, function () { mic.textContent = "🎙️ قول الأمر"; });
+      if (!started) mic.textContent = "🎙️ مش متاح";
+    });
+    tools.appendChild(mic);
     var clear = el("button", null, "امسح اللي خلص");
     clear.type = "button";
     clear.addEventListener("click", function () {
@@ -883,6 +899,153 @@
     return projLoad().then(function (rows) { renderProject(rows); }, function () { renderProject([]); });
   }
 
+  /* ---------- الصوت (Web Speech بالعربي) ---------- */
+
+  function voiceApi() {
+    return window.CoreVoice || {};
+  }
+
+  function arabicVoice() {
+    try {
+      var synth = window.speechSynthesis;
+      if (!synth || !synth.getVoices) return null;
+      var voices = synth.getVoices() || [];
+      for (var i = 0; i < voices.length; i += 1) {
+        if (String(voices[i].lang || "").toLowerCase().indexOf("ar") === 0) return voices[i];
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function voiceSupport() {
+    var V = voiceApi();
+    var rec = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    var synth = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+    return {
+      dictate: typeof V.canDictate === "boolean" ? V.canDictate : rec,
+      speak: typeof V.canSpeak === "boolean" ? V.canSpeak : synth,
+      arabic: !!arabicVoice()
+    };
+  }
+
+  function say(text) {
+    var clean = String(text == null ? "" : text).trim();
+    if (!clean) return false;
+    var V = voiceApi();
+    if (typeof V.speak === "function") {
+      try { if (V.speak(clean)) return true; } catch (e) {}
+    }
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+      var voice = arabicVoice();
+      var utter = new window.SpeechSynthesisUtterance(clean.slice(0, 600));
+      utter.lang = voice ? voice.lang : "ar-EG";
+      if (voice) utter.voice = voice;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function listen(onText, onError) {
+    var V = voiceApi();
+    if (typeof V.dictate === "function") {
+      try {
+        return V.dictate({
+          onText: function (text) { onText(String(text || "").trim()); },
+          onError: function (code) { if (onError) onError(String(code || "")); }
+        });
+      } catch (e) { if (onError) onError("start-failed"); return false; }
+    }
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) { if (onError) onError("unsupported"); return false; }
+    try {
+      var rec = new Rec();
+      rec.lang = "ar-EG";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = function (event) {
+        var out = "";
+        for (var i = event.resultIndex; i < event.results.length; i += 1) out += event.results[i][0].transcript;
+        onText(String(out || "").trim());
+      };
+      rec.onerror = function (event) { if (onError) onError(String((event && event.error) || "error")); };
+      rec.start();
+      return true;
+    } catch (e) { if (onError) onError("start-failed"); return false; }
+  }
+
+  function queueCommand(text) {
+    var clean = String(text == null ? "" : text).trim();
+    var patterns = [/^ضيف\s+للطابور\s*/i, /^ضيف\s+الطابور\s*/i, /^ضيف\s+/i, /^أضف\s+للطابور\s*/i, /^اضف\s+للطابور\s*/i];
+    for (var i = 0; i < patterns.length; i += 1) {
+      if (patterns[i].test(clean)) return clean.replace(patterns[i], "").trim();
+    }
+    return clean;
+  }
+
+  function speakButton(text, label) {
+    var btn = el("button", "mini ghost ac-say", label || "🔊 اسمع");
+    btn.type = "button";
+    btn.style.cssText = "padding:3px 8px;font-size:11px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px;white-space:nowrap";
+    btn.addEventListener("click", function () {
+      var ok = say(text);
+      btn.textContent = ok ? "🔊 بيتكلم" : "مفيش صوت";
+      setTimeout(function () { btn.textContent = label || "🔊 اسمع"; }, 1800);
+    });
+    return btn;
+  }
+
+  function renderVoice() {
+    if (!voiceHost) return;
+    voiceHost.innerHTML = "";
+    var box = groupShell("الصوت", "الإيجنت بيسمعك ويتكلم بالعربي من غير أي مفتاح — على المتصفح نفسه (Web Speech).");
+    var support = voiceSupport();
+    var host = el("div", "ac-vbox");
+
+    var chips = el("div", "ac-tools");
+    chips.appendChild(el("span", "ac-st" + (support.dictate ? " done" : " bad"), support.dictate ? "بيسجّل صوتك ✅" : "التسجيل مش مدعوم ❌"));
+    chips.appendChild(el("span", "ac-st" + (support.speak ? " done" : " bad"), support.speak ? "بيتكلم ✅" : "الكلام مش مدعوم ❌"));
+    chips.appendChild(el("span", "ac-st" + (support.arabic ? " done" : " run"), support.arabic ? "فيه صوت عربي ✅" : "مفيش صوت عربي ⚠️"));
+    host.appendChild(chips);
+
+    var btns = el("div", "ac-tools");
+    var trySpeak = el("button", "solid", "🔊 اسمع جملة تجربة");
+    trySpeak.type = "button";
+    var speakOut = el("span", "ac-note", "");
+    trySpeak.addEventListener("click", function () {
+      var ok = say("أهلاً يا مستر يوسف، الصوت شغال بالعربي.");
+      speakOut.textContent = ok ? "المفروض سمعت الجملة — لو مفيش صوت، الصوت العربي مش متثبّت على الجهاز." : "المتصفح مش قادر يتكلم.";
+    });
+    btns.appendChild(trySpeak);
+
+    var tryMic = el("button", null, "🎙️ جرّب الميكروفون");
+    tryMic.type = "button";
+    tryMic.addEventListener("click", function () {
+      speakOut.textContent = "بتكلم… قول أي حاجة";
+      var started = listen(function (text) {
+        speakOut.textContent = text ? "سمعت: " + text : "مسمعتش حاجة — جرّب تاني.";
+      }, function (code) {
+        speakOut.textContent = code === "unsupported" ? "المتصفح مش بيدعم التسجيل." : "التسجيل ما اشتغلش (" + code + ") — لازم إذن الميكروفون.";
+      });
+      if (!started) speakOut.textContent = "مش قادر أبدأ التسجيل — اتأكد من إذن الميكروفون.";
+    });
+    btns.appendChild(tryMic);
+    host.appendChild(btns);
+    if (speakOut.textContent === "") speakOut.textContent = "";
+    host.appendChild(speakOut);
+
+    if (!support.arabic) {
+      var note = el("div", "ac-note");
+      note.style.cssText = "background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:9px 12px;line-height:1.8";
+      note.textContent = "مفيش صوت عربي متثبّت على الجهاز. آيفون: الإعدادات ← إمكانية الوصول ← المحتوى المنطوق ← الأصوات ← العربية. أندرويد: الإعدادات ← النظام ← اللغات والإدخال ← تحويل النص إلى كلام ← تثبيت بيانات الصوت ← العربية. بعد التثبيت ارجع للصفحة وجرّب تاني.";
+      host.appendChild(note);
+    }
+
+    box.appendChild(host);
+    voiceHost.appendChild(box);
+  }
+
   function renderGroups() {
     if (!groupsHost) return;
     groupsHost.innerHTML = "";
@@ -938,6 +1101,7 @@
         row.appendChild(el("span", "ac-tool", item.tool || "—"));
         row.appendChild(el("span", item.ok ? "ac-ok" : "ac-bad", item.ok ? "✓" : "✗"));
         row.appendChild(el("span", "ac-note2", clip(item.note || "", 70)));
+        if (item.note) row.appendChild(speakButton(item.note, "🔊"));
         host.appendChild(row);
       });
     }
@@ -1041,6 +1205,9 @@
     projHost = el("div");
     root.appendChild(projHost);
 
+    voiceHost = el("div");
+    root.appendChild(voiceHost);
+
     groupsHost = el("div");
     root.appendChild(groupsHost);
 
@@ -1056,6 +1223,7 @@
     renderTasks([]);
     renderQueue([]);
     renderProject([]);
+    renderVoice();
     renderGroups();
     renderMemory([]);
     renderLog([]);
@@ -1099,6 +1267,13 @@
     remove: cmdDelete,
     clearDone: cmdClearDone,
     isNight: isNight
+  };
+
+  window.CoreAgentVoice = {
+    support: voiceSupport,
+    say: say,
+    listen: listen,
+    queueCommand: queueCommand
   };
 
   window.CoreAgentProject = {
@@ -1156,6 +1331,7 @@
     refreshMemory();
     refreshQueue();
     refreshProject();
+    renderVoice();
     paintStatus();
     loadRemote().then(function () { renderGroups(); paintStatus(); }, function () {});
   });
