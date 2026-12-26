@@ -47,10 +47,18 @@ jobs:
             sleep 6
             adb shell dumpsys activity activities | grep -iE 'mResumedActivity|topResumedActivity' | head -3 | tee dist/a11y-resumed.txt
             adb exec-out screencap -p > dist/a11y-screen-settings.png
-            adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService
-            adb shell settings put secure accessibility_enabled 1
+            adb shell uiautomator dump /sdcard/ui2.xml
+            adb pull /sdcard/ui2.xml /tmp/ui2.xml
+            python3 apk/a11y/tap.py /tmp/ui2.xml "مساعد يوسف"
             sleep 3
-            adb shell am force-stop com.youssef.a11y
+            adb shell uiautomator dump /sdcard/ui3.xml
+            adb pull /sdcard/ui3.xml /tmp/ui3.xml
+            python3 apk/a11y/tap.py /tmp/ui3.xml "switch_widget"
+            sleep 2
+            adb shell uiautomator dump /sdcard/ui4.xml
+            adb pull /sdcard/ui4.xml /tmp/ui4.xml
+            python3 apk/a11y/tap.py /tmp/ui4.xml "Allow" || python3 apk/a11y/tap.py /tmp/ui4.xml "OK"
+            sleep 3
             adb shell am start -n com.youssef.a11y/.MainActivity
             sleep 8
             adb exec-out screencap -p > dist/a11y-screen-on.png
