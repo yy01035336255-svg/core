@@ -45,7 +45,7 @@ jobs:
         run: |
           set +e
           export PATH="$HOME/go/bin:$PATH"
-          fyne package -os android --appID com.youssef.goapp --name "Go App" --icon icon.png > /tmp/go-build.log 2>&1
+          fyne package -os android --appID com.youssef.goapp --name "Go App" --appBuild 1 --appVersion 1.0 --icon icon.png > /tmp/go-build.log 2>&1
           code=$?
           tail -60 /tmp/go-build.log
           ls -la || true
