@@ -286,6 +286,152 @@
       .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return []; });
   }
 
+  /* ---------- طابور الليلي + ذاكرة المشروع ---------- */
+
+  var CMD_TABLE = "agent_commands";
+  var PROJ_TABLE = "project_memory";
+  var QUEUE_KEY = "agent.queue.v1";
+  var PROJ_KEY = "agent.projects.v1";
+
+  function localList(key) {
+    try {
+      var list = JSON.parse(store.get(key, "[]"));
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
+  function localSave(key, list) {
+    try { store.set(key, JSON.stringify(list.slice(-120))); } catch (e) {}
+  }
+
+  function cmdLoad() {
+    if (!session()) return Promise.resolve(localList(QUEUE_KEY));
+    return rest("/" + CMD_TABLE + "?select=id,text,status,note,position,created_at&order=position.asc,created_at.asc&limit=60", { prefer: "return=representation" })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return localList(QUEUE_KEY); });
+  }
+
+  function cmdAdd(text) {
+    var clean = String(text == null ? "" : text).trim();
+    if (clean.length < 2) return Promise.reject(new Error("اكتب الأمر الأول"));
+    if (!session()) {
+      var list = localList(QUEUE_KEY);
+      list.push({ id: "local-" + Date.now(), text: clean, status: "queued", note: "", position: list.length, created_at: new Date().toISOString() });
+      localSave(QUEUE_KEY, list);
+      return Promise.resolve(true);
+    }
+    return rest("/" + CMD_TABLE, {
+      method: "POST",
+      prefer: "return=minimal",
+      body: [{ text: clean.slice(0, 500), status: "queued", position: Math.floor(Date.now() / 1000) }]
+    });
+  }
+
+  function cmdPatch(id, patch) {
+    if (!session() || String(id).indexOf("local-") === 0) {
+      var list = localList(QUEUE_KEY).map(function (row) {
+        if (row.id !== id) return row;
+        var next = {};
+        Object.keys(row).forEach(function (k) { next[k] = row[k]; });
+        Object.keys(patch || {}).forEach(function (k) { next[k] = patch[k]; });
+        return next;
+      });
+      localSave(QUEUE_KEY, list);
+      return Promise.resolve(true);
+    }
+    var body = {};
+    Object.keys(patch || {}).forEach(function (k) { body[k] = patch[k]; });
+    body.updated_at = new Date().toISOString();
+    return rest("/" + CMD_TABLE + "?id=eq." + encodeURIComponent(id), { method: "PATCH", prefer: "return=minimal", body: body });
+  }
+
+  function cmdDelete(id) {
+    if (!session() || String(id).indexOf("local-") === 0) {
+      localSave(QUEUE_KEY, localList(QUEUE_KEY).filter(function (row) { return row.id !== id; }));
+      return Promise.resolve(true);
+    }
+    return rest("/" + CMD_TABLE + "?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+  }
+
+  function cmdClearDone() {
+    if (!session()) {
+      localSave(QUEUE_KEY, localList(QUEUE_KEY).filter(function (row) { return row.status !== "done" && row.status !== "failed"; }));
+      return Promise.resolve(true);
+    }
+    return rest("/" + CMD_TABLE + "?status=in.(done,failed)", { method: "DELETE" });
+  }
+
+  function projLoad() {
+    if (!session()) return Promise.resolve(localList(PROJ_KEY));
+    return rest("/" + PROJ_TABLE + "?select=project,key,value,updated_at&order=updated_at.desc&limit=80", { prefer: "return=representation" })
+      .then(function (rows) { return Array.isArray(rows) ? rows : []; }, function () { return localList(PROJ_KEY); });
+  }
+
+  function projSave(project, key, value) {
+    var p = String(project == null ? "" : project).trim() || "core";
+    var k = String(key == null ? "" : key).trim();
+    var v = value == null ? "" : value;
+    if (k.length < 2) return Promise.reject(new Error("اكتب اسم الحاجة الأول"));
+    if (!session()) {
+      var list = localList(PROJ_KEY).filter(function (row) { return !(row.project === p && row.key === k); });
+      list.unshift({ project: p, key: k, value: v, updated_at: new Date().toISOString() });
+      localSave(PROJ_KEY, list);
+      return Promise.resolve(true);
+    }
+    return rest("/" + PROJ_TABLE + "?on_conflict=user_id,project,key", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: [{ project: p, key: k, value: v, updated_at: new Date().toISOString() }]
+    });
+  }
+
+  function projDelete(project, key) {
+    var p = String(project || "");
+    var k = String(key || "");
+    if (!session()) {
+      localSave(PROJ_KEY, localList(PROJ_KEY).filter(function (row) { return !(row.project === p && row.key === k); }));
+      return Promise.resolve(true);
+    }
+    return rest("/" + PROJ_TABLE + "?project=eq." + encodeURIComponent(p) + "&key=eq." + encodeURIComponent(k), { method: "DELETE" });
+  }
+
+  var queueBusy = false;
+
+  function runQueue() {
+    if (queueBusy) return Promise.resolve(false);
+    queueBusy = true;
+    return cmdLoad().then(function (rows) {
+      var todo = (rows || []).filter(function (row) { return row.status === "queued" || row.status === "running"; });
+      if (!todo.length) { queueBusy = false; return false; }
+      var chain = Promise.resolve();
+      todo.forEach(function (row) {
+        chain = chain.then(function () {
+          return cmdPatch(row.id, { status: "running", note: "" })
+            .then(function () { return refreshQueue(); })
+            .then(function () {
+              var engine = window.CoreAgent;
+              if (!engine || typeof engine.run !== "function") throw new Error("محرّك الإيجنت مش محمّل");
+              return Promise.resolve(engine.run(row.text));
+            })
+            .then(function (out) {
+              var text = typeof out === "string" ? out : (out && (out.text || out.answer)) || "";
+              return cmdPatch(row.id, { status: "done", note: clip(text, 300) })
+                .then(function () { return logWrite({ text: "طابور: " + clip(row.text, 70), ok: true, tool: "queue" }, "main"); });
+            }, function (error) {
+              return cmdPatch(row.id, { status: "failed", note: clip((error && error.message) || "فشل", 200) })
+                .then(function () { return logWrite({ text: "طابور فشل: " + clip(row.text, 60), ok: false, tool: "queue" }, "main"); });
+            });
+        });
+      });
+      return chain.then(function () { queueBusy = false; refreshQueue(); refreshLog(); return true; },
+        function () { queueBusy = false; refreshQueue(); return false; });
+    }, function () { queueBusy = false; return false; });
+  }
+
+  function isNight() {
+    var hour = new Date().getHours();
+    return hour >= 0 && hour < 6;
+  }
+
   /* ---------- مساعدات ---------- */
 
   function el(tag, cls, text) {
@@ -342,6 +488,8 @@
   var storeHost = null;
   var logHost = null;
   var needsHost = null;
+  var queueHost = null;
+  var projHost = null;
 
   function injectStyles() {
     if (document.getElementById("ac-style")) return;
@@ -411,6 +559,28 @@
       "#sec-agentcontrol .ac-mark.run{color:#b45309}",
       "#sec-agentcontrol .ac-mark.todo{color:#a98a8a}",
       "#sec-agentcontrol .ac-chip{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;color:#7c5a5a;background:#fbf5f5}",
+      "#sec-agentcontrol .ac-q{padding:10px 14px;display:flex;flex-direction:column;gap:8px}",
+      "#sec-agentcontrol .ac-qadd{display:flex;gap:6px;align-items:flex-start}",
+      "#sec-agentcontrol .ac-qadd textarea{flex:1;min-width:0;min-height:46px;padding:9px 10px;border:1px solid var(--ag-line);border-radius:10px;font:inherit;font-size:13px;resize:vertical;background:#fff}",
+      "#sec-agentcontrol .ac-qadd button{padding:9px 12px;font-size:12.5px;background:var(--ag);border:1px solid var(--ag);color:#fff;border-radius:10px;white-space:nowrap}",
+      "#sec-agentcontrol .ac-qrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #f3e4e4;font-size:13px}",
+      "#sec-agentcontrol .ac-qrow:last-child{border-bottom:0}",
+      "#sec-agentcontrol .ac-qtext{flex:1;min-width:0;color:var(--ag-ink)}",
+      "#sec-agentcontrol .ac-qnote{display:block;font-size:11.5px;color:#a98a8a;margin-top:2px}",
+      "#sec-agentcontrol .ac-st{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;background:#fbf5f5;color:#7c5a5a;white-space:nowrap}",
+      "#sec-agentcontrol .ac-st.run{background:#fff7ed;border-color:#fed7aa;color:#9a3412}",
+      "#sec-agentcontrol .ac-st.done{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}",
+      "#sec-agentcontrol .ac-st.bad{background:#fef2f2;border-color:#fecaca;color:#b91c1c}",
+      "#sec-agentcontrol .ac-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 0 2px}",
+      "#sec-agentcontrol .ac-tools button{font-size:12px;padding:6px 10px;border-radius:9px;border:1px solid var(--ag-line);background:#fff;color:var(--ag)}",
+      "#sec-agentcontrol .ac-tools button.solid{background:var(--ag);color:#fff;border-color:var(--ag)}",
+      "#sec-agentcontrol .ac-pf{display:flex;flex-wrap:wrap;gap:6px;padding:11px 14px 4px}",
+      "#sec-agentcontrol .ac-pf input{flex:1 1 120px;min-width:0;padding:8px 10px;border:1px solid var(--ag-line);border-radius:9px;font:inherit;font-size:12.5px;background:#fff}",
+      "#sec-agentcontrol .ac-pf button{padding:8px 12px;font-size:12.5px;background:var(--ag);color:#fff;border:1px solid var(--ag);border-radius:9px}",
+      "#sec-agentcontrol .ac-prow{display:flex;gap:8px;align-items:baseline;padding:7px 14px;border-top:1px dashed #f3e4e4;font-size:12.5px}",
+      "#sec-agentcontrol .ac-pchip{font-size:10.5px;border-radius:6px;padding:1px 7px;background:#f7eeee;color:#7c5a5a;white-space:nowrap}",
+      "#sec-agentcontrol .ac-pkey{font-weight:700;color:var(--ag-dark);min-width:64px}",
+      "#sec-agentcontrol .ac-pval{flex:1;min-width:0;color:#5c4747;word-break:break-word}",
       "@media (max-width:520px){#sec-agentcontrol .ac-row{padding:10px 11px}#sec-agentcontrol .ac-desc{font-size:12px}}"
     ].join("\n");
     var style = document.createElement("style");
@@ -543,6 +713,174 @@
     box.appendChild(agBox);
 
     tasksHost.appendChild(box);
+  }
+
+  var queueRows = [];
+  var projRows = [];
+
+  function statusChip(status) {
+    var map = {
+      queued: { text: "في الانتظار", cls: "ac-st" },
+      running: { text: "بيشتغل ⏳", cls: "ac-st run" },
+      done: { text: "خلص ✅", cls: "ac-st done" },
+      failed: { text: "فشل ❌", cls: "ac-st bad" }
+    };
+    var hit = map[status] || map.queued;
+    return el("span", hit.cls, hit.text);
+  }
+
+  function renderQueue(rows) {
+    if (!queueHost) return;
+    queueRows = Array.isArray(rows) ? rows : [];
+    queueHost.innerHTML = "";
+    var box = groupShell("طابور الليلي", "اكتب اللي عايزه يتنفّذ لوحده بالليل. الطابور بيمشي بالترتيب من ١٢ بالليل لـ ٦ الصبح، وكل أمر نتيجته بتتحفظ في السجل.");
+
+    var host = el("div", "ac-q");
+
+    var add = el("div", "ac-qadd");
+    var area = document.createElement("textarea");
+    area.rows = 2;
+    area.placeholder = "مثال: لخّص مبيعات النهاردة وابعتلي الأرقام";
+    area.setAttribute("aria-label", "أمر جديد للطابور");
+    add.appendChild(area);
+    var addBtn = el("button", "mini", "أضف للطابور");
+    addBtn.type = "button";
+    addBtn.addEventListener("click", function () {
+      var text = String(area.value || "").trim();
+      if (text.length < 2) { area.focus(); return; }
+      addBtn.disabled = true;
+      cmdAdd(text).then(function () {
+        area.value = "";
+        addBtn.disabled = false;
+        refreshQueue();
+        paintStatus();
+      }, function () {
+        addBtn.disabled = false;
+        area.focus();
+      });
+    });
+    add.appendChild(addBtn);
+    host.appendChild(add);
+
+    var queued = queueRows.filter(function (row) { return row.status === "queued"; }).length;
+    var tools = el("div", "ac-tools");
+    tools.appendChild(el("span", "ac-chip", "في الانتظار: " + ar(queued) + " من " + ar(queueRows.length)));
+    var runNow = el("button", "solid", "شغّل الطابور دلوقتي");
+    runNow.type = "button";
+    runNow.addEventListener("click", function () {
+      runNow.disabled = true;
+      runQueue().then(function () { runNow.disabled = false; refreshQueue(); refreshLog(); });
+    });
+    tools.appendChild(runNow);
+    var clear = el("button", null, "امسح اللي خلص");
+    clear.type = "button";
+    clear.addEventListener("click", function () {
+      cmdClearDone().then(function () { refreshQueue(); refreshLog(); }, function () {});
+    });
+    tools.appendChild(clear);
+    host.appendChild(tools);
+
+    var list = el("div");
+    if (!queueRows.length) {
+      list.appendChild(el("p", "ac-note", "الطابور فاضي. أول أمر تكتبه هيتنفّذ لوحده بالليل."));
+    } else {
+      queueRows.forEach(function (row, index) {
+        var line = el("div", "ac-qrow");
+        line.appendChild(el("span", "ac-num", ar(index + 1)));
+        var body = el("div", "ac-qtext");
+        body.appendChild(document.createTextNode(clip(row.text || "", 110)));
+        var meta = el("span", "ac-qnote");
+        meta.textContent = (row.created_at ? stamp(row.created_at) + " · " : "") + (row.note ? clip(row.note, 70) : "");
+        if (meta.textContent) body.appendChild(meta);
+        line.appendChild(body);
+        line.appendChild(statusChip(row.status));
+        if (row.status === "queued") {
+          var del = el("button", "mini ghost", "شيل");
+          del.type = "button";
+          del.style.cssText = "padding:4px 8px;font-size:11.5px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px";
+          del.addEventListener("click", function () {
+            cmdDelete(row.id).then(function () { refreshQueue(); }, function () {});
+          });
+          line.appendChild(del);
+        }
+        list.appendChild(line);
+      });
+    }
+    host.appendChild(list);
+    box.appendChild(host);
+    queueHost.appendChild(box);
+  }
+
+  function renderProject(rows) {
+    if (!projHost) return;
+    projRows = Array.isArray(rows) ? rows : [];
+    projHost.innerHTML = "";
+    var box = groupShell("ذاكرة المشروع", "اللي الإيجنت لازم يفتكره عن مشاريعك: قرار، رابط، خطوة جاية. محفوظ في project_memory على حسابك — مش على الجهاز بس.");
+
+    var form = el("div", "ac-pf");
+    var projIn = document.createElement("input");
+    projIn.type = "text";
+    projIn.value = "core";
+    projIn.placeholder = "المشروع";
+    projIn.setAttribute("aria-label", "اسم المشروع");
+    var keyIn = document.createElement("input");
+    keyIn.type = "text";
+    keyIn.placeholder = "اسم الحاجة (قرار، لينك، خطوة)";
+    keyIn.setAttribute("aria-label", "اسم الحاجة");
+    var valIn = document.createElement("input");
+    valIn.type = "text";
+    valIn.placeholder = "القيمة";
+    valIn.setAttribute("aria-label", "القيمة");
+    form.appendChild(projIn);
+    form.appendChild(keyIn);
+    form.appendChild(valIn);
+    var saveBtn = el("button", null, "احفظ");
+    saveBtn.type = "button";
+    saveBtn.addEventListener("click", function () {
+      var k = String(keyIn.value || "").trim();
+      var v = String(valIn.value || "").trim();
+      if (k.length < 2) { keyIn.focus(); return; }
+      saveBtn.disabled = true;
+      projSave(projIn.value, k, v).then(function () {
+        keyIn.value = "";
+        valIn.value = "";
+        saveBtn.disabled = false;
+        refreshProject();
+        paintStatus();
+      }, function () { saveBtn.disabled = false; });
+    });
+    form.appendChild(saveBtn);
+    box.appendChild(form);
+
+    if (!projRows.length) {
+      box.appendChild(el("p", "ac-note", "الذاكرة فاضية. أي حاجة تحفظها هنا الإيجنت بيلاقيها في الشغل كله."));
+    } else {
+      projRows.forEach(function (row) {
+        var line = el("div", "ac-prow");
+        line.appendChild(el("span", "ac-pchip", clip(row.project || "core", 14)));
+        line.appendChild(el("span", "ac-pkey", clip(row.key || "", 22)));
+        var value = row.value;
+        if (value && typeof value === "object") { try { value = JSON.stringify(value); } catch (e) { value = ""; } }
+        line.appendChild(el("span", "ac-pval", clip(value, 110)));
+        var del = el("button", "mini ghost", "امسح");
+        del.type = "button";
+        del.style.cssText = "padding:3px 8px;font-size:11px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px";
+        del.addEventListener("click", function () {
+          projDelete(row.project, row.key).then(function () { refreshProject(); }, function () {});
+        });
+        line.appendChild(del);
+        box.appendChild(line);
+      });
+    }
+    projHost.appendChild(box);
+  }
+
+  function refreshQueue() {
+    return cmdLoad().then(function (rows) { renderQueue(rows); }, function () { renderQueue([]); });
+  }
+
+  function refreshProject() {
+    return projLoad().then(function (rows) { renderProject(rows); }, function () { renderProject([]); });
   }
 
   function renderGroups() {
@@ -697,6 +1035,12 @@
     tasksHost = el("div");
     root.appendChild(tasksHost);
 
+    queueHost = el("div");
+    root.appendChild(queueHost);
+
+    projHost = el("div");
+    root.appendChild(projHost);
+
     groupsHost = el("div");
     root.appendChild(groupsHost);
 
@@ -710,6 +1054,8 @@
     root.appendChild(needsHost);
 
     renderTasks([]);
+    renderQueue([]);
+    renderProject([]);
     renderGroups();
     renderMemory([]);
     renderLog([]);
@@ -719,6 +1065,11 @@
     loadRemote().then(function () { renderGroups(); paintStatus(); }, function () {});
     refreshMemory();
     refreshLog();
+    refreshQueue().then(function () {
+      var pending = queueRows.filter(function (row) { return row.status === "queued"; });
+      if (pending.length && isNight()) runQueue();
+    });
+    refreshProject();
     return true;
   }
 
@@ -739,6 +1090,21 @@
       return logWrite({ text: text, ok: ok, tool: "", ms: 0 }, source || "main");
     },
     memory: { load: memoryLoad, save: memorySave, remove: memoryDelete }
+  };
+
+  window.CoreAgentQueue = {
+    add: cmdAdd,
+    list: cmdLoad,
+    run: runQueue,
+    remove: cmdDelete,
+    clearDone: cmdClearDone,
+    isNight: isNight
+  };
+
+  window.CoreAgentProject = {
+    list: projLoad,
+    save: projSave,
+    remove: projDelete
   };
 
   (function adoptPerms() {
@@ -788,6 +1154,8 @@
     if (!build()) return;
     refreshLog();
     refreshMemory();
+    refreshQueue();
+    refreshProject();
     paintStatus();
     loadRemote().then(function () { renderGroups(); paintStatus(); }, function () {});
   });
