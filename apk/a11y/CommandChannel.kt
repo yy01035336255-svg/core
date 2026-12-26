@@ -1,6 +1,7 @@
 package com.youssef.a11y
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import org.json.JSONObject
@@ -16,13 +17,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * التطبيق بيسأل Supabase كل كام ثانية لو فيه أمر جديد. الأمر بيتنفّذ،
  * والنتيجة بترجع للسيرفر، وكل حاجة بتتسجل محليًا كمان.
  *
- * كل طلب بيتصادق بتوكن الجهاز. مفيش توكن = مفيش تنفيذ.
+ * الجهاز بيتعرف بمعرّفه العشوائي (٣٢ بايت) اللي بيتولّد على الجهاز.
+ * التطبيق مش شايل أي سرّ: كتابة الأوامر محتاجة سرّ عند الإيجنت بس.
  * المفتاح الرئيسي مقفول = الأمر بيترفض ويتسجل «مرفوض».
  */
 class CommandChannel(private val service: AgentAccessibilityService) {
 
     private val running = AtomicBoolean(false)
     private var worker: Thread? = null
+    private var registered = false
     private var lastNote = ""
 
     fun start() {
@@ -64,14 +67,18 @@ class CommandChannel(private val service: AgentAccessibilityService) {
     /* ---------- دورة واحدة ---------- */
 
     private fun tick(ctx: Context): Long {
-        val token = AgentPrefs.deviceToken(ctx)
+        val device = AgentPrefs.deviceId(ctx)
 
-        if (AgentPrefs.registeredToken(ctx) != token) {
-            post(ctx, "a11y_register", JSONObject().put("p_token", token).put("p_label", "android"))
-            AgentPrefs.setRegisteredToken(ctx, token)
+        if (!registered) {
+            post(
+                ctx,
+                "a11y_register",
+                JSONObject().put("p_device", device).put("p_label", Build.MODEL ?: "android")
+            )
+            registered = true
         }
 
-        val raw = post(ctx, "a11y_poll", JSONObject().put("p_token", token))
+        val raw = post(ctx, "a11y_poll", JSONObject().put("p_device", device))
         val fast = if (AgentPrefs.isMasterOn(ctx)) 4000L else 15000L
         setStatus(ctx, if (AgentPrefs.isMasterOn(ctx)) "متصل — المفتاح مفتوح" else "متصل — المفتاح مقفول")
 
@@ -94,7 +101,7 @@ class CommandChannel(private val service: AgentAccessibilityService) {
                 ctx,
                 "a11y_report",
                 JSONObject()
-                    .put("p_token", token)
+                    .put("p_device", device)
                     .put("p_id", id)
                     .put("p_state", res.state)
                     .put("p_result", res.message)
@@ -145,7 +152,7 @@ class CommandChannel(private val service: AgentAccessibilityService) {
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
             if (code !in 200..299) {
-                if (text.contains("not registered")) AgentPrefs.setRegisteredToken(ctx, "")
+                if (text.contains("not registered")) registered = false
                 throw RuntimeException("HTTP $code: " + oneLine(text).take(120))
             }
             return text
