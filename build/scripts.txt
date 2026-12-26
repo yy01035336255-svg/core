@@ -1,3 +1,4 @@
+assets/digits.js
 assets/backend-config.js
 assets/fb.js
 assets/google-auth.js
