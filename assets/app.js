@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.1717";
+  var APP_VERSION = "3.99.0";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -255,6 +255,154 @@
   }
   var MAX_HISTORY = 20;
   var STORE = { provider: "core.provider", history: "core.history", threads: "core.threads", current: "core.current" };
+
+  /* ---------- عدّاد التوكنز + سجل أداء الوكلاء ----------
+     localStorage[core.usage.v1] = {
+       v:1,
+       days:{"YYYY-MM-DD":{provider:{req,tin,tout,est}}},
+       calls:[{id,at,day,provider,model,agent,task,tin,tout,est,ok,ms,err}]
+     }
+     التوكنز الحقيقية بتيجي من رد المزوّد (usage / usageMetadata)، ولو مش موجودة بنقدّرها من طول النص
+     وبنعلّمها «تقديري».
+  ------------------------------------------------------------ */
+  var USAGE_KEY = "core.usage.v1";
+  var USAGE_BUDGET_KEY = "core.usage.budget";
+  var USAGE_BUDGET_DEFAULT = 800000;
+  var USAGE_CALLS_MAX = 400;
+  var USAGE_SEQ = 0;
+
+  function usageDay(ts) {
+    var d = ts ? new Date(ts) : new Date();
+    var m = String(d.getMonth() + 1); if (m.length < 2) m = "0" + m;
+    var day = String(d.getDate()); if (day.length < 2) day = "0" + day;
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function usageLoad() {
+    try {
+      var raw = localStorage.getItem(USAGE_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      if (typeof data === "string") data = JSON.parse(data);
+      if (data && data.days) { if (!Array.isArray(data.calls)) data.calls = []; return data; }
+    } catch (e) {}
+    return { v: 1, days: {}, calls: [] };
+  }
+
+  function usageSave(data) { try { localStorage.setItem(USAGE_KEY, JSON.stringify(data)); } catch (e) {} }
+
+  function usageEstimate(text) { return Math.max(1, Math.round(String(text || "").length / 4)); }
+
+  // بيسجل نداء واحد. بيرجع كائن النداء عشان askTask تكمّله (الوكيل · المهمة · النجاح · المدة).
+  function usageRecord(provider, model, tin, tout, estimated, fallbackText) {
+    var p = String(provider || "غير معروف");
+    var realIn = Number(tin) || 0;
+    var realOut = Number(tout) || 0;
+    var est = !!estimated;
+    if (!realIn && !realOut) {
+      var total = usageEstimate(fallbackText);
+      realIn = Math.round(total * 0.7);
+      realOut = total - realIn;
+      est = true;
+    }
+    var data = usageLoad();
+    var day = usageDay();
+    if (!data.days[day]) data.days[day] = {};
+    var bucket = data.days[day][p];
+    if (!bucket) bucket = data.days[day][p] = { req: 0, tin: 0, tout: 0, est: 0 };
+    bucket.req += 1; bucket.tin += realIn; bucket.tout += realOut;
+    if (est) bucket.est += 1;
+    USAGE_SEQ += 1;
+    var call = {
+      id: day + "-" + Date.now() + "-" + USAGE_SEQ, at: Date.now(), day: day,
+      provider: p, model: String(model || ""), agent: "", task: "",
+      tin: realIn, tout: realOut, est: est, ok: true, ms: 0, err: ""
+    };
+    data.calls.push(call);
+    if (data.calls.length > USAGE_CALLS_MAX) data.calls = data.calls.slice(-USAGE_CALLS_MAX);
+    usageSave(data);
+    try { window.dispatchEvent(new CustomEvent("core:usage", { detail: call })); } catch (e) {}
+    return call;
+  }
+
+  function usagePatch(call, patch) {
+    if (!call || !call.id) return null;
+    var data = usageLoad();
+    for (var i = data.calls.length - 1; i >= 0; i -= 1) {
+      if (data.calls[i].id === call.id) {
+        Object.keys(patch || {}).forEach(function (k) { data.calls[i][k] = patch[k]; });
+        usageSave(data);
+        return data.calls[i];
+      }
+    }
+    return null;
+  }
+
+  function usageBudget() {
+    var v = 0;
+    try { v = Number(localStorage.getItem(USAGE_BUDGET_KEY)) || 0; } catch (e) {}
+    return v > 0 ? v : USAGE_BUDGET_DEFAULT;
+  }
+
+  function usageSetBudget(n) {
+    var v = Number(n) || 0;
+    try { localStorage.setItem(USAGE_BUDGET_KEY, String(v)); } catch (e) {}
+    return usageBudget();
+  }
+
+  function usageSum(days, filter) {
+    var out = { providers: {}, req: 0, tin: 0, tout: 0, est: 0 };
+    Object.keys(days).forEach(function (day) {
+      if (filter && !filter(day)) return;
+      var bucketDay = days[day] || {};
+      Object.keys(bucketDay).forEach(function (p) {
+        var b = bucketDay[p] || {};
+        if (!out.providers[p]) out.providers[p] = { req: 0, tin: 0, tout: 0, est: 0 };
+        var t = out.providers[p];
+        t.req += b.req || 0; t.tin += b.tin || 0; t.tout += b.tout || 0; t.est += b.est || 0;
+        out.req += b.req || 0; out.tin += b.tin || 0; out.tout += b.tout || 0; out.est += b.est || 0;
+      });
+    });
+    out.total = out.tin + out.tout;
+    return out;
+  }
+
+  function usageAgents(calls) {
+    var map = {};
+    (calls || []).forEach(function (c) {
+      var a = c.agent || "غير معروف";
+      if (!map[a]) map[a] = { agent: a, req: 0, ok: 0, fail: 0, tin: 0, tout: 0, est: 0, ms: 0, last: [] };
+      var t = map[a];
+      t.req += 1; t.tin += c.tin || 0; t.tout += c.tout || 0; t.ms += c.ms || 0;
+      if (c.est) t.est += 1;
+      if (c.ok === false) t.fail += 1; else t.ok += 1;
+      t.last.push({ at: c.at, task: c.task || "", ok: c.ok !== false, tin: c.tin || 0, tout: c.tout || 0, est: !!c.est, err: c.err || "", provider: c.provider, model: c.model, ms: c.ms || 0 });
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.req - a.req; });
+  }
+
+  function usageStats() {
+    var data = usageLoad();
+    var today = usageDay();
+    var monthPrefix = today.slice(0, 7);
+    var stats = {
+      today: usageSum(data.days, function (d) { return d === today; }),
+      month: usageSum(data.days, function (d) { return d.slice(0, 7) === monthPrefix; }),
+      all: usageSum(data.days),
+      budget: usageBudget(),
+      day: today,
+      calls: (data.calls || []).slice(-60).reverse(),
+      agents: usageAgents(data.calls || [])
+    };
+    stats.remaining = Math.max(0, stats.budget - stats.all.total);
+    stats.usedPct = stats.budget ? Math.min(100, Math.round(stats.all.total * 100 / stats.budget)) : 0;
+    return stats;
+  }
+
+  window.CoreUsage = {
+    record: usageRecord, patch: usagePatch, stats: usageStats,
+    budget: usageBudget, setBudget: usageSetBudget, load: usageLoad,
+    estimate: usageEstimate, KEY: USAGE_KEY, BUDGET_KEY: USAGE_BUDGET_KEY
+  };
 
   /* ---------- ٢) المزوّدون ----------
      كل مزوّد: label، free، keyStore (مكان تخزين المفتاح)، keysUrl،
@@ -616,7 +764,16 @@
     var answer = choice && choice.message ? String(choice.message.content || "").trim() : "";
     if (!answer) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
     var reason = String(choice.finish_reason || "");
-    return { text: answer, truncated: reason === "length" || reason === "max_tokens" };
+    var oaUsage = (data && data.usage) || null;
+    var oaCall = null;
+    try {
+      oaCall = usageRecord(providerLabel, model,
+        oaUsage && (oaUsage.prompt_tokens || oaUsage.input_tokens),
+        oaUsage && (oaUsage.completion_tokens || oaUsage.output_tokens),
+        !(oaUsage && (oaUsage.total_tokens || oaUsage.prompt_tokens)),
+        JSON.stringify(body.messages) + " " + answer);
+    } catch (e) {}
+    return { text: answer, truncated: reason === "length" || reason === "max_tokens", call: oaCall };
   }
 
   // نداء واحد، ولو المزوّد رفض سقف التوكنز بنجرب تاني بسقف أصغر بدل ما الطلب يفشل.
@@ -689,7 +846,15 @@
       : "";
     if (!text) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
     var reason = String((candidate && candidate.finishReason) || "");
-    return { text: text, truncated: reason === "MAX_TOKENS" };
+    var gUsage = (data && data.usageMetadata) || null;
+    var gCall = null;
+    try {
+      gCall = usageRecord("Google AI Studio", model,
+        gUsage && gUsage.promptTokenCount, gUsage && gUsage.candidatesTokenCount,
+        !(gUsage && gUsage.totalTokenCount),
+        JSON.stringify(contents) + " " + text);
+    } catch (e) {}
+    return { text: text, truncated: reason === "MAX_TOKENS", call: gCall };
   }
 
 
@@ -721,7 +886,15 @@
     var data = await response.json();
     var text = ((data && data.content) || []).map(function (part) { return part.text || ""; }).join("").trim();
     if (!text) throw new Error("الرد وصل فاضي. جرب تاني أو غيّر الموديل.");
-    return { text: text, truncated: data && data.stop_reason === "max_tokens" };
+    var cUsage = (data && data.usage) || null;
+    var cCall = null;
+    try {
+      cCall = usageRecord("Anthropic", model,
+        cUsage && cUsage.input_tokens, cUsage && cUsage.output_tokens,
+        !(cUsage && (cUsage.input_tokens || cUsage.output_tokens)),
+        JSON.stringify(messages) + " " + text);
+    } catch (e) {}
+    return { text: text, truncated: data && data.stop_reason === "max_tokens", call: cCall };
   }
 
   /* ---------- ٦) أدوات صغيرة ---------- */
@@ -1311,15 +1484,29 @@
       if (!option.key) continue;
       if (skip.indexOf(option.providerKey) !== -1) continue;
       tried.push(option.providerKey);
+      var startedAt = Date.now();
       try {
         var result = await option.provider.call(option.key, option.model, [{ role: "user", content: prompt }],
           maxTokens || maxTokensFor(option.providerKey, option.model), system);
         if (i > 0 && window.CoreKeys && window.CoreKeys.note) {
           window.CoreKeys.note("مفتاح " + (candidates[0].provider.label || candidates[0].providerKey) + " مش شغال دلوقتي — بدّلت على " + (option.provider.label || option.providerKey) + " وكمّلت الشغل.");
         }
+        try {
+          usagePatch(result && result.call, {
+            agent: taskLabel(task), task: String(prompt || "").replace(/\s+/g, " ").slice(0, 140),
+            ok: true, ms: Date.now() - startedAt
+          });
+        } catch (e) {}
         return String((result && result.text) || "").trim();
       } catch (error) {
         lastError = error;
+        try {
+          var failed = usageRecord(option.provider.label || option.providerKey, option.model, 0, 0, true, String(prompt || ""));
+          usagePatch(failed, {
+            agent: taskLabel(task), task: String(prompt || "").replace(/\s+/g, " ").slice(0, 140),
+            ok: false, ms: Date.now() - startedAt, err: String((error && error.message) || "").slice(0, 120)
+          });
+        } catch (e) {}
         if (!isCapOrRefusal(error)) throw error;
       }
     }
@@ -1328,6 +1515,12 @@
       throw new Error("محتاج مفتاح موديل في ⚙️ الأول — أي مزوّد، وأنا أختار الأنسب.");
     }
     throw new Error("كل مفاتيح المشاريع رفضت أو خلص حدها (" + tried.join("، ") + ") — جرّب تاني بعد شوية أو ضيف مفتاح تاني.");
+  }
+
+  function taskLabel(task) {
+    try { if (typeof TASK_LABELS !== "undefined" && TASK_LABELS && TASK_LABELS[task]) return TASK_LABELS[task]; } catch (e) {}
+    var map = { agent: "الإيجنت", write: "الكتابة", message: "الرسايل", site: "بناء المواقع", chat: "المحادثة", image: "الصور", translate: "الترجمة", code: "الكود" };
+    return map[task] || String(task || "غير معروف");
   }
 
   function initRouterPanel() {
