@@ -149,38 +149,18 @@
     } catch (error) {}
   }
 
-  /* زرار ربط Firebase في بوابة الدخول — ضغطة واحدة بجلسة حقيقية على الموبايل */
-  function gateButton() {
+  /* محاولة ربط هادئة: نافذة جوجل بوقت محدود. لو فشلت أو اتقفلت، بترجع null من غير ما توقف أي حاجة */
+  async function linkQuietly() {
     try {
-      if (!document.getElementById("core-wall")) return;
-      if (document.getElementById("fb-link")) return;
-      var host = document.querySelector("#core-wall .gate-actions") || document.getElementById("core-wall");
-      if (!host) return;
-      var b = document.createElement("button");
-      b.id = "fb-link";
-      b.type = "button";
-      b.className = "ghost";
-      b.style.marginTop = "8px";
-      b.textContent = "ربط Firebase (لمرة واحدة)";
-      b.addEventListener("click", async function () {
-        b.disabled = true;
-        b.textContent = "بفتح جوجل…";
-        try {
-          var u = await signIn();
-          if (u) { b.textContent = "Firebase متصل ✓ " + (u.email || ""); }
-          else { b.textContent = "جرّب تاني"; b.disabled = false; }
-        } catch (e) {
-          b.textContent = "مش قادر: " + String((e && e.message) || e).slice(0, 40);
-          b.disabled = false;
-        }
-      });
-      host.appendChild(b);
-    } catch (e) {}
+      var r = await init();
+      if (r.auth.currentUser) return r.auth.currentUser;
+      var provider = new mods.auth.GoogleAuthProvider();
+      var popup = mods.auth.signInWithPopup(r.auth, provider);
+      var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 20000); });
+      var res = await Promise.race([popup.then(function (x) { return x && x.user ? x.user : null; }).catch(function () { return null; }), timeout]);
+      return res || null;
+    } catch (error) { return null; }
   }
-  try {
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", gateButton);
-    else gateButton();
-  } catch (e) {}
 
   window.YC = window.YC || {};
   window.YC.fb = {
@@ -190,6 +170,7 @@
     signIn: signIn,
     redirectResult: redirectResult,
     mirror: mirror,
+    linkQuietly: linkQuietly,
     signOut: signOut,
     getDoc: getDoc,
     setDoc: setDoc,

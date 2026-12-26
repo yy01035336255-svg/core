@@ -48,8 +48,16 @@
   }
 
   function start() {
-    var back = location.origin + location.pathname;
-    location.href = sbUrl() + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back);
+    var go = function () {
+      var back = location.origin + location.pathname;
+      location.href = sbUrl() + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back);
+    };
+    /* ضغطة واحدة: Firebase الأول (لو متاح) وبعدها Supabase — فشل Firebase مبيوقفش الدخول */
+    if (window.YC && window.YC.fb && window.YC.fb.linkQuietly) {
+      window.YC.fb.linkQuietly().then(go, go);
+      return;
+    }
+    go();
   }
 
   function mount() {
