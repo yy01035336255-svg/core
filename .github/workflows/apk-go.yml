@@ -38,10 +38,20 @@ jobs:
           go install fyne.io/fyne/v2/cmd/fyne@v2.5.2
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
 
+      - name: تجهيز NDK
+        run: |
+          set -e
+          NDK=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          if [ -z "$NDK" ]; then
+            yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" > /dev/null 2>&1 || true
+            NDK=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          fi
+          if [ -z "$NDK" ]; then echo "مفيش NDK على الـrunner"; exit 1; fi
+          echo "NDK=$NDK"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+
       - name: بناء APK
         working-directory: apk/go
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
         run: |
           set +e
           export PATH="$HOME/go/bin:$PATH"
