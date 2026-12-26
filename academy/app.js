@@ -91,7 +91,7 @@
       var raw = window.localStorage.getItem(SB.sessionKey);
       if (!raw) return null;
       var s = JSON.parse(raw);
-      return s && s.access_token && s.user && s.user.id ? s : null;
+      return s && s.access_token ? s : null;
     } catch (e) {
       return null;
     }
@@ -164,7 +164,38 @@
     if (!session) return null;
     if (session.expires_at && Date.now() > Number(session.expires_at)) {
       var next = await refreshSession();
-      return next || sbSession();
+      session = next || session;
+    }
+    // جلسات قديمة ممكن يكون فيها التوكن بس من غير user.id
+    if (!session.user || !session.user.id) {
+      var cfg = sbConfig();
+      var res = await fetch(cfg.url + "/auth/v1/user", {
+        headers: { "apikey": cfg.key, "Authorization": "Bearer " + session.access_token }
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          var refreshed = await refreshSession();
+          if (!refreshed) {
+            var err = new Error("الجلسة انتهت");
+            err.status = 401;
+            throw err;
+          }
+          session = refreshed;
+        } else {
+          throw new Error("مش قادر أجيب بيانات الحساب");
+        }
+      } else {
+        var user = await res.json();
+        if (user && user.id) {
+          session.user = { id: user.id, email: user.email || (session.user && session.user.email) || "" };
+          saveSession(session);
+        }
+      }
+    }
+    if (!session.user || !session.user.id) {
+      var e2 = new Error("مفيش معرف حساب");
+      e2.status = 401;
+      throw e2;
     }
     return session;
   }
