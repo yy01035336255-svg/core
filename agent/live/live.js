@@ -193,6 +193,24 @@
     ].map(function (line) { return "<div>" + line + "</div>"; }).join("");
   }
 
+
+  function saveModelKey() {
+    var box = $("model-key");
+    var value = String(box.value || "").trim();
+    if (value.length < 8) { $("model-note").textContent = "المفتاح قصير أوي."; return; }
+    $("model-save").disabled = true;
+    rest("/agent_secret?on_conflict=name", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: [{ name: "model_key", value: value }]
+    }).then(function () {
+      box.value = "";
+      $("model-note").textContent = "اتحفظ ✓ — المراجعة هتسأل الموديل من الدورة الجاية.";
+    }).catch(function (error) {
+      $("model-note").textContent = "مش قادر أحفظ: " + (error && error.message ? error.message : error);
+    }).then(function () { $("model-save").disabled = false; });
+  }
+
   function boot() {
     account();
     if (!session()) {
@@ -215,6 +233,7 @@
     }, 15000);
     window.addEventListener("beforeunload", function () { clearInterval(timer); });
 
+    if ($("model-save")) $("model-save").addEventListener("click", saveModelKey);
     $("switch-btn").addEventListener("click", toggle);
     $("send").addEventListener("click", send);
     $("cmd").addEventListener("keydown", function (event) { if (event.key === "Enter") send(); });
