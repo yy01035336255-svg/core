@@ -58,6 +58,7 @@ for (const stale of ["assets/styles.css"]) {
 
 // ===== PWA لكل موقع: مانيفست + عامل خدمة + أيقونة بلون القسم =====
 const SITES = [
+  { dir: "academy", ar: "الأكاديمية", short: "الأكاديمية", color: "#0f6b5c", label: "أكاديمية" },
   { dir: "stock", ar: "المخزون والبيع", short: "المخزون", color: "#0f6b57", label: "مخزون" },
   { dir: "books", ar: "الحسابات", short: "الحسابات", color: "#0e7490", label: "حساب" },
   { dir: "operations", ar: "التشغيل", short: "التشغيل", color: "#b45309", label: "تشغيل" },
