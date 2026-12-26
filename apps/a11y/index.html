@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تثبيت مساعد يوسف — ٣ خطوات</title>
+<title>تثبيت مساعد يوسف — 3 خطوات</title>
 <meta name="theme-color" content="#0B3B36">
 <style>
   :root { --bg:#0B3B36; --card:#0F4A44; --line:#17564F; --text:#F8FAFC; --soft:#A7F3D0; --accent:#0F766E; }
@@ -20,7 +20,10 @@
   li h2 { font-size:16px; margin:0 0 6px; display:flex; align-items:center; gap:10px; }
   li h2::before { content: counter(s); width:26px; height:26px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:14px; flex:0 0 auto; }
   li p { margin:0; font-size:13px; line-height:1.7; color:#D1FAE5; }
-  li img { display:block; width:100%; max-width:260px; margin:12px auto 0; border-radius:12px; border:1px solid var(--line); background:#04211E; }
+  .shot { display:block; width:100%; max-width:240px; margin:12px auto 0; border-radius:12px; border:1px solid var(--line); background:#04211E; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .two img { width:100%; border-radius:10px; border:1px solid var(--line); background:#04211E; }
+  .cap { font-size:11px; color:#94A3B8; text-align:center; margin-top:6px; }
   .note { background:#0A2F2B; border:1px dashed var(--line); border-radius:12px; padding:12px; font-size:12px; color:#CBD5E1; line-height:1.8; }
   .note b { color:#fff; }
   .foot { text-align:center; color:#64748B; font-size:11px; margin-top:18px; }
@@ -29,35 +32,40 @@
 <body>
 <div class="wrap">
   <h1>مساعد يوسف</h1>
-  <p class="sub">٣ خطوات · أقل من ٢٠ ثانية</p>
+  <p class="sub">3 خطوات · أقل من دقيقة</p>
 
   <a class="cta" href="https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/app-a11y.apk" download>
     ⬇️ نزّل التطبيق
-    <small>APK · ٣.١٩ ميجا · أندرويد ٨ وأحدث</small>
+    <small>APK · 3.19 ميجا · أندرويد 8 وأحدث</small>
   </a>
-  <p class="meta">آخر نسخة · ٢٦ ديسمبر ٢٠٢٦</p>
+  <p class="meta">آخر نسخة · 26 ديسمبر 2026</p>
 
   <ol>
     <li>
       <h2>نزّل الملف</h2>
-      <p>دوس الزرار الأخضر فوق. التنزيل بيبدأ على طول.</p>
-      <img src="step1.png" alt="زرار التنزيل" loading="lazy">
+      <p>افتح الصفحة دي على تليفونك ودوس الزرار الأخضر. التنزيل بيبدأ على طول.</p>
+      <img class="shot" src="step1.png" alt="صفحة التنزيل في المتصفح">
     </li>
     <li>
       <h2>ثبّت</h2>
-      <p>افتح الملف اللي اتنزّل من شريط الإشعارات، دوس <b>«تثبيت»</b>، وبعدين افتح التطبيق. لو ظهر «مصادر غير معروفة» اسمح مرة واحدة بس.</p>
-      <img src="step2.png" alt="شاشة التطبيق أول ما يفتح" loading="lazy">
+      <p>افتح الملف اللي اتنزّل من <b>التنزيلات</b>. أول مرة بس هيظهر سؤال إن التليفون مش بيسمح بالتثبيت من المصدر ده: دوس <b>Settings</b>، فعّل <b>Allow from this source</b>، وارجع. بعدها دوس على الملف تاني واضغط <b>Install</b>.</p>
+      <img class="shot" src="step2a.png" alt="رسالة السماح بالتثبيت من المصدر">
+      <div class="cap">المرة الأولى بس — بعدها اضغط Install</div>
     </li>
     <li>
       <h2>فعّل</h2>
-      <p>دوس <b>«شغّل الوصولية»</b>، فعّل <b>«مساعد يوسف»</b>، وارجع للتطبيق وافتح <b>المفتاح الرئيسي</b>.</p>
-      <img src="step3.png" alt="شاشة التفعيل" loading="lazy">
+      <p>افتح <b>إعدادات ← الوصولية</b> وشغّل <b>«مساعد يوسف»</b>. ارجع للتطبيق، افتح <b>المفتاح الرئيسي</b>، وبعدها فعّل القدرات اللي عايزها (فتح تطبيق، ضغط، كتابة…).</p>
+      <div class="two">
+        <div><img src="step3a.png" alt="مساعد يوسف في إعدادات الوصولية"><div class="cap">شغّله من الإعدادات</div></div>
+        <div><img src="step3b.png" alt="المفتاح الرئيسي والقدرات"><div class="cap">المفتاح + القدرات</div></div>
+      </div>
     </li>
   </ol>
 
   <div class="note">
-    <b>ملاحظة:</b> التطبيق مش من متجر جوجل، فالتليفون بيسأل مرة واحدة بس إنك تسمح بالتثبيت من المصدر ده.
-    بعد كده كل حاجة جاهزة، ومفيش أي إعداد تاني.
+    <b>ملاحظة:</b> الصور دي من شاشة حقيقية (أندرويد 14) مش رسم. لو تليفونك بالعربي، نفس الشاشات هتظهر بالعربي.
+    التطبيق مش من متجر جوجل، فالتليفون بيسأل مرة واحدة بس عن السماح بالتثبيت.
+    شاشة <b>Install</b> النهائية نفسها مش مصوّرة هنا (المحاكي رفض يوصلها)، وبتظهر عادي على أي تليفون بعد السماح.
   </div>
   <p class="foot">لو اللينك مش بيفتح، ابعت رسالة للإيجنت وهو يبعتهولك تاني.</p>
 </div>
