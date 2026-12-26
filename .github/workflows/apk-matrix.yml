@@ -1,0 +1,87 @@
+name: apk-matrix
+
+# مصفوفة التطبيقات: تثبيت وفتح كل APK على أندرويد ١٢ و١٣ و١٤،
+# ولقطة شاشة لكل تطبيق + جدول نتايج في dist/matrix/.
+# مفيش أي سرّ هنا — كل حاجة من المستودع.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: نزّل نور الإسلام
+        run: |
+          set +e
+          curl -sL -o dist/app-noor.apk https://github.com/yy01035336255-svg/core/releases/latest/download/app-noor.apk
+          ls -la dist/*.apk
+
+      - name: أندرويد ١٢ (API 31)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/apk-matrix.sh 31
+
+      - name: أندرويد ١٣ (API 33)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/apk-matrix.sh 33
+
+      - name: أندرويد ١٤ (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/apk-matrix.sh 34
+
+      - name: ارفع اللقطات والجدول
+        run: |
+          set -e
+          ls -la dist/matrix | head -40
+          cat dist/matrix/results.csv || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk-matrix
+          path: dist/matrix
+
+      - name: احفظ النتايج في المستودع
+        if: always()
+        run: |
+          set +e
+          git config user.email "agent@local"
+          git config user.name "instinct-agent"
+          git add dist/matrix
+          git commit -q -m "مصفوفة التطبيقات: نتايج التثبيت والفتح على أندرويد ١٢ و١٣ و١٤"
+          git push
