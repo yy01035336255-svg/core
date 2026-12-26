@@ -557,6 +557,8 @@
       "#sec-agentcontrol .ac-mark{flex:0 0 auto;font-size:22px;line-height:1;width:34px;text-align:center}",
       "#sec-agentcontrol .ac-mark.done{color:#059669;font-size:30px;text-shadow:0 2px 6px rgba(5,150,105,.25)}",
       "#sec-agentcontrol .ac-mark.fail{color:#b91c1c}",
+      "#sec-agentcontrol .ac-mark.need{color:#b45309}",
+      "#sec-agentcontrol .ac-key{color:#b45309;font-weight:700}",
       "#sec-agentcontrol .ac-mark.run{color:#b45309}",
       "#sec-agentcontrol .ac-mark.todo{color:#a98a8a}",
       "#sec-agentcontrol .ac-chip{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;color:#7c5a5a;background:#fbf5f5}",
@@ -658,11 +660,11 @@
     var rows = [];
     if (serverRows && serverRows.length) {
       rows = serverRows.slice().reverse().map(function (row) {
-        return { tool: row.tool || "", note: row.note || "", ok: row.ok, at: row.created_at, source: row.source || "agent" };
+        return { tool: row.tool || "", note: row.note || "", ok: row.ok, state: row.state || "", need: row.need || "", at: row.created_at, source: row.source || "agent" };
       });
     } else {
       rows = readLocalLog().map(function (item) {
-        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, at: item.at, source: "agent" };
+        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, state: item.state || (item.ok ? "ok" : (item.need ? "key" : "fail")), need: item.need || "", at: item.at, source: "agent" };
       });
     }
     var agentRows = rows.filter(function (r) { return r.source !== "main"; }).slice(-12);
@@ -681,12 +683,13 @@
     line.appendChild(el("span", "ac-num", ar(index + 1)));
     var body = el("div", "ac-task-body");
     body.appendChild(el("div", "ac-task-name", clip(row.note || "(بدون وصف)", 70)));
-    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "")));
+    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "") + ((row.state === "key" || (!row.ok && row.need)) ? " · محتاج مفتاح" : "")));
     line.appendChild(body);
     var mark = "…";
     var cls = "todo";
     if (row.live) { mark = "⏳"; cls = "run"; }
     else if (row.queued) { mark = "…"; cls = "todo"; }
+    else if (row.state === "key" || (!row.ok && row.need)) { mark = "⚠️"; cls = "need"; }
     else if (row.ok === true) { mark = "✅"; cls = "done"; }
     else if (row.ok === false) { mark = "❌"; cls = "fail"; }
     line.appendChild(el("span", "ac-mark " + cls, mark));
@@ -1090,7 +1093,7 @@
     var box = groupShell("السجل", "آخر ٢٠ عملية: وقت · أداة · نجح/فشل. محفوظ في agent_logs.");
     var host = el("div", "ac-log");
     var list = rows && rows.length ? rows : readLocalLog().slice(-20).reverse().map(function (item) {
-      return { tool: item.skill, ok: item.ok, note: item.text || item.note, created_at: item.at };
+      return { tool: item.skill, ok: item.ok, state: item.state, need: item.need, note: item.text || item.note, created_at: item.at };
     });
     if (!list.length) {
       host.appendChild(el("p", "ac-note", "مفيش عمليات لسه."));
@@ -1099,7 +1102,8 @@
         var row = el("div", "ac-logrow");
         row.appendChild(el("span", "ac-t", stamp(item.created_at)));
         row.appendChild(el("span", "ac-tool", item.tool || "—"));
-        row.appendChild(el("span", item.ok ? "ac-ok" : "ac-bad", item.ok ? "✓" : "✗"));
+        var lstate = item.state || (item.ok ? "ok" : (item.need ? "key" : "fail"));
+        row.appendChild(el("span", lstate === "ok" ? "ac-ok" : (lstate === "key" ? "ac-key" : "ac-bad"), lstate === "ok" ? "✓" : (lstate === "key" ? "⚠" : "✗")));
         row.appendChild(el("span", "ac-note2", clip(item.note || "", 70)));
         if (item.note) row.appendChild(speakButton(item.note, "🔊"));
         host.appendChild(row);
