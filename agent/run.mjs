@@ -223,6 +223,23 @@ async function notify(results) {
   return result.ok;
 }
 
+
+/* ---------- إلغاء أي run شغال لما الزرار يتقفل ---------- */
+
+async function cancelRunning() {
+  const list = await gh("/repos/" + CORE + "/actions/runs?status=in_progress&per_page=20");
+  const runs = (list.data && list.data.workflow_runs) || [];
+  const mine = String(process.env.GITHUB_RUN_ID || "");
+  const cancelled = [];
+  for (const run of runs) {
+    if (String(run.id) === mine) continue;
+    if (run.name !== "noor-build" && run.name !== "agent-run") continue;
+    const result = await gh("/repos/" + CORE + "/actions/runs/" + run.id + "/cancel", { method: "POST" });
+    cancelled.push(run.name + "#" + run.id + (result.ok ? " ✓" : " ✗"));
+  }
+  return cancelled;
+}
+
 /* ---------- التنفيذ ---------- */
 
 function parse(text) {
@@ -275,8 +292,10 @@ async function main() {
 
   const gate = await switchState();
   if (!gate.enabled) {
+    const killed = await cancelRunning();
+    if (killed.length) out("اتلغى: " + killed.join(" · "));
     const what = single || queued.map(function (row) { return row.command; }).join(" | ");
-    await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(what).slice(0, 120) + (gate.reason ? " (" + gate.reason + ")" : ""), 0);
+    await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(what).slice(0, 120) + (killed.length ? " · ألغيت " + killed.join("، ") : "") + (gate.reason ? " (" + gate.reason + ")" : ""), 0);
     if (queued.length) {
       for (const row of queued) {
         await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "rejected", note: "الإيجنت مقفول" } });
