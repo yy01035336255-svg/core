@@ -2721,8 +2721,27 @@
 
   async function enrichPrompt(prompt) {
     var text = String(prompt || "");
+    // بناخد المفتاح اللي بيرد فعلًا (أي مزوّد)، مش Google بالعين.
+    // قبل كده لو المفتاح على Groq مثلًا، كان بيتم تجاهله ويطلع الوصف من غير تحسين.
+    var anyKey = null;
+    try {
+      if (window.CoreKeys && window.CoreKeys.chatKey) anyKey = window.CoreKeys.chatKey();
+    } catch (e) { anyKey = null; }
+    if (anyKey && anyKey.provider && anyKey.provider !== "google") {
+      try {
+        var prov = PROVIDERS[anyKey.provider];
+        if (prov && prov.call) {
+          var asked = "Convert this Arabic image request into ONE precise English prompt for an image model, max 55 words. Say the subject, the type (logo / product photo / banner / card), the style, background, colors and lighting. If it is a logo say 'flat vector logo, simple bold icon, centered, plain background'. Always end with 'no text, no lettering'. Request: " + text;
+          var useModel = anyKey.model || (prov.models && prov.models[0] && prov.models[0].id) || "";
+          var reply = await prov.call(anyKey.key, useModel, [{ role: "user", content: asked }], 220, "You rewrite image requests into short precise English prompts.");
+          var line2 = String((reply && reply.text) || "").replace(/\s+/g, " ").trim();
+          if (line2.length > 12) return line2;
+        }
+      } catch (e) {}
+    }
     var key = "";
     try { key = String(store.get("core.key.google", "") || ""); } catch (e) { key = ""; }
+    if (!key && anyKey && anyKey.provider === "google") { try { key = String(anyKey.key || ""); } catch (e) { key = ""; } }
     if (key) {
       try {
         var ctrl = typeof AbortController === "function" ? new AbortController() : null;
