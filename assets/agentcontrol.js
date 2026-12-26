@@ -40,7 +40,7 @@
         { id: "nvd", label: "NVD", desc: "ثغرات معروفة (CVE) لأي مكتبة أو برنامج.", need: "" },
         { id: "osv", label: "OSV", desc: "ثغرات المكتبات بإصداراتها — npm وغيرها.", need: "" },
         { id: "shodan", label: "Shodan", desc: "بورتات وخدمات دومين أو آي بي.", need: "shodan" },
-        { id: "virustotal", label: "VirusTotal", desc: "سمعة ملف أو دومين عند ٩٠+ محرّك.", need: "virustotal" },
+        { id: "virustotal", label: "VirusTotal", desc: "سمعة ملف أو دومين عند 90+ محرّك.", need: "virustotal" },
         { id: "github", label: "GitHub", desc: "فحص المستودع: أسرار مسرّبة وكوميتات.", need: "github" },
         { id: "browse", label: "Playwright / قارئ الصفحات", desc: "يقرا صفحة ويب كاملة ويرجّع نصها.", need: "" }
       ]
@@ -50,7 +50,7 @@
       title: "القدرات",
       note: "شغل الإيجنت نفسه: يبني، يراجع، يخترع، ينشر.",
       items: [
-        { id: "invent", label: "اختراع واقتراح أفكار", desc: "٣–٥ أفكار جديدة قابلة للتنفيذ لمشكلة أو مجال.", need: "" },
+        { id: "invent", label: "اختراع واقتراح أفكار", desc: "3–5 أفكار جديدة قابلة للتنفيذ لمشكلة أو مجال.", need: "" },
         { id: "code", label: "كتابة كود وتنفيذه", desc: "يحسب وينفّذ كود ويكتب حل.", need: "" },
         { id: "test", label: "اختبار كود", desc: "سلّم الاختبارات الآلي: كل مهمة نجاح أو فشل.", need: "" },
         { id: "review", label: "مراجعة كود", desc: "يقرا كود ويطلّع الملاحظات والمخاطر.", need: "" },
@@ -413,7 +413,7 @@
   var pollEl = null;
 
   function pollLabel() {
-    return "بيدوّر على أوامر كل ١٥ ثانية — ٢٤ ساعة" + (lastPoll ? " · آخر فحص " + stamp(lastPoll) : "");
+    return "بيدوّر على أوامر كل 15 ثانية — 24 ساعة" + (lastPoll ? " · آخر فحص " + stamp(lastPoll) : "");
   }
 
   function paintPoll() {
@@ -497,7 +497,7 @@
               var secs = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
               var skill = "";
               try { skill = String((out && out.entry && out.entry.skill) || ""); } catch (e) {}
-              var tokenLine = used == null ? "" : (used > 0 ? " · توكنز " + ar(used) : " · توكنز ٠ (مسار " + (skill && skill !== "fallback" ? skill : "بحث") + " — مفيش موديل)");
+              var tokenLine = used == null ? "" : (used > 0 ? " · توكنز " + ar(used) : " · توكنز 0 (مسار " + (skill && skill !== "fallback" ? skill : "بحث") + " — مفيش موديل)");
               var note = clip(text, 200) + " · خد " + ar(secs) + " ثانية" + tokenLine;
               var learnKey = "أمر " + stamp(new Date()) + " — " + clip(row.text, 34);
               return cmdPatch(row.id, { status: "done", note: note })
@@ -826,7 +826,7 @@
     if (!queueHost) return;
     queueRows = Array.isArray(rows) ? rows : [];
     queueHost.innerHTML = "";
-    var box = groupShell("طابور الليلي", "اكتب اللي عايزه يتنفّذ لوحده. الطابور بيمشي بالترتيب ٢٤ ساعة — طالما الصفحة مفتوحة والإيجنت مش موقوف. كل أمر نتيجته بتتحفظ في السجل.");
+    var box = groupShell("طابور الليلي", "اكتب اللي عايزه يتنفّذ لوحده. الطابور بيمشي بالترتيب 24 ساعة — طالما الصفحة مفتوحة والإيجنت مش موقوف. كل أمر نتيجته بتتحفظ في السجل.");
 
     var host = el("div", "ac-q");
 
@@ -1225,7 +1225,7 @@
   function renderLog(rows) {
     if (!logHost) return;
     logHost.innerHTML = "";
-    var box = groupShell("السجل", "آخر ٢٠ عملية: وقت · أداة · نجح/فشل. محفوظ في agent_logs.");
+    var box = groupShell("السجل", "آخر 20 عملية: وقت · أداة · نجح/فشل. محفوظ في agent_logs.");
     var host = el("div", "ac-log");
     var list = rows && rows.length ? rows : readLocalLog().slice(-20).reverse().map(function (item) {
       return { tool: item.skill, ok: item.ok, note: item.text || item.note, created_at: item.at };
