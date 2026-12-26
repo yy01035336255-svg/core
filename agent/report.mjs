@@ -10,6 +10,8 @@
         وفي reports/daily/latest.json (بيتعرض في صفحة المتابعة).
    ============================================================ */
 import { writeFileSync, mkdirSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { loadStages, stageLines } from "./stages.mjs";
 
 const SB = (process.env.SB_URL || "https://jbmhwoxrvcokvsaerlla.supabase.co").replace(/\/+$/, "");
 const KEY = process.env.SB_KEY || "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
@@ -97,7 +99,7 @@ async function sitesBuilt() {
 
 /* ---------- التقرير ---------- */
 
-function buildText(queue, sites) {
+export function buildText(queue, sites, stageBlock = []) {
   const lines = [];
   lines.push("أوامر: " + queue.total + " في آخر ٢٤ ساعة — نجح " + queue.done + " · فشل " + queue.failed + " · مستني " + queue.queued + (queue.running ? " · شغال " + queue.running : ""));
   if (queue.last.length) {
@@ -110,6 +112,11 @@ function buildText(queue, sites) {
   if (queue.failed) needs.push(queue.failed + " أمر فشل ومحتاج مراجعة");
   if (queue.queued > 3) needs.push(queue.queued + " أمر مستني دورهم — الطابور واقف أو بطيء");
   if (queue.running > 2) needs.push(queue.running + " أمر شغال في نفس الوقت — ممكن يكون في تعليق");
+  if (stageBlock.length) {
+    lines.push("");
+    lines.push(...stageBlock);
+  }
+  lines.push("");
   lines.push(needs.length ? "محتاج منك: " + needs.join(" · ") : "مفيش حاجة محتاجة منك النهارده.");
   return lines.join("\n");
 }
@@ -118,7 +125,15 @@ async function main() {
   await signIn();
   const queue = await queueStats();
   const sites = await sitesBuilt();
-  const text = buildText(queue, sites);
+  let stages = { title: "الخطة", stages: [] };
+  let stageBlock = [];
+  try {
+    stages = loadStages();
+    stageBlock = stageLines(stages);
+  } catch (error) {
+    stageBlock = ["المراحل: مقدرتش أقرا agent/stages.json (" + (error && error.message ? error.message : error) + ")"];
+  }
+  const text = buildText(queue, sites, stageBlock);
   const today = new Date().toISOString().slice(0, 10);
 
   const saved = await rest("/watch_reports", {
@@ -134,6 +149,7 @@ async function main() {
     date: today,
     queue: queue,
     sites: sites,
+    stages: stages.stages || [],
     text: text,
     saved: saved.ok,
   };
@@ -147,7 +163,12 @@ async function main() {
   if (!saved.ok) process.exit(1);
 }
 
-main().catch((error) => {
-  console.log("فشل: " + (error && error.message ? error.message : error));
-  process.exit(1);
-});
+const invokedDirectly =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (invokedDirectly) {
+  main().catch((error) => {
+    console.log("فشل: " + (error && error.message ? error.message : error));
+    process.exit(1);
+  });
+}
