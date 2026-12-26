@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-26T17:46:55.692Z",
+  "date": "2026-12-26",
+  "queue": {
+    "total": 12,
+    "done": 10,
+    "failed": 2,
+    "queued": 0,
+    "running": 0,
+    "rejected": 0,
+    "last": [
+      {
+        "command": "read version.json",
+        "status": "failed",
+        "note": "محاولة 3 · الملف مش موجود: version.json"
+      },
+      {
+        "command": "list sites",
+        "status": "failed",
+        "note": "محاولة 3 · المسار مش موجود (404)"
+      },
+      {
+        "command": "status",
+        "status": "done",
+        "note": "محاولة 1 · المستودع: خاص · main · آخر بناء: Build APK — completed/failure · آخر "
+      },
+      {
+        "command": "list test",
+        "status": "done",
+        "note": "test: data_test.dart · logic_test.dart · widget_test.dart"
+      },
+      {
+        "command": "status",
+        "status": "done",
+        "note": "المستودع: خاص · main · آخر بناء: Build APK — completed/failure · آخر APK: app-ar"
+      }
+    ]
+  },
+  "sites": {
+    "count": 4,
+    "names": [
+      "fltest",
+      "matgar9",
+      "matgar3",
+      "matgar2"
+    ],
+    "commits": 8
+  },
+  "text": "أوامر: 12 في آخر ٢٤ ساعة — نجح 10 · فشل 2 · مستني 0\nآخر الأوامر: read version.json (failed) · list sites (failed) · status (done) · list test (done) · status (done)\nمواقع اتبنت: 4 — fltest · matgar9 · matgar3 · matgar2\nمحتاج منك: 2 أمر فشل ومحتاج مراجعة",
+  "saved": true
+}
