@@ -1,0 +1,93 @@
+name: apk-a11y
+
+# تطبيق «إمكانية الوصول»: خدمة أندرويد تنفّذ أوامر محدودة بعد تفعيل المستخدم.
+# الملفات مسطّحة في apk/a11y والوركفلو بيرتّبها في مشروع Gradle.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: ترتيب المشروع
+        run: |
+          set -e
+          P=apk/a11y
+          mkdir -p $P/app/src/main/java/com/youssef/a11y
+          mkdir -p $P/app/src/main/res/xml
+          mkdir -p $P/app/src/main/res/values
+          cp $P/root.build.gradle $P/build.gradle
+          cp $P/app.build.gradle $P/app/build.gradle
+          cp $P/AndroidManifest.xml $P/app/src/main/AndroidManifest.xml
+          cp $P/agent_service.xml $P/app/src/main/res/xml/agent_service.xml
+          cp $P/strings.xml $P/app/src/main/res/values/strings.xml
+          cp $P/MainActivity.kt $P/app/src/main/java/com/youssef/a11y/MainActivity.kt
+          cp $P/AgentPrefs.kt $P/app/src/main/java/com/youssef/a11y/AgentPrefs.kt
+          cp $P/AgentAccessibilityService.kt $P/app/src/main/java/com/youssef/a11y/AgentAccessibilityService.kt
+          echo "sdk.dir=$ANDROID_HOME" > $P/local.properties
+          printf 'android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx3g\n' > $P/gradle.properties
+
+      - name: بناء APK
+        working-directory: apk/a11y
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace > /tmp/a11y.log 2>&1
+          code=$?
+          tail -60 /tmp/a11y.log
+          if [ $code -ne 0 ]; then
+            mkdir -p ../../dist
+            cp /tmp/a11y.log ../../dist/a11y-build.log
+          fi
+          exit $code
+
+      - name: نشر سجل الفشل
+        if: failure()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/a11y-build.log || true
+          git commit -m "a11y build log" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
+
+      - name: الحجم
+        run: ls -lh apk/a11y/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a11y-apk
+          path: apk/a11y/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: نشر الملف في المستودع
+        if: success()
+        run: |
+          set -e
+          mkdir -p dist
+          cp apk/a11y/app/build/outputs/apk/debug/app-debug.apk dist/app-a11y.apk
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add -f dist/app-a11y.apk
+          git commit -m "APK: accessibility service build" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
