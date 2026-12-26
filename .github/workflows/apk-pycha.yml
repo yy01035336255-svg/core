@@ -1,0 +1,92 @@
+name: apk-pycha
+
+# تطبيق أندرويد أصلي: Kotlin + منطق Python جواه (Chaquopy).
+# الملفات مسطّحة في apk/pycha والوركفلو بيرتّبها في مشروع Gradle.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: ترتيب المشروع
+        run: |
+          set -e
+          mkdir -p apk/pycha/app/src/main/java/com/youssef/pycha
+          mkdir -p apk/pycha/app/src/main/python
+          cp apk/pycha/root.build.gradle apk/pycha/build.gradle
+          cp apk/pycha/app.build.gradle apk/pycha/app/build.gradle
+          cp apk/pycha/AndroidManifest.xml apk/pycha/app/src/main/AndroidManifest.xml
+          cp apk/pycha/MainActivity.kt apk/pycha/app/src/main/java/com/youssef/pycha/MainActivity.kt
+          cp apk/pycha/main.py apk/pycha/app/src/main/python/main.py
+          echo "sdk.dir=$ANDROID_HOME" > apk/pycha/local.properties
+          printf 'android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx3g\n' > apk/pycha/gradle.properties
+
+      - name: بناء APK
+        working-directory: apk/pycha
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace > /tmp/pycha.log 2>&1
+          code=$?
+          tail -60 /tmp/pycha.log
+          if [ $code -ne 0 ]; then
+            mkdir -p ../../dist
+            cp /tmp/pycha.log ../../dist/pycha-build.log
+          fi
+          exit $code
+
+      - name: نشر سجل الفشل
+        if: failure()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add dist/pycha-build.log || true
+          git commit -m "pycha build log" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
+
+      - name: الحجم
+        run: ls -lh apk/pycha/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pycha-apk
+          path: apk/pycha/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: نشر الملف في المستودع
+        if: success()
+        run: |
+          set -e
+          mkdir -p dist
+          cp apk/pycha/app/build/outputs/apk/debug/app-debug.apk dist/app-pycha.apk
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add -f dist/app-pycha.apk
+          git commit -m "APK: kotlin+python build" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
