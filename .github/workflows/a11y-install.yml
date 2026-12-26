@@ -1,0 +1,120 @@
+name: a11y-install
+
+# تجربة تثبيت الـAPK على أندرويد ١٢ و١٣ و١٤ + لقطات لصفحة التثبيت.
+# بيحفظ اللقطات في apps/a11y/ ويرفع سجل النتايج في dist/.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: أندرويد ١٢ (API 31)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            echo "== API 31 ==" >> dist/a11y-install-log.txt
+            adb install -r dist/app-a11y.apk 2>&1 | tee -a dist/a11y-install-log.txt
+            adb shell am start -n com.youssef.a11y/.MainActivity
+            sleep 8
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee -a dist/a11y-install-log.txt
+            adb exec-out screencap -p > dist/install-api31.png
+
+      - name: أندرويد ١٣ (API 33)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            echo "== API 33 ==" >> dist/a11y-install-log.txt
+            adb install -r dist/app-a11y.apk 2>&1 | tee -a dist/a11y-install-log.txt
+            adb shell am start -n com.youssef.a11y/.MainActivity
+            sleep 8
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee -a dist/a11y-install-log.txt
+            adb exec-out screencap -p > dist/install-api33.png
+
+      - name: أندرويد ١٤ (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            echo "== API 34 ==" >> dist/a11y-install-log.txt
+            adb install -r dist/app-a11y.apk 2>&1 | tee -a dist/a11y-install-log.txt
+            adb push dist/app-a11y.apk /sdcard/Download/app-a11y.apk
+            adb shell am start -n com.youssef.a11y/.MainActivity
+            sleep 8
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee -a dist/a11y-install-log.txt
+            adb exec-out screencap -p > apps/a11y/step1-raw.png
+            adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/app-a11y.apk
+            sleep 6
+            adb exec-out screencap -p > apps/a11y/step2-raw.png
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee -a dist/a11y-install-log.txt
+            adb shell am start -n com.youssef.a11y/.MainActivity
+            sleep 4
+            adb shell uiautomator dump /sdcard/ui.xml
+            adb pull /sdcard/ui.xml /tmp/ui.xml
+            python3 apk/a11y/tap.py /tmp/ui.xml "شغّل الوصولية"
+            sleep 6
+            adb exec-out screencap -p > apps/a11y/step3-raw.png
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee -a dist/a11y-install-log.txt
+            adb shell uiautomator dump /sdcard/ui2.xml
+            adb pull /sdcard/ui2.xml /tmp/ui2.xml
+            python3 apk/a11y/tap.py /tmp/ui2.xml "مساعد يوسف"
+            sleep 3
+            adb shell uiautomator dump /sdcard/ui3.xml
+            adb pull /sdcard/ui3.xml /tmp/ui3.xml
+            python3 apk/a11y/tap.py /tmp/ui3.xml "switch_widget"
+            sleep 3
+            adb shell uiautomator dump /sdcard/ui4.xml
+            adb pull /sdcard/ui4.xml /tmp/ui4.xml
+            python3 apk/a11y/tap.py /tmp/ui4.xml "Allow"
+            sleep 2
+            adb shell am start -n com.youssef.a11y/.MainActivity
+            sleep 8
+            adb exec-out screencap -p > dist/install-on.png
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee -a dist/a11y-install-log.txt
+
+      - name: نشر النتايج
+        if: always()
+        run: |
+          git config user.name "apk-bot"
+          git config user.email "apk-bot@users.noreply.github.com"
+          git add -f dist/a11y-install-log.txt dist/install-api31.png dist/install-api33.png dist/install-on.png apps/a11y/step1-raw.png apps/a11y/step2-raw.png apps/a11y/step3-raw.png || true
+          git commit -m "a11y: تجربة تثبيت على ١٢/١٣/١٤ + لقطات التثبيت" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then break; fi
+            git pull --rebase origin main || true
+          done
