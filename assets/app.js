@@ -5831,7 +5831,7 @@
       body.innerHTML = "";
       var box = el("div", "auto-block");
       box.appendChild(el("h3", "", "محتاج توكن جيت هاب"));
-      box.appendChild(el("p", "muted", "عشان القسم ده يقرا مستودعاتك من غير ما يضرب حد الاستخدام المجاني، حط توكن GitHub مرة واحدة: افتح «🚀 ابدأ مشروع» وحطه في خانة المفتاح، أو حطه في «عروض تقديمية ← توكن GitHub». التوكن بيتخزن على جهازك بس."));
+      box.appendChild(el("p", "muted", "القسم ده بيقرا مستودعاتك من الـAPI العام من غير أي مفتاح. لو حبيت يبقى أسرع (٥٠٠٠ طلب في الساعة بدل ٦٠) حط توكن GitHub من «عروض تقديمية ← توكن GitHub» — والتوكن بيتخزن في حسابك على السيرفر، مش في المتصفح."));
       body.appendChild(box);
       if (statusEl) { statusEl.textContent = ""; statusEl.className = "status"; }
       if (updatedEl) updatedEl.textContent = "";
