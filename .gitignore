@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+
+# الباندل بيتولّد وقت البناء (build/build.mjs) وبيتنشر من dist — مش محتاج يتحفظ في المستودع
+assets/bundle.min.js
