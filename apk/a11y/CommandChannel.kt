@@ -23,7 +23,6 @@ class CommandChannel(private val service: AgentAccessibilityService) {
 
     private val running = AtomicBoolean(false)
     private var worker: Thread? = null
-    private var registered = false
     private var lastNote = ""
 
     fun start() {
@@ -67,9 +66,9 @@ class CommandChannel(private val service: AgentAccessibilityService) {
     private fun tick(ctx: Context): Long {
         val token = AgentPrefs.deviceToken(ctx)
 
-        if (!registered) {
+        if (AgentPrefs.registeredToken(ctx) != token) {
             post(ctx, "a11y_register", JSONObject().put("p_token", token).put("p_label", "android"))
-            registered = true
+            AgentPrefs.setRegisteredToken(ctx, token)
         }
 
         val raw = post(ctx, "a11y_poll", JSONObject().put("p_token", token))
@@ -146,7 +145,7 @@ class CommandChannel(private val service: AgentAccessibilityService) {
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
             if (code !in 200..299) {
-                if (text.contains("not registered")) registered = false
+                if (text.contains("not registered")) AgentPrefs.setRegisteredToken(ctx, "")
                 throw RuntimeException("HTTP $code: " + oneLine(text).take(120))
             }
             return text
