@@ -537,7 +537,7 @@
   }
 
   function ar(n) {
-    try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); }
+    try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); }
   }
 
   function clip(text, max) {
