@@ -2456,6 +2456,116 @@
     }
   };
 
+  /* ---------- خريطة المشروع: ملفات · استيراد · معرّفات ---------- */
+  function mpExt(name) {
+    var m = String(name || "").match(/\.([a-z0-9]+)$/i);
+    return m ? m[1].toLowerCase() : "";
+  }
+  function mpLines(text) { return String(text || "").split("\n"); }
+  function mpImports(text, ext) {
+    var out = [], re, m;
+    var src = String(text || "");
+    if (ext === "js" || ext === "mjs" || ext === "ts" || ext === "jsx" || ext === "tsx") {
+      re = /(?:from\s+["']([^"']+)["'])|(?:require\(\s*["']([^"']+)["']\s*\))|(?:import\s+["']([^"']+)["'])/g;
+      while ((m = re.exec(src))) { var v = m[1] || m[2] || m[3]; if (v) out.push(v); }
+    } else if (ext === "py") {
+      re = /^\s*(?:from\s+([A-Za-z0-9_.]+)\s+import|import\s+([A-Za-z0-9_., ]+))/gm;
+      while ((m = re.exec(src))) { out.push(String(m[1] || m[2] || "").split(",")[0].trim()); }
+    } else if (ext === "html") {
+      re = /(?:src|href)\s*=\s*["']([^"']+)["']/g;
+      while ((m = re.exec(src))) out.push(m[1]);
+    }
+    return out.filter(function (v) { return v && !/^https?:|^\/\//.test(v); });
+  }
+  function mpSymbols(text, ext) {
+    var out = [], lines = mpLines(text), re;
+    if (ext === "js" || ext === "mjs" || ext === "ts" || ext === "jsx" || ext === "tsx") {
+      re = /^\s*(?:export\s+)?(?:async\s+)?(?:function\s+([A-Za-z_$][\w$]*)|class\s+([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function|\(|[\w$]+\s*=>))/;
+    } else if (ext === "py") {
+      re = /^\s*(?:def|class)\s+([A-Za-z_]\w*)/;
+    } else return out;
+    lines.forEach(function (line, i) {
+      var m = line.match(re);
+      if (m) out.push({ name: m[1] || m[2] || m[3], line: i + 1 });
+    });
+    return out;
+  }
+
+  TOOLS.map = {
+    title: "خريطة المشروع — ملفات واستيراد ومعرّفات",
+    level: 6,
+    example: "خريطة المشروع · فين معرّف add · فين بيتعامل مع cart",
+    kw: [[/خريطة\s+(?:المشروع|الكود|الملفات|المستودع)|فين\s+(?:معرّف|بيتعامل|مستخدم|معرفة)|مين\s+بيستخدم|\bcode\s*map\b|\bdep(?:endency)?\s*map\b/i, 6]],
+    run: function (text) {
+      var t = String(text || "").trim();
+      var data = prjLoad();
+      var prj = prjActive(data);
+      if (!prj || !prj.files.length) {
+        return {
+          ok: true,
+          text: "مفيش ملفات في المشروع النشط. ضيف ملفات الأول: «ملف المشروع اسمه cart.js | الكود» أو «مشروع جديد اسمه متجر»."
+        };
+      }
+      var files = prj.files.map(function (f) {
+        var ext = mpExt(f.name);
+        var lines = mpLines(f.text);
+        return { name: f.name, ext: ext, text: String(f.text || ""), lineCount: lines.length, imports: mpImports(f.text, ext), symbols: mpSymbols(f.text, ext) };
+      });
+
+      var q = t.match(/(?:فين\s+معرّف|فين\s+بيتعامل\s+مع|فين\s+مستخدم|فين\s+معرفة|مين\s+بيستخدم)\s*:?\s*(.+)$/);
+      if (q) {
+        var term = q[1].replace(/[؟?]+$/, "").trim();
+        if (!term) return { ok: false, text: "اكتب الكلمة بعد الأمر: «فين معرّف add»." };
+        var defs = [], uses = [];
+        files.forEach(function (f) {
+          f.symbols.forEach(function (s) { if (s.name.toLowerCase() === term.toLowerCase()) defs.push(f.name + ":" + s.line + " — " + s.name); });
+          mpLines(f.text).forEach(function (line, i) {
+            if (line.toLowerCase().indexOf(term.toLowerCase()) === -1) return;
+            var isDef = f.symbols.some(function (s) { return s.line === i + 1 && s.name.toLowerCase() === term.toLowerCase(); });
+            if (isDef) return;
+            uses.push(f.name + ":" + (i + 1) + " — " + clip(line.trim(), 70));
+          });
+        });
+        var out = ["«" + clip(term, 40) + "» في مشروع «" + prj.name + "»:"];
+        out.push("التعريف: " + (defs.length ? defs.slice(0, 5).join(" · ") : "مفيش تعريف بالاسم ده"));
+        out.push("الاستخدام: " + (uses.length ? "" : "مفيش"));
+        uses.slice(0, 8).forEach(function (u) { out.push("• " + u); });
+        if (uses.length > 8) out.push("… و" + ar(uses.length - 8) + " موضع تاني.");
+        return { ok: true, text: out.join("\n") };
+      }
+
+      var byExt = {};
+      files.forEach(function (f) { byExt[f.ext || "بدون امتداد"] = (byExt[f.ext || "بدون امتداد"] || 0) + 1; });
+      var totalLines = files.reduce(function (n, f) { return n + f.lineCount; }, 0);
+      var names = files.map(function (f) { return f.name; });
+      var edges = [];
+      files.forEach(function (f) {
+        f.imports.forEach(function (imp) {
+          var hit = names.filter(function (n) { return n === imp || n.indexOf(imp.replace(/^\.\//, "")) !== -1; })[0];
+          if (hit && hit !== f.name) edges.push({ from: f.name, to: hit });
+        });
+      });
+      var imported = {};
+      edges.forEach(function (e) { imported[e.to] = (imported[e.to] || 0) + 1; });
+      var entries = names.filter(function (n) { return !imported[n]; });
+
+      var lines = ["خريطة مشروع «" + prj.name + "»: " + ar(files.length) + " ملف · " + ar(totalLines) + " سطر."];
+      lines.push("الأنواع: " + Object.keys(byExt).map(function (k) { return k + " " + ar(byExt[k]); }).join(" · "));
+      var symTotal = files.reduce(function (n, f) { return n + f.symbols.length; }, 0);
+      lines.push("المعرّفات: " + ar(symTotal) + (symTotal ? " (" + files.filter(function (f) { return f.symbols.length; }).slice(0, 4).map(function (f) { return f.name + ": " + ar(f.symbols.length); }).join(" · ") + ")" : ""));
+      lines.push("الاستيراد: " + (edges.length ? ar(edges.length) + " رابط" : "مفيش روابط بين الملفات"));
+      edges.slice(0, 6).forEach(function (e) { lines.push("• " + e.from + " → " + e.to); });
+      if (edges.length > 6) lines.push("… و" + ar(edges.length - 6) + " رابط تاني.");
+      lines.push("نقطة البداية (محدش بيستوردها): " + (entries.length ? entries.join("، ") : "كل الملفات مترابطة — مفيش مدخل واضح"));
+      var orphans = names.filter(function (n) { return !imported[n] && !edges.some(function (e) { return e.from === n; }); });
+      if (orphans.length && orphans.length !== entries.length) lines.push("ملفات لوحدها (لا بتستورد ولا بتتستورد): " + orphans.join("، "));
+      var big = files.slice().sort(function (a, b) { return b.lineCount - a.lineCount; }).slice(0, 3);
+      lines.push("أكبر الملفات: " + big.map(function (f) { return f.name + " (" + ar(f.lineCount) + " سطر)"; }).join(" · "));
+      lines.push("اسأل عن أي اسم: «فين معرّف <الاسم>» أو «فين بيتعامل مع <كلمة>».");
+      return { ok: true, text: lines.join("\n") };
+    }
+  };
+
   TOOLS.usage = {
     title: "عدّاد التوكنز",
     level: 3,
@@ -3046,6 +3156,9 @@
     { id: "data-cols", level: 6, task: "تحليل بيانات: الاسم,المبلغ,الشهر\nعلي,100,1\nسارة,250,2\nمنى,120,1\nخالد,900,3", tool: "data", check: function (e) { return e.ok && /٤ صف/.test(e.note) && /المبلغ/.test(e.note) && /متوسط/.test(e.note); } },
     { id: "data-outlier", level: 6, task: "تحليل بيانات أوسع: المبلغ\n100\n120\n250\n900\n110\n130", tool: "data", check: function (e) { return e.ok && /شواذ/.test(e.note) && /٩٠٠/.test(e.note); } },
     { id: "data-group", level: 6, task: "تحليل بيانات: الاسم,المبلغ,الشهر\nعلي,100,1\nسارة,250,2\nمنى,120,1\nخالد,900,3 حسب الشهر", tool: "data", check: function (e) { return e.ok && /التجميع حسب/.test(e.note) && /٣ مجموعات/.test(e.note); } },
+    { id: "map", level: 6, task: "خريطة المشروع", tool: "map", check: function (e) { return e.ok && /خريطة مشروع/.test(e.note) && /المعرّفات/.test(e.note); } },
+    { id: "map-def", level: 6, task: "فين معرّف add", tool: "map", check: function (e) { return e.ok && /التعريف/.test(e.note) && /cart\.js/.test(e.note); } },
+    { id: "map-use", level: 6, task: "فين بيتعامل مع add", tool: "map", check: function (e) { return e.ok && /الاستخدام/.test(e.note); } },
     { id: "ask", level: 6, task: "اشرحلي الفرق بين API و webhook", tool: "ask", check: function (e) { return e.ok && e.note.length > 40; } }
   ];
 
