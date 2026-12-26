@@ -175,11 +175,16 @@
     var list = PROVS.map(function (p) {
       var t = { req: 0, real: 0, noNumbers: 0 }, m = { req: 0, real: 0, noNumbers: 0 };
       Object.keys(raw.days || {}).forEach(function (day) {
-        var b = (raw.days[day] || {})[p.id];
-        if (!b) return;
-        var real = (b.rtin || 0) + (b.rout || 0), noNum = b.est || 0;
-        if (day === todayKey) { t.req += b.req || 0; t.real += real; t.noNumbers += noNum; }
-        if (day.slice(0, 7) === monthKey) { m.req += b.req || 0; m.real += real; m.noNumbers += noNum; }
+        var bucketDay = raw.days[day] || {};
+        Object.keys(bucketDay).forEach(function (key) {
+          // السجل بيحفظ اسم المزوّد زي ما ظهر للمستخدم — فبنطابقه بالمعرّف أو بالاسم
+          var match = key === p.id || key === p.label || p.label.indexOf(key) !== -1 || key.indexOf(p.id) !== -1;
+          if (!match) return;
+          var b = bucketDay[key] || {};
+          var real = (b.rtin || 0) + (b.rout || 0), noNum = b.est || 0;
+          if (day === todayKey) { t.req += b.req || 0; t.real += real; t.noNumbers += noNum; }
+          if (day.slice(0, 7) === monthKey) { m.req += b.req || 0; m.real += real; m.noNumbers += noNum; }
+        });
       });
       var connected = false;
       try { connected = !!localStorage.getItem(p.key); } catch (e) {}
