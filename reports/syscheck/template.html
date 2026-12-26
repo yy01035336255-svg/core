@@ -25,7 +25,8 @@
     display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
   .meta{text-align:left;color:var(--muted);font-size:11px;direction:ltr}
   .covtitle{margin-top:40mm}
-  .covtitle .kicker{color:var(--brand2);font-weight:800;letter-spacing:.5px;font-size:12px}
+  /* مفيش letter-spacing على نص عربي: بيقطّع الحروف في الرسم على canvas وفي الـPDF */
+  .covtitle .kicker{color:var(--brand2);font-weight:800;letter-spacing:0;font-size:12px}
   .covtitle h1{font-size:34px;margin:6px 0 10px}
   .covtitle .target{font-size:15px;color:var(--muted)}
   .scorebox{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:26mm}
