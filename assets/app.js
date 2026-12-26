@@ -6165,7 +6165,19 @@
     names: function () { return Object.keys(TOOL_DEFS); }
   };
 
+  /* تنقية واحدة لكل نص جاي من برّه (المستخدم، الموديل، أي API) قبل ما يتحط في HTML.
+     أي ملف بعد app.js في الباندل ياخدها من CoreBridge.esc. */
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   window.CoreBridge = {
+    esc: esc,
     store: store,
     $: $,
     el: el,

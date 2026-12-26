@@ -206,12 +206,12 @@
     var box = $("pv-usage");
     if (!box) return;
     var u = usage();
-    var html = summary().map(function (line) { return "<div class='hint'>" + line.replace(/</g, "&lt;") + "</div>"; }).join("");
+    var html = summary().map(function (line) { return "<div class='hint'>" + B.esc(line) + "</div>"; }).join("");
     if (u.day.last.length) {
       html += "<div class='hint' style='margin-top:8px;font-weight:800'>آخر الطلبات</div>";
       html += u.day.last.slice(0, 8).map(function (row) {
         var tone = row.ok ? "#15803d" : "#b91c1c";
-        return "<div class='hint' style='color:" + tone + "'>" + row.at.slice(11, 16) + " · " + row.provider + " · " + row.status + " · " + row.tokens + " توكن" + (row.note ? " · " + String(row.note).replace(/</g, "&lt;") : "") + "</div>";
+        return "<div class='hint' style='color:" + tone + "'>" + row.at.slice(11, 16) + " · " + row.provider + " · " + row.status + " · " + row.tokens + " توكن" + (row.note ? " · " + B.esc(row.note) : "") + "</div>";
       }).join("");
     }
     box.innerHTML = html;
