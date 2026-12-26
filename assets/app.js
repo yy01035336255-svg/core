@@ -5695,11 +5695,7 @@
     async function collect() {
       var data = { at: new Date().toISOString(), user: USER, repos: [], tracked: [] };
 
-      if (!ghToken()) {
-        var noKey = new Error("no-token");
-        noKey.noToken = true;
-        throw noKey;
-      }
+      /* من غير توكن كمان بنقرا: API العام بيدي ٦٠ طلب/ساعة، والتوكن بيرفعها لـ٥٠٠٠ */
 
       var repos = await api("/users/" + USER + "/repos?sort=pushed&per_page=100");
       data.repos = (repos || []).map(function (repo) {
