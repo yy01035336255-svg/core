@@ -74,6 +74,9 @@ class MainActivity : AppCompatActivity() {
 
         root.addView(Button(this).apply {
             text = "عهدة جديدة (تبادل كودين)"
+            setBackgroundColor(Color.parseColor("#14B8A6"))
+            setTextColor(Color.parseColor("#052E2B"))
+            textSize = 15f
             setOnClickListener { startNew() }
         })
 
@@ -87,7 +90,11 @@ class MainActivity : AppCompatActivity() {
         listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listBox)
 
-        return ScrollView(this).apply { addView(root) }
+        return ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0B3B36"))
+            isFillViewport = true
+            addView(root)
+        }
     }
 
     private fun refresh() {
