@@ -872,9 +872,19 @@
     mic.addEventListener("click", function () {
       mic.textContent = "🎙️ بيتكلّم…";
       var started = listen(function (text) {
-        mic.textContent = "🎙️ قول الأمر";
         var clean = queueCommand(text);
-        if (clean) { area.value = clean; area.focus(); }
+        if (!clean) { mic.textContent = "🎙️ مسمعتش — جرّب تاني"; setTimeout(function () { mic.textContent = "🎙️ قول الأمر"; }, 2200); return; }
+        area.value = clean;
+        mic.textContent = "🎙️ بضيف…";
+        cmdAdd(clean).then(function () {
+          area.value = "";
+          mic.textContent = "🎙️ اتضاف للطابور";
+          refreshQueue();
+          setTimeout(function () { mic.textContent = "🎙️ قول الأمر"; }, 2200);
+        }, function () {
+          mic.textContent = "🎙️ قول الأمر";
+          area.focus();
+        });
       }, function () { mic.textContent = "🎙️ قول الأمر"; });
       if (!started) mic.textContent = "🎙️ مش متاح";
     });
@@ -1019,23 +1029,57 @@
     };
   }
 
-  function say(text) {
-    var clean = String(text == null ? "" : text).trim();
-    if (!clean) return false;
-    var V = voiceApi();
-    if (typeof V.speak === "function") {
-      try { if (V.speak(clean)) return true; } catch (e) {}
-    }
+  var audioEl = null;
+
+  function speakViaAudio(text) {
     try {
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
-      var voice = arabicVoice();
-      var utter = new window.SpeechSynthesisUtterance(clean.slice(0, 600));
-      utter.lang = voice ? voice.lang : "ar-EG";
-      if (voice) utter.voice = voice;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
+      var clean = String(text == null ? "" : text).trim();
+      if (!clean) return false;
+      var url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&ttsspeed=1&q=" +
+        encodeURIComponent(clean.slice(0, 190));
+      if (!audioEl) {
+        audioEl = document.createElement("audio");
+        audioEl.setAttribute("playsinline", "");
+        audioEl.preload = "auto";
+        (document.body || document.documentElement).appendChild(audioEl);
+      }
+      audioEl.onerror = function () { audioEl.__failed = true; };
+      audioEl.__failed = false;
+      audioEl.src = url;
+      var started = audioEl.play();
+      if (started && started.catch) started.catch(function () {});
       return true;
     } catch (e) { return false; }
+  }
+
+  function say(text) {
+    var clean = String(text == null ? "" : text).trim();
+    if (!clean) return "";
+    var voice = arabicVoice();
+    if (voice) {
+      try {
+        if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+          var utter = new window.SpeechSynthesisUtterance(clean.slice(0, 600));
+          utter.lang = voice.lang;
+          utter.voice = voice;
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utter);
+          return "device";
+        }
+      } catch (e) {}
+    }
+    if (speakViaAudio(clean)) return "google";
+    try {
+      var V = voiceApi();
+      if (typeof V.speak === "function" && V.speak(clean)) return "device";
+    } catch (e) {}
+    return "";
+  }
+
+  function voicePath() {
+    if (arabicVoice()) return { mode: "device", label: "الصوت: صوت الجهاز (مجاني)" };
+    if (typeof window.Audio !== "undefined") return { mode: "google", label: "الصوت: خطة ب — جوجل (مجاني)" };
+    return { mode: "none", label: "الصوت مش متاح دلوقتي" };
   }
 
   function listen(onText, onError) {
@@ -1080,9 +1124,9 @@
     btn.type = "button";
     btn.style.cssText = "padding:3px 8px;font-size:11px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px;white-space:nowrap";
     btn.addEventListener("click", function () {
-      var ok = say(text);
-      btn.textContent = ok ? "🔊 بيتكلم" : "مفيش صوت";
-      setTimeout(function () { btn.textContent = label || "🔊 اسمع"; }, 1800);
+      var mode = say(text);
+      btn.textContent = mode === "google" ? "🔊 (جوجل)" : (mode === "device" ? "🔊 بيتكلم" : "الصوت مش متاح");
+      setTimeout(function () { btn.textContent = label || "🔊 اسمع"; }, 2200);
     });
     return btn;
   }
@@ -1097,7 +1141,8 @@
     var chips = el("div", "ac-tools");
     chips.appendChild(el("span", "ac-st" + (support.dictate ? " done" : " bad"), support.dictate ? "بيسجّل صوتك ✅" : "التسجيل مش مدعوم ❌"));
     chips.appendChild(el("span", "ac-st" + (support.speak ? " done" : " bad"), support.speak ? "بيتكلم ✅" : "الكلام مش مدعوم ❌"));
-    chips.appendChild(el("span", "ac-st" + (support.arabic ? " done" : " run"), support.arabic ? "فيه صوت عربي ✅" : "مفيش صوت عربي ⚠️"));
+    chips.appendChild(el("span", "ac-st" + (support.arabic ? " done" : " run"), support.arabic ? "فيه صوت عربي ✅" : "مفيش صوت عربي — هيشتغل بخطة ب"));
+    chips.appendChild(el("span", "ac-st done", voicePath().label));
     host.appendChild(chips);
 
     var btns = el("div", "ac-tools");
@@ -1105,8 +1150,10 @@
     trySpeak.type = "button";
     var speakOut = el("span", "ac-note", "");
     trySpeak.addEventListener("click", function () {
-      var ok = say("أهلاً يا مستر يوسف، الصوت شغال بالعربي.");
-      speakOut.textContent = ok ? "المفروض سمعت الجملة — لو مفيش صوت، الصوت العربي مش متثبّت على الجهاز." : "المتصفح مش قادر يتكلم.";
+      var mode = say("أهلاً يا مستر يوسف، الصوت شغال بالعربي.");
+      speakOut.textContent = mode === "device" ? "بيتكلم بصوت الجهاز — المفروض سمعت الجملة."
+        : mode === "google" ? "مفيش صوت عربي على الجهاز، فبيتكلم بخطة ب (جوجل)."
+        : "الصوت مش متاح دلوقتي — مفيش صوت على الجهاز والمسار البديل مش شغال.";
     });
     btns.appendChild(trySpeak);
 
@@ -1331,6 +1378,11 @@
     });
     refreshProject();
     startPolling();
+    try {
+      if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
+        window.speechSynthesis.addEventListener("voiceschanged", function () { if (voiceHost) renderVoice(); });
+      }
+    } catch (e) {}
     return true;
   }
 
