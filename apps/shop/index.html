@@ -45,8 +45,6 @@ header.top h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
 header.top p{margin:2px 0 0;font-size:12.5px;color:#cfe3e0}
 .tabs{
   display:flex;gap:6px;background:#dde6e4;padding:5px;border-radius:14px;margin:16px 0 14px;
-  position:sticky;top:6px;z-index:20;
-  box-shadow:0 6px 18px rgba(15,61,62,.14);
   border:1px solid #cfdcd9;
 }
 .tabs button{
@@ -104,7 +102,7 @@ input[inputmode="decimal"]{font-variant-numeric:tabular-nums;font-weight:600}
 .panel{display:none}
 .panel.active{display:block}
 /* ---------- الفاتورة ---------- */
-.receipt-wrap{margin-top:16px;display:none}
+.receipt-wrap{margin-top:16px;display:none;scroll-margin-top:12px}
 .receipt-wrap.show{display:block}
 .receipt{
   background:#fff;border-radius:14px;padding:20px 18px;border:1px solid var(--line);
@@ -129,7 +127,7 @@ input[inputmode="decimal"]{font-variant-numeric:tabular-nums;font-weight:600}
 .r-total .k{font-weight:700;font-size:15px}
 .r-total .v{font-size:24px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
 .r-qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:16px}
-.r-qr svg{width:150px;height:150px;display:block;border-radius:8px}
+.r-qr canvas{width:150px;height:150px;display:block;border-radius:6px;image-rendering:pixelated}
 .r-qr .cap{font-size:11.5px;color:var(--ink-soft);text-align:center}
 .r-foot{text-align:center;font-size:12.5px;color:var(--ink-soft);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .toast{
