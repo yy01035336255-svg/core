@@ -448,8 +448,8 @@
       keyName: "مفتاح Google AI Studio",
       placeholder: "AIza...",
       models: [
-        { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash (سريع وقوي)" },
-        { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite (أخف وأرخص)" },
+        { id: "gemini-flash-lite-latest", label: "Gemini Flash Lite (الأسرع والأخف)" },
+        { id: "gemini-flash-latest", label: "Gemini Flash (أقوى)" },
         { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (احتياطي)" }
       ],
       call: callGemini,
