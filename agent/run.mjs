@@ -292,7 +292,7 @@ async function main() {
     }
     const killed = await cancelRunning();
     if (killed.length) out("اتلغى: " + killed.join(" · "));
-    if (single || waiting.length) {
+    if (single || waiting.length || killed.length) {
       const what = single || waiting.map(function (row) { return row.command; }).join(" | ");
       await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(what).slice(0, 120) +
         (killed.length ? " · ألغيت " + killed.join("، ") : "") + (gate.reason ? " (" + gate.reason + ")" : ""), 0);
