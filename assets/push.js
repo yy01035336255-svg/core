@@ -58,6 +58,25 @@
   async function saveSubscription(sub) {
     var s = session();
     var json = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: { p256dh: b64u(sub.getKey("p256dh")), auth: b64u(sub.getKey("auth")) } };
+    /* Firebase الأول — لو فيه دخول بحساب المالك */
+    if (window.YC && window.YC.fb && (window.YC_CONFIG || {}).backend === "firebase") {
+      try {
+        var fbUser = await window.YC.fb.user();
+        if (fbUser) {
+          await window.YC.fb.setDoc("push_subs", window.YC.fb.hash(json.endpoint), {
+            user_id: fbUser.uid,
+            email: fbUser.email || "",
+            endpoint: json.endpoint,
+            p256dh: json.keys.p256dh,
+            auth: json.keys.auth,
+            user_agent: String(navigator.userAgent || "").slice(0, 200),
+            at: new Date().toISOString()
+          });
+          store.set("core.push.on", new Date().toISOString());
+          return;
+        }
+      } catch (fbError) { /* Firebase مش متاح — نكمل على Supabase */ }
+    }
     var url = String(store.get("core.sb.url", "") || SB_URL).replace(/\/+$/, "");
     // من غير دخول: الحفظ عن طريق دالة على السيرفر
     if (!s) {

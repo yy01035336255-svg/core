@@ -240,6 +240,24 @@
     return true;
   }
 
+  /* تطبيق المفاتيح المحفوظة على المتصفح — مكان واحد لـ Firebase وSupabase */
+  function applySavedKeys(savedKeys) {
+    var keyMap = { google: "core.key.google", groq: "core.key.groq", openrouter: "core.key.openrouter", deepseek: "core.key.deepseek", anthropic: "core.key.anthropic", cerebras: "core.key.cerebras", zai: "core.key.zai" };
+    if (!savedKeys) return false;
+    var changed = false;
+    Object.keys(keyMap).forEach(function (name) {
+      var value = savedKeys[name];
+      if (value && String(value).length > 8 && store.get(keyMap[name], "") !== String(value)) {
+        store.set(keyMap[name], String(value));
+        store.set("core.prov.key." + (name === "google" ? "gemini" : name), String(value));
+        if (name === "openrouter") store.set("core.key.openrouter_free", String(value));
+        changed = true;
+      }
+    });
+    if (changed) document.dispatchEvent(new CustomEvent("core:models-changed"));
+    return changed;
+  }
+
   async function sbPushSettings() {
     var user = sbUser();
     if (!user) return false;
@@ -247,6 +265,15 @@
     var provider = store.get(STORE.provider, DEFAULT_PROVIDER);
     var model = $("model") ? $("model").value : "";
     var tab = store.get("core.tab", "ai");
+    /* Firebase الأول — وبنحافظ على أي مفاتيح تانية جوه data */
+    if (window.YC && window.YC.fb && (window.YC_CONFIG || {}).backend === "firebase") {
+      try {
+        var fbRow = await window.YC.fb.getSettings(user.id);
+        var fbData = Object.assign({}, (fbRow && fbRow.data) || {}, { provider: provider, model: model, tab: tab });
+        await window.YC.fb.setSettings({ data: fbData, updated_at: new Date().toISOString() });
+        return true;
+      } catch (fbError) { /* Firebase مش متاح — نكمل على Supabase */ }
+    }
     // بنقرا الصف الأول وبنحافظ على أي مفاتيح تانية (زي تقدّم الأكاديمية)
     var existing = {};
     try {
@@ -266,8 +293,17 @@
     if (!user) return { ok: false, reason: "no-session" };
     await sbEnsureSession();
 
+    // مفاتيح المزوّدين: Firebase الأول، وبعده Supabase (الخطة البديلة)
+    var fbKeysApplied = false;
+    if (window.YC && window.YC.fb && (window.YC_CONFIG || {}).backend === "firebase") {
+      try {
+        var fbSettings = await window.YC.fb.getSettings(user.id);
+        var fbKeys = (fbSettings && fbSettings.data && fbSettings.data.keys) || null;
+        fbKeysApplied = applySavedKeys(fbKeys);
+      } catch (fbError) { /* نرجع لـ Supabase */ }
+    }
     // مفاتيح المزوّدين المحفوظة على السيرفر: تتحط في المتصفح من غير ما المستخدم يلزقها
-    try {
+    if (!fbKeysApplied) try {
       var keyRows = await sbFetch("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(user.id));
       var keyData = (Array.isArray(keyRows) && keyRows[0] && keyRows[0].data) || {};
       var savedKeys = keyData && keyData.keys ? keyData.keys : null;
