@@ -47,7 +47,7 @@
   .finding .id{color:var(--muted);font-size:11px;direction:ltr}
   .kv{margin:6px 0}
   .kv b{color:#123}
-  .ev{direction:ltr;text-align:left;background:#0b1f1c;color:#d7f5ef;border-radius:8px;padding:9px 11px;
+  .ev{text-align:start;background:#0b1f1c;color:#d7f5ef;border-radius:8px;padding:9px 11px;
     font-family:ui-monospace,Consolas,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all;margin:6px 0}
   .fix ol{margin:4px 0 0;padding-inline-start:20px}
   .plan{display:flex;gap:10px;margin-top:10px}
@@ -126,7 +126,7 @@ window.renderReport = function (data) {
           '<div class="head"><h3>' + (i + 1) + '. ' + esc(f.title) + '</h3>' +
             '<span class="sev ' + esc(f.severity) + '">' + (sevAr[f.severity] || "") + '</span></div>' +
           '<div class="id">' + esc(f.id || "") + (f.cwe ? " · " + esc(f.cwe) : "") + '</div>' +
-          (f.evidence ? '<div class="kv"><b>الدليل:</b><div class="ev">' + esc(f.evidence) + '</div></div>' : '') +
+          (f.evidence ? '<div class="kv"><b>الدليل:</b><div class="ev" dir="auto">' + esc(f.evidence) + '</div></div>' : '') +
           (f.impact ? '<div class="kv"><b>الأثر:</b> ' + esc(f.impact) + '</div>' : '') +
           (f.fix && f.fix.length ? '<div class="kv fix"><b>الإصلاح:</b><ol>' +
             f.fix.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ol></div>' : '') +
