@@ -32,6 +32,7 @@ object AgentPrefs {
     private const val KEY_URL = "supabase_url"
     private const val KEY_ANON = "supabase_anon"
     private const val KEY_LAST = "channel_last"
+    private const val KEY_REG = "registered_token"
 
     /* عنوان المشروع. المفتاح العام (publishable) مفتاح عام بطبيعته ومش سر:
        هو بيسمح ينادي الدوال بس، والدوال نفسها بترفض أي طلب من غير توكن الجهاز.
@@ -100,6 +101,13 @@ object AgentPrefs {
 
     fun isChannelReady(ctx: Context): Boolean =
         anonKey(ctx).length > 20 && supabaseUrl(ctx).startsWith("http")
+
+    /** آخر توكن اتسجل على السيرفر — لو اتغير لازم نسجّل من جديد. */
+    fun registeredToken(ctx: Context): String = prefs(ctx).getString(KEY_REG, "") ?: ""
+
+    fun setRegisteredToken(ctx: Context, token: String) {
+        prefs(ctx).edit().putString(KEY_REG, token).apply()
+    }
 
     fun setChannelStatus(ctx: Context, text: String) {
         prefs(ctx).edit().putString(KEY_LAST, text).apply()
