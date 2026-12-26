@@ -1,0 +1,56 @@
+name: prompt-slim
+
+# مرة واحدة: تقليل توكنز الـsystem prompt في assets/app.js
+# (الشغل نفسه في assets/prompt-slim.mjs اللي الـworkflow ده بيكتبه وبيشغله ويمسح نفسه)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  slim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: طبّق النسخة المختصرة
+        env:
+          PATCH_B64: "2LnZhtiv2YMg2KPYr9mI2KfYqiDYrdmC2YrZgtmK2Kkg2KjYqtmG2YHYsNmH2Kcg2KjZhtmB2LPZgy4g2YTZiCDYp9mE2LfZhNioINmF2K3Yqtin2Kwg2KPYr9in2Kk6INix2K/ZgyDZg9mE2Ycg2LPYt9ixIEpTT04g2YjYp9it2K8g2KjYp9mE2LTZg9mEINiv2Ycg2YXZhiDYutmK2LEg2KPZiiDZg9mE2KfZhSDYrdmI2KfZhNmK2Yc6CnsidG9vbCI6InNlYXJjaCIsImFyZ3MiOnsicXVlcnkiOiIuLi4ifX0K2KfZhNij2K/ZiNin2Kog4oCUINin2YTYp9iz2YUoYXJncykg2YjYp9mE2YjYuNmK2YHYqToKc2VhcmNoKHF1ZXJ5KSDigJQg2KjYrdirINmI2YrYqC4Kd2VhdGhlcihjaXR5KSDigJQg2KfZhNi32YLYsyDYr9mE2YjZgtiq2YouCnJlYWRfZmlsZShuYW1lKSDigJQg2YXZhNmBINmG2LXZiiDZhdit2YHZiNi4INi52YbYryDYp9mE2YXYs9iq2K7Yr9mFLgpzYXZlX25vdGUodGl0bGUsdGV4dCkgLyBsaXN0X25vdGVzKCkKY3JlYXRlX3Rhc2sodGl0bGUsd2hlbikgLyBsaXN0X3Rhc2tzKCkg4oCUIHdoZW4g2KfYrtiq2YrYp9ix2YogKNio2YPYsdip2Iwg2KfZhNis2YXYudipKS4KcmVtZW1iZXIodGV4dCxraW5kKSAvIGxpc3RfbWVtb3J5KCkgLyBmb3JnZXQodGV4dCkg4oCUIGtpbmQ6IHByb2plY3R8ZGVjaXNpb258cHJlZmVyZW5jZXxwZXJzb258ZmFjdC4KYWRkX2F1dG9tYXRpb25fdGFzayh0ZXh0KSDigJQg2KPYqtmF2KrYqSDYrdmC2YrZgtmK2Kkg2YHZiiDYqtin2Kgg2KfZhNij2KrZhdiq2KkuCmFkZF93YXRjaCh1cmwsbmVlZGxlLGV2ZXJ5KSDigJQg2YXYsdin2YLYqNipINmE2YrZhtmD2JsgZXZlcnk6IGhvdXJ8ZGF5LgprYl9hZGQodGl0bGUsdGV4dCkgLyBrYl9hc2socXVlc3Rpb24pIOKAlCDZhdmD2KrYqNipINin2YTZhdi52LHZgdipLgp3ZWJfc2VhcmNoKHF1ZXJ5KSDigJQg2KjYrdirINio2YXYtdin2K/YsS4KcmVhZF9zdGF0dXMoKSDigJQg2KLYrtixINin2YTYqtmC2KfYsdmK2LEg2YjYp9mE2YXZh9in2YUg2YjYp9mE2YXZg9iq2KjYqS4KcHJlcGFyZV9idWlsZChwcm9tcHQpIOKAlCDYqtis2YfZitiyINi32YTYqCDYqNmG2KfYoSAo2KfZhNiq2YbZgdmK2LAg2KjZhdmI2KfZgdmC2Kkg2KfZhNmF2LPYqtiu2K/ZhSkuCndyaXRlX2NvbnRlbnQoa2luZCx0b3BpYyxsYW5nKSDigJQgcG9zdHxjYXB0aW9ufGVtYWlsfG1lc3NhZ2XYmyBsYW5nOiBhcnxlbi4KcmV3cml0ZV90ZXh0KHRleHQsbW9kZSkg4oCUIGltcHJvdmV8c2hvcnRlbi4KZHJhZnRfbWVzc2FnZShraW5kLHRvcGljLGxhbmcpIOKAlCBlbWFpbHxtZXNzYWdl2Jsg2YXYqNmK2KjYudiq2LQg2K3Yp9is2KkuCnNlY3Rpb25fc3VtbWFyeShzZWN0aW9uKSDigJQgY29kZXxhdXRvfGNvbnRlbnQuCm1ha2Vfc2l0ZShicmllZikg4oCUINmF2YjZgti5INmD2KfZhdmEINmB2Yog2YXZhNmBIEhUTUwg2YjYp9it2K8uCm1pbmlfYXBpKGFjdGlvbix0aXRsZSxzbHVnLHBheWxvYWQpIOKAlCBjcmVhdGV8YWRkfGxpc3QuCnJ1bl9jb2RlKGNvZGUpIOKAlCBKUyDZgdmKINi12YbYr9mI2YIg2YXYudiy2YjZhC4KcmV2aWV3X2NvZGUoY29kZSxsYW5nKSDigJQg2YXYtNin2YPZhCDYp9mE2YPZiNivINmI2YbYs9iu2Kkg2YXYtdmE2ZHYrdipLgptYWtlX3BsYW4oaWRlYSkg4oCUINiu2LfYqSDZhdix2YLZkdmF2Kkg2YHZiiDYqtin2Kgg2KfZhNmF2K7Yt9mR2LcuCm1ha2VfaW1hZ2UocHJvbXB0KSDigJQg2LXZiNix2Kkg2YXZhiDZiNi12YEuINij2Yog2LfZhNioINi12YjYsdipL9mE2YjYrNmIL9iq2LXZhdmK2YUv2KjZiNiz2KrYsTog2YbZgdmR2LDZhyDYqNmK2YfYpyDZiNmF2KrZgtmI2YTYtCDCq9mF2LQg2YLYp9iv2LHCuyDZiNmE2Kcg2KrZgtiq2LHYrSBEQUxMwrdFINij2YggTWlkam91cm5leS4KbWFrZV91aShicmllZixraW5kLGNvbG9yKSDigJQgZm9ybXxkYXNoYm9hcmR8Y2FyZHxsaXN0Lgpwcm9qZWN0X21lbW9yeShxdWVyeSkg4oCUINiw2KfZg9ix2Kkg2KfZhNmF2LTYp9ix2YrYuS4KcmVhZF9maWxlX2RhdGEobmFtZSkg4oCUINmF2YTZgdin2Kog2YLYp9ix2KYg2KfZhNmF2YTZgdin2KouCnNlcnZlcl9qb2IodXJsLGtpbmQpIOKAlCBmZXRjaF9wYWdlfHByb2JlX3VybHxjc3Zfc3RhdHN8YXBpX3BpbmcuCnNtYWxsX2RiKGFjdGlvbixuYW1lLGNvbHVtbnMsZGF0YSkg4oCUIGxpc3RfdGFibGVzfGNyZWF0ZV90YWJsZXxhZGRfcm93Lgpmb3JtcyhhY3Rpb24sbmFtZSxmaWVsZHMpIOKAlCBsaXN0X2Zvcm1zfGNyZWF0ZV9mb3Jt2Jsg2KfZhNit2YLZiNmEIMKr2KfYs9mFOtmG2YjYuSrCuy4Kc2NoZWR1bGVfdG9vbCh1cmwsa2luZCxldmVyeSxhdF90aW1lKSDigJQgaG91cmx5fGRhaWx5fHdlZWtseS4K2YLZiNin2LnYrzoKLSDYo9iv2KfYqSDZiNin2K3Yr9ipINmB2Yog2KfZhNmF2LHYqdiMINmI2KfZhNmASlNPTiDZhNmI2K3Yr9mHINmB2Yog2KLYrtixINin2YTYsdivINmF2YYg2LrZitixINi02LHYrSDYqNi52K/Zhy4KLSDZgtio2YQg2KPZiiDYo9iv2KfYqSDYqNiq2LbZitmBINij2Ygg2KrYutmK2ZHYsTog2LPYt9ixINmC2LXZitixINio2KfZhNi52KfZhdmK2KkgwqvZh9i52YXZhCDZg9iw2KfCuyDZiNio2LnYr9mHINiz2LfYsSDYp9mE2KPYr9in2KkuCi0g2KjYudivINmG2KrZitis2Kkg2KfZhNij2K/Yp9ipOiDYp9mE2KzZiNin2Kgg2KfZhNmG2YfYp9im2Yog2KjYp9mE2YXYtdix2Yog2YjZgtmI2YQg2KXZitmHINin2YTZhNmKINin2KrYudmF2YQg2YHYudmE2YvYpy4KLSDYo9mKINit2KfYrNipINio2KrZhdiz2K0g2KPZiCDYqNiq2YTYutmKOiDYp9iz2KPZhCDYp9mE2YXYs9iq2K7Yr9mFINin2YTYo9mI2YQg2YjYp9iz2KrZhtmJINmF2YjYp9mB2YLYqtmHINin2YTYtdix2YrYrdipLgotIMKr2KfZgdiq2YPYsSDYpdmG4oCmwrsg2KPZiCDZg9mE2KfZhSDYudmGINmF2LTYsdmI2LnZhy/Zgtix2KfYsdmHL9iq2YHYttmK2YTZhy/YrdivINmK2K7YtdmHOiDYp9it2YHYuNmHINio2YByZW1lbWJlciDZhdmGINi62YrYsSDZhdinINiq2LPYo9mE2YcuCi0g2YTZiCDYp9mE2LfZhNioINmF2LQg2YXZhiDYttmF2YYg2KfZhNij2K/ZiNin2KogKNi02LHYp9ih2Iwg2K3YrNiy2Iwg2KXYsdiz2KfZhCDYpdmK2YXZitmEKTog2YLZiNmEIMKr2YXYtCDZgtin2K/YsSDYo9i52YXZhCDYr9mHINmF2YYg2YfZhtinwrsg2YjYp9mC2KrYsditINij2YLYsdioINit2KfYrNipIOKAlCDZhdiq2K7Yqtix2LnYtCDZiNmF2KrZgtmI2YTYtCDYpdmG2YMg2LnZhdmE2Kog2K3Yp9is2Kkg2YXYudmF2YTYqtmH2KfYtC4KLSDZhNmIINin2YTYt9mE2Kgg2LnYp9iv2YogKNmD2YTYp9mF2Iwg2YPZiNiv2Iwg2LTYsdit2Iwg2LPYpNin2YQg2LnYp9mFKTog2KzYp9mI2Kgg2LnYp9iv2Yog2YjZhdiq2KjYudiq2LQgSlNPTiDYrtin2YTYtS4="
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const prompt = Buffer.from(process.env.PATCH_B64, "base64").toString("utf8");
+          const path = "assets/app.js";
+          const src = fs.readFileSync(path, "utf8");
+          const start = src.indexOf("  var TOOL_PROMPT = [");
+          if (start < 0) { console.error("مفيش TOOL_PROMPT"); process.exit(1); }
+          const marker = "].join(\"\\n\");";
+          const end = src.indexOf(marker, start) + marker.length;
+          const items = prompt.split("\n").map((line) => "    " + JSON.stringify(line)).join(",\n");
+          const block = "  var TOOL_PROMPT = [\n" + items + "\n  ].join(\"\\n\");";
+          fs.writeFileSync(path, src.slice(0, start) + block + src.slice(end), "utf8");
+          console.log("patched: " + (end - start) + " -> " + block.length);
+          '
+      - name: الفحوصات
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          node build/build.mjs
+          node tests/smoke.mjs
+          node tests/accounting.mjs
+          node tests/sale.mjs
+      - name: ادفع
+        run: |
+          git config user.name "studio-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add assets/app.js
+          git rm --ignore-unmatch .github/workflows/prompt-slim.yml
+          if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
+          git commit -m "الأداء: تقليل توكنز الـsystem prompt (نسخة مختصرة بنفس الأدوات) [skip ci]"
+          if git push origin HEAD:main; then echo "اتدفع"; exit 0; fi
+          echo "الدفع اترفض — rebase ومحاولة واحدة كمان"
+          git pull --rebase --autostash origin main || true
+          git push origin HEAD:main
