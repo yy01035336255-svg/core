@@ -50,6 +50,36 @@ const KINDS = { static: "موقع ثابت", web: "تطبيق ويب", python: "
 const started = Date.now();
 let lastTail = "";
 
+/* ---------- مشاريع العملاء ----------
+   قاعدة المستخدم: ممنوع مشروع عميل يتنشر تحت حسابه على github.io — كل مشروع
+   عميل لازم أصله (origin) يكون مختلف. الأسماء بتتسجل في studio/clients.json،
+   وأي بناء لاسم منها بيقف هنا بدل ما ينشر على GitHub Pages بالغلط.
+   النشر الصح لمشروع عميل: Cloudflare Pages بمشروع منفصل لكل عميل (client-kit/).
+*/
+const CLIENTS_FILE = path.join(ROOT, "studio", "clients.json");
+function clientSlugs() {
+  try {
+    const list = JSON.parse(fs.readFileSync(CLIENTS_FILE, "utf8"));
+    const slugs = Array.isArray(list) ? list : (list.slugs || []);
+    return slugs.map((item) => String(item).toLowerCase());
+  } catch (error) { return []; }
+}
+const isClient = String(arg("client", "") || "") === "true" || clientSlugs().indexOf(slug) > -1;
+if (isClient) {
+  const body = {
+    slug: slug, kind: kind, title: title, state: "failed", step: "أصل المشروع",
+    message: "المشروع ده مشروع عميل، وممنوع يتنشر تحت حساب المستخدم على github.io. " +
+      "النشر الصح: Cloudflare Pages بمشروع منفصل لكل عميل (رابط <slug>.pages.dev) عشان أصله يبقى مختلف.",
+    url: "", at: new Date().toISOString(), seconds: 0
+  };
+  try {
+    fs.mkdirSync(path.dirname(STATUS), { recursive: true });
+    fs.writeFileSync(STATUS, JSON.stringify(body, null, 2) + "\n", "utf8");
+  } catch (error) {}
+  console.log("[" + body.state + "] " + body.step + " — " + body.message);
+  process.exit(1);
+}
+
 /* ---------- الحالة اللي الصفحة بتقراها ---------- */
 
 function status(state, step, message, extra) {
