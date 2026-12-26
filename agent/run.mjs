@@ -129,7 +129,7 @@ function review(path, content, previous) {
   const reasons = [];
   const clean = String(content || "");
   if (!clean.trim()) reasons.push("المحتوى فاضي");
-  if (clean.length > 200000) reasons.push("المحتوى أكبر من ٢٠٠ كيلو");
+  if (clean.length > 900000) reasons.push("المحتوى أكبر من ٩٠٠ كيلو");
   if (path.startsWith("/") || path.includes("..")) reasons.push("مسار غير مسموح");
   if (!ALLOWED.some((ext) => path.toLowerCase().endsWith(ext))) reasons.push("نوع الملف مش في القائمة المسموحة");
   if (/^\.git\//.test(path)) reasons.push("ممنوع لمس .git");
