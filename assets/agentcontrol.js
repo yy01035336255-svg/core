@@ -273,7 +273,14 @@
       body: [{
         tool: String(entry.skill || entry.tool || "").slice(0, 60),
         ok: !!entry.ok,
-        note: String(entry.text || entry.note || "").slice(0, 400),
+        note: (function () {
+          var txt = String(entry.text || entry.note || "");
+          var need = String(entry.need || "").slice(0, 40);
+          var st = entry.state || (entry.ok ? "ok" : (need ? "key" : "fail"));
+          if (st === "key") txt += " · محتاج مفتاح" + (need ? ": " + need : "");
+          else if (st === "permit") txt += " · محتاج إذن";
+          return txt.slice(0, 400);
+        })(),
         ms: Number(entry.ms || 0),
         source: who
       }]
@@ -603,6 +610,7 @@
       "#sec-agentcontrol .ac-mark{flex:0 0 auto;font-size:22px;line-height:1;width:34px;text-align:center}",
       "#sec-agentcontrol .ac-mark.done{color:#059669;font-size:30px;text-shadow:0 2px 6px rgba(5,150,105,.25)}",
       "#sec-agentcontrol .ac-mark.fail{color:#b91c1c}",
+      "#sec-agentcontrol .ac-mark.need{color:#b45309}",
       "#sec-agentcontrol .ac-mark.run{color:#b45309}",
       "#sec-agentcontrol .ac-mark.todo{color:#a98a8a}",
       "#sec-agentcontrol .ac-chip{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;color:#7c5a5a;background:#fbf5f5}",
@@ -700,15 +708,23 @@
     return box;
   }
 
+  function needState(row) {
+    if (row && (row.state === "key" || row.state === "permit" || row.state === "ok" || row.state === "fail")) return row.state;
+    if (row && row.need) return "key";
+    if (row && row.ok === false && /محتاج (مفتاح|توكن)|محتاج مفتاح موديل/.test(String(row.note || ""))) return "key";
+    if (row && row.ok === false && /لازم إذن|محتاج إذن/.test(String(row.note || ""))) return "permit";
+    return row && row.ok === true ? "ok" : (row && row.ok === false ? "fail" : "");
+  }
+
   function taskList(serverRows) {
     var rows = [];
     if (serverRows && serverRows.length) {
       rows = serverRows.slice().reverse().map(function (row) {
-        return { tool: row.tool || "", note: row.note || "", ok: row.ok, at: row.created_at, source: row.source || "agent" };
+        return { tool: row.tool || "", note: row.note || "", ok: row.ok, state: needState(row), need: row.need || "", at: row.created_at, source: row.source || "agent" };
       });
     } else {
       rows = readLocalLog().map(function (item) {
-        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, at: item.at, source: "agent" };
+        return { tool: item.skill || "", note: item.text || item.note || "", ok: item.ok, state: needState(item), need: item.need || "", at: item.at, source: "agent" };
       });
     }
     var agentRows = rows.filter(function (r) { return r.source !== "main"; }).slice(-12);
@@ -727,12 +743,13 @@
     line.appendChild(el("span", "ac-num", ar(index + 1)));
     var body = el("div", "ac-task-body");
     body.appendChild(el("div", "ac-task-name", clip(row.note || "(بدون وصف)", 70)));
-    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "")));
+    body.appendChild(el("div", "ac-task-meta", (row.tool ? row.tool + " · " : "") + (row.at ? stamp(row.at) : "") + (row.state === "key" || (!row.ok && row.need) ? " · محتاج مفتاح" : (row.state === "permit" ? " · محتاج إذن" : ""))));
     line.appendChild(body);
     var mark = "…";
     var cls = "todo";
     if (row.live) { mark = "⏳"; cls = "run"; }
     else if (row.queued) { mark = "…"; cls = "todo"; }
+    else if (row.state === "key" || row.state === "permit" || (!row.ok && row.need)) { mark = "⚠️"; cls = "need"; }
     else if (row.ok === true) { mark = "✅"; cls = "done"; }
     else if (row.ok === false) { mark = "❌"; cls = "fail"; }
     line.appendChild(el("span", "ac-mark " + cls, mark));
