@@ -29,3 +29,6 @@ app-noor,فشل التثبيت,34,Performing Streamed Install adb: failed to ins
 app-ohda,اشتغل,34,
 app-pycha,فشل التثبيت,34,Performing Streamed Install adb: failed to install dist/app-pycha.apk: Failure [INSTALL_FAILED_NO_MATCHING_ABIS: INSTALL_FAILED_NO_MATCHING_
 app-web,اشتغل,34,
+app-daman,اشتغل,31,
+app-daman,اشتغل,33,
+app-daman,اشتغل,34,
