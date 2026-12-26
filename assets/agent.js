@@ -65,8 +65,25 @@
     return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
   }
 
+  // آخر اختبار مفتاح فشل — بنقول السبب الحقيقي بدل «محتاج مفتاح» المجهولة
+  function keyReason(provider) {
+    try {
+      var raw = localStorage.getItem("core.keys.lastfail.v1");
+      if (!raw) return "";
+      var d = JSON.parse(raw);
+      if (!d || !d.message) return "";
+      if (provider && d.provider && d.provider !== provider) return "";
+      return " · آخر اختبار للمفتاح: " + clip(String(d.message), 120);
+    } catch (e) { return ""; }
+  }
+
   function ar(n) {
     try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); }
+  }
+
+  // ترقيم الواجهة لاتيني: الأرقام الهندية (٥) بتتلخبط مع (٠) في الشاشة
+  function num(n) {
+    try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); }
   }
 
   function latinDigits(str) {
@@ -1770,7 +1787,7 @@
         };
       }, function (error) {
         if (/مفتاح/.test(String(error && error.message))) {
-          return { ok: false, need: "shodan", text: "Shodan: " + error.message };
+          return { ok: false, need: "shodan", text: "Shodan: " + error.message + keyReason("shodan") };
         }
         return { ok: false, text: "Shodan: " + netError(error) };
       });
@@ -1792,7 +1809,7 @@
         return { ok: true, text: "VirusTotal لـ" + target + ": " + verdict + " · مشبوه " + ar(d.suspicious) + " · نضيف " + ar(d.harmless) + " · مش مفحوص " + ar(d.undetected) };
       }, function (error) {
         if (error && error.needsKey) {
-          return { ok: false, need: "virustotal", text: "VirusTotal محتاج مفتاح — حطّه في خانة «مفاتيح الأدوات الأمنية» تحت." };
+          return { ok: false, need: "virustotal", text: "VirusTotal محتاج مفتاح — حطّه في خانة «مفاتيح الأدوات الأمنية» تحت." + keyReason("virustotal") };
         }
         return { ok: false, text: "VirusTotal: " + netError(error) };
       });
@@ -1820,7 +1837,7 @@
                   " · للفحص الكامل استخدم إعداد GitHub «Secret scanning»."
           };
         }, function (error) {
-          if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." };
+          if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." + keyReason("github") };
           return { ok: false, text: "GitHub: " + netError(error) };
         });
       }
@@ -2814,7 +2831,7 @@
     run: function (text) {
       var prompt = String(text).replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim() || text;
       var token = getKey("core.cf.token");
-      if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في ⚙️ — من غيره مش هينفع." };
+      if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في ⚙️ — من غيره مش هينفع." + keyReason("cf") };
       return fetchJson(SB_URL + "/functions/v1/cf_publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2853,7 +2870,7 @@
         return { ok: true, text: clip(answer, 900) };
       }, function (error) {
         var msg = String((error && error.message) || "");
-        if (/مفتاح/.test(msg)) return { ok: false, need: "model", text: "السؤال المفتوح محتاج مفتاح موديل في ⚙️ — من غيره الأدوات المحلية بس اللي شغالة." };
+        if (/مفتاح/.test(msg)) return { ok: false, need: "model", text: "السؤال المفتوح محتاج مفتاح موديل في ⚙️ — من غيره الأدوات المحلية بس اللي شغالة." + keyReason("") };
         return { ok: false, text: "الموديل مردّش: " + clip(msg, 120) };
       });
     }
@@ -3339,12 +3356,12 @@
   }
 
   var LEVEL_NAMES = {
-    1: "١) أساسيات — فتح وعدّ وتقرير",
-    2: "٢) بيانات — تحليل وتلخيص وأفكار وخطط",
-    3: "٣) شبكة وتنفيذ — بحث وقراءة صفحة وكود وتصدير",
-    4: "٤) أمان دفاعي — NVD · OSV · Shodan · VirusTotal · GitHub · فحص اللوحة",
-    5: "٥) بناء ونشر — موقع كامل وأمر مركّب",
-    6: "٦) مفتوح — سؤال حر بالموديل"
+    1: "1) أساسيات — فتح وعدّ وتقرير",
+    2: "2) بيانات — تحليل وتلخيص وأفكار وخطط",
+    3: "3) شبكة وتنفيذ — بحث وقراءة صفحة وكود وتصدير",
+    4: "4) أمان دفاعي — NVD · OSV · Shodan · VirusTotal · GitHub · فحص اللوحة",
+    5: "5) بناء ونشر — موقع كامل وأمر مركّب",
+    6: "6) مفتوح — سؤال حر بالموديل"
   };
 
   function renderEval(report) {
@@ -3363,14 +3380,14 @@
     var total = report.total || rowsAll.length;
     evalEl.innerHTML = "";
     var sum = el("div", "ag-sum");
-    [["نجح", ar(passed)], ["محتاج مفتاح", ar(keyed)], ["فشل", ar(failed)], ["أعلى مستوى", ar(topLevel) + "/٦"]].forEach(function (pair) {
+    [["نجح", num(passed)], ["محتاج مفتاح", num(keyed)], ["فشل", num(failed)], ["أعلى مستوى", num(topLevel) + "/6"]].forEach(function (pair) {
       var box = el("div");
       box.appendChild(el("b", null, pair[1]));
       box.appendChild(document.createTextNode(pair[0]));
       sum.appendChild(box);
     });
     evalEl.appendChild(sum);
-    evalEl.appendChild(el("p", "hint", "من " + ar(total) + " مهمة · " + ((report.ms || 0) / 1000).toFixed(1) + " ثانية · " + new Date(report.at || now()).toLocaleTimeString("ar-EG")));
+    evalEl.appendChild(el("p", "hint", "من " + num(total) + " مهمة · " + ((report.ms || 0) / 1000).toFixed(1) + " ثانية · " + new Date(report.at || now()).toLocaleTimeString("ar-EG")));
     var levels = {};
     rowsAll.forEach(function (row) { (levels[row.level] = levels[row.level] || []).push(row); });
     Object.keys(levels).sort().forEach(function (lv) {
@@ -3378,7 +3395,7 @@
       var bad = rows.filter(function (r) { return r.status === "fail"; }).length;
       var head = el("div", "ag-lv");
       head.appendChild(document.createTextNode(LEVEL_NAMES[lv] || ("مستوى " + lv)));
-      head.appendChild(el("span", null, bad ? ("فيه " + ar(bad) + " فشل") : "عدّى"));
+      head.appendChild(el("span", null, bad ? ("فيه " + num(bad) + " فشل") : "عدّى"));
       evalEl.appendChild(head);
       rows.forEach(function (row) {
         var line = el("div", "ag-eval-row");
@@ -3670,16 +3687,16 @@
     var setBrowse = line("قارئ الصفحات");
 
     return nvdSearch("lodash")
-      .then(function (d) { setNvd("شغال ✓ — " + ar(d.total) + " ثغرة لـ lodash · أخطرها " + (d.items[0] ? d.items[0].id + " (" + d.items[0].score + ")" : "—"), true); },
+      .then(function (d) { setNvd("شغال ✓ — " + num(d.total) + " ثغرة لـ lodash · أخطرها " + (d.items[0] ? d.items[0].id + " (" + d.items[0].score + ")" : "—"), true); },
             function (e) { setNvd("فشل: " + netError(e), false); })
       .then(function () { return osvQuery("lodash", "4.17.20", "npm"); })
-      .then(function (d) { setOsv("شغال ✓ — " + ar(d.count) + " تحذير لـ lodash@4.17.20", true); },
+      .then(function (d) { setOsv("شغال ✓ — " + num(d.count) + " تحذير لـ lodash@4.17.20", true); },
             function (e) { setOsv("فشل: " + netError(e), false); })
       .then(function () { return shodanLookup("example.com"); })
       .then(function (d) { setShodan("شغال ✓ — " + (d.mode === "key" ? "بمفتاحك" : "الخدمة المجانية") + " · بورتات: " + (d.ports.join(", ") || "—"), true); },
             function (e) { setShodan("فشل: " + netError(e), false); })
       .then(function () { return vtLookup("example.com"); })
-      .then(function (d) { setVt("شغال ✓ — " + ar(d.malicious) + " محرّك رصد خطر", true); },
+      .then(function (d) { setVt("شغال ✓ — " + num(d.malicious) + " محرّك رصد خطر", true); },
             function (e) {
               if (e && e.needsKey) { setVt("محتاج مفتاح — حطّه فوق", null); return; }
               setVt("فشل: " + netError(e), false);
@@ -3691,7 +3708,7 @@
               setGh("فشل: " + netError(e), false);
             })
       .then(function () { return readPage("example.com"); })
-      .then(function (page) { setBrowse("شغال ✓ — قرأت " + ar(page.chars) + " حرف", true); },
+      .then(function (page) { setBrowse("شغال ✓ — قرأت " + num(page.chars) + " حرف", true); },
             function (e) { setBrowse("فشل: " + netError(e), false); })
       .then(function () { if (btn) btn.disabled = false; });
   }
@@ -3789,12 +3806,12 @@
         evalBtn.disabled = true;
         say("بختبر… المستوى ١", "");
         Promise.resolve(runEvals(function (index, total, task) {
-          say("بختبر " + ar(index + 1) + " من " + ar(total) + ": " + clip(task, 40), "");
+          say("بختبر " + num(index + 1) + " من " + num(total) + ": " + clip(task, 40), "");
         })).then(function (report) {
           openSection("agent");
           renderEval(report);
           evalBtn.disabled = false;
-          say("خلص: نجح " + ar(report.passed) + " · مفتاح " + ar(report.keyed) + " · فشل " + ar(report.failed), report.failed ? "bad" : "ok");
+          say("خلص: نجح " + num(report.passed) + " · مفتاح " + num(report.keyed) + " · فشل " + num(report.failed), report.failed ? "bad" : "ok");
         }, function (error) {
           evalBtn.disabled = false;
           say("الاختبار وقع: " + clip((error && error.message) || "خطأ", 80), "bad");
@@ -3809,7 +3826,7 @@
 
     renderLog(loadLog());
     var prov = PROVIDERS.filter(function (p) { return p.id === (cfg.provider || "local"); })[0];
-    say("جاهز · " + (prov ? prov.name : "محلي") + " · " + ar(TOOL_ORDER.length) + " أداة", "ok");
+    say("جاهز · " + (prov ? prov.name : "محلي") + " · " + num(TOOL_ORDER.length) + " أداة", "ok");
   }
 
   window.CoreAgent = {
