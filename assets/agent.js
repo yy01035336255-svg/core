@@ -294,6 +294,109 @@
   }
 
 
+
+  /* ---------- فهرس المعرفة: كل اللي عندك في مكان واحد قابل للسؤال ---------- */
+
+  var KB_KEY = "agent.kb.v1";
+  var KB_MAX = 400;
+
+  function kbNorm(s) {
+    return String(s || "")
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآا]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/[^\u0600-\u06FF0-9a-zA-Z\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function kbTokens(s) {
+    var words = kbNorm(s).split(" ").filter(function (w) { return w.length > 2; });
+    var out = [];
+    words.forEach(function (w) { if (out.indexOf(w) === -1) out.push(w); });
+    return out;
+  }
+
+  function kbLoad() {
+    try { var l = JSON.parse(store.get(KB_KEY, "[]")); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+  }
+
+  function kbSave(list) {
+    try { store.set(KB_KEY, JSON.stringify((list || []).slice(-KB_MAX))); } catch (e) {}
+  }
+
+  function kbUpsert(list, entry) {
+    var body = clip(String(entry.text || ""), 1200);
+    if (!body) return;
+    var key = entry.source + "|" + entry.title;
+    var tokens = kbTokens(body + " " + entry.title);
+    var item = { key: key, source: entry.source, title: entry.title, text: body, tokens: tokens, at: now() };
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].key === key) { list[i] = item; return; }
+    }
+    list.push(item);
+  }
+
+  function kbIndex() {
+    var list = [];
+    var counts = {};
+
+    var data = prjLoad();
+    (data.list || []).forEach(function (p) {
+      kbUpsert(list, { source: "مشروع", title: p.name, text: (p.instructions || "") + " " + (p.files || []).map(function (f) { return f.name + ": " + f.content; }).join(" ") });
+      counts["مشروع"] = (counts["مشروع"] || 0) + 1 + (p.files || []).length;
+      (p.files || []).forEach(function (f) {
+        kbUpsert(list, { source: "ملف مشروع", title: p.name + "/" + f.name, text: f.content });
+      });
+    });
+
+    memLoad().forEach(function (m, i) {
+      kbUpsert(list, { source: "ذاكرة", title: (m.kind || "نتيجة") + " #" + (i + 1), text: m.text + " " + (m.extra || "") });
+      counts["ذاكرة"] = (counts["ذاكرة"] || 0) + 1;
+    });
+
+    rulesLoad().forEach(function (r) {
+      kbUpsert(list, { source: "قاعدة", title: "قاعدة #" + r.id, text: r.text + " " + (r.why || "") });
+      counts["قاعدة"] = (counts["قاعدة"] || 0) + 1;
+    });
+
+    try {
+      var site = JSON.parse(store.get(SITE_KEY, "null"));
+      if (site && site.topic) {
+        kbUpsert(list, { source: "موقع", title: site.topic, text: String(site.html || "").replace(/<[^>]+>/g, " ").slice(0, 1200) });
+        counts["موقع"] = (counts["موقع"] || 0) + 1;
+      }
+    } catch (e) {}
+
+    loadLog().slice(-60).forEach(function (e, i) {
+      kbUpsert(list, { source: "سجل", title: "أمر #" + (i + 1), text: (e.text || "") + " " + (e.skill || "") });
+      counts["سجل"] = (counts["سجل"] || 0) + 1;
+    });
+
+    kbSave(list);
+    return { total: list.length, counts: counts };
+  }
+
+  function kbAsk(query, limit) {
+    var q = kbTokens(query);
+    var list = kbLoad();
+    if (!list.length) { var built = kbIndex(); list = kbLoad(); if (!list.length) return { hits: [], total: 0, built: built }; }
+    if (!q.length) return { hits: [], total: list.length, built: null };
+    var scored = list.map(function (item) {
+      var score = 0;
+      q.forEach(function (w) {
+        if (item.tokens.indexOf(w) !== -1) score += 3;
+        else if (item.text.toLowerCase().indexOf(w) !== -1) score += 1;
+      });
+      if (kbNorm(item.title).indexOf(kbNorm(query)) !== -1) score += 4;
+      return { item: item, score: score };
+    }).filter(function (x) { return x.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; });
+    return { hits: scored.slice(0, limit || 3), total: list.length, built: null };
+  }
+
   /* ---------- قواعد التعلم: كل فشل يتحوّل قاعدة تُقرأ قبل المهام ---------- */
 
   var RULES_KEY = "agent.rules.v1";
@@ -1996,6 +2099,45 @@
     }
   };
 
+  TOOLS.kb = {
+    title: "فهرس المعرفة — اسأل كل اللي عندك",
+    level: 4,
+    example: "إيه اللي عندي عن متجر؟",
+    kw: [[/فهرس|فهرسة|اسأل\s+معرفتي|اسال\s+معرفتي|معرفتي|اللي\s+عندي\s+عن|كل\s+اللي\s+(عندي|فات)|ابحث\s+في\s+(ملفاتي|مشاريعي|معرفتي)/i, 6]],
+    run: function (text) {
+      var t = String(text || "").trim();
+
+      if (/^(?:افهرس|فهرسة|حدّث الفهرس|حدث الفهرس|ابني الفهرس)/.test(t) || /^فهرس\s*(?:المعرفة|معرفتي)?$/.test(t)) {
+        var built = kbIndex();
+        var parts = Object.keys(built.counts).map(function (k) { return k + " " + ar(built.counts[k]); });
+        return {
+          ok: true,
+          text: "فهرست كل اللي عندك: " + ar(built.total) + " مدخل" +
+                (parts.length ? " (" + parts.join(" · ") + ")" : "") +
+                ". اسأل أي حاجة: «إيه اللي عندي عن …»."
+        };
+      }
+
+      var q = t.replace(/^(?:اسأل\s+معرفتي|اسال\s+معرفتي|ابحث\s+في\s+(?:ملفاتي|مشاريعي|معرفتي)|إيه\s+اللي\s+(?:عندي|فات)\s+عن|ايه\s+اللي\s+(?:عندي|فات)\s+عن|كل\s+اللي\s+(?:عندي|فات)\s+عن)\s*:?\s*/i, "").trim();
+      if (!q) return { ok: false, text: "اسأل عن حاجة: «إيه اللي عندي عن متجر؟» — أو «افهرس» الأول." };
+
+      var res = kbAsk(q, 3);
+      if (!res.hits.length) {
+        return {
+          ok: true,
+          text: "مفيش حاجة في فهرسك عن «" + clip(q, 60) + "» (الفهرس فيه " + ar(res.total) + " مدخل). " +
+                "جرّب كلمة تانية، أو ضيف المعلومة: «مشروع جديد» أو «أضف قاعدة: …»."
+        };
+      }
+      var lines = ["من فهرس معرفتك عن «" + clip(q, 60) + "» (" + ar(res.total) + " مدخل):"];
+      res.hits.forEach(function (h, i) {
+        var snip = String(h.item.text || "").replace(/\s+/g, " ").slice(0, 160);
+        lines.push((i + 1) + ") [" + h.item.source + "] " + h.item.title + " — " + snip + (h.item.text.length > 160 ? "…" : ""));
+      });
+      return { ok: true, text: lines.join("\n") };
+    }
+  };
+
   /* ---------- بناء ونشر ---------- */
 
   function slugOf(text) {
@@ -2495,6 +2637,8 @@
     { id: "rules-list", level: 3, task: "قواعدي", tool: "rules", check: function (e) { return e.ok && /قواعد التعلم|مفيش قواعد/.test(e.note); } },
     { id: "rules-add", level: 3, task: "أضف قاعدة: قبل أي رفع قارن الملف بالنسخة الأصلية", tool: "rules", check: function (e) { return e.ok && /اتسجلت قاعدة/.test(e.note); } },
     { id: "rules-off", level: 3, task: "عطّل قاعدة 1", tool: "rules", check: function (e) { return e.ok && /عطّلت قاعدة/.test(e.note); } },
+    { id: "kb-index", level: 4, task: "افهرس معرفتي", tool: "kb", check: function (e) { return e.ok && /فهرست كل اللي عندك/.test(e.note); } },
+    { id: "kb-ask", level: 4, task: "إيه اللي عندي عن متجر؟", tool: "kb", check: function (e) { return e.ok && /فهرس معرفتك|مفيش حاجة في فهرسك/.test(e.note); } },
     { id: "syscheck-perm", level: 5, task: "تقرير افحص نظامي لموقع example.com", tool: "syscheck", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
     { id: "syscheck", level: 5, task: "تقرير افحص نظامي لموقعي example.com — عندي إذن", tool: "syscheck", check: function (e) { return e.ok && /\/100/.test(e.note) && /تقرير أمان/.test(e.note); } },
     { id: "vulnreport", level: 4, task: "اعمل تقرير ثغرات للكود ده: const _ = require(\"lodash\") 4.17.20", tool: "vulnreport", check: function (e) { return e.ok && /تقرير ثغرات/.test(e.note) && /تحذير|مفيش ثغرات/.test(e.note); } },
@@ -2989,6 +3133,7 @@
     PERMS_KEY: PERM_KEY,
     memory: { list: memLoad, add: memAdd, recall: memRecall, KEY: MEM_KEY },
     rules: { list: rulesLoad, add: ruleAdd, match: rulesMatch, learn: ruleLearn, KEY: RULES_KEY },
+    kb: { index: kbIndex, ask: kbAsk, list: kbLoad, KEY: KB_KEY },
     skills: TOOL_ORDER
   };
 
