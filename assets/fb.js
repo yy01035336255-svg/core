@@ -116,6 +116,22 @@
     return "p" + Math.abs(h).toString(36);
   }
 
+  /* بنحل نتيجة الدخول بعد إعادة التوجيه بدري — قبل أي راوتر يمسح عنوان الصفحة */
+  (function earlyRedirect() {
+    try {
+      var here = String(location.href || "");
+      if (here.indexOf("apiKey=") === -1 && here.indexOf("__/auth") === -1 && here.indexOf("authType=") === -1) return;
+      init().then(function (r) {
+        return mods.auth.getRedirectResult(r.auth);
+      }).then(function (res) {
+        if (res && res.user) {
+          window.__fbUser = res.user;
+          try { document.dispatchEvent(new CustomEvent("core:fb-user", { detail: { email: res.user.email, uid: res.user.uid } })); } catch (e) {}
+        }
+      }).catch(function () {});
+    } catch (error) {}
+  })();
+
   window.YC = window.YC || {};
   window.YC.fb = {
     init: init,
