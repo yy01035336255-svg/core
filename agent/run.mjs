@@ -174,7 +174,7 @@ async function cmdWrite(path, base64, message) {
   await log("review", verdict.ok, (verdict.ok ? "المراجعة عدّت" : "المراجعة رفضت: " + verdict.reasons.join("، ")) + " · " + target + " · " + verdict.size + " بايت", 0);
   if (!verdict.ok) return { ok: false, note: "اترفض قبل الحفظ — " + verdict.reasons.join("، ") };
   const body = {
-    message: message || ("agent: تحديث " + target),
+    message: (message || ("agent: تحديث " + target)) + " [skip ci]",
     content: Buffer.from(content, "utf8").toString("base64"),
     branch: "main",
   };
@@ -274,6 +274,13 @@ async function main() {
 
   const rows = queued;
   for (const row of rows) {
+    // لو المستخدم قفل الزرار في نص الطابور، الباقي بيترفض ويتسجل
+    const again = await switchState();
+    if (!again.enabled) {
+      await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(row.command).slice(0, 100), 0);
+      await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "rejected", note: "الإيجنت مقفول" } });
+      continue;
+    }
     await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "running" } });
     const result = await execute(row.command);
     await sb("/agent_queue?id=eq." + row.id, {
