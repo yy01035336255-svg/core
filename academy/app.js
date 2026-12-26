@@ -21,7 +21,7 @@
   };
 
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
-  var SYNC = { state: "off", message: "على الجهاز بس", timer: null, busy: false };
+  var SYNC = { state: "off", message: "على الجهاز", timer: null, busy: false };
 
   /* ======================== التقدّم ======================== */
   function emptyState() { return { v: 1, lessons: {}, quiz: {}, at: "" }; }
@@ -264,14 +264,14 @@
   }
 
   function scheduleSync() {
-    if (!sbSession()) { setSync("local", "على الجهاز بس"); return; }
+    if (!sbSession()) { setSync("local", "على الجهاز"); return; }
     clearTimeout(SYNC.timer);
     SYNC.timer = setTimeout(function () { syncNow("push"); }, 1200);
   }
 
   async function syncNow(mode) {
     if (SYNC.busy) return;
-    if (!sbSession()) { setSync("local", "على الجهاز بس — سجّل دخول من اللوحة"); return; }
+    if (!sbSession()) { setSync("local", "على الجهاز"); return; }
     SYNC.busy = true;
     setSync("busy", "بزامن…");
     try {
@@ -283,17 +283,17 @@
         }
       }
       await pushRemote();
-      setSync("on", "متزامن مع حسابك");
+      setSync("on", "متزامن");
     } catch (e) {
       if (e && e.status === 401) {
         var next = await refreshSession().catch(function () { return null; });
         if (next) {
-          try { await pushRemote(); setSync("on", "متزامن مع حسابك"); } catch (e2) { setSync("local", "المزامنة مش شغالة — بياناتك على الجهاز"); }
+          try { await pushRemote(); setSync("on", "متزامن"); } catch (e2) { setSync("local", "مش متزامن"); }
         } else {
-          setSync("local", "الجلسة انتهت — بياناتك على الجهاز");
+          setSync("local", "الجلسة انتهت");
         }
       } else {
-        setSync("local", "المزامنة مش شغالة — بياناتك على الجهاز");
+        setSync("local", "مش متزامن");
       }
     } finally {
       SYNC.busy = false;
@@ -668,6 +668,6 @@
     setSync("busy", "بزامن…");
     syncNow("pull").then(function () { render(); });
   } else {
-    setSync("local", "على الجهاز بس — سجّل دخول من اللوحة");
+    setSync("local", "على الجهاز");
   }
 })();
