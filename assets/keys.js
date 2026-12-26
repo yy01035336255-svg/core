@@ -499,6 +499,18 @@
         verify(id);
       });
     }
+    // اللصق لوحده يحفظ: مفيش لصق صامت
+    if (input && !input.dataset.pasteBound) {
+      input.dataset.pasteBound = "1";
+      input.addEventListener("paste", function () {
+        setTimeout(function () {
+          var val = String(input.value || "").trim();
+          if (val.length < 8) return;
+          if (save && !save.disabled) save.click();
+        }, 60);
+      });
+    }
+
     var clear = $("clear-key");
     if (clear && !clear.dataset.keysBound) {
       clear.dataset.keysBound = "1";
@@ -605,6 +617,12 @@
     if (result.ok) item.tested = true;
     writeList(list);
     probeState[id] = { ok: !!result.ok, message: message };
+    try {
+      if (result.ok) localStorage.removeItem("core.keys.lastfail.v1");
+      else localStorage.setItem("core.keys.lastfail.v1", JSON.stringify({
+        provider: item.provider, status: status || 0, message: message, at: Date.now()
+      }));
+    } catch (e) {}
     if (result.ok && roleOf(item) !== "projects") activate(id);
     else render();
   }
