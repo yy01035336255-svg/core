@@ -35,14 +35,46 @@
   <p class="note">اللغات: HTML/CSS/JS · Kotlin · Python · Java · Go · C# بيطلعوا APK. أما PHP وRuby فمالهمش رَن تايم على أندرويد، فبيطلعوا API وموقع/PWA جاهزين للنشر — ولو عايزهم تطبيق، حوّلهم لموقع واطلع منه APK بمسار HTML/JS. وCSS مش لغة بناء: مغطّاة بمسار HTML/JS</p>
 </header>
 
-<p style="text-align:center;margin:14px 0"><a href="review/" style="display:inline-block;text-decoration:none;font-weight:800;font-size:.9rem;padding:11px 18px;border-radius:10px;background:#0F766E;color:#fff">📋 مراجعة ٣١ ديسمبر — كل حاجة جاهزة</a> &nbsp; <a href="a11y/" style="display:inline-block;text-decoration:none;font-weight:800;font-size:.9rem;padding:11px 18px;border-radius:10px;background:#14b8a6;color:#052e2b">⬇️ تثبيت مساعد الوصولية (٣ خطوات)</a></p>
-
 <main id="list"></main>
 
 <footer>التثبيت: نزّل الملف من الموبايل ← افتحه ← «تثبيت» ← لو ظهر تحذير «تطبيق من مصدر غير معروف» اسمح به من الإعدادات.</footer>
 
 <script>
   var APPS = [
+    {
+      file: "app-go.apk",
+      size: 89229168,
+      name: "تطبيق Go + واجهة fyne",
+      lang: "Go · fyne",
+      desc: "تطبيق أندرويد أصلي بلغة Go، اتبنى بـfyne والـAndroid NDK، وفيه زرار بيرجع رد من Go (١ + ١).",
+      steps: ["ثبّت وافتح", "اضغط «اضغط»", "هيظهر رد من Go — ١ + ١ = 2"]
+    },
+    {
+      file: "app-csharp.apk",
+      size: 12475144,
+      name: "تطبيق C# أصلي (.NET for Android)",
+      lang: "C# · .NET 8",
+      desc: "تطبيق أندرويد أصلي بلغة C# على .NET for Android، بواجهة LinearLayout وزرار بيرجع رد من C#.",
+      steps: ["ثبّت وافتح", "اضغط «اضغط»", "هيظهر رد من C# — ١ + ١ = 2"]
+    },
+    {
+      file: "php-api.zip",
+      size: 2091,
+      label: "نزّل الـAPI (ZIP)",
+      name: "PHP — API جاهز للنشر",
+      lang: "PHP",
+      desc: "PHP مالهاش رَن تايم على أندرويد، فالمخرج هنا API جاهز للنشر على أي هوست PHP: index.php بيرجّع JSON.",
+      steps: ["فك الضغط", "ارفع الملفات على هوست PHP", "افتح index.php?x=1&y=2 — هيرجّع JSON بالنتيجة"]
+    },
+    {
+      file: "ruby-site.zip",
+      size: 2629,
+      label: "نزّل الموقع (ZIP)",
+      name: "Ruby — موقع/PWA جاهز للنشر",
+      lang: "Ruby · HTML",
+      desc: "Ruby مالهاش رَن تايم على أندرويد، فالمخرج هنا موقع/PWA جاهز للنشر (HTML + service worker).",
+      steps: ["فك الضغط", "ارفع الملفات على أي هوست ستاتيك", "افتح index.html — يشتغل زي PWA"]
+    },
     {
       file: "app-web.apk",
       size: 3750171,
@@ -111,7 +143,7 @@
     el.innerHTML =
       '<div class="top"><b>' + app.name + '</b><span class="tag">' + app.lang + '</span></div>' +
       '<p class="desc">' + app.desc + '</p>' +
-      '<div class="row"><a class="btn" href="' + url + '" download>نزّل APK</a>' +
+      '<div class="row"><a class="btn" href="' + url + '" download>' + (app.label || "نزّل APK") + '</a>' +
       '<span class="meta">الحجم: ' + human(app.size) + '</span></div>' +
       '<ol>' + app.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + '</ol>';
     return el;
