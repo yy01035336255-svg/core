@@ -2140,6 +2140,35 @@
     }
   };
 
+  TOOLS.usage = {
+    title: "عدّاد التوكنز",
+    level: 3,
+    example: "استخدمت كام توكن النهاردة؟",
+    kw: [[/توكن|token|استهلاك|استخدمت\s+كام|باقي\s+كام|الحد\s+الكلي|ميزانية\s+الموديل/i, 7]],
+    run: function () {
+      var U = window.CoreUsage;
+      if (!U || !U.stats) return { ok: false, text: "عدّاد التوكنز مش متحمّل في الصفحة دي." };
+      var s = U.stats();
+      var lines = ["عدّاد التوكنز — النهاردة " + ar(s.today.total) + " توكن (" + ar(s.today.req) + " طلب) · الشهر " + ar(s.month.total) + " · الإجمالي " + ar(s.all.total) + " من " + ar(s.budget)];
+      lines.push("الباقي من الحد: " + ar(s.remaining) + " توكن (" + ar(100 - s.usedPct) + "٪).");
+      var names = Object.keys(s.month.providers || {});
+      if (names.length) {
+        names.slice(0, 5).forEach(function (p) {
+          var b = s.month.providers[p];
+          lines.push("• " + p + ": " + ar(b.req) + " طلب · داخلة " + ar(b.tin) + " · خارجة " + ar(b.tout) + (b.est ? (" · " + ar(b.est) + " تقديري") : ""));
+        });
+      } else {
+        lines.push("مفيش نداءات مسجّلة الشهر ده لسه.");
+      }
+      if ((s.agents || []).length) {
+        var top = s.agents.slice(0, 3).map(function (a) { return a.agent + " (" + ar(a.req) + " طلب · نجح " + ar(a.ok) + " · فشل " + ar(a.fail) + ")"; });
+        lines.push("أكتر وكلاء بيصرفوا: " + top.join(" · "));
+      }
+      lines.push("الشاشة الكاملة: usage/");
+      return { ok: true, text: lines.join("\n") };
+    }
+  };
+
   /* ---------- بناء ونشر ---------- */
 
   function slugOf(text) {
@@ -2639,6 +2668,7 @@
     { id: "rules-list", level: 3, task: "قواعدي", tool: "rules", check: function (e) { return e.ok && /قواعد التعلم|مفيش قواعد/.test(e.note); } },
     { id: "rules-add", level: 3, task: "أضف قاعدة: قبل أي رفع قارن الملف بالنسخة الأصلية", tool: "rules", check: function (e) { return e.ok && /اتسجلت قاعدة/.test(e.note); } },
     { id: "rules-off", level: 3, task: "عطّل قاعدة 1", tool: "rules", check: function (e) { return e.ok && /عطّلت قاعدة/.test(e.note); } },
+    { id: "usage", level: 3, task: "استخدمت كام توكن النهاردة؟", tool: "usage", check: function (e) { return e.ok && /عدّاد التوكنز/.test(e.note) && /الباقي من الحد/.test(e.note); } },
     { id: "kb-index", level: 4, task: "افهرس معرفتي", tool: "kb", check: function (e) { return e.ok && /فهرست كل اللي عندك/.test(e.note); } },
     { id: "kb-ask", level: 4, task: "إيه اللي عندي عن متجر؟", tool: "kb", check: function (e) { return e.ok && /فهرس معرفتك|مفيش حاجة في فهرسك/.test(e.note); } },
     { id: "syscheck-perm", level: 5, task: "تقرير افحص نظامي لموقع example.com", tool: "syscheck", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
