@@ -181,7 +181,11 @@
           var match = key === p.id || key === p.label || p.label.indexOf(key) !== -1 || key.indexOf(p.id) !== -1;
           if (!match) return;
           var b = bucketDay[key] || {};
-          var real = (b.rtin || 0) + (b.rout || 0), noNum = b.est || 0;
+          // الصفوف القديمة مفيهاش فصل rtin/rout: بنعتبرها حقيقية بس لو مفيش أي نداء تقديري
+          var real = (b.rtin === undefined && b.rout === undefined)
+            ? (b.est ? 0 : ((b.tin || 0) + (b.tout || 0)))
+            : ((b.rtin || 0) + (b.rout || 0));
+          var noNum = b.est || 0;
           if (day === todayKey) { t.req += b.req || 0; t.real += real; t.noNumbers += noNum; }
           if (day.slice(0, 7) === monthKey) { m.req += b.req || 0; m.real += real; m.noNumbers += noNum; }
         });
