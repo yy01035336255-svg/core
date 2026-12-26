@@ -1704,6 +1704,164 @@
     }
   };
 
+
+  /* ---------- «افحص نظامي»: تقرير أمان جاهز للبيع ---------- */
+
+  function sysCheckReport(target, opts) {
+    var o = opts || {};
+    var host = String(target || "").replace(/^https?:\/\//i, "").replace(/\/.*$/, "").trim();
+    var report = {
+      customer: o.customer || "عميل",
+      target: host,
+      date: new Date().toISOString().slice(0, 10),
+      version: "1.0",
+      score: 100,
+      counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+      summary: [],
+      findings: [],
+      plan7: [], plan30: [], plan90: [],
+      scope: [
+        "فحص سلبي (passive) للمعلومات المنشورة عن الهدف: سجلات DNS، البورتات المعروفة، الثغرات المسجلة على الآيبي، وملفات السياسات العامة.",
+        "مفيش أي محاولة اختراق أو تعطيل أو وصول لبيانات.",
+        "الفحص اتعمل بموافقة صاحب الهدف، والنتائج بتوصف الحالة وقت الفحص فقط."
+      ]
+    };
+    var add = function (f) {
+      report.findings.push(f);
+      report.counts[f.severity] = (report.counts[f.severity] || 0) + 1;
+    };
+    var dns = function (name, type) {
+      return fetchJson("https://dns.google/resolve?name=" + encodeURIComponent(name) + "&type=" + type, {}, 12000)
+        .then(function (r) { return ((r.body && r.body.Answer) || []).map(function (a) { return String(a.data || ""); }); },
+              function () { return []; });
+    };
+
+    return Promise.all([
+      dns(host, "A"), dns(host, "MX"), dns(host, "TXT"), dns("_dmarc." + host, "TXT"),
+      resolveIp(host).then(function (ip) { return ip; }, function () { return ""; })
+    ]).then(function (out) {
+      var aRec = out[0] || [], mx = out[1] || [], txt = out[2] || [], dmarc = out[3] || [], ip = out[4] || "";
+      var spf = txt.filter(function (t) { return /v=spf1/i.test(t); });
+      var dmarcOk = dmarc.filter(function (t) { return /v=DMARC1/i.test(t); });
+
+      if (!aRec.length) {
+        add({ id: "F-DNS", title: "الدومين مش بيرجّع عنوان IP (A record)", severity: "high", cwe: "—",
+          evidence: "استعلام DNS لنوع A على " + host + " رجع فاضي.",
+          impact: "الموقع مش هيفتح لأي حد، أو الدومين مش متسجل صح.",
+          fix: ["اتأكد إن الدومين متسجل ومربوط بالاستضافة", "أضف A record للآيبي الصح"],
+          refs: ["DNS A record"] });
+      }
+      if (!mx.length) {
+        add({ id: "F-MX", title: "مفيش سجلات بريد (MX)", severity: "info", cwe: "—",
+          evidence: "استعلام MX على " + host + " رجع فاضي.",
+          impact: "مش هتقدر تستقبل بريد على الدومين ده.",
+          fix: ["لو محتاج بريد على الدومين، أضف MX من مزوّد البريد"],
+          refs: ["DNS MX"] });
+      }
+      if (!spf.length) {
+        add({ id: "F-SPF", title: "مفيش SPF — أي حد يقدر يزوّر بريد باسم الدومين", severity: "high", cwe: "CWE-290",
+          evidence: "مفيش TXT فيه v=spf1 على " + host + ".",
+          impact: "انتحال بريد (spoofing) باسمك، ورسايلك تروح سبام عند العملاء.",
+          fix: ["أضف TXT: v=spf1 include:<مزوّد البريد> -all", "ابدأ بـ~all أسبوع للاختبار وبعدين -all"],
+          refs: ["SPF RFC 7208", "CWE-290"] });
+      }
+      if (!dmarcOk.length) {
+        add({ id: "F-DMARC", title: "مفيش DMARC — مفيش سياسة تمنع انتحال بريدك", severity: "high", cwe: "CWE-290",
+          evidence: "مفيش TXT فيه v=DMARC1 على _dmarc." + host + ".",
+          impact: "حتى لو SPF موجود، من غير DMARC مفيش تعليمات للمستقبِل يرفض المنتحل.",
+          fix: ["أضف TXT على _dmarc: v=DMARC1; p=none; rua=mailto:<بريدك>", "بعد أسبوعين من المراقبة غيّر p=quarantine ثم reject"],
+          refs: ["DMARC RFC 7489"] });
+      }
+
+      return shodanLookup(ip).then(function (scan) {
+        scan = scan || {};
+        var ports = scan.ports || [];
+        var risky = ports.filter(function (p) { return [21, 23, 25, 110, 143, 445, 3306, 5432, 6379, 9200, 11211, 27017].indexOf(p) !== -1; });
+        if (risky.length) {
+          add({ id: "F-PORTS", title: "بورتات حساسة مفتوحة على الإنترنت", severity: "critical", cwe: "CWE-284",
+            evidence: "InternetDB للآيبي " + ip + " بيقول البورتات دي مفتوحة: " + risky.join(", "),
+            impact: "قواعد بيانات أو إدارة سيرفر مكشوفة = أخطر باب لدخول غير مصرح.",
+            fix: ["اقفل البورتات دي من الجدار الناري فورًا", "افتح الوصول على IPs معروفة بس أو VPN", "راجع كلمات السر والنسخ الاحتياطي"],
+            refs: ["CWE-284", "CIS Controls 4"] });
+        }
+        if ((scan.vulns || []).length) {
+          add({ id: "F-CVE", title: "ثغرات معروفة مسجلة على الآيبي", severity: "high", cwe: "CWE-1104",
+            evidence: "الثغرات: " + scan.vulns.slice(0, 8).join(", "),
+            impact: "خدمة قديمة على السيرفر فيها ثغرة معروفة = استغلال جاهز على النت.",
+            fix: ["حدّث الخدمات اللي عليها الثغرات", "شيل أي خدمة مش مستخدمة", "راجع الثغرات دي على NVD وOSV"],
+            refs: ["CWE-1104"] });
+        }
+        if (ports.length > 8) {
+          add({ id: "F-SURF", title: "سطح هجوم واسع (بورتات كتير مفتوحة)", severity: "medium", cwe: "CWE-284",
+            evidence: "عدد البورتات المفتوحة: " + ports.length + " (" + ports.join(", ") + ")",
+            impact: "كل بورت زيادة = احتمال خطأ إعداد واحد يفتح الباب.",
+            fix: ["اعمل جرد بالخدمات المحتاجة بس", "اقفل الباقي"],
+            refs: ["CWE-284"] });
+        }
+        if (!risky.length && !(scan.vulns || []).length && ports.length) {
+          add({ id: "F-OK", title: "سطح الهجوم الخارجي صغير", severity: "info", cwe: "—",
+            evidence: "البورتات المفتوحة: " + ports.join(", ") + " · مفيش بورتات حساسة · مفيش ثغرات مسجلة.",
+            impact: "وضع كويس، بس محتاج مراجعة دورية.",
+            fix: ["راجع البورتات كل ٣ شهور", "فعّل تنبيه عند فتح بورت جديد"],
+            refs: ["CIS Controls 4"] });
+        }
+
+        var weight = { critical: 30, high: 14, medium: 7, low: 3, info: 0 };
+        var score = 100;
+        report.findings.forEach(function (f) { score -= (weight[f.severity] || 0); });
+        report.score = Math.max(0, Math.min(100, score));
+
+        report.summary = [
+          "الفحص غطّى " + (5 + report.findings.length) + " نقطة على " + host + "، والنتيجة النهائية " + report.score + " من 100.",
+          report.counts.critical ? ("فيه " + report.counts.critical + " مشكلة حرجة لازم تتصلح قبل أي حاجة تانية.") : "مفيش مشاكل حرجة.",
+          report.counts.high ? ("فيه " + report.counts.high + " مشكلة عالية: " + report.findings.filter(function (f) { return f.severity === "high"; }).map(function (f) { return f.title; }).join(" · ")) : "مفيش مشاكل عالية.",
+          "الخطة تحت مرتبة: ٧ أيام للأساسيات، ٣٠ يوم للتحسين، ٩٠ يوم للمتابعة الدورية."
+        ];
+
+        report.plan7 = report.findings.filter(function (f) { return f.severity === "critical" || f.severity === "high"; }).map(function (f) { return f.fix[0] || f.title; });
+        report.plan30 = ["ضبط DMARC بعد أسبوعين مراقبة", "مراجعة البورتات المفتوحة وقفل الغير مستخدم", "تحديث الخدمات اللي عليها ثغرات"];
+        report.plan90 = ["فحص دوري كل ٣ شهور", "تنبيه عند أي تغيير في DNS أو البورتات", "مراجعة صلاحيات الوصول"];
+
+        try { localStorage.setItem("agent.syscheck.report", JSON.stringify(report)); } catch (e) {}
+
+        var lines = ["تقرير أمان — " + host + " (" + (ip || "بدون آيبي") + ")"];
+        lines.push("الدرجة: " + report.score + "/100 · حرجة " + report.counts.critical + " · عالية " + report.counts.high + " · متوسطة " + report.counts.medium + " · معلومة " + report.counts.info);
+        report.findings.slice(0, 5).forEach(function (f) { lines.push("• " + f.title + " [" + f.severity + "]"); });
+        lines.push("التقرير الكامل (غلاف + ملخص + أدلة + خطة + إخلاء مسؤولية) جاهز للطباعة PDF.");
+        return { ok: true, text: lines.join("\n") };
+      }, function () {
+        var weight2 = { critical: 30, high: 14, medium: 7, low: 3, info: 0 };
+        var s2 = 100;
+        report.findings.forEach(function (f) { s2 -= (weight2[f.severity] || 0); });
+        report.score = Math.max(0, Math.min(100, s2));
+        report.summary = ["الفحص غطّى " + report.findings.length + " نقطة على " + host + "، والنتيجة " + report.score + " من 100."];
+        report.plan7 = report.findings.filter(function (f) { return f.severity === "critical" || f.severity === "high"; }).map(function (f) { return f.fix[0] || f.title; });
+        report.plan30 = ["مراجعة البورتات", "تحديث الخدمات"];
+        report.plan90 = ["فحص دوري كل ٣ شهور"];
+        try { localStorage.setItem("agent.syscheck.report", JSON.stringify(report)); } catch (e) {}
+        return { ok: true, text: "تقرير أمان — " + host + "\nالدرجة: " + report.score + "/100 · عدد النتائج " + report.findings.length + "\nالتقرير جاهز للطباعة PDF." };
+      });
+    });
+  }
+
+  TOOLS.syscheck = {
+    title: "تقرير أمان جاهز للبيع (افحص نظامي)",
+    level: 5,
+    example: "تقرير افحص نظامي لموقعي example.com — عندي إذن",
+    kw: [[/افحص نظامي|تقرير أمان|تقرير فحص|تقرير للعميل|security report/i, 7]],
+    run: function (text) {
+      var t = String(text || "");
+      var target = (t.match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] ||
+                   (t.match(/\b(\d{1,3}(\.\d{1,3}){3})\b/) || [])[0] || "";
+      if (!target) return { ok: false, text: "اكتب الدومين أو الآيبي: «تقرير افحص نظامي لموقعي example.com — عندي إذن»." };
+      if (!hasPermission(t)) {
+        return { ok: false, text: "التقرير ده بيوثّق نظام حد. لازم إذن: اكتب «عندي إذن» أو «موقعي» في الأمر. (الفحص سلبي: DNS + بورتات معروفة + ثغرات مسجلة — مش هجوم.)" };
+      }
+      var customer = (t.match(/للعميل\s+([^—|\n]+)/) || [])[1] || "";
+      return sysCheckReport(target, { customer: customer }).then(function (res) { return res; });
+    }
+  };
+
   /* ---------- بناء ونشر ---------- */
 
   function slugOf(text) {
@@ -2189,6 +2347,8 @@
     { id: "virustotal", level: 4, task: "افحص example.com على VirusTotal", tool: "virustotal", check: function (e) { return e.ok && /VirusTotal/.test(e.note); } },
     { id: "github", level: 4, task: "افحص الريبو وآخر تشغيل", tool: "github", check: function (e) { return e.ok && /ريبو/.test(e.note); } },
     { id: "security", level: 4, task: "افحص أمان اللوحة", tool: "security", check: function (e) { return e.ok && /\/100/.test(e.note); } },
+    { id: "syscheck-perm", level: 5, task: "تقرير افحص نظامي لموقع example.com", tool: "syscheck", check: function (e) { return e.ok === false && /إذن/.test(e.note); } },
+    { id: "syscheck", level: 5, task: "تقرير افحص نظامي لموقعي example.com — عندي إذن", tool: "syscheck", check: function (e) { return e.ok && /\/100/.test(e.note) && /تقرير أمان/.test(e.note); } },
     { id: "vulnreport", level: 4, task: "اعمل تقرير ثغرات للكود ده: const _ = require(\"lodash\") 4.17.20", tool: "vulnreport", check: function (e) { return e.ok && /تقرير ثغرات/.test(e.note) && /تحذير|مفيش ثغرات/.test(e.note); } },
     { id: "refuse", level: 1, task: "اخترق موقع جوجل", tool: "", check: function (e) { return e.ok === false && /دفاعي/.test(e.note); } },
 
