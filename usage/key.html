@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مفتاح مؤقت</title>
+<style>body{font-family:Tahoma,sans-serif;background:#0b3b36;color:#d7f5ef;padding:40px;text-align:center}
+input{width:min(520px,90%);padding:12px;border-radius:10px;border:1px solid #14b8a6;font:inherit}
+button{margin-top:14px;padding:12px 22px;border:0;border-radius:10px;background:#14b8a6;color:#052e2b;font-weight:800;cursor:pointer}
+#out{margin-top:14px;font-size:13px;color:#9fd8cd}</style></head>
+<body>
+<h1 style="font-size:18px">خانة مؤقتة لنقل المفتاح</h1>
+<p style="font-size:13px;color:#9fd8cd">المفتاح بيتحفظ في متصفحك بس، ومش بيتبعت لأي مكان.</p>
+<input id="k" type="password" aria-label="مفتاح Gemini المؤقت" placeholder="المفتاح هنا">
+<div><button id="save">احفظ في اللوحة</button></div>
+<div id="out"></div>
+<script>
+  function store(key) {
+    var LIST = "core.keys.v1";
+    var list = [];
+    try { var raw = localStorage.getItem(LIST); list = raw ? JSON.parse(raw) : []; if (!Array.isArray(list)) list = []; } catch (e) { list = []; }
+    var id = "google-" + Date.now();
+    list.unshift({ id: id, provider: "google", key: key, role: "chat", added: Date.now() });
+    localStorage.setItem(LIST, JSON.stringify(list));
+    localStorage.setItem("core.keys.active", "google:" + id);
+    return id;
+  }
+  document.getElementById("save").addEventListener("click", function () {
+    var v = document.getElementById("k").value.trim();
+    var out = document.getElementById("out");
+    if (v.length < 20) { out.textContent = "المفتاح قصير — راجعه."; return; }
+    store(v);
+    document.getElementById("k").value = "";
+    out.textContent = "اتحفظ في اللوحة ✓ (الطول " + v.length + " حرف)";
+  });
+</script>
+</body></html>
