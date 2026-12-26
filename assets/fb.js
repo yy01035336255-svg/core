@@ -149,6 +149,39 @@
     } catch (error) {}
   }
 
+  /* زرار ربط Firebase في بوابة الدخول — ضغطة واحدة بجلسة حقيقية على الموبايل */
+  function gateButton() {
+    try {
+      if (!document.getElementById("core-wall")) return;
+      if (document.getElementById("fb-link")) return;
+      var host = document.querySelector("#core-wall .gate-actions") || document.getElementById("core-wall");
+      if (!host) return;
+      var b = document.createElement("button");
+      b.id = "fb-link";
+      b.type = "button";
+      b.className = "ghost";
+      b.style.marginTop = "8px";
+      b.textContent = "ربط Firebase (لمرة واحدة)";
+      b.addEventListener("click", async function () {
+        b.disabled = true;
+        b.textContent = "بفتح جوجل…";
+        try {
+          var u = await signIn();
+          if (u) { b.textContent = "Firebase متصل ✓ " + (u.email || ""); }
+          else { b.textContent = "جرّب تاني"; b.disabled = false; }
+        } catch (e) {
+          b.textContent = "مش قادر: " + String((e && e.message) || e).slice(0, 40);
+          b.disabled = false;
+        }
+      });
+      host.appendChild(b);
+    } catch (e) {}
+  }
+  try {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", gateButton);
+    else gateButton();
+  } catch (e) {}
+
   window.YC = window.YC || {};
   window.YC.fb = {
     init: init,
