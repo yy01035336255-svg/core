@@ -1,0 +1,78 @@
+name: noor-build
+
+# بناء تطبيق «نور الإسلام» من المستودع الخاص على مستودع المنصة العام.
+# السبب: دقايق Actions للمستودعات الخاصة خلصت على الخطة المجانية (بترجع ١ يناير ٢٠٢٧)،
+# فالبلدب الحل الوحيد من غير فلوس: الكود يفضل خاص، والبناء يتم هنا (المستودع ده عام =
+# دقايق مجانية)، والـAPK بيتحط في Release جوه المستودع الخاص نفسه.
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "سبب البناء (اختياري)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noor-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: جيب كود التطبيق (المستودع الخاص)
+        env:
+          PAT: ${{ secrets.AGENT_PAT }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${PAT}@github.com/yy01035336255-svg/noor-al-islam.git" app
+          cd app && git log -1 --format='%h %s'
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: تجهيز مشروع أندرويد
+        working-directory: app
+        run: |
+          flutter create --platforms=android .
+          dart tool/setup_platforms.dart
+          flutter pub get
+
+      - name: فحص
+        working-directory: app
+        run: flutter analyze
+
+      - name: اختبار
+        working-directory: app
+        run: flutter test
+
+      - name: بناء APK
+        working-directory: app
+        run: flutter build apk --release --split-per-abi
+
+      - name: نشر الـAPK في المستودع الخاص
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_PAT }}
+        run: |
+          cd app
+          TAG="v$(date +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            --repo yy01035336255-svg/noor-al-islam \
+            --title "بناء ${GITHUB_RUN_NUMBER}" \
+            --notes "بناء تلقائي من الإيجنت — ${GITHUB_SHA}" \
+            build/app/outputs/flutter-apk/*.apk
+          echo "TAG=$TAG" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh build/app/outputs/flutter-apk/

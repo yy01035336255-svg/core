@@ -1,0 +1,49 @@
+name: agent-run
+
+# مشغّل الإيجنت: كل أمر بيعدّي على حساب الإيجنت + زرار الإيقاف + المراجعة.
+# بيشتغل من نفسه كل ١٠ دقايق (طابور الأوامر)، أو فوراً بأمر يدوي.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "الأمر (سيبه فاضي = نفّذ طابور اللوحة)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: الكود
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: تنفيذ
+        env:
+          AGENT_EMAIL: ${{ secrets.AGENT_EMAIL }}
+          AGENT_PASSWORD: ${{ secrets.AGENT_PASSWORD }}
+          AGENT_PAT: ${{ secrets.AGENT_PAT }}
+          SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
+          SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
+          COMMAND: ${{ inputs.command }}
+        run: |
+          if [ -n "$COMMAND" ]; then
+            node agent/run.mjs --command "$COMMAND"
+          else
+            node agent/run.mjs --queue
+          fi

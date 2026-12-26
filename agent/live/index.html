@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6b57">
+<title>لوحة الإيجنت — مستر يوسف</title>
+<link rel="stylesheet" href="../../shared/brand.css?v=3.99.8">
+<style>
+  body{margin:0;font-family:Tahoma,system-ui,sans-serif;background:#f6f7f5;color:#16211d;line-height:1.8}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#0f6b57;color:#fff}
+  header b{font-size:1.05rem}
+  header a{color:#fff;text-decoration:none;font-size:.85rem;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 12px}
+  main{max-width:820px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid #e3e7e4;border-radius:16px;padding:14px;margin:0 0 12px}
+  .card h2{margin:0 0 8px;font-size:1rem;color:#0f6b57}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pill{border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem}
+  .on{background:#e4f4ec;color:#0f6b57;border:1px solid #b9e0cd}
+  .off{background:#fdeaea;color:#a4242a;border:1px solid #f2c2c4}
+  .muted{color:#6b7772;font-size:.82rem}
+  button{font:inherit;font-weight:800;border-radius:12px;border:1px solid #d5dbd7;background:#fff;padding:10px 16px;cursor:pointer}
+  button.danger{background:#a4242a;color:#fff;border-color:#a4242a}
+  button.go{background:#0f6b57;color:#fff;border-color:#0f6b57}
+  input[type=text]{flex:1;min-width:180px;font:inherit;padding:10px 12px;border:1px solid #d5dbd7;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th,td{text-align:right;padding:7px 6px;border-bottom:1px solid #eef1ef;vertical-align:top}
+  th{color:#6b7772;font-weight:700;font-size:.76rem}
+  .ok{color:#0f6b57;font-weight:800}
+  .bad{color:#a4242a;font-weight:800}
+  .tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:.72rem;background:#eef1ef;color:#4a5651}
+  .tag.rev{background:#fff4d6;color:#8a5b00}
+  .note{font-size:.78rem;color:#6b7772;margin-top:6px}
+  .big{font-size:1.4rem;font-weight:800}
+</style>
+</head>
+<body>
+<header>
+  <b>لوحة الإيجنت</b>
+  <a href="../">رجوع لإيجنت</a>
+</header>
+<main>
+
+  <section class="card">
+    <h2>الحالة</h2>
+    <div class="row">
+      <span id="state-pill" class="pill">…</span>
+      <span id="state-at" class="muted"></span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="switch-btn" class="danger">إيقاف الإيجنت</button>
+      <span class="muted">الإيقاف بيمنع أي أمر من التنفيذ فوراً، وكل محاولة بتتسجل تحت.</span>
+    </div>
+    <div class="note" id="switch-note"></div>
+    <div class="note" id="account-line">حساب الإيجنت: …</div>
+  </section>
+
+  <section class="card">
+    <h2>آخر ٢٠ أمر بنتيجتهم</h2>
+    <div id="log-wrap" class="muted">بيحمّل…</div>
+    <div class="note">كل صف فيه الأمر، نتيجته، ونتيجة المراجعة قبل الحفظ لو الأمر كان تعديل.</div>
+  </section>
+
+  <section class="card">
+    <h2>ابعت أمر للإيجنت</h2>
+    <div class="row">
+      <input type="text" id="cmd" placeholder="مثال: status · list lib · read pubspec.yaml · build · apk">
+      <button id="send" class="go">شغّل</button>
+    </div>
+    <div class="note">الأوامر بتتنفّذ من GitHub Actions خلال ١٠ دقايق كحد أقصى، أو فوراً من مشغّل الإيجنت. لو الزرار مقفول، الأمر بيترفض ويتسجل.</div>
+    <div id="queue-wrap" class="muted" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2>حساب الإيجنت</h2>
+    <div class="note" id="account-detail">…</div>
+  </section>
+
+</main>
+<script src="live.js?v=3.99.8"></script>
+</body>
+</html>
