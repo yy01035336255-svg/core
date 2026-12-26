@@ -48,3 +48,15 @@ jobs:
           else
             node agent/run.mjs --queue
           fi
+
+      # الفحص اللي بيغذّي لوحة «التشغيل الذاتي» في صفحة المتابعة.
+      # بيكتب في Supabase (مش كوميت على main) عشان ميزودش زحمة الدفع.
+      - name: فحص التشغيل الذاتي
+        if: always()
+        env:
+          AGENT_EMAIL: ${{ secrets.AGENT_EMAIL }}
+          AGENT_PASSWORD: ${{ secrets.AGENT_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
+          SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
+        run: node agent/health.mjs || true

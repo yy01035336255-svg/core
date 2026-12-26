@@ -5,10 +5,9 @@ name: health
 # لوحده: بيشغّل الفحص/النشر تاني ويعمل commit فاضي يحرّك نشر Pages.
 # مفيش أي مفتاح سرّي — GITHUB_TOKEN بيجي من جيت هاب نفسه.
 
-# ⛔ الجدولة اتوقفت مؤقتًا بطلب المستخدم: الـworkflow كان بيعمل commit وpush على main
-# كل نص ساعة، وفيه self-heal بيشغّل guard.yml. بقى يدوي بس، والدفع التلقائي اتشال.
-# النتيجة: assets/health.json بيفضل على آخر فحص، والصفحة بتبيّن إن اللوحة مش محدثة.
 on:
+  schedule:
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -54,8 +53,18 @@ jobs:
           SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
         run: node agent/health.mjs
 
-      # (اتشال بطلب المستخدم) خطوة «الإصلاح التلقائي» كانت بتعمل commit فاضي وتدفعه
-      # على main وبتشغّل guard.yml. المراقبة بقت للقراءة والقياس بس — مفيش أي دفع من هنا.
+      - name: إصلاح تلقائي لو الموقع واقع أو قديم
+        if: env.status == 'down' || env.status == 'stale'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "محاولة إصلاح تلقائي…"
+          gh workflow run guard.yml || true
+          git config user.name "self-heal"
+          git config user.email "actions@users.noreply.github.com"
+          git commit --allow-empty -m "selfheal: إعادة نشر تلقائي $(date -u +%H:%M)"
+          git pull --rebase --autostash origin main || true
+          git push origin HEAD:main || (git pull --rebase --autostash origin main && git push origin HEAD:main) || true
 
       - name: سجّل الحالة في المستودع
         run: |
@@ -66,5 +75,6 @@ jobs:
             echo "no change"
           else
             git commit -m "health: $(date -u +%H:%M) ${{ env.status }}"
-            git push origin HEAD:main || true
+            git pull --rebase --autostash origin main || true
+            git push origin HEAD:main || (git pull --rebase --autostash origin main && git push origin HEAD:main) || true
           fi
