@@ -185,7 +185,10 @@
         // فلو آخر فحص قديم، بنقول إن اللوحة مش محدثة بدل ما نعرض حالة قديمة كأنها حقيقية.
         var healthAt = report.health.checked_at ? new Date(report.health.checked_at).getTime() : 0;
         var healthAgeMin = healthAt ? Math.round((Date.now() - healthAt) / 60000) : 0;
-        var frozen = !healthAt || healthAgeMin > 120;
+        // المراقبة الذاتية متوقفة مؤقتًا بطلب المستخدم (الجدولة اتشالت من health.yml).
+        // لما ترجّع الـcron، رجّع القيمة دي false.
+        var MONITOR_PAUSED = true;
+        var frozen = MONITOR_PAUSED || !healthAt || healthAgeMin > 120;
         var hs = frozen ? "مش محدثة" : (report.health.status === "ok" ? "شغال" : (report.health.status === "stale" ? "نشر متأخر" : "واقع"));
         var hk = frozen ? "warn" : (report.health.status === "ok" ? "ok" : (report.health.status === "stale" ? "warn" : "bad"));
         var hd = frozen
