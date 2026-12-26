@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تطبيقات مستر يوسف</title>
+<style>
+  :root { --bg:#0b3b36; --card:#0f4d46; --line:rgba(255,255,255,.16); --txt:#f8fafc; --muted:#a7c4bf; --ok:#34d399; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family: system-ui, Tahoma, sans-serif; line-height:1.9; }
+  header { padding:28px 20px 10px; text-align:center; }
+  h1 { font-size:1.35rem; margin:0 0 6px; }
+  header p { margin:0; color:var(--muted); font-size:.9rem; }
+  main { max-width:900px; margin:0 auto; padding:16px 16px 48px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:grid; gap:10px; }
+  .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .top b { font-size:1rem; }
+  .tag { font-size:.72rem; font-weight:700; padding:2px 9px; border-radius:999px; background:rgba(52,211,153,.16); color:var(--ok); }
+  .desc { margin:0; font-size:.88rem; color:#dbeae7; }
+  .meta { font-size:.78rem; color:var(--muted); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  a.btn { display:inline-block; text-decoration:none; font-weight:800; font-size:.88rem; padding:10px 16px; border-radius:10px; background:#14b8a6; color:#052e2b; }
+  a.btn--ghost { background:transparent; color:#5eead4; border:1px solid var(--line); }
+  ol { margin:6px 0 0; padding-inline-start:20px; font-size:.82rem; color:#dbeae7; }
+  footer { text-align:center; color:var(--muted); font-size:.78rem; padding:0 16px 32px; }
+  code { background:rgba(0,0,0,.25); padding:1px 6px; border-radius:6px; font-size:.8rem; direction:ltr; display:inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>تطبيقات مستر يوسف</h1>
+  <p>كل النسخ هنا تُبنى تلقائيًا على GitHub Actions — الحجم بيتحدّث لوحده مع كل بناء.</p>
+</header>
+
+<main id="list"></main>
+
+<footer>التثبيت: نزّل الملف من الموبايل ← افتحه ← «تثبيت» ← لو ظهر تحذير «تطبيق من مصدر غير معروف» اسمح به من الإعدادات.</footer>
+
+<script>
+  var APPS = [
+    {
+      file: "app-web.apk",
+      name: "تطبيق اللوحة (ويب)",
+      lang: "HTML · CSS · JavaScript",
+      desc: "بيفتح لوحتك جوه التطبيق، ومعاه صفحة بديل لو مفيش نت وزرار «حاول تاني».",
+      steps: ["ثبّت الملف", "افتح التطبيق — هيفتح اللوحة على طول", "لو النت مقطوع هيظهر بديل عربي"]
+    },
+    {
+      file: "app-kotlin.apk",
+      name: "تطبيق Kotlin + واجهة ويب",
+      lang: "Kotlin · HTML · JavaScript",
+      desc: "تطبيق أندرويد أصلي بواجهة ويب، وفيه جسر بين الواجهة وKotlin (زرار بيرجع رد من Kotlin).",
+      steps: ["ثبّت وافتح", "اضغط «نادي Kotlin»", "هيظهر الرد ونتيجة 17+25 محسوبة في Kotlin"]
+    },
+    {
+      file: "app-pycha.apk",
+      name: "تطبيق Kotlin + Python",
+      lang: "Kotlin · Python",
+      desc: "منطق التطبيق ببايثون جواه (Chaquopy)، والواجهة Kotlin. شغال من غير نت.",
+      steps: ["ثبّت وافتح", "الشاشة بتحسب 17+25 بكود بايثون", "محتاج معمارية arm64 (كل الموبايلات الحديثة)"]
+    },
+    {
+      file: "app-a11y.apk",
+      name: "مساعد إمكانية الوصول",
+      lang: "Kotlin · AccessibilityService",
+      desc: "خدمة بتنفّذ أوامر بسيطة (افتح تطبيق · اضغط · اكتب · رجوع · اقرا الشاشة) — بمفتاح رئيسي مقفول افتراضيًا وسجل لكل أمر.",
+      steps: [
+        "ثبّت التطبيق وافتحه",
+        "اضغط «افتح إعدادات إمكانية الوصول» وفعّل «مساعد يوسف»",
+        "ارجع للتطبيق وافتح المفتاح الرئيسي، وافتح القدرات اللي تحتاجها",
+        "جرّب: افتح الإعدادات"
+      ]
+    }
+  ];
+
+  function human(n) {
+    if (!n) return "—";
+    if (n > 1048576) return (n / 1048576).toFixed(2) + " ميجا";
+    return Math.round(n / 1024) + " كيلو";
+  }
+
+  function card(app) {
+    var url = "../dist/" + app.file;
+    var el = document.createElement("section");
+    el.className = "card";
+    el.innerHTML =
+      '<div class="top"><b>' + app.name + '</b><span class="tag">' + app.lang + '</span></div>' +
+      '<p class="desc">' + app.desc + '</p>' +
+      '<div class="row"><a class="btn" href="' + url + '" download>نزّل APK</a>' +
+      '<span class="meta" data-size="' + app.file + '">الحجم: …</span></div>' +
+      '<ol>' + app.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + '</ol>';
+    return el;
+  }
+
+  var list = document.getElementById("list");
+  APPS.forEach(function (app) {
+    list.appendChild(card(app));
+    fetch("../dist/" + app.file, { method: "HEAD", cache: "no-store" })
+      .then(function (r) {
+        var size = r.headers.get("content-length");
+        var slot = list.querySelector('[data-size="' + app.file + '"]');
+        if (slot) slot.textContent = r.ok ? "الحجم: " + human(Number(size)) : "الملف مش موجود دلوقتي";
+      })
+      .catch(function () {
+        var slot = list.querySelector('[data-size="' + app.file + '"]');
+        if (slot) slot.textContent = "مش قادر أقرا الحجم";
+      });
+  });
+</script>
+</body>
+</html>
