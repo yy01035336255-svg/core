@@ -46,12 +46,33 @@
     return String(value).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; });
   }
 
+  // المفتاح اللي بيتحفظ هنا هو نفسه اللي المحادثة والوكيل بيستخدموه
+  var SHARED = {
+    gemini: "core.key.google",
+    groq: "core.key.groq",
+    openrouter: "core.key.openrouter",
+    deepseek: "core.key.deepseek",
+    anthropic: "core.key.anthropic",
+    zai: "core.key.zai",
+    cerebras: "core.key.cerebras",
+    cloudflare: "core.cf.token"
+  };
+
   function keyOf(id) {
-    try { return String(store.get(KEY_PREFIX + id, "") || ""); } catch (e) { return ""; }
+    try {
+      var shared = SHARED[id];
+      if (shared) {
+        var v = store.get(shared, "");
+        if (v) return String(v);
+      }
+      return String(store.get(KEY_PREFIX + id, "") || "");
+    } catch (e) { return ""; }
   }
 
   function setKey(id, value) {
     try {
+      var shared = SHARED[id];
+      if (shared) store.set(shared, value);
       if (!value) { store.remove(KEY_PREFIX + id); return; }
       store.set(KEY_PREFIX + id, value);
     } catch (e) {}
