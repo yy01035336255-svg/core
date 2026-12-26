@@ -48,6 +48,22 @@ jobs:
           flutter build apk --release --target-platform android-x64
           ls -lh build/app/outputs/flutter-apk/
 
+      - name: توقيع نسخة الاختبار
+        working-directory: app
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "build-tools=$BT"
+          keytool -genkeypair -v -keystore /tmp/test.jks -storepass testtest -keypass testtest \
+            -alias t -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Noor Test" > /dev/null 2>&1
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          "$BT/zipalign" -f -p 4 "$APK" /tmp/aligned.apk
+          "$BT/apksigner" sign --ks /tmp/test.jks --ks-pass pass:testtest --key-pass pass:testtest \
+            --out /tmp/signed.apk /tmp/aligned.apk
+          cp /tmp/signed.apk "$APK"
+          "$BT/apksigner" verify --print-certs "$APK" | head -5
+          ls -lh build/app/outputs/flutter-apk/
+
       - name: تفعيل KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
