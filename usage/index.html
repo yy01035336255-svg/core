@@ -157,6 +157,9 @@
     document.getElementById("t-month").textContent = fmt(s.month.total);
     document.getElementById("t-month-sub").textContent = "توكن · " + fmt(s.month.req) + " طلب";
     document.getElementById("t-all").textContent = fmt(s.all.total);
+    var nowD = new Date();
+    var todayKey = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0");
+    var monthKey = todayKey.slice(0, 7);
     var rawData = {};
     try { rawData = JSON.parse(localStorage.getItem("core.usage.v1") || "{}") || {}; } catch (e) { rawData = {}; }
     var rawDays = rawData.days || {};
@@ -218,9 +221,6 @@
     try { caps = JSON.parse(localStorage.getItem("core.usage.provcaps.v1") || "{}") || {}; } catch (e) { caps = {}; }
     var raw = {};
     try { raw = JSON.parse(localStorage.getItem("core.usage.v1") || "{}") || {}; } catch (e) { raw = {}; }
-    var today = new Date();
-    var todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
-    var monthKey = todayKey.slice(0, 7);
     var list = PROVS.map(function (p) {
       var t = { req: 0, real: 0, noNumbers: 0 }, m = { req: 0, real: 0, noNumbers: 0 };
       Object.keys(raw.days || {}).forEach(function (day) {
