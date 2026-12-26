@@ -85,12 +85,8 @@
       var item = el.closest ? el.closest(".section-item") : null;
       var labelEl = item ? item.querySelector(".section-label") : null;
       var iconEl = item ? item.querySelector(".section-icon") : null;
-      var group = "";
-      var grid = el.closest ? el.closest(".section-grid") : null;
-      if (grid) {
-        var sec = grid.closest(".section");
-        group = sec ? (sec.getAttribute("data-section") || "") : "";
-      }
+      var sec = el.closest ? el.closest(".section") : null;
+      var group = sec ? (sec.getAttribute("data-section") || "") : "";
       if (!group && el.closest && el.closest("#tabs")) group = "pinned";
       /* اختصارات الشاشة الرئيسية مش أدوات — مالهاش مفتاح، والمفتاح الحقيقي على الأداة نفسها */
       if (group === "home") continue;
