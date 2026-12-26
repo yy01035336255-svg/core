@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.1";
+  var APP_VERSION = "3.99.0";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -306,6 +306,7 @@
     if (!bucket) bucket = data.days[day][p] = { req: 0, tin: 0, tout: 0, est: 0 };
     bucket.req += 1; bucket.tin += realIn; bucket.tout += realOut;
     if (est) bucket.est += 1;
+    else { bucket.rtin = (bucket.rtin || 0) + realIn; bucket.rout = (bucket.rout || 0) + realOut; }
     USAGE_SEQ += 1;
     var call = {
       id: day + "-" + Date.now() + "-" + USAGE_SEQ, at: Date.now(), day: day,
@@ -534,11 +535,58 @@
     return out;
   }
 
+  var USAGE_PROVCAPS_KEY = "core.usage.provcaps.v1";
+
+  function usageProviderCaps() {
+    try { return JSON.parse(localStorage.getItem(USAGE_PROVCAPS_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+
+  function usageSetProviderCap(id, n) {
+    var caps = usageProviderCaps();
+    caps[id] = Number(n) || 0;
+    try { localStorage.setItem(USAGE_PROVCAPS_KEY, JSON.stringify(caps)); } catch (e) {}
+    return usageProviders();
+  }
+
+  // تقرير لكل مزوّد على حدة: أرقام حقيقية بس من رد المزوّد.
+  // النداءات اللي المزوّد مرجّعش فيها عدّاد بتتعد لوحدها (noNumbers) — مش بتتحوّل لرقم مخترع.
+  function usageProviders() {
+    var data = usageLoad();
+    var today = usageDay();
+    var monthPrefix = today.slice(0, 7);
+    var caps = usageProviderCaps();
+    var out = [];
+    Object.keys(PROVIDERS).forEach(function (id) {
+      var spec = PROVIDERS[id] || {};
+      var t = { req: 0, real: 0, noNumbers: 0 };
+      var m = { req: 0, real: 0, noNumbers: 0 };
+      Object.keys(data.days || {}).forEach(function (day) {
+        var b = (data.days[day] || {})[id];
+        if (!b) return;
+        var real = (b.rtin || 0) + (b.rout || 0);
+        var noNum = b.est || 0;
+        if (day === today) { t.req += b.req || 0; t.real += real; t.noNumbers += noNum; }
+        if (day.slice(0, 7) === monthPrefix) { m.req += b.req || 0; m.real += real; m.noNumbers += noNum; }
+      });
+      var connected = false;
+      try { connected = !!localStorage.getItem(spec.keyStore || ""); } catch (e) {}
+      var cap = Number(caps[id]) || 0;
+      out.push({
+        id: id, label: spec.label || id, free: !!spec.free, connected: connected,
+        today: t, month: m, cap: cap,
+        remaining: cap ? Math.max(0, cap - m.real) : null,
+        pct: cap ? Math.min(100, Math.round(m.real * 100 / cap)) : null
+      });
+    });
+    return out;
+  }
+
   window.CoreUsage = {
     check: usageCheck, notify: usageNotify, limits: usageLimits, setLimits: usageSetLimits,
     flush: usageFlushQueue, THRESHOLDS: USAGE_THRESHOLDS,
     record: usageRecord, patch: usagePatch, stats: usageStats,
     budget: usageBudget, setBudget: usageSetBudget, load: usageLoad,
+    providers: usageProviders, setProviderCap: usageSetProviderCap,
     estimate: usageEstimate, KEY: USAGE_KEY, BUDGET_KEY: USAGE_BUDGET_KEY
   };
 
