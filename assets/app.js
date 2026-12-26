@@ -5119,6 +5119,34 @@
             payload: trimMessages(thread.messages)
           });
         } catch (chatError) {
+          // الموديل مش مدعوم على المفتاح ده: بدّل لموديل تاني من نفس المزوّد لوحده،
+          // بدل ما نرمي الخطأ في وش المستخدم ونسيبه يختار بإيده.
+          if (!gateway && chatError && chatError.modelMissing && provider && provider.models) {
+            var tried = plan.modelId;
+            var order = provider.models.map(function (m) { return m && m.id; }).filter(function (id) {
+              return id && id !== tried;
+            }).slice(0, 2);
+            for (var mi = 0; mi < order.length; mi += 1) {
+              try {
+                result = await runToolLoop({
+                  providerKey: providerKey,
+                  modelId: order[mi],
+                  gateway: "",
+                  payload: trimMessages(thread.messages)
+                });
+                plan.modelId = order[mi];
+                if (modelEl) modelEl.value = order[mi];
+                var swapNote = "الموديل " + tried + " مش مدعوم على المفتاح ده — اتنقلت لوحدي لـ " + order[mi] + " واشتغل.";
+                if (window.CoreKeys && window.CoreKeys.note) window.CoreKeys.note(swapNote);
+                if (runStatus) runStatus.textContent = swapNote;
+                chatError = null;
+                break;
+              } catch (nextError) {
+                if (!(nextError && nextError.modelMissing)) { chatError = nextError; break; }
+              }
+            }
+          }
+          if (chatError) {
           var alt = (!gateway && isCapOrRefusal(chatError) && window.CoreKeys && window.CoreKeys.fallbackChat)
             ? window.CoreKeys.fallbackChat(providerKey)
             : null;
@@ -5135,6 +5163,7 @@
             gateway: "",
             payload: trimMessages(thread.messages)
           });
+          }
         }
 
         thread.messages.push({
