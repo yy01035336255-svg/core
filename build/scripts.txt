@@ -1,3 +1,5 @@
+assets/backend-config.js
+assets/fb.js
 assets/google-auth.js
 assets/vendor/qrcode.min.js
 assets/app.js
