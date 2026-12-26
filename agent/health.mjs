@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* ============================================================
-   فحص التشغيل الذاتي — بيتشغّل من health.yml كل نص ساعة
+   فحص التشغيل الذاتي — بيتشغّل من agent-run كل ١٠ دقايق
    ------------------------------------------------------------
    بيسأل: الطابور فيه كام مستني؟ كام فشل؟ آخر مرة الإيجنت اشتغل
-   إمتى؟ آخر run في Actions نتيجته إيه؟ وبيكتب ده في assets/health.json
+   إمتى؟ آخر run في Actions نتيجته إيه؟ وبيكتب صف واحد في agent_logs (source=health)
    اللي صفحة المتابعة والتطبيق بيقروه. لو التشغيل واقف بيعلّم
-   status=down عشان الإصلاح الذاتي في health.yml يتنفّذ.
+   وصفحة المتابعة بتقرا الصف ده وتعرضه في لوحة «التشغيل الذاتي».
    ============================================================ */
 
 const SB = (process.env.SB_URL || "https://jbmhwoxrvcokvsaerlla.supabase.co").replace(/\/+$/, "");
@@ -78,18 +78,6 @@ async function main() {
   const idle = logIdle === null ? runIdle : (runIdle === null ? logIdle : Math.min(logIdle, runIdle));
   const stalled = idle === null || idle > STALE_MINUTES;
   const runBad = !!(run && run.conclusion && run.conclusion !== "success");
-
-  health.queue = {
-    waiting: waiting,
-    failed: failed,
-    running: running,
-    last_log_at: lastLog,
-    last_run_at: run ? run.at : null,
-    last_run_conclusion: run ? run.conclusion : null,
-    idle_minutes: idle,
-    stalled: stalled,
-    checked_at: new Date().toISOString(),
-  };
 
   // بنكتب صف واحد بس في agent_logs (source=health) — صفحة المتابعة بتقراه
   // من غير أي كوميت على main
