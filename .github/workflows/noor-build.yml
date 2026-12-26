@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: noor-build
@@ -76,3 +77,24 @@ jobs:
             build/app/outputs/flutter-apk/*.apk
           echo "TAG=$TAG" >> "$GITHUB_STEP_SUMMARY"
           ls -lh build/app/outputs/flutter-apk/
+
+  # حارس الزرار: لو المستخدم قفل الإيجنت والبناء شغال، الـrun بيتلغي فوراً
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: راقب زرار الإيقاف كل ٣٠ ثانية
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SB="https://jbmhwoxrvcokvsaerlla.supabase.co"
+          KEY="sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
+          for i in $(seq 1 120); do
+            sleep 30
+            ON=$(curl -s "$SB/rest/v1/agent_switch?id=eq.main&select=enabled" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" | jq -r '.[0].enabled // "true"')
+            if [ "$ON" = "false" ]; then
+              echo "الإيجنت مقفول — بلغي البناء"
+              gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" || true
+              exit 0
+            fi
+          done
