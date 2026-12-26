@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "0 22 * * *"
   workflow_dispatch:
+    inputs:
+      preview:
+        description: "تجربة: اطبع التقرير من غير حفظ ولا إشعار"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -34,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
           SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
-        run: node agent/report.mjs
+        run: node agent/report.mjs ${{ inputs.preview && '--text-only' || '' }}
 
       - name: احفظ التقرير في المستودع
         if: always()

@@ -21,6 +21,8 @@ const GH = process.env.GH_TOKEN || "";
 const REPO = process.env.CORE_REPO || "yy01035336255-svg/core";
 const OWNER = process.env.OWNER_UID || "239d4a93-00e1-4363-b561-aac117eab53d";
 const SINCE = new Date(Date.now() - 24 * 3600 * 1000);
+// --text-only: يطبع التقرير بس من غير أي حفظ أو إشعار (للاختبار)
+const TEXT_ONLY = process.argv.includes("--text-only");
 
 let TOKEN = "";
 
@@ -135,6 +137,12 @@ async function main() {
   }
   const text = buildText(queue, sites, stageBlock);
   const today = new Date().toISOString().slice(0, 10);
+
+  if (TEXT_ONLY) {
+    console.log("(تجربة) التقرير مطبوع تحت — مفيش حفظ ومفيش إشعار.\n");
+    console.log(text);
+    return;
+  }
 
   const saved = await rest("/watch_reports", {
     method: "POST",
