@@ -1,5 +1,5 @@
 /* أداة المحل — service worker للعمل بدون إنترنت */
-var CACHE = 'shop-tool-v2';
+var CACHE = 'shop-tool-v3';
 var ASSETS = ['./', './index.html', './app.js'];
 
 self.addEventListener('install', function (e) {
