@@ -117,27 +117,42 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       li.textContent = text;
       log.appendChild(li);
     }
-    fetch("../assets/health.json?cb=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.json(); })
-      .then(function (h) {
-        var q = h.queue || {};
-        chips.innerHTML = "";
-        // لوحة الحالة مش محدثة: المراقبة الذاتية متوقفة مؤقتًا، فآخر فحص قديم
-        var at = h.checked_at ? new Date(h.checked_at).getTime() : 0;
-        if (!at || (Date.now() - at) / 60000 > 120) {
-          chip("لوحة الحالة مش محدثة", "active");
-        }
-        var down = !!q.stalled;
-        chip(down ? "واقف" : "شغال", down ? "active" : "done");
-        chip("آخر نشاط: " + (q.idle_minutes === null || q.idle_minutes === undefined ? "مش معروف" : q.idle_minutes + " دقيقة"));
-        chip("مستني: " + (q.waiting || 0));
-        chip("فشل: " + (q.failed || 0), q.failed ? "active" : "");
-        if (q.running) chip("شغال دلوقتي: " + q.running);
-        if (q.note) line(q.note);
-        if (q.last_run_at) line("آخر تشغيل: " + String(q.last_run_at).replace("T", " ").slice(0, 16));
-        if (q.last_run_conclusion) line("نتيجة آخر run: " + q.last_run_conclusion);
+    var SB = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+    var SBKEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+    var sess = null;
+    try { sess = JSON.parse(localStorage.getItem("core.auth.session") || "null"); } catch (e) { sess = null; }
+    function show(q) {
+      chips.innerHTML = "";
+      var down = !!q.stalled;
+      chip(down ? "واقف" : "شغال", down ? "active" : "done");
+      chip("آخر نشاط: " + (q.idle_minutes === null || q.idle_minutes === undefined ? "مش معروف" : q.idle_minutes + " دقيقة"));
+      chip("مستني: " + (q.waiting || 0));
+      chip("فشل: " + (q.failed || 0), q.failed ? "active" : "");
+      if (q.running) chip("شغال دلوقتي: " + q.running);
+      log.innerHTML = "";
+      if (q.note) line(q.note);
+      if (q.last_run_at) line("آخر تشغيل: " + String(q.last_run_at).replace("T", " ").slice(0, 16));
+      if (q.last_run_conclusion) line("نتيجة آخر run: " + q.last_run_conclusion);
+    }
+    function fallback() {
+      fetch("../assets/health.json?cb=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (h) { show(h.queue || {}); })
+        .catch(function () { chips.innerHTML = ""; chip("مش قادر أقرا الحالة"); });
+    }
+    if (sess && sess.token) {
+      fetch(SB + "/rest/v1/agent_logs?select=note,created_at&source=eq.health&order=id.desc&limit=1", {
+        headers: { apikey: SBKEY, Authorization: "Bearer " + sess.token }, cache: "no-store"
       })
-      .catch(function () { chips.innerHTML = ""; chip("مش قادر أقرا الحالة"); });
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          if (!rows || !rows[0] || !rows[0].note) { fallback(); return; }
+          show(JSON.parse(rows[0].note));
+        })
+        .catch(fallback);
+    } else {
+      fallback();
+    }
 
     fetch("../reports/daily/latest.json?cb=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
