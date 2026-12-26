@@ -156,7 +156,7 @@
       if (r.auth.currentUser) return r.auth.currentUser;
       var provider = new mods.auth.GoogleAuthProvider();
       var popup = mods.auth.signInWithPopup(r.auth, provider);
-      var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 20000); });
+      var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 8000); });
       var res = await Promise.race([popup.then(function (x) { return x && x.user ? x.user : null; }).catch(function () { return null; }), timeout]);
       return res || null;
     } catch (error) { return null; }
