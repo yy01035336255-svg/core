@@ -40,6 +40,7 @@
   var APPS = [
     {
       file: "app-web.apk",
+      size: 3750171,
       name: "تطبيق اللوحة (ويب)",
       lang: "HTML · CSS · JavaScript",
       desc: "بيفتح لوحتك جوه التطبيق، ومعاه صفحة بديل لو مفيش نت وزرار «حاول تاني».",
@@ -47,6 +48,7 @@
     },
     {
       file: "app-kotlin.apk",
+      size: 3178050,
       name: "تطبيق Kotlin + واجهة ويب",
       lang: "Kotlin · HTML · JavaScript",
       desc: "تطبيق أندرويد أصلي بواجهة ويب، وفيه جسر بين الواجهة وKotlin (زرار بيرجع رد من Kotlin).",
@@ -54,6 +56,7 @@
     },
     {
       file: "app-pycha.apk",
+      size: 17480342,
       name: "تطبيق Kotlin + Python",
       lang: "Kotlin · Python",
       desc: "منطق التطبيق ببايثون جواه (Chaquopy)، والواجهة Kotlin. شغال من غير نت.",
@@ -61,6 +64,7 @@
     },
     {
       file: "app-a11y.apk",
+      size: 3183000,
       name: "مساعد إمكانية الوصول",
       lang: "Kotlin · AccessibilityService",
       desc: "خدمة بتنفّذ أوامر بسيطة (افتح تطبيق · اضغط · اكتب · رجوع · اقرا الشاشة) — بمفتاح رئيسي مقفول افتراضيًا وسجل لكل أمر.",
@@ -87,24 +91,14 @@
       '<div class="top"><b>' + app.name + '</b><span class="tag">' + app.lang + '</span></div>' +
       '<p class="desc">' + app.desc + '</p>' +
       '<div class="row"><a class="btn" href="' + url + '" download>نزّل APK</a>' +
-      '<span class="meta" data-size="' + app.file + '">الحجم: …</span></div>' +
+      '<span class="meta">الحجم: ' + human(app.size) + '</span></div>' +
       '<ol>' + app.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + '</ol>';
     return el;
   }
 
   var list = document.getElementById("list");
   APPS.forEach(function (app) {
-    list.appendChild(card(app));
-    fetch(url, { method: "HEAD", cache: "no-store" })
-      .then(function (r) {
-        var size = r.headers.get("content-length");
-        var slot = list.querySelector('[data-size="' + app.file + '"]');
-        if (slot) slot.textContent = r.ok ? "الحجم: " + human(Number(size)) : "الملف مش موجود دلوقتي";
-      })
-      .catch(function () {
-        var slot = list.querySelector('[data-size="' + app.file + '"]');
-        if (slot) slot.textContent = "مش قادر أقرا الحجم";
-      });
+    try { list.appendChild(card(app)); } catch (e) {}
   });
 </script>
 </body>
