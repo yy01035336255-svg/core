@@ -2261,6 +2261,201 @@
     }
   };
 
+  /* ---------- تحليل بيانات أوسع ---------- */
+  function dtUnesc(s) { return String(s || "").replace(/\\n/g, "\n").replace(/\\t/g, "\t"); }
+  function dtNum(v) {
+    var t = String(v == null ? "" : v).replace(/[٬,\s]/g, "").replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
+    if (t === "" || !/^-?\d+(?:\.\d+)?$/.test(t)) return null;
+    var n = parseFloat(t);
+    return isFinite(n) ? n : null;
+  }
+  function dtSorted(a) { return a.slice().sort(function (x, y) { return x - y; }); }
+  function dtMean(a) { if (!a.length) return 0; var s = 0; a.forEach(function (x) { s += x; }); return s / a.length; }
+  function dtMedian(a) {
+    if (!a.length) return 0;
+    var s = dtSorted(a), m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+  function dtPct(a, p) {
+    if (!a.length) return 0;
+    var s = dtSorted(a), i = Math.min(s.length - 1, Math.max(0, Math.round((p / 100) * (s.length - 1))));
+    return s[i];
+  }
+  function dtSd(a) {
+    if (a.length < 2) return 0;
+    var m = dtMean(a), s = 0;
+    a.forEach(function (x) { s += (x - m) * (x - m); });
+    return Math.sqrt(s / (a.length - 1));
+  }
+  function dtCorr(x, y) {
+    var n = Math.min(x.length, y.length);
+    if (n < 3) return null;
+    var mx = dtMean(x), my = dtMean(y), sx = 0, sy = 0, sxy = 0;
+    for (var i = 0; i < n; i += 1) { var dx = x[i] - mx, dy = y[i] - my; sx += dx * dx; sy += dy * dy; sxy += dx * dy; }
+    if (sx === 0 || sy === 0) return null;
+    return sxy / Math.sqrt(sx * sy);
+  }
+  function dtFmt(n) {
+    if (n == null || !isFinite(n)) return "—";
+    var r = Math.round(n * 100) / 100;
+    var str = String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return str.replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(Number(d)); });
+  }
+
+  TOOLS.data = {
+    title: "تحليل بيانات أوسع — أعمدة · ارتباط · شواذ · تجميع",
+    level: 6,
+    example: "تحليل بيانات: الاسم,المبلغ,الشهر\\nعلي,100,1\\nسارة,250,2\\nمنى,120,1 حسب الشهر",
+    kw: [[/تحليل\s+(?:أوسع|أعمق|متقدم|كامل|بيانات|جدول\s+متقدم)|إحصاء\s+(?:متقدم|كامل)|ارتباط|مئين|شواذ|outlier|group\s*by|تجميع\s+حسب|أعمدة\s+الجدول/i, 6]],
+    run: function (text) {
+      var t = String(text || "").trim();
+      var body = t.replace(/^(?:تحليل\s+(?:أوسع|أعمق|متقدم|كامل|بيانات(?:\s+(?:أوسع|أعمق|متقدم|كامل))?|جدول\s+متقدم)|إحصاء\s+(?:متقدم|كامل))\s*:?\s*/i, "").trim();
+      if (!body) {
+        return {
+          ok: true,
+          text: "التحليل الأوسع بياخد جدول في سطر واحد: الأعمدة في أول سطر، والصفوف بعده، والسطر الجديد بـ \\n.\n" +
+                "مثال: تحليل بيانات: الاسم,المبلغ,الشهر\\nعلي,100,1\\nسارة,250,2\\nمنى,120,1\n" +
+                "وبيعمل: نوع كل عمود · القيم الناقصة · المتوسط والوسيط والمئين ٩٠ · الشواذ · الارتباط بين الأعمدة الرقمية · اتجاه أول نص vs آخره.\n" +
+                "ولو عايز تجميع: زوّد «حسب الشهر» في الآخر."
+        };
+      }
+      var groupName = "";
+      var gm = body.match(/\s+حسب\s+([^\s,;|]+)\s*$/);
+      if (gm) { groupName = gm[1].trim(); body = body.slice(0, gm.index).trim(); }
+
+      var raw = dtUnesc(body).split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l !== ""; });
+      if (raw.length < 2) return { ok: false, text: "محتاج سطر أعمدة + صف بيانات واحد على الأقل. السطور بـ \\n والأعمدة بفاصلة." };
+
+      var counts = { ",": 0, ";": 0, "|": 0, "\t": 0 };
+      raw[0].split("").forEach(function (ch) { if (counts[ch] !== undefined) counts[ch] += 1; });
+      var delim = ",", best = -1;
+      Object.keys(counts).forEach(function (k) { if (counts[k] > best) { best = counts[k]; delim = k; } });
+
+      var head, rows;
+      if (best <= 0) {
+        head = [raw[0].trim()];
+        rows = raw.slice(1).map(function (l) { return [l.trim()]; });
+        if (rows.length < 2) return { ok: false, text: "مش لاقي فاصل بين الأعمدة، والسطور مش كفاية لعمود واحد. استخدم فاصلة (,) أو (;) أو (|)." };
+      } else {
+        head = raw[0].split(delim).map(function (c) { return c.trim(); });
+        rows = raw.slice(1).map(function (l) { return l.split(delim).map(function (c) { return c.trim(); }); });
+      }
+      var width = head.length;
+      rows.forEach(function (r) { while (r.length < width) r.push(""); r.length = width; });
+
+      var cols = head.map(function (name, idx) {
+        var vals = rows.map(function (r) { return r[idx]; });
+        var present = vals.filter(function (v) { return v !== ""; });
+        var nums = [], isNum = present.length > 0;
+        present.forEach(function (v) { var n = dtNum(v); if (n === null) isNum = false; else nums.push(n); });
+        var uniq = {};
+        present.forEach(function (v) { uniq[v] = (uniq[v] || 0) + 1; });
+        var top = Object.keys(uniq).sort(function (a, b) { return uniq[b] - uniq[a]; }).slice(0, 3);
+        return {
+          name: name || ("عمود " + ar(idx + 1)), idx: idx, isNum: isNum && nums.length > 0,
+          nums: nums, present: present.length, missing: rows.length - present.length,
+          uniq: Object.keys(uniq).length, top: top, counts: uniq
+        };
+      });
+
+      var lines = [];
+      lines.push("تحليل الجدول: " + ar(rows.length) + " صف · " + ar(width) + " عمود" + (best <= 0 ? " (عمود واحد بس — مفيش فاصل)" : " · الفاصل «" + (delim === "\t" ? "تاب" : delim) + "»") + ".");
+
+      var colBits = [];
+      cols.forEach(function (c) {
+        var bit = c.name + ": " + (c.isNum ? "أرقام" : "نصوص") + " · " + ar(c.present) + " قيمة" +
+          (c.missing ? " · ناقص " + ar(c.missing) : "") + " · " + ar(c.uniq) + " مختلف";
+        if (!c.isNum && c.top.length) bit += " · الأكثر: " + c.top.slice(0, 2).map(function (v) { return v + " (" + ar(c.counts[v]) + ")"; }).join(", ");
+        colBits.push("• " + bit);
+      });
+      lines.push("الأعمدة:");
+      lines = lines.concat(colBits);
+
+      var numCols = cols.filter(function (c) { return c.isNum && c.nums.length >= 2; });
+      if (numCols.length) {
+        lines.push("الأرقام:");
+        numCols.forEach(function (c) {
+          var a = c.nums;
+          var q1 = dtPct(a, 25), q3 = dtPct(a, 75), iqr = q3 - q1;
+          var out = a.filter(function (x) { return x < q1 - 1.5 * iqr || x > q3 + 1.5 * iqr; });
+          lines.push("• " + c.name + ": مجموع " + dtFmt(a.reduce(function (s, x) { return s + x; }, 0)) +
+            " · متوسط " + dtFmt(dtMean(a)) + " · وسيط " + dtFmt(dtMedian(a)) +
+            " · مئين ٩٠ " + dtFmt(dtPct(a, 90)) + " · أقل " + dtFmt(dtSorted(a)[0]) + " · أعلى " + dtFmt(dtSorted(a)[a.length - 1]) +
+            " · تشتت " + dtFmt(dtSd(a)) +
+            (out.length ? " · شواذ " + ar(out.length) + " (" + out.slice(0, 3).map(dtFmt).join(", ") + ")" : " · مفيش شواذ"));
+        });
+
+        if (numCols.length >= 2) {
+          var pairs = [];
+          for (var i = 0; i < numCols.length; i += 1) {
+            for (var j = i + 1; j < numCols.length; j += 1) {
+              var r = dtCorr(numCols[i].nums, numCols[j].nums);
+              if (r != null) pairs.push({ a: numCols[i].name, b: numCols[j].name, r: r });
+            }
+          }
+          pairs.sort(function (x, y) { return Math.abs(y.r) - Math.abs(x.r); });
+          var strong = pairs.filter(function (p) { return Math.abs(p.r) >= 0.5; });
+          if (strong.length) {
+            lines.push("الارتباط:");
+            strong.slice(0, 3).forEach(function (p) {
+              var dir = p.r > 0 ? "طردي" : "عكسي";
+              lines.push("• " + p.a + " ↔ " + p.b + ": " + dtFmt(p.r) + " (" + dir + " " + (Math.abs(p.r) >= 0.8 ? "قوي" : "متوسط") + ")");
+            });
+          } else {
+            lines.push("الارتباط: مفيش ارتباط واضح بين الأعمدة الرقمية (كل |r| أقل من ٠٫٥).");
+          }
+        }
+
+        if (rows.length >= 4) {
+          var half = Math.floor(rows.length / 2);
+          var trends = [];
+          numCols.forEach(function (c) {
+            var first = c.nums.slice(0, half), second = c.nums.slice(half);
+            if (first.length && second.length) {
+              var m1 = dtMean(first), m2 = dtMean(second);
+              if (m1 !== 0) trends.push({ name: c.name, pct: ((m2 - m1) / Math.abs(m1)) * 100 });
+            }
+          });
+          trends.sort(function (x, y) { return Math.abs(y.pct) - Math.abs(x.pct); });
+          if (trends.length) {
+            var tr = trends[0];
+            lines.push("الاتجاه (أول نص الصفوف vs آخرها): " + tr.name + " " + (tr.pct >= 0 ? "زاد " : "قل ") + dtFmt(Math.abs(tr.pct)) + "٪.");
+          }
+        }
+      } else {
+        lines.push("الأرقام: مفيش عمود رقمي فيه قيمتين على الأقل — التحليل الإحصائي محتاج أرقام.");
+      }
+
+      if (groupName) {
+        var gc = cols.filter(function (c) { return c.name === groupName; })[0] ||
+                 cols.filter(function (c) { return c.name.indexOf(groupName) !== -1; })[0];
+        if (!gc) {
+          lines.push("التجميع: مفيش عمود اسمه «" + clip(groupName, 20) + "» — الأعمدة: " + cols.map(function (c) { return c.name; }).join(", ") + ".");
+        } else {
+          var metric = numCols.filter(function (c) { return c.idx !== gc.idx; })[0];
+          var groups = {};
+          rows.forEach(function (r) {
+            var k = r[gc.idx] || "(فاضي)";
+            groups[k] = groups[k] || { n: 0, sum: 0 };
+            groups[k].n += 1;
+            if (metric) { var v = dtNum(r[metric.idx]); if (v !== null) groups[k].sum += v; }
+          });
+          var keys = Object.keys(groups).sort(function (a, b) { return groups[b].n - groups[a].n; });
+          lines.push("التجميع حسب «" + gc.name + "» (" + ar(keys.length) + (keys.length >= 3 && keys.length <= 10 ? " مجموعات" : " مجموعة") + (metric ? " · " + metric.name : "") + "):");
+          keys.slice(0, 5).forEach(function (k) {
+            var g = groups[k];
+            lines.push("• " + clip(k, 24) + ": " + ar(g.n) + " صف" + (metric ? " · مجموع " + dtFmt(g.sum) + " · متوسط " + dtFmt(g.sum / g.n) : ""));
+          });
+          if (keys.length > 5) lines.push("… و" + ar(keys.length - 5) + " مجموعة تانية.");
+        }
+      } else if (cols.length >= 2) {
+        lines.push("عايز تجميع؟ زوّد «حسب " + cols[0].name + "» في آخر الأمر.");
+      }
+
+      return { ok: true, text: lines.join("\n") };
+    }
+  };
+
   TOOLS.usage = {
     title: "عدّاد التوكنز",
     level: 3,
@@ -2815,6 +3010,9 @@
     { id: "patch-diff", level: 5, task: "باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}", tool: "patch", check: function (e) { return e.ok && /\+\+\+ b\/cart\.js/.test(e.note) && /\+١ سطر/.test(e.note) && /@@ -1 \+1 @@/.test(e.note); } },
     { id: "patch-same", level: 5, task: "باتش cart.js | let x=1 | let x=1", tool: "patch", check: function (e) { return e.ok && /مفيش تغيير/.test(e.note); } },
     { id: "patch-esc", level: 5, task: "باتش app.js | let a=1\nlet b=2 | let a=1\nlet b=3\nlet c=4", tool: "patch", check: function (e) { return e.ok && /\+٢ سطر/.test(e.note) && /−١ سطر/.test(e.note); } },
+    { id: "data-cols", level: 6, task: "تحليل بيانات: الاسم,المبلغ,الشهر\nعلي,100,1\nسارة,250,2\nمنى,120,1\nخالد,900,3", tool: "data", check: function (e) { return e.ok && /٤ صف/.test(e.note) && /المبلغ/.test(e.note) && /متوسط/.test(e.note); } },
+    { id: "data-outlier", level: 6, task: "تحليل بيانات أوسع: المبلغ\n100\n120\n250\n900\n110\n130", tool: "data", check: function (e) { return e.ok && /شواذ/.test(e.note) && /٩٠٠/.test(e.note); } },
+    { id: "data-group", level: 6, task: "تحليل بيانات: الاسم,المبلغ,الشهر\nعلي,100,1\nسارة,250,2\nمنى,120,1\nخالد,900,3 حسب الشهر", tool: "data", check: function (e) { return e.ok && /التجميع حسب/.test(e.note) && /٣ مجموعات/.test(e.note); } },
     { id: "ask", level: 6, task: "اشرحلي الفرق بين API و webhook", tool: "ask", check: function (e) { return e.ok && e.note.length > 40; } }
   ];
 
