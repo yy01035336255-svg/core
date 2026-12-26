@@ -1,17 +1,15 @@
 package com.youssef.a11y
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
-import android.text.InputType
 import android.view.Gravity
 import android.widget.Button
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -20,21 +18,27 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * شاشة الإعدادات: المفتاح الرئيسي، القدرات المسموحة، حالة القناة،
- * أمر يدوي، السجل، وزرار إيقاف فوري.
+ * شاشة واحدة بسيطة:
+ *  ١) زرار كبير «شغّل الوصولية» بيفتح شاشة إعدادات الوصولية بتاعة النظام على طول.
+ *  ٢) الشاشة بتعرف لوحدها إذا كانت الخدمة شغالة، وبتعلّم ✓ أول ما ترجع من الإعدادات.
+ *  ٣) المفتاح الرئيسي والقدرات.
  *
- * مفيش أي إعداد بيتكتب هنا: معرّف الجهاز بيتولّد لوحده، والقناة جاهزة من أول تشغيل.
- * الخدمة نفسها مش بتنفّذ أي حاجة والمفتاح مقفول.
+ * مفيش أي كتابة ولا توكنز: معرّف الجهاز بيتولّد لوحده والقناة بتشتغل من أول تشغيل.
  */
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var statusText: TextView
+    private lateinit var statusView: TextView
+    private lateinit var hintView: TextView
     private lateinit var master: Switch
     private lateinit var logView: TextView
-    private lateinit var commandInput: EditText
-    private lateinit var resultView: TextView
-    private lateinit var deviceView: TextView
-    private lateinit var channelStatus: TextView
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            refreshStatus()
+            handler.postDelayed(this, 1500)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,77 +46,102 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0B3B36"))
-            setPadding(40, 48, 40, 48)
+            setPadding(48, 64, 48, 48)
         }
 
-        root.addView(title("مساعد يوسف — إمكانية الوصول"))
+        root.addView(TextView(this).apply {
+            text = "مساعد يوسف"
+            setTextColor(Color.WHITE)
+            textSize = 26f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 8)
+        })
 
-        statusText = TextView(this).apply {
-            setTextColor(Color.parseColor("#A7F3D0"))
-            textSize = 13f
-            setPadding(0, 0, 0, 12)
+        root.addView(TextView(this).apply {
+            text = "محتاج تفعيل واحد بس"
+            setTextColor(Color.parseColor("#5EEAD4"))
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 32)
+        })
+
+        statusView = TextView(this).apply {
+            setTextColor(Color.parseColor("#FDE68A"))
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 6)
         }
-        root.addView(statusText)
+        root.addView(statusView)
 
+        hintView = TextView(this).apply {
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 28)
+        }
+        root.addView(hintView)
+
+        /* الزرار الكبير */
         root.addView(Button(this).apply {
-            text = "افتح إعدادات إمكانية الوصول"
+            text = "شغّل الوصولية"
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#0F766E"))
+            setPadding(0, 36, 0, 36)
             setOnClickListener {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                try {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    Toast.makeText(
+                        this@MainActivity,
+                        "اختار «مساعد يوسف» وفعّله، وبعدين ارجع",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "مش قادر أفتح الإعدادات", Toast.LENGTH_SHORT).show()
+                }
             }
         })
 
+        root.addView(Button(this).apply {
+            text = "افتح إعدادات التطبيق"
+            setTextColor(Color.parseColor("#A7F3D0"))
+            setBackgroundColor(Color.parseColor("#134E4A"))
+            setOnClickListener {
+                try {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + packageName)
+                        )
+                    )
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "مش قادر أفتح الإعدادات", Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
+
+        /* المفتاح الرئيسي */
         master = Switch(this).apply {
             text = "المفتاح الرئيسي (لازم يكون مفتوح)"
             isChecked = AgentPrefs.isMasterOn(this@MainActivity)
             setTextColor(Color.WHITE)
-            setPadding(0, 16, 0, 0)
+            textSize = 16f
+            setPadding(0, 40, 0, 0)
             setOnCheckedChangeListener { _, on ->
                 AgentPrefs.setMaster(this@MainActivity, on)
-                refresh()
+                refreshLog()
             }
         }
         root.addView(master)
 
-        root.addView(Button(this).apply {
-            text = "إيقاف فوري (يقفل المفتاح)"
-            setBackgroundColor(Color.parseColor("#B91C1C"))
-            setOnClickListener {
-                AgentPrefs.setMaster(this@MainActivity, false)
-                master.isChecked = false
-                refresh()
-            }
-        })
-
-        /* ---------- القناة ---------- */
-
-        root.addView(sectionLabel("قناة الأوامر"))
-
-        channelStatus = TextView(this).apply {
-            setTextColor(Color.parseColor("#FDE68A"))
-            textSize = 13f
-            setPadding(0, 0, 0, 6)
-        }
-        root.addView(channelStatus)
-
-        deviceView = TextView(this).apply {
+        root.addView(TextView(this).apply {
+            text = "المفتاح مقفول = أي أمر بيترفض وبيتسجل. افتحه بس لما تكون عايز المساعد ينفّذ."
             setTextColor(Color.parseColor("#94A3B8"))
-            textSize = 10f
-            typeface = android.graphics.Typeface.MONOSPACE
-            setPadding(0, 0, 0, 8)
-        }
-        root.addView(deviceView)
-
-        root.addView(Button(this).apply {
-            text = "معرّف جديد (يلغي أي وصول قديم للجهاز)"
-            setOnClickListener {
-                deviceView.text = "معرّف الجهاز: " + AgentPrefs.newDeviceId(this@MainActivity)
-                toast("اتولّد معرّف جديد — القديم بقى ملغي")
-                refresh()
-            }
+            textSize = 11f
+            setPadding(0, 4, 0, 16)
         })
 
-        /* ---------- القدرات ---------- */
-
+        /* القدرات */
         root.addView(sectionLabel("القدرات المسموحة"))
 
         AgentPrefs.ALL_CAPS.forEach { cap ->
@@ -124,95 +153,72 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        /* ---------- أمر يدوي ---------- */
-
-        root.addView(sectionLabel("أمر يدوي"))
-
-        commandInput = EditText(this).apply {
-            hint = "مثال: افتح الإعدادات"
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#94A3B8"))
-            inputType = InputType.TYPE_CLASS_TEXT
-        }
-        root.addView(commandInput)
-
-        root.addView(Button(this).apply {
-            text = "نفّذ"
-            setOnClickListener { runManual() }
-        })
-
-        resultView = TextView(this).apply {
-            setTextColor(Color.parseColor("#FDE68A"))
-            textSize = 13f
-            setPadding(0, 10, 0, 16)
-        }
-        root.addView(resultView)
-
-        /* ---------- السجل ---------- */
-
-        root.addView(sectionLabel("السجل (آخر ٢٠٠ أمر)"))
+        /* السجل */
+        root.addView(sectionLabel("السجل"))
 
         logView = TextView(this).apply {
             setTextColor(Color.parseColor("#E2E8F0"))
-            textSize = 11f
+            textSize = 10f
             typeface = android.graphics.Typeface.MONOSPACE
         }
         root.addView(logView)
 
-        root.addView(Button(this).apply {
-            text = "امسح السجل"
-            setOnClickListener {
-                AgentPrefs.clearLog(this@MainActivity)
-                refresh()
-            }
-        })
-
         setContentView(ScrollView(this).apply { addView(root) })
-        refresh()
+        refreshStatus()
+        refreshLog()
     }
 
     override fun onResume() {
         super.onResume()
-        refresh()
+        refreshStatus()
+        refreshLog()
+        handler.post(ticker)
     }
 
-    private fun runManual() {
-        val cmd = commandInput.text.toString().trim()
-        if (cmd.isEmpty()) {
-            resultView.text = "اكتب أمر الأول."
-            return
-        }
-        val service = AgentAccessibilityService.instance
-        if (service == null) {
-            resultView.text = "الخدمة مش متصلة. فعّل «مساعد يوسف» من إعدادات إمكانية الوصول."
-            AgentPrefs.log(this, "المستخدم", cmd, "الخدمة مش متصلة")
-            refresh()
-            return
-        }
-        resultView.text = service.runCommand(cmd)
-        refresh()
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(ticker)
     }
 
-    private fun refresh() {
+    /** الخدمة مفعّلة في إعدادات النظام؟ (بيشتغل حتى لو التطبيق لسه فاتح) */
+    private fun isServiceEnabled(): Boolean {
+        val enabled = try {
+            Settings.Secure.getString(
+                contentResolver,
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            )
+        } catch (e: Exception) {
+            null
+        } ?: return false
+        return enabled.split(':').any { it.contains(packageName) }
+    }
+
+    private fun refreshStatus() {
+        val enabled = isServiceEnabled()
         val connected = AgentAccessibilityService.instance != null
-        statusText.text = if (connected) "الخدمة متصلة ✓" else "الخدمة مش متصلة — فعّلها من الإعدادات"
+        when {
+            enabled && connected -> {
+                statusView.text = "الخدمة شغالة ✓"
+                statusView.setTextColor(Color.parseColor("#6EE7B7"))
+                hintView.text = "تمام — مفيش حاجة تانية"
+            }
+            enabled -> {
+                statusView.text = "مفعّلة — بتربط…"
+                statusView.setTextColor(Color.parseColor("#FDE68A"))
+                hintView.text = "استنى ثانية"
+            }
+            else -> {
+                statusView.text = "الخدمة مش شغالة"
+                statusView.setTextColor(Color.parseColor("#FCA5A5"))
+                hintView.text = "دوس الزرار اللي تحت وفعّل «مساعد يوسف»"
+            }
+        }
         master.isChecked = AgentPrefs.isMasterOn(this)
-        channelStatus.text = "حالة القناة: " + AgentPrefs.channelStatus(this)
-        deviceView.text = "معرّف الجهاز: " + AgentPrefs.deviceId(this)
+    }
+
+    private fun refreshLog() {
         val lines = AgentPrefs.readLog(this)
-        logView.text = if (lines.isEmpty()) "—" else lines.take(40).joinToString("\n")
-    }
-
-    private fun toast(text: String) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun title(text: String): TextView = TextView(this).apply {
-        this.text = text
-        setTextColor(Color.WHITE)
-        textSize = 20f
-        gravity = Gravity.CENTER
-        setPadding(0, 0, 0, 20)
+        logView.text = if (lines.isEmpty()) "—" else lines.take(15).joinToString("\n")
     }
 
     private fun sectionLabel(text: String): TextView = TextView(this).apply {
