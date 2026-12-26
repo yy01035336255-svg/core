@@ -2925,7 +2925,7 @@
       ok: !!result.ok,
       refused: !!result.refused,
       need: result.need || "",
-      state: result.ok ? "ok" : (result.need ? "key" : "fail"),
+      state: result.ok ? "ok" : (result.need ? "key" : (/لازم إذن|محتاج إذن/.test(String(result.text || "")) ? "permit" : "fail")),
       note: (function () {
         var body = String(result.text || "");
         if (skill === "project") return body;
@@ -3165,12 +3165,13 @@
       return;
     }
     list.slice().reverse().slice(0, 30).forEach(function (item) {
-      var st = item.state || (item.ok ? "ok" : (item.need ? "key" : "fail"));
-      var row = el("div", "ag-row" + (st === "fail" ? " ag-row-bad" : (st === "key" ? " ag-row-key" : "")));
-      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "✓" : (st === "key" ? "⚠" : "✗")));
+      var st = item.state || (item.ok ? "ok" : (item.need ? "key" : (/لازم إذن|محتاج إذن/.test(String(item.note || "")) ? "permit" : "fail")));
+      var row = el("div", "ag-row" + (st === "fail" ? " ag-row-bad" : ((st === "key" || st === "permit") ? " ag-row-key" : "")));
+      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "✓" : ((st === "key" || st === "permit") ? "⚠" : "✗")));
       row.appendChild(el("span", "ag-time", stamp(item.at)));
       row.appendChild(el("span", "ag-skill", item.skill || "—"));
       if (st === "key") row.appendChild(el("span", "ag-need", "محتاج مفتاح" + (item.need ? ": " + item.need : "")));
+      if (st === "permit") row.appendChild(el("span", "ag-need", "محتاج إذن"));
       row.appendChild(el("span", "ag-text", item.text || "(فاضي)"));
       row.appendChild(el("span", "ag-note", item.note || ""));
       if (item.link) {
