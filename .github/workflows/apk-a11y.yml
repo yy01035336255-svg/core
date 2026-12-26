@@ -40,6 +40,7 @@ jobs:
           cp $P/MainActivity.kt $P/app/src/main/java/com/youssef/a11y/MainActivity.kt
           cp $P/AgentPrefs.kt $P/app/src/main/java/com/youssef/a11y/AgentPrefs.kt
           cp $P/AgentAccessibilityService.kt $P/app/src/main/java/com/youssef/a11y/AgentAccessibilityService.kt
+          cp $P/CommandChannel.kt $P/app/src/main/java/com/youssef/a11y/CommandChannel.kt
           echo "sdk.dir=$ANDROID_HOME" > $P/local.properties
           printf 'android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx3g\n' > $P/gradle.properties
 
