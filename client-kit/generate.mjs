@@ -13,7 +13,28 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname));
 const TEMPLATE = path.join(ROOT, "template");
+const TEMPLATES = path.join(ROOT, "templates");
 const ALLOWED = ["index.html", "style.css", "app.js"];
+
+/* القوالب الخمسة: كل نوع نشاط له قالبه. "food" هو القالب الأصلي في template/،
+   والباقي في templates/<kind>/. أي نوع مش معروف بيوقف بخطأ واضح بدل ما ياخد قالب غلط. */
+const KINDS = {
+  food: "template",
+  "مطعم": "template", "مخبز": "template", "أكل": "template", "اكل": "template",
+  clinic: "templates/clinic", "عيادة": "templates/clinic", "دكتور": "templates/clinic",
+  store: "templates/store", "متجر": "templates/store", "محل": "templates/store",
+  services: "templates/services", "خدمات": "templates/services", "صيانة": "templates/services",
+  education: "templates/education", "تعليم": "templates/education", "كورس": "templates/education"
+};
+
+function templateDir(kind) {
+  const key = String(kind || "food").trim().toLowerCase();
+  const dir = KINDS[key];
+  if (!dir) fail("نوع النشاط مش معروف: " + kind + " — المتاح: " + Object.keys(KINDS).join(" · "));
+  const full = path.join(ROOT, dir);
+  if (!fs.existsSync(full)) fail("مجلد القالب مش موجود: " + dir);
+  return full;
+}
 const REQUIRED = ["name", "slug", "tagline", "about", "phone", "whatsapp", "address", "hours", "color", "services"];
 
 function fail(message) {
@@ -79,9 +100,12 @@ const map = {
   OPTIONS: optionsHtml
 };
 
+const templatePath = templateDir(client.kind);
+const kindLabel = String(client.kind || "food").trim();
+
 fs.mkdirSync(outDir, { recursive: true });
 ALLOWED.forEach((file) => {
-  const from = path.join(TEMPLATE, file);
+  const from = path.join(templatePath, file);
   if (!fs.existsSync(from)) fail("ملف القالب ناقص: " + file);
   let text = fs.readFileSync(from, "utf8");
   Object.keys(map).forEach((key) => { text = text.split("{{" + key + "}}").join(map[key]); });
@@ -94,6 +118,7 @@ const guide = [
   "# " + client.name,
   "",
   "موقع تعريفي بسيط: صفحة واحدة، من غير أي حساب ولا قاعدة بيانات ولا مفاتيح.",
+  "القالب: " + kindLabel + " (" + path.relative(ROOT, templatePath) + ")",
   "",
   "## إيه اللي جواه",
   "- صفحة واحدة فيها: التعريف، الخدمات والأسعار، والمواعيد.",
