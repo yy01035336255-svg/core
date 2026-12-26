@@ -228,6 +228,21 @@ async function cmdSecret(action, name, base64) {
     : { ok: false, note: "فشل الحفظ (" + result.status + ")" };
 }
 
+/* تعديل جراحي: بتدور على نص قديم مرة واحدة بس وتبدله — مفيد للملفات الكبيرة */
+async function cmdPatch(path, oldB64, newB64) {
+  if (!APP) return NO_APP();
+  const target = String(path || "").replace(/^\/+/, "");
+  const before = Buffer.from(String(oldB64 || ""), "base64").toString("utf8");
+  const after = Buffer.from(String(newB64 || ""), "base64").toString("utf8");
+  if (!before) return { ok: false, note: "لازم النص القديم" };
+  const file = await ghFile(target);
+  if (!file) return { ok: false, note: "الملف مش موجود: " + target };
+  const hits = file.content.split(before).length - 1;
+  if (hits !== 1) return { ok: false, note: "النص القديم اتلقى " + hits + " مرة — لازم مرة واحدة بالظبط" };
+  const next = file.content.replace(before, after);
+  return cmdWrite(target, Buffer.from(next, "utf8").toString("base64"), "agent: patch " + target);
+}
+
 async function cmdBuild() {
   const dispatch = await gh("/repos/" + CORE + "/actions/workflows/noor-build.yml/dispatches", {
     method: "POST",
@@ -347,6 +362,10 @@ function parse(text) {
     // write <path> <base64> [رسالة]
     return { command, path: rest[0], base64: rest[1], message: rest.slice(2).join(" ") };
   }
+  if (command === "patch") {
+    // patch <path> <old_base64> <new_base64>
+    return { command, path: rest[0], oldB64: rest[1], newB64: rest[2] };
+  }
   if (command === "secret") {
     // secret set|del <name> [base64]
     return { command, action: (rest[0] || "").toLowerCase(), name: rest[1], base64: rest[2] };
@@ -364,6 +383,7 @@ async function execute(text) {
     else if (parsed.command === "read") result = await cmdRead(parsed.arg);
     else if (parsed.command === "write") result = await cmdWrite(parsed.path, parsed.base64, parsed.message);
     else if (parsed.command === "secret") result = await cmdSecret(parsed.action, parsed.name, parsed.base64);
+    else if (parsed.command === "patch") result = await cmdPatch(parsed.path, parsed.oldB64, parsed.newB64);
     else if (parsed.command === "build") result = await cmdBuild();
     else if (parsed.command === "apk") result = await cmdApk();
     else result = { ok: false, note: "أمر غير معروف: " + parsed.command };
