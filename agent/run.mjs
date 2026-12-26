@@ -294,6 +294,14 @@ async function cancelRunning() {
 
 /* ---------- التنفيذ ---------- */
 
+/* مهلة لكل أمر: لو الأداة علّقت، الأمر بيفشل ويتسجل بدل ما يوقف الطابور كله */
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve({ ok: false, note: "عدّت المهلة (" + Math.round(ms / 1000) + " ثانية)" }), ms)),
+  ]);
+}
+
 function parse(text) {
   const clean = String(text || "").trim();
   const [head, ...rest] = clean.split(/\s+/);
@@ -339,7 +347,7 @@ async function main() {
   if (!gate.enabled) {
     let waiting = [];
     if (useQueue && !single) {
-      const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command");
+      const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command,note");
       waiting = Array.isArray(pending.data) ? pending.data : [];
     }
     const killed = await cancelRunning();
@@ -367,7 +375,7 @@ async function main() {
   // ٣) الطابور
   if (!useQueue) { out("مفيش أمر. استخدم --command أو --queue"); process.exit(0); }
 
-  const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command");
+  const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command,note");
   const rows = Array.isArray(pending.data) ? pending.data : [];
   if (!rows.length) { out("الطابور فاضي"); return; }
 
@@ -381,12 +389,21 @@ async function main() {
       continue;
     }
     await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "running" } });
-    const result = await execute(row.command);
+    // كل أمر له مهلة، ولو فشل بيتعاد لوحده (مرتين كحد أقصى) — وكل محاولة بتتسجل
+    const result = await withTimeout(execute(row.command), 90000);
+    const attempt = Number((String(row.note || "").match(/محاولة\s*(\d+)/) || [])[1] || 0) + 1;
+    const retry = !result.ok && attempt < 3;
     await sb("/agent_queue?id=eq." + row.id, {
       method: "PATCH",
       prefer: "return=minimal",
-      body: { status: result.ok ? "done" : "failed", note: String(result.note || "").slice(0, 300) },
+      body: {
+        status: result.ok ? "done" : (retry ? "queued" : "failed"),
+        note: "محاولة " + attempt + " · " + String(result.note || "").slice(0, 260),
+      },
     });
+    if (retry) {
+      await log("retry", false, "الأمر هيتعاد (محاولة " + (attempt + 1) + "): " + String(row.command).slice(0, 80), 0);
+    }
     done.push({ command: row.command, ok: result.ok });
   }
   await notify(done);
