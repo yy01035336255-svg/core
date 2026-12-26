@@ -92,6 +92,8 @@
         group = sec ? (sec.getAttribute("data-section") || "") : "";
       }
       if (!group && el.closest && el.closest("#tabs")) group = "pinned";
+      /* اختصارات الشاشة الرئيسية مش أدوات — مالهاش مفتاح، والمفتاح الحقيقي على الأداة نفسها */
+      if (group === "home") continue;
       out.push({
         id: id,
         label: String((labelEl ? labelEl.textContent : el.textContent) || id).trim(),
