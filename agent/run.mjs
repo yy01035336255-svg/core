@@ -72,12 +72,21 @@ async function log(tool, ok, note, ms = 0, source = "agent") {
 /* ---------- زرار الإيقاف ---------- */
 
 async function switchState() {
-  const result = await sb("/agent_switch?id=eq.main&select=enabled,updated_at");
+  const result = await sb("/agent_switch?id=eq.main&select=enabled,updated_at,paused_until");
   if (!result.ok || !Array.isArray(result.data) || !result.data.length) {
     // لو الزرار نفسه مش مقروء، الإيجنت بيقف — الأمان قبل الشغل
     return { enabled: false, reason: "زرار الإيقاف مش مقروء (" + result.status + ")" };
   }
-  return { enabled: result.data[0].enabled === true, at: result.data[0].updated_at };
+  const row = result.data[0];
+  const until = row.paused_until ? new Date(row.paused_until) : null;
+  const paused = !!(until && until.getTime() > Date.now());
+  const left = paused ? Math.ceil((until.getTime() - Date.now()) / 60000) : 0;
+  return {
+    enabled: row.enabled === true && !paused,
+    at: row.updated_at,
+    pausedUntil: row.paused_until || null,
+    reason: paused ? "موقوف لحد " + until.toISOString().slice(0, 16).replace("T", " ") + " (فاضل " + left + " دقيقة)" : "",
+  };
 }
 
 /* ---------- جيت هاب ---------- */

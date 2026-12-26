@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f6b57">
 <title>لوحة الإيجنت — مستر يوسف</title>
-<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../shared/brand.css?v=3.99.8">
 <style>
   body{margin:0;font-family:Tahoma,system-ui,sans-serif;background:#f6f7f5;color:#16211d;line-height:1.8}
@@ -23,6 +22,7 @@
   button{font:inherit;font-weight:800;border-radius:12px;border:1px solid #d5dbd7;background:#fff;padding:10px 16px;cursor:pointer}
   button.danger{background:#a4242a;color:#fff;border-color:#a4242a}
   button.go{background:#0f6b57;color:#fff;border-color:#0f6b57}
+  button:disabled{opacity:.6}
   input[type=text]{flex:1;min-width:180px;font:inherit;padding:10px 12px;border:1px solid #d5dbd7;border-radius:12px}
   table{width:100%;border-collapse:collapse;font-size:.82rem}
   th,td{text-align:right;padding:7px 6px;border-bottom:1px solid #eef1ef;vertical-align:top}
@@ -32,7 +32,11 @@
   .tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:.72rem;background:#eef1ef;color:#4a5651}
   .tag.rev{background:#fff4d6;color:#8a5b00}
   .note{font-size:.78rem;color:#6b7772;margin-top:6px}
-  .big{font-size:1.4rem;font-weight:800}
+  #paused-box{margin-top:10px;padding:12px;border-radius:14px;background:#fdeaea;border:1px solid #f2c2c4}
+  #paused-box[hidden]{display:none}
+  #countdown{font-size:1.5rem;font-weight:800;color:#a4242a;letter-spacing:1px}
+  .bind{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.85rem}
+  .dot{width:9px;height:9px;border-radius:50%;background:#0f6b57;display:inline-block}
 </style>
 </head>
 <body>
@@ -43,17 +47,28 @@
 <main>
 
   <section class="card">
-    <h2>الحالة</h2>
+    <h2>زرار الإيقاف</h2>
     <div class="row">
       <span id="state-pill" class="pill">…</span>
       <span id="state-at" class="muted"></span>
     </div>
+
+    <div id="paused-box" hidden>
+      <div>الإيجنت موقوف — فاضل <span id="countdown">--:--:--</span></div>
+      <div class="muted" id="paused-until"></div>
+    </div>
+
     <div class="row" style="margin-top:10px">
-      <button id="switch-btn" class="danger">إيقاف الإيجنت</button>
-      <span class="muted">الإيقاف بيمنع أي أمر من التنفيذ فوراً، وكل محاولة بتتسجل تحت.</span>
+      <button id="switch-btn" class="danger">⏸️ إيقاف الإيجنت ٢٤ ساعة</button>
+      <span class="muted">ضغطة واحدة توقف كل حاجة ٢٤ ساعة — ويفضل موقوف لو قفلت الصفحة وفتحتها.</span>
     </div>
     <div class="note" id="switch-note"></div>
-    <div class="note" id="account-line">حساب الإيجنت: …</div>
+  </section>
+
+  <section class="card">
+    <h2>ربط الحساب</h2>
+    <div class="bind" id="bind-line"><span class="dot"></span> بيتأكد…</div>
+    <div class="note" id="account-line"></div>
   </section>
 
   <section class="card">
@@ -68,7 +83,7 @@
       <input type="text" id="cmd" placeholder="مثال: status · list lib · read pubspec.yaml · build · apk">
       <button id="send" class="go">شغّل</button>
     </div>
-    <div class="note">الأوامر بتتنفّذ من GitHub Actions خلال ١٠ دقايق كحد أقصى، أو فوراً من مشغّل الإيجنت. لو الزرار مقفول، الأمر بيترفض ويتسجل.</div>
+    <div class="note">الأوامر بتتنفّذ من المنصة كل دقيقتين (أو فوراً من مشغّل الإيجنت). لو الزرار موقوف، الأمر بيترفض ويتسجل.</div>
     <div id="queue-wrap" class="muted" style="margin-top:8px"></div>
   </section>
 
@@ -78,7 +93,7 @@
       <input type="text" id="model-key" placeholder="مفتاح Groq أو Gemini المجاني — بيتحفظ في قاعدة بياناتك بس">
       <button id="model-save" class="go">احفظ</button>
     </div>
-    <div class="note" id="model-note">لو المفتاح موجود، خطوة المراجعة بتسأل موديل حقيقي يقرأ التغيير ويقول رأيه. القواعد بتفضل حاجز أمان تحته. المفتاح بيتخزن في جدول مقفول — مفيش حد يقراه غير الإيجنت.</div>
+    <div class="note" id="model-note">لو المفتاح موجود، خطوة المراجعة بتسأل موديل حقيقي يقرأ التغيير ويقول رأيه. القواعد بتفضل حاجز أمان تحته.</div>
   </section>
 
   <section class="card">
@@ -87,6 +102,6 @@
   </section>
 
 </main>
-<script src="live.js?v=3.99.8"></script>
+<script src="live.js?v=4.0.1"></script>
 </body>
 </html>
