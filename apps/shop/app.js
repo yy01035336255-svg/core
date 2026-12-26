@@ -246,6 +246,27 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       'الضمان: ' + d.warranty + ' يوم';
   }
 
+  /* QR كـ canvas بحدود بكسل واضحة (أوضح للمسح من الـ SVG) */
+  function qrCanvas(qr, px) {
+    var count = qr.getModuleCount(), margin = 4;
+    var size = (count + margin * 2) * px;
+    var c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000000';
+    for (var r = 0; r < count; r++) {
+      for (var col = 0; col < count; col++) {
+        if (qr.isDark(r, col)) ctx.fillRect((col + margin) * px, (r + margin) * px, px, px);
+      }
+    }
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', 'كود الفاتورة');
+    return c;
+  }
+
   function renderReceipt(d) {
     $('rNo').textContent = d.no;
     $('rDate').textContent = d.date;
@@ -257,14 +278,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     $('rPrice').textContent = money(d.price);
 
     var qr = makeQR(qrText(d));
-    $('qrBox').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    var svg = $('qrBox').querySelector('svg');
-    if (svg) {
-      svg.setAttribute('width', '150');
-      svg.setAttribute('height', '150');
-      svg.setAttribute('role', 'img');
-      svg.setAttribute('aria-label', 'كود الفاتورة');
-    }
+    var box = $('qrBox');
+    box.innerHTML = '';
+    box.appendChild(qrCanvas(qr, 10));
     $('receiptWrap').classList.add('show');
   }
 
