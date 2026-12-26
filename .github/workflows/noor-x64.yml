@@ -1,0 +1,87 @@
+name: noor-x64
+
+# نسخة تجريبية x86_64 من نور الإسلام — للتجربة على المحاكي بس.
+# مش بتلمس نسخة arm64 اللي بتتنزّل على التليفون، ومش بتنشر أي Release.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: الكود
+        env:
+          PAT: ${{ secrets.AGENT_PAT }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${PAT}@github.com/yy01035336255-svg/noor-al-islam.git" app
+          cd app && git log -1 --format='%h %s'
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: تجهيز المشروع
+        working-directory: app
+        run: |
+          flutter create --platforms=android .
+          dart tool/setup_platforms.dart || true
+          flutter pub get
+
+      - name: بناء نسخة x86_64 للتجربة
+        working-directory: app
+        run: |
+          flutter build apk --release --target-platform android-x64
+          ls -lh build/app/outputs/flutter-apk/
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: أندرويد ١٤ (API 34) — تثبيت وفتح ولقطة
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set +e
+            APK=$(ls app/build/app/outputs/flutter-apk/*.apk | head -1)
+            echo "APK=$APK"
+            mkdir -p out
+            adb install -r "$APK" 2>&1 | tee out/install.txt
+            PKG=$(adb shell pm list packages | sed 's/package://' | tr -d '\r' | grep -iE 'noor|islam' | head -1)
+            echo "PKG=$PKG"
+            if [ -z "$PKG" ]; then
+              PKG=$(adb shell pm list packages -3 | sed 's/package://' | tr -d '\r' | head -1)
+            fi
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+            sleep 20
+            adb exec-out screencap -p > out/noor-x64-api34.png
+            adb shell dumpsys window | grep -iE 'mCurrentFocus' | head -2 | tee out/focus.txt
+            adb shell pidof "$PKG" | tee out/pid.txt
+            adb logcat -d | grep -iE 'FATAL|AndroidRuntime' | tail -30 > out/logcat.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: noor-x64-test
+          path: |
+            out
+            app/build/app/outputs/flutter-apk/*.apk
