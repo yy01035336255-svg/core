@@ -29,6 +29,7 @@
   .empty{color:var(--muted);text-align:center;padding:22px 0}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   input[type=number]{width:140px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit}
+  input.cap{width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12px}
   button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--brand2);color:#052e2b}
   .b-off{background:#e6efed;color:#0b1f1c}
   code{background:#0b1f1c;color:#d7f5ef;padding:1px 6px;border-radius:6px;font-size:11px;direction:ltr;display:inline-block}
@@ -156,13 +157,60 @@
     document.getElementById("bar").style.width = (s.usedPct||0) + "%";
     document.getElementById("budget").value = s.budget || 800000;
 
-    var pv = s.month.providers || {};
-    var names = Object.keys(pv);
-    document.getElementById("providers").innerHTML = names.length ? ('<table><thead><tr><th>المزوّد</th><th>طلبات (الشهر)</th><th>داخلة</th><th>خارجة</th><th>الإجمالي</th><th>تقديري</th></tr></thead><tbody>' +
-      names.sort(function(a,b){return (pv[b].tin+pv[b].tout)-(pv[a].tin+pv[a].tout);}).map(function(p){
-        var b=pv[p];
-        return '<tr><td>'+esc(p)+'</td><td>'+fmt(b.req)+'</td><td>'+fmt(b.tin)+'</td><td>'+fmt(b.tout)+'</td><td><b>'+fmt(b.tin+b.tout)+'</b></td><td>'+(b.est?('<span class="tag est">'+fmt(b.est)+' تقديري</span>'):'—')+'</td></tr>';
-      }).join("") + '</tbody></table>') : '<div class="empty">مفيش نداءات الشهر ده.</div>';
+    var PROVS = [
+      { id: "groq", label: "مجاني · Groq", key: "core.key.groq" },
+      { id: "google", label: "مجاني · Google AI Studio", key: "core.key.google" },
+      { id: "deepseek", label: "DeepSeek (بمفتاحك)", key: "core.key.deepseek" },
+      { id: "anthropic", label: "Claude (بمفتاحك)", key: "core.key.anthropic" },
+      { id: "openrouter_free", label: "مجاني · OpenRouter Free", key: "core.key.openrouter_free" },
+      { id: "openrouter", label: "مدفوع · OpenRouter", key: "core.key.openrouter_paid" }
+    ];
+    var caps = {};
+    try { caps = JSON.parse(localStorage.getItem("core.usage.provcaps.v1") || "{}") || {}; } catch (e) { caps = {}; }
+    var raw = {};
+    try { raw = JSON.parse(localStorage.getItem("core.usage.v1") || "{}") || {}; } catch (e) { raw = {}; }
+    var today = new Date();
+    var todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+    var monthKey = todayKey.slice(0, 7);
+    var list = PROVS.map(function (p) {
+      var t = { req: 0, real: 0, noNumbers: 0 }, m = { req: 0, real: 0, noNumbers: 0 };
+      Object.keys(raw.days || {}).forEach(function (day) {
+        var b = (raw.days[day] || {})[p.id];
+        if (!b) return;
+        var real = (b.rtin || 0) + (b.rout || 0), noNum = b.est || 0;
+        if (day === todayKey) { t.req += b.req || 0; t.real += real; t.noNumbers += noNum; }
+        if (day.slice(0, 7) === monthKey) { m.req += b.req || 0; m.real += real; m.noNumbers += noNum; }
+      });
+      var connected = false;
+      try { connected = !!localStorage.getItem(p.key); } catch (e) {}
+      var cap = Number(caps[p.id]) || 0;
+      return { id: p.id, label: p.label, connected: connected, today: t, month: m, cap: cap,
+        remaining: cap ? Math.max(0, cap - m.real) : null,
+        pct: cap ? Math.min(100, Math.round(m.real * 100 / cap)) : null };
+    });
+    document.getElementById("providers").innerHTML = list.length ? ('<table><thead><tr><th>المزوّد</th><th>الحالة</th><th>النهاردة (حقيقي)</th><th>الشهر (حقيقي)</th><th>حد المزوّد</th><th>المتبقي</th><th>النسبة</th></tr></thead><tbody>' +
+      list.map(function(p){
+        var conn = p.connected ? '<span class="ok">مربوط</span>' : '<span class="bad">مش مربوط</span>';
+        var today = p.today.real ? fmt(p.today.real) : (p.today.noNumbers ? '<span class="sub">مش متاح</span>' : '—');
+        var month = p.month.real ? fmt(p.month.real) : (p.month.noNumbers ? '<span class="sub">مش متاح</span>' : '—');
+        var noNum = p.month.noNumbers ? ' <span class="tag est">' + fmt(p.month.noNumbers) + ' نداء بدون أرقام</span>' : '';
+        var rem = p.remaining === null ? '<span class="sub">مفيش حد</span>' : fmt(p.remaining);
+        var pct = p.pct === null ? '—' : (fmt(p.pct) + '٪');
+        return '<tr><td>' + esc(p.label) + noNum + '</td><td>' + conn + '</td><td>' + today + '</td><td>' + month +
+          '</td><td><input class="cap" data-id="' + esc(p.id) + '" type="number" min="0" step="1000" value="' + (p.cap || '') + '" placeholder="حد"></td><td>' + rem + '</td><td>' + pct + '</td></tr>';
+      }).join("") + '</tbody></table>') : '<div class="empty">مفيش مزوّدين معرّفين.</div>';
+
+    [].slice.call(document.querySelectorAll("#providers input.cap")).forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var id = inp.getAttribute("data-id");
+        var cur = {};
+        try { cur = JSON.parse(localStorage.getItem("core.usage.provcaps.v1") || "{}") || {}; } catch (e) { cur = {}; }
+        cur[id] = Number(inp.value) || 0;
+        try { localStorage.setItem("core.usage.provcaps.v1", JSON.stringify(cur)); } catch (e) {}
+        if (window.CoreUsage && window.CoreUsage.setProviderCap) window.CoreUsage.setProviderCap(id, Number(inp.value) || 0);
+        render();
+      });
+    });
 
     var ag = s.agents || [];
     document.getElementById("agents").innerHTML = ag.length ? ('<table><thead><tr><th>الوكيل / المهمة</th><th>طلبات</th><th>نجح</th><th>فشل</th><th>توكن</th><th>تقديري</th></tr></thead><tbody>' +
