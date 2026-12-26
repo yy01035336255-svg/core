@@ -1,0 +1,91 @@
+name: pycha-x64
+
+# تجربة نسخة pycha (Kotlin + Chaquopy Python) على معمارية x86_64 للمحاكي.
+# مش بتلمس نسخة arm64 اللي بتتنزّل على التليفون: بتبني debug محلي وبس، ومفيش نشر في dist.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: "مستوى أندرويد للتجربة (12 / 13 / 14)"
+        required: false
+        default: "34"
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: ترتيب المشروع
+        run: |
+          set -e
+          mkdir -p apk/pycha/app/src/main/java/com/youssef/pycha
+          mkdir -p apk/pycha/app/src/main/python
+          cp apk/pycha/root.build.gradle apk/pycha/build.gradle
+          cp apk/pycha/app.build.gradle apk/pycha/app/build.gradle
+          cp apk/pycha/AndroidManifest.xml apk/pycha/app/src/main/AndroidManifest.xml
+          cp apk/pycha/MainActivity.kt apk/pycha/app/src/main/java/com/youssef/pycha/MainActivity.kt
+          cp apk/pycha/main.py apk/pycha/app/src/main/python/main.py
+          echo "sdk.dir=$ANDROID_HOME" > apk/pycha/local.properties
+          printf 'android.useAndroidX=true\nandroid.enableJetifier=true\norg.gradle.jvmargs=-Xmx3g\n' > apk/pycha/gradle.properties
+          # نسخة الاختبار: arm64 زي الأصل + x86_64 للمحاكي
+          sed -i 's/abiFilters "arm64-v8a"/abiFilters "arm64-v8a", "x86_64"/' apk/pycha/app/build.gradle
+          grep -n abiFilters apk/pycha/app/build.gradle
+
+      - name: بناء APK
+        working-directory: apk/pycha
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace > /tmp/pycha.log 2>&1
+          code=$?
+          tail -80 /tmp/pycha.log
+          mkdir -p ../../out
+          cp /tmp/pycha.log ../../out/pycha-build.log
+          exit $code
+
+      - name: الحجم والملفات
+        run: ls -lh apk/pycha/app/build/outputs/apk/debug/ 2>/dev/null; unzip -l apk/pycha/app/build/outputs/apk/debug/*.apk 2>/dev/null | grep -E "lib/|chaquopy" | head -20
+
+      - name: تفعيل KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: أندرويد — تثبيت وفتح ولقطة
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ inputs.api }}
+        with:
+          api-level: ${{ fromJSON(inputs.api) }}
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/pycha-x64-test.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pycha-x64-test-${{ inputs.api }}
+          path: |
+            out
+            apk/pycha/app/build/outputs/apk/debug/*.apk
