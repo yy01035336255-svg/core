@@ -14,7 +14,7 @@
   <meta name="application-name" content="مستر يوسف">
   <link rel="stylesheet" href="assets/styles.min.css?v=3.99.75">
   <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
-  <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important}</style>
+  <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important} html.core-locked .my-gate--net{visibility:visible !important}</style>
   <script>
   (function () {
     var d = document.documentElement;
@@ -2345,7 +2345,38 @@
   function unlock() {
     try { document.documentElement.classList.remove("core-locked"); } catch (e) {}
   }
-  function gateNow() {
+  /* شاشة «النت واقف»: الصفحة تفضل مقفولة زي ما هي، بس نقول السبب الحقيقي
+     بدل شاشة الدخول — عشان المستخدم ميفتكرش إن جلسته راحت ويعيد الدخول من غير داعي. */
+  function showNetDown() {
+    try {
+      if (document.querySelector(".my-gate__net")) return;
+      var host = document.createElement("div");
+      host.className = "my-gate my-gate--net";
+      host.style.cssText = "position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;background:#f5f5f2;visibility:visible;direction:rtl";
+      var box = document.createElement("div");
+      box.className = "my-gate__box";
+      box.style.cssText = "width:100%;max-width:380px;box-sizing:border-box;background:#fff;border:1px solid #e2e6e3;border-radius:16px;padding:22px 18px;text-align:center;direction:rtl;font-family:inherit;line-height:1.9";
+      var h = document.createElement("h1");
+      h.className = "my-gate__title";
+      h.style.cssText = "margin:0 0 8px;font-size:1.1rem;font-weight:800;text-align:center";
+      h.textContent = "مفيش اتصال";
+      var p1 = document.createElement("p");
+      p1.className = "my-gate__msg my-gate__msg--bad my-gate__net";
+      p1.style.cssText = "margin:0 0 14px;font-size:.9rem;color:#5b6b68;text-align:center";
+      p1.textContent = "مفيش اتصال بالنت — مقدرناش نتأكد من جلستك، وجلستك زي ما هي. اتأكد من الشبكة وجرّب تاني.";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "my-gate__btn";
+      btn.style.cssText = "font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 18px;background:#0f6b57;color:#fff;cursor:pointer";
+      btn.textContent = "جرّب تاني";
+      btn.addEventListener("click", function () { location.reload(); });
+      box.appendChild(h); box.appendChild(p1); box.appendChild(btn);
+      host.appendChild(box);
+      document.body.appendChild(host);
+    } catch (e) {}
+  }
+  function gateNow(networkDown) {
+    if (networkDown) { showNetDown(); return; }
     A.wall({ appName: "لوحة التحكم" }).then(bridge);
   }
   try {
@@ -2354,8 +2385,16 @@
     } else {
       A.verify().then(function (ok) {
         if (ok) { bridge(); unlock(); }
-        else { try { A.signOut(); } catch (e) {} gateNow(); }
-      }).catch(function () { gateNow(); });
+        else {
+          /* الفرق مهم: «الجلسة مرفوضة» مش زي «النت واقف».
+             لو النت هو اللي واقف، منمسحش الجلسة ومنقولش للمستخدم إنه خرج —
+             بنقوله السبب الحقيقي. بنتأكد بطلب صغير على نفس الموقع. */
+          fetch("version.json?probe=" + Date.now(), { cache: "no-store" }).then(function (r) {
+            if (r && r.ok) { try { A.signOut(); } catch (e) {} gateNow(); }
+            else { gateNow(true); }
+          }).catch(function () { gateNow(true); });
+        }
+      }).catch(function () { gateNow(true); });
     }
   } catch (e) { gateNow(); }
 })();
