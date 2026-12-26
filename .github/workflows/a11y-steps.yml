@@ -42,6 +42,9 @@ jobs:
           script: |
             adb root >/dev/null 2>&1 || true
             adb install -r dist/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
+            for pkg in com.android.providers.media com.android.providers.downloads com.google.android.documentsui com.android.chrome com.google.android.packageinstaller; do
+              adb shell appops set $pkg REQUEST_INSTALL_PACKAGES allow >> dist/a11y-steps-log.txt 2>&1
+            done
             adb shell rm -f /sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
             adb push dist/app-a11y.apk /sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
             adb shell am start -a android.intent.action.VIEW_DOWNLOADS >> dist/a11y-steps-log.txt 2>&1
@@ -49,50 +52,25 @@ jobs:
             adb shell uiautomator dump /sdcard/d1.xml >/dev/null 2>&1
             adb pull /sdcard/d1.xml /tmp/d1.xml >/dev/null 2>&1
             python3 apk/a11y/tap.py /tmp/d1.xml "app-a11y.apk" >> dist/a11y-steps-log.txt 2>&1
-            sleep 8
-            adb exec-out screencap -p > dist/steps-2-unknown.png
+            sleep 12
+            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
             adb shell uiautomator dump /sdcard/d2.xml >/dev/null 2>&1
             adb pull /sdcard/d2.xml /tmp/d2.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/d2.xml "Settings" >> dist/a11y-steps-log.txt 2>&1
-            sleep 7
-            adb exec-out screencap -p > dist/steps-2-allow.png
-            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
-            adb shell appops set com.android.providers.downloads REQUEST_INSTALL_PACKAGES allow >> dist/a11y-steps-log.txt 2>&1
-            adb shell appops set com.google.android.documentsui REQUEST_INSTALL_PACKAGES allow >> dist/a11y-steps-log.txt 2>&1
-            adb shell input keyevent 4
+            echo "--- dump2 ---" >> dist/a11y-steps-log.txt
+            tr '>' '\n' < /tmp/d2.xml | grep -o 'text="[^"]*"' | sort -u | head -30 >> dist/a11y-steps-log.txt
+            python3 apk/a11y/tap.py /tmp/d2.xml "Install" >> dist/a11y-steps-log.txt 2>&1
             sleep 3
-            adb shell am start -a android.intent.action.VIEW_DOWNLOADS >> dist/a11y-steps-log.txt 2>&1
-            sleep 5
-            adb shell uiautomator dump /sdcard/d4.xml >/dev/null 2>&1
-            adb pull /sdcard/d4.xml /tmp/d4.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/d4.xml "app-a11y.apk" >> dist/a11y-steps-log.txt 2>&1
+            adb shell uiautomator dump /sdcard/d3.xml >/dev/null 2>&1
+            adb pull /sdcard/d3.xml /tmp/d3.xml >/dev/null 2>&1
+            echo "--- dump3 ---" >> dist/a11y-steps-log.txt
+            tr '>' '\n' < /tmp/d3.xml | grep -o 'text="[^"]*"' | sort -u | head -30 >> dist/a11y-steps-log.txt
+            python3 apk/a11y/tap.py /tmp/d3.xml "Install" >> dist/a11y-steps-log.txt 2>&1
             sleep 14
             adb exec-out screencap -p > dist/steps-2-install.png
             adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
-            adb shell uiautomator dump /sdcard/d5.xml >/dev/null 2>&1
-            adb pull /sdcard/d5.xml /tmp/d5.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/d5.xml "Install" >> dist/a11y-steps-log.txt 2>&1
-            sleep 12
             adb exec-out screencap -p > dist/steps-2-installed.png
-            adb shell am start -n com.youssef.a11y/.MainActivity >> dist/a11y-steps-log.txt 2>&1
-            sleep 8
-            adb shell uiautomator dump /sdcard/s1.xml >/dev/null 2>&1
-            adb pull /sdcard/s1.xml /tmp/s1.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/s1.xml "المفتاح الرئيسي" >> dist/a11y-steps-log.txt 2>&1
-            sleep 2
-            adb shell uiautomator dump /sdcard/s2.xml >/dev/null 2>&1
-            adb pull /sdcard/s2.xml /tmp/s2.xml >/dev/null 2>&1
-            python3 apk/a11y/tap.py /tmp/s2.xml "فتح تطبيق" >> dist/a11y-steps-log.txt 2>&1
-            sleep 2
-            adb shell input swipe 160 520 160 220 300
-            sleep 2
-            adb exec-out screencap -p > dist/steps-4-app-switches.png
-            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
-            cp -f dist/steps-1-page.png apps/a11y/step1.png
-            cp -f dist/steps-2-unknown.png apps/a11y/step2a.png
+            adb shell pm list packages com.youssef.a11y >> dist/a11y-steps-log.txt 2>&1
             cp -f dist/steps-2-install.png apps/a11y/step2b.png
-            cp -f dist/steps-3-accessibility.png apps/a11y/step3a.png
-            cp -f dist/steps-4-app-switches.png apps/a11y/step3b.png
             ls -l apps/a11y/*.png >> dist/a11y-steps-log.txt
 
       - name: نشر اللقطات
