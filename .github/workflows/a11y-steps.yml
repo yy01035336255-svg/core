@@ -40,26 +40,33 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            adb shell settings put global window_animation_scale 0
-            adb shell settings put system screen_brightness 200
-            adb shell am start -a android.intent.action.VIEW -d "https://yy01035336255-svg.github.io/core/apps/a11y/" >> dist/a11y-steps-log.txt 2>&1
-            sleep 14
+            adb root >/dev/null 2>&1 || true
+            adb shell 'echo "chrome --no-first-run --disable-fre --no-default-browser-check" > /data/local/tmp/chrome-command-line' >> dist/a11y-steps-log.txt 2>&1
+            adb shell am set-debug-app --persistent com.android.chrome >> dist/a11y-steps-log.txt 2>&1
+            adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d "https://yy01035336255-svg.github.io/core/apps/a11y/" >> dist/a11y-steps-log.txt 2>&1
+            sleep 15
             adb exec-out screencap -p > dist/steps-1-page.png
-            adb push dist/app-a11y.apk /sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
-            adb shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
-            sleep 8
+            adb shell uiautomator dump /sdcard/p1.xml >/dev/null 2>&1
+            adb pull /sdcard/p1.xml /tmp/p1.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/p1.xml "نزّل التطبيق" >> dist/a11y-steps-log.txt 2>&1
+            sleep 20
+            adb exec-out screencap -p > dist/steps-1b-after-tap.png
+            adb shell am start -a android.intent.action.VIEW_DOWNLOADS >> dist/a11y-steps-log.txt 2>&1
+            sleep 6
+            adb exec-out screencap -p > dist/steps-2-downloads.png
+            adb shell uiautomator dump /sdcard/p2.xml >/dev/null 2>&1
+            adb pull /sdcard/p2.xml /tmp/p2.xml >/dev/null 2>&1
+            python3 apk/a11y/tap.py /tmp/p2.xml "app-a11y.apk" >> dist/a11y-steps-log.txt 2>&1
+            sleep 10
             adb exec-out screencap -p > dist/steps-2-install.png
             adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
             adb install -r dist/app-a11y.apk >> dist/a11y-steps-log.txt 2>&1
-            adb shell am start -n com.youssef.a11y/.MainActivity >> dist/a11y-steps-log.txt 2>&1
-            sleep 6
-            adb exec-out screencap -p > dist/steps-4-app-off.png
-            adb shell am start -n com.android.settings/.Settings\$AccessibilitySettingsActivity >> dist/a11y-steps-log.txt 2>&1
-            sleep 6
-            adb exec-out screencap -p > dist/steps-3-accessibility.png
-            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
             adb shell settings put secure enabled_accessibility_services com.youssef.a11y/com.youssef.a11y.AgentAccessibilityService >> dist/a11y-steps-log.txt 2>&1
             adb shell settings put secure accessibility_enabled 1 >> dist/a11y-steps-log.txt 2>&1
+            adb shell am start -a android.settings.ACCESSIBILITY_SETTINGS >> dist/a11y-steps-log.txt 2>&1
+            sleep 8
+            adb exec-out screencap -p > dist/steps-3-accessibility.png
+            adb shell dumpsys window 2>/dev/null | grep -iE mCurrentFocus | head -1 >> dist/a11y-steps-log.txt
             adb shell am start -n com.youssef.a11y/.MainActivity >> dist/a11y-steps-log.txt 2>&1
             sleep 8
             adb shell uiautomator dump /sdcard/s1.xml >/dev/null 2>&1
@@ -81,7 +88,7 @@ jobs:
           git config user.name "a11y-bot"
           git config user.email "a11y-bot@users.noreply.github.com"
           ls -l dist/steps-*.png dist/a11y-steps-log.txt || true
-          git add -f dist/steps-1-page.png dist/steps-2-install.png dist/steps-3-accessibility.png dist/steps-4-app-off.png dist/steps-4-app-switches.png dist/a11y-steps-log.txt || true
+          git add -f dist/steps-1-page.png dist/steps-1b-after-tap.png dist/steps-2-downloads.png dist/steps-2-install.png dist/steps-3-accessibility.png dist/steps-4-app-off.png dist/steps-4-app-switches.png dist/a11y-steps-log.txt || true
           git commit -m "a11y: لقطات خطوات التثبيت من المحاكي" || true
           for i in 1 2 3; do
             if git push origin HEAD:main; then break; fi
