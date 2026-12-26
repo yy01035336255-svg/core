@@ -130,8 +130,16 @@ jobs:
             adb install -r apk/ohda/app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -n com.youssef.ohda/.MainActivity
             sleep 8
-            adb shell screencap -p /sdcard/ohda.png
-            adb pull /sdcard/ohda.png apk/ohda/ohda-screen.png
+            adb shell screencap -p /sdcard/s1.png
+            adb pull /sdcard/s1.png apk/ohda/ohda-screen.png
+            adb shell input tap 255 158
+            sleep 2
+            adb shell screencap -p /sdcard/s2.png
+            adb pull /sdcard/s2.png apk/ohda/ohda-screen2.png
+            adb shell input tap 160 240
+            sleep 3
+            adb shell screencap -p /sdcard/s3.png
+            adb pull /sdcard/s3.png apk/ohda/ohda-screen3.png
             adb shell dumpsys activity activities | grep -i "com.youssef.ohda" | head -3 || true
             adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20 || true
 
@@ -139,9 +147,11 @@ jobs:
         if: always()
         run: |
           if [ -f apk/ohda/ohda-screen.png ]; then
-            cp apk/ohda/ohda-screen.png dist/ohda-screen.png
-            git add -f dist/ohda-screen.png
-            git commit -m "ohda screen" || true
+            cp apk/ohda/ohda-screen.png dist/ohda-screen.png || true
+            cp apk/ohda/ohda-screen2.png dist/ohda-screen2.png || true
+            cp apk/ohda/ohda-screen3.png dist/ohda-screen3.png || true
+            git add -f dist/ohda-screen.png dist/ohda-screen2.png dist/ohda-screen3.png || true
+            git commit -m "ohda screens" || true
             for i in 1 2 3; do if git push origin HEAD:main; then break; fi; git pull --rebase origin main || true; done
           else
             echo "no screenshot"
