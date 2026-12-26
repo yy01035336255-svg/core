@@ -171,8 +171,14 @@ async function cmdWrite(path, base64, message) {
   const content = Buffer.from(String(base64 || ""), "base64").toString("utf8");
   const previous = await ghFile(target);
   const verdict = review(target, content, previous);
-  await log("review", verdict.ok, (verdict.ok ? "المراجعة عدّت" : "المراجعة رفضت: " + verdict.reasons.join("، ")) + " · " + target + " · " + verdict.size + " بايت", 0);
-  if (!verdict.ok) return { ok: false, note: "اترفض قبل الحفظ — " + verdict.reasons.join("، ") };
+  // القواعد الأول (حاجز أمان)، وبعدها رأي الموديل لو متظبط
+  let modelVerdict = { ok: null, note: "القواعد رفضت — الموديل ماتسألش" };
+  if (verdict.ok) modelVerdict = await askModel(target, content, previous);
+  const passed = verdict.ok && modelVerdict.ok !== false;
+  const reviewNote = (verdict.ok ? "القواعد عدّت" : "القواعد رفضت: " + verdict.reasons.join("، ")) +
+    " · الموديل: " + (modelVerdict.ok === null ? modelVerdict.note : (modelVerdict.ok ? "موافق — " : "رافض — ") + modelVerdict.note);
+  await log("review", passed, reviewNote + " · " + target + " · " + verdict.size + " بايت", 0);
+  if (!passed) return { ok: false, note: "اترفض قبل الحفظ — " + (verdict.ok ? "الموديل رفض: " + modelVerdict.note : verdict.reasons.join("، ")) };
   const body = {
     message: (message || ("agent: تحديث " + target)) + " [skip ci]",
     content: Buffer.from(content, "utf8").toString("base64"),
@@ -202,6 +208,52 @@ async function cmdApk() {
   return { ok: true, note: "APK: " + asset.name + " · " + Math.round(asset.size / 1048576) + " ميجا · " + asset.created_at, data: { url: asset.browser_download_url, tag: rel.data.tag_name } };
 }
 
+
+
+/* ---------- مراجعة بموديل حقيقي (والقواعد حاجز أمان تحته) ---------- */
+
+async function modelSettings() {
+  const result = await sb("/agent_secret?select=name,value&name=in.(model_url,model_key,model_name)");
+  const rows = Array.isArray(result.data) ? result.data : [];
+  const map = {};
+  rows.forEach((row) => { map[row.name] = row.value; });
+  return {
+    url: map.model_url || "https://api.groq.com/openai/v1/chat/completions",
+    key: map.model_key || "",
+    model: map.model_name || "llama-3.3-70b-versatile",
+  };
+}
+
+async function askModel(path, content, previous) {
+  const cfg = await modelSettings();
+  if (!cfg.key) return { ok: null, note: "موديل مش متظبط (مفيش مفتاح مراجعة) — المراجعة بالقواعد بس" };
+  const before = previous ? previous.content : "";
+  const diff = "--- قبل\n" + before.slice(0, 1200) + "\n+++ بعد\n" + content.slice(0, 2000);
+  const prompt = "راجع التغيير ده في الملف " + path + " في تطبيق فلاتر إسلامي. " +
+    "قول رأيك بصراحة: هل التغيير سليم ومفيهوش خطر (كود ضار، حذف بيانات، أسرار، كسر للتطبيق)؟ " +
+    "رد بـ JSON بس بالشكل: {\"ok\": true/false, \"reason\": \"سطر واحد بالعربي\"}";
+  const timer = new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 20000));
+  try {
+    const response = await Promise.race([
+      fetch(cfg.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.key },
+        body: JSON.stringify({ model: cfg.model, temperature: 0, messages: [{ role: "user", content: prompt + "\n\n" + diff }] }),
+      }),
+      timer,
+    ]);
+    if (response && response.timeout) return { ok: null, note: "الموديل اتأخر — المراجعة بالقواعد بس" };
+    if (!response.ok) return { ok: null, note: "الموديل رفض الطلب (HTTP " + response.status + ") — المراجعة بالقواعد بس" };
+    const data = await response.json();
+    const text = ((((data.choices || [])[0] || {}).message || {}).content || "").trim();
+    const match = text.match(/\{[\s\S]*\}/);
+    if (!match) return { ok: null, note: "رد الموديل مش مفهوم — المراجعة بالقواعد بس" };
+    const verdict = JSON.parse(match[0]);
+    return { ok: verdict.ok === true, note: String(verdict.reason || "").slice(0, 200), model: cfg.model };
+  } catch (error) {
+    return { ok: null, note: "الموديل مش رادّ (" + (error && error.message ? error.message : error) + ") — المراجعة بالقواعد بس" };
+  }
+}
 
 /* ---------- إشعار المستخدم ---------- */
 
