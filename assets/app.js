@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.0";
+  var APP_VERSION = "3.99.2252";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -1467,7 +1467,7 @@
     var indexed = 0;
     try { indexed = await kb.index(); } catch (error) { indexed = 0; }
     return "اتحفظ في مكتبتك: «" + title + "»"
-      + (indexed ? " واتفهرس (" + indexed + " قطعة) فبقى قابل للسؤال بالمعنى." : " — الفهرسة محتاجة مفتاح Google في ⚙️، والبحث بالكلمات شغال.");
+      + (indexed ? " واتفهرس (" + indexed + " قطعة) فبقى قابل للسؤال بالمعنى." : " — الفهرسة محتاجة الوكيل على كلاودفلير شغال، والبحث بالكلمات شغال.");
   }
 
   async function toolKbAsk(args) {

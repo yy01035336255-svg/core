@@ -197,9 +197,8 @@
         healthEl.appendChild(healthRow("الموقع المنشور", hs, hk, hd));
       }
       healthEl.appendChild(healthRow("المكتبة", report.docs + " مستند", "ok"));
-      var gkey = store.get("core.key.google", "");
-      healthEl.appendChild(healthRow("موديل Google (المكتبة)", gkey ? "مفتاح محفوظ" : "محتاج مفتاح", gkey ? "ok" : "warn",
-        gkey ? "الفهرسة والإجابة شغالين بيه" : "حطّه في ⚙️ — مجاني من Google AI Studio"));
+      healthEl.appendChild(healthRow("مكتبة المعرفة (Workers AI)", "من غير مفتاح", "ok",
+        "الفهرسة والإجابة على كلاودفلير — محتاجة تكون مسجّل دخول"));
       var test = report.test;
       var testText = !test ? "لسه" : (test.conclusion === "success" ? "نجح" : (test.conclusion === "failure" ? "فشل ورجع لوحده" : (test.status || "")));
       healthEl.appendChild(healthRow("آخر اختبار على جيت هاب", testText, test && test.conclusion === "success" ? "ok" : (test && test.conclusion === "failure" ? "bad" : "warn"),
@@ -309,6 +308,7 @@
     'body.pside-on .topbar .bar-inner{padding-right:248px}' +
     '@media (max-width:900px){body.pside-on .topbar .bar-inner{padding-right:0}}' +
     '.pside__back.show{display:block}' +
+    '@media (min-width:901px){.pside__back{display:none !important}}' +
     '.topbar .bar-inner{display:flex;align-items:center;gap:10px;justify-content:flex-start}' +
     '.topbar .brand{order:-1;margin:0;display:flex;align-items:center;gap:8px}' +
     '.topbar .bar-inner .menu-btn{flex:0 0 auto}' +
@@ -410,7 +410,9 @@
     // على الموبايل القايمة مقفولة افتراضيًا — بتتفتح بس من ☰ أو زرار «البرامج»
     if (window.innerWidth > 640) document.body.classList.add("pside-on");
 
-    function openSide() { side.classList.add("open"); back.classList.add("show"); }
+    // البرامج على الشاشة الكبيرة مركونة على اليمين ومش بتغطي حاجة — فمفيش طبقة تعتيم خالص.
+    function modalSide() { return window.innerWidth <= 900; }
+    function openSide() { side.classList.add("open"); if (modalSide()) back.classList.add("show"); else back.classList.remove("show"); }
     function closeSide() { side.classList.remove("open"); back.classList.remove("show"); }
     window.CorePrograms.open = openSide;
     window.CorePrograms.close = closeSide;
@@ -423,6 +425,9 @@
     fab.addEventListener("click", openSide);
     x.addEventListener("click", closeSide);
     back.addEventListener("click", closeSide);
+    // على الموبايل القايمة بتقفل لوحدها أول ما تختار حاجة
+    side.addEventListener("click", function (e) { if (modalSide() && e.target.closest("a")) closeSide(); });
+    window.addEventListener("resize", function () { if (!modalSide()) back.classList.remove("show"); });
 
     /* ☰ بتاعة الصفحة نفسها بتفتح البرامج وتقفلها بدل قايمة قديمة */
     var ham = document.getElementById("menu-toggle");
