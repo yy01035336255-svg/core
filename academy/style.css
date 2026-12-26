@@ -133,3 +133,59 @@ p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-rad
   .hero{padding-top:18px}
   pre{font-size:.78rem;padding:12px}
 }
+
+/* ============================================================
+   v2.0 — حالة المزامنة، بطاقة الشهادة، والشهادة نفسها
+   ============================================================ */
+.sync-pill{
+  font:inherit; font-size:.72rem; font-weight:700; cursor:pointer;
+  border:1px solid var(--line); border-radius:999px; padding:4px 10px;
+  background:var(--card); color:var(--muted); max-width:150px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.sync-pill.on{border-color:#bfe0cf;background:#eef7f1;color:#1e7d4f}
+.sync-pill.local{background:#fdf3e3;border-color:#f0dfc2;color:var(--warn)}
+.sync-pill.busy{opacity:.7}
+.overall-meta{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);margin-top:8px}
+.muted-tick{color:#b9b3a8}
+
+/* ---------- بطاقة الشهادة في صفحة المسار ---------- */
+.cert-box{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px dashed var(--line);
+  border-radius:var(--radius);padding:16px;margin:0 0 28px}
+.cert-box.open{border-style:solid;border-color:#bfe0cf;background:#f7fbf9}
+.cert-box h2{font-size:.98rem;margin:0 0 6px}
+.cert-box p{margin:0 0 10px;font-size:.86rem;color:var(--muted)}
+.cert-icon{font-size:1.8rem;line-height:1}
+.cert-box .btn{padding:9px 16px;font-size:.85rem}
+
+/* ---------- الشهادة ---------- */
+.cert{padding:18px 0 30px}
+.cert-inner{
+  background:var(--card); border:2px solid var(--accent); border-radius:20px;
+  padding:28px 22px; text-align:center; box-shadow:0 2px 10px rgba(16,33,29,.06);
+  background-image:radial-gradient(circle at top right,#eef7f1,transparent 60%);
+}
+.cert-badge{font-size:2.4rem;line-height:1;margin-bottom:6px}
+.cert-kicker{margin:0 0 4px;font-size:.78rem;letter-spacing:.5px;color:var(--muted)}
+.cert-title{margin:0 0 16px;font-size:clamp(22px,5.4vw,30px);color:var(--accent)}
+.cert-for{margin:0;font-size:.82rem;color:var(--muted)}
+.cert-name{margin:6px 0 14px;font-size:clamp(20px,5vw,26px);font-weight:800}
+.cert-path{margin:6px 0 8px;font-size:clamp(16px,4.2vw,20px);font-weight:800;color:var(--accent)}
+.cert-detail{margin:0 0 18px;font-size:.84rem;color:var(--muted)}
+.cert-foot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);
+  padding-top:12px;font-size:.74rem;color:var(--muted);direction:ltr}
+.cert-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.cert-actions .btn{flex:1 1 160px}
+
+/* ---------- الطباعة ---------- */
+@media print{
+  .topbar,.foot,.cert-actions,.update-line{display:none !important}
+  body{background:#fff}
+  .wrap{max-width:none;padding:0}
+  .cert-inner{border-color:#0f6b5c;box-shadow:none;page-break-inside:avoid}
+  .cert{padding:0}
+}
+@media (max-width:430px){
+  .sync-pill{max-width:96px;font-size:.66rem;padding:3px 8px}
+  .cert-inner{padding:22px 14px}
+}
