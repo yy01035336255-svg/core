@@ -8,6 +8,10 @@ name: apk-php
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'apk/php-api/**'
+      - '.github/workflows/apk-php.yml'
 
 permissions:
   contents: write
