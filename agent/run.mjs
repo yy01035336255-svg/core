@@ -282,41 +282,45 @@ async function main() {
   const user = await signIn();
   out("حساب الإيجنت: " + user.email + " (" + user.id + ")");
 
-  // الطابور الفاضي مش أمر: مفيش داعي نسجل «مرفوض» كل ١٠ دقايق والزرار مقفول
-  let queued = [];
-  if (useQueue && !single) {
-    const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command");
-    queued = Array.isArray(pending.data) ? pending.data : [];
-    if (!queued.length) { out("الطابور فاضي"); return; }
-  }
-
+  // ١) الزرار الأول: لو مقفول، بنلغي أي run شغال وبنرفض أي أمر
   const gate = await switchState();
   if (!gate.enabled) {
+    let waiting = [];
+    if (useQueue && !single) {
+      const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command");
+      waiting = Array.isArray(pending.data) ? pending.data : [];
+    }
     const killed = await cancelRunning();
     if (killed.length) out("اتلغى: " + killed.join(" · "));
-    const what = single || queued.map(function (row) { return row.command; }).join(" | ");
-    await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(what).slice(0, 120) + (killed.length ? " · ألغيت " + killed.join("، ") : "") + (gate.reason ? " (" + gate.reason + ")" : ""), 0);
-    if (queued.length) {
-      for (const row of queued) {
+    if (single || waiting.length) {
+      const what = single || waiting.map(function (row) { return row.command; }).join(" | ");
+      await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(what).slice(0, 120) +
+        (killed.length ? " · ألغيت " + killed.join("، ") : "") + (gate.reason ? " (" + gate.reason + ")" : ""), 0);
+      for (const row of waiting) {
         await sb("/agent_queue?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { status: "rejected", note: "الإيجنت مقفول" } });
       }
+      process.exit(3);
     }
-    out("مقفول — مفيش تنفيذ.");
-    process.exit(3);
+    out("مقفول — مفيش شغل في الطابور.");
+    process.exit(0);
   }
 
+  // ٢) أمر واحد
   if (single) {
     const result = await execute(single);
     await notify([{ command: single.split(/\s+/)[0], ok: result.ok }]);
     process.exit(result.ok ? 0 : 1);
   }
 
+  // ٣) الطابور
   if (!useQueue) { out("مفيش أمر. استخدم --command أو --queue"); process.exit(0); }
 
-  const rows = queued;
+  const pending = await sb("/agent_queue?status=eq.queued&order=id.asc&limit=5&select=id,command");
+  const rows = Array.isArray(pending.data) ? pending.data : [];
+  if (!rows.length) { out("الطابور فاضي"); return; }
+
   const done = [];
   for (const row of rows) {
-    // لو المستخدم قفل الزرار في نص الطابور، الباقي بيترفض ويتسجل
     const again = await switchState();
     if (!again.enabled) {
       await log("blocked", false, "الإيجنت مقفول — الأمر اترفض: " + String(row.command).slice(0, 100), 0);
