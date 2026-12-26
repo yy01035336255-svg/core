@@ -43,7 +43,7 @@ function cors(extra) {
   return Object.assign({
     "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Content-Type": "application/json; charset=utf-8",
   }, extra || {});
 }
@@ -149,7 +149,7 @@ async function search(query) {
    ============================================================ */
 
 const EMBED_MODEL = "@cf/google/embeddinggemma-300m"; // 768 بُعد — لازم يطابق vector(768) في سوبابيز
-const CHAT_MODEL = "@cf/google/gemma-3-12b-it";
+const CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 // التحقق من الحساب: الوكيل بيسأل سوبابيز «الجلسة دي بتاعة مين؟» قبل أي شغل.
 // المفتاح ده مفتاح النشر العام (نفس اللي في الصفحة) — مش سر، وبيتحكم بيه RLS.
