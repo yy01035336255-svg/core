@@ -250,7 +250,7 @@
       '<button type="button" class="ghost small" id="switches-close">→ رجوع</button></div>' +
       '<div class="switches-master"><label><input type="checkbox" id="switches-master"' +
       (s.master ? " checked" : "") + '> المفتاح الرئيسي — كل حاجة</label>' +
-      '<span class="switches-count">' + list.filter(function (t) { return !ALWAYS[t.id] && s.tools[t.id] !== false; }).length +
+      '<span class="switches-count">' + list.filter(function (t) { return !ALWAYS[t.id] && s.master && s.tools[t.id] !== false; }).length +
       " من " + list.filter(function (t) { return !ALWAYS[t.id]; }).length + ' شغالة</span></div>' +
       '<div class="switches-list">';
     var byGroup = {};
