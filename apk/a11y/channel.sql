@@ -141,4 +141,64 @@ grant execute on function public.a11y_push(text, text, jsonb, text) to anon;
 grant execute on function public.a11y_poll(text) to anon;
 grant execute on function public.a11y_report(text, uuid, text, text) to anon;
 
+create or replace function public.a11y_result(p_token text, p_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  h text;
+  r public.a11y_commands;
+begin
+  if p_token is null or length(p_token) < 20 then
+    return 'null'::jsonb;
+  end if;
+  h := encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+  select * into r from public.a11y_commands where id = p_id and device_hash = h;
+  if r.id is null then
+    return 'null'::jsonb;
+  end if;
+  return jsonb_build_object(
+    'id', r.id,
+    'kind', r.kind,
+    'args', r.args,
+    'state', r.state,
+    'result', r.result,
+    'requested_by', r.requested_by,
+    'created_at', r.created_at,
+    'finished_at', r.finished_at
+  );
+end $$;
+
+create or replace function public.a11y_history(p_token text, p_limit int default 20)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  h text;
+  out jsonb;
+begin
+  if p_token is null or length(p_token) < 20 then
+    return '[]'::jsonb;
+  end if;
+  h := encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'id', c.id, 'kind', c.kind, 'args', c.args, 'state', c.state,
+      'result', left(coalesce(c.result,''), 300), 'requested_by', c.requested_by,
+      'created_at', c.created_at
+    ) order by c.created_at desc), '[]'::jsonb)
+    into out
+    from (select * from public.a11y_commands
+           where device_hash = h
+           order by created_at desc
+           limit greatest(1, least(coalesce(p_limit, 20), 100))) c;
+  return out;
+end $$;
+
+grant execute on function public.a11y_result(text, uuid) to anon;
+grant execute on function public.a11y_history(text, int) to anon;
+
 notify pgrst, 'reload schema';
