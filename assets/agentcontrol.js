@@ -1226,6 +1226,8 @@
     if (!logHost) return;
     logHost.innerHTML = "";
     var box = groupShell("السجل", "آخر 20 عملية: وقت · أداة · نجح/فشل. محفوظ في agent_logs.");
+    // معلومة هادية، مش تحذير: السجل مش مربوط بالمفتاح
+    box.appendChild(el("p", "hint", "السجل وتقارير المتابعة محتاجين تسجيل دخول — مش علاقة بالمفتاح. لو المفتاح شغال والنتايج بتظهر، ده ملوش دعوة بالسجل."));
     var host = el("div", "ac-log");
     var list = rows && rows.length ? rows : readLocalLog().slice(-20).reverse().map(function (item) {
       return { tool: item.skill, ok: item.ok, note: item.text || item.note, created_at: item.at };
