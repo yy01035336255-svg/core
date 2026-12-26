@@ -73,7 +73,6 @@
             at: new Date().toISOString()
           });
           store.set("core.push.on", new Date().toISOString());
-          return;
         }
       } catch (fbError) { /* Firebase مش متاح — نكمل على Supabase */ }
     }

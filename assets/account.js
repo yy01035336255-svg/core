@@ -212,6 +212,7 @@
       headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
       body: [row]
     });
+    if (window.YC && window.YC.fb) window.YC.fb.mirror("threads", threadKey(thread), row);
     return true;
   }
 
@@ -227,6 +228,7 @@
         method: "POST",
         headers: { "Prefer": "return=minimal" },
         body: facts.map(function (item) {
+          if (window.YC && window.YC.fb) window.YC.fb.mirror("memory", "u_" + user.id + "_" + String(item.text || "").slice(0, 40), { user_id: user.id, text: item.text, kind: item.kind || "", source: item.source || "" });
           return {
             user_id: user.id,
             text: item.text,
@@ -271,7 +273,6 @@
         var fbRow = await window.YC.fb.getSettings(user.id);
         var fbData = Object.assign({}, (fbRow && fbRow.data) || {}, { provider: provider, model: model, tab: tab });
         await window.YC.fb.setSettings({ data: fbData, updated_at: new Date().toISOString() });
-        return true;
       } catch (fbError) { /* Firebase مش متاح — نكمل على Supabase */ }
     }
     // بنقرا الصف الأول وبنحافظ على أي مفاتيح تانية (زي تقدّم الأكاديمية)

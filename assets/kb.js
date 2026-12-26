@@ -224,6 +224,7 @@
       body: [{ user_id: user.id, title: title, body: body, source: source || "paste" }]
     });
     var doc = Array.isArray(docs) ? docs[0] : docs;
+    if (window.YC && window.YC.fb) window.YC.fb.mirror("kb_docs", doc && doc.id, { user_id: user.id, title: title, body: body, source: source || "paste" });
     var parts = splitText(body);
     if (parts.length) {
       var rows = parts.map(function (part, index) {
@@ -234,6 +235,7 @@
         headers: { "Prefer": "return=minimal" },
         body: rows
       });
+      if (window.YC && window.YC.fb) rows.forEach(function (row, index) { window.YC.fb.mirror("kb_chunks", doc.id + "_" + index, row); });
     }
     return { doc: doc, chunks: parts.length };
   }
@@ -314,6 +316,7 @@
         del.addEventListener("click", async function () {
           try {
             await sbRest("/rest/v1/kb_docs?id=eq." + doc.id, { method: "DELETE" });
+            if (window.YC && window.YC.fb) window.YC.fb.setDoc("kb_docs", String(doc.id), { deleted: true }).catch(function () {});
             renderDocs();
           } catch (error) { setStatus(error.message, "bad"); }
         });

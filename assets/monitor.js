@@ -76,7 +76,10 @@
       enabled: true,
       notify: true
     };
-    return await rest("/rest/v1/watch_tasks", { method: "POST", body: [row] });
+    var saved = await rest("/rest/v1/watch_tasks", { method: "POST", body: [row] });
+    var savedRow = Array.isArray(saved) ? saved[0] : saved;
+    if (window.YC && window.YC.fb) window.YC.fb.mirror("watch_tasks", savedRow && savedRow.id, row);
+    return saved;
   }
 
   async function listMonitors() {
@@ -85,7 +88,9 @@
   }
 
   async function removeMonitor(id) {
-    return await rest("/rest/v1/watch_tasks?id=eq." + id, { method: "DELETE", prefer: "return=minimal" });
+    var out = await rest("/rest/v1/watch_tasks?id=eq." + id, { method: "DELETE", prefer: "return=minimal" });
+    if (window.YC && window.YC.fb) window.YC.fb.setDoc("watch_tasks", String(id), { deleted: true }).catch(function () {});
+    return out;
   }
 
   function describe(row) {

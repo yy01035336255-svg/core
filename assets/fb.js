@@ -139,6 +139,16 @@
     } catch (error) {}
   })();
 
+  /* مرآة: بيكتب نفس الصف في Firestore جانب Supabase (dual write) من غير ما يعطّل حاجة */
+  function mirror(collection, id, data) {
+    try {
+      if (((window.YC_CONFIG || {}).backend || "") !== "firebase") return;
+      var docId = id ? String(id) : ("r" + hash(JSON.stringify(data || {})));
+      docId = docId.replace(/[\/]/g, "_").slice(0, 200);
+      setDoc(collection, docId, data || {}).catch(function () {});
+    } catch (error) {}
+  }
+
   window.YC = window.YC || {};
   window.YC.fb = {
     init: init,
@@ -146,6 +156,7 @@
     user: user,
     signIn: signIn,
     redirectResult: redirectResult,
+    mirror: mirror,
     signOut: signOut,
     getDoc: getDoc,
     setDoc: setDoc,

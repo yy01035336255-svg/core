@@ -195,6 +195,10 @@
       return { user_id: user.id, request_id: row.id, path: file.path, content: file.content };
     });
     await rest("/rest/v1/build_patches", { method: "POST", prefer: "return=minimal", body: rows });
+    if (window.YC && window.YC.fb) {
+      window.YC.fb.mirror("build_requests", row && row.id, { user_id: user.id, prompt: prompt, status: "queued", plan: plan });
+      rows.forEach(function (patchRow, index) { window.YC.fb.mirror("build_patches", (row && row.id) + "_" + index, patchRow); });
+    }
     return row.id;
   }
 

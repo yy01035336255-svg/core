@@ -239,19 +239,25 @@
       headers: { "Prefer": "return=representation" },
       body: [row]
     });
-    return Array.isArray(data) ? data[0] : data;
+    var created = Array.isArray(data) ? data[0] : data;
+    if (window.YC && window.YC.fb) window.YC.fb.mirror("watch_tasks", created && created.id, row);
+    return created;
   }
 
   async function updateTask(id, patch) {
-    return sbRest("/rest/v1/watch_tasks?id=eq." + id, {
+    var out = await sbRest("/rest/v1/watch_tasks?id=eq." + id, {
       method: "PATCH",
       headers: { "Prefer": "return=minimal" },
       body: patch
     });
+    if (window.YC && window.YC.fb) window.YC.fb.setDoc("watch_tasks", String(id), patch).catch(function () {});
+    return out;
   }
 
   async function deleteTask(id) {
-    return sbRest("/rest/v1/watch_tasks?id=eq." + id, { method: "DELETE" });
+    var out = await sbRest("/rest/v1/watch_tasks?id=eq." + id, { method: "DELETE" });
+    if (window.YC && window.YC.fb) window.YC.fb.setDoc("watch_tasks", String(id), { deleted: true }).catch(function () {});
+    return out;
   }
 
   async function loadReports() {
