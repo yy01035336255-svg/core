@@ -80,7 +80,7 @@
   }
 
   function card(app) {
-    var url = "../dist/" + app.file;
+    var url = "https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/" + app.file;
     var el = document.createElement("section");
     el.className = "card";
     el.innerHTML =
@@ -95,7 +95,7 @@
   var list = document.getElementById("list");
   APPS.forEach(function (app) {
     list.appendChild(card(app));
-    fetch("../dist/" + app.file, { method: "HEAD", cache: "no-store" })
+    fetch(url, { method: "HEAD", cache: "no-store" })
       .then(function (r) {
         var size = r.headers.get("content-length");
         var slot = list.querySelector('[data-size="' + app.file + '"]');
