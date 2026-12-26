@@ -345,7 +345,7 @@
 
     var data = prjLoad();
     (data.list || []).forEach(function (p) {
-      kbUpsert(list, { source: "مشروع", title: p.name, text: (p.instructions || "") + " " + (p.files || []).map(function (f) { return f.name + ": " + f.content; }).join(" ") });
+      kbUpsert(list, { source: "مشروع", title: p.name, text: (p.instructions || "") + " " + (p.files || []).map(function (f) { return (f.name || "") + ": " + (f.content || ""); }).join(" ") });
       counts["مشروع"] = (counts["مشروع"] || 0) + 1 + (p.files || []).length;
       (p.files || []).forEach(function (f) {
         kbUpsert(list, { source: "ملف مشروع", title: p.name + "/" + f.name, text: f.content });
@@ -2118,10 +2118,12 @@
         };
       }
 
-      var q = t.replace(/^(?:اسأل\s+معرفتي|اسال\s+معرفتي|ابحث\s+في\s+(?:ملفاتي|مشاريعي|معرفتي)|إيه\s+اللي\s+(?:عندي|فات)\s+عن|ايه\s+اللي\s+(?:عندي|فات)\s+عن|كل\s+اللي\s+(?:عندي|فات)\s+عن)\s*:?\s*/i, "").trim();
+      var q = t.replace(/^(?:اسأل\s+معرفتي|اسال\s+معرفتي|ابحث\s+في\s+(?:ملفاتي|مشاريعي|معرفتي)|إيه\s+اللي\s+(?:عندي|فات)\s+عن|ايه\s+اللي\s+(?:عندي|فات)\s+عن|كل\s+اللي\s+(?:عندي|فات)\s+عن)\s*:?\s*/i, "")
+        .replace(/[؟?]+\s*$/, "").trim();
       if (!q) return { ok: false, text: "اسأل عن حاجة: «إيه اللي عندي عن متجر؟» — أو «افهرس» الأول." };
 
       var res = kbAsk(q, 3);
+      if (!res.hits.length) { kbIndex(); res = kbAsk(q, 3); }
       if (!res.hits.length) {
         return {
           ok: true,
