@@ -1,1 +1,1 @@
-    mResumedActivity: ActivityRecord{9f3e922 u0 com.android.settings/.SubSettings t9}
+    mResumedActivity: ActivityRecord{869e928 u0 com.youssef.a11y/.MainActivity t9}
