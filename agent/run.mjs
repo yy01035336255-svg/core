@@ -17,8 +17,11 @@ const SB_KEY = process.env.SB_KEY || "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4Vw
 const EMAIL = process.env.AGENT_EMAIL || "";
 const PASS = process.env.AGENT_PASSWORD || "";
 const PAT = process.env.AGENT_PAT || "";
-const APP = process.env.APP_REPO || "yy01035336255-svg/noor-al-islam";
+// مفيش مستودع افتراضي: لو APP_REPO مش متظبط، الإيجنت بيرفض أي قراءة أو كتابة
+// بدل ما يقع على مستودع تاني بالغلط (حصلت مرة وكتبت في مستودع نور الإسلام).
+const APP = String(process.env.APP_REPO || "").trim();
 const CORE = process.env.CORE_REPO || "yy01035336255-svg/core";
+const NO_APP = () => ({ ok: false, note: "APP_REPO مش متظبط — الإيجنت مش هيقرأ ولا يكتب في أي مستودع. ظبط APP_REPO في agent-run.yml (المتوقع: yy01035336255-svg/core)" });
 
 let TOKEN = "";
 
@@ -147,6 +150,7 @@ function review(path, content, previous) {
 /* ---------- الأوامر ---------- */
 
 async function cmdStatus() {
+  if (!APP) return NO_APP();
   const repo = await gh("/repos/" + APP);
   const runs = await gh("/repos/" + APP + "/actions/runs?per_page=1");
   const rel = await gh("/repos/" + APP + "/releases/latest");
@@ -161,6 +165,7 @@ async function cmdStatus() {
 }
 
 async function cmdList(path) {
+  if (!APP) return NO_APP();
   const target = String(path || "").replace(/^\/+/, "");
   const result = await gh("/repos/" + APP + "/contents/" + encodeURI(target));
   if (!result.ok) return { ok: false, note: "المسار مش موجود (" + result.status + ")" };
@@ -169,12 +174,14 @@ async function cmdList(path) {
 }
 
 async function cmdRead(path) {
+  if (!APP) return NO_APP();
   const file = await ghFile(String(path || ""));
   if (!file) return { ok: false, note: "الملف مش موجود: " + path };
   return { ok: true, note: path + " · " + file.size + " بايت · " + file.sha.slice(0, 7) + " · " + file.content.slice(0, 180).replace(/\s+/g, " "), data: file };
 }
 
 async function cmdWrite(path, base64, message) {
+  if (!APP) return NO_APP();
   const target = String(path || "").replace(/^\/+/, "");
   if (!target) return { ok: false, note: "مفيش مسار" };
   const content = Buffer.from(String(base64 || ""), "base64").toString("utf8");
@@ -198,6 +205,27 @@ async function cmdWrite(path, base64, message) {
   if (!result.ok) return { ok: false, note: "الرفع فشل (" + result.status + "): " + JSON.stringify(result.data).slice(0, 160) };
   const sha = (result.data && result.data.commit && result.data.commit.sha) || "";
   return { ok: true, note: "اتحفظ بعد المراجعة · commit " + sha.slice(0, 7), data: { commit: sha, url: result.data && result.data.commit && result.data.commit.html_url } };
+}
+
+/* الأسرار: بتتحفظ في agent_secret بس (RLS) — عمرها ما بتتكتب في المتصفح */
+async function cmdSecret(action, name, base64) {
+  const clean = String(name || "").trim();
+  if (!clean) return { ok: false, note: "اكتب اسم السر" };
+  if (action === "del" || action === "delete") {
+    const result = await sb("/agent_secret?name=eq." + encodeURIComponent(clean), { method: "DELETE", prefer: "return=minimal" });
+    return result.ok ? { ok: true, note: "اتشال من agent_secret: " + clean } : { ok: false, note: "فشل الحذف (" + result.status + ")" };
+  }
+  if (action !== "set") return { ok: false, note: "الأمر: secret set|del <الاسم> [base64]" };
+  const value = Buffer.from(String(base64 || ""), "base64").toString("utf8");
+  if (!value.trim()) return { ok: false, note: "القيمة فاضية" };
+  const result = await sb("/agent_secret?on_conflict=name", {
+    method: "POST",
+    prefer: "resolution=merge-duplicates,return=minimal",
+    body: [{ name: clean, value }],
+  });
+  return result.ok
+    ? { ok: true, note: "اتحفظ في agent_secret: " + clean + " (" + value.length + " حرف)" }
+    : { ok: false, note: "فشل الحفظ (" + result.status + ")" };
 }
 
 async function cmdBuild() {
@@ -319,6 +347,10 @@ function parse(text) {
     // write <path> <base64> [رسالة]
     return { command, path: rest[0], base64: rest[1], message: rest.slice(2).join(" ") };
   }
+  if (command === "secret") {
+    // secret set|del <name> [base64]
+    return { command, action: (rest[0] || "").toLowerCase(), name: rest[1], base64: rest[2] };
+  }
   return { command, arg: rest.join(" ") };
 }
 
@@ -331,6 +363,7 @@ async function execute(text) {
     else if (parsed.command === "list") result = await cmdList(parsed.arg);
     else if (parsed.command === "read") result = await cmdRead(parsed.arg);
     else if (parsed.command === "write") result = await cmdWrite(parsed.path, parsed.base64, parsed.message);
+    else if (parsed.command === "secret") result = await cmdSecret(parsed.action, parsed.name, parsed.base64);
     else if (parsed.command === "build") result = await cmdBuild();
     else if (parsed.command === "apk") result = await cmdApk();
     else result = { ok: false, note: "أمر غير معروف: " + parsed.command };
@@ -338,7 +371,7 @@ async function execute(text) {
     result = { ok: false, note: "خطأ: " + (error && error.message ? error.message : error) };
   }
   const ms = Date.now() - started;
-  await log(parsed.command || "unknown", result.ok, (parsed.arg || parsed.path || "") + " · " + result.note, ms);
+  await log(parsed.command || "unknown", result.ok, ((parsed.command === "secret" ? (parsed.action + " " + (parsed.name || "")) : (parsed.arg || parsed.path)) || "") + " · " + result.note, ms);
   return result;
 }
 
