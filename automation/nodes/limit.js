@@ -5,7 +5,7 @@ import { ok, fail, get } from './_util.js';
 
 var node = {
   id: 'limit',
-  group: 'data',
+  group: 'بيانات',
   name: 'حد أقصى (Limit)',
   icon: '🔢',
   color: '#0891b2',
