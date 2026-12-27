@@ -1,6 +1,7 @@
 assets/backend-config.js
 assets/vendor/qrcode.min.js
 assets/app.js
+assets/vault.js
 assets/dbforms.js
 assets/serverjobs.js
 assets/schedules.js
