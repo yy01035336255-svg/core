@@ -249,21 +249,60 @@
 
 
   /* التركيب الذاتي: الكارت بيدخل شاشة الإيجنت لوحده من غير ما نلمس agentcontrol.js */
-  function autoMount() {
-    var root = document.getElementById("ac-root");
-    if (!root || root.getAttribute("data-ready") !== "1") return false;
-    if (root.querySelector(".ac-a11y-card")) return true;
+  function assetBase() {
+    var p = location.pathname || "/";
+    return /\/agent\//.test(p) ? "../assets/" : "assets/";
+  }
+
+  function ensureFb(done) {
+    if (window.YC && window.YC.fb) return done();
+    if (ensureFb.busy) { setTimeout(function () { ensureFb(done); }, 400); return; }
+    ensureFb.busy = true;
+    var base = assetBase();
+    var cfg = document.createElement("script");
+    cfg.src = base + "backend-config.js";
+    cfg.onload = function () {
+      var fbjs = document.createElement("script");
+      fbjs.src = base + "fb.js";
+      fbjs.onload = function () { setTimeout(done, 500); };
+      fbjs.onerror = function () { done(); };
+      document.head.appendChild(fbjs);
+    };
+    cfg.onerror = function () { done(); };
+    document.head.appendChild(cfg);
+  }
+
+  function cardShell() {
     var wrap = el("div", "ac-a11y-card");
-    var group = el("div", "ac-group");
-    var head = el("div", "ac-group-head");
-    head.appendChild(el("h3", null, "قناة أوامر الوصولية"));
-    head.appendChild(el("p", null, "أوامر بتروح للتابلت على Firestore — بسر الجهاز، والمتصفح عمره ما بيشوف السر."));
-    group.appendChild(head);
+    wrap.style.cssText = "background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:16px;margin:16px auto;max-width:760px;box-shadow:0 2px 10px rgba(15,23,42,.06);text-align:right;direction:rtl";
+    var head = el("div");
+    head.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:6px";
+    var h = el("h3", null, "قناة أوامر الوصولية");
+    h.style.cssText = "margin:0;font-size:17px;color:#0F172A";
+    head.appendChild(h);
+    wrap.appendChild(head);
+    var note = el("p", null, "أوامر بتروح للتابلت على Firestore — بسر الجهاز، والمتصفح عمره ما بيشوف السر.");
+    note.style.cssText = "margin:0 0 12px;font-size:12.5px;color:#64748B";
+    wrap.appendChild(note);
     var host = el("div");
-    group.appendChild(host);
-    wrap.appendChild(group);
-    root.appendChild(wrap);
-    try { mount(host); } catch (e) {}
+    wrap.appendChild(host);
+    return { wrap: wrap, host: host };
+  }
+
+  function autoMount() {
+    if (document.querySelector(".ac-a11y-card")) return true;
+    var target = null;
+    var root = document.getElementById("ac-root");
+    if (root && root.getAttribute("data-ready") === "1") target = root;
+    else if (/\/agent\//.test(location.pathname)) {
+      target = document.querySelector("main") || document.querySelector("#app") || document.body;
+    }
+    if (!target) return false;
+    var built = cardShell();
+    target.appendChild(built.wrap);
+    ensureFb(function () {
+      try { mount(built.host); } catch (e) {}
+    });
     return true;
   }
 
