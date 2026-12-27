@@ -274,6 +274,22 @@
       }
     }
   };
+  window.YC.signInGithub = async function () {
+    var ctx = await ready();
+    var provider = new ctx.m.auth.GithubAuthProvider();
+    try {
+      var cred = await ctx.m.auth.signInWithPopup(ctx.auth, provider);
+      readyPromise = null;
+      return sessionBody(cred.user, await cred.user.getIdToken());
+    } catch (e) {
+      try {
+        await ctx.m.auth.signInWithRedirect(ctx.auth, provider);
+        return null;
+      } catch (e2) {
+        throw new Error(String((e && e.message) || e));
+      }
+    }
+  };
   window.YC.signOut = async function () {
     var ctx = await ready();
     await ctx.m.auth.signOut(ctx.auth);

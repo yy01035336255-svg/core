@@ -259,9 +259,25 @@
 
   async function startOAuth(provider, redirectTo) {
     var cfg = config();
-    /* جيت هاب: كان بيفتح صفحة سوبابيز اللي اتشالت — بنقولها بصراحة بدل نافذة فاضية */
-    if (provider === "github" && !(root.YC && typeof root.YC.signInGithub === "function")) {
-      return { ok: false, message: "الدخول بجيت هاب محتاج تسجيل تطبيق OAuth على جيت هاب — استخدم جوجل أو الإيميل والباسورد دلوقتي." };
+    /* Firebase: جيت هاب برضه مباشر — مفيش سوبابيز في النص */
+    if (provider === "github" && root.YC && typeof root.YC.signInGithub === "function") {
+      try {
+        var gh = await root.YC.signInGithub();
+        if (!gh) return { ok: true };
+        writeJson(SESSION_KEY, {
+          mode: "supabase",
+          email: (gh.user && gh.user.email) || "",
+          uid: (gh.user && gh.user.id) || "",
+          token: gh.access_token || "",
+          refresh: "firebase",
+          at: new Date().toISOString()
+        });
+        try { root.localStorage.setItem("core.sb.session", JSON.stringify(gh)); } catch (e) {}
+        try { root.document.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, message: String((e && e.message) || e) };
+      }
     }
     /* Firebase: الدخول بجوجل بقى مباشر — مفيش سوبابيز في النص */
     if (provider === "google" && root.YC && typeof root.YC.signInGoogle === "function") {
