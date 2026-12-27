@@ -2246,11 +2246,70 @@
     return { hunks: hunks, ann: ann };
   }
 
+  // حلقة إصلاح: نلاقي الكود في المشروع، نطبّق الجديد، ونتأكد إن الملف بقى سليم
+  function fixFlow(body) {
+    var rest = String(body || "").replace(/^(?:صلّح|صلح|أصلح|اصلح|fix|صحّح)\s*:?\s*/i, "").trim();
+    rest = rest.replace(/^الكود\s+ده\s*:?\s*/i, "").trim();
+    var data = prjLoad();
+    var prj = prjActive(data);
+    var seps = rest.indexOf(">>>") !== -1 ? ">>>" : (rest.indexOf("|") !== -1 ? "|" : "");
+    var chunks = seps ? rest.split(seps) : [rest];
+    var wantFile = "", oldCode = "", newCode = "";
+    if (chunks.length >= 3) {
+      wantFile = chunks[0].trim().replace(/^["'«]|["'»]$/g, "");
+      oldCode = chunks[1].trim();
+      newCode = chunks.slice(2).join(seps).trim();
+    } else if (chunks.length === 2) {
+      oldCode = chunks[0].trim();
+      newCode = chunks[1].trim();
+    } else {
+      // «صلّح: <الكود>» — نشيل أي كلام بعد الشرطة
+      oldCode = rest.split(/\s+[—–-]\s+/)[0].trim();
+    }
+    if (!oldCode) return { ok: false, text: "اكتب الكود اللي فيه المشكلة. مثال: صلّح calc.js | القديم | الجديد" };
+    if (!prj) return { ok: false, text: "مفيش مشروع مفتوح أصلح فيه. اعمل «مشروع جديد» الأول، أو ابعت «صلّح: القديم >>> الجديد» وأنا أوريك الفرق." };
+    var target = null, line = 0;
+    prj.files.forEach(function (f) {
+      if (target) return;
+      if (wantFile && String(f.name).toLowerCase() !== wantFile.toLowerCase()) return;
+      var idx = String(f.text || "").indexOf(oldCode);
+      if (idx !== -1) { target = f; line = String(f.text).slice(0, idx).split("\n").length; }
+    });
+    if (!target) {
+      return { ok: false, text: "ملقيتش الكود ده في مشروع «" + prj.name + "» (" + ar(prj.files.length) + " ملف). اكتب اسم الملف، أو الصق الكود زي ما هو بالظبط." };
+    }
+    if (!newCode) {
+      return {
+        ok: false,
+        text: "لقيت الكود في «" + target.name + "» سطر " + ar(line) + " — محتاج الكود الجديد عشان أطبّقه وأختبره: " +
+              "«صلّح " + target.name + " | القديم | الجديد». لو مش عارف الجديد، شغّل مفتاح موديل وأنا أقترحه وأطبّقه."
+      };
+    }
+    var before = String(target.text || "");
+    var after = before.replace(oldCode, newCode);
+    var test = "";
+    try {
+      new Function(after);
+      test = "الملف عدّى فحص الصيغة ✓";
+    } catch (e) {
+      test = "الصيغة فيها خطأ بعد التغيير: " + clip(e.message, 80);
+      return { ok: false, text: "مش هطبّق التغيير ده لأنه بيكسر الملف — " + test };
+    }
+    target.text = after;
+    target.at = now();
+    prjSave(data);
+    return {
+      ok: true,
+      text: "صلّحت «" + target.name + "» سطر " + ar(line) + ": " + clip(oldCode, 60) + " ← " + clip(newCode, 60) +
+            ". اتطبّق فعلًا في المشروع، و" + test + "."
+    };
+  }
+
   TOOLS.patch = {
     title: "باتش جاهز — فرق ملف + وصف PR",
     level: 5,
     example: "باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}",
-    kw: [[/باتش|\bpatch\b|\bdiff\b|بول\s*ريكوست|\bPR\b|فرق\s+الملف/i, 6]],
+    kw: [[/باتش|\bpatch\b|\bdiff\b|بول\s*ريكوست|\bPR\b|فرق\s+الملف|صلّح|صلح|أصلح|اصلح|\bfix\b|صحّح/i, 6]],
     run: function (text) {
       var t = String(text || "").trim();
       var body = t.replace(/^(?:باتش|\bpatch\b|\bdiff\b|اعمل\s+باتش|فرق\s+الملف)\s*:?\s*/i, "").trim();
@@ -2263,6 +2322,10 @@
                 "بيطلعلك: diff حقيقي بصيغة git + عدد السطور اللي زادت ونقصت + وصف PR جاهز للنسخ."
         };
       }
+      // «صلّح» = حلقة إصلاح كاملة: بنلاقي الكود في المشروع، بنطبّق الجديد، وبنختبره
+      var isFix = /^(?:صلّح|صلح|أصلح|اصلح|fix|صحّح)(?:\s|:|$)/i.test(body);
+      if (isFix) return fixFlow(body);
+
       var parts = body.indexOf(">>>") !== -1 ? body.split(">>>") : body.split("|");
       if (parts.length < 3) {
         return { ok: false, text: "ناقص جزء. الصيغة: باتش اسم-الملف | القديم | الجديد (أو افصل بـ >>>)." };
