@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.0";
+  var VERSION = "3.1";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -423,6 +423,68 @@
     renderInto(html);
   }
 
+  /* ======================== sandbox تصحيح التمارين ======================== */
+  /* الكود بيشتغل على جهاز المستخدم جوه Web Worker، بمهلة ٢.٥ ثانية،
+     من غير سيرفر ومن غير أي CDN — شغال أوفلاين. */
+  var SB_TIMEOUT = 2500;
+  var SB_SRC = [
+    'self.onmessage=function(e){',
+    'var d=e.data,logs=[],fmt=function(v){',
+    ' if(typeof v==="string")return v;',
+    ' if(typeof v==="undefined")return "undefined";',
+    ' try{return JSON.stringify(v)}catch(_){return String(v)}',
+    '};',
+    'var con={log:function(){logs.push([].slice.call(arguments).map(fmt).join(" "))},',
+    ' error:function(){logs.push([].slice.call(arguments).map(fmt).join(" "))},',
+    ' warn:function(){},info:function(){}};',
+    'try{',
+    ' var fn=new Function("console", d.code + (d.assert? "\\n;return ("+d.assert+");" : "\\n;return true;"));',
+    ' var res=fn(con);',
+    ' self.postMessage({ok:true,logs:logs,assert:res===undefined?true:res});',
+    '}catch(err){self.postMessage({ok:false,logs:logs,error:String((err&&err.message)||err)})}',
+    '};'
+  ].join("\n");
+
+  function runSandbox(code, assertExpr) {
+    return new Promise(function (resolve) {
+      var w = null, done = false, timer = null;
+      function finish(r) { if (done) return; done = true; if (timer) clearTimeout(timer); try { if (w) w.terminate(); } catch (_) {} resolve(r); }
+      try {
+        var url = URL.createObjectURL(new Blob([SB_SRC], { type: "text/javascript" }));
+        w = new Worker(url);
+      } catch (e) { finish({ ok: false, blocked: true }); return; }
+      timer = setTimeout(function () { finish({ ok: false, timeout: true }); }, SB_TIMEOUT);
+      w.onmessage = function (ev) { finish(ev.data || { ok: false, error: "مفيش نتيجة" }); };
+      w.onerror = function (err) { finish({ ok: false, error: String((err && err.message) || "خطأ في التشغيل") }); };
+      w.postMessage({ code: code, assert: assertExpr || "" });
+    });
+  }
+
+  function judge(check, r) {
+    if (r.timeout) return { pass: false, msg: "الكود واخد أكتر من " + (SB_TIMEOUT / 1000) + " ثانية — غالبًا فيه حلقة for/while مش بتقف. قلّل التكرار أو اتأكد من شرط الخروج." };
+    if (r.blocked) return { pass: false, msg: "المتصفح مش سامح بالـsandbox هنا. جرّب على كروم أو من التطبيق." };
+    if (!r.ok) return { pass: false, msg: "الكود وقف بخطأ: " + (r.error || "غير معروف") };
+    var logs = (r.logs || []).map(function (x) { return String(x).trim(); }).filter(function (x) { return x !== ""; });
+    var joined = logs.join("\n");
+    if (check.assert && r.assert !== true) return { pass: false, msg: "الكود اشتغل، بس النتيجة مش المطلوبة. راجع الشرط في التمرين." };
+    if (check.minLogs && logs.length < check.minLogs) return { pass: false, msg: "محتاج تطبع " + check.minLogs + " سطر على الأقل في الـconsole (طبع " + logs.length + ")." };
+    if (check.expect) {
+      for (var i = 0; i < check.expect.length; i++) {
+        if (logs.indexOf(String(check.expect[i]).trim()) === -1) {
+          return { pass: false, msg: "ناقص في الطباعة: " + check.expect[i] + ". اللي طبعته: " + (logs.length ? logs.join(" · ") : "مفيش حاجة") };
+        }
+      }
+    }
+    if (check.contains) {
+      for (var j = 0; j < check.contains.length; j++) {
+        if (joined.indexOf(String(check.contains[j])) === -1) {
+          return { pass: false, msg: "المخرجات مش فيها: " + check.contains[j] + ". اللي طبعته: " + (logs.length ? logs.join(" · ") : "مفيش حاجة") };
+        }
+      }
+    }
+    return { pass: true, msg: "تمام ✓ الكود بيطلع المطلوب." + (logs.length ? " المخرجات: " + logs.join(" · ") : "") };
+  }
+
   /* ======================== الدرس ======================== */
   function viewLesson(p, l) {
     var all = flat();
@@ -446,7 +508,23 @@
     html += '<div class="code-lang">' + esc(l.code.lang) + "</div>";
     html += '<pre dir="ltr"><code id="code-' + esc(l.id) + '"></code></pre></div>';
 
-    html += '<div class="block exercise"><h2>✍️ تمرين</h2><p>' + esc(l.exercise) + "</p></div>";
+    html += '<div class="block exercise"><h2>✍️ تمرين</h2><p>' + esc(l.exercise) + "</p>";
+    if (l.solution) {
+      html += '<button class="sol-btn" id="sol-btn" type="button">الإجابة النموذجية</button>';
+      html += '<div class="sol" id="sol" hidden><p class="sol-text">' + esc(l.solution) + "</p>";
+      if (l.solCode) html += '<div class="code-lang">' + esc(l.code.lang) + '</div><pre dir="ltr" class="sol-code"><code id="sol-code"></code></pre>';
+      html += "</div>";
+    }
+    if (l.check) {
+      html += '<div class="sandbox">';
+      html += '<p class="sb-label">جرّب حلك: بيتشغّل على جهازك جوه sandbox بمهلة ' + (SB_TIMEOUT / 1000) + " ثانية — من غير سيرفر.</p>";
+      html += '<textarea id="sb-code" class="sb-code" dir="ltr" spellcheck="false" rows="7" placeholder="// اكتب الكود هنا"></textarea>';
+      html += '<div class="sb-actions"><button class="btn" id="sb-run" type="button">صحّح حلي</button>';
+      html += '<button class="btn ghost" id="sb-reset" type="button">امسح</button></div>';
+      html += '<div class="sb-out" id="sb-out" aria-live="polite"></div>';
+      html += "</div>";
+    }
+    html += "</div>";
 
     html += '<section class="quiz"><h2>🧠 اختبار قصير</h2>';
     l.quiz.forEach(function (q, qi) {
@@ -487,6 +565,42 @@
           navigator.clipboard.writeText(txt).then(ok, function () { fallbackCopy(txt); ok(); });
         } else { fallbackCopy(txt); ok(); }
       });
+    }
+
+    var solBtn = document.getElementById("sol-btn");
+    if (solBtn) {
+      solBtn.addEventListener("click", function () {
+        var box = document.getElementById("sol");
+        var codeEl2 = document.getElementById("sol-code");
+        if (codeEl2 && l.solCode) codeEl2.textContent = l.solCode;
+        if (box.hasAttribute("hidden")) { box.removeAttribute("hidden"); solBtn.textContent = "إخفاء الإجابة"; }
+        else { box.setAttribute("hidden", ""); solBtn.textContent = "الإجابة النموذجية"; }
+      });
+    }
+
+    var sbRun = document.getElementById("sb-run");
+    var sbOut = document.getElementById("sb-out");
+    var sbCode = document.getElementById("sb-code");
+    var sbReset = document.getElementById("sb-reset");
+    if (sbRun && sbCode && sbOut) {
+      sbRun.addEventListener("click", function () {
+        var code = sbCode.value || "";
+        if (!code.trim()) { sbOut.className = "sb-out bad"; sbOut.textContent = "اكتب كود الأول."; return; }
+        sbOut.className = "sb-out";
+        sbOut.textContent = "بشتغل…";
+        sbRun.disabled = true;
+        runSandbox(code, (l.check && l.check.assert) || "").then(function (r) {
+          var v = judge(l.check || {}, r);
+          sbOut.className = "sb-out " + (v.pass ? "ok" : "bad");
+          sbOut.textContent = v.msg;
+          sbRun.disabled = false;
+        }, function () {
+          sbOut.className = "sb-out bad";
+          sbOut.textContent = "حصلت مشكلة في التشغيل. جرّب تاني.";
+          sbRun.disabled = false;
+        });
+      });
+      if (sbReset) sbReset.addEventListener("click", function () { sbCode.value = ""; sbOut.textContent = ""; sbOut.className = "sb-out"; });
     }
 
     var checkBtn = document.getElementById("check-btn");

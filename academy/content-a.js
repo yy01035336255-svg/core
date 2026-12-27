@@ -27,6 +27,12 @@ console.log(age + 1);           // 20
 console.log(typeof learning);   // boolean`
       },
       exercise: "عرّف متغيرين: price بقيمة 50 و qty بقيمة 3، واطبع الإجمالي (price * qty) في الـ console.",
+      solution: "عرّف المتغيرين بـ const، واطبع حاصل الضرب جوه console.log. الناتج لازم يطلع 150.",
+      solCode: `const price = 50;
+const qty = 3;
+
+console.log(price * qty);   // 150`,
+      check: { expect: ["150"], assert: "typeof price === \"number\" && typeof qty === \"number\" && price * qty === 150" },
       quiz: [
         { q: "إيه الفرق بين let و const؟", options: ["مفيش فرق خالص", "const مينفعش نغيّر قيمتها بعد التعريف", "let بتشتغل مع النصوص بس"], answer: 1, why: "const بتربط الاسم بقيمة ثابتة؛ لو حاولت تعيد التعيين هيطلع خطأ. let مسموح تغيير قيمتها." },
         { q: "typeof \"5\" بيرجّع إيه؟", options: ["number", "string", "boolean"], answer: 1, why: "الرقم بين علامات تنصيص يبقى نص string، مش رقم. لو عايزه رقم اكتب 5 من غير تنصيص." }
@@ -55,6 +61,17 @@ if (score >= 90) {
 // النتيجة: جيد`
       },
       exercise: "غيّر قيمة score لـ 95 وشغّل الكود، وبعدها لـ 40. شوف النتيجة بتتغير إزاي.",
+      solution: "غيّر قيمة score لـ 95 الأول: الكود هيطبع «ممتاز». بعدين رجّعها 40: هيطبع «محتاج تحسين». نفس الكود، القيمة بس اللي بتتغير — ده معنى الشرط.",
+      solCode: `let score = 95;
+if (score >= 90) console.log("ممتاز");
+else if (score >= 70) console.log("جيد");
+else console.log("محتاج تحسين");
+
+score = 40;   // جرّب القيمة التانية بنفس الشرط
+if (score >= 90) console.log("ممتاز");
+else if (score >= 70) console.log("جيد");
+else console.log("محتاج تحسين");`,
+      check: { contains: ["ممتاز"], minLogs: 1 },
       quiz: [
         { q: "لو score = 70، الكود هيطبع إيه؟", options: ["ممتاز", "جيد", "محتاج تحسين"], answer: 1, why: "الشرط الأول score >= 90 مش متحقق، والتاني score >= 70 متحقق، فيطبع جيد." },
         { q: "ليه نفضّل === بدل == في المقارنة؟", options: ["أسرع في التنفيذ", "عشان == بتحوّل النوع تلقائيًا وممكن تدي نتيجة غلط", "مفيش فرق"], answer: 1, why: "== بتحوّل النوع قبل المقارنة، فـ \"5\" == 5 بتطلع true. === بتقارن النوع والقيمة مع بعض." }
@@ -89,6 +106,11 @@ while (n <= 5) {
 console.log(total);          // 15`
       },
       exercise: "اكتب حلقة تطبع الأرقام الزوجية من 2 لـ 10 (استخدم شرط n % 2 === 0 جوه الحلقة).",
+      solution: "حلقة for من 2 لـ 10، وجوه الحلقة افحص n % 2 === 0 قبل ما تطبع — كده الأرقام الفردية بتتخطى.",
+      solCode: `for (let n = 2; n <= 10; n++) {
+  if (n % 2 === 0) console.log(n);
+}`,
+      check: { expect: ["2","4","6","8","10"] },
       quiz: [
         { q: "for (let i = 1; i <= 3; i++) هيلف كام مرة؟", options: ["مرتين", "٣ مرات", "٤ مرات"], answer: 1, why: "i بتاخد 1 و2 و3. لما توصل 4 الشرط يبقى false والحلقة تقف." },
         { q: "إيه اللي يحصل لو حلقة while شرطها ما بيتغيرش جواها؟", options: ["بتقف لوحدها", "بتلف للأبد (infinite loop)", "بتطلع خطأ فورًا"], answer: 1, why: "الشرط هيفضل true على طول، فلازم تغيّر المتغير اللي في الشرط جوه الحلقة." }
@@ -121,6 +143,13 @@ function greet(name) {
 console.log(greet("يوسف"));   // أهلاً يوسف`
       },
       exercise: "اكتب دالة اسمها area بتاخد العرض والطول وترجّع المساحة، واطبع ناتجها لـ 4 × 5.",
+      solution: "الدالة بتاخد معاملين وبترجّع حاصل ضربهم بـ return، والطباعة بتحصل بره الدالة على ناتج area(4, 5).",
+      solCode: `function area(width, height) {
+  return width * height;
+}
+
+console.log(area(4, 5));   // 20`,
+      check: { expect: ["20"], assert: "typeof area === \"function\" && area(4, 5) === 20" },
       quiz: [
         { q: "الدالة من غير return بترجّع إيه؟", options: ["0", "undefined", "خطأ"], answer: 1, why: "لو مفيش return، قيمة الدالة بتطلع undefined." },
         { q: "const double = (n) => n * 2; — double(5) بتساوي إيه؟", options: ["7", "10", "25"], answer: 1, why: "الـ arrow function بترجّع ناتج التعبير بعد => تلقائيًا، فـ 5 * 2 = 10." }
@@ -148,6 +177,11 @@ user.age = 20;                 // تعديل قيمة داخل الكائن مس
 console.log(user.age);         // 20`
       },
       exercise: "اعمل كائن product فيه name و price، وبعدين اطبع جملة فيها الاسم والسعر.",
+      solution: "الكائن فيه خاصيتين، والطباعة بـ template literal عشان تحط القيم جوه الجملة.",
+      solCode: `const product = { name: "كشكول", price: 25 };
+
+console.log(\"المنتج \" + product.name + \" بسعر \" + product.price + \" جنيه\");`,
+      check: { minLogs: 1, assert: "typeof product === \"object\" && product !== null && typeof product.name === \"string\" && typeof product.price === \"number\"" },
       quiz: [
         { q: "tasks[0] بيرجّع أول عنصر ولا تاني عنصر؟", options: ["أول عنصر", "تاني عنصر", "آخر عنصر"], answer: 0, why: "الفهرسة في جافاسكريبت بتبدأ من صفر." },
         { q: "لو user معرّف بـ const، ينفع نعدّل user.age؟", options: ["لأ، const بتمنع أي تعديل", "أيوه، لأن const بتمنع تغيير الاسم مش تعديل المحتوى", "أيوه، بس لو الكائن فاضي"], answer: 1, why: "const بتربط الاسم بقيمة؛ تعديل خاصية جوه الكائن مسموح، لكن user = {...} جديد ممنوع." }
@@ -179,6 +213,15 @@ const names = ["علي", "منى"];
 console.log(names.map((n) => "أهلاً " + n));   // [أهلاً علي, أهلاً منى]`
       },
       exercise: "من مصفوفة درجات [50, 90, 70, 40]، اطلب اللي نجحوا (>= 50) بـ filter، ومجموعهم بـ reduce.",
+      solution: "filter بيرجّع مصفوفة اللي عدّوا الشرط، وreduce بيجمعهم في رقم واحد بادئ من 0.",
+      solCode: `const grades = [50, 90, 70, 40];
+
+const passed = grades.filter((g) => g >= 50);
+const total = passed.reduce((sum, g) => sum + g, 0);
+
+console.log(passed);   // [50, 90, 70]
+console.log(total);    // 210`,
+      check: { contains: ["50","90","70","210"] },
       quiz: [
         { q: "map بترجّع إيه؟", options: ["مصفوفة جديدة بنفس الطول", "عنصر واحد", "عدد صحيح"], answer: 0, why: "map بتحوّل كل عنصر وبترجّع مصفوفة جديدة بنفس عدد العناصر." },
         { q: "reduce(sum, p) => sum + p, 0) — الصفر ده إيه؟", options: ["قيمة البداية للمجمّع", "عدد العناصر", "شرط التوقف"], answer: 0, why: "التاني لـ reduce هو القيمة الابتدائية للمجمّع (initial value)." }
@@ -212,6 +255,13 @@ console.log(\`عندك \${age} سنة\`);        // عندك 19 سنة (template
 console.log("برمجة".length);           // 5`
       },
       exercise: "خد نص فيه اسمك ومسافات حواليه، اطبعه بعد trim، واطبع أول 3 حروف منه بـ slice(0, 3).",
+      solution: "trim بيشيل المسافات من الطرفين، وبعد trim بناخد أول 3 حروف بـ slice(0, 3).",
+      solCode: `const raw = "   يوسف   ";
+const clean = raw.trim();
+
+console.log(clean);        // يوسف
+console.log(clean.slice(0, 3));`,
+      check: { minLogs: 2 },
       quiz: [
         { q: "trim() بتعمل إيه؟", options: ["بتمسح المسافات من أول وآخر النص", "بتمسح النص كله", "بتحوّل النص لرقم"], answer: 0, why: "trim بتشيل المسافات (والأسطر الجديدة) من الطرفين بس." },
         { q: "split(\"، \") بترجّع إيه؟", options: ["نص جديد", "مصفوفة أجزاء", "رقم"], answer: 1, why: "split بتقسّم النص عند الفاصل وبترجّع مصفوفة." }
@@ -252,6 +302,19 @@ try {
 }`
       },
       exercise: "اكتب دالة بتقسم رقمين، ولو المقام صفر ارمي خطأ برسالة واضحة، واستدعيها جوه try/catch.",
+      solution: "الدالة بتفحص المقام الأول: لو صفر بترمي Error برسالة واضحة، والنداء جوه try/catch بيمسك الخطأ ويطبع رسالته.",
+      solCode: `function divide(a, b) {
+  if (b === 0) throw new Error("مش بنقسم على صفر");
+  return a / b;
+}
+
+try {
+  console.log(divide(10, 2));   // 5
+  console.log(divide(10, 0));   // هيرمي خطأ
+} catch (e) {
+  console.log("خطأ: " + e.message);
+}`,
+      check: { minLogs: 1, assert: "typeof divide === \"function\"" },
       quiz: [
         { q: "finally بيتنفذ إمتى؟", options: ["لو حصل خطأ بس", "لو مفيش خطأ بس", "في كل الحالات"], answer: 2, why: "finally بيتنفذ دايمًا، سواء نجح try أو فشل." },
         { q: "throw بيوقف التنفيذ ولا بيكمّل؟", options: ["بيكمّل عادي", "بيوقف التنفيذ لحد أقرب catch", "بيمسح الملف"], answer: 1, why: "throw بيرمي الخطأ لأقرب try/catch، ولو مفيش، البرنامج بيقف." }
@@ -289,6 +352,23 @@ async function main() {
 main();`
       },
       exercise: "اكتب دالة async اسمها getPrice بترجع رقم بعد انتظار نص ثانية، واطبع الناتج جوه دالة main بـ await.",
+      solution: "getPrice بترجّع Promise بيخلص بعد انتظار نص ثانية، وmain بتناديها بـ await جوه try/catch.",
+      solCode: `function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function getPrice() {
+  await wait(500);
+  return 199;
+}
+
+async function main() {
+  const price = await getPrice();
+  console.log("السعر: " + price);   // السعر: 199
+}
+
+main();`,
+      check: { minLogs: 1, assert: "typeof getPrice === \"function\"" },
       quiz: [
         { q: "await بيستخدم جوه إيه؟", options: ["أي دالة عادية", "دالة معرّفة async", "جوه if بس"], answer: 1, why: "await بيشتغل جوه async function (أو top-level module)." },
         { q: "لو fetch رجع 404، response.ok بتساوي إيه؟", options: ["true", "false", "undefined"], answer: 1, why: "ok بتساوي true للرموز 200-299 بس، فأي خطأ بيبقى false ولازم تتعامل معاه." }
@@ -331,6 +411,19 @@ console.log(tasks[0].title);   // مذاكرة
 console.log(report());         // 1 خلصت من 2`
       },
       exercise: "زوّد دالة remove(id) بتحذف مهمة من المصفوفة، وطبّق عليها اختبار سريع.",
+      solution: "remove بتدوّر على المهمة بالـid وتشيلها بـ filter، ولو مش موجودة بترمي خطأ. الاختبار السريع بيتأكد إن العدد نقص.",
+      solCode: `function remove(id) {
+  const i = tasks.findIndex((t) => t.id === id);
+  if (i === -1) throw new Error("مهمة مش موجودة");
+  tasks.splice(i, 1);
+}
+
+addTask("مذاكرة");
+addTask("تمرين");
+remove(1);
+console.log(tasks.length);          // 1
+console.log(tasks[0].title);        // تمرين`,
+      check: { minLogs: 1, assert: "typeof remove === \"function\"" },
       quiz: [
         { q: "find بترجّع إيه لو مفيش عنصر مطابق؟", options: ["null", "undefined", "مصفوفة فاضية"], answer: 1, why: "find بترجّع undefined لما مفيش عنصر يحقق الشرط." },
         { q: "ليه بنتحقق من title قبل الإضافة؟", options: ["عشان البيانات تفضل نظيفة ونمنع أخطاء بعدين", "عشان الكود يبقى أطول", "مفيش سبب"], answer: 0, why: "التحقق من المدخلات بيمنع بيانات فاسدة بتظهر بعدين كأخطاء غامضة." }
