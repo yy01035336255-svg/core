@@ -1,0 +1,80 @@
+// اعتماد الـWorker على فايربيس — من غير service account ومن غير بطاقة.
+// بيدخل بحساب الخدمة (إيميل + كلمة سر) عن طريق Identity Toolkit،
+// وبيستخدم التوكن في نداءات Firestore REST. التوكن بيتكاش في الـisolate.
+
+export interface FirebaseEnv {
+  FIREBASE_API_KEY: string;
+  WORKER_EMAIL: string;
+  WORKER_PASSWORD: string;
+  FIREBASE_PROJECT_ID: string;
+}
+
+type Session = { token: string; expires: number };
+let session: Session | null = null;
+
+async function signIn(env: FirebaseEnv): Promise<Session> {
+  const now = Date.now();
+  if (session && session.expires > now + 60000) return session;
+  const res = await fetch(
+    "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + env.FIREBASE_API_KEY,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: env.WORKER_EMAIL, password: env.WORKER_PASSWORD, returnSecureToken: true }),
+    },
+  );
+  if (!res.ok) throw new Error("worker_signin_failed");
+  const data = await res.json() as { idToken?: string; expiresIn?: string };
+  if (!data.idToken) throw new Error("worker_signin_failed");
+  const ttl = Number(data.expiresIn || 3600) * 1000;
+  session = { token: data.idToken, expires: now + ttl };
+  return session;
+}
+
+/* نداء Firestore REST بتوكن حساب الخدمة */
+export async function fsFetch(env: FirebaseEnv, path: string, init: RequestInit = {}): Promise<Response> {
+  const s = await signIn(env);
+  const base = "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents";
+  const headers: Record<string, string> = {
+    "Authorization": "Bearer " + s.token,
+    "Content-Type": "application/json",
+    ...((init.headers as Record<string, string>) || {}),
+  };
+  return await fetch(base + path, { ...init, headers });
+}
+
+export async function fsJson(env: FirebaseEnv, path: string, init: RequestInit = {}): Promise<any> {
+  const res = await fsFetch(env, path, init);
+  const text = await res.text();
+  let body: any = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text }; }
+  if (!res.ok) throw new Error("firestore_" + res.status);
+  return body;
+}
+
+/* تحويل مستند Firestore لقيمة عادية */
+export function fromValue(v: any): any {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("mapValue" in v) {
+    const out: Record<string, any> = {};
+    const f = v.mapValue.fields || {};
+    for (const k of Object.keys(f)) out[k] = fromValue(f[k]);
+    return out;
+  }
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromValue);
+  return null;
+}
+
+export function docToRow(doc: any): Record<string, any> {
+  const fields = (doc && doc.fields) || {};
+  const row: Record<string, any> = {};
+  for (const k of Object.keys(fields)) row[k] = fromValue(fields[k]);
+  if (row.id == null && doc && doc.name) row.id = String(doc.name).split("/").pop();
+  return row;
+}
