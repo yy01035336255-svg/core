@@ -5,7 +5,7 @@ import { ok } from './_util.js';
 
 var node = {
   id: 'error-trigger',
-  group: 'basic',
+  group: 'أساسي',
   name: 'مشغّل الأخطاء',
   icon: '🚨',
   color: '#dc2626',
