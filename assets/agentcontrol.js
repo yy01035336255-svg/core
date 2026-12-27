@@ -1457,6 +1457,10 @@
       input.placeholder = ready ? "مفتاح محفوظ — الصق واحد جديد لو عايز تغيّره" : need.placeholder;
       keyRow.appendChild(input);
 
+      // المفاتيح في التاب ده بس — لازم يبان ده قبل ما يدوس حفظ
+      var volatileNote = el("p", "hint", "المفتاح ده في الصفحة دي بس — لو قفلتها هتحتاج تلصقه تاني.");
+      keyRow.appendChild(volatileNote);
+
       var save = el("button", "mini", "احفظ");
       save.type = "button";
       save.addEventListener("click", function () {

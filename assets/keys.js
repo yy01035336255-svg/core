@@ -341,6 +341,12 @@
       main.appendChild(name);
       main.appendChild(meta);
 
+      // المفاتيح مش بتتحفظ في المتصفح — لازم المستخدم يعرف إنها بتضيع لو قفل الصفحة
+      var volatileNote = document.createElement("span");
+      volatileNote.className = "key-meta key-warn";
+      volatileNote.textContent = "في الصفحة دي بس — لو قفلتها هتحتاج تلصقه تاني";
+      main.appendChild(volatileNote);
+
       var actions = document.createElement("div");
       actions.className = "key-actions";
       if (item.id === active) {
@@ -371,6 +377,19 @@
         useBtn.addEventListener("click", function () { activate(item.id); });
         actions.appendChild(useBtn);
       }
+      var repasteBtn = document.createElement("button");
+      repasteBtn.type = "button";
+      repasteBtn.className = "mini";
+      repasteBtn.textContent = "الصقه تاني";
+      repasteBtn.addEventListener("click", function () {
+        var input = $("key");
+        if (!input) return;
+        try { input.scrollIntoView({ block: "center" }); } catch (e) {}
+        input.focus();
+        input.placeholder = "الصق مفتاح " + provider.label + " هنا";
+      });
+      actions.appendChild(repasteBtn);
+
       var testBtn = document.createElement("button");
       testBtn.type = "button";
       testBtn.className = "mini";
