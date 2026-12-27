@@ -1386,11 +1386,12 @@
     <section class="section" id="sec-workspace" data-section="workspace" hidden>
       <div class="card">
         <h2 class="card-title">🧩 مساحة المشروع</h2>
-        <p class="hint">كل مشروع في مكان واحد: الاسم والفكرة، شيك ليست للمهام، ملاحظات، ولينكات — والنشاط بيترتب لوحده. الحفظ على جهازك، والتصدير JSON أو Markdown.</p>
+        <p class="hint">كل مشروع في مكان واحد: الاسم والفكرة، المهام، الملاحظات، واللينكات.</p>
+        <details class="more"><summary>بيتحفظ فين؟</summary><p>الحفظ على جهازك، والنشاط بيترتب لوحده، والتصدير JSON أو Markdown.</p></details>
         <div class="ws-wrap">
           <div class="ws-side">
             <div class="actions ws-side-actions">
-              <button class="mini" id="ws-new" type="button">➕ مشروع</button>
+              <button class="primary" id="ws-new" type="button">➕ مشروع جديد</button>
               <button class="mini" id="ws-delete" type="button">🗑 امسح</button>
             </div>
             <div class="ws-list" id="ws-list"></div>
@@ -1447,7 +1448,8 @@
     <section class="section" id="sec-filemanager" data-section="filemanager" hidden>
       <div class="card">
         <h2 class="card-title">🗂 مدير الملفات</h2>
-        <p class="hint">ملفاتك على جهازك: اسحب ملفات هنا أو اختارها، وشوفها، ونزّلها، وغيّر اسمها، وامسحها. التخزين جوه المتصفح على جهازك — مفيش ملف بيطلع من عندك.</p>
+        <p class="hint">ملفاتك على جهازك: ارفعها، شوفها، نزّلها، غيّر اسمها، أو امسحها.</p>
+        <details class="more"><summary>بتتخزن فين؟</summary><p>جوه المتصفح على جهازك — مفيش ملف بيطلع من عندك.</p></details>
         <div class="file-drop" id="mf-drop">
           <input id="mf-input" type="file" multiple hidden>
           <span class="file-drop-icon">📥</span>
@@ -1455,7 +1457,7 @@
           <span class="file-drop-sub">أي نوع — صور، PDF، نصوص، ملفات مضغوطة</span>
         </div>
         <div class="actions mf-toolbar">
-          <button class="mini" id="mf-pick" type="button">📎 اختار ملفات</button>
+          <button class="primary" id="mf-pick" type="button">📎 اختار ملفات</button>
           <input id="mf-search" type="search" class="mf-search" placeholder="دوّر بالاسم أو النوع…">
           <button class="mini" id="mf-clear" type="button">🧹 امسح الكل</button>
           <span class="status" id="mf-status"></span>
@@ -1476,7 +1478,8 @@
     <section class="section" id="sec-providers" data-section="providers" hidden>
       <div class="card">
         <h2 class="card-title">🏷️ المزوّدين</h2>
-        <p class="hint">٢٠ مزوّد ذكاء اصطناعي — عشرة أمريكان وعشرة صينيين. كل كارت فيه الحد المجاني بالأرقام من صفحة المزوّد نفسه، ولينك مكان المفتاح، وخانة تحط فيها مفتاحك وتحفظه على جهازك، وزرار «اختبر» بنداء حقيقي. المفاتيح مش بتطلع من جهازك.</p>
+        <p class="hint">٢٠ مزوّد ذكاء اصطناعي، والحد المجاني لكل واحد بالأرقام.</p>
+        <details class="more"><summary>الكارت فيه إيه؟</summary><p>الحد المجاني من صفحة المزوّد نفسه، ولينك مكان المفتاح، وخانة تحفظ فيها مفتاحك على جهازك، وزرار «اختبر» بنداء حقيقي. المفاتيح مش بتطلع من جهازك.</p></details>
         <p class="hint" id="prov-count">…</p>
         <div class="prov-grid" id="prov-grid"></div>
       </div>
@@ -1518,6 +1521,11 @@
 
     <!-- ===== تحكم الإيجنت: كل حاجة بمفتاح تشغيل/إيقاف ===== -->
     <section class="section" id="sec-agentcontrol" data-section="agentcontrol" hidden>
+      <div class="card">
+        <h2 class="card-title">🎛 تحكم الإيجنت</h2>
+        <p class="hint hint-top">أوامر بتروح لجهازك، وسجل اللي اتنفّذ.</p>
+        <details class="more"><summary>بيشتغل إزاي؟</summary><p>الأوامر بتوصل للتابلت على Firestore بسر الجهاز — المتصفح عمره ما بيشوف السر. تقدر تلغي أي أمر لسه في الانتظار.</p></details>
+      </div>
       <div id="ac-root"></div>
     </section>
 
@@ -1591,7 +1599,8 @@
     <section class="section" id="sec-sheets" data-section="sheets" hidden>
       <div class="card">
         <h2 class="card-title">🧮 جداول إلكترونية</h2>
-        <p class="hint">شيت شغال: اكتب أرقام أو معادلات زي <b>=A1+B2</b> و<b>=SUM(A1:A10)</b> و<b>=AVERAGE(A1:A5)</b>. الملف بيتحفظ على جهازك، وينفع تجيب CSV من عندك أو تنزّله.</p>
+        <p class="hint">شيت شغال: اكتب أرقام أو معادلات زي <b>=A1+B2</b>.</p>
+        <details class="more"><summary>بيدعم إيه؟</summary><p><b>=SUM(A1:A10)</b> و<b>=AVERAGE(A1:A5)</b>. الملف بيتحفظ على جهازك، وينفع تجيب CSV من عندك أو تنزّله.</p></details>
         <div class="sh-bar">
           <span class="sh-label" id="sh-cell-label">A1</span>
           <input id="sh-formula" class="sh-formula" type="text" spellcheck="false" placeholder="اكتب القيمة أو المعادلة هنا… مثال: =SUM(B2:B9)">
@@ -1672,7 +1681,8 @@
     <section class="section" id="sec-ocr" data-section="ocr" hidden>
       <div class="card">
         <h2 class="card-title">🔤 قارئ الصور (OCR)</h2>
-        <p class="hint">صوّر ورقة أو خد سكرين شوت، وهو يطلّعلك النص العربي منها. كل الشغل جوه المتصفح — الصورة مبيطلعش من جهازك. أول مرة محتاج نت عشان ينزّل محرّك القراءة.</p>
+        <p class="hint">صوّر ورقة أو خد سكرين شوت، وهو يطلّعلك النص العربي منها.</p>
+        <details class="more"><summary>محتاج إيه؟</summary><p>كل الشغل جوه المتصفح — الصورة مبيطلعش من جهازك. أول مرة محتاج نت عشان ينزّل محرّك القراءة.</p></details>
         <div class="file-drop" id="ocr-drop">
           <input id="ocr-input" type="file" accept="image/*" hidden>
           <span class="file-drop-icon">🖼</span>
@@ -1951,7 +1961,8 @@
     <section class="section" id="sec-files" data-section="files" hidden>
       <div class="card">
         <h2 class="card-title">📄 قارئ الملفات</h2>
-        <p class="hint">حطّ PDF أو شيت أو صورة أو ملف نص — ويطلعلك النص والبيانات نضيفة. كل ده جوه متصفحك: الملف مبيطلعش من جهازك ولا بيتحفظ على أي سيرفر.</p>
+        <p class="hint">حطّ PDF أو شيت أو صورة أو ملف نص، ويطلعلك النص والبيانات نضيفة.</p>
+        <details class="more"><summary>الملف بيروح فين؟</summary><p>كله جوه متصفحك: الملف مبيطلعش من جهازك ولا بيتحفظ على أي سيرفر.</p></details>
         <div class="file-drop" id="file-drop">
           <input id="file-input" type="file" hidden>
           <span class="file-drop-icon">📎</span>
@@ -2054,7 +2065,8 @@
     <section class="section" id="sec-templates" data-section="templates" hidden>
       <div class="card">
         <h2 class="card-title">🧩 مكتبة القوالب</h2>
-        <p class="hint">هياكل جاهزة تبدأ منها بدل الصفحة البيضاء — كل قالب صفحة كاملة تشتغل لوحدها. اختار، شوف المعاينة، ونزّله أو عدّله بالذكاء الاصطناعي.</p>
+        <p class="hint">هياكل جاهزة تبدأ منها بدل الصفحة البيضاء.</p>
+        <details class="more"><summary>القالب فيه إيه؟</summary><p>كل قالب صفحة كاملة تشتغل لوحدها. اختار، شوف المعاينة، ونزّله أو عدّله بالذكاء الاصطناعي.</p></details>
         <div class="template-grid" id="template-grid"></div>
         <div class="site-preview" id="template-preview-wrap" hidden>
           <iframe id="template-preview" title="معاينة القالب" sandbox="allow-scripts"></iframe>
