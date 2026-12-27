@@ -45,9 +45,8 @@
     return fromPage.apiKey ? fromPage : DEFAULT_FIREBASE;
   }
   var PREF_KEY = "core.auth.pref";
-  /* المشروع الافتراضي: الرابط بس. المفتاح العام (anon) بيتحفظ على الجهاز من شاشة الإعدادات
-     ومش بيتحط في المستودع عشان فحص الأسرار يعدّي. */
-  var DEFAULT_SUPABASE = { url: "https://jbmhwoxrvcokvsaerlla.supabase.co", key: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa" };
+  /* سوبابيز اتشالت بالكامل بعد الترحيل لفايربيس (٢٧ ديسمبر ٢٠٢٦).
+     مفيش أي إعداد افتراضي لمشروع سوبابيز هنا — الإعداد بيتقرا من الجهاز بس. */
 
   /* لقط التوكن من العنوان فورًا وقت تحميل الملف - قبل أي كود تاني
      (زي account.js) يعمل replaceState ويمسحه. */
@@ -80,7 +79,6 @@
     // تحوّل مصادقة التطبيق لسيرفر تاني (مراجعة أمنية ٢٦ ديسمبر).
     var saved = readJson(CONFIG_KEY) || {};
     if (saved.url && saved.key) return saved;
-    if (DEFAULT_SUPABASE.url && DEFAULT_SUPABASE.key) return { url: DEFAULT_SUPABASE.url, key: DEFAULT_SUPABASE.key };
     return { url: "", key: "" };
   }
 
