@@ -1697,15 +1697,12 @@
         "</form>";
       // اختبار حقيقي: الكود لازم يتحلل ويتنفّذ من غير أخطاء
       var testOk = true;
-      var testNote = "الكود اتحلّل واتنفّذ من غير أخطاء";
+      var testNote = "الكود اتحلّل من غير أخطاء (من غير تنفيذ)";
       try {
-        var fn = new Function("document", js);
-        var fakeEl = function () {
-          var node = { value: "", textContent: "", className: "", classList: { add: function () {}, remove: function () {} }, reset: function () {}, addEventListener: function () {} };
-          return node;
-        };
-        var fakeDoc = { getElementById: function () { return fakeEl(); } };
-        fn(fakeDoc);
+        // فحص صيغة بس — من غير تنفيذ. الكود ده مولّد من موديل، وتنفيذه جوه
+        // الصفحة معناه إنه يوصل لمفاتيحك في المتصفح. لو محتاج تجربه، شغّله في
+        // معاينة معزولة، مش في صفحة اللوحة.
+        new Function("document", js);
       } catch (error) {
         testOk = false;
         testNote = "الكود وقع: " + ((error && error.message) || "خطأ");
@@ -2788,6 +2785,7 @@
   TOOLS.publish = {
     title: "نشر موقع وجلب اللينك",
     level: 5,
+    impact: "النشر بيرفع الموقع على حسابك وبيبقى لينك مفتوح على النت. أكمّل؟",
     example: "انشر الموقع وهات اللينك",
     kw: [[/انشر|نشر|ارفع|طلّع لينك|هات اللينك/, 3]],
     run: function (text) {
@@ -3091,6 +3089,11 @@
     });
     if (!permOn(name)) {
       return Promise.resolve({ result: { ok: false, text: "القدرة «" + TOOLS[name].title + "» مقفولة من لوحة التحكم — افتحها الأول." }, name: name });
+    }
+    // أي أداة ليها أثر حقيقي بره الجهاز (نشر، رفع، دفع) لازم تأكيد صريح قبل التنفيذ.
+    var impact = TOOLS[name].impact;
+    if (impact && typeof window.confirm === "function" && !window.confirm(impact)) {
+      return Promise.resolve({ result: { ok: false, text: "اتلغى — مش هينفّذ «" + TOOLS[name].title + "» من غير تأكيدك." }, name: name });
     }
     var result;
     try {
