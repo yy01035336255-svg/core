@@ -1096,7 +1096,7 @@
     if (!Rec) { if (onError) onError("unsupported"); return false; }
     try {
       var rec = new Rec();
-      rec.lang = "ar-EG-u-nu-latn";
+      rec.lang = "ar-EG";
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.onresult = function (event) {

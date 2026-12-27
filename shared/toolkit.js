@@ -33,7 +33,7 @@
   function esc(v) {
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  function ar(n) { return (Number(n) || 0).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 0 }); }
+  function ar(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 0 }); }
 
   /* ---------- حالة الأدوات: تشغيل/إيقاف/نسخ/حذف ---------- */
   function stateKey(site) { return "tools." + site + ".state"; }

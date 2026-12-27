@@ -78,8 +78,7 @@
   }
 
   function ar(n) {
-    /* قاعدة المستر: أرقام الواجهة لاتينية */
-    try { return Number(n).toLocaleString("en-US"); } catch (e) { return String(n); }
+    try { return Number(n).toLocaleString("ar-EG"); } catch (e) { return String(n); }
   }
 
   // ترقيم الواجهة لاتيني: الأرقام الهندية (٥) بتتلخبط مع (٠) في الشاشة
@@ -1404,7 +1403,7 @@
       if (code.length < 8) return { ok: false, text: "الصق الكود أو قايمة المكتبات، وأنا أطلّع تقرير الثغرات." };
       var findings = securityFindings(code);
       var deps = detectDeps(code);
-      var report = ["تقرير ثغرات — " + new Date().toLocaleString("ar-EG-u-nu-latn")];
+      var report = ["تقرير ثغرات — " + new Date().toLocaleString("ar-EG")];
       report.push("الكود: " + ar(code.split("\n").length) + " سطر · مكتبات: " + (deps.length ? deps.map(function (d) { return d.name + (d.version ? "@" + d.version : ""); }).join(", ") : "مفيش"));
       if (findings.length) {
         findings.sort(function (a, b) { return severityRank(a.severity) - severityRank(b.severity); });
@@ -1731,7 +1730,7 @@
       return {
         ok: true,
         text: "من الذاكرة (" + ar(items.length) + "):\n" + items.map(function (m) {
-          return "• [" + m.kind + "] " + clip(m.text, 160) + (m.at ? " (" + new Date(m.at).toLocaleDateString("ar-EG-u-nu-latn") + ")" : "");
+          return "• [" + m.kind + "] " + clip(m.text, 160) + (m.at ? " (" + new Date(m.at).toLocaleDateString("ar-EG") + ")" : "");
         }).join("\n")
       };
     }
@@ -2764,7 +2763,7 @@
       "<div class=\"price\"><span>طلب خاص</span><strong>حسب الطلب</strong></div></section>" +
       "<section id=\"contact\" style=\"margin-top:32px\"><h2 style=\"font-size:22px\">كلمنا</h2>" +
       "<p style=\"color:var(--muted)\">اكتب رقمك أو حسابك هنا، والصفحة جاهزة للربط بأي فورم.</p></section>" +
-      "<footer>اتعملت بالإيجنت — " + new Date().toLocaleDateString("ar-EG-u-nu-latn") + "</footer></main></body></html>";
+      "<footer>اتعملت بالإيجنت — " + new Date().toLocaleDateString("ar-EG") + "</footer></main></body></html>";
   }
 
   TOOLS.site = {
@@ -3010,7 +3009,7 @@
     run: function () {
       var log = loadLog().slice(-40);
       if (!log.length) return { ok: false, text: "مفيش سجل أصدّره لسه — نفّذ أمر الأول." };
-      var lines = ["# تقرير الإيجنت — " + new Date().toLocaleString("ar-EG-u-nu-latn"), ""];
+      var lines = ["# تقرير الإيجنت — " + new Date().toLocaleString("ar-EG"), ""];
       log.forEach(function (item) {
         lines.push("- " + stamp(item.at) + " · " + item.skill + " · " + (item.ok ? "نجح" : "فشل") + " · " + (item.text || "") + " → " + (item.note || ""));
       });
@@ -3503,7 +3502,7 @@
       sum.appendChild(box);
     });
     evalEl.appendChild(sum);
-    evalEl.appendChild(el("p", "hint", "من " + num(total) + " مهمة · " + ((report.ms || 0) / 1000).toFixed(1) + " ثانية · " + new Date(report.at || now()).toLocaleTimeString("ar-EG-u-nu-latn")));
+    evalEl.appendChild(el("p", "hint", "من " + num(total) + " مهمة · " + ((report.ms || 0) / 1000).toFixed(1) + " ثانية · " + new Date(report.at || now()).toLocaleTimeString("ar-EG")));
     var levels = {};
     rowsAll.forEach(function (row) { (levels[row.level] = levels[row.level] || []).push(row); });
     Object.keys(levels).sort().forEach(function (lv) {

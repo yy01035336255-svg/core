@@ -55,7 +55,7 @@
     var date = new Date(iso);
     if (!date.getTime()) return "";
     var minutes = Math.round((date.getTime() - Date.now()) / 60000);
-    var time = date.toLocaleString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+    var time = date.toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     if (minutes < -1440) return "فات";
     if (minutes < 0) return "الميعاد فات (" + time + ")";
     if (minutes < 60) return "بعد " + minutes + " دقيقة (" + time + ")";

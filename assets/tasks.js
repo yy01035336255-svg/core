@@ -436,7 +436,7 @@
     var date = new Date(iso);
     if (isNaN(date.getTime())) return "";
     try {
-      return date.toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+      return date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
     } catch (e) { return iso; }
   }
 
