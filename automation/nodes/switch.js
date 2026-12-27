@@ -5,7 +5,7 @@ import { ok, fail, get, compare } from './_util.js';
 
 var node = {
   id: 'switch',
-  group: 'flow',
+  group: 'تحكم في المسار',
   name: 'تفرّع (Switch)',
   icon: '🔱',
   color: '#db2777',
