@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.3";
+  var VERSION = "3.4";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -51,7 +51,22 @@
   }
 
   /* ======================== التقدّم ======================== */
-  function emptyState() { return { v: 1, lessons: {}, quiz: {}, name: "", at: "" }; }
+  function emptyState() { return { v: 1, lessons: {}, quiz: {}, exam: {}, name: "", at: "" }; }
+
+  function examOf(id) { return (state.exam && state.exam[id]) || null; }
+
+  /* بيحفظ أفضل نتيجة بس — عمرها ما تنقص */
+  function saveExamResult(id, score, total) {
+    if (!state.exam) state.exam = {};
+    var prev = state.exam[id];
+    var pct = total ? Math.round((score / total) * 100) : 0;
+    if (!prev || pct > Math.round(((prev.best || 0) / (prev.total || 1)) * 100) || (prev.total === total && score > prev.best)) {
+      state.exam[id] = { best: score, total: total, at: new Date().toISOString(), passed: pct >= EXAM_PASS };
+      save();
+      return true;
+    }
+    return false;
+  }
 
   var state = load();
 
@@ -200,7 +215,7 @@
       app: "academy",
       v: 1,
       exportedAt: new Date().toISOString(),
-      data: { v: 1, lessons: state.lessons, quiz: state.quiz, name: state.name || "", at: state.at || "" }
+      data: { v: 1, lessons: state.lessons, quiz: state.quiz, exam: state.exam || {}, name: state.name || "", at: state.at || "" }
     };
     var name = "academy-progress-" + new Date().toISOString().slice(0, 10) + ".json";
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -236,6 +251,19 @@
       if (!prev || item.score > prev.score) {
         if (prev) improved++;
         state.quiz[id] = { score: item.score, total: item.total || 0, at: item.at || new Date().toISOString() };
+      }
+    });
+
+    if (!state.exam) state.exam = {};
+    Object.keys(src.exam || {}).forEach(function (id) {
+      var item = src.exam[id];
+      if (!item || typeof item.best !== "number" || typeof item.total !== "number" || !item.total) return;
+      var prev = state.exam[id];
+      var a = item.total ? item.best / item.total : 0;
+      var b = prev && prev.total ? prev.best / prev.total : -1;
+      if (!prev || a > b) {
+        if (prev) improved++;
+        state.exam[id] = { best: item.best, total: item.total, at: item.at || new Date().toISOString(), passed: a * 100 >= EXAM_PASS };
       }
     });
 
@@ -407,7 +435,10 @@
       html += '<div class="exam-box"' + pathStyle(p) + ">";
       html += '<div class="exam-icon">🎓</div>';
       html += "<div><h2>الامتحان النهائي</h2>";
-      html += "<p>بنك " + examBank(p).length + " سؤال، كل محاولة بتسحب " + Math.min(EXAM_SIZE, examBank(p).length) + " أسئلة عشوائية باختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.</p>";
+      var ex = examOf(p.id);
+      html += "<p>بنك " + examBank(p).length + " سؤال، كل محاولة بتسحب " + Math.min(EXAM_SIZE, examBank(p).length) + " أسئلة عشوائية باختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.";
+      if (ex) html += ' <strong class="exam-best">أفضل نتيجة: ' + ex.best + " من " + ex.total + (ex.passed ? " ✓" : "") + "</strong>";
+      html += "</p>";
       html += '<a class="btn" href="#/e/' + esc(p.id) + '">ابدأ الامتحان</a></div></div>';
     }
 
@@ -709,6 +740,8 @@
     html2 += '<p class="cert-for">أتمّ مسار</p>';
     html2 += '<p class="cert-path">' + logoImg(p, "cert-logo", 22) + "<span>" + esc(p.title) + "</span></p>";
     html2 += '<p class="cert-detail">' + s.total + " دروس · " + s.totalQ + " سؤال · نتيجة " + s.score + " من " + s.totalQ + "</p>";
+    var cex = examOf(p.id);
+    if (cex && cex.passed) html2 += '<p class="cert-detail cert-exam">الامتحان النهائي: ' + cex.best + " من " + cex.total + "</p>";
     html2 += "</div>";
     html2 += "</div>";
     html2 += '<div class="cert-actions">';
@@ -825,12 +858,13 @@
         var total = items.length;
         var pct = Math.round((score / total) * 100);
         var passed = pct >= EXAM_PASS;
+        saveExamResult(p.id, score, total);
         var box2 = document.getElementById("exam-result");
         box2.className = "exam-result " + (passed ? "pass" : "fail");
         box2.innerHTML = "<strong>نتيجتك: " + score + " من " + total + " (" + pct + "٪) — " +
           (passed ? "ناجح ✓" : "محتاج " + EXAM_PASS + "٪ على الأقل") + "</strong>" +
           (wrong.length ? '<p class="exam-wrong">راجع أسئلة: ' + wrong.join(" · ") + "</p>" : "") +
-          '<p class="exam-hint">النتيجة دي مش محفوظة لحد ما يتوافق على حقل التخزين — تقدر تعيد المحاولة على طول.</p>' +
+          '<p class="exam-hint">أفضل نتيجة بتتحفظ في تقدّمك (وعمرها ما تنقص) وبتدخل في التصدير والاستيراد.</p>' +
           '<button class="btn" id="exam-again" type="button">محاولة تانية</button>';
         var again = document.getElementById("exam-again");
         if (again) again.addEventListener("click", function () { startExam(p); viewExam(p); window.scrollTo(0, 0); });

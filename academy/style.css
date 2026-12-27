@@ -291,3 +291,5 @@ mark{background:var(--yellow);color:var(--ink);border-radius:3px;padding:0 2px}
 @media (max-width:430px){
   .cert-inner{padding:22px 14px}
 }
+.cert-exam{font-weight:700}
+.exam-best{color:var(--ink);font-weight:800}
