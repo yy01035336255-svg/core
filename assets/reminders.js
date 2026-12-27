@@ -39,8 +39,8 @@
       if (date) {
         var d = new Date(date + "T" + (time || "00:00") + ":00");
         if (!isNaN(d.getTime())) {
-          text = d.toLocaleDateString("ar-EG", { weekday: "long", day: "2-digit", month: "2-digit" });
-          if (time) text += " — " + d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+          text = d.toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "2-digit", month: "2-digit" });
+          if (time) text += " — " + d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
         }
       }
     } catch (error) {}

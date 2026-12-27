@@ -17,7 +17,7 @@
 
   function fmt(value) {
     var n = Number(value) || 0;
-    try { return n.toLocaleString("ar-EG"); }
+    try { return n.toLocaleString("ar-EG-u-nu-latn"); }
     catch (error) { return String(n); }
   }
 

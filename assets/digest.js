@@ -16,7 +16,7 @@
 
   function fmt(value) {
     var n = Number(value) || 0;
-    try { return n.toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
+    try { return n.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }); }
     catch (error) { return String(n); }
   }
 
@@ -112,7 +112,7 @@
     var when = $("dg-when");
     if (when) {
       try {
-        when.textContent = "آخر تحديث: " + new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+        when.textContent = "آخر تحديث: " + new Date().toLocaleString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
       } catch (error) { when.textContent = ""; }
     }
   }

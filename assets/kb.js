@@ -333,7 +333,7 @@
     var date = new Date(iso);
     if (isNaN(date.getTime())) return "";
     try {
-      return date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
+      return date.toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
     } catch (e) { return ""; }
   }
 

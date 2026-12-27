@@ -230,7 +230,7 @@
       var date = new Date(last);
       if (!isNaN(date.getTime())) {
         try {
-          statusEl.textContent = "آخر نسخة: " + date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+          statusEl.textContent = "آخر نسخة: " + date.toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
         } catch (e) {}
       }
     }

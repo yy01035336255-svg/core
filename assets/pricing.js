@@ -20,7 +20,7 @@
     if (!isFinite(n)) return "٠";
     var rounded = Math.round(n * 100) / 100;
     try {
-      return rounded.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+      return rounded.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 });
     } catch (error) {
       return String(rounded);
     }

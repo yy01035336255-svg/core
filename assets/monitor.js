@@ -100,7 +100,7 @@
       var date = new Date(row.last_run);
       if (!isNaN(date.getTime())) {
         try {
-          parts.push("آخر فحص " + date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }));
+          parts.push("آخر فحص " + date.toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }));
         } catch (e) {}
       }
     } else {

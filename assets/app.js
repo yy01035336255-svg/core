@@ -32,7 +32,7 @@
       synth.cancel();
       var utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4000));
       var voice = arabicVoice();
-      utterance.lang = voice ? voice.lang : "ar-EG";
+      utterance.lang = voice ? voice.lang : "ar-EG-u-nu-latn";
       if (voice) utterance.voice = voice;
       utterance.rate = 1;
       synth.speak(utterance);
@@ -51,7 +51,7 @@
     if (!Recognition) return false;
     var options = handlers || {};
     var rec = new Recognition();
-    rec.lang = "ar-EG";
+    rec.lang = "ar-EG-u-nu-latn";
     rec.interimResults = false;
     rec.continuous = false;
     rec.maxAlternatives = 1;
@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.2290";
+  var APP_VERSION = "3.99.2383";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -1119,7 +1119,7 @@
   }
 
   function stamp() {
-    return new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
+    return new Date().toLocaleString("ar-EG-u-nu-latn", { dateStyle: "short", timeStyle: "short" });
   }
 
   function currentProvider() {
@@ -1152,7 +1152,7 @@
   function newId(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   function toolStamp() {
-    try { return new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); }
+    try { return new Date().toLocaleString("ar-EG-u-nu-latn", { dateStyle: "short", timeStyle: "short" }); }
     catch (e) { return new Date().toISOString(); }
   }
 
@@ -3603,7 +3603,7 @@
   function memoryDate(ts) {
     try {
       var when = new Date(ts);
-      return when.toLocaleDateString("ar-EG", { day: "numeric", month: "short" }) + " · " + when.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      return when.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short" }) + " · " + when.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
     } catch (error) { return ""; }
   }
 
@@ -4353,7 +4353,7 @@
   }
 
   function memoryStamp() {
-    try { return new Date().toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }); }
+    try { return new Date().toLocaleString("ar-EG-u-nu-latn", { dateStyle: "short", timeStyle: "short" }); }
     catch (e) { return new Date().toISOString(); }
   }
 
@@ -5426,7 +5426,7 @@
       if (isNaN(date.getTime())) return "";
       var options = { timeZone: "Africa/Cairo", day: "numeric", month: "long" };
       if (withTime) { options.hour = "2-digit"; options.minute = "2-digit"; }
-      try { return date.toLocaleString("ar-EG", options); } catch (e) { return iso; }
+      try { return date.toLocaleString("ar-EG-u-nu-latn", options); } catch (e) { return iso; }
     }
 
     function readSet() {
@@ -5702,7 +5702,7 @@
         options.minute = "2-digit";
       }
       try {
-        return date.toLocaleString("ar-EG", options);
+        return date.toLocaleString("ar-EG-u-nu-latn", options);
       } catch (e) {
         return date.toISOString();
       }

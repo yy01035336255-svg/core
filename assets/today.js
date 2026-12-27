@@ -46,12 +46,12 @@
   }
 
   function todayText() {
-    try { return new Date().toLocaleDateString("ar-EG"); }
+    try { return new Date().toLocaleDateString("ar-EG-u-nu-latn"); }
     catch (e) { return new Date().toISOString().slice(0, 10); }
   }
 
   function money(v) {
-    try { return Number(v).toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
+    try { return Number(v).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }); }
     catch (e) { return String(v); }
   }
 

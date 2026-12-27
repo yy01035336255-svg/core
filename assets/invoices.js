@@ -17,7 +17,7 @@
   function fmt(value) {
     var n = Number(value) || 0;
     var rounded = Math.round(n * 100) / 100;
-    try { return rounded.toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
+    try { return rounded.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }); }
     catch (error) { return String(rounded); }
   }
 
@@ -45,7 +45,7 @@
   function save(list) { store.set(KEY, JSON.stringify(list.slice(0, 80))); }
 
   function today() {
-    try { return new Date().toLocaleDateString("ar-EG"); }
+    try { return new Date().toLocaleDateString("ar-EG-u-nu-latn"); }
     catch (error) { return new Date().toISOString().slice(0, 10); }
   }
 

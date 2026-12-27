@@ -337,7 +337,7 @@
           id: key,
           title: row.title || "محادثة",
           model: row.model || "",
-          at: row.updated_at ? new Date(row.updated_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : "",
+          at: row.updated_at ? new Date(row.updated_at).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "short", timeStyle: "short" }) : "",
           messages: Array.isArray(row.messages) ? row.messages : []
         };
         added += 1;
@@ -365,7 +365,7 @@
           text: row.text,
           kind: MEMORY_KINDS[row.kind] ? row.kind : "fact",
           source: row.source || "سوبابيز",
-          at: row.created_at ? new Date(row.created_at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : ""
+          at: row.created_at ? new Date(row.created_at).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "short", timeStyle: "short" }) : ""
         });
         seen[row.text] = true;
       });
@@ -418,7 +418,7 @@
       var user = sbUser();
       if (user) {
         var last = store.get(SB_STORE.syncAt, "");
-        setStatus("مسجّل دخول: " + (user.email || "حسابك") + (last ? " · آخر مزامنة: " + new Date(last).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : ""), "ok");
+        setStatus("مسجّل دخول: " + (user.email || "حسابك") + (last ? " · آخر مزامنة: " + new Date(last).toLocaleString("ar-EG-u-nu-latn", { dateStyle: "short", timeStyle: "short" }) : ""), "ok");
         if (outBtn) outBtn.hidden = false;
         if (inBtn) inBtn.textContent = "دخول";
       } else if (!config.key) {

@@ -52,7 +52,7 @@
     var hours = Math.round(mins / 60);
     if (hours >= 1 && hours < 24) return "من " + hours + " ساعة";
     try {
-      return date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+      return date.toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     } catch (e) { return ""; }
   }
 

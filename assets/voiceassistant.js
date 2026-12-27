@@ -19,7 +19,7 @@
   var store = B.store;
 
   var KEY = "voice.mute.v1";
-  var LANG = "ar-EG";
+  var LANG = "ar-EG-u-nu-latn";
 
   function normalize(text) {
     var s = String(text == null ? "" : text).toLowerCase();

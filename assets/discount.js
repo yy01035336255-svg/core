@@ -15,7 +15,7 @@
 
   function fmt(value) {
     var n = Number(value) || 0;
-    try { return n.toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
+    try { return n.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }); }
     catch (error) { return String(n); }
   }
 
