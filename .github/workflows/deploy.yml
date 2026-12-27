@@ -52,6 +52,9 @@ jobs:
       - name: فحص ٦٣ شاشة
         run: node build/verify.mjs
 
+      - name: فحص خزنة المفاتيح
+        run: node tests/vault.mjs
+
       - name: فحص الأكاديمية (٣٠ اختبار)
         run: node academy/tests/academy.mjs
 
