@@ -2097,7 +2097,8 @@ function normalizeWorkflow(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
   const rawNodes = Array.isArray(source.nodes) ? source.nodes : [];
   const nodes = rawNodes.map((node15, index) => {
-    const params = node15 && (node15.params || node15.parameters) && typeof (node15.params || node15.parameters) === "object" ? node15.params || node15.parameters : {};
+    const rawParams = node15 && (node15.params || node15.parameters || node15.config);
+    const params = rawParams && typeof rawParams === "object" ? rawParams : {};
     return {
       id: String(node15 && node15.id || node15 && node15.name || "n" + (index + 1)),
       type: String(node15 && node15.type || ""),
@@ -3150,7 +3151,7 @@ var trigger_default = node;
 var SENSITIVE = /authorization|api[-_]?key|token|secret|cookie|password/i;
 var node2 = {
   id: "http",
-  group: "action",
+  group: "dev",
   name: "\u0637\u0644\u0628 HTTP",
   icon: "\u{1F310}",
   color: "#3b82f6",
@@ -4769,6 +4770,15 @@ function uiRun(run) {
     engine: run.engine || ENGINE_VERSION
   };
 }
+function uniqueWorkflows(rows) {
+  const byKey = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const key = String(row.id || "");
+    const current = byKey.get(key);
+    if (!current || String(row.updated_at || "") > String(current.updated_at || "")) byKey.set(key, row);
+  }
+  return Array.from(byKey.values());
+}
 function summarizeRun(run) {
   return {
     id: run.id,
@@ -4910,8 +4920,8 @@ async function automationEngine(req, env, ctx) {
       return json({ ok: true, runs: rows.map(summarizeRun) });
     }
     if (sub === "list") {
-      const rows = await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 60 });
-      return json({ ok: true, workflows: rows.map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+      const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
+      return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
     }
     if (sub && sub !== "ping" && sub !== "types") return fail2("method_not_allowed", "\u0627\u0633\u062A\u062E\u062F\u0645 POST \u0644\u0644\u0623\u0645\u0631 \u062F\u0647.", 405);
     return json({
@@ -4962,15 +4972,16 @@ async function automationEngine(req, env, ctx) {
     };
     if (existing) {
       if (existing.schedule) row.schedule = existing.schedule;
-      await patchDoc(env, WORKFLOWS, id, row);
+      if (existing.created_at) row.created_at = existing.created_at;
+      await putDoc(env, WORKFLOWS, id, { ...row, id });
     } else {
-      await createDoc(env, WORKFLOWS, { ...row, created_at: nowISO(), id });
+      await putDoc(env, WORKFLOWS, id, { ...row, id, created_at: nowISO() });
     }
     return json({ ok: true, id, workflow: { id, name: wf.name, node_count: wf.nodes.length, updated_at: row.updated_at } }, existing ? 200 : 201);
   }
   if (action === "list") {
-    const rows = await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 60 });
-    return json({ ok: true, workflows: rows.map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+    const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
+    return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
   }
   if (action === "get") {
     const id = docIdOf(String(body.id || ""));
