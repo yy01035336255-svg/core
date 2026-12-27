@@ -4,13 +4,18 @@
    وقت التثبيت (install)، مش بعد أول استخدام لكل صفحة.
    لما تعدّل أي ملف: غيّر CACHE و SW_VERSION.
    ============================================================ */
-var CACHE = "academy-v2.4";
+var CACHE = "academy-v2.6";
 var ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./logo.svg",
+  "./logo.png",
+  "./assets/cover.jpg",
+  "./assets/certs/cert-a4-1.jpg",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
   "./content-a.js",
   "./content-b.js",
   "./content-c.js",

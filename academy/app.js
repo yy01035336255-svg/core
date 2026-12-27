@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.5";
+  var VERSION = "2.6";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -218,7 +218,7 @@
      • tone: "light" لو الصورة فاتحة (النص أسود) أو "dark" لو غامقة (النص أبيض).
      المقاس المطلوب: A4 رأسي ٢٤٨٠×٣٥٠٨ (نسبة 210:297)، وسيب ٦٪ هامش من كل ناحية
      فاضي من أي تفاصيل مهمة — النص بيقعد في النص. */
-  var CERT_BG = { src: "", tone: "light" };
+  var CERT_BG = { src: "assets/certs/cert-a4-1.jpg", tone: "light" };
 
   function certScore(p) {
     var s = stats(p);
@@ -259,8 +259,12 @@
     var html = "";
 
     html += '<section class="hero">';
+    html += '<div class="cover">';
+    html += '<img src="assets/cover.jpg" alt="" width="1672" height="941" loading="eager">';
+    html += '<div class="cover-in">';
     html += "<h1>أكاديمية مستر يوسف</h1>";
     html += '<p>١٠ مسارات بالعربي في البرمجة والذكاء الاصطناعي: شرح مختصر، مثال كود، تمرين، واختبار قصير في كل درس. تقدّمك بيتحفظ على جهازك.</p>';
+    html += "</div></div>";
     html += '<div class="overall">';
     html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
     html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
@@ -487,6 +491,8 @@
     html2 += '<section class="cert">';
     html2 += '<div class="cert-inner' + (hasBg ? " has-bg" : "") + '" data-tone="' + esc(CERT_BG.tone || "light") + '"' +
       (hasBg ? ' style="--cert-bg:url(&quot;' + esc(CERT_BG.src) + '&quot;)"' : "") + ">";
+    html2 += '<div class="cert-body">';
+    html2 += '<p class="cert-foot"><span>' + esc(arDate(state.at || new Date().toISOString())) + "</span><span>" + esc(certCode(p)) + "</span></p>";
     html2 += '<div class="cert-badge">🏅</div>';
     html2 += '<p class="cert-kicker">أكاديمية مستر يوسف</p>';
     html2 += '<h1 class="cert-title">شهادة إتمام</h1>';
@@ -495,7 +501,6 @@
     html2 += '<p class="cert-for">أتمّ مسار</p>';
     html2 += '<p class="cert-path">' + p.icon + " " + esc(p.title) + "</p>";
     html2 += '<p class="cert-detail">' + s.total + " دروس · " + s.totalQ + " سؤال · نتيجة " + s.score + " من " + s.totalQ + "</p>";
-    html2 += '<div class="cert-foot"><span>' + esc(arDate(state.at || new Date().toISOString())) + "</span><span>" + esc(certCode(p)) + "</span></div>";
     html2 += "</div>";
     html2 += '<div class="cert-actions">';
     html2 += '<button class="btn" id="print-btn" type="button">اطبع أو احفظ PDF</button>';
