@@ -211,7 +211,7 @@
       html += "<div class='hint' style='margin-top:8px;font-weight:800'>آخر الطلبات</div>";
       html += u.day.last.slice(0, 8).map(function (row) {
         var tone = row.ok ? "#15803d" : "#b91c1c";
-        return "<div class='hint' style='color:" + tone + "'>" + row.at.slice(11, 16) + " · " + row.provider + " · " + row.status + " · " + row.tokens + " توكن" + (row.note ? " · " + B.esc(row.note) : "") + "</div>";
+        return "<div class='hint' style='color:" + tone + "'>" + B.esc(row.at.slice(11, 16)) + " · " + B.esc(row.provider) + " · " + B.esc(row.status) + " · " + B.esc(row.tokens) + " توكن" + (row.note ? " · " + B.esc(row.note) : "") + "</div>";
       }).join("");
     }
     box.innerHTML = html;
