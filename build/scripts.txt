@@ -1,5 +1,7 @@
 assets/digits.js
 assets/backend-config.js
+assets/fb-rest.js
+assets/sb-compat.js
 assets/fb.js
 assets/google-auth.js
 assets/vendor/qrcode.min.js
