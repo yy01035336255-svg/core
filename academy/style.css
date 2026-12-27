@@ -27,6 +27,8 @@ a{color:var(--accent);text-decoration:none}
 .bar-side{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .badge{font-size:.74rem;color:var(--ink);background:var(--yellow);border:1px solid #EDE2B8;border-radius:999px;padding:3px 9px}
 .back{font-size:.8rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+/* جوّه التطبيق (APK) مفيش لوحة نرجع لها */
+.is-app .back{display:none}
 .back:hover{background:var(--accent-soft)}
 
 /* ---------- الهيرو ---------- */
