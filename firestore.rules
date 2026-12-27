@@ -29,7 +29,9 @@ service cloud.firestore {
 
     // باقي مجموعات التطبيق (settings · agent_memory · agent_logs · agent_commands · project_memory ...)
     match /{document=**} {
-      allow read, write: if owner();
+      allow read: if owner();
+      allow create, update: if owner();
+      // الحذف ممنوع هنا كمان: في Firestore القواعد بتتجمع بـOR، فأي write هنا يلغي allow delete: if false فوق
     }
   }
 }

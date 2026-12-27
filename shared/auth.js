@@ -318,7 +318,6 @@
   }
 
 
-
   /* تأكيد حقيقي: التوكن لازم يقبله /auth/v1/user وإلا الجلسة تتمسح */
   function verify() {
     var s = session();
