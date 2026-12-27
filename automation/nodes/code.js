@@ -5,7 +5,7 @@ import { ok, fail, parseJson, scrub } from './_util.js';
 
 var node = {
   id: 'code',
-  group: 'dev',
+  group: 'برمجة',
   name: 'كود JS',
   icon: '🧩',
   color: '#0ea5e9',
