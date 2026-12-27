@@ -43,7 +43,7 @@ if (existsSync(builtAssets)) {
     if (!name.endsWith(".js")) continue;
     if (name === "bundle.min.js") continue;
     /* طبقة Firebase بتتحمّل كملف مستقل مع كل صفحة (مش جوه الباندل) */
-    if (name === "sb-compat.js" || name === "fb-rest.js") continue;
+    if (name === "sb-compat.js" || name === "fb-rest.js" || name === "latin-digits.js") continue;
     rmSync(join(builtAssets, name));
   }
 }
