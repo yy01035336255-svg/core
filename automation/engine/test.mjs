@@ -4,15 +4,10 @@ import { runWorkflow, validateWorkflow, checkUrl } from "./engine.js";
 import { CORE_NODES } from "./nodes-core.js";
 import { registryFromNodes } from "./bridge.js";
 import { SERVER_NODES } from "./server-nodes.js";
-import triggerNode from "../nodes/trigger.js";
-import httpNode from "../nodes/http.js";
-import conditionNode from "../nodes/condition.js";
-import transformNode from "../nodes/transform.js";
-import loopNode from "../nodes/loop.js";
-import splitNode from "../nodes/split.js";
+import { NODES } from "../nodes/index.js";
 
 /* نفس السجل اللي الـWorker بيستخدمه */
-const SERVER_REGISTRY = { ...CORE_NODES, ...registryFromNodes([triggerNode, httpNode, conditionNode, transformNode, loopNode, splitNode]), ...SERVER_NODES };
+const SERVER_REGISTRY = { ...CORE_NODES, ...registryFromNodes(NODES), ...SERVER_NODES };
 
 const results = [];
 const check = async (name, fn) => {
@@ -263,6 +258,39 @@ await check("شكل الكانفاس: config بدل params", async () => {
   const last = run.nodes[run.nodes.length - 1];
   assert(last.node_id === "x1" && /^\d+\.\d+\.\d+\.\d+$/.test(String(last.output.result.ip)), "الناتج: " + JSON.stringify(last.output));
   return "اشتغل بـconfig: " + last.output.result.ip;
+});
+
+
+// 14) كل أنواع المكتبة مسجّلة + كل عقدة بتاخد ctx.http (البروكسي) — مطلوب لـX/لينكدإن/تيك توك
+await check("كل أنواع المكتبة مسجّلة وctx.http بيوصل لكل عقدة", async () => {
+  const types = Object.keys(SERVER_REGISTRY);
+  for (const id of ["x-post", "linkedin", "tiktok", "facebook", "instagram", "youtube", "slack-bot", "sheets-rows", "notion", "airtable", "telegram", "discord", "email", "gmail-box"]) {
+    assert(types.indexOf(id) > -1, "نوع ناقص في السجل: " + id);
+  }
+  assert(types.length >= 36, "عدد الأنواع " + types.length);
+  let called = 0;
+  const stubFetch = async (url, init) => {
+    called += 1;
+    return {
+      ok: true, status: 200, statusText: "OK", url: String(url),
+      headers: { get: () => "application/json" },
+      text: async () => JSON.stringify({ via: "stub", method: (init && init.method) || "GET" }),
+      json: async () => ({ via: "stub" }),
+    };
+  };
+  const run = await runWorkflow({
+    nodes: [
+      { id: "t", type: "trigger" },
+      { id: "h", type: "http", config: { method: "POST", url: "https://api.x.com/2/tweets", bodyType: "json", body: '{"text":"تجربة"}' } },
+    ],
+    edges: [{ from: "t", to: "h", port: "main" }],
+  }, { registry: SERVER_REGISTRY, fetchImpl: stubFetch });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  assert(called === 1, "البروكسي اتنادى " + called + " مرة");
+  const node = run.nodes.find((n) => n.node_id === "h");
+  assert(node.output.json && node.output.json.via === "stub", "المخرج: " + JSON.stringify(node.output).slice(0, 200));
+  assert(node.output.json.method === "POST", "النوع: " + node.output.json.method);
+  return types.length + " نوع · البروكسي اشتغل (" + node.output.status + ")";
 });
 
 console.log("\n=== " + results.filter((r) => r.ok).length + "/" + results.length + " نجح ===");
