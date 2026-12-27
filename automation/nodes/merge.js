@@ -5,7 +5,7 @@ import { ok, fail, get, isObj } from './_util.js';
 
 var node = {
   id: 'merge',
-  group: 'logic',
+  group: 'data',
   name: 'دمج',
   icon: '➕',
   color: '#10b981',
