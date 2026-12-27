@@ -241,5 +241,29 @@ await check("فشل جوه اللفة بيقول رقم اللفة", async () =>
   return run.error.message.slice(0, 60);
 });
 
+
+// 13) شكل الكانفاس: العقدة بتيجي بـconfig مش params (زر «جرّب العقدة»)
+await check("شكل الكانفاس: config بدل params", async () => {
+  const wf = {
+    name: "canvas-config",
+    nodes: [
+      { id: "t1", type: "trigger", title: "المُشغِّل", x: 10, y: 10, config: { mode: "manual", payload: "{\"text\":\"سطر١\\nسطر٢\"}" } },
+      { id: "h1", type: "http", title: "طلب", config: { method: "GET", url: "https://api.ipify.org?format=json", bodyType: "none" } },
+      { id: "c1", type: "condition", title: "شرط", config: { combinator: "and", conditions: [{ left: "input.status", op: "eq", right: "200" }] } },
+      { id: "x1", type: "transform", title: "تحويل", config: { mode: "pick", paths: "json.ip" } },
+    ],
+    edges: [
+      { from: "t1", to: "h1", port: "main" },
+      { from: "h1", to: "c1", port: "main" },
+      { from: "c1", to: "x1", port: "true" },
+    ],
+  };
+  const run = await runWorkflow(wf, { registry: SERVER_REGISTRY });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  const last = run.nodes[run.nodes.length - 1];
+  assert(last.node_id === "x1" && /^\d+\.\d+\.\d+\.\d+$/.test(String(last.output.result.ip)), "الناتج: " + JSON.stringify(last.output));
+  return "اشتغل بـconfig: " + last.output.result.ip;
+});
+
 console.log("\n=== " + results.filter((r) => r.ok).length + "/" + results.length + " نجح ===");
 process.exit(results.every((r) => r.ok) ? 0 : 1);

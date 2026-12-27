@@ -188,9 +188,9 @@ export function normalizeWorkflow(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
   const rawNodes = Array.isArray(source.nodes) ? source.nodes : [];
   const nodes = rawNodes.map((node, index) => {
-    const params = (node && (node.params || node.parameters)) && typeof (node.params || node.parameters) === "object"
-      ? (node.params || node.parameters)
-      : {};
+    /* params (شكلنا) أو parameters (n8n) أو config (شكل الكانفاس) */
+    const rawParams = node && (node.params || node.parameters || node.config);
+    const params = rawParams && typeof rawParams === "object" ? rawParams : {};
     return {
       id: String((node && node.id) || (node && node.name) || "n" + (index + 1)),
       type: String((node && node.type) || ""),
