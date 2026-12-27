@@ -9,7 +9,7 @@ var PRIVATE = /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6
 
 var node = {
   id: 'ai-agent',
-  group: 'ai',
+  group: 'ذكاء اصطناعي',
   name: 'وكيل بأدوات (AI Agent)',
   icon: '🕵️',
   color: '#7c3aed',
