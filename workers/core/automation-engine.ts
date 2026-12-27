@@ -5,7 +5,7 @@
 
 import { json, preflight } from "../_shared/http.ts";
 import { createDoc, patchDoc, getDoc, deleteDoc, listDocs } from "../_shared/fsquery.ts";
-import { docIdOf, nowISO } from "../_shared/db.ts";
+import { docIdOf, nowISO, putDoc } from "../_shared/db.ts";
 import { runWorkflow, validateWorkflow, normalizeWorkflow, ENGINE_VERSION, DEFAULT_LIMITS } from "../../automation/engine/engine.js";
 import { CORE_NODES } from "../../automation/engine/nodes-core.js";
 import { registryFromNodes } from "../../automation/engine/bridge.js";
@@ -96,6 +96,18 @@ function uiRun(run: any) {
     summary: run.summary || null,
     engine: run.engine || ENGINE_VERSION,
   };
+}
+
+
+/* نسخة واحدة لكل ووركفلو — النسخ القديمة اللي اتكتبت بمعرّف تلقائي بتتشال من العرض */
+function uniqueWorkflows(rows: Record<string, any>[]) {
+  const byKey = new Map<string, Record<string, any>>();
+  for (const row of rows) {
+    const key = String(row.id || "");
+    const current = byKey.get(key);
+    if (!current || String(row.updated_at || "") > String(current.updated_at || "")) byKey.set(key, row);
+  }
+  return Array.from(byKey.values());
 }
 
 function summarizeRun(run: any) {
@@ -228,8 +240,8 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
       return json({ ok: true, runs: rows.map(summarizeRun) });
     }
     if (sub === "list") {
-      const rows = await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 60 });
-      return json({ ok: true, workflows: rows.map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+      const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
+      return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
     }
     if (sub && sub !== "ping" && sub !== "types") return fail("method_not_allowed", "استخدم POST للأمر ده.", 405);
     return json({
@@ -280,19 +292,21 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
       node_count: wf.nodes.length,
       updated_at: nowISO(),
     };
+    /* بنكتب بمعرّف محدد — createDoc بيولّد معرّف تلقائي، فالقراءة بعدها كانت بترجع 404 */
     if (existing) {
       if (existing.schedule) row.schedule = existing.schedule;
-      await patchDoc(env, WORKFLOWS, id, row);
+      if (existing.created_at) row.created_at = existing.created_at;
+      await putDoc(env, WORKFLOWS, id, { ...row, id });
     } else {
-      await createDoc(env, WORKFLOWS, { ...row, created_at: nowISO(), id });
+      await putDoc(env, WORKFLOWS, id, { ...row, id, created_at: nowISO() });
     }
     return json({ ok: true, id, workflow: { id, name: wf.name, node_count: wf.nodes.length, updated_at: row.updated_at } }, existing ? 200 : 201);
   }
 
   /* ---------- قائمة / قراءة / حذف ---------- */
   if (action === "list") {
-    const rows = await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 60 });
-    return json({ ok: true, workflows: rows.map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+    const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
+    return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
   }
 
   if (action === "get") {
