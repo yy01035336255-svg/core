@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   e2e:
@@ -77,7 +78,4 @@ jobs:
           ls -l dist/e2e-*.png dist/a11y-e2e-log.txt || true
           git add -f dist/e2e-1-on.png dist/e2e-2-switches.png dist/e2e-3-after.png dist/e2e-4-mid.png dist/e2e-5-last.png dist/a11y-e2e-log.txt || true
           git commit -m "a11y: تجربة القناة end-to-end على محاكي ١٤" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
+          bash .github/scripts/auto-pr.sh a11y-e2e
