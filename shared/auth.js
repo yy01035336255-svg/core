@@ -1,4 +1,23 @@
 /* ============================================================
+   تحميل طبقة Firebase + أرقام لاتينية مع كل صفحة
+   ------------------------------------------------------------
+   الملف ده بيتحمّل في الرئيسية وكل الأقسام، فبنضيف الملفات المطلوبة
+   قبله في نفس مكانه (document.write وقت التحليل بيحافظ على الترتيب).
+   ============================================================ */
+(function () {
+  try {
+    var me = (document.currentScript && document.currentScript.src) || "";
+    var base = me.replace(/shared\/auth\.js.*$/, "");
+    if (!base) return;
+    var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/sb-compat.js", "assets/latin-digits.js"];
+    for (var i = 0; i < srcs.length; i++) {
+      if (document.querySelector('script[data-fb-compat-boot="' + srcs[i] + '"]')) continue;
+      document.write('<script data-fb-compat-boot="' + srcs[i] + '" src="' + base + srcs[i] + '"><\/script>');
+    }
+  } catch (e) {}
+})();
+
+/* ============================================================
    الدخول الموحّد — مستر يوسف
    ------------------------------------------------------------
    كل الأدوات على نفس الأصل (نفس الدومين)، فجلسة واحدة في
