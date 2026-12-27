@@ -1,0 +1,170 @@
+/* اختبار المحرك — بينفّذ ووركفلوهات حقيقية على الشبكة.
+   التشغيل: node automation/engine/test.mjs */
+import { runWorkflow, validateWorkflow, checkUrl } from "./engine.js";
+import { CORE_NODES } from "./nodes-core.js";
+import { registryFromNodes } from "./bridge.js";
+import { SERVER_NODES } from "./server-nodes.js";
+import triggerNode from "../nodes/trigger.js";
+import httpNode from "../nodes/http.js";
+import conditionNode from "../nodes/condition.js";
+import transformNode from "../nodes/transform.js";
+
+/* نفس السجل اللي الـWorker بيستخدمه */
+const SERVER_REGISTRY = { ...CORE_NODES, ...registryFromNodes([triggerNode, httpNode, conditionNode, transformNode]), ...SERVER_NODES };
+
+const results = [];
+const check = async (name, fn) => {
+  try { const detail = await fn(); results.push({ name, ok: true, detail }); console.log("PASS  " + name + (detail ? " — " + detail : "")); }
+  catch (e) { results.push({ name, ok: false, detail: e.message }); console.log("FAIL  " + name + " — " + e.message); }
+};
+const assert = (c, m) => { if (!c) throw new Error(m); };
+
+// 1) تشغيل حقيقي: طلب شبكة فعلي + شرط + فرعين
+await check("تشغيل حقيقي: طلب HTTP + شرط يروح فرع true", async () => {
+  const wf = {
+    name: "ip",
+    nodes: [
+      { id: "s", type: "trigger.manual", name: "بداية" },
+      { id: "f", type: "http.request", name: "هات IP", params: { url: "https://api.ipify.org?format=json" }, retry: { max: 1, backoff_ms: 200 } },
+      { id: "p", type: "data.pick", name: "اختار", params: { paths: ["json.ip", "status"] } },
+      { id: "c", type: "logic.condition", name: "نجح؟", params: { left: "{{input.status}}", op: "eq", right: "200" } },
+      { id: "ok", type: "text.template", name: "نجاح", params: { template: "IP={{input.json.ip}}" } },
+      { id: "no", type: "text.template", name: "فشل", params: { template: "حالة {{input.status}}" } },
+    ],
+    edges: [
+      { from: "s", to: "f" }, { from: "f", to: "p" }, { from: "p", to: "c" },
+      { from: "c", to: "ok", port: "true" }, { from: "c", to: "no", port: "false" },
+    ],
+  };
+  const run = await runWorkflow(wf, { registry: CORE_NODES });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  const okNode = run.nodes.find((n) => n.node_id === "ok");
+  const noNode = run.nodes.find((n) => n.node_id === "no");
+  assert(okNode && okNode.status === "success", "فرع true مش اتنفّذ");
+  assert(!noNode, "فرع false اتنفّذ غلط");
+  assert(/^IP=\d+\.\d+\.\d+\.\d+$/.test(String(okNode.output.text)), "النص: " + okNode.output.text);
+  return okNode.output.text + " · " + run.summary.text;
+});
+
+// 2) منع العناوين الداخلية
+await check("منع 127.0.0.1 و169.254.169.254 و*.local", async () => {
+  for (const bad of ["http://127.0.0.1/x", "http://169.254.169.254/latest/meta-data", "http://db.local/", "http://10.0.0.5/", "file:///etc/passwd"]) {
+    let blocked = false;
+    try { checkUrl(bad); } catch { blocked = true; }
+    assert(blocked, "مااتمنعش: " + bad);
+  }
+  const run = await runWorkflow({
+    nodes: [{ id: "s", type: "trigger.manual" }, { id: "f", type: "http.request", params: { url: "http://169.254.169.254/latest/meta-data" } }],
+    edges: [{ from: "s", to: "f" }],
+  }, { registry: CORE_NODES });
+  assert(run.status === "failed", "التشغيل ما فشلش");
+  assert(/داخلي|محجوب/.test(run.error.message), "الرسالة: " + run.error.message);
+  return run.error.message;
+});
+
+// 3) فشل عقدة: retry ثم رسالة عربي مفهومة
+await check("فشل HTTP 404 → retry + رسالة عربية", async () => {
+  const run = await runWorkflow({
+    nodes: [
+      { id: "s", type: "trigger.manual" },
+      { id: "f", type: "http.request", name: "صفحة مش موجودة", params: { url: "https://api.github.com/definitely-not-here-xyz" }, retry: { max: 2, backoff_ms: 100 } },
+    ],
+    edges: [{ from: "s", to: "f" }],
+  }, { registry: CORE_NODES });
+  assert(run.status === "failed", "الحالة: " + run.status);
+  const node = run.nodes.find((n) => n.node_id === "f");
+  assert(node.attempts === 3, "المحاولات: " + node.attempts);
+  assert(/فشلت/.test(run.error.message), "الرسالة: " + run.error.message);
+  return node.attempts + " محاولات · " + run.error.message;
+});
+
+// 4) فرع الخطأ: onError=branch
+await check("onError=branch يوجّه لمسار الخطأ بدل ما يوقف", async () => {
+  const run = await runWorkflow({
+    nodes: [
+      { id: "s", type: "trigger.manual" },
+      { id: "f", type: "http.request", name: "طلب", params: { url: "https://api.github.com/nope-404-xyz" }, onError: "branch" },
+      { id: "h", type: "text.template", name: "معالجة الخطأ", params: { template: "الكود: {{input.error.code}}" } },
+      { id: "n", type: "text.template", name: "المسار العادي", params: { template: "تمام" } },
+    ],
+    edges: [{ from: "s", to: "f" }, { from: "f", to: "h", port: "error" }, { from: "f", to: "n", port: "out" }],
+  }, { registry: CORE_NODES });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  assert(run.nodes.find((x) => x.node_id === "h")?.status === "success", "مسار الخطأ مش اتنفّذ");
+  assert(!run.nodes.find((x) => x.node_id === "n"), "المسار العادي اتنفّذ غلط");
+  return "اتوجّه لمسار الخطأ";
+});
+
+// 5) تشميع المفاتيح
+await check("أي مفتاح في الهيدر أو الرد بيتشال من السجل", async () => {
+  const run = await runWorkflow({
+    nodes: [
+      { id: "s", type: "trigger.manual" },
+      { id: "f", type: "http.request", params: { url: "https://httpbin.org/get", headers: { Authorization: "Bearer sk-test-1234567890abcdef" } } },
+    ],
+    edges: [{ from: "s", to: "f" }],
+  }, { registry: CORE_NODES });
+  const text = JSON.stringify(run);
+  assert(text.indexOf("sk-test-1234567890abcdef") === -1, "المفتاح ظهر في السجل");
+  assert(text.indexOf("Bearer sk-") === -1, "الهيدر ظهر زي ما هو");
+  return "المفتاح مش موجود في السجل";
+});
+
+// 6) ووركفلو غلط → رسالة مفهومة
+await check("ووركفلو من غير بداية → رسالة عربية", async () => {
+  const v = validateWorkflow({ nodes: [{ id: "a", type: "data.set" }], edges: [] });
+  assert(!v.ok, "اتقبل");
+  return v.errors[0].message;
+});
+
+// 7) حدود المخرج
+await check("مخرج كبير بيتقص عند الحد", async () => {
+  const run = await runWorkflow({
+    nodes: [
+      { id: "s", type: "trigger.manual" },
+      { id: "f", type: "http.request", params: { url: "https://httpbin.org/bytes/200000" } },
+    ],
+    edges: [{ from: "s", to: "f" }],
+  }, { registry: CORE_NODES, limits: { maxOutputChars: 5000 } });
+  const node = run.nodes.find((n) => n.node_id === "f");
+  assert(node.truncated === true, "ما اتقصش");
+  return "اتقص لـ ٥٠٠٠ حرف";
+});
+
+// 8) ووركفلو بشكل الكانفاس (trigger -> http -> condition -> transform) على نفس سجل السيرفر
+await check("ووركفلو بشكل الكانفاس بيشتغل على سجل السيرفر", async () => {
+  const wf = {
+    name: "canvas-shape",
+    nodes: [
+      { id: "t1", type: "trigger", name: "المُشغِّل", params: { mode: "manual" } },
+      { id: "h1", type: "http", name: "طلب HTTP", params: { method: "GET", url: "https://api.ipify.org?format=json", bodyType: "none" } },
+      { id: "c1", type: "condition", name: "شرط", params: { combinator: "and", conditions: [{ left: "input.status", op: "eq", right: "200" }] } },
+      { id: "x1", type: "transform", name: "تحويل", params: { mode: "pick", paths: "json.ip" } },
+    ],
+    edges: [
+      { from: "t1", to: "h1", port: "main" },
+      { from: "h1", to: "c1", port: "main" },
+      { from: "c1", to: "x1", port: "true" },
+    ],
+  };
+  const run = await runWorkflow(wf, { registry: SERVER_REGISTRY });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  const last = run.nodes[run.nodes.length - 1];
+  assert(last.node_id === "x1" && last.status === "success", "التحويل مش اتنفّذ");
+  assert(/^\d+\.\d+\.\d+\.\d+$/.test(String(last.output.result.ip)), "الناتج: " + JSON.stringify(last.output));
+  return "المخرج النهائي: " + JSON.stringify(last.output.result);
+});
+
+// 9) عقدة الكود على السيرفر -> رسالة عربية واضحة
+await check("عقدة الكود على السيرفر بترجّع رسالة عربية مش خطأ تقني", async () => {
+  const run = await runWorkflow({
+    nodes: [{ id: "t", type: "trigger" }, { id: "c", type: "code", params: { code: "return 1" } }],
+    edges: [{ from: "t", to: "c" }],
+  }, { registry: SERVER_REGISTRY });
+  assert(run.status === "failed", "الحالة: " + run.status);
+  assert(/المتصفح|eval/.test(run.error.message), "الرسالة: " + run.error.message);
+  return run.error.message.slice(0, 60);
+});
+
+console.log("\n=== " + results.filter((r) => r.ok).length + "/" + results.length + " نجح ===");
+process.exit(results.every((r) => r.ok) ? 0 : 1);
