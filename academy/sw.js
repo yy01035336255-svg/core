@@ -1,10 +1,12 @@
 /* ============================================================
-   أكاديمية مستر يوسف — عامل الخدمة (v2.3)
+   أكاديمية مستر يوسف — عامل الخدمة (v2.4)
    الأوفلاين بيشتغل من أول زيارة: كل ملفات الأكاديمية بتتحفظ
    وقت التثبيت (install)، مش بعد أول استخدام لكل صفحة.
-   لما تعدّل أي ملف: غيّر CACHE و SW_VERSION.
+   المحتوى بقى على مرحلتين: content/index.json (فهرس) و content/paths/<id>.json
+   (مسار كامل). الاتنين بيتحفظوا هنا عشان الأوفلاين يفضل شغال بالكامل.
+   لما تعدّل أي ملف: غيّر CACHE و CONTENT_V في app.js.
    ============================================================ */
-var CACHE = "academy-v4.1";
+var CACHE = "academy-v4.2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -35,7 +37,17 @@ var ASSETS = [
   "./content-e.js",
   "./exams.json",
   "./privacy.html",
-  "./content/paths.json",
+  "./content/index.json",
+  "./content/paths/js.json",
+  "./content/paths/py.json",
+  "./content/paths/web.json",
+  "./content/paths/ai.json",
+  "./content/paths/data.json",
+  "./content/paths/mob.json",
+  "./content/paths/db.json",
+  "./content/paths/sec.json",
+  "./content/paths/agt.json",
+  "./content/paths/prj.json",
   "./manifest.webmanifest",
   "./icon.svg"
 ];

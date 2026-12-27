@@ -1,7 +1,8 @@
 /* ============================================================
    أكاديمية مستر يوسف — v2.0
    ------------------------------------------------------------
-   • المحتوى: ١٠ مسارات في content-*.js (window.ACADEMY_PATHS)
+   • المحتوى: content/index.json (فهرس خفيف) + content/paths/<id>.json
+     بيتحمّل لما تفتح المسار — والمحتوى المدمج content-*.js فallback أوفلاين
    • التخزين المحلي: localStorage "academy.progress.v1"
    • الشهادة: بتفتح لما كل دروس المسار تخلص، كل اختباراته تتحل،
      والنتيجة الكلية ٧٠٪ على الأقل
@@ -11,9 +12,17 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.7";
+  var VERSION = "3.8";
+  var CONTENT_V = "4.2";
   var STORE_KEY = "academy.progress.v1";
-  var DATA = { paths: (window.ACADEMY_PATHS || []) };
+  /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
+     اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
+     (أوفلاين أول مرة أو نشر ناقص) بنرجع للمحتوى المدمج content-*.js. */
+  var DATA = { paths: [] };
+  var INDEX_READY = false;
+  var PATH_STATE = {};   /* id → loading / ready / failed */
+  var PATH_WAIT = {};
+  var BUNDLE = ["content-a.js", "content-b.js", "content-c.js", "content-d.js", "content-e.js"];
 
   /* بنك الأسئلة والمواعيد بيتقرا من exams.json — يتحدّث من لوحة التحكم من غير كود.
      لو الملف مش موجود (أول زيارة أوفلاين) بنكمّل بالبنك المدمج في المحتوى. */
@@ -30,29 +39,123 @@
       p.examDate = e.date || null;
       p.examPass = e.pass || 70;
       p.examSize = e.size || 10;
+      if (p.exam && p.exam.length) p.examCount = p.exam.length;
     });
     EXAM_PASS = 70;
   }
 
   function getJSON(url) {
-    return fetch(url + "?t=" + Date.now(), { cache: "no-store" })
+    if (!window.fetch) return Promise.resolve(null);
+    return fetch(url + "?v=" + CONTENT_V, { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
 
-  /* المحتوى والامتحانات بيتقروا من ملفات JSON — تتعدّل من لوحة التحكم.
-     لو مفيش نت أو الملف مش موجود، بنكمّل بالمحتوى المدمج (نفس المعرّفات). */
-  function loadContent() {
-    if (!window.fetch) return;
-    Promise.all([getJSON("content/paths.json"), getJSON("exams.json")]).then(function (res) {
-      var content = res[0], exams = res[1], changed = false;
-      if (content && content.paths && content.paths.length) {
-        DATA.paths = content.paths;
+  /* الفهرس الخفيف: عناوين المسارات والدروس + أرقام الاختبارات والامتحان.
+     بيكفي لرسم الرئيسية وصفحة المسار والتقدّم والشهادة — من غير أي درس كامل. */
+  function applyIndex(cfg) {
+    if (!cfg || !cfg.paths || !cfg.paths.length) return false;
+    var built = cfg.paths.map(function (m) {
+      var ex = m.exam || {};
+      return {
+        id: m.id,
+        icon: m.icon || "",
+        title: m.title || m.id,
+        desc: m.desc || "",
+        mins: Number(m.mins) || 0,
+        examDate: ex.date || null,
+        examPass: ex.pass || 70,
+        examSize: ex.size || 10,
+        examCount: ex.bank || 0,
+        lessons: (m.lessons || []).map(function (l) {
+          return { id: l.id, title: l.title, mins: Number(l.mins) || 0, qc: l.qc || 0 };
+        })
+      };
+    });
+    if (!built.length) return false;
+    DATA.paths = built;
+    SEARCH_INDEX = null;
+    INDEX_READY = true;
+    return true;
+  }
+
+  /* ملف مسار واحد — بيتحمّل أول مرة المستخدم يفتح المسار أو درس منه */
+  function loadPath(id, done) {
+    var st = PATH_STATE[id];
+    if (st === "ready") { if (done) done(true); return; }
+    if (st === "loading") { if (done) PATH_WAIT[id].push(done); return; }
+    if (st === "failed") { if (done) done(false); return; }
+    PATH_STATE[id] = "loading";
+    PATH_WAIT[id] = done ? [done] : [];
+    getJSON("content/paths/" + id + ".json").then(function (cfg) {
+      var good = !!(cfg && cfg.lessons && cfg.lessons.length);
+      if (good) {
+        for (var i = 0; i < DATA.paths.length; i++) {
+          if (DATA.paths[i].id !== id) continue;
+          var old = DATA.paths[i];
+          /* بيانات الامتحان والتقدّم بتيجي من الفهرس — منضيعهاش */
+          if (!cfg.exam || !cfg.exam.length) cfg.exam = old.exam || null;
+          cfg.examDate = old.examDate || cfg.examDate || null;
+          cfg.examPass = old.examPass || 70;
+          cfg.examSize = old.examSize || 10;
+          cfg.examCount = (cfg.exam && cfg.exam.length) || old.examCount || 0;
+          DATA.paths[i] = cfg;
+          break;
+        }
         SEARCH_INDEX = null;
-        changed = true;
       }
-      if (exams) { applyExams(exams); changed = true; }
-      if (changed) render();
+      PATH_STATE[id] = good ? "ready" : "failed";
+      var waits = PATH_WAIT[id] || [];
+      PATH_WAIT[id] = [];
+      waits.forEach(function (fn) { try { fn(good); } catch (e) {} });
+    });
+  }
+
+  function lessonReady(l) { return !!(l && l.body && l.body.length); }
+  function pathReady(p) { return !!(p && p.lessons && p.lessons.length && lessonReady(p.lessons[0])); }
+  function allPathsReady() {
+    for (var i = 0; i < DATA.paths.length; i++) if (!pathReady(DATA.paths[i])) return false;
+    return DATA.paths.length > 0;
+  }
+
+  /* البحث محتاج نص كل الدروس — بنحمّل المسارات الناقصة وقت البحث */
+  function ensureAllPaths(cb) {
+    var missing = DATA.paths.filter(function (p) { return !pathReady(p); });
+    if (!missing.length) { cb(); return; }
+    var left = missing.length;
+    missing.forEach(function (p) {
+      loadPath(p.id, function () { left--; if (left === 0) cb(); });
+    });
+  }
+
+  /* المحتوى المدمج (content-*.js) — بس لو ملفات JSON مش موجودة */
+  function loadBundle(cb) {
+    if (window.ACADEMY_PATHS && window.ACADEMY_PATHS.length) {
+      DATA.paths = window.ACADEMY_PATHS;
+      SEARCH_INDEX = null;
+      if (cb) cb();
+      return;
+    }
+    var i = 0;
+    (function next() {
+      if (i >= BUNDLE.length) {
+        DATA.paths = window.ACADEMY_PATHS || [];
+        SEARCH_INDEX = null;
+        if (cb) cb();
+        return;
+      }
+      var s = document.createElement("script");
+      s.src = BUNDLE[i++] + "?v=" + CONTENT_V;
+      s.onload = next;
+      s.onerror = next;
+      document.head.appendChild(s);
+    })();
+  }
+
+  function bootContent() {
+    getJSON("content/index.json").then(function (cfg) {
+      if (applyIndex(cfg)) { render(); return; }
+      loadBundle(function () { render(); });
     });
   }
 
@@ -370,13 +473,18 @@
     return null;
   }
 
+  function quizCount(l) {
+    if (l && l.quiz && typeof l.quiz.length === "number") return l.quiz.length;
+    return (l && l.qc) || 0;
+  }
+
   function stats(p) {
     var done = 0, solved = 0, score = 0, totalQ = 0;
     p.lessons.forEach(function (l) {
       if (isDone(l.id)) done++;
       var q = quizOf(l.id);
       if (q) { solved++; score += q.score; }
-      totalQ += l.quiz.length;
+      totalQ += quizCount(l);
     });
     return { done: done, total: p.lessons.length, solved: solved, score: score, totalQ: totalQ };
   }
@@ -504,18 +612,18 @@
       var q = quizOf(l.id);
       html += '<li><a class="lesson-row" href="#/l/' + esc(l.id) + '">';
       html += '<span class="num' + (done ? " done" : "") + '">' + (done ? "✓" : (i + 1)) + "</span>";
-      html += '<span class="lesson-name">' + esc(l.title) + '<span class="lesson-sub">' + l.mins + " دقايق · " + l.quiz.length + " أسئلة" + (q ? " · نتيجتك " + q.score + "/" + q.total : "") + "</span></span>";
+      html += '<span class="lesson-name">' + esc(l.title) + '<span class="lesson-sub">' + l.mins + " دقايق · " + quizCount(l) + " أسئلة" + (q ? " · نتيجتك " + q.score + "/" + q.total : "") + "</span></span>";
       html += done ? '<span class="tick">تم</span>' : '<span class="tick muted-tick">›</span>';
       html += "</a></li>";
     });
     html += "</ul>";
 
-    if (examBank(p).length) {
+    if (examBankSize(p)) {
       html += '<div class="exam-box"' + pathStyle(p) + ">";
       html += '<div class="exam-icon">🎓</div>';
       html += "<div><h2>الامتحان النهائي</h2>";
       var ex = examOf(p.id);
-      html += "<p>بنك " + examBank(p).length + " سؤال، كل محاولة بتسحب " + Math.min(EXAM_SIZE, examBank(p).length) + " أسئلة عشوائية باختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.";
+      html += "<p>بنك " + examBankSize(p) + " سؤال، كل محاولة بتسحب " + Math.min(examSizeOf(p), examBankSize(p)) + " أسئلة عشوائية باختيارات مخلوطة. النجاح من " + (p.examPass || EXAM_PASS) + "٪.";
       if (ex) html += ' <strong class="exam-best">أفضل نتيجة: ' + ex.best + " من " + ex.total + (ex.passed ? " ✓" : "") + "</strong>";
       html += "</p>";
       if (examOpen(p)) html += '<a class="btn" href="#/e/' + esc(p.id) + '">ابدأ الامتحان</a></div></div>';
@@ -863,6 +971,8 @@
   var examRun = null;      /* محاولة جارية في الذاكرة — مفيش حفظ لحد ما الحقل يتوافق عليه */
 
   function examBank(p) { return (p && p.exam && p.exam.length) ? p.exam : []; }
+  function examBankSize(p) { var b = examBank(p); return b.length || (p && p.examCount) || 0; }
+  function examSizeOf(p) { return (p && p.examSize) || EXAM_SIZE; }
 
   function examOpen(p) {
     if (!p.examDate) return true;
@@ -887,7 +997,7 @@
 
   function startExam(p) {
     var bank = shuffled(examBank(p));
-    var picked = bank.slice(0, Math.min(EXAM_SIZE, bank.length));
+    var picked = bank.slice(0, Math.min(examSizeOf(p), bank.length));
     examRun = {
       pathId: p.id,
       items: picked.map(function (q) {
@@ -1077,25 +1187,72 @@
     return n;
   }
 
+  function viewSearchLoading(q) {
+    var html = '<section class="sr-head">';
+    html += "<h1>بحث في الـ" + countLessons() + " درس</h1>";
+    html += '<p class="sr-count">بيدوّر في «' + esc(q) + '»…</p>';
+    html += "</section>";
+    renderInto(html);
+  }
+
+  /* الامتحان محتاج بنك الأسئلة (exams.json) — بيتحمّل أول ما حد يفتح الامتحان */
+  var EXAMS_TRYING = false;
+  function loadExams(p, cb) {
+    if (EXAMS.loaded || EXAMS_TRYING) { if (cb) cb(); return; }
+    EXAMS_TRYING = true;
+    getJSON("exams.json").then(function (cfg) {
+      if (cfg) applyExams(cfg);
+      EXAMS_TRYING = false;
+      if (EXAMS.loaded) { if (cb) cb(); return; }
+      loadPath(p.id, function () { if (cb) cb(); });
+    });
+  }
+
   /* ======================== الراوتر ======================== */
   function render() {
     var hash = (location.hash || "").replace(/^#\/?/, "");
     var parts = hash.split("/").filter(Boolean);
 
+    if (!DATA.paths.length) { renderInto('<p class="empty">بيتم التحميل…</p>'); return; }
+
     if (parts[0] === "p" && parts[1]) {
       var p = findPath(parts[1]);
-      if (p) { viewPath(p); return; }
+      if (p) { loadPath(p.id); viewPath(p); return; }
     }
     if (parts[0] === "l" && parts[1]) {
       var hit = findLesson(parts[1]);
-      if (hit) { viewLesson(hit.path, hit.lesson); return; }
+      if (hit) {
+        if (lessonReady(hit.lesson)) { viewLesson(hit.path, hit.lesson); return; }
+        if (PATH_STATE[hit.path.id] === "failed") {
+          /* ملف المسار مش موجود — المحتوى المدمج هو الخطة ب */
+          renderInto('<p class="empty">بيتم التحميل…</p>');
+          loadBundle(function () { render(); });
+          return;
+        }
+        renderInto('<p class="empty">بيتم تحميل الدرس…</p>');
+        loadPath(hit.path.id, function () { render(); });
+        return;
+      }
     }
     if (parts[0] === "e" && parts[1]) {
       var ep = findPath(parts[1]);
-      if (ep) { viewExam(ep); return; }
+      if (ep) {
+        if (!examBank(ep).length && !EXAMS.loaded && !EXAMS_TRYING && examBankSize(ep)) {
+          renderInto('<p class="empty">بيتم تحميل الامتحان…</p>');
+          loadExams(ep, function () { render(); });
+          return;
+        }
+        viewExam(ep); return;
+      }
     }
     if (parts[0] === "q") {
-      viewSearch(decodeURIComponent(parts.slice(1).join("/")));
+      var q = decodeURIComponent(parts.slice(1).join("/"));
+      if (q && q.trim() && !allPathsReady()) {
+        viewSearchLoading(q);
+        ensureAllPaths(function () { render(); });
+        return;
+      }
+      viewSearch(q);
       return;
     }
     if (parts[0] === "c" && parts[1]) {
@@ -1143,7 +1300,7 @@
     });
   }
 
-  loadContent();
+  bootContent();
 
   showStoreIssue();
 
