@@ -73,6 +73,144 @@ async function whoami(req, projectId, allow) {
   }
 }
 
+// workers/_shared/firebase.ts
+var session = null;
+async function signIn(env) {
+  const now = Date.now();
+  if (session && session.expires > now + 6e4) return session;
+  const res = await fetch(
+    "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + env.FIREBASE_API_KEY,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: env.WORKER_EMAIL, password: env.WORKER_PASSWORD, returnSecureToken: true })
+    }
+  );
+  if (!res.ok) throw new Error("worker_signin_failed");
+  const data = await res.json();
+  if (!data.idToken) throw new Error("worker_signin_failed");
+  const ttl = Number(data.expiresIn || 3600) * 1e3;
+  session = { token: data.idToken, expires: now + ttl };
+  return session;
+}
+async function fsFetch(env, path, init = {}) {
+  const s = await signIn(env);
+  const base = "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents";
+  const headers = {
+    "Authorization": "Bearer " + s.token,
+    "Content-Type": "application/json",
+    ...init.headers || {}
+  };
+  return await fetch(base + path, { ...init, headers });
+}
+async function fsJson(env, path, init = {}) {
+  const res = await fsFetch(env, path, init);
+  const text = await res.text();
+  let body = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = { raw: text };
+  }
+  if (!res.ok) throw new Error("firestore_" + res.status);
+  return body;
+}
+function fromValue(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("mapValue" in v) {
+    const out = {};
+    const f = v.mapValue.fields || {};
+    for (const k of Object.keys(f)) out[k] = fromValue(f[k]);
+    return out;
+  }
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromValue);
+  return null;
+}
+
+// workers/_shared/ratelimit.ts
+var COLLECTION = "rate_limits";
+function safeId(raw) {
+  return String(raw || "unknown").replace(/[/\\]/g, "_").slice(0, 120);
+}
+function bucketOf(windowSec) {
+  return Math.floor(Date.now() / (windowSec * 1e3));
+}
+function docName(env, key) {
+  return "projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents/" + COLLECTION + "/" + key;
+}
+async function hit(env, rule) {
+  const bucket = bucketOf(rule.windowSec);
+  const key = safeId(rule.scope + ":" + rule.id + ":" + bucket);
+  const retryAfter = Math.max(1, Math.ceil(((bucket + 1) * rule.windowSec * 1e3 - Date.now()) / 1e3));
+  const expiresAt = new Date((bucket + 1) * rule.windowSec * 1e3 + 12e4).toISOString();
+  const name = docName(env, key);
+  const body = {
+    writes: [
+      {
+        update: {
+          name,
+          fields: {
+            scope: { stringValue: String(rule.scope) },
+            id: { stringValue: String(rule.id).slice(0, 120) },
+            expires_at: { stringValue: expiresAt }
+          }
+        },
+        updateMask: { fieldPaths: ["scope", "id", "expires_at"] }
+      },
+      {
+        transform: {
+          document: name,
+          fieldTransforms: [{ fieldPath: "count", increment: { integerValue: "1" } }]
+        }
+      }
+    ]
+  };
+  try {
+    const res = await fsFetch(env, ":commit", { method: "POST", body: JSON.stringify(body) });
+    if (!res.ok) throw new Error("commit_" + res.status);
+    const data = await res.json();
+    const results = data && data.writeResults || [];
+    const tr = results[1] && results[1].transformResults || [];
+    const count = Number(tr[0] && tr[0].integerValue || 1);
+    return { allowed: count <= rule.max, count, retryAfter };
+  } catch (e) {
+    return { allowed: true, count: 0, retryAfter, degraded: true };
+  }
+}
+async function peek(env, rule) {
+  const bucket = bucketOf(rule.windowSec);
+  const key = safeId(rule.scope + ":" + rule.id + ":" + bucket);
+  const retryAfter = Math.max(1, Math.ceil(((bucket + 1) * rule.windowSec * 1e3 - Date.now()) / 1e3));
+  try {
+    const res = await fsFetch(env, "/" + COLLECTION + "/" + key);
+    if (res.status === 404) return { allowed: true, count: 0, retryAfter };
+    if (!res.ok) throw new Error("get_" + res.status);
+    const data = await res.json();
+    const count = Number(data && data.fields && data.fields.count && data.fields.count.integerValue || 0);
+    return { allowed: count < rule.max, count, retryAfter };
+  } catch (e) {
+    return { allowed: true, count: 0, retryAfter, degraded: true };
+  }
+}
+function tooMany(retryAfter) {
+  return new Response(JSON.stringify({ error: "rate_limited", retry_after: retryAfter }), {
+    status: 429,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "authorization, content-type, x-device-id, x-device-secret",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Content-Type": "application/json; charset=utf-8",
+      "Retry-After": String(retryAfter)
+    }
+  });
+}
+
 // workers/readlink/index.ts
 var CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -246,66 +384,6 @@ var readlink_default = {
   }
 };
 
-// workers/_shared/firebase.ts
-var session = null;
-async function signIn(env) {
-  const now = Date.now();
-  if (session && session.expires > now + 6e4) return session;
-  const res = await fetch(
-    "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + env.FIREBASE_API_KEY,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: env.WORKER_EMAIL, password: env.WORKER_PASSWORD, returnSecureToken: true })
-    }
-  );
-  if (!res.ok) throw new Error("worker_signin_failed");
-  const data = await res.json();
-  if (!data.idToken) throw new Error("worker_signin_failed");
-  const ttl = Number(data.expiresIn || 3600) * 1e3;
-  session = { token: data.idToken, expires: now + ttl };
-  return session;
-}
-async function fsFetch(env, path, init = {}) {
-  const s = await signIn(env);
-  const base = "https://firestore.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents";
-  const headers = {
-    "Authorization": "Bearer " + s.token,
-    "Content-Type": "application/json",
-    ...init.headers || {}
-  };
-  return await fetch(base + path, { ...init, headers });
-}
-async function fsJson(env, path, init = {}) {
-  const res = await fsFetch(env, path, init);
-  const text = await res.text();
-  let body = null;
-  try {
-    body = text ? JSON.parse(text) : null;
-  } catch {
-    body = { raw: text };
-  }
-  if (!res.ok) throw new Error("firestore_" + res.status);
-  return body;
-}
-function fromValue(v) {
-  if (!v) return null;
-  if ("stringValue" in v) return v.stringValue;
-  if ("integerValue" in v) return Number(v.integerValue);
-  if ("doubleValue" in v) return v.doubleValue;
-  if ("booleanValue" in v) return v.booleanValue;
-  if ("nullValue" in v) return null;
-  if ("timestampValue" in v) return v.timestampValue;
-  if ("mapValue" in v) {
-    const out = {};
-    const f = v.mapValue.fields || {};
-    for (const k of Object.keys(f)) out[k] = fromValue(f[k]);
-    return out;
-  }
-  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromValue);
-  return null;
-}
-
 // workers/a11y/index.ts
 var CORS2 = {
   "Access-Control-Allow-Origin": "*",
@@ -320,6 +398,7 @@ function json2(body, status = 200) {
 }
 var ACTIONS = ["read_screen", "tap", "type", "open_app", "back"];
 var NEEDS_CONFIRM = ["read_screen", "tap", "type"];
+var DEVICE_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 async function sha256hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   const bytes = new Uint8Array(buf);
@@ -334,6 +413,38 @@ function sameHash(a, b) {
   let diff = 0;
   for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
   return diff === 0;
+}
+function str(v) {
+  if (v === null || v === void 0) return { nullValue: null };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "boolean") return { booleanValue: v };
+  return { stringValue: String(v) };
+}
+function toValue(v) {
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    return { mapValue: { fields: Object.fromEntries(Object.keys(v).map((k) => [k, toValue(v[k])])) } };
+  }
+  return str(v);
+}
+async function patch(env, path, fields) {
+  const keys = Object.keys(fields);
+  const mask = keys.map((k) => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+  const body = JSON.stringify({ fields: Object.fromEntries(keys.map((k) => [k, toValue(fields[k])])) });
+  await fsJson(env, path + "?" + mask, { method: "PATCH", body });
+}
+async function listCollection(env, collection, pageSize = 300) {
+  const res = await fsFetch(env, "/" + collection + "?pageSize=" + pageSize, { method: "GET" });
+  const body = await res.json();
+  if (!res.ok) throw new Error("list_failed_" + res.status);
+  const docs = body && body.documents || [];
+  return docs.map((doc) => {
+    const f = doc.fields || {};
+    const out = { id: String(doc.name || "").split("/").pop() };
+    Object.keys(f).forEach((k) => {
+      out[k] = fromValue(f[k]);
+    });
+    return out;
+  });
 }
 async function checkDevice(req, env) {
   const id = String(req.headers.get("x-device-id") || "").trim();
@@ -361,55 +472,54 @@ function gated(action, payload, device) {
   if (!pkg) return false;
   return device.allowlist.indexOf(pkg) !== -1;
 }
-function str(v) {
-  if (v === null || v === void 0) return { nullValue: null };
-  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  if (typeof v === "boolean") return { booleanValue: v };
-  return { stringValue: String(v) };
-}
-async function runQuery(env, collection, filters, orderField, limit) {
-  const where = filters.map(([field, op, value]) => ({
-    fieldFilter: { field: { fieldPath: field }, op, value: str(value) }
-  }));
-  const body = {
-    structuredQuery: {
-      from: [{ collectionId: collection }],
-      where: where.length === 1 ? where[0] : { compositeFilter: { op: "AND", filters: where } },
-      orderBy: [{ field: { fieldPath: orderField }, direction: "ASCENDING" }],
-      limit
-    }
+async function register(req, env) {
+  if (req.method !== "POST") return json2({ error: "method_not_allowed" }, 405);
+  let body = {};
+  try {
+    body = await req.json();
+  } catch {
+    body = {};
+  }
+  const id = String(body && body.device_id || "").trim();
+  const secret = String(body && body.secret || "");
+  if (!DEVICE_ID_RE.test(id)) return json2({ error: "bad_device_id" }, 400);
+  if (secret.length < 32) return json2({ error: "weak_secret" }, 400);
+  const existing = await fsJson(env, "/a11y_devices/" + encodeURIComponent(id)).catch(() => null);
+  if (existing) return json2({ error: "device_exists" }, 409);
+  const fields = {
+    device_id: id,
+    secret_hash: await sha256hex(secret),
+    confirm: false,
+    allowlist: "",
+    created_at: (/* @__PURE__ */ new Date()).toISOString()
   };
-  const res = await fsFetch(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
-  const rows = await res.json();
-  if (!res.ok) throw new Error("query_failed");
-  return (rows || []).filter((r) => r && r.document).map((r) => {
-    const f = r.document.fields || {};
-    const out = { id: String(r.document.name || "").split("/").pop() };
-    Object.keys(f).forEach((k) => {
-      out[k] = fromValue(f[k]);
-    });
-    return out;
-  });
-}
-async function patch(env, path, fields) {
-  const keys = Object.keys(fields);
-  const mask = keys.map((k) => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
-  const body = JSON.stringify({ fields: Object.fromEntries(keys.map((k) => [k, str(fields[k])])) });
-  await fsJson(env, path + "?" + mask, { method: "PATCH", body });
+  const label = String(body && body.label || "").trim();
+  if (label) fields.label = label.slice(0, 80);
+  try {
+    await patch(env, "/a11y_devices/" + encodeURIComponent(id), fields);
+  } catch (e) {
+    return json2({ error: "register_failed" }, 503);
+  }
+  return json2({ ok: true, device_id: id });
 }
 async function poll(req, env) {
   const device = await checkDevice(req, env);
   if (!device) return json2({ error: "bad_device_secret" }, 401);
   let rows = [];
   try {
-    rows = await runQuery(env, "a11y_commands", [["device_id", "EQUAL", device.id], ["status", "EQUAL", "queued"]], "created_at", 10);
+    rows = await listCollection(env, "a11y_commands");
   } catch (e) {
-    return json2({ error: "queue_unavailable" }, 503);
+    try {
+      rows = await listCollection(env, "a11y_commands");
+    } catch (e2) {
+      return json2({ error: "queue_unavailable", detail: String(e2 && e2.message || e2) }, 503);
+    }
   }
+  rows = rows.filter((row) => String(row.device_id || "") === device.id && ["queued", "pending"].indexOf(String(row.status || "")) !== -1).sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
   const picked = rows.find((row) => ACTIONS.indexOf(String(row.action || "")) !== -1 && gated(String(row.action), row.payload || {}, device));
   if (!picked) return json2({ command: null });
   try {
-    await patch(env, "/a11y_commands/" + encodeURIComponent(picked.id), { status: "sent", sent_at: (/* @__PURE__ */ new Date()).toISOString() });
+    await patch(env, "/a11y_commands/" + encodeURIComponent(picked.id), { status: "taken", sent_at: (/* @__PURE__ */ new Date()).toISOString() });
   } catch (e) {
     return json2({ error: "queue_unavailable" }, 503);
   }
@@ -454,7 +564,7 @@ async function report(req, env) {
   try {
     await patch(env, "/a11y_commands/" + encodeURIComponent(id), {
       status: status === "done" ? "done" : "error",
-      result: JSON.stringify(result),
+      result,
       result_ok: result.ok === true,
       result_text: String(result.text || ""),
       result_note: String(result.note || ""),
@@ -490,16 +600,30 @@ async function rotate(req, env) {
 
 // workers/core/index.ts
 var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "daily-digest", "cf_publish"];
+var LIMITS = {
+  a11yPerDevice: { windowSec: 60, max: 60 },
+  // /a11y/poll و /a11y/report لنفس الجهاز
+  a11yFailPerIp: { windowSec: 600, max: 10 },
+  // سر غلط: ١٠ محاولات في ١٠ دقايق لنفس IP
+  authedPerUid: { windowSec: 60, max: 30 }
+  // /readlink و /jobs و /board لنفس الحساب
+};
+var LIMITED_A11Y = ["poll", "report"];
+var LIMITED_AUTHED = ["readlink", "jobs", "board"];
 function routerJson(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, content-type",
+      "Access-Control-Allow-Headers": "authorization, content-type, x-device-id, x-device-secret",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Content-Type": "application/json; charset=utf-8"
     }
   });
+}
+function clientIp(req) {
+  const raw = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "";
+  return String(raw).split(",")[0].trim() || "unknown";
 }
 var core_default = {
   async fetch(req, env) {
@@ -508,17 +632,39 @@ var core_default = {
     const route = parts[0];
     const sub = parts[1] || "";
     if (!route) return routerJson({ ok: true, worker: "core", routes: ROUTES });
-    const user = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+    const limiterEnv = env;
     if (route === "a11y") {
       if (req.method === "OPTIONS") return routerJson({}, 204);
-      if (sub === "poll") return await poll(req, env);
-      if (sub === "report") return await report(req, env);
-      if (sub === "rotate") return await rotate(req, env);
-      return routerJson({ error: "not_found", route: "a11y", sub }, 404);
+      const ip = clientIp(req);
+      const deviceId = String(req.headers.get("x-device-id") || "").trim();
+      const fail = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS.a11yFailPerIp });
+      if (!fail.allowed) return tooMany(fail.retryAfter);
+      if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
+        const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS.a11yPerDevice });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      }
+      let res;
+      if (sub === "poll") res = await poll(req, env);
+      else if (sub === "report") res = await report(req, env);
+      else if (sub === "rotate") res = await rotate(req, env);
+      else if (sub === "register") res = await register(req, env);
+      else return routerJson({ error: "not_found", route: "a11y", sub }, 404);
+      if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS.a11yFailPerIp });
+      return res;
     }
-    if (route === "readlink") return await readlink_default.fetch(req, env);
+    const user = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+    if (route === "readlink") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+      const v = await hit(limiterEnv, { scope: "uid_readlink", id: user.uid, ...LIMITS.authedPerUid });
+      if (!v.allowed) return tooMany(v.retryAfter);
+      return await readlink_default.fetch(req, env);
+    }
     if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
     if (!user) return routerJson({ error: "sign_in_required" }, 401);
+    if (LIMITED_AUTHED.indexOf(route) !== -1) {
+      const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS.authedPerUid });
+      if (!v.allowed) return tooMany(v.retryAfter);
+    }
     return routerJson({ error: "not_migrated_yet", route }, 501);
   }
 };
