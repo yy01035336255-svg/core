@@ -1,0 +1,1048 @@
+/* ============================================================
+   أكاديمية مستر يوسف — v2.0
+   ------------------------------------------------------------
+   • المحتوى: ١٠ مسارات في content-*.js (window.ACADEMY_PATHS)
+   • التخزين المحلي: localStorage "academy.progress.v1"
+   • الشهادة: بتفتح لما كل دروس المسار تخلص، كل اختباراته تتحل،
+     والنتيجة الكلية ٧٠٪ على الأقل
+   • الأوفلاين: عامل خدمة (sw.js) بيحفظ كل الملفات من أول زيارة
+   • التقدّم: تصدير واستيراد ملف JSON (الاستيراد بيدمج، مش بيمسح)
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var VERSION = "3.3";
+  var STORE_KEY = "academy.progress.v1";
+  var DATA = { paths: (window.ACADEMY_PATHS || []) };
+
+  /* لون ورسمة كل مسار (جدول معتمد من مستر يوسف) — لون هادي + خلفيته الفاتحة */
+  var PATH_COLORS = {
+    js:   { c: "#B0741F", s: "#FBF1DC" },
+    py:   { c: "#2C6A9E", s: "#E7F0F8" },
+    web:  { c: "#6B4FA0", s: "#F0EBF9" },
+    ai:   { c: "#3A4A8C", s: "#EAEDF9" },
+    data: { c: "#2F6076", s: "#E6F0F4" },
+    mob:  { c: "#A8425F", s: "#FAE9EE" },
+    db:   { c: "#4E5766", s: "#EDEFF3" },
+    sec:  { c: "#A33327", s: "#FBEAE7" },
+    agt:  { c: "#B0602A", s: "#FBEDE2" },
+    prj:  { c: "#7A2F45", s: "#F6E9ED" }
+  };
+
+  function shade(hex, f) {
+    var h = String(hex).replace("#", "");
+    var r = Math.round(parseInt(h.substr(0, 2), 16) * f);
+    var g = Math.round(parseInt(h.substr(2, 2), 16) * f);
+    var b = Math.round(parseInt(h.substr(4, 2), 16) * f);
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  /* شعار SVG محلي لكل مسار (مفيش إيموجي ولا CDN) */
+  function logoFor(p) { return "assets/logos/" + p.id + ".svg"; }
+
+  function logoImg(p, cls, size) {
+    return '<img class="' + cls + '" src="' + logoFor(p) + '" alt="" width="' + size + '" height="' + size + '" loading="lazy">';
+  }
+
+  function pathStyle(p) {
+    var col = PATH_COLORS[p.id] || { c: "#111111", s: "#FBF3D6" };
+    return ' style="--pc:' + col.c + ";--pcs:" + col.s +
+      ";--pcd1:" + shade(col.c, 0.9) + ";--pcd2:" + shade(col.c, 0.74) + '"';
+  }
+
+  /* ======================== التقدّم ======================== */
+  function emptyState() { return { v: 1, lessons: {}, quiz: {}, name: "", at: "" }; }
+
+  var state = load();
+
+  function load() {
+    try {
+      var raw = window.localStorage.getItem(STORE_KEY);
+      if (!raw) return emptyState();
+      var p = JSON.parse(raw);
+      if (!p || typeof p !== "object") return emptyState();
+      p.v = 1;
+      p.lessons = p.lessons && typeof p.lessons === "object" ? p.lessons : {};
+      p.quiz = p.quiz && typeof p.quiz === "object" ? p.quiz : {};
+      if (typeof p.name !== "string") p.name = "";
+      return p;
+    } catch (e) {
+      return emptyState();
+    }
+  }
+
+  function save() {
+    state.at = new Date().toISOString();
+    try {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isDone(id) { return !!(state.lessons[id] && state.lessons[id].done); }
+  function quizOf(id) { return state.quiz[id] || null; }
+
+  function setDone(id, done) {
+    if (done) state.lessons[id] = { done: true, at: new Date().toISOString() };
+    else delete state.lessons[id];
+    save();
+  }
+
+  function setQuiz(id, score, total) {
+    var prev = state.quiz[id];
+    if (!prev || score >= prev.score) {
+      state.quiz[id] = { score: score, total: total, at: new Date().toISOString() };
+    }
+    save();
+  }
+
+  /* ======================== أدوات ======================== */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function pct(done, total) { return total ? Math.round((done / total) * 100) : 0; }
+
+  /* ترتيب عشوائي للاختيارات وقت العرض — الإجابة الصح بتفضل مربوطة بنصها */
+  function shuffledIndexes(n) {
+    var a = [];
+    for (var i = 0; i < n; i++) a.push(i);
+    for (var j = a.length - 1; j > 0; j--) {
+      var r = Math.floor(Math.random() * (j + 1));
+      var t = a[j]; a[j] = a[r]; a[r] = t;
+    }
+    return a;
+  }
+
+  function optLabel(box, idx) {
+    var input = box.querySelector('input[value="' + idx + '"]');
+    return input ? input.parentNode : null;
+  }
+
+  /* اسم الطالب: بيتحفظ مع التقدّم في نفس المفتاح */
+  function nameFieldHtml() {
+    return '<div class="name-field no-print"><label for="student-name">اسم الطالب في الشهادة</label>' +
+      '<input id="student-name" type="text" maxlength="40" autocomplete="name" placeholder="اكتب اسمك زي ما تحب يظهر" value="' + esc(state.name || "") + '"></div>';
+  }
+
+  function bindNameField() {
+    var input = document.getElementById("student-name");
+    if (!input) return;
+    var nameEl = document.querySelector(".cert-name");
+    input.addEventListener("input", function () {
+      state.name = input.value.slice(0, 40);
+      save();
+      if (nameEl) nameEl.textContent = state.name.trim() || "اسم الطالب";
+    });
+  }
+
+  /* التطبيق (APK) بيتعرّف عليه من Capacitor أو من بروتوكول الملفات */
+  var IS_APP = !!(window.Capacitor) || location.protocol === "file:" || location.protocol === "capacitor:";
+
+  /* أرقام لاتينية في كل الواجهة (0-9) بدل ٠-٩ */
+  function latinize(root) {
+    if (!root) return;
+    var skip = { PRE: 1, CODE: 1, SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      var el = node.parentNode;
+      while (el && el !== root) { if (skip[el.tagName]) return; el = el.parentNode; }
+      if (/[٠-٩]/.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(/[٠-٩]/g, function (d) {
+          return String(d.charCodeAt(0) - 1632);
+        });
+      }
+    });
+  }
+
+  function renderInto(html) {
+    app.innerHTML = html;
+    latinize(app);
+  }
+
+  /* حفظ الـPDF: جوه التطبيق بنكتب الملف ونفتح قائمة المشاركة/الحفظ،
+     وعلى المتصفح بننزّله عادي. */
+  function savePdf(doc, filename, btn) {
+    function done(msg) {
+      if (!btn) return;
+      btn.textContent = msg;
+      setTimeout(function () { btn.textContent = "اطبع أو احفظ PDF"; }, 2600);
+    }
+    var cap = window.Capacitor && window.Capacitor.Plugins;
+    var FS = cap && cap.Filesystem;
+    var SH = cap && cap.Share;
+    if (!FS) { doc.save(filename); return; }
+    var b64 = String(doc.output("datauristring")).split(",")[1] || "";
+    var dir = SH ? "CACHE" : "DOCUMENTS";
+    FS.writeFile({ path: filename, data: b64, directory: dir, encoding: "base64" }).then(function (res) {
+      if (!SH) { done("اتحفظت في المستندات ✓"); return res; }
+      return SH.share({ title: "شهادة الأكاديمية", url: res.uri, dialogTitle: "احفظ الشهادة أو ابعتها" })
+        .then(function () { done("جاهزة للحفظ ✓"); });
+    }).catch(function () {
+      try { doc.save(filename); } catch (e) {}
+      done("اطبع أو احفظ PDF");
+    });
+  }
+
+  function studentName() {
+    return (state.name || "").trim() || "اسم الطالب";
+  }
+
+  /* ======================== تصدير واستيراد التقدّم ======================== */
+  function exportProgress() {
+    var payload = {
+      app: "academy",
+      v: 1,
+      exportedAt: new Date().toISOString(),
+      data: { v: 1, lessons: state.lessons, quiz: state.quiz, name: state.name || "", at: state.at || "" }
+    };
+    var name = "academy-progress-" + new Date().toISOString().slice(0, 10) + ".json";
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    return name;
+  }
+
+  /* دمج: اتحاد الدروس + أعلى نتيجة لكل اختبار + الاسم لو الحالي فاضي.
+     مفيش تقدّم بيضيع، ومفيش حاجة موجودة بتتمسح. */
+  function mergeProgress(incoming) {
+    if (!incoming || typeof incoming !== "object") return null;
+    var src = incoming.data && typeof incoming.data === "object" ? incoming.data : incoming;
+    if (!src.lessons && !src.quiz) return null;
+    var added = 0, improved = 0;
+
+    Object.keys(src.lessons || {}).forEach(function (id) {
+      var item = src.lessons[id];
+      if (!item || !item.done) return;
+      if (!isDone(id)) { added++; state.lessons[id] = { done: true, at: item.at || new Date().toISOString() }; }
+    });
+
+    Object.keys(src.quiz || {}).forEach(function (id) {
+      var item = src.quiz[id];
+      if (!item || typeof item.score !== "number") return;
+      var prev = state.quiz[id];
+      if (!prev || item.score > prev.score) {
+        if (prev) improved++;
+        state.quiz[id] = { score: item.score, total: item.total || 0, at: item.at || new Date().toISOString() };
+      }
+    });
+
+    if (!(state.name || "").trim() && typeof src.name === "string" && src.name.trim()) state.name = src.name.trim();
+    save();
+    return { added: added, improved: improved };
+  }
+
+  function importProgressFile(file, onDone) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed = null;
+      try { parsed = JSON.parse(String(reader.result)); } catch (e) { parsed = null; }
+      var res = mergeProgress(parsed);
+      onDone(res);
+    };
+    reader.onerror = function () { onDone(null); };
+    reader.readAsText(file);
+  }
+
+  function flat() {
+    var out = [];
+    DATA.paths.forEach(function (p) {
+      p.lessons.forEach(function (l) { out.push({ path: p, lesson: l }); });
+    });
+    return out;
+  }
+
+  function findPath(id) {
+    for (var i = 0; i < DATA.paths.length; i++) if (DATA.paths[i].id === id) return DATA.paths[i];
+    return null;
+  }
+
+  function findLesson(id) {
+    var all = flat();
+    for (var i = 0; i < all.length; i++) if (all[i].lesson.id === id) return all[i];
+    return null;
+  }
+
+  function stats(p) {
+    var done = 0, solved = 0, score = 0, totalQ = 0;
+    p.lessons.forEach(function (l) {
+      if (isDone(l.id)) done++;
+      var q = quizOf(l.id);
+      if (q) { solved++; score += q.score; }
+      totalQ += l.quiz.length;
+    });
+    return { done: done, total: p.lessons.length, solved: solved, score: score, totalQ: totalQ };
+  }
+
+  function overall() {
+    var done = 0, total = 0, certs = 0;
+    DATA.paths.forEach(function (p) {
+      var s = stats(p);
+      done += s.done; total += s.total;
+      if (certUnlocked(p)) certs++;
+    });
+    return { done: done, total: total, certs: certs };
+  }
+
+  var CERT_MIN = 70;
+
+  /* خلفية الشهادة — مكان واحد بس:
+     • src: مسار الصورة جوّه مجلد الأكاديمية (سيبها "" عشان تفضل الخلفية الحالية).
+     • tone: "light" لو الصورة فاتحة (النص أسود) أو "dark" لو غامقة (النص أبيض).
+     المقاس المطلوب: A4 رأسي ٢٤٨٠×٣٥٠٨ (نسبة 210:297)، وسيب ٦٪ هامش من كل ناحية
+     فاضي من أي تفاصيل مهمة — النص بيقعد في النص. */
+  var CERT_BG = { src: "assets/certs/cert-a4-1.jpg", tone: "light" };
+
+  function certScore(p) {
+    var s = stats(p);
+    return { s: s, pctScore: s.totalQ ? Math.round((s.score / s.totalQ) * 100) : 0 };
+  }
+
+  function certUnlocked(p) {
+    var c = certScore(p);
+    return c.s.done === c.s.total && c.s.solved === c.s.total && c.pctScore >= CERT_MIN;
+  }
+
+  function certCode(p) {
+    var s = stats(p);
+    var seed = p.id + "|" + s.done + "|" + s.solved + "|" + (state.at || "");
+    var h = 0;
+    for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 999983;
+    return "ACD-" + p.id.toUpperCase() + "-" + String(100000 + h).slice(0, 6);
+  }
+
+  function nextLesson() {
+    var all = flat();
+    for (var i = 0; i < all.length; i++) if (!isDone(all[i].lesson.id)) return all[i];
+    return null;
+  }
+
+  function arDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+    } catch (e) { return ""; }
+  }
+
+  var app = document.getElementById("app");
+
+  /* ======================== الرئيسية ======================== */
+  function viewHome() {
+    var o = overall();
+    var nx = nextLesson();
+    var html = "";
+
+    html += '<section class="hero">';
+    html += '<div class="cover">';
+    html += '<img src="assets/cover.jpg" alt="" width="1672" height="941" loading="eager">';
+    html += '<div class="cover-in">';
+    html += "<h1>أكاديمية مستر يوسف</h1>";
+    html += "</div></div>";
+    html += '<p class="hero-sub">١٠ مسارات بالعربي في البرمجة والذكاء الاصطناعي: شرح مختصر، مثال كود، تمرين، واختبار قصير في كل درس. تقدّمك بيتحفظ على جهازك.</p>';
+    html += '<div class="overall">';
+    html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
+    html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
+    html += '<div class="overall-meta"><span>شهادات: ' + o.certs + " من " + DATA.paths.length + "</span><span>" + DATA.paths.length + " مسار</span></div>";
+    if (nx) {
+      html += '<a class="btn wide" href="#/l/' + esc(nx.lesson.id) + '">' + (o.done ? "كمّل من: " : "ابدأ من: ") + esc(nx.lesson.title) + "</a>";
+    } else if (o.total) {
+      html += '<p class="done-note">خلصت كل الدروس 👏 تقدر تطبع شهادة أي مسار خلصته.</p>';
+    }
+    html += "</div></section>";
+
+    html += '<div class="cards">';
+    DATA.paths.forEach(function (p) {
+      var s = stats(p);
+      html += '<a class="card" href="#/p/' + esc(p.id) + '"' + pathStyle(p) + ">";
+      html += '<div class="card-top"><span class="card-icon">' + logoImg(p, "card-logo", 26) + '</span><h2 class="card-title">' + esc(p.title) + "</h2></div>";
+      html += '<p class="card-desc">' + esc(p.desc) + "</p>";
+      html += '<div class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></div>';
+      html += '<div class="card-meta"><span>' + s.total + " دروس</span><span>" + s.done + " مخلص" + (certUnlocked(p) ? " · 🏅" : "") + "</span></div>";
+      html += "</a>";
+    });
+    html += "</div>";
+
+    renderInto(html);
+  }
+
+  /* ======================== المسار ======================== */
+  function viewPath(p) {
+    var c = certScore(p);
+    var s = c.s;
+    var unlocked = certUnlocked(p);
+    var html = "";
+
+    html += '<section class="page-head"' + pathStyle(p) + ">";
+    html += '<a class="crumb" href="#/">← كل المسارات</a>';
+    html += '<h1 class="with-logo">' + logoImg(p, "h1-logo", 30) + "<span>" + esc(p.title) + "</span></h1>";
+    html += "<p>" + esc(p.desc) + "</p>";
+    html += '<div class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></div>';
+    html += '<p class="done-note">' + s.done + " من " + s.total + " درس مخلص · " + s.solved + " من " + s.total + " اختبار محلول</p>";
+    html += "</section>";
+
+    html += '<ul class="lessons"' + pathStyle(p) + ">";
+    p.lessons.forEach(function (l, i) {
+      var done = isDone(l.id);
+      var q = quizOf(l.id);
+      html += '<li><a class="lesson-row" href="#/l/' + esc(l.id) + '">';
+      html += '<span class="num' + (done ? " done" : "") + '">' + (done ? "✓" : (i + 1)) + "</span>";
+      html += '<span class="lesson-name">' + esc(l.title) + '<span class="lesson-sub">' + l.mins + " دقايق · " + l.quiz.length + " أسئلة" + (q ? " · نتيجتك " + q.score + "/" + q.total : "") + "</span></span>";
+      html += done ? '<span class="tick">تم</span>' : '<span class="tick muted-tick">›</span>';
+      html += "</a></li>";
+    });
+    html += "</ul>";
+
+    if (examBank(p).length) {
+      html += '<div class="exam-box"' + pathStyle(p) + ">";
+      html += '<div class="exam-icon">🎓</div>';
+      html += "<div><h2>الامتحان النهائي</h2>";
+      html += "<p>بنك " + examBank(p).length + " سؤال، كل محاولة بتسحب " + Math.min(EXAM_SIZE, examBank(p).length) + " أسئلة عشوائية باختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.</p>";
+      html += '<a class="btn" href="#/e/' + esc(p.id) + '">ابدأ الامتحان</a></div></div>';
+    }
+
+    html += '<div class="cert-box' + (unlocked ? " open" : "") + '"' + pathStyle(p) + ">";
+    html += '<div class="cert-icon">🏅</div>';
+    html += "<div><h2>شهادة إتمام المسار</h2>";
+    if (unlocked) {
+      html += '<p>مبروك — خلصت دروس المسار واختباراته. تقدر تشوف الشهادة وتطبعها.</p>';
+      html += '<a class="btn" href="#/c/' + esc(p.id) + '">شوف الشهادة</a>';
+    } else {
+      var needL = s.total - s.done;
+      var needQ = s.total - s.solved;
+      html += '<p>بتفتح لما تخلص كل الدروس وتحل كل الاختبارات وتجيب ' + CERT_MIN + "٪ على الأقل في مجموع الاختبارات. ";
+      html += needL > 0 ? "فاضل " + needL + " درس. " : "";
+      html += needQ > 0 ? "فاضل " + needQ + " اختبار. " : "";
+      if (needL <= 0 && needQ <= 0) html += "نتيجتك دلوقتي " + c.pctScore + "٪ — لازم " + CERT_MIN + "٪. ";
+      html += "</p>";
+    }
+    html += "</div></div>";
+
+    renderInto(html);
+  }
+
+  /* ======================== sandbox تصحيح التمارين ======================== */
+  /* الكود بيشتغل على جهاز المستخدم جوه Web Worker، بمهلة ٢.٥ ثانية،
+     من غير سيرفر ومن غير أي CDN — شغال أوفلاين. */
+  var SB_TIMEOUT = 2500;
+  var SB_SRC = [
+    'self.onmessage=function(e){',
+    'var d=e.data,logs=[],fmt=function(v){',
+    ' if(typeof v==="string")return v;',
+    ' if(typeof v==="undefined")return "undefined";',
+    ' try{return JSON.stringify(v)}catch(_){return String(v)}',
+    '};',
+    'var con={log:function(){logs.push([].slice.call(arguments).map(fmt).join(" "))},',
+    ' error:function(){logs.push([].slice.call(arguments).map(fmt).join(" "))},',
+    ' warn:function(){},info:function(){}};',
+    'try{',
+    ' var fn=new Function("console", d.code + (d.assert? "\\n;return ("+d.assert+");" : "\\n;return true;"));',
+    ' var res=fn(con);',
+    ' self.postMessage({ok:true,logs:logs,assert:res===undefined?true:res});',
+    '}catch(err){self.postMessage({ok:false,logs:logs,error:String((err&&err.message)||err)})}',
+    '};'
+  ].join("\n");
+
+  function runSandbox(code, assertExpr) {
+    return new Promise(function (resolve) {
+      var w = null, done = false, timer = null;
+      function finish(r) { if (done) return; done = true; if (timer) clearTimeout(timer); try { if (w) w.terminate(); } catch (_) {} resolve(r); }
+      try {
+        var url = URL.createObjectURL(new Blob([SB_SRC], { type: "text/javascript" }));
+        w = new Worker(url);
+      } catch (e) { finish({ ok: false, blocked: true }); return; }
+      timer = setTimeout(function () { finish({ ok: false, timeout: true }); }, SB_TIMEOUT);
+      w.onmessage = function (ev) { finish(ev.data || { ok: false, error: "مفيش نتيجة" }); };
+      w.onerror = function (err) { finish({ ok: false, error: String((err && err.message) || "خطأ في التشغيل") }); };
+      w.postMessage({ code: code, assert: assertExpr || "" });
+    });
+  }
+
+  function judge(check, r) {
+    if (r.timeout) return { pass: false, msg: "الكود واخد أكتر من " + (SB_TIMEOUT / 1000) + " ثانية — غالبًا فيه حلقة for/while مش بتقف. قلّل التكرار أو اتأكد من شرط الخروج." };
+    if (r.blocked) return { pass: false, msg: "المتصفح مش سامح بالـsandbox هنا. جرّب على كروم أو من التطبيق." };
+    if (!r.ok) return { pass: false, msg: "الكود وقف بخطأ: " + (r.error || "غير معروف") };
+    var logs = (r.logs || []).map(function (x) { return String(x).trim(); }).filter(function (x) { return x !== ""; });
+    var joined = logs.join("\n");
+    if (check.assert && r.assert !== true) return { pass: false, msg: "الكود اشتغل، بس النتيجة مش المطلوبة. راجع الشرط في التمرين." };
+    if (check.minLogs && logs.length < check.minLogs) return { pass: false, msg: "محتاج تطبع " + check.minLogs + " سطر على الأقل في الـconsole (طبع " + logs.length + ")." };
+    if (check.expect) {
+      for (var i = 0; i < check.expect.length; i++) {
+        if (logs.indexOf(String(check.expect[i]).trim()) === -1) {
+          return { pass: false, msg: "ناقص في الطباعة: " + check.expect[i] + ". اللي طبعته: " + (logs.length ? logs.join(" · ") : "مفيش حاجة") };
+        }
+      }
+    }
+    if (check.contains) {
+      for (var j = 0; j < check.contains.length; j++) {
+        if (joined.indexOf(String(check.contains[j])) === -1) {
+          return { pass: false, msg: "المخرجات مش فيها: " + check.contains[j] + ". اللي طبعته: " + (logs.length ? logs.join(" · ") : "مفيش حاجة") };
+        }
+      }
+    }
+    return { pass: true, msg: "تمام ✓ الكود بيطلع المطلوب." + (logs.length ? " المخرجات: " + logs.join(" · ") : "") };
+  }
+
+  /* ======================== الدرس ======================== */
+  function viewLesson(p, l) {
+    var all = flat();
+    var idx = -1;
+    for (var i = 0; i < all.length; i++) if (all[i].lesson.id === l.id) idx = i;
+    var prev = idx > 0 ? all[idx - 1].lesson : null;
+    var next = idx < all.length - 1 ? all[idx + 1].lesson : null;
+    var done = isDone(l.id);
+    var saved = quizOf(l.id);
+
+    var html = '<article class="lesson"' + pathStyle(p) + ">";
+    html += '<a class="crumb" href="#/p/' + esc(p.id) + '">← ' + esc(p.title) + "</a>";
+    html += "<h1>" + esc(l.title) + "</h1>";
+
+    html += '<div class="block"><h2>📘 الشرح</h2>';
+    l.body.forEach(function (t) { html += "<p>" + esc(t) + "</p>"; });
+    html += "</div>";
+
+    html += '<div class="block"><div class="code-head"><h2>💻 مثال كود</h2>';
+    html += '<button class="copy" type="button">نسخ</button></div>';
+    html += '<div class="code-lang">' + esc(l.code.lang) + "</div>";
+    html += '<pre dir="ltr"><code id="code-' + esc(l.id) + '"></code></pre></div>';
+
+    html += '<div class="block exercise"><h2>✍️ تمرين</h2><p>' + esc(l.exercise) + "</p>";
+    if (l.solution) {
+      html += '<button class="sol-btn" id="sol-btn" type="button">الإجابة النموذجية</button>';
+      html += '<div class="sol" id="sol" hidden><p class="sol-text">' + esc(l.solution) + "</p>";
+      if (l.solCode) html += '<div class="code-lang">' + esc(l.code.lang) + '</div><pre dir="ltr" class="sol-code"><code id="sol-code"></code></pre>';
+      html += "</div>";
+    }
+    if (l.check) {
+      html += '<div class="sandbox">';
+      html += '<p class="sb-label">جرّب حلك: بيتشغّل على جهازك جوه sandbox بمهلة ' + (SB_TIMEOUT / 1000) + " ثانية — من غير سيرفر.</p>";
+      html += '<textarea id="sb-code" class="sb-code" dir="ltr" spellcheck="false" rows="7" placeholder="// اكتب الكود هنا"></textarea>';
+      html += '<div class="sb-actions"><button class="btn" id="sb-run" type="button">صحّح حلي</button>';
+      html += '<button class="btn ghost" id="sb-reset" type="button">امسح</button></div>';
+      html += '<div class="sb-out" id="sb-out" aria-live="polite"></div>';
+      html += "</div>";
+    }
+    html += "</div>";
+
+    html += '<section class="quiz"><h2>🧠 اختبار قصير</h2>';
+    l.quiz.forEach(function (q, qi) {
+      var order = shuffledIndexes(q.options.length);
+      html += '<div class="q" data-q="' + qi + '">';
+      html += '<p class="q-text">' + (qi + 1) + ". " + esc(q.q) + "</p>";
+      html += '<div class="opts">';
+      order.forEach(function (oi) {
+        html += '<label class="opt"><input type="radio" name="q' + qi + '" value="' + oi + '"><span>' + esc(q.options[oi]) + "</span></label>";
+      });
+      html += "</div>";
+      html += '<p class="why">' + esc(q.why) + "</p>";
+      html += "</div>";
+    });
+    html += '<div class="quiz-actions"><button class="btn" id="check-btn" type="button">تحقق من الإجابة</button>';
+    html += '<span class="score" id="score">' + (saved ? "أفضل نتيجة: " + saved.score + " من " + saved.total : "") + "</span></div>";
+    html += "</section>";
+
+    html += '<div class="lesson-nav">';
+    html += prev ? '<a class="btn ghost" href="#/l/' + esc(prev.id) + '">السابق</a>' : "";
+    html += '<button class="btn" id="done-btn" type="button">' + (done ? "✓ الدرس مخلص — إلغاء" : "خلصت الدرس") + "</button>";
+    html += next ? '<a class="btn ghost" href="#/l/' + esc(next.id) + '">التالي</a>' : "";
+    html += "</div>";
+    html += '<p class="done-note" id="saved-note"></p>';
+    html += "</article>";
+
+    renderInto(html);
+
+    var codeEl = document.getElementById("code-" + l.id);
+    if (codeEl) codeEl.textContent = l.code.text;
+
+    var copyBtn = app.querySelector(".copy");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        var txt = l.code.text;
+        function ok() { copyBtn.textContent = "تم النسخ ✓"; setTimeout(function () { copyBtn.textContent = "نسخ"; }, 1600); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(ok, function () { fallbackCopy(txt); ok(); });
+        } else { fallbackCopy(txt); ok(); }
+      });
+    }
+
+    var solBtn = document.getElementById("sol-btn");
+    if (solBtn) {
+      solBtn.addEventListener("click", function () {
+        var box = document.getElementById("sol");
+        var codeEl2 = document.getElementById("sol-code");
+        if (codeEl2 && l.solCode) codeEl2.textContent = l.solCode;
+        if (box.hasAttribute("hidden")) { box.removeAttribute("hidden"); solBtn.textContent = "إخفاء الإجابة"; }
+        else { box.setAttribute("hidden", ""); solBtn.textContent = "الإجابة النموذجية"; }
+      });
+    }
+
+    var sbRun = document.getElementById("sb-run");
+    var sbOut = document.getElementById("sb-out");
+    var sbCode = document.getElementById("sb-code");
+    var sbReset = document.getElementById("sb-reset");
+    if (sbRun && sbCode && sbOut) {
+      sbRun.addEventListener("click", function () {
+        var code = sbCode.value || "";
+        if (!code.trim()) { sbOut.className = "sb-out bad"; sbOut.textContent = "اكتب كود الأول."; return; }
+        sbOut.className = "sb-out";
+        sbOut.textContent = "بشتغل…";
+        sbRun.disabled = true;
+        runSandbox(code, (l.check && l.check.assert) || "").then(function (r) {
+          var v = judge(l.check || {}, r);
+          sbOut.className = "sb-out " + (v.pass ? "ok" : "bad");
+          sbOut.textContent = v.msg;
+          sbRun.disabled = false;
+        }, function () {
+          sbOut.className = "sb-out bad";
+          sbOut.textContent = "حصلت مشكلة في التشغيل. جرّب تاني.";
+          sbRun.disabled = false;
+        });
+      });
+      if (sbReset) sbReset.addEventListener("click", function () { sbCode.value = ""; sbOut.textContent = ""; sbOut.className = "sb-out"; });
+    }
+
+    var checkBtn = document.getElementById("check-btn");
+    var scoreEl = document.getElementById("score");
+    if (checkBtn) {
+      checkBtn.addEventListener("click", function () {
+        var score = 0, answered = 0;
+        l.quiz.forEach(function (q, qi) {
+          var box = app.querySelector('.q[data-q="' + qi + '"]');
+          var opts = box.querySelectorAll(".opt");
+          var picked = box.querySelector('input[name="q' + qi + '"]:checked');
+          for (var k = 0; k < opts.length; k++) opts[k].classList.remove("correct", "wrong");
+          box.querySelector(".why").classList.add("show");
+          var right = optLabel(box, q.answer);
+          if (picked) {
+            answered++;
+            var val = Number(picked.value);
+            if (val === q.answer) {
+              score++;
+              if (right) right.classList.add("correct");
+            } else {
+              var chosen = optLabel(box, val);
+              if (chosen) chosen.classList.add("wrong");
+              if (right) right.classList.add("correct");
+            }
+          } else if (right) {
+            right.classList.add("correct");
+          }
+        });
+        var total = l.quiz.length;
+        setQuiz(l.id, score, total);
+        scoreEl.textContent = score + " من " + total + (score === total ? " — تمام! ✓" : (answered < total ? " — فيه سؤال لسه من غير إجابة" : " — راجع الإجابة الصح بالأخضر"));
+        scoreEl.className = "score " + (score === total ? "ok" : "bad");
+      });
+    }
+
+    var doneBtn = document.getElementById("done-btn");
+    var note = document.getElementById("saved-note");
+    if (doneBtn) {
+      doneBtn.addEventListener("click", function () {
+        var now = isDone(l.id);
+        setDone(l.id, !now);
+        doneBtn.textContent = !now ? "✓ الدرس مخلص — إلغاء" : "خلصت الدرس";
+        note.textContent = !now ? "تم حفظ التقدّم." : "اتشال من المخلص.";
+      });
+    }
+  }
+
+  function fallbackCopy(txt) {
+    var ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ======================== الشهادة ======================== */
+  function viewCert(p) {
+    var c = certScore(p);
+    var s = c.s;
+    var unlocked = certUnlocked(p);
+
+    if (!unlocked) {
+      var needL = s.total - s.done;
+      var needQ = s.total - s.solved;
+      var html = '<section class="page-head">';
+      html += '<a class="crumb" href="#/p/' + esc(p.id) + '">← ' + esc(p.title) + "</a>";
+      html += "<h1>الشهادة لسه مقفولة</h1>";
+      html += "<p>لازم تخلص كل دروس المسار، تحل كل اختباراته، وتجيب " + CERT_MIN + "٪ على الأقل في مجموع الاختبارات.</p>";
+      html += nameFieldHtml();
+      html += '<div class="block"><p>الدروس: ' + s.done + " من " + s.total + "</p><p>الاختبارات: " + s.solved + " من " + s.total + "</p>";
+      html += "<p>النتيجة: " + s.score + " من " + s.totalQ + " (" + c.pctScore + "٪) — المطلوب " + CERT_MIN + "٪</p>";
+      if (needL > 0) html += "<p>فاضل " + needL + " درس.</p>";
+      if (needQ > 0) html += "<p>فاضل " + needQ + " اختبار.</p>";
+      html += '<a class="btn" href="#/p/' + esc(p.id) + '">رجوع للمسار</a></div></section>';
+      renderInto(html);
+      bindNameField();
+      return;
+    }
+
+    var html2 = nameFieldHtml();
+    var hasBg = !!CERT_BG.src;
+    html2 += '<section class="cert">';
+    var col = PATH_COLORS[p.id] || { c: "#111111", s: "#FBF3D6" };
+    html2 += '<div class="cert-inner' + (hasBg ? " has-bg" : "") + '" data-tone="' + esc(CERT_BG.tone || "light") + '"' +
+      ' style="--pc:' + col.c + ";--pcs:" + col.s + (hasBg ? ";--cert-bg:url(&quot;" + esc(CERT_BG.src) + "&quot;)" : "") + '"' + ">";
+    html2 += '<div class="cert-body">';
+    html2 += '<p class="cert-foot"><span>' + esc(arDate(state.at || new Date().toISOString())) + "</span><span>" + esc(certCode(p)) + "</span></p>";
+    html2 += '<div class="cert-badge">🏅</div>';
+    html2 += '<p class="cert-kicker">أكاديمية مستر يوسف</p>';
+    html2 += '<h1 class="cert-title">شهادة إتمام</h1>';
+    html2 += '<p class="cert-for">تشهد بأن</p>';
+    html2 += '<p class="cert-name">' + esc(studentName()) + '</p>';
+    html2 += '<p class="cert-for">أتمّ مسار</p>';
+    html2 += '<p class="cert-path">' + logoImg(p, "cert-logo", 22) + "<span>" + esc(p.title) + "</span></p>";
+    html2 += '<p class="cert-detail">' + s.total + " دروس · " + s.totalQ + " سؤال · نتيجة " + s.score + " من " + s.totalQ + "</p>";
+    html2 += "</div>";
+    html2 += "</div>";
+    html2 += '<div class="cert-actions">';
+    html2 += '<button class="btn" id="print-btn" type="button">اطبع أو احفظ PDF</button>';
+    html2 += '<a class="btn ghost" href="#/p/' + esc(p.id) + '">رجوع للمسار</a>';
+    html2 += "</div>";
+    html2 += "</section>";
+
+    renderInto(html2);
+
+    bindNameField();
+
+    var printBtn = document.getElementById("print-btn");
+    if (printBtn) {
+      printBtn.addEventListener("click", function () {
+        var node = document.querySelector(".cert-inner");
+        var hasLibs = typeof window.html2canvas === "function" && window.jspdf && node;
+        if (!hasLibs) { window.print(); return; }
+        printBtn.textContent = "بجهّز الـPDF…";
+        window.html2canvas(node, { scale: 3, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+          var img = canvas.toDataURL("image/jpeg", 0.95);
+          var doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+          doc.addImage(img, "JPEG", 0, 0, 210, 297);
+          savePdf(doc, "academy-certificate-" + p.id + ".pdf", printBtn);
+          if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) {
+            printBtn.textContent = "اطبع أو احفظ PDF";
+          }
+        }).catch(function () {
+          printBtn.textContent = "اطبع أو احفظ PDF";
+          window.print();
+        });
+      });
+    }
+  }
+
+  /* ======================== الامتحان النهائي ======================== */
+  var EXAM_SIZE = 10;
+  var EXAM_PASS = 70;
+  var examRun = null;      /* محاولة جارية في الذاكرة — مفيش حفظ لحد ما الحقل يتوافق عليه */
+
+  function examBank(p) { return (p && p.exam && p.exam.length) ? p.exam : []; }
+
+  function shuffled(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function startExam(p) {
+    var bank = shuffled(examBank(p));
+    var picked = bank.slice(0, Math.min(EXAM_SIZE, bank.length));
+    examRun = {
+      pathId: p.id,
+      items: picked.map(function (q) {
+        var idx = q.options.map(function (_, i) { return i; });
+        return { q: q, order: shuffled(idx) };
+      })
+    };
+  }
+
+  function viewExam(p) {
+    var bank = examBank(p);
+    if (!bank.length) { renderInto('<p class="empty">الامتحان النهائي للمسار ده لسه بيتجهز.</p>'); return; }
+    if (!examRun || examRun.pathId !== p.id) startExam(p);
+    var items = examRun.items;
+
+    var html = '<section class="exam-head"' + pathStyle(p) + ">";
+    html += '<a class="crumb" href="#/p/' + esc(p.id) + '">← ' + esc(p.title) + "</a>";
+    html += "<h1>الامتحان النهائي</h1>";
+    html += '<p class="exam-note">' + items.length + " أسئلة من بنك " + bank.length + " سؤال، الاختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.</p>";
+    html += "</section>";
+
+    html += '<form id="exam-form" class="exam-form">';
+    items.forEach(function (it, qi) {
+      html += '<div class="q exam-q" data-q="' + qi + '">';
+      html += '<p class="q-text">' + (qi + 1) + ". " + esc(it.q.q) + "</p>";
+      html += '<div class="opts">';
+      it.order.forEach(function (oi) {
+        html += '<label class="opt"><input type="radio" name="e' + qi + '" value="' + oi + '"><span>' + esc(it.q.options[oi]) + "</span></label>";
+      });
+      html += "</div></div>";
+    });
+    html += '<div class="exam-actions"><button class="btn" id="exam-submit" type="button">سلّم الامتحان</button>';
+    html += '<a class="btn ghost" href="#/p/' + esc(p.id) + '">رجوع للمسار</a></div>';
+    html += "</form>";
+    html += '<div id="exam-result" class="exam-result" aria-live="polite"></div>';
+    renderInto(html);
+
+    var btn = document.getElementById("exam-submit");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var score = 0;
+        var wrong = [];
+        items.forEach(function (it, qi) {
+          var picked = app.querySelector('input[name="e' + qi + '"]:checked');
+          var box = app.querySelector('.q[data-q="' + qi + '"]');
+          var opts = box.querySelectorAll(".opt");
+          opts.forEach(function (o) { o.classList.remove("correct", "wrong"); });
+          var right = it.q.correct;
+          if (picked && Number(picked.value) === right) score++;
+          else wrong.push(qi + 1);
+          it.order.forEach(function (oi, pos) {
+            if (oi === right) opts[pos].classList.add("correct");
+          });
+          if (picked && Number(picked.value) !== right) {
+            it.order.forEach(function (oi, pos) {
+              if (oi === Number(picked.value)) opts[pos].classList.add("wrong");
+            });
+          }
+        });
+        var total = items.length;
+        var pct = Math.round((score / total) * 100);
+        var passed = pct >= EXAM_PASS;
+        var box2 = document.getElementById("exam-result");
+        box2.className = "exam-result " + (passed ? "pass" : "fail");
+        box2.innerHTML = "<strong>نتيجتك: " + score + " من " + total + " (" + pct + "٪) — " +
+          (passed ? "ناجح ✓" : "محتاج " + EXAM_PASS + "٪ على الأقل") + "</strong>" +
+          (wrong.length ? '<p class="exam-wrong">راجع أسئلة: ' + wrong.join(" · ") + "</p>" : "") +
+          '<p class="exam-hint">النتيجة دي مش محفوظة لحد ما يتوافق على حقل التخزين — تقدر تعيد المحاولة على طول.</p>' +
+          '<button class="btn" id="exam-again" type="button">محاولة تانية</button>';
+        var again = document.getElementById("exam-again");
+        if (again) again.addEventListener("click", function () { startExam(p); viewExam(p); window.scrollTo(0, 0); });
+        if (box2.scrollIntoView) { try { box2.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+      });
+    }
+  }
+
+  /* ======================== البحث في الـ١٠٠ درس ======================== */
+  var SEARCH_INDEX = null;
+
+  function arNormChar(ch) {
+    if (ch >= "\u0610" && ch <= "\u061A") return "";
+    if (ch >= "\u064B" && ch <= "\u065F") return "";
+    if (ch === "\u0640" || ch === "\u0670") return "";
+    var map = { "\u0623": "\u0627", "\u0625": "\u0627", "\u0622": "\u0627", "\u0671": "\u0627",
+                "\u0629": "\u0647", "\u0649": "\u064A", "\u0624": "\u0648", "\u0626": "\u064A",
+                "\u06A9": "\u0643", "\u06CC": "\u064A" };
+    if (map[ch]) return map[ch];
+    return ch.toLowerCase();
+  }
+
+  function arNorm(text) {
+    var out = "", map = [];
+    for (var i = 0; i < text.length; i++) {
+      var c = arNormChar(text[i]);
+      for (var k = 0; k < c.length; k++) { out += c[k]; map.push(i); }
+    }
+    return { t: out, map: map };
+  }
+
+  function buildSearchIndex() {
+    if (SEARCH_INDEX) return SEARCH_INDEX;
+    var rows = [];
+    DATA.paths.forEach(function (p) {
+      p.lessons.forEach(function (l) {
+        var parts = [l.title, l.exercise || "", l.solution || "", l.code ? l.code.text : ""];
+        (l.body || []).forEach(function (b) { parts.push(b); });
+        (l.quiz || []).forEach(function (q) { parts.push(q.q, (q.options || []).join(" ")); });
+        var raw = parts.join("\n");
+        rows.push({ path: p, lesson: l, raw: raw, norm: arNorm(raw), title: arNorm(l.title) });
+      });
+    });
+    SEARCH_INDEX = rows;
+    return rows;
+  }
+
+  function searchLessons(q) {
+    var rows = buildSearchIndex();
+    var nq = arNorm(String(q)).t.trim();
+    if (!nq) return [];
+    var words = nq.split(/\s+/).filter(Boolean);
+    var out = [];
+    rows.forEach(function (r) {
+      var pos = -1;
+      for (var i = 0; i < words.length; i++) {
+        var at = r.norm.t.indexOf(words[i]);
+        if (at === -1) return;
+        if (pos === -1) pos = at;
+      }
+      var origAt = r.norm.map[pos] || 0;
+      var start = Math.max(0, origAt - 45);
+      var snip = r.raw.slice(start, start + 140).replace(/\s+/g, " ").trim();
+      out.push({ path: r.path, lesson: r.lesson, snip: snip, titleHit: r.title.t.indexOf(words[0]) !== -1 });
+    });
+    out.sort(function (a, b) { return (b.titleHit ? 1 : 0) - (a.titleHit ? 1 : 0); });
+    return out;
+  }
+
+  function hl(text, query) {
+    var safe = esc(String(text));
+    var words = arNorm(String(query)).t.split(/\s+/).filter(function (w) { return w.length > 1; });
+    words.forEach(function (w) {
+      var src = arNorm(safe).t;
+      var at = src.indexOf(w);
+      if (at === -1) return;
+      var map = arNorm(safe).map;
+      var from = map[at];
+      var to = map[at + w.length - 1] + 1;
+      safe = safe.slice(0, from) + "<mark>" + safe.slice(from, to) + "</mark>" + safe.slice(to);
+    });
+    return safe;
+  }
+
+  function viewSearch(q) {
+    var query = String(q || "").trim();
+    var hits = query ? searchLessons(query) : [];
+    var html = '<section class="sr-head">';
+    html += "<h1>بحث في الـ" + countLessons() + " درس</h1>";
+    html += '<p class="sr-count">' + (query ? hits.length + " نتيجة لـ «" + esc(query) + "»" : "اكتب حرفين على الأقل — البحث بيتجاهل الهمزات والتاء المربوطة") + "</p>";
+    html += "</section>";
+    if (query && !hits.length) {
+      html += '<p class="empty">مفيش درس فيه الكلمة دي. جرّب كلمة أقصر أو مرادف تاني.</p>';
+      renderInto(html);
+      return;
+    }
+    if (hits.length) {
+      html += '<ul class="sr-list">';
+      hits.forEach(function (h) {
+        html += '<li><a class="sr-item" href="#/l/' + esc(h.lesson.id) + '"' + pathStyle(h.path) + ">";
+        html += '<span class="sr-path">' + logoImg(h.path, "sr-logo", 16) + esc(h.path.title) + "</span>";
+        html += '<span class="sr-title">' + hl(h.lesson.title, query) + "</span>";
+        html += '<span class="sr-snip">' + hl(h.snip, query) + "</span>";
+        html += "</a></li>";
+      });
+      html += "</ul>";
+    }
+    renderInto(html);
+  }
+
+  function countLessons() {
+    var n = 0;
+    DATA.paths.forEach(function (p) { n += p.lessons.length; });
+    return n;
+  }
+
+  /* ======================== الراوتر ======================== */
+  function render() {
+    var hash = (location.hash || "").replace(/^#\/?/, "");
+    var parts = hash.split("/").filter(Boolean);
+
+    if (parts[0] === "p" && parts[1]) {
+      var p = findPath(parts[1]);
+      if (p) { viewPath(p); return; }
+    }
+    if (parts[0] === "l" && parts[1]) {
+      var hit = findLesson(parts[1]);
+      if (hit) { viewLesson(hit.path, hit.lesson); return; }
+    }
+    if (parts[0] === "e" && parts[1]) {
+      var ep = findPath(parts[1]);
+      if (ep) { viewExam(ep); return; }
+    }
+    if (parts[0] === "q") {
+      viewSearch(decodeURIComponent(parts.slice(1).join("/")));
+      return;
+    }
+    if (parts[0] === "c" && parts[1]) {
+      var cp = findPath(parts[1]);
+      if (cp) { viewCert(cp); return; }
+    }
+    viewHome();
+  }
+
+  window.addEventListener("hashchange", function () {
+    render();
+    window.scrollTo(0, 0);
+  });
+
+  var qInput = document.getElementById("q");
+  if (qInput) {
+    if (location.hash.indexOf("#/q/") === 0) {
+      try { qInput.value = decodeURIComponent(location.hash.replace("#/q/", "")); } catch (e) {}
+    }
+    var qTimer = null;
+    qInput.addEventListener("input", function () {
+      clearTimeout(qTimer);
+      var v = qInput.value;
+      qTimer = setTimeout(function () {
+        var t = v.trim();
+        if (t.length >= 2) {
+          try { history.replaceState(null, "", "#/q/" + encodeURIComponent(t)); } catch (e) { location.hash = "#/q/" + encodeURIComponent(t); }
+          render();
+        } else if ((location.hash || "").indexOf("#/q/") === 0) {
+          try { history.replaceState(null, "", "#/"); } catch (e) { location.hash = "#/"; }
+          render();
+        }
+      }, 130);
+    });
+  }
+
+  var resetBtn = document.getElementById("reset-btn");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () {
+      if (!window.confirm("هتمسح كل التقدّم والشهادات. متأكد؟")) return;
+      state = emptyState();
+      state.clearedAt = new Date().toISOString();
+      save();
+      render();
+    });
+  }
+
+  var badge = document.getElementById("ver-badge");
+  if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
+
+  var exportBtn = document.getElementById("export-btn");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function () {
+      var name = exportProgress();
+      var note = document.getElementById("data-note");
+      if (note) note.textContent = "اتصدّر ملف " + name;
+    });
+  }
+
+  var importInput = document.getElementById("import-input");
+  if (importInput) {
+    importInput.addEventListener("change", function () {
+      var file = importInput.files && importInput.files[0];
+      var note = document.getElementById("data-note");
+      if (!file) return;
+      importProgressFile(file, function (res) {
+        if (!res) { if (note) note.textContent = "الملف مش ملف تقدّم صالح."; }
+        else {
+          if (note) note.textContent = "تم الاستيراد: " + res.added + " درس جديد، " + res.improved + " نتيجة اتحسّنت. تقدّمك القديم زي ما هو.";
+          render();
+        }
+        importInput.value = "";
+      });
+    });
+  }
+
+  /* ======================== البدء ======================== */
+  if (IS_APP) document.documentElement.classList.add("is-app");
+  render();
+})();
