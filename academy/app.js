@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.6";
+  var VERSION = "3.7";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -109,22 +109,34 @@
     return false;
   }
 
+  var STORE_ISSUE = "";   /* رسالة تظهر للمستخدم لو التخزين فيه مشكلة */
+
   var state = load();
 
   function load() {
+    var raw = null;
     try {
-      var raw = window.localStorage.getItem(STORE_KEY);
-      if (!raw) return emptyState();
-      var p = JSON.parse(raw);
-      if (!p || typeof p !== "object") return emptyState();
-      p.v = 1;
-      p.lessons = p.lessons && typeof p.lessons === "object" ? p.lessons : {};
-      p.quiz = p.quiz && typeof p.quiz === "object" ? p.quiz : {};
-      if (typeof p.name !== "string") p.name = "";
-      return p;
+      raw = window.localStorage.getItem(STORE_KEY);
     } catch (e) {
+      STORE_ISSUE = "المتصفح مانع التخزين (وضع خاص؟) — تقدّمك مش هيتحفظ في الجلسة دي.";
       return emptyState();
     }
+    if (!raw) return emptyState();
+    var p = null;
+    try { p = JSON.parse(raw); } catch (e) { p = null; }
+    if (!p || typeof p !== "object") {
+      /* الملف تالف: بنحتفظ بنسخة منه بدل ما نمسحه، ونبدأ من جديد */
+      try { window.localStorage.setItem(STORE_KEY + ".broken." + Date.now(), String(raw).slice(0, 200000)); } catch (e2) {}
+      STORE_ISSUE = "التقدّم المحفوظ كان تالف، فبدأنا من جديد. النسخة القديمة اتحفظت في المفتاح " + STORE_KEY + ".broken.*";
+      return emptyState();
+    }
+    p.v = 1;
+    p.lessons = p.lessons && typeof p.lessons === "object" ? p.lessons : {};
+    p.quiz = p.quiz && typeof p.quiz === "object" ? p.quiz : {};
+    p.exam = p.exam && typeof p.exam === "object" ? p.exam : {};
+    if (typeof p.name !== "string") p.name = "";
+    if (typeof p.lastExport !== "string") p.lastExport = "";
+    return p;
   }
 
   function save() {
@@ -133,8 +145,20 @@
       window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
       return true;
     } catch (e) {
+      var full = e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
+      STORE_ISSUE = full
+        ? "مساحة التخزين امتلت — صدّر تقدّمك (زرار التصدير تحت) وبعدين صفّر القديم."
+        : "مش قادرين نحفظ التقدّم على الجهاز دلوقتي. جرّب تصدّر نسخة احتياطية.";
+      showStoreIssue();
       return false;
     }
+  }
+
+  function showStoreIssue() {
+    var el = document.getElementById("store-issue");
+    if (!el || !STORE_ISSUE) return;
+    el.textContent = STORE_ISSUE;
+    el.hidden = false;
   }
 
   function isDone(id) { return !!(state.lessons[id] && state.lessons[id].done); }
@@ -252,6 +276,8 @@
 
   /* ======================== تصدير واستيراد التقدّم ======================== */
   function exportProgress() {
+    state.lastExport = new Date().toISOString();
+    save();
     var payload = {
       app: "academy",
       v: 1,
@@ -429,6 +455,18 @@
       html += '<p class="done-note">خلصت كل الدروس 👏 تقدر تطبع شهادة أي مسار خلصته.</p>';
     }
     html += "</div></section>";
+
+    var daysSince = 999;
+    if (state.lastExport) {
+      var t = Date.parse(state.lastExport);
+      if (!isNaN(t)) daysSince = Math.floor((Date.now() - t) / 86400000);
+    }
+    var hasData = Object.keys(state.lessons).length > 0 || Object.keys(state.quiz).length > 0;
+    if (hasData && daysSince >= 14) {
+      html += '<div class="backup-note"><strong>نسخة احتياطية:</strong> ' +
+        (state.lastExport ? "آخر تصدير كان من " + daysSince + " يوم." : "لسه ما صدّرتش تقدّمك ولا مرة.") +
+        ' اضغط «تصدير التقدّم» تحت عشان ما تضيعش لو غيّرت الجهاز.</div>';
+    }
 
     html += '<div class="cards">';
     DATA.paths.forEach(function (p) {
@@ -1106,6 +1144,8 @@
   }
 
   loadContent();
+
+  showStoreIssue();
 
   var badge = document.getElementById("ver-badge");
   if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
