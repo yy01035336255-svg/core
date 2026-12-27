@@ -5,7 +5,7 @@ import { ok, fail } from './_util.js';
 
 var node = {
   id: 'delay',
-  group: 'flow',
+  group: 'تحكم في المسار',
   name: 'تأخير',
   icon: '⏳',
   color: '#eab308',
