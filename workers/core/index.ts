@@ -39,6 +39,7 @@ export default {
       if (sub === "poll") return await a11y.poll(req, env);
       if (sub === "report") return await a11y.report(req, env);
       if (sub === "rotate") return await a11y.rotate(req, env);
+      if (sub === "register") return await a11y.register(req, env);
       return routerJson({ error: "not_found", route: "a11y", sub }, 404);
     }
     if (route === "readlink") return await readlink.fetch(req, env);

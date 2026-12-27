@@ -1,13 +1,14 @@
-// Cloudflare Worker: قناة أوامر الوصولية (a11y) — الجهاز بيسأل، بياخد أمر واحد، وبيرفع النتيجة.
-// POST /a11y/poll    → أمر واحد أو null   (X-Device-Id + X-Device-Secret)
-// POST /a11y/report  → تسجيل نتيجة الأمر    (نفس الهيدرز)
-// POST /a11y/rotate  → تغيير سر الجهاز      (نفس الهيدرز + new_secret)
+// Cloudflare Worker: قناة أوامر الوصولية (a11y).
+// POST /a11y/register → تسجيل جهاز أول مرة (device_id + secret) — البصمة بس بتتخزن
+// POST /a11y/poll     → أمر واحد أو null   (X-Device-Id + X-Device-Secret)
+// POST /a11y/report   → تسجيل نتيجة الأمر    (نفس الهيدرز)
+// POST /a11y/rotate   → تغيير سر الجهاز      (نفس الهيدرز + new_secret)
 //
 // قواعد الأمان:
 //   ١. السر عمره ما بيرجع للعميل ولا بيتخزن خام — Firestore فيه secret_hash (SHA-256) بس.
-//   ٢. كل مسار بيرفض 401 من غير device_id + سر مطابق للبصمة، والمقارنة بوقت ثابت.
-//   ٣. مفتاح رئيسي مقفول افتراضيًا: أي أمر بيتسجل في الطابور لازم device_id؛ مفيش بث عام.
-//   ٤. read_screen / type / tap محتاجين تأكيد على الجهاز أو الحزمة في allowlist — البوابة بترفض غير كده.
+//   ٢. poll/report/rotate بيرفضوا 401 من غير device_id + سر مطابق، والمقارنة بوقت ثابت.
+//   ٣. مفتاح رئيسي مقفول افتراضيًا: كل أمر لازم يكون له device_id؛ مفيش بث عام ولا تنفيذ من غير جهاز.
+//   ٤. read_screen / tap / type محتاجين تأكيد على الجهاز (confirm) أو الحزمة في allowlist.
 
 import { fsFetch, fsJson, fromValue } from "../_shared/firebase.ts";
 
@@ -33,6 +34,7 @@ function json(body: unknown, status = 200): Response {
 
 const ACTIONS = ["read_screen", "tap", "type", "open_app", "back"];
 const NEEDS_CONFIRM = ["read_screen", "tap", "type"];
+const DEVICE_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 
 async function sha256hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -50,6 +52,41 @@ function sameHash(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
   return diff === 0;
+}
+
+function str(v: any): any {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "boolean") return { booleanValue: v };
+  return { stringValue: String(v) };
+}
+
+function toValue(v: any): any {
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    return { mapValue: { fields: Object.fromEntries(Object.keys(v).map((k) => [k, toValue(v[k])])) } };
+  }
+  return str(v);
+}
+
+async function patch(env: Env, path: string, fields: Record<string, any>): Promise<void> {
+  const keys = Object.keys(fields);
+  const mask = keys.map((k) => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
+  const body = JSON.stringify({ fields: Object.fromEntries(keys.map((k) => [k, toValue(fields[k])])) });
+  await fsJson(env, path + "?" + mask, { method: "PATCH", body });
+}
+
+/* قراءة المجموعة كاملة (بدون استعلام) — مفيش فهرس مركّب مطلوب، والفلترة والترتيب في الكود */
+async function listCollection(env: Env, collection: string, pageSize = 300): Promise<any[]> {
+  const res = await fsFetch(env, "/" + collection + "?pageSize=" + pageSize, { method: "GET" });
+  const body = await res.json() as any;
+  if (!res.ok) throw new Error("list_failed_" + res.status);
+  const docs = (body && body.documents) || [];
+  return docs.map((doc: any) => {
+    const f = doc.fields || {};
+    const out: any = { id: String(doc.name || "").split("/").pop() };
+    Object.keys(f).forEach((k) => { out[k] = fromValue(f[k]); });
+    return out;
+  });
 }
 
 type Device = { id: string; allowlist: string[]; confirm: boolean };
@@ -70,7 +107,9 @@ async function checkDevice(req: Request, env: Env): Promise<Device | null> {
   const got = await sha256hex(secret);
   if (!sameHash(stored, got)) return null;
   const allowRaw = fromValue(fields.allowlist);
-  const allowlist = Array.isArray(allowRaw) ? allowRaw.map(String) : String(allowRaw || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const allowlist = Array.isArray(allowRaw)
+    ? allowRaw.map(String)
+    : String(allowRaw || "").split(",").map((s) => s.trim()).filter(Boolean);
   return { id, allowlist, confirm: fromValue(fields.confirm) === true };
 }
 
@@ -83,41 +122,31 @@ function gated(action: string, payload: any, device: Device): boolean {
   return device.allowlist.indexOf(pkg) !== -1;
 }
 
-function str(v: any): any {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  if (typeof v === "boolean") return { booleanValue: v };
-  return { stringValue: String(v) };
-}
-
-async function runQuery(env: Env, collection: string, filters: Array<[string, string, any]>, orderField: string, limit: number): Promise<any[]> {
-  const where: any[] = filters.map(([field, op, value]) => ({
-    fieldFilter: { field: { fieldPath: field }, op, value: str(value) },
-  }));
-  const body: any = {
-    structuredQuery: {
-      from: [{ collectionId: collection }],
-      where: where.length === 1 ? where[0] : { compositeFilter: { op: "AND", filters: where } },
-      orderBy: [{ field: { fieldPath: orderField }, direction: "ASCENDING" }],
-      limit,
-    },
+export async function register(req: Request, env: Env): Promise<Response> {
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  let body: any = {};
+  try { body = await req.json(); } catch { body = {}; }
+  const id = String((body && body.device_id) || "").trim();
+  const secret = String((body && body.secret) || "");
+  if (!DEVICE_ID_RE.test(id)) return json({ error: "bad_device_id" }, 400);
+  if (secret.length < 32) return json({ error: "weak_secret" }, 400);
+  const existing = await fsJson(env, "/a11y_devices/" + encodeURIComponent(id)).catch(() => null);
+  if (existing) return json({ error: "device_exists" }, 409);
+  const fields: Record<string, any> = {
+    device_id: id,
+    secret_hash: await sha256hex(secret),
+    confirm: false,
+    allowlist: "",
+    created_at: new Date().toISOString(),
   };
-  const res = await fsFetch(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
-  const rows = await res.json() as any[];
-  if (!res.ok) throw new Error("query_failed");
-  return (rows || []).filter((r) => r && r.document).map((r) => {
-    const f = r.document.fields || {};
-    const out: any = { id: String(r.document.name || "").split("/").pop() };
-    Object.keys(f).forEach((k) => { out[k] = fromValue(f[k]); });
-    return out;
-  });
-}
-
-async function patch(env: Env, path: string, fields: Record<string, any>): Promise<void> {
-  const keys = Object.keys(fields);
-  const mask = keys.map((k) => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
-  const body = JSON.stringify({ fields: Object.fromEntries(keys.map((k) => [k, str(fields[k])])) });
-  await fsJson(env, path + "?" + mask, { method: "PATCH", body });
+  const label = String((body && body.label) || "").trim();
+  if (label) fields.label = label.slice(0, 80);
+  try {
+    await patch(env, "/a11y_devices/" + encodeURIComponent(id), fields);
+  } catch (e) {
+    return json({ error: "register_failed" }, 503);
+  }
+  return json({ ok: true, device_id: id });
 }
 
 export async function poll(req: Request, env: Env): Promise<Response> {
@@ -125,14 +154,21 @@ export async function poll(req: Request, env: Env): Promise<Response> {
   if (!device) return json({ error: "bad_device_secret" }, 401);
   let rows: any[] = [];
   try {
-    rows = await runQuery(env, "a11y_commands", [["device_id", "EQUAL", device.id], ["status", "EQUAL", "queued"]], "created_at", 10);
+    rows = await listCollection(env, "a11y_commands");
   } catch (e) {
-    return json({ error: "queue_unavailable" }, 503);
+    try {
+      rows = await listCollection(env, "a11y_commands");
+    } catch (e2) {
+      return json({ error: "queue_unavailable", detail: String((e2 && (e2 as any).message) || e2) }, 503);
+    }
   }
+  rows = rows
+    .filter((row) => String(row.device_id || "") === device.id && ["queued", "pending"].indexOf(String(row.status || "")) !== -1)
+    .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
   const picked = rows.find((row) => ACTIONS.indexOf(String(row.action || "")) !== -1 && gated(String(row.action), row.payload || {}, device));
   if (!picked) return json({ command: null });
   try {
-    await patch(env, "/a11y_commands/" + encodeURIComponent(picked.id), { status: "sent", sent_at: new Date().toISOString() });
+    await patch(env, "/a11y_commands/" + encodeURIComponent(picked.id), { status: "taken", sent_at: new Date().toISOString() });
   } catch (e) {
     return json({ error: "queue_unavailable" }, 503);
   }
@@ -164,7 +200,7 @@ export async function report(req: Request, env: Env): Promise<Response> {
   try {
     await patch(env, "/a11y_commands/" + encodeURIComponent(id), {
       status: status === "done" ? "done" : "error",
-      result: JSON.stringify(result),
+      result,
       result_ok: result.ok === true,
       result_text: String(result.text || ""),
       result_note: String(result.note || ""),
