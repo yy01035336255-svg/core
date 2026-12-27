@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.3";
+  var VERSION = "2.4";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
