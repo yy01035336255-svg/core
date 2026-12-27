@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.2418">
+  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.78">
   <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
   <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important} html.core-locked .my-gate--net{visibility:visible !important}</style>
   <!-- الدخول بجوجل بيرجّع نتيجة في عنوان الصفحة، وبنحتفظ بيها هنا قبل أي سكربت يمسح العنوان -->
@@ -47,7 +47,7 @@
       <button class="menu-btn" id="menu-toggle" type="button" aria-label="الأقسام" aria-expanded="false">☰</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.2418</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.78</span>
       </div>
     </div>
   </header>
@@ -115,7 +115,7 @@
 
       <div class="auto-card home-start">
         <div class="auto-head"><h2>ابدأ مشروع جديد</h2></div>
-        <p class="hint">اسم، شكل، ولينك — في أربع خطوات. تقدر توقفه في أي وقت.</p>
+        <p class="hint">اسم، شكل، ولينك — في أربع خطوات، وتقدر توقفه في أي وقت.</p>
         <button class="primary" id="home-start-path" data-open="path" type="button">🚀 ابدأ مشروع</button>
       </div>
 
@@ -146,6 +146,8 @@
         <button class="ghost small" id="new-thread" type="button">محادثة جديدة</button>
         <button class="icon-btn" id="open-settings" type="button" aria-label="الإعدادات" title="الإعدادات">⚙️</button>
       </div>
+
+      <p class="screen-desc" id="chat-desc">اكتب طلبك عادي — بيتنفّذ على جهازك، وكل حاجة بتتحفظ هنا.</p>
 
       <div class="thread" id="answer" aria-live="polite"></div>
 
@@ -178,7 +180,8 @@
           <h2>الأدوات</h2>
           <span class="status" id="tools-summary">بقرأ…</span>
         </div>
-        <p class="hint hint-top">دي الحاجات اللي المساعد بيعملها بنفسه في المحادثة: بحث في الويب، قراءة ملفاتك، ملاحظات، ومهام. كل أداة بتشتغل بتظهر في المحادثة باسمها ونتيجتها، وكل اللي اتحفظ بتلاقيه هنا.</p>
+        <p class="hint hint-top">الأدوات اللي المساعد بينفّذها بنفسه في المحادثة.</p>
+        <details class="more"><summary>إزاي بتشتغل؟</summary><p>كل أداة بتظهر في المحادثة باسمها ونتيجتها. وكل اللي اتحفظ بتلاقيه هنا: بحث في الويب، قراءة ملفاتك، ملاحظات، ومهام.</p></details>
         <div class="actions">
           <button class="ghost small" id="tools-test" type="button">جرّب البحث دلوقتي</button>
           <span class="status" id="tools-test-status"></span>
@@ -190,7 +193,8 @@
           <h2>وكيل البحث</h2>
           <span class="status" id="res-status"></span>
         </div>
-        <p class="hint hint-top">اسأل أي سؤال، وهو بيدور في الويب ويجيب مصادر حقيقية، ويلخّصها بمصادرها. التلخيص بيحتاج مفتاح موديل مجاني في ⚙️؛ من غيره بيوريك المصادر والمقتطفات زي ما هي.</p>
+        <p class="hint hint-top">اسأل أي سؤال، وهو بيدور ويجيب مصادر حقيقية ويلخّصها.</p>
+        <details class="more"><summary>محتاج إيه؟</summary><p>التلخيص بيحتاج مفتاح موديل مجاني في ⚙️. من غيره بيوريك المصادر والمقتطفات زي ما هي.</p></details>
         <div class="kb-ask-row">
           <input id="res-input" type="text" placeholder="مثال: إيه آخر أخبار أسعار الذهب في مصر؟" autocomplete="off">
           <button id="res-go" type="button">ابحث</button>
@@ -208,7 +212,8 @@
           <h2>الذاكرة</h2>
           <span class="status" id="memory-summary">بقرأ…</span>
         </div>
-        <p class="hint hint-top">الحاجات اللي المساعد فاكرها عنك: مشاريعك، قراراتك، تفضيلاتك. بتتحفظ في المتصفح ده، وبتتحقن في أول كل رسالة عشان يجاوب على حاجاتك هو، مش كلام عام.</p>
+        <p class="hint hint-top">اللي المساعد فاكره عنك: مشاريعك وقراراتك وتفضيلاتك.</p>
+        <details class="more"><summary>بتتحفظ فين؟</summary><p>بتتحفظ في المتصفح ده، وبتتحقن في أول كل رسالة عشان يجاوب على حاجاتك هو، مش كلام عام.</p></details>
         <div class="memory-add">
           <input id="memory-text" type="text" placeholder="اكتب حاجة عايزه يفتكرها…" autocomplete="off">
           <select id="memory-kind">
@@ -218,7 +223,7 @@
             <option value="person">شخص</option>
             <option value="fact" selected>معلومة</option>
           </select>
-          <button id="memory-add" type="button">ضيف</button>
+          <button class="primary" id="memory-add" type="button">ضيف</button>
         </div>
         <div class="actions">
           <button class="ghost small" id="memory-export" type="button">نسخة احتياطية</button>
@@ -238,7 +243,8 @@
           <h2>مركز الأتمتة</h2>
           <span class="status" id="auto-ran">بقرأ آخر تشغيل…</span>
         </div>
-        <p class="hint hint-top">مهام بتشتغل لوحدها كل يوم من جيت هاب (مجاناً، من غير أي مفتاح)، ونتايجها بتوصل هنا. التنبيهات بتوصلك كإشعار من جيت هاب كمان.</p>
+        <p class="hint hint-top">مهام بتشتغل لوحدها كل يوم، ونتايجها بتوصلك هنا.</p>
+        <details class="more"><summary>بتشتغل فين؟</summary><p>بتشتغل من جيت هاب مجاناً ومن غير أي مفتاح، والتنبيهات بتوصلك كإشعار من جيت هاب كمان.</p></details>
         <div class="actions">
           <button class="ghost small" id="auto-refresh" type="button">تحديث</button>
           <button class="ghost small" id="auto-notify" type="button">شغّل إشعارات المتصفح</button>
@@ -251,15 +257,17 @@
           <h2>مهمة جديدة بالعربي</h2>
           <span class="status" id="task-status"></span>
         </div>
-        <p class="hint hint-top">اكتب اللي عايزه يتعمل لوحده، زي «راقب سعر الذهب كل يوم وقولّي» أو «كل صباح ابعتلي ملخص أخبار الذهب». هفهمها، وهتشتغل لوحدها من غير ما تفتح حاجة — ممكن تتأخر لحد ٥ دقايق عن ميعادها — والتقرير يوصلك هنا.</p>
+        <p class="hint hint-top">اكتب طلبك بالعربي، وهو يشتغل لوحده ويبعتلك التقرير هنا.</p>
+        <details class="more"><summary>مثال وملاحظة</summary><p>زي «راقب سعر الذهب كل يوم وقولّي» أو «كل صباح ابعتلي ملخص أخبار الذهب». بتشتغل من غير ما تفتح حاجة، وممكن تتأخر لحد 5 دقايق عن ميعادها.</p></details>
         <textarea id="task-input" rows="2" placeholder="مثال: راقب سعر الذهب كل يوم الساعة ٩ وقولّي"></textarea>
         <div class="actions">
-          <button id="task-add" type="button">افهمها وضيفها</button>
+          <button class="primary" id="task-add" type="button">افهمها وضيفها</button>
           <button class="ghost small" id="task-help" type="button">إيه اللي أفهمه؟</button>
         </div>
         <div id="task-preview"></div>
         <div id="task-list"><p class="muted">لحظة…</p></div>
-        <p class="hint">المهام بتتخزن في حسابك على سوبابيز، وسوبابيز نفسها بتشغّلها كل ٥ دقايق — مفيش أي توكن ولا مفتاح تظبطه. محتاج بس تكون مسجّل دخول من ⚙️.</p>
+        <p class="hint">المهام بتتخزن في حسابك وبتتحدّث كل 5 دقايق.</p>
+        <details class="more"><summary>محتاج إيه؟</summary><p>مفيش أي توكن ولا مفتاح تظبطه — محتاج بس تكون مسجّل دخول من ⚙️.</p></details>
       </div>
 
       <div class="auto-card" id="monitor-card">
@@ -267,7 +275,8 @@
           <h2>وكيل المراقبة</h2>
           <span class="status" id="mon-status"></span>
         </div>
-        <p class="hint hint-top">حط رابط أي صفحة (سعر، خبر، صفحة منافس)، وهو بيفحصها كل شوية. لو الصفحة اتغيرت — أو لو كلمة معينة ظهرت/اختفت — هيوصلك تقرير في التنبيهات. مفيش مفتاح ولا تكلفة.</p>
+        <p class="hint hint-top">حط رابط أي صفحة، وهو يفحصها ويقولّك لو اتغيرت.</p>
+        <details class="more"><summary>بيراقب إيه؟</summary><p>سعر، خبر، أو صفحة منافس. لو الصفحة اتغيرت — أو كلمة معينة ظهرت/اختفت — هيوصلك تقرير في التنبيهات. مفيش مفتاح ولا تكلفة.</p></details>
         <input id="mon-url" type="text" inputmode="url" placeholder="https://example.com/prices" autocomplete="off" spellcheck="false">
         <div class="mon-row-inputs">
           <input id="mon-needle" type="text" placeholder="كلمة معينة (اختياري) — زي: متوفر، ٤٨٠٠" autocomplete="off">
@@ -277,7 +286,7 @@
           </select>
         </div>
         <div class="actions">
-          <button id="mon-add" type="button">ضيف المراقبة</button>
+          <button class="primary" id="mon-add" type="button">ضيف المراقبة</button>
         </div>
         <div id="mon-list"><p class="muted">لحظة…</p></div>
       </div>
@@ -325,14 +334,15 @@
           <h2>وكيل البناء</h2>
           <span class="status" id="build-status"></span>
         </div>
-        <p class="hint hint-top">اكتب اللي عايز يتعمل في التطبيق بالعربي — «ضيف كارت أسعار الذهب»، «خلي التنبيهات تبان فوق» — والوكيل يخطط، يكتب الملفات، ويبعتها للطابور. GitHub Actions بيطبّقها ويختبرها؛ لو الاختبار فشل، مفيش نشر خالص.</p>
+        <p class="hint hint-top">اكتب اللي عايز يتعمل في التطبيق بالعربي، والوكيل يخطط ويكتب ويختبر.</p>
+        <details class="more"><summary>إزاي بيتنفّذ؟</summary><p>الوكيل يخطط، يكتب الملفات، ويبعتها للطابور. GitHub Actions بيطبّقها ويختبرها؛ لو الاختبار فشل، مفيش نشر خالص.</p></details>
         <textarea id="build-input" rows="3" placeholder="مثال: ضيف في تاب الرئيسية كارت صغير فيه سعر الدولار والذهب"></textarea>
         <div class="actions">
-          <button id="build-plan-btn" type="button">خطّط</button>
+          <button class="primary" id="build-plan-btn" type="button">خطّط</button>
           <button class="ghost small" id="build-apply" type="button" disabled>نفّذ</button>
         </div>
         <div id="build-plan"></div>
-        <p class="hint">المسارات المسموحة: index.html و assets/*.js و assets/*.css. ممنوع أي حاجة في .github أو gateway أو automation — يعني الوكيل عمره ما يقدر يلمس المفاتيح ولا النشر نفسه.</p>
+        <details class="more"><summary>المسارات المسموحة</summary><p>index.html و assets/*.js و assets/*.css. ممنوع أي حاجة في .github أو gateway أو automation — يعني الوكيل عمره ما يقدر يلمس المفاتيح ولا النشر نفسه.</p></details>
       </div>
 
       <div class="auto-card">
@@ -351,10 +361,11 @@
           <h2>مشروع من ملف ZIP</h2>
           <span class="status" id="zip-status"></span>
         </div>
-        <p class="hint hint-top">ارفع ملف ZIP (أو اسحبه هنا) وهو بيتفك جوه المتصفح — من غير سيرفر ومن غير أي مكتبة خارجية. تقدر تشوف أي ملف نصي، تنسخ محتواه، أو تنزّل أي ملف تاني.</p>
+        <p class="hint hint-top">ارفع ملف ZIP وهو بيتفك جوه المتصفح، وتقدر تفتح أي ملف جواه.</p>
+        <details class="more"><summary>بيفك فين؟</summary><p>جوه المتصفح — من غير سيرفر ومن غير أي مكتبة خارجية. تقدر تشوف أي ملف نصي، تنسخ محتواه، أو تنزّل أي ملف تاني.</p></details>
         <input id="zip-input" type="file" accept=".zip,application/zip" hidden>
         <div class="actions">
-          <button id="zip-pick" type="button">اختار ملف ZIP</button>
+          <button class="primary" id="zip-pick" type="button">اختار ملف ZIP</button>
         </div>
         <div id="zip-list"><p class="muted">مفيش مشروع مفتوح. ارفع ملف ZIP وابدأ.</p></div>
       </div>
@@ -375,14 +386,16 @@
           <h2>ضيف نص للمكتبة</h2>
           <span class="status" id="kb-status"></span>
         </div>
-        <p class="hint hint-top">الصق أي نص عايزه — ملاحظات، صفحة من كتاب، قرار، إيميل — واتحفظ في حسابك. هتتقطع لوحدها وتتقسم لأجزاء صغيرة عشان أقدر أدور فيها وأجيب لك المكان بالظبط.</p>
+        <p class="hint hint-top">الصق أي نص واتحفظ في مكتبتك، وأنا أدور فيه وأجيب المكان.</p>
+        <details class="more"><summary>النص بيتقسم إزاي؟</summary><p>ملاحظات، صفحة من كتاب، قرار، إيميل — بيتقطع لوحده ويتقسم لأجزاء صغيرة عشان أقدر أدور فيها وأجيب لك المكان بالظبط.</p></details>
         <input id="kb-title" type="text" placeholder="عنوان (اختياري)" autocomplete="off">
         <textarea id="kb-body" rows="6" placeholder="الصق النص هنا…"></textarea>
         <div class="actions">
-          <button id="kb-save" type="button">احفظ في المكتبة</button>
+          <button class="primary" id="kb-save" type="button">احفظ في المكتبة</button>
           <button class="ghost small" id="kb-index" type="button">افهرس الجديد</button>
         </div>
-        <p class="hint">«الفهرسة» بتحوّل كل قطعة لرقم (متجه) عشان البحث بالمعنى يشتغل — بتحصل على Workers AI من حساب كلاودفلير، من غير أي مفتاح تظبطه. محتاجة تكون مسجّل دخول والوكيل مفعّل عليه Workers AI، ولو فيه حاجة ناقصة الرسالة هتقولك هي إيه.</p>
+        <p class="hint">الفهرسة بتخلي البحث بالمعنى يشتغل على مكتبتك.</p>
+        <details class="more"><summary>محتاجة إيه؟</summary><p>بتحوّل كل قطعة لرقم (متجه) عن طريق Workers AI من حساب كلاودفلير، من غير أي مفتاح تظبطه. محتاجة تكون مسجّل دخول والوكيل مفعّل عليه Workers AI، ولو فيه حاجة ناقصة الرسالة هتقولك هي إيه.</p></details>
       </div>
 
       <div class="auto-card">
@@ -390,10 +403,11 @@
           <h2>اسأل مكتبتك</h2>
           <span class="status" id="kb-ask-hint">بيجاوب من نصوصك بس</span>
         </div>
-        <p class="hint hint-top">اسأل بأي صيغة، وهجيب أقرب الأجزاء من مكتبتك وأجاوب منها بموديل Workers AI على كلاودفلير. لو مفيش حاجة مطابقة، هقولك إن مفيش — مش هخترع.</p>
+        <p class="hint hint-top">اسأل بأي صيغة، وأنا أجاوب من مكتبتك بمصادرها.</p>
+        <details class="more"><summary>بيجاوب منين؟</summary><p>بجيب أقرب الأجزاء من مكتبتك وأجاوب منها بموديل Workers AI على كلاودفلير. لو مفيش حاجة مطابقة، هقولك إن مفيش — مش هخترع.</p></details>
         <div class="kb-ask-row">
           <input id="kb-ask-input" type="text" placeholder="مثال: إيه اللي اتفقنا عليه في اجتماع المشروع؟" autocomplete="off">
-          <button id="kb-ask" type="button">اسأل</button>
+          <button class="primary" id="kb-ask" type="button">اسأل</button>
         </div>
         <div id="kb-answer"></div>
       </div>
@@ -2319,7 +2333,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=3.99.2418"></script>
+      <script defer src="assets/bundle.min.js?v=3.99.78"></script>
       <!-- build:scripts:end -->
 
 <script>
