@@ -28,6 +28,15 @@
    ============================================================ */
 (function (root) {
   "use strict";
+  /* مسار الأصل: الشعار بيتحسب من مكان auth.js نفسه، فيشتغل من أي عمق صفحة */
+  var ASSET_BASE = (function () {
+    try {
+      var me = (document.currentScript && document.currentScript.src) || "";
+      var hit = String(me).match(/^(.*\/)shared\/auth\.js/);
+      if (hit) return hit[1];
+    } catch (e) {}
+    return "../";
+  })();
   var SESSION_KEY = "core.auth.session";
   var CONFIG_KEY = "core.auth.config";
   var PASS_KEY = "core.auth.pass";
@@ -422,7 +431,7 @@
     }).join("");
 
     box.innerHTML = '<div style="width:100%;max-width:420px;text-align:center">'
-      + '<img src="assets/logo.svg" alt="" style="width:76px;height:76px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))">'
+      + '<img src="' + ASSET_BASE + 'shared/logo.svg" alt="" style="width:76px;height:76px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))">'
       + '<h1 style="margin:0;font-size:27px;font-weight:800;letter-spacing:.2px">مستر يوسف</h1>'
       + '<p style="margin:6px 0 26px;font-size:15px;color:#bfe3da">لوحة التحكم — الدخول مطلوب</p>'
       + '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 16px">'

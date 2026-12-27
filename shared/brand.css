@@ -16,7 +16,10 @@
          --my-line:#26302b; --my-accent:#39b18f; --my-accent-2:#0f6b57; }
 }
 *{box-sizing:border-box}
-html.my-pending body > *:not(.my-gate){ visibility:hidden !important; }
+/* البوابة القديمة كانت كلاس (.my-gate)، والجديدة id (#core-wall) — لازم نخفي
+   المحتوى عن الاتنين ونخلي البوابة نفسها ظاهرة، وإلا الصفحة تبقى بيضا. */
+html.my-pending body > *:not(.my-gate):not(#core-wall){ visibility:hidden !important; }
+html.my-pending #core-wall{ visibility:visible !important; }
 
 /* ---------- الهيدر ---------- */
 .my-shell{display:flex;align-items:center;justify-content:space-between;gap:12px;
