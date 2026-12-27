@@ -488,10 +488,9 @@
   }
 
   function bridgeURL(token, cmd) {
-    var branch = "term-" + token;
     var path = "term/" + token + ".cmd";
     var msg = "الطرفية: أمر " + token;
-    return "https://github.com/" + REPO.owner + "/" + REPO.repo + "/new/" + branch +
+    return "https://github.com/" + REPO.owner + "/" + REPO.repo + "/new/main" +
       "?filename=" + encodeURIComponent(path) +
       "&value=" + encodeURIComponent(cmd + "\n") +
       "&message=" + encodeURIComponent(msg);
@@ -499,7 +498,7 @@
 
   function rawOut(token) {
     return "https://raw.githubusercontent.com/" + REPO.owner + "/" + REPO.repo +
-      "/term-" + token + "/term/" + token + ".out.json?t=" + Math.floor(now() / 3000);
+      "/main/term/out/" + token + ".json?t=" + Math.floor(now() / 3000);
   }
 
   function setNet(kind, txt) {
@@ -522,8 +521,8 @@
     card.innerHTML = "";
     var h = document.createElement("h3"); h.textContent = "خطوتين وخلاص";
     var ol = document.createElement("ol");
-    ["اضغط الزرار اللي تحت — هيفتح GitHub برابط جاهز (الأمر متكتوب لوحده).",
-     "دوس «Commit changes» الأخضر. مفيش أي كتابة منك.",
+    ["اضغط الزرار اللي تحت — هيفتح GitHub والأمر متكتوب لوحده في الملف.",
+     "دوس «Commit changes...» وبعدين «Commit changes» في النافذة. مفيش أي كتابة منك.",
      "ارجع هنا — النتيجة بتظهر لوحدها في خلال ثواني."].forEach(function (x) {
       var li = document.createElement("li"); li.textContent = x; ol.appendChild(li);
     });
