@@ -11,9 +11,28 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.6";
+  var VERSION = "2.7";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
+
+  /* لون ورسمة كل مسار (جدول معتمد من مستر يوسف) — لون هادي + خلفيته الفاتحة */
+  var PATH_COLORS = {
+    js:   { c: "#B0741F", s: "#FBF1DC" },
+    py:   { c: "#2C6A9E", s: "#E7F0F8" },
+    web:  { c: "#6B4FA0", s: "#F0EBF9" },
+    ai:   { c: "#3A4A8C", s: "#EAEDF9" },
+    data: { c: "#2F6076", s: "#E6F0F4" },
+    mob:  { c: "#A8425F", s: "#FAE9EE" },
+    db:   { c: "#4E5766", s: "#EDEFF3" },
+    sec:  { c: "#A33327", s: "#FBEAE7" },
+    agt:  { c: "#B0602A", s: "#FBEDE2" },
+    prj:  { c: "#7A2F45", s: "#F6E9ED" }
+  };
+
+  function pathStyle(p) {
+    var col = PATH_COLORS[p.id] || { c: "#111111", s: "#FBF3D6" };
+    return ' style="--pc:' + col.c + ";--pcs:" + col.s + '"';
+  }
 
   /* ======================== التقدّم ======================== */
   function emptyState() { return { v: 1, lessons: {}, quiz: {}, name: "", at: "" }; }
@@ -279,7 +298,7 @@
     html += '<div class="cards">';
     DATA.paths.forEach(function (p) {
       var s = stats(p);
-      html += '<a class="card" href="#/p/' + esc(p.id) + '">';
+      html += '<a class="card" href="#/p/' + esc(p.id) + '"' + pathStyle(p) + ">";
       html += '<div class="card-top"><span class="card-icon">' + p.icon + '</span><h2 class="card-title">' + esc(p.title) + "</h2></div>";
       html += '<p class="card-desc">' + esc(p.desc) + "</p>";
       html += '<div class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></div>';
@@ -298,7 +317,7 @@
     var unlocked = certUnlocked(p);
     var html = "";
 
-    html += '<section class="page-head">';
+    html += '<section class="page-head"' + pathStyle(p) + ">";
     html += '<a class="crumb" href="#/">← كل المسارات</a>';
     html += "<h1>" + p.icon + " " + esc(p.title) + "</h1>";
     html += "<p>" + esc(p.desc) + "</p>";
@@ -306,7 +325,7 @@
     html += '<p class="done-note">' + s.done + " من " + s.total + " درس مخلص · " + s.solved + " من " + s.total + " اختبار محلول</p>";
     html += "</section>";
 
-    html += '<ul class="lessons">';
+    html += '<ul class="lessons"' + pathStyle(p) + ">";
     p.lessons.forEach(function (l, i) {
       var done = isDone(l.id);
       var q = quizOf(l.id);
@@ -318,7 +337,7 @@
     });
     html += "</ul>";
 
-    html += '<div class="cert-box' + (unlocked ? " open" : "") + '">';
+    html += '<div class="cert-box' + (unlocked ? " open" : "") + '"' + pathStyle(p) + ">";
     html += '<div class="cert-icon">🏅</div>';
     html += "<div><h2>شهادة إتمام المسار</h2>";
     if (unlocked) {
@@ -348,7 +367,7 @@
     var done = isDone(l.id);
     var saved = quizOf(l.id);
 
-    var html = '<article class="lesson">';
+    var html = '<article class="lesson"' + pathStyle(p) + ">";
     html += '<a class="crumb" href="#/p/' + esc(p.id) + '">← ' + esc(p.title) + "</a>";
     html += "<h1>" + esc(l.title) + "</h1>";
 
@@ -489,8 +508,9 @@
     var html2 = nameFieldHtml();
     var hasBg = !!CERT_BG.src;
     html2 += '<section class="cert">';
+    var col = PATH_COLORS[p.id] || { c: "#111111", s: "#FBF3D6" };
     html2 += '<div class="cert-inner' + (hasBg ? " has-bg" : "") + '" data-tone="' + esc(CERT_BG.tone || "light") + '"' +
-      (hasBg ? ' style="--cert-bg:url(&quot;' + esc(CERT_BG.src) + '&quot;)"' : "") + ">";
+      ' style="--pc:' + col.c + ";--pcs:" + col.s + (hasBg ? ";--cert-bg:url(&quot;" + esc(CERT_BG.src) + "&quot;)" : "") + '"' + ">";
     html2 += '<div class="cert-body">';
     html2 += '<p class="cert-foot"><span>' + esc(arDate(state.at || new Date().toISOString())) + "</span><span>" + esc(certCode(p)) + "</span></p>";
     html2 += '<div class="cert-badge">🏅</div>';
