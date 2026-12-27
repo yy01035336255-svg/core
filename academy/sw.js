@@ -4,7 +4,7 @@
    وقت التثبيت (install)، مش بعد أول استخدام لكل صفحة.
    لما تعدّل أي ملف: غيّر CACHE و SW_VERSION.
    ============================================================ */
-var CACHE = "academy-v2.3";
+var CACHE = "academy-v2.4";
 var ASSETS = [
   "./",
   "./index.html",
@@ -64,15 +64,11 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  /* الملفات: الكاش الأول (بأي ?v=)، والتحديث في الخلفية */
+  /* الملفات: الكاش بنفس الرابط الأول، وبعده الشبكة (عشان ?v= الجديد
+     يوصل للمستخدم فورًا بعد أي نشر)، وبعدها أي نسخة محفوظة كخط أخير */
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      if (hit) {
-        fetch(req).then(function (res) {
-          if (res && res.ok) caches.open(CACHE).then(function (c) { c.put(req, res.clone()); });
-        }).catch(function () {});
-        return hit;
-      }
+    caches.match(req).then(function (exact) {
+      if (exact) return exact;
       return fetch(req).then(function (res) {
         if (res && res.ok) {
           var copy = res.clone();
@@ -80,7 +76,9 @@ self.addEventListener("fetch", function (event) {
         }
         return res;
       }).catch(function () {
-        return caches.match("./index.html", { ignoreSearch: true });
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || caches.match("./index.html", { ignoreSearch: true });
+        });
       });
     })
   );
