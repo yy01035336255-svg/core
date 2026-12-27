@@ -1,0 +1,102 @@
+/* ============================================================
+   أكاديمية مستر يوسف — عامل الخدمة (v2.3)
+   الأوفلاين بيشتغل من أول زيارة: كل ملفات الأكاديمية بتتحفظ
+   وقت التثبيت (install)، مش بعد أول استخدام لكل صفحة.
+   لما تعدّل أي ملف: غيّر CACHE و SW_VERSION.
+   ============================================================ */
+var CACHE = "academy-v3.1";
+var ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./app.js",
+  "./logo.svg",
+  "./logo.png",
+  "./assets/cover.jpg",
+  "./assets/certs/cert-a4-1.jpg",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
+  "./assets/logos/js.svg",
+  "./assets/logos/py.svg",
+  "./assets/logos/web.svg",
+  "./assets/logos/ai.svg",
+  "./assets/logos/data.svg",
+  "./assets/logos/mob.svg",
+  "./assets/logos/db.svg",
+  "./assets/logos/sec.svg",
+  "./assets/logos/agt.svg",
+  "./assets/logos/prj.svg",
+  "./vendor/html2canvas.min.js",
+  "./vendor/jspdf.umd.min.js",
+  "./content-a.js",
+  "./content-b.js",
+  "./content-c.js",
+  "./content-d.js",
+  "./content-e.js",
+  "./manifest.webmanifest",
+  "./icon.svg"
+];
+
+self.addEventListener("install", function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      /* addAll بيفشل كله لو ملف واحد رجع 404 — بنسجّل كل ملف لوحده */
+      return Promise.all(ASSETS.map(function (url) {
+        return cache.add(new Request(url, { cache: "reload" })).catch(function () {});
+      }));
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        return k === CACHE ? null : caches.delete(k);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener("fetch", function (event) {
+  var req = event.request;
+  if (req.method !== "GET") return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.slice(-6) === "/sw.js") return;
+
+  /* الصفحة نفسها: الشبكة الأول (عشان التحديثات)، والكاش لو مفيش نت */
+  if (req.mode === "navigate" || req.destination === "document") {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put("./index.html", copy); });
+        return res;
+      }).catch(function () {
+        return caches.match("./index.html", { ignoreSearch: true }).then(function (hit) {
+          return hit || caches.match("./", { ignoreSearch: true });
+        });
+      })
+    );
+    return;
+  }
+
+  /* الملفات: الكاش بنفس الرابط الأول، وبعده الشبكة (عشان ?v= الجديد
+     يوصل للمستخدم فورًا بعد أي نشر)، وبعدها أي نسخة محفوظة كخط أخير */
+  event.respondWith(
+    caches.match(req).then(function (exact) {
+      if (exact) return exact;
+      return fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || caches.match("./index.html", { ignoreSearch: true });
+        });
+      });
+    })
+  );
+});
