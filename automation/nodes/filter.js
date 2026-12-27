@@ -5,7 +5,7 @@ import { ok, fail, get, compare } from './_util.js';
 
 var node = {
   id: 'filter',
-  group: 'data',
+  group: 'بيانات',
   name: 'فلترة (Filter)',
   icon: '🧲',
   color: '#0d9488',
