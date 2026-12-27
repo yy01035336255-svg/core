@@ -5,7 +5,7 @@ import { ok, fail, get, compare, OPERATORS, toText } from './_util.js';
 
 var node = {
   id: 'condition',
-  group: 'flow',
+  group: 'تحكم في المسار',
   name: 'شرط (If)',
   icon: '🔀',
   color: '#8b5cf6',
