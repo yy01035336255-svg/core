@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -59,7 +60,4 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add dist/ruby-site.zip
           git commit -m "Ruby: موقع PWA جاهز للنشر" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
+          bash .github/scripts/auto-pr.sh apk-ruby
