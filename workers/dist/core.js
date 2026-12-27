@@ -44,8 +44,8 @@ async function verifyFirebaseIdToken(token, projectId) {
   );
   const signed = new TextEncoder().encode(parts[0] + "." + parts[1]);
   const sig = b64urlToBytes(parts[2]);
-  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sig, signed);
-  if (!ok) throw new Error("bad_signature");
+  const ok2 = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sig, signed);
+  if (!ok2) throw new Error("bad_signature");
   const payload = JSON.parse(b64urlToText(parts[1]));
   const now = Math.floor(Date.now() / 1e3);
   if (payload.aud !== projectId) throw new Error("bad_aud");
@@ -1049,15 +1049,15 @@ var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function cairoParts(at) {
   const date = typeof at === "number" ? new Date(at) : at;
   const parts = FMT.formatToParts(date);
-  const get = (type) => (parts.find((p) => p.type === type) || { value: "" }).value;
-  const hour = get("hour") === "24" ? "00" : get("hour");
+  const get2 = (type) => (parts.find((p) => p.type === type) || { value: "" }).value;
+  const hour = get2("hour") === "24" ? "00" : get2("hour");
   return {
-    y: Number(get("year")),
-    mo: Number(get("month")),
-    d: Number(get("day")),
+    y: Number(get2("year")),
+    mo: Number(get2("month")),
+    d: Number(get2("day")),
     h: Number(hour),
-    mi: Number(get("minute")),
-    wd: Math.max(0, WEEKDAYS.indexOf(get("weekday")))
+    mi: Number(get2("minute")),
+    wd: Math.max(0, WEEKDAYS.indexOf(get2("weekday")))
   };
 }
 function offsetMinutes(ts) {
@@ -1459,8 +1459,8 @@ function cleanRow(columns, raw) {
   for (const column of columns) {
     const value = source[column.key];
     if (column.type === "number") {
-      const num = Number(value);
-      data[column.key] = value === "" || value === null || value === void 0 || Number.isNaN(num) ? null : num;
+      const num3 = Number(value);
+      data[column.key] = value === "" || value === null || value === void 0 || Number.isNaN(num3) ? null : num3;
     } else if (column.type === "bool") {
       data[column.key] = value === true || value === "true" || value === "on" || value === 1;
     } else {
@@ -1935,8 +1935,3060 @@ async function cfPublish(req, env, ctx) {
   return json({ ok: true, url, name });
 }
 
+// automation/engine/engine.js
+var ENGINE_VERSION = "1.0.0";
+var DEFAULT_LIMITS = {
+  maxNodes: 100,
+  // أقصى عدد عُقد في الووركفلو
+  maxSteps: 200,
+  // أقصى عدد خطوات تنفيذ (بيمنع اللف المفتوح)
+  maxNodeMs: 2e4,
+  // أقصى وقت لعقدة واحدة
+  maxRunMs: 45e3,
+  // أقصى وقت للتشغيل كله
+  maxOutputChars: 1e5,
+  // أقصى حجم لمخرج عقدة واحدة
+  maxTotalChars: 4e5,
+  // أقصى حجم لكل المخرجات في التشغيل
+  maxRetries: 3,
+  // أقصى عدد محاولات إضافية للعقدة
+  maxBackoffMs: 5e3
+};
+var EngineError = class extends Error {
+  constructor(message, code = "engine_error", extra = {}) {
+    super(message);
+    this.name = "EngineError";
+    this.code = code;
+    this.extra = extra;
+  }
+};
+var nowISO2 = () => (/* @__PURE__ */ new Date()).toISOString();
+var safeString = (value, max = 400) => String(value == null ? "" : value).slice(0, max);
+var BLOCKED_PORTS = ["", "80", "443", "8080", "8443"];
+function blockedIp3(ip) {
+  const v = String(ip || "").trim().toLowerCase();
+  if (!v) return true;
+  const v4 = v.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const a = Number(v4[1]), b = Number(v4[2]);
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (v.indexOf(":") > -1) {
+    if (v === "::1" || v === "::") return true;
+    if (v.startsWith("fc") || v.startsWith("fd")) return true;
+    if (v.startsWith("fe80")) return true;
+    if (v.startsWith("::ffff:")) return blockedIp3(v.slice(7));
+    return false;
+  }
+  return true;
+}
+function blockedHost3(host) {
+  const h = String(host || "").toLowerCase().replace(/\.$/, "");
+  if (!h) return true;
+  if (h === "localhost" || h.endsWith(".localhost")) return true;
+  if (h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".lan")) return true;
+  if (h === "metadata" || h === "metadata.google.internal") return true;
+  if (/^[\d.]+$/.test(h) || h.indexOf(":") > -1) return blockedIp3(h);
+  return false;
+}
+function checkUrl(value) {
+  const raw = String(value == null ? "" : value).trim();
+  if (!raw) throw new EngineError("\u0627\u0644\u0639\u0642\u062F\u0629 \u0645\u062D\u062A\u0627\u062C\u0629 \u0631\u0627\u0628\u0637 (url) \u0648\u0627\u0646\u062A \u0645\u0643\u062A\u0628\u062A\u0647\u0648\u0634.", "bad_url");
+  if (raw.length > 1e3) throw new EngineError("\u0627\u0644\u0631\u0627\u0628\u0637 \u0637\u0648\u064A\u0644 \u0623\u0648\u064A.", "bad_url");
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    throw new EngineError("\u0627\u0644\u0631\u0627\u0628\u0637 \u0645\u0634 \u0635\u062D: " + safeString(raw, 120), "bad_url");
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") {
+    throw new EngineError("\u0644\u0627\u0632\u0645 \u0627\u0644\u0631\u0627\u0628\u0637 \u064A\u0628\u062F\u0623 \u0628\u0640 http \u0623\u0648 https \u2014 " + u.protocol + " \u0645\u0634 \u0645\u0633\u0645\u0648\u062D.", "bad_url");
+  }
+  if (u.username || u.password) throw new EngineError("\u0645\u0645\u0646\u0648\u0639 \u062A\u062D\u0637 \u0627\u0633\u0645 \u0645\u0633\u062A\u062E\u062F\u0645 \u0623\u0648 \u0643\u0644\u0645\u0629 \u0633\u0631 \u062C\u0648\u0647 \u0627\u0644\u0631\u0627\u0628\u0637.", "bad_url");
+  if (blockedHost3(u.hostname)) throw new EngineError("\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u062F\u0647 \u062F\u0627\u062E\u0644\u064A \u0623\u0648 \u0645\u062D\u062C\u0648\u0628: " + u.hostname, "blocked_host");
+  if (BLOCKED_PORTS.indexOf(u.port) === -1) throw new EngineError("\u0627\u0644\u0645\u0646\u0641\u0630 " + u.port + " \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u2014 \u0627\u0644\u0645\u0633\u0645\u0648\u062D 80 \u0648443 \u06488080 \u06488443.", "blocked_port");
+  return u.toString();
+}
+var SECRET_KEY = /(pass(word)?|secret|token|api[_-]?key|apikey|authorization|cookie|private[_-]?key|access[_-]?key)/i;
+var SECRET_TEXT = [
+  /(bearer\s+)[A-Za-z0-9._\-~+/=]{8,}/gi,
+  /(sk-[A-Za-z0-9_\-]{12,})/g,
+  /(ghp_[A-Za-z0-9]{20,})/g,
+  /(xox[baprs]-[A-Za-z0-9\-]{10,})/g,
+  /(eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{5,})/g
+];
+function redactValue(value, secrets = [], depth = 0) {
+  if (depth > 8) return "[\u0639\u0645\u064A\u0642 \u0623\u0648\u064A]";
+  if (value == null) return value;
+  if (typeof value === "string") return redactText(value, secrets);
+  if (typeof value === "number" || typeof value === "boolean") return value;
+  if (Array.isArray(value)) return value.slice(0, 200).map((v) => redactValue(v, secrets, depth + 1));
+  if (typeof value === "object") {
+    const out = {};
+    for (const key of Object.keys(value).slice(0, 200)) {
+      out[key] = SECRET_KEY.test(key) ? "***" : redactValue(value[key], secrets, depth + 1);
+    }
+    return out;
+  }
+  return String(value);
+}
+function redactText(text2, secrets = []) {
+  let out = String(text2 == null ? "" : text2);
+  for (const pattern of SECRET_TEXT) out = out.replace(pattern, "$1***");
+  for (const secret of secrets) {
+    const s = String(secret || "");
+    if (s.length >= 6 && out.indexOf(s) > -1) out = out.split(s).join("***");
+  }
+  return out;
+}
+function lookupPath(scope, path) {
+  const parts = String(path || "").trim().split(".").filter(Boolean);
+  let cur = scope;
+  for (const part of parts) {
+    if (cur == null) return void 0;
+    if (Array.isArray(cur)) {
+      const index = Number(part);
+      if (!Number.isInteger(index) || index < 0 || index >= cur.length) return void 0;
+      cur = cur[index];
+      continue;
+    }
+    if (typeof cur !== "object") return void 0;
+    if (!Object.prototype.hasOwnProperty.call(cur, part)) return void 0;
+    cur = cur[part];
+  }
+  return cur;
+}
+function renderTemplate(template2, scope) {
+  if (typeof template2 !== "string") return template2;
+  return template2.replace(/\{\{\s*([A-Za-z0-9_.\-]+)\s*\}\}/g, (match, path) => {
+    const value = lookupPath(scope, path);
+    if (value === void 0 || value === null) return "";
+    if (typeof value === "object") {
+      try {
+        return JSON.stringify(value);
+      } catch {
+        return String(value);
+      }
+    }
+    return String(value);
+  });
+}
+function renderDeep(value, scope, depth = 0) {
+  if (depth > 6) return value;
+  if (typeof value === "string") return renderTemplate(value, scope);
+  if (Array.isArray(value)) return value.map((v) => renderDeep(v, scope, depth + 1));
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const key of Object.keys(value)) out[key] = renderDeep(value[key], scope, depth + 1);
+    return out;
+  }
+  return value;
+}
+function normalizeWorkflow(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  const rawNodes = Array.isArray(source.nodes) ? source.nodes : [];
+  const nodes = rawNodes.map((node15, index) => {
+    const params = node15 && (node15.params || node15.parameters) && typeof (node15.params || node15.parameters) === "object" ? node15.params || node15.parameters : {};
+    return {
+      id: String(node15 && node15.id || node15 && node15.name || "n" + (index + 1)),
+      type: String(node15 && node15.type || ""),
+      name: String(node15 && node15.name || node15 && node15.title || node15 && node15.type || "\u0639\u0642\u062F\u0629"),
+      params,
+      retry: {
+        max: Math.max(0, Math.min(Number(node15 && node15.retry && node15.retry.max || params.retries || 0), DEFAULT_LIMITS.maxRetries)),
+        backoff_ms: Math.max(0, Math.min(Number(node15 && node15.retry && node15.retry.backoff_ms || params.backoff_ms || 300), DEFAULT_LIMITS.maxBackoffMs))
+      },
+      onError: ["stop", "continue", "branch"].indexOf(String(node15 && node15.onError || "")) > -1 ? String(node15.onError) : "stop",
+      timeout_ms: Math.max(1e3, Math.min(Number(node15 && node15.timeout_ms || DEFAULT_LIMITS.maxNodeMs), DEFAULT_LIMITS.maxNodeMs)),
+      disabled: node15 && node15.disabled === true
+    };
+  });
+  let edges = [];
+  if (Array.isArray(source.edges)) {
+    edges = source.edges.map((edge) => ({
+      from: String(edge && edge.from || ""),
+      to: String(edge && edge.to || ""),
+      port: String(edge && edge.port || "out")
+    }));
+  } else if (source.connections && typeof source.connections === "object") {
+    for (const from of Object.keys(source.connections)) {
+      const entry = source.connections[from] || {};
+      const main = Array.isArray(entry.main) ? entry.main : [];
+      main.forEach((branch, index) => {
+        const port = index === 0 ? "out" : index === 1 ? "false" : "out";
+        for (const link of Array.isArray(branch) ? branch : []) {
+          if (link && link.node) edges.push({ from, to: String(link.node), port });
+        }
+      });
+    }
+  }
+  edges = edges.filter((edge) => edge.from && edge.to);
+  return {
+    id: String(source.id || ""),
+    name: String(source.name || source.title || "\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0628\u062F\u0648\u0646 \u0627\u0633\u0645").slice(0, 120),
+    nodes,
+    edges,
+    settings: source.settings && typeof source.settings === "object" ? source.settings : {},
+    entry: String(source.entry || source.settings && source.settings.entry || ""),
+    version: Number(source.version || 1),
+    updated_at: source.updated_at || null
+  };
+}
+function validateWorkflow(workflow) {
+  const errors = [];
+  const wf = normalizeWorkflow(workflow);
+  if (!wf.nodes.length) errors.push({ code: "empty", message: "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0641\u0627\u0636\u064A \u2014 \u0636\u064A\u0641 \u0639\u0642\u062F\u0629 \u0648\u0627\u062D\u062F\u0629 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644." });
+  if (wf.nodes.length > DEFAULT_LIMITS.maxNodes) {
+    errors.push({ code: "too_many_nodes", message: "\u0639\u062F\u062F \u0627\u0644\u0639\u064F\u0642\u062F \u0623\u0643\u0628\u0631 \u0645\u0646 " + DEFAULT_LIMITS.maxNodes + " \u2014 \u0642\u0633\u0651\u0645\u0647 \u0644\u0623\u0643\u062A\u0631 \u0645\u0646 \u0648\u0648\u0631\u0643\u0641\u0644\u0648." });
+  }
+  const ids = /* @__PURE__ */ new Set();
+  for (const node15 of wf.nodes) {
+    if (!node15.type) errors.push({ code: "missing_type", node_id: node15.id, message: "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB \u0645\u0646 \u063A\u064A\u0631 \u0646\u0648\u0639." });
+    if (ids.has(node15.id)) errors.push({ code: "duplicate_id", node_id: node15.id, message: "\u0641\u064A\u0647 \u0639\u0642\u062F\u062A\u064A\u0646 \u0628\u0646\u0641\u0633 \u0627\u0644\u0645\u0639\u0631\u0651\u0641: " + node15.id });
+    ids.add(node15.id);
+  }
+  for (const edge of wf.edges) {
+    if (!ids.has(edge.from)) errors.push({ code: "edge_from", message: "\u0648\u0635\u0644\u0629 \u0645\u0646 \u0639\u0642\u062F\u0629 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F\u0629: " + edge.from });
+    if (!ids.has(edge.to)) errors.push({ code: "edge_to", message: "\u0648\u0635\u0644\u0629 \u0644\u0639\u0642\u062F\u0629 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F\u0629: " + edge.to });
+  }
+  const trigger = pickEntry(wf);
+  if (!trigger) errors.push({ code: "no_trigger", message: "\u0645\u0641\u064A\u0634 \u0639\u0642\u062F\u0629 \u0628\u062F\u0627\u064A\u0629 \u2014 \u0636\u064A\u0641 trigger.manual \u0623\u0648 \u062D\u062F\u062F \u0639\u0642\u062F\u0629 \u0627\u0644\u0628\u062F\u0627\u064A\u0629." });
+  if (trigger && wf.edges.some((edge) => edge.to === trigger.id)) {
+    errors.push({ code: "trigger_has_input", message: "\u0639\u0642\u062F\u0629 \u0627\u0644\u0628\u062F\u0627\u064A\u0629 \xAB" + trigger.name + "\xBB \u0645\u064A\u0646\u0641\u0639\u0634 \u064A\u064A\u062C\u064A\u0647\u0627 \u0648\u0635\u0644\u0629." });
+  }
+  return { ok: errors.length === 0, errors, workflow: wf };
+}
+function pickEntry(wf) {
+  if (wf.entry) {
+    const found = wf.nodes.find((node15) => node15.id === wf.entry);
+    if (found) return found;
+  }
+  return wf.nodes.find((node15) => (node15.type === "trigger" || node15.type.indexOf("trigger.") === 0) && !node15.disabled) || null;
+}
+function withTimeout(promise, ms, message, code) {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new EngineError(message, code)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function clampOutput(value, limit) {
+  let json4;
+  try {
+    json4 = JSON.stringify(value);
+  } catch {
+    json4 = JSON.stringify({ note: String(value) });
+  }
+  if (json4 == null) json4 = "null";
+  if (json4.length <= limit) return { value, chars: json4.length, truncated: false };
+  return { value: { truncated: true, preview: json4.slice(0, limit) + "\u2026" }, chars: limit, truncated: true };
+}
+async function runWorkflow(workflow, options = {}) {
+  const startedAt = Date.now();
+  const limits = Object.assign({}, DEFAULT_LIMITS, options.limits || {});
+  const registry = Object.assign({}, options.registry || {});
+  const env = options.env && typeof options.env === "object" ? options.env : {};
+  const secrets = Object.keys(env).map((key) => env[key]).filter((v) => typeof v === "string");
+  const fetchImpl = options.fetchImpl || (typeof fetch === "function" ? fetch.bind(null) : null);
+  const runId = options.runId || "run_" + startedAt.toString(36) + Math.random().toString(36).slice(2, 8);
+  const onEvent = typeof options.onEvent === "function" ? options.onEvent : null;
+  const check = validateWorkflow(workflow);
+  const wf = check.workflow;
+  const run = {
+    id: runId,
+    workflow_id: String(options.workflowId || wf.id || ""),
+    workflow_name: wf.name,
+    engine: ENGINE_VERSION,
+    status: "success",
+    started_at: nowISO2(),
+    finished_at: null,
+    duration_ms: 0,
+    input: redactValue(options.input == null ? {} : options.input, secrets),
+    output: null,
+    nodes: [],
+    edges_taken: [],
+    notes: [],
+    error: null
+  };
+  if (!check.ok) {
+    run.status = "failed";
+    run.finished_at = nowISO2();
+    run.duration_ms = Date.now() - startedAt;
+    run.error = { code: "invalid_workflow", message: check.errors[0].message, details: check.errors };
+    return run;
+  }
+  const vars = {};
+  const nodeIndex = new Map(wf.nodes.map((node15) => [node15.id, node15]));
+  const ran = /* @__PURE__ */ new Set();
+  const incoming = /* @__PURE__ */ new Map();
+  for (const edge of wf.edges) {
+    if (!incoming.has(edge.to)) incoming.set(edge.to, []);
+    incoming.get(edge.to).push(edge);
+  }
+  const emit = (event) => {
+    if (onEvent) {
+      try {
+        onEvent(event);
+      } catch {
+      }
+    }
+  };
+  const queue = [];
+  const entry = pickEntry(wf);
+  queue.push({ nodeId: entry.id, from: null, port: null, payload: run.input });
+  let steps = 0;
+  let totalChars = 0;
+  let finalOutput = run.input;
+  while (queue.length) {
+    if (steps >= limits.maxSteps) {
+      run.status = "failed";
+      run.error = { code: "too_many_steps", message: "\u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0644\u0641 \u0623\u0643\u062A\u0631 \u0645\u0646 " + limits.maxSteps + " \u062E\u0637\u0648\u0629 \u2014 \u0627\u062A\u0648\u0642\u0641 \u0639\u0634\u0627\u0646 \u0645\u064A\u0639\u0645\u0644\u0634 \u0644\u0641 \u0645\u0641\u062A\u0648\u062D." };
+      break;
+    }
+    if (Date.now() - startedAt > limits.maxRunMs) {
+      run.status = "failed";
+      run.error = { code: "run_timeout", message: "\u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u062E\u062F \u0623\u0643\u062A\u0631 \u0645\u0646 " + Math.round(limits.maxRunMs / 1e3) + " \u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u062A\u0648\u0642\u0641." };
+      break;
+    }
+    const step = queue.shift();
+    steps += 1;
+    const node15 = nodeIndex.get(step.nodeId);
+    if (!node15) continue;
+    if (node15.disabled) {
+      run.nodes.push({ node_id: node15.id, name: node15.name, type: node15.type, status: "skipped", reason: "\u0645\u062A\u0639\u0637\u0651\u0644\u0629", attempts: 0, duration_ms: 0 });
+      continue;
+    }
+    if (ran.has(node15.id)) {
+      run.nodes.push({ node_id: node15.id, name: node15.name, type: node15.type, status: "skipped", reason: "\u0627\u062A\u0646\u0641\u0651\u0630\u062A \u0642\u0628\u0644 \u0643\u062F\u0647 \u0641\u064A \u0646\u0641\u0633 \u0627\u0644\u062A\u0634\u063A\u064A\u0644", attempts: 0, duration_ms: 0 });
+      continue;
+    }
+    ran.add(node15.id);
+    const nodeStarted = Date.now();
+    const nodeRecord = {
+      node_id: node15.id,
+      name: node15.name,
+      type: node15.type,
+      status: "running",
+      attempts: 0,
+      started_at: nowISO2(),
+      duration_ms: 0,
+      port: "out",
+      output: null,
+      error: null
+    };
+    run.nodes.push(nodeRecord);
+    emit({ type: "node_start", node_id: node15.id, name: node15.name });
+    const executor = registry[node15.type];
+    const inputPayload = step.payload;
+    const scope = { input: inputPayload, vars, env, run: { id: run.id }, now: nowISO2() };
+    let outcome = null;
+    let lastError = null;
+    if (!executor) {
+      lastError = new EngineError(
+        "\u0646\u0648\u0639 \u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.type + "\xBB \u0645\u0634 \u0645\u0639\u0631\u0648\u0641. \u0627\u0644\u0645\u062A\u0627\u062D: " + Object.keys(registry).join("\u060C "),
+        "unknown_type"
+      );
+    } else {
+      const attempts = 1 + node15.retry.max;
+      for (let attempt = 1; attempt <= attempts; attempt++) {
+        nodeRecord.attempts = attempt;
+        try {
+          const ctx = {
+            node: node15,
+            params: renderDeep(node15.params, scope),
+            rawParams: node15.params,
+            input: inputPayload,
+            vars,
+            env,
+            scope,
+            run: { id: run.id, workflow_id: run.workflow_id },
+            limits,
+            fetch: fetchImpl,
+            now: nowISO2,
+            log: (message) => {
+              run.notes.push({ node_id: node15.id, at: nowISO2(), message: redactText(String(message), secrets).slice(0, 500) });
+            },
+            setVar: (name, value) => {
+              vars[String(name)] = value;
+            },
+            render: (value) => renderDeep(value, scope)
+          };
+          const result = await withTimeout(
+            Promise.resolve(executor(ctx)),
+            node15.timeout_ms,
+            "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB \u062E\u062F\u062A \u0623\u0643\u062A\u0631 \u0645\u0646 " + Math.round(node15.timeout_ms / 1e3) + " \u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u062A\u0648\u0642\u0641\u062A.",
+            "node_timeout"
+          );
+          outcome = result && typeof result === "object" ? result : { output: result };
+          lastError = null;
+          break;
+        } catch (error) {
+          lastError = error instanceof EngineError ? error : new EngineError(String(error && error.message || error), "node_error");
+          if (attempt < attempts) {
+            const backoff = Math.min(node15.retry.backoff_ms * Math.pow(2, attempt - 1), limits.maxBackoffMs);
+            run.notes.push({ node_id: node15.id, at: nowISO2(), message: "\u0645\u062D\u0627\u0648\u0644\u0629 " + attempt + " \u0641\u0634\u0644\u062A (" + lastError.message + ") \u2014 \u0625\u0639\u0627\u062F\u0629 \u0628\u0639\u062F " + backoff + " \u0645\u0644\u0644\u064A." });
+            await sleep(backoff);
+          }
+        }
+      }
+    }
+    nodeRecord.duration_ms = Date.now() - nodeStarted;
+    if (lastError) {
+      nodeRecord.status = "failed";
+      nodeRecord.error = { code: lastError.code || "node_error", message: redactText(lastError.message, secrets).slice(0, 800) };
+      emit({ type: "node_failed", node_id: node15.id, message: nodeRecord.error.message });
+      if (node15.onError === "continue" || node15.onError === "branch") {
+        nodeRecord.port = node15.onError === "branch" ? "error" : "out";
+        const errorPayload = { error: nodeRecord.error, node_id: node15.id, input: redactValue(inputPayload, secrets) };
+        const clampedError = clampOutput(errorPayload, limits.maxOutputChars);
+        nodeRecord.output = clampedError.value;
+        totalChars += clampedError.chars;
+        if (node15.onError === "continue") nodeRecord.status = "failed_continued";
+        followEdges(node15, nodeRecord.port, errorPayload);
+        continue;
+      }
+      run.status = "failed";
+      run.error = {
+        code: nodeRecord.error.code,
+        node_id: node15.id,
+        node_name: node15.name,
+        message: "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB \u0641\u0634\u0644\u062A: " + nodeRecord.error.message
+      };
+      break;
+    }
+    nodeRecord.status = "success";
+    const outputValue = outcome.output === void 0 ? inputPayload : outcome.output;
+    nodeRecord.port = String(outcome.port || "out");
+    if (outcome.vars && typeof outcome.vars === "object") {
+      for (const key of Object.keys(outcome.vars)) vars[key] = outcome.vars[key];
+    }
+    const clamped = clampOutput(redactValue(outputValue, secrets), limits.maxOutputChars);
+    nodeRecord.output = clamped.value;
+    nodeRecord.truncated = clamped.truncated || void 0;
+    totalChars += clamped.chars;
+    if (totalChars > limits.maxTotalChars) {
+      run.status = "failed";
+      run.error = { code: "output_too_big", message: "\u0645\u062E\u0631\u062C\u0627\u062A \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0643\u0628\u0631\u062A \u0639\u0646 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u0633\u0645\u0648\u062D \u2014 \u0642\u0644\u0651\u0644 \u062D\u062C\u0645 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0644\u064A \u0628\u062A\u062A\u0646\u0642\u0644 \u0628\u064A\u0646 \u0627\u0644\u0639\u064F\u0642\u062F." };
+      break;
+    }
+    finalOutput = clamped.value;
+    emit({ type: "node_success", node_id: node15.id, port: nodeRecord.port });
+    if (outcome.stop === true) {
+      run.status = "stopped";
+      run.notes.push({ node_id: node15.id, at: nowISO2(), message: redactText(String(outcome.reason || "\u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0627\u062A\u0648\u0642\u0641 \u0639\u0646\u062F \u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB."), secrets) });
+      break;
+    }
+    followEdges(node15, nodeRecord.port, outputValue);
+  }
+  function followEdges(node15, port, payload) {
+    const outgoing = wf.edges.filter((edge) => edge.from === node15.id && samePort(edge.port, port));
+    for (const edge of outgoing) {
+      run.edges_taken.push({ from: edge.from, to: edge.to, port: edge.port });
+      queue.push({ nodeId: edge.to, from: edge.from, port: edge.port, payload });
+    }
+  }
+  run.status = run.status === "success" && run.error ? "failed" : run.status;
+  run.finished_at = nowISO2();
+  run.duration_ms = Date.now() - startedAt;
+  run.output = finalOutput;
+  run.summary = summarize(run);
+  return run;
+}
+function samePort(a, b) {
+  const left = String(a || "out"), right = String(b || "out");
+  if (left === right || left === "*" || right === "*") return true;
+  const single = ["out", "main"];
+  return single.indexOf(left) > -1 && single.indexOf(right) > -1;
+}
+function summarize(run) {
+  const total = run.nodes.length;
+  const ok2 = run.nodes.filter((node15) => node15.status === "success").length;
+  const failed = run.nodes.filter((node15) => node15.status === "failed" || node15.status === "failed_continued").length;
+  const skipped = run.nodes.filter((node15) => node15.status === "skipped").length;
+  const label = run.status === "success" ? "\u0646\u062C\u062D" : run.status === "stopped" ? "\u0627\u062A\u0648\u0642\u0641" : "\u0641\u0634\u0644";
+  return {
+    label,
+    text: label + " \xB7 " + ok2 + "/" + total + " \u0639\u0642\u062F\u0629 \u0646\u062C\u062D\u062A" + (failed ? " \xB7 " + failed + " \u0641\u0634\u0644\u062A" : "") + (skipped ? " \xB7 " + skipped + " \u0627\u062A\u062E\u0637\u0651\u062A" : "") + " \xB7 " + run.duration_ms + " \u0645\u0644\u0644\u064A",
+    ok: ok2,
+    failed,
+    skipped,
+    total
+  };
+}
+
+// automation/engine/nodes-core.js
+var asNumber = (value, fallback = 0) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+};
+var toText = (value) => {
+  if (value == null) return "";
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+};
+function compare(left, op, right) {
+  const a = left, b = right;
+  switch (op) {
+    case "eq":
+      return String(a) === String(b) || a === b;
+    case "neq":
+      return !(String(a) === String(b) || a === b);
+    case "gt":
+      return Number(a) > Number(b);
+    case "gte":
+      return Number(a) >= Number(b);
+    case "lt":
+      return Number(a) < Number(b);
+    case "lte":
+      return Number(a) <= Number(b);
+    case "contains":
+      return toText(a).indexOf(toText(b)) > -1;
+    case "not_contains":
+      return toText(a).indexOf(toText(b)) === -1;
+    case "starts_with":
+      return toText(a).startsWith(toText(b));
+    case "ends_with":
+      return toText(a).endsWith(toText(b));
+    case "exists":
+      return a !== void 0 && a !== null && toText(a) !== "";
+    case "empty":
+      return a === void 0 || a === null || toText(a) === "" || Array.isArray(a) && a.length === 0;
+    case "in":
+      return Array.isArray(b) ? b.map(String).indexOf(toText(a)) > -1 : toText(b).split(",").map((s) => s.trim()).indexOf(toText(a)) > -1;
+    case "matches":
+      try {
+        return new RegExp(toText(b), "i").test(toText(a));
+      } catch {
+        throw new EngineError("\u0627\u0644\u062A\u0639\u0628\u064A\u0631 \u0627\u0644\u0646\u0645\u0637\u064A \u0645\u0634 \u0635\u062D: " + toText(b), "bad_regex");
+      }
+    default:
+      throw new EngineError("\u0645\u0642\u0627\u0631\u0646\u0629 \u0645\u0634 \u0645\u0639\u0631\u0648\u0641\u0629: " + op, "bad_operator");
+  }
+}
+async function triggerManual(ctx) {
+  const input = ctx.input && typeof ctx.input === "object" ? ctx.input : {};
+  return { output: { started_at: ctx.now(), trigger: "manual", ...input } };
+}
+async function triggerSchedule(ctx) {
+  const input = ctx.input && typeof ctx.input === "object" ? ctx.input : {};
+  return { output: { started_at: ctx.now(), trigger: "schedule", cron: String(ctx.params.cron || ""), ...input } };
+}
+async function httpRequest(ctx) {
+  const method = String(ctx.params.method || "GET").toUpperCase();
+  if (["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"].indexOf(method) === -1) {
+    throw new EngineError("\u0646\u0648\u0639 \u0627\u0644\u0637\u0644\u0628 " + method + " \u0645\u0634 \u0645\u0633\u0645\u0648\u062D.", "bad_method");
+  }
+  let url = checkUrl(ctx.params.url);
+  const query = ctx.params.query && typeof ctx.params.query === "object" ? ctx.params.query : null;
+  if (query) {
+    const u = new URL(url);
+    for (const key of Object.keys(query)) u.searchParams.set(key, String(query[key]));
+    url = u.toString();
+  }
+  const headers = { "Accept": "application/json, text/plain;q=0.9, */*;q=0.5" };
+  const given = ctx.params.headers && typeof ctx.params.headers === "object" ? ctx.params.headers : {};
+  for (const key of Object.keys(given)) {
+    if (/^(host|content-length|connection)$/i.test(key)) continue;
+    headers[key] = String(given[key]);
+  }
+  let body;
+  if (ctx.params.body != null && method !== "GET" && method !== "HEAD") {
+    if (typeof ctx.params.body === "string") {
+      body = ctx.params.body;
+      if (!headers["Content-Type"] && !headers["content-type"]) headers["Content-Type"] = "application/json";
+    } else {
+      body = JSON.stringify(ctx.params.body);
+      headers["Content-Type"] = headers["Content-Type"] || headers["content-type"] || "application/json";
+    }
+  }
+  if (!ctx.fetch) throw new EngineError("\u0627\u0644\u0634\u0628\u0643\u0629 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0627\u0644\u0645\u0643\u0627\u0646 \u062F\u0647.", "no_fetch");
+  const startedAt = Date.now();
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), Math.min(asNumber(ctx.params.timeout_ms, 15e3), 15e3)) : null;
+  let response;
+  try {
+    response = await ctx.fetch(url, { method, headers, body, signal: controller ? controller.signal : void 0, redirect: "follow" });
+  } catch (error) {
+    const message = String(error && error.message || error);
+    if (/abort/i.test(message)) throw new EngineError("\u0627\u0644\u0637\u0644\u0628 \u062E\u062F \u0648\u0642\u062A \u0623\u0643\u062A\u0631 \u0645\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062D \u0648\u0627\u062A\u0644\u063A\u0649.", "request_timeout");
+    throw new EngineError("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0644\u0631\u0627\u0628\u0637: " + message.slice(0, 200), "network_error");
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  const text2 = await response.text();
+  let parsed = null;
+  let isJson = false;
+  const contentType = String(response.headers.get("content-type") || "");
+  if (contentType.indexOf("json") > -1 || /^[\s]*[[{]/.test(text2)) {
+    try {
+      parsed = JSON.parse(text2);
+      isJson = true;
+    } catch {
+      isJson = false;
+    }
+  }
+  const capped = text2.slice(0, 6e4);
+  if (!response.ok && !ctx.params.allow_error) {
+    throw new EngineError("\u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0631\u062F " + response.status + (response.statusText ? " " + response.statusText : "") + ".", "http_status", { status: response.status });
+  }
+  return {
+    output: {
+      url,
+      status: response.status,
+      ok: response.ok,
+      content_type: contentType,
+      ms: Date.now() - startedAt,
+      json: isJson ? parsed : null,
+      text: isJson ? void 0 : capped,
+      bytes: text2.length
+    }
+  };
+}
+async function logicCondition(ctx) {
+  const left = ctx.params.left !== void 0 ? ctx.params.left : ctx.params.field !== void 0 ? ctx.scope.input : void 0;
+  const right = ctx.params.right !== void 0 ? ctx.params.right : ctx.params.value;
+  const op = String(ctx.params.op || "eq");
+  const passed = compare(left, op, right);
+  const payload = ctx.input && typeof ctx.input === "object" && !Array.isArray(ctx.input) ? ctx.input : {};
+  return {
+    /* بنمرّر بيانات العقدة اللي قبلها زي ما هي، وبنضيف نتيجة الشرط جنبها */
+    output: { ...payload, passed, op, left: left === void 0 ? null : left, right: right === void 0 ? null : right, input: ctx.input },
+    port: passed ? "true" : "false"
+  };
+}
+async function dataSet(ctx) {
+  const values = ctx.params.values && typeof ctx.params.values === "object" ? ctx.params.values : {};
+  const base = ctx.params.replace === true ? {} : ctx.input && typeof ctx.input === "object" && !Array.isArray(ctx.input) ? ctx.input : {};
+  return { output: { ...base, ...values } };
+}
+async function dataPick(ctx) {
+  const paths = Array.isArray(ctx.params.paths) ? ctx.params.paths : String(ctx.params.paths || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const out = {};
+  for (const path of paths) {
+    const parts = String(path).split(".").filter(Boolean);
+    let cur = ctx.input;
+    let ok2 = true;
+    for (const part of parts) {
+      if (cur == null || typeof cur !== "object" || !(part in cur)) {
+        ok2 = false;
+        break;
+      }
+      cur = cur[part];
+    }
+    if (ok2) {
+      let target = out;
+      for (let i = 0; i < parts.length - 1; i++) {
+        target[parts[i]] = target[parts[i]] || {};
+        target = target[parts[i]];
+      }
+      target[parts[parts.length - 1]] = cur;
+    }
+  }
+  return { output: out };
+}
+async function dataFilter(ctx) {
+  const listPath = String(ctx.params.path || "items");
+  const list = listPath.split(".").reduce((cur, part) => cur && typeof cur === "object" ? cur[part] : void 0, ctx.input);
+  if (!Array.isArray(list)) throw new EngineError("\u0645\u0641\u064A\u0634 \u0642\u0627\u0626\u0645\u0629 \u0641\u064A \xAB" + listPath + "\xBB \u2014 \u0627\u0644\u0639\u0642\u062F\u0629 \u0645\u062D\u062A\u0627\u062C\u0629 \u0645\u0635\u0641\u0648\u0641\u0629.", "no_list");
+  const field = String(ctx.params.field || "");
+  const op = String(ctx.params.op || "exists");
+  const value = ctx.params.value;
+  const kept = list.filter((item) => {
+    const left = field ? field.split(".").reduce((cur, part) => cur && typeof cur === "object" ? cur[part] : void 0, item) : item;
+    return compare(left, op, value);
+  });
+  return { output: { ...ctx.input && typeof ctx.input === "object" ? ctx.input : {}, items: kept, count: kept.length, total: list.length } };
+}
+async function textTemplate(ctx) {
+  const template2 = String(ctx.params.template || "");
+  const text2 = template2;
+  const base = ctx.input && typeof ctx.input === "object" && !Array.isArray(ctx.input) ? ctx.input : {};
+  return { output: { ...base, text: text2 } };
+}
+async function flowDelay(ctx) {
+  const ms = Math.max(0, Math.min(asNumber(ctx.params.ms, 500), 5e3));
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  return { output: ctx.input, vars: {} };
+}
+async function flowStop(ctx) {
+  return { output: ctx.input, stop: true, reason: String(ctx.params.reason || "\u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0627\u062A\u0648\u0642\u0641 \u0628\u0646\u062C\u0627\u062D \u0639\u0646\u062F \u0627\u0644\u0639\u0642\u062F\u0629 \u0627\u0644\u0644\u064A \u0642\u0628\u0644 \u0627\u0644\u0623\u062E\u064A\u0631\u0629.") };
+}
+async function logNote(ctx) {
+  const message = toText(ctx.params.message);
+  ctx.log(message);
+  return { output: ctx.input };
+}
+var CORE_NODES = {
+  "trigger.manual": triggerManual,
+  "trigger.schedule": triggerSchedule,
+  "http.request": httpRequest,
+  "logic.condition": logicCondition,
+  "data.set": dataSet,
+  "data.pick": dataPick,
+  "data.filter": dataFilter,
+  "text.template": textTemplate,
+  "flow.delay": flowDelay,
+  "flow.stop": flowStop,
+  "log.note": logNote
+};
+
+// automation/engine/bridge.js
+function registryFromNodes(nodes, options = {}) {
+  const registry = {};
+  for (const node15 of nodes || []) {
+    if (!node15 || !node15.id || typeof node15.execute !== "function") continue;
+    registry[node15.id] = async (ctx) => {
+      let result;
+      try {
+        result = await node15.execute({
+          input: ctx.input,
+          params: ctx.params,
+          vars: ctx.vars,
+          secrets: ctx.env || {},
+          http: ctx.fetch,
+          runIsolated: options.runIsolated,
+          log: ctx.log,
+          request: options.request || {}
+        });
+      } catch (error) {
+        throw error instanceof EngineError ? error : new EngineError(
+          "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node15.name || node15.id) + "\xBB \u0648\u0642\u0639\u062A: " + String(error && error.message || error).slice(0, 300),
+          "node_threw"
+        );
+      }
+      if (!result || typeof result !== "object") {
+        throw new EngineError("\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node15.name || node15.id) + "\xBB \u0631\u062C\u0651\u0639\u062A \u0631\u062F \u0645\u0634 \u0645\u0641\u0647\u0648\u0645.", "bad_node_result");
+      }
+      if (result.ok === false) {
+        throw new EngineError(String(result.error || "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node15.name || node15.id) + "\xBB \u0641\u0634\u0644\u062A."), "node_failed");
+      }
+      let data = result.data === void 0 ? null : result.data;
+      const branch = data && typeof data === "object" && data.branch != null ? String(data.branch) : "main";
+      if (branch !== "main" && data && typeof data === "object" && !Array.isArray(data) && ctx.input && typeof ctx.input === "object" && !Array.isArray(ctx.input)) {
+        data = { ...ctx.input, ...data };
+      }
+      return { output: data, port: branch };
+    };
+  }
+  return registry;
+}
+function serverBlockedNode(id, name, reason) {
+  return async () => {
+    throw new EngineError(reason, "node_not_on_server", { node_type: id, node_name: name });
+  };
+}
+
+// automation/engine/server-nodes.js
+var SERVER_NODES = {
+  code: serverBlockedNode("code", "\u0643\u0648\u062F JS", "\u0639\u0642\u062F\u0629 \u0627\u0644\u0643\u0648\u062F \u0628\u062A\u0634\u062A\u063A\u0644 \u0645\u0639\u0632\u0648\u0644\u0629 \u0641\u064A \u0627\u0644\u0645\u062A\u0635\u0641\u062D \u0628\u0633 \u2014 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0645\u0627\u0628\u064A\u0646\u0641\u0651\u0630\u0634 \u0643\u0648\u062F \u0645\u0646 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 (\u0635\u0641\u0631 eval). \u0634\u064A\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0623\u0648 \u0634\u063A\u0651\u0644 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0646 \u0627\u0644\u0644\u0648\u062D\u0629."),
+  ai: serverBlockedNode("ai", "\u0648\u0643\u064A\u0644 \u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A", "\u0639\u0642\u062F\u0629 \u0627\u0644\u0630\u0643\u0627\u0621 \u0645\u062D\u062A\u0627\u062C\u0629 \u0645\u0641\u062A\u0627\u062D \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A\u0643\u060C \u0648\u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D \u0645\u0634 \u0628\u062A\u0648\u0635\u0644 \u0644\u0644\u0633\u064A\u0631\u0641\u0631. \u0634\u063A\u0651\u0644\u0647\u0627 \u0645\u0646 \u0627\u0644\u0644\u0648\u062D\u0629 \u0623\u0648 \u0627\u0633\u062A\u0628\u062F\u0644\u0647\u0627 \u0628\u0639\u0642\u062F\u0629 \u0637\u0644\u0628 HTTP.")
+};
+
+// automation/nodes/_util.js
+function ok(data) {
+  return { ok: true, data: data === void 0 ? null : data, error: null };
+}
+function fail(error, data) {
+  var msg = error && error.message ? error.message : error;
+  return { ok: false, data: data === void 0 ? null : data, error: String(msg == null ? "\u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641" : msg) };
+}
+function isObj(v) {
+  return v != null && typeof v === "object" && !Array.isArray(v);
+}
+function splitPath(path) {
+  return String(path == null ? "" : path).replace(/\[(\d+)\]/g, ".$1").split(".").filter(function(s) {
+    return s !== "";
+  });
+}
+function get(obj, path, fallback) {
+  if (path == null || path === "") return obj === void 0 ? fallback : obj;
+  var parts = splitPath(path);
+  var cur = obj;
+  for (var i = 0; i < parts.length; i++) {
+    if (cur == null) return fallback;
+    cur = cur[parts[i]];
+  }
+  return cur === void 0 ? fallback : cur;
+}
+function setPath(obj, path, value) {
+  var parts = splitPath(path);
+  if (!parts.length) return obj;
+  var cur = obj;
+  for (var i = 0; i < parts.length - 1; i++) {
+    var k = parts[i];
+    if (cur[k] == null || typeof cur[k] !== "object") cur[k] = /^\d+$/.test(parts[i + 1]) ? [] : {};
+    cur = cur[k];
+  }
+  cur[parts[parts.length - 1]] = value;
+  return obj;
+}
+function toText2(v) {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  try {
+    return JSON.stringify(v, null, 2);
+  } catch (e) {
+    return String(v);
+  }
+}
+function parseJson(text2) {
+  if (typeof text2 !== "string") return { ok: true, value: text2 };
+  var t = text2.trim();
+  if (!t) return { ok: true, value: null };
+  try {
+    return { ok: true, value: JSON.parse(t) };
+  } catch (e) {
+    return { ok: false, error: "\u0646\u0635 JSON \u063A\u064A\u0631 \u0635\u0627\u0644\u062D: " + e.message };
+  }
+}
+function maskSecret(v) {
+  if (v == null) return v;
+  var s = String(v);
+  if (s.length <= 8) return "\u2022\u2022\u2022\u2022";
+  return "\u2022\u2022\u2022\u2022" + s.slice(-4);
+}
+function scrub(text2, secrets) {
+  var out = String(text2 == null ? "" : text2);
+  if (!secrets) return out;
+  Object.keys(secrets).forEach(function(k) {
+    var v = secrets[k];
+    if (typeof v === "string" && v.length >= 8) out = out.split(v).join("\u2022\u2022\u2022\u2022");
+  });
+  return out;
+}
+function num(v) {
+  if (typeof v === "number") return v;
+  if (typeof v === "string" && v.trim() !== "" && !isNaN(Number(v))) return Number(v);
+  return null;
+}
+var OPERATORS = [
+  { value: "eq", label: "\u064A\u0633\u0627\u0648\u064A (=)" },
+  { value: "neq", label: "\u0644\u0627 \u064A\u0633\u0627\u0648\u064A (\u2260)" },
+  { value: "gt", label: "\u0623\u0643\u0628\u0631 \u0645\u0646 (>)" },
+  { value: "lt", label: "\u0623\u0635\u063A\u0631 \u0645\u0646 (<)" },
+  { value: "gte", label: "\u0623\u0643\u0628\u0631 \u0623\u0648 \u064A\u0633\u0627\u0648\u064A (\u2265)" },
+  { value: "lte", label: "\u0623\u0635\u063A\u0631 \u0623\u0648 \u064A\u0633\u0627\u0648\u064A (\u2264)" },
+  { value: "contains", label: "\u064A\u062D\u062A\u0648\u064A" },
+  { value: "not_contains", label: "\u0644\u0627 \u064A\u062D\u062A\u0648\u064A" },
+  { value: "starts_with", label: "\u064A\u0628\u062F\u0623 \u0628\u0640" },
+  { value: "ends_with", label: "\u064A\u0646\u062A\u0647\u064A \u0628\u0640" },
+  { value: "empty", label: "\u0641\u0627\u0636\u064A" },
+  { value: "not_empty", label: "\u0645\u0634 \u0641\u0627\u0636\u064A" },
+  { value: "in", label: "\u0636\u0645\u0646 \u0642\u0627\u0626\u0645\u0629" },
+  { value: "regex", label: "\u064A\u0637\u0627\u0628\u0642 \u0646\u0645\u0637" }
+];
+function compare2(left, op, right) {
+  var a = left, b = right;
+  switch (op) {
+    case "eq":
+      return looseEq(a, b);
+    case "neq":
+      return !looseEq(a, b);
+    case "gt":
+      return cmp(a, b) > 0;
+    case "lt":
+      return cmp(a, b) < 0;
+    case "gte":
+      return cmp(a, b) >= 0;
+    case "lte":
+      return cmp(a, b) <= 0;
+    case "contains":
+      if (Array.isArray(a)) return a.some(function(x) {
+        return looseEq(x, b);
+      });
+      return toText2(a).toLowerCase().indexOf(toText2(b).toLowerCase()) !== -1;
+    case "not_contains":
+      if (Array.isArray(a)) return !a.some(function(x) {
+        return looseEq(x, b);
+      });
+      return toText2(a).toLowerCase().indexOf(toText2(b).toLowerCase()) === -1;
+    case "starts_with":
+      return toText2(a).toLowerCase().indexOf(toText2(b).toLowerCase()) === 0;
+    case "ends_with": {
+      var sa = toText2(a).toLowerCase(), sb = toText2(b).toLowerCase();
+      return sb === "" || sa.slice(-sb.length) === sb;
+    }
+    case "empty":
+      return a == null || a === "" || Array.isArray(a) && a.length === 0 || isObj(a) && Object.keys(a).length === 0;
+    case "not_empty":
+      return !(a == null || a === "" || Array.isArray(a) && a.length === 0 || isObj(a) && Object.keys(a).length === 0);
+    case "in": {
+      var list = Array.isArray(b) ? b : String(b == null ? "" : b).split(",").map(function(s) {
+        return s.trim();
+      });
+      return list.some(function(x) {
+        return looseEq(x, a);
+      });
+    }
+    case "regex":
+      try {
+        return new RegExp(String(b == null ? "" : b)).test(toText2(a));
+      } catch (e) {
+        return false;
+      }
+    default:
+      return false;
+  }
+}
+function looseEq(a, b) {
+  if (a === b) return true;
+  if (a == null || b == null) return false;
+  if (typeof a === "object" || typeof b === "object") {
+    try {
+      return JSON.stringify(a) === JSON.stringify(b);
+    } catch (e) {
+      return false;
+    }
+  }
+  var na = num(a), nb = num(b);
+  if (na !== null && nb !== null) return na === nb;
+  return toText2(a).trim().toLowerCase() === toText2(b).trim().toLowerCase();
+}
+function cmp(a, b) {
+  var na = num(a), nb = num(b);
+  if (na !== null && nb !== null) return na === nb ? 0 : na > nb ? 1 : -1;
+  var sa = toText2(a), sb = toText2(b);
+  return sa === sb ? 0 : sa > sb ? 1 : -1;
+}
+function template(str2, scope) {
+  return String(str2 == null ? "" : str2).replace(/\{\{\s*([^}]+?)\s*\}\}/g, function(m, expr) {
+    var v = get(scope, expr.trim(), void 0);
+    if (v === void 0) return m;
+    return typeof v === "object" ? toText2(v) : String(v);
+  });
+}
+async function httpCall(ctx, req) {
+  var doFetch = ctx && typeof ctx.http === "function" ? ctx.http : typeof fetch === "function" ? fetch : null;
+  if (!doFetch) return { ok: false, error: "\u0637\u0644\u0628 \u0627\u0644\u0634\u0628\u0643\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0641\u064A \u0628\u064A\u0626\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644" };
+  var ms = Number(req.timeoutMs) || 3e4;
+  var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function() {
+    ctrl.abort();
+  }, ms) : null;
+  try {
+    var res = await doFetch(req.url, {
+      method: req.method || "GET",
+      headers: req.headers || {},
+      body: req.body == null ? void 0 : req.body,
+      signal: ctrl ? ctrl.signal : void 0
+    });
+    var text2 = await res.text();
+    if (timer) clearTimeout(timer);
+    return { ok: res.ok, status: res.status, statusText: res.statusText, headers: res.headers, text: text2 };
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+    var m = e && e.name === "AbortError" ? "\u0627\u0646\u062A\u0647\u062A \u0645\u0647\u0644\u0629 \u0627\u0644\u0637\u0644\u0628 (" + ms + " \u0645\u0644\u0644\u064A)" : e && e.message ? e.message : "\u0641\u0634\u0644 \u0627\u0644\u0637\u0644\u0628";
+    return { ok: false, error: m };
+  }
+}
+function headerGet(headers, name) {
+  if (!headers) return "";
+  if (typeof headers.get === "function") return headers.get(name) || "";
+  var want = String(name).toLowerCase();
+  var keys = Object.keys(headers);
+  for (var i = 0; i < keys.length; i++) if (keys[i].toLowerCase() === want) return headers[keys[i]];
+  return "";
+}
+
+// automation/nodes/trigger.js
+var WEEKDAYS2 = [
+  { value: "0", label: "\u0627\u0644\u0623\u062D\u062F" },
+  { value: "1", label: "\u0627\u0644\u0627\u062B\u0646\u064A\u0646" },
+  { value: "2", label: "\u0627\u0644\u062B\u0644\u0627\u062B\u0627\u0621" },
+  { value: "3", label: "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621" },
+  { value: "4", label: "\u0627\u0644\u062E\u0645\u064A\u0633" },
+  { value: "5", label: "\u0627\u0644\u062C\u0645\u0639\u0629" },
+  { value: "6", label: "\u0627\u0644\u0633\u0628\u062A" }
+];
+var node = {
+  id: "trigger",
+  group: "trigger",
+  name: "\u0627\u0644\u0645\u064F\u0634\u063A\u0650\u0651\u0644",
+  icon: "\u26A1",
+  color: "#f59e0b",
+  description: "\u064A\u0628\u062F\u0623 \u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0645\u0633\u0627\u0631: \u064A\u062F\u0648\u064A\u064B\u0627\u060C \u0628\u062C\u062F\u0648\u0644\u0629 \u0632\u0645\u0646\u064A\u0629\u060C \u0623\u0648 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0648\u064A\u0628 \u0647\u0648\u0643.",
+  inputs: 0,
+  outputs: [{ id: "main", label: "\u0628\u062F\u0627\u064A\u0629" }],
+  fields: [
+    {
+      key: "mode",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644",
+      type: "select",
+      required: true,
+      default: "manual",
+      options: [{ value: "manual", label: "\u064A\u062F\u0648\u064A" }, { value: "schedule", label: "\u062C\u062F\u0648\u0644\u0629" }, { value: "webhook", label: "\u0648\u064A\u0628 \u0647\u0648\u0643" }]
+    },
+    {
+      key: "preset",
+      label: "\u0627\u0644\u062A\u0643\u0631\u0627\u0631",
+      type: "select",
+      required: true,
+      default: "hourly",
+      options: [
+        { value: "hourly", label: "\u0643\u0644 \u0633\u0627\u0639\u0629" },
+        { value: "daily", label: "\u0643\u0644 \u064A\u0648\u0645" },
+        { value: "weekly", label: "\u0643\u0644 \u0623\u0633\u0628\u0648\u0639" },
+        { value: "cron", label: "\u062A\u0639\u0628\u064A\u0631 cron" }
+      ],
+      showIf: { field: "mode", equals: "schedule" }
+    },
+    {
+      key: "time",
+      label: "\u0627\u0644\u0648\u0642\u062A (HH:MM)",
+      type: "text",
+      required: false,
+      default: "09:00",
+      placeholder: "09:00",
+      showIf: { field: "preset", in: ["daily", "weekly"] }
+    },
+    {
+      key: "weekday",
+      label: "\u0627\u0644\u064A\u0648\u0645",
+      type: "select",
+      required: false,
+      default: "0",
+      options: WEEKDAYS2,
+      showIf: { field: "preset", equals: "weekly" }
+    },
+    {
+      key: "cron",
+      label: "\u062A\u0639\u0628\u064A\u0631 cron",
+      type: "text",
+      required: true,
+      default: "0 * * * *",
+      placeholder: "\u062F\u0642\u064A\u0642\u0629 \u0633\u0627\u0639\u0629 \u064A\u0648\u0645 \u0634\u0647\u0631 \u0623\u0633\u0628\u0648\u0639",
+      help: "\u0645\u062B\u0627\u0644: 0 9 * * * = \u0643\u0644 \u064A\u0648\u0645 \u0669 \u0635\u0628\u0627\u062D\u064B\u0627",
+      showIf: { field: "preset", equals: "cron" }
+    },
+    {
+      key: "timezone",
+      label: "\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u0632\u0645\u0646\u064A\u0629",
+      type: "text",
+      required: false,
+      default: "Africa/Cairo",
+      showIf: { field: "mode", equals: "schedule" }
+    },
+    {
+      key: "payload",
+      label: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0628\u062F\u0627\u064A\u0629 (JSON)",
+      type: "code",
+      required: false,
+      default: "",
+      placeholder: '{"text":"\u0645\u0631\u062D\u0628\u0627"}',
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u062A\u064F\u0645\u0631\u064E\u0651\u0631 \u0643\u0645\u062F\u062E\u0644 \u0644\u0644\u0645\u0633\u0627\u0631."
+    },
+    {
+      key: "webhookSecret",
+      label: "\u0633\u0631 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643",
+      type: "password",
+      required: false,
+      default: "",
+      help: "\u0644\u0648 \u0645\u062D\u062F\u062F\u060C \u0644\u0627\u0632\u0645 \u064A\u064A\u062C\u064A \u0641\u064A \u0647\u064A\u062F\u0631 x-webhook-secret.",
+      showIf: { field: "mode", equals: "webhook" }
+    }
+  ],
+  /* المحرك بيقرأ دي عشان يسجّل الجدولة */
+  schedule: function(params) {
+    var p = params || {};
+    if (p.mode !== "schedule") return null;
+    var tz = p.timezone || "Africa/Cairo";
+    if (p.preset === "hourly") return { kind: "interval", minutes: 60, timezone: tz };
+    if (p.preset === "daily") return { kind: "cron", expr: minuteHour(p.time, "daily"), timezone: tz };
+    if (p.preset === "weekly") return { kind: "cron", expr: minuteHour(p.time, "weekly", p.weekday), timezone: tz };
+    if (p.preset === "cron") return { kind: "cron", expr: String(p.cron || "0 * * * *").trim(), timezone: tz };
+    return null;
+  },
+  /* وصف قصير يظهر على الكانفاس */
+  subtitle: function(params) {
+    var p = params || {};
+    if (p.mode === "manual") return "\u064A\u062F\u0648\u064A";
+    if (p.mode === "webhook") return "\u0648\u064A\u0628 \u0647\u0648\u0643";
+    if (p.preset === "hourly") return "\u0643\u0644 \u0633\u0627\u0639\u0629";
+    if (p.preset === "daily") return "\u0643\u0644 \u064A\u0648\u0645 " + (p.time || "09:00");
+    if (p.preset === "weekly") return "\u0643\u0644 \u0623\u0633\u0628\u0648\u0639 " + (p.time || "09:00");
+    return "cron: " + (p.cron || "");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var mode = p.mode || "manual";
+    var at = (/* @__PURE__ */ new Date()).toISOString();
+    if (mode === "manual") {
+      var payload = ctx.input == null ? null : ctx.input;
+      if (p.payload && String(p.payload).trim()) {
+        var parsed = parseJson(p.payload);
+        if (!parsed.ok) return fail("\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0628\u062F\u0627\u064A\u0629 \u0645\u0634 JSON \u0635\u0627\u0644\u062D");
+        payload = parsed.value;
+      }
+      return ok({ startedBy: "manual", at, payload });
+    }
+    if (mode === "schedule") {
+      var sched = node.schedule(p);
+      if (!sched) return fail("\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u062C\u062F\u0648\u0644\u0629 \u0646\u0627\u0642\u0635\u0629");
+      return ok({ startedBy: "schedule", at, schedule: sched, payload: ctx.input == null ? null : ctx.input });
+    }
+    var req = ctx && ctx.request || {};
+    var headers = req.headers || {};
+    var secret = String(p.webhookSecret || "");
+    var given = headerOf(headers, "x-webhook-secret");
+    if (secret && given !== secret) return fail("\u0633\u0631 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643 \u063A\u064A\u0631 \u0645\u0637\u0627\u0628\u0642", { startedBy: "webhook" });
+    return ok({
+      startedBy: "webhook",
+      at,
+      method: req.method || "POST",
+      query: req.query || {},
+      headers,
+      payload: ctx.input == null ? null : ctx.input
+    });
+  }
+};
+function minuteHour(time, preset, weekday) {
+  var m = /^(\d{1,2}):(\d{2})$/.exec(String(time || "09:00").trim());
+  var hh = m ? Number(m[1]) : 9;
+  var mm = m ? Number(m[2]) : 0;
+  if (hh < 0 || hh > 23) hh = 9;
+  if (mm < 0 || mm > 59) mm = 0;
+  if (preset === "weekly") return mm + " " + hh + " * * " + (weekday == null ? "0" : String(weekday));
+  return mm + " " + hh + " * * *";
+}
+function headerOf(headers, name) {
+  var want = String(name).toLowerCase();
+  var keys = Object.keys(headers || {});
+  for (var i = 0; i < keys.length; i++) if (keys[i].toLowerCase() === want) return headers[keys[i]];
+  return "";
+}
+var trigger_default = node;
+
+// automation/nodes/http.js
+var SENSITIVE = /authorization|api[-_]?key|token|secret|cookie|password/i;
+var node2 = {
+  id: "http",
+  group: "action",
+  name: "\u0637\u0644\u0628 HTTP",
+  icon: "\u{1F310}",
+  color: "#3b82f6",
+  description: "\u064A\u0628\u0639\u062A \u0637\u0644\u0628 \u0644\u062E\u062F\u0645\u0629 \u062E\u0627\u0631\u062C\u064A\u0629 \u0648\u064A\u0631\u062C\u0651\u0639 \u0627\u0644\u0631\u062F (JSON \u0623\u0648 \u0646\u0635).",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0631\u062F" }],
+  fields: [
+    {
+      key: "method",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u0637\u0644\u0628",
+      type: "select",
+      required: true,
+      default: "GET",
+      options: [
+        { value: "GET", label: "GET" },
+        { value: "POST", label: "POST" },
+        { value: "PUT", label: "PUT" },
+        { value: "DELETE", label: "DELETE" },
+        { value: "PATCH", label: "PATCH" }
+      ]
+    },
+    {
+      key: "url",
+      label: "\u0627\u0644\u0631\u0627\u0628\u0637",
+      type: "text",
+      required: true,
+      placeholder: "https://api.example.com/v1/items",
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}} \u062C\u0648\u0647 \u0627\u0644\u0631\u0627\u0628\u0637."
+    },
+    {
+      key: "headers",
+      label: "\u0627\u0644\u0647\u064A\u062F\u0631\u0632",
+      type: "keyvalue",
+      required: false,
+      default: [],
+      help: "\u0645\u062B\u0627\u0644: Authorization = Bearer ..."
+    },
+    { key: "query", label: "\u0628\u0627\u0631\u0627\u0645\u064A\u062A\u0631\u0627\u062A \u0627\u0644\u0631\u0627\u0628\u0637", type: "keyvalue", required: false, default: [] },
+    {
+      key: "bodyType",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u062C\u0633\u0645",
+      type: "select",
+      required: false,
+      default: "none",
+      options: [
+        { value: "none", label: "\u0628\u062F\u0648\u0646" },
+        { value: "json", label: "JSON" },
+        { value: "text", label: "\u0646\u0635" },
+        { value: "form", label: "\u0646\u0645\u0648\u0630\u062C (form)" }
+      ]
+    },
+    {
+      key: "body",
+      label: "\u0627\u0644\u062C\u0633\u0645",
+      type: "code",
+      required: false,
+      default: "",
+      placeholder: '{"name":"{{input.name}}"}',
+      showIf: { field: "bodyType", in: ["json", "text", "form"] }
+    },
+    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 3e4 },
+    { key: "failOnError", label: "\u064A\u0641\u0634\u0644 \u0644\u0648 \u0627\u0644\u0631\u062F \u0641\u064A\u0647 \u062E\u0637\u0623", type: "boolean", required: false, default: true },
+    {
+      key: "responsePath",
+      label: "\u0627\u0633\u062A\u062E\u0631\u0627\u062C \u062D\u0642\u0644 \u0645\u0646 \u0627\u0644\u0631\u062F",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "data.items",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u064A\u0631\u062C\u0651\u0639 \u0627\u0644\u062D\u0642\u0644 \u062F\u0647 \u0628\u0633 \u0641\u064A data.result."
+    }
+  ],
+  subtitle: function(p) {
+    return (p && p.method ? p.method : "GET") + " " + String(p && p.url || "").replace(/^https?:\/\//, "").slice(0, 40);
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var scope = { input: ctx.input, params: p, vars: ctx.vars || {} };
+    var url = template(p.url, scope);
+    if (!url) return fail("\u0627\u0644\u0631\u0627\u0628\u0637 \u0645\u0637\u0644\u0648\u0628");
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    var qs = toPairs(p.query, scope);
+    if (qs.length) {
+      var sep = url.indexOf("?") === -1 ? "?" : "&";
+      url += sep + qs.map(function(kv) {
+        return encodeURIComponent(kv[0]) + "=" + encodeURIComponent(kv[1]);
+      }).join("&");
+    }
+    var headers = {};
+    toPairs(p.headers, scope).forEach(function(kv) {
+      if (kv[0]) headers[kv[0]] = kv[1];
+    });
+    var bodyType = p.bodyType || "none";
+    var body;
+    if (bodyType === "json") {
+      var raw = template(p.body, scope);
+      var parsed = parseJson(raw);
+      if (!parsed.ok) return fail("\u062C\u0633\u0645 JSON \u063A\u064A\u0631 \u0635\u0627\u0644\u062D: " + parsed.error);
+      body = JSON.stringify(parsed.value);
+      if (!headerGet(headers, "content-type")) headers["Content-Type"] = "application/json";
+    } else if (bodyType === "form") {
+      body = new URLSearchParams(toPairs(p.body, scope)).toString();
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+    } else if (bodyType === "text") {
+      body = template(p.body, scope);
+      if (!headerGet(headers, "content-type")) headers["Content-Type"] = "text/plain; charset=utf-8";
+    }
+    var res = await httpCall(ctx, { url, method: String(p.method || "GET").toUpperCase(), headers, body, timeoutMs: p.timeoutMs });
+    if (res.error) return fail(res.error, { url });
+    var ctype = headerGet(res.headers, "content-type");
+    var parsedBody = null;
+    if (/json/i.test(ctype) || /^\s*[\[{]/.test(res.text || "")) parsedBody = parseJson(res.text).value;
+    var safeHeaders = {};
+    Object.keys(headers || {}).forEach(function(k) {
+      safeHeaders[k] = SENSITIVE.test(k) ? maskSecret(headers[k]) : headers[k];
+    });
+    var data = {
+      status: res.status,
+      ok: !!res.ok,
+      url,
+      requestHeaders: safeHeaders,
+      contentType: ctype,
+      json: parsedBody,
+      text: res.text,
+      body: parsedBody === null ? res.text : parsedBody
+    };
+    if (p.responsePath) data.result = get(parsedBody === null ? res.text : parsedBody, p.responsePath, null);
+    if (!res.ok && p.failOnError !== false) {
+      return fail("HTTP " + res.status + (res.statusText ? " " + res.statusText : ""), data);
+    }
+    return ok(data);
+  }
+};
+function toPairs(v, scope) {
+  if (!v) return [];
+  if (isObj(v)) {
+    if (Array.isArray(v.items)) return toPairs(v.items, scope);
+    return Object.keys(v).map(function(k) {
+      return [k, template(v[k], scope)];
+    });
+  }
+  if (Array.isArray(v)) {
+    return v.map(function(row) {
+      if (Array.isArray(row)) return [template(row[0], scope), template(row[1], scope)];
+      if (isObj(row)) return [template(row.key || row.name, scope), template(row.value, scope)];
+      var s = String(row);
+      var i = s.indexOf("=");
+      return i === -1 ? [s.trim(), ""] : [s.slice(0, i).trim(), s.slice(i + 1).trim()];
+    }).filter(function(kv) {
+      return kv[0];
+    });
+  }
+  return String(v).split("\n").map(function(line) {
+    var i = line.indexOf("=");
+    return i === -1 ? [line.trim(), ""] : [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+  }).filter(function(kv) {
+    return kv[0];
+  });
+}
+var http_default = node2;
+
+// automation/nodes/condition.js
+var node3 = {
+  id: "condition",
+  group: "logic",
+  name: "\u0634\u0631\u0637 (If)",
+  icon: "\u{1F500}",
+  color: "#8b5cf6",
+  description: "\u064A\u0642\u0627\u0631\u0646 \u0642\u064A\u0645 \u0648\u064A\u0642\u0633\u0651\u0645 \u0627\u0644\u0645\u0633\u0627\u0631 \u0644\u0641\u0631\u0639\u064A\u0646: \u0635\u062D \u0623\u0648 \u062E\u0637\u0623.",
+  inputs: 1,
+  outputs: [
+    { id: "true", label: "\u0635\u062D", color: "#22c55e" },
+    { id: "false", label: "\u062E\u0637\u0623", color: "#ef4444" }
+  ],
+  fields: [
+    {
+      key: "combinator",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062C\u0645\u0639",
+      type: "select",
+      required: true,
+      default: "and",
+      options: [{ value: "and", label: "\u0643\u0644 \u0627\u0644\u0634\u0631\u0648\u0637 (\u0648)" }, { value: "or", label: "\u0623\u064A \u0634\u0631\u0637 (\u0623\u0648)" }]
+    },
+    {
+      key: "conditions",
+      label: "\u0627\u0644\u0634\u0631\u0648\u0637",
+      type: "conditionlist",
+      required: true,
+      default: [{ left: "input.value", op: "eq", right: "" }],
+      help: "\u064A\u0633\u0627\u0631: \u0645\u0633\u0627\u0631 \u0632\u064A input.status \u0623\u0648 {{input.total}} \u2014 \u064A\u0645\u064A\u0646: \u0627\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0644\u064A \u062A\u0642\u0627\u0631\u0646 \u0628\u064A\u0647\u0627."
+    },
+    { key: "invert", label: "\u0627\u0639\u0643\u0633 \u0627\u0644\u0646\u062A\u064A\u062C\u0629", type: "boolean", required: false, default: false }
+  ],
+  operators: OPERATORS,
+  subtitle: function(p) {
+    var rows = p && p.conditions || [];
+    if (!rows.length) return "\u0628\u062F\u0648\u0646 \u0634\u0631\u0648\u0637";
+    var first = rows[0];
+    var txt = String(first.left || "") + " " + opLabel(first.op) + " " + toText2(first.right);
+    return rows.length > 1 ? txt + " (+" + (rows.length - 1) + ")" : txt;
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var rows = Array.isArray(p.conditions) ? p.conditions : [];
+    if (!rows.length) return fail("\u0645\u0641\u064A\u0634 \u0634\u0631\u0648\u0637 \u0645\u062D\u062F\u062F\u0629");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var results = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i] || {};
+      var left = resolveLeft(r.left, scope);
+      var right = r.right;
+      var pass = compare2(left, r.op || "eq", right);
+      results.push({ left: r.left, op: r.op || "eq", right, value: left, pass });
+    }
+    var result = p.combinator === "or" ? results.some(function(x) {
+      return x.pass;
+    }) : results.every(function(x) {
+      return x.pass;
+    });
+    if (p.invert === true) result = !result;
+    return ok({ result, branch: result ? "true" : "false", rows: results });
+  }
+};
+function resolveLeft(left, scope) {
+  var s = String(left == null ? "" : left).trim();
+  var m = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(s);
+  if (m) return get(scope, m[1]);
+  if (!s) return void 0;
+  var v = get(scope, s, void 0);
+  if (v !== void 0) return v;
+  if (s.indexOf("input.") === 0) return get(scope.input, s.slice(6), void 0);
+  if (s.indexOf("vars.") === 0) return get(scope.vars, s.slice(5), void 0);
+  return s;
+}
+function opLabel(op) {
+  var hit2 = OPERATORS.filter(function(o) {
+    return o.value === op;
+  })[0];
+  return hit2 ? hit2.label : "=";
+}
+var condition_default = node3;
+
+// automation/nodes/code.js
+var node4 = {
+  id: "code",
+  group: "logic",
+  name: "\u0643\u0648\u062F JS",
+  icon: "\u{1F9E9}",
+  color: "#0ea5e9",
+  description: "\u062A\u0634\u063A\u064A\u0644 \u0643\u0648\u062F JavaScript \u0642\u0635\u064A\u0631 \u0641\u064A \u0628\u064A\u0626\u0629 \u0645\u0639\u0632\u0648\u0644\u0629 (\u0628\u062F\u0648\u0646 DOM) \u0648\u062A\u0631\u062C\u064A\u0639 \u0627\u0644\u0646\u0627\u062A\u062C.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0646\u0627\u062A\u062C" }],
+  fields: [
+    {
+      key: "code",
+      label: "\u0627\u0644\u0643\u0648\u062F",
+      type: "code",
+      required: true,
+      language: "javascript",
+      default: "return { total: (input.items || []).length };",
+      help: "\u0627\u0644\u0645\u062A\u0627\u062D: input\u060C vars\u060C params\u060C console.log. \u0644\u0627\u0632\u0645 \u062A\u0633\u062A\u062E\u062F\u0645 return \u0644\u0644\u0646\u0627\u062A\u062C."
+    },
+    {
+      key: "outputMode",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u0646\u0627\u062A\u062C",
+      type: "select",
+      required: false,
+      default: "auto",
+      options: [{ value: "auto", label: "\u062A\u0644\u0642\u0627\u0626\u064A" }, { value: "json", label: "JSON" }, { value: "text", label: "\u0646\u0635" }]
+    },
+    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 5e3 }
+  ],
+  subtitle: function() {
+    return "\u0643\u0648\u062F \u0645\u062E\u0635\u0635";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var code = String(p.code == null ? "" : p.code);
+    if (!code.trim()) return fail("\u0627\u0644\u0643\u0648\u062F \u0641\u0627\u0636\u064A");
+    var scope = { input: ctx.input == null ? null : ctx.input, vars: ctx.vars || {}, params: p };
+    var timeoutMs = Math.max(200, Number(p.timeoutMs) || 5e3);
+    var run = null;
+    if (ctx && typeof ctx.runIsolated === "function") {
+      run = await ctx.runIsolated(code, scope, timeoutMs);
+    } else {
+      run = await runInWorker(code, scope, timeoutMs);
+    }
+    if (run.error) return fail(run.error);
+    var out = run.result;
+    var mode = p.outputMode || "auto";
+    if (mode === "json" && typeof out === "string") {
+      var parsed = parseJson(out);
+      if (!parsed.ok) return fail("\u0627\u0644\u0646\u0627\u062A\u062C \u0645\u0634 JSON \u0635\u0627\u0644\u062D");
+      out = parsed.value;
+    } else if (mode === "text") {
+      out = typeof out === "object" ? JSON.stringify(out) : String(out == null ? "" : out);
+    }
+    return ok({ result: out === void 0 ? null : out, logs: scrub((run.logs || []).join("\n"), ctx && ctx.secrets) });
+  }
+};
+function runInWorker(code, scope, timeoutMs) {
+  return new Promise(function(resolve) {
+    if (typeof Worker !== "function" || typeof Blob !== "function") {
+      return resolve(runInline(code, scope));
+    }
+    var src = [
+      "self.onmessage = async function (e) {",
+      "  var logs = [];",
+      "  var clog = console.log;",
+      "  console.log = function () { logs.push(Array.prototype.map.call(arguments, function (a) {",
+      '    try { return typeof a === "object" ? JSON.stringify(a) : String(a); } catch (x) { return String(a); } }).join(" ")); };',
+      "  try {",
+      '    var fn = new Function("input", "vars", "params", "console",',
+      '      "return (async function () {" + e.data.code + "})();");',
+      "    var out = await fn(e.data.scope.input, e.data.scope.vars, e.data.scope.params, console);",
+      "    self.postMessage({ ok: true, result: out === undefined ? null : out, logs: logs });",
+      "  } catch (err) {",
+      "    self.postMessage({ ok: false, error: String((err && err.message) || err), logs: logs });",
+      "  }",
+      "};"
+    ].join("\n");
+    var url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+    var worker;
+    var done = false;
+    var timer = setTimeout(function() {
+      if (done) return;
+      done = true;
+      try {
+        worker.terminate();
+      } catch (e) {
+      }
+      URL.revokeObjectURL(url);
+      resolve({ error: "\u0627\u0644\u0643\u0648\u062F \u0623\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 " + timeoutMs + " \u0645\u0644\u0644\u064A \u0648\u0627\u062A\u0648\u0642\u0641" });
+    }, timeoutMs);
+    try {
+      worker = new Worker(url);
+    } catch (e) {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      return resolve(runInline(code, scope));
+    }
+    worker.onmessage = function(ev) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try {
+        worker.terminate();
+      } catch (e) {
+      }
+      URL.revokeObjectURL(url);
+      var d = ev.data || {};
+      resolve(d.ok ? { result: safeClone(d.result), logs: d.logs || [] } : { error: d.error, logs: d.logs || [] });
+    };
+    worker.onerror = function(ev) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try {
+        worker.terminate();
+      } catch (e) {
+      }
+      URL.revokeObjectURL(url);
+      resolve({ error: ev && ev.message || "\u062E\u0637\u0623 \u0641\u064A \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0643\u0648\u062F" });
+    };
+    worker.postMessage({ code, scope });
+  });
+}
+async function runInline(code, scope) {
+  var logs = [];
+  var fakeConsole = { log: function() {
+    logs.push(Array.prototype.slice.call(arguments).map(String).join(" "));
+  } };
+  try {
+    var fn = new Function("input", "vars", "params", "console", "return (async function () {\n" + code + "\n})();");
+    var out = await fn(scope.input, scope.vars, scope.params, fakeConsole);
+    return { result: out === void 0 ? null : out, logs };
+  } catch (e) {
+    return { error: String(e && e.message || e), logs };
+  }
+}
+function safeClone(v) {
+  try {
+    return JSON.parse(JSON.stringify(v));
+  } catch (e) {
+    return null;
+  }
+}
+var code_default = node4;
+
+// automation/nodes/transform.js
+var node5 = {
+  id: "transform",
+  group: "logic",
+  name: "\u062A\u062D\u0648\u064A\u0644",
+  icon: "\u{1F504}",
+  color: "#14b8a6",
+  description: "\u064A\u0627\u062E\u062F \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u064A\u062D\u0648\u0651\u0644\u0647\u0627: \u064A\u062E\u062A\u0627\u0631 \u062D\u0642\u0648\u0644\u060C \u064A\u062F\u0645\u062C\u060C \u064A\u0639\u064A\u062F \u062A\u0633\u0645\u064A\u0629\u060C \u0623\u0648 \u064A\u062D\u0648\u0651\u0644 JSON \u2194 \u0646\u0635.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0646\u0627\u062A\u062C" }],
+  fields: [
+    {
+      key: "mode",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u062A\u062D\u0648\u064A\u0644",
+      type: "select",
+      required: true,
+      default: "pick",
+      options: [
+        { value: "pick", label: "\u0627\u062E\u062A\u064A\u0627\u0631 \u062D\u0642\u0648\u0644" },
+        { value: "rename", label: "\u0625\u0639\u0627\u062F\u0629 \u062A\u0633\u0645\u064A\u0629" },
+        { value: "merge", label: "\u062F\u0645\u062C" },
+        { value: "json2text", label: "JSON \u2190 \u0646\u0635" },
+        { value: "text2json", label: "\u0646\u0635 \u2190 JSON" }
+      ]
+    },
+    {
+      key: "paths",
+      label: "\u0627\u0644\u062D\u0642\u0648\u0644",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "id, name, data.items[0].title",
+      help: "\u0645\u0633\u0627\u0631\u0627\u062A \u0645\u0641\u0635\u0648\u0644\u0629 \u0628\u0641\u0627\u0635\u0644\u0629 \u0623\u0648 \u0633\u0637\u0631 \u062C\u062F\u064A\u062F. \u062A\u0642\u062F\u0631 \u062A\u0643\u062A\u0628 newName=old.path \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062A\u0633\u0645\u064A\u0629.",
+      showIf: { field: "mode", in: ["pick", "rename"] }
+    },
+    {
+      key: "indent",
+      label: "\u0627\u0644\u0645\u0633\u0627\u0641\u0627\u062A",
+      type: "number",
+      required: false,
+      default: 2,
+      showIf: { field: "mode", equals: "json2text" }
+    },
+    {
+      key: "textPath",
+      label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0646\u0635",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "body",
+      help: "\u0644\u0648 \u0641\u0627\u0636\u064A\u060C \u0628\u064A\u062A\u0639\u0627\u0645\u0644 \u0645\u0639 \u0627\u0644\u0645\u062F\u062E\u0644 \u0646\u0641\u0633\u0647 \u0643\u0646\u0635.",
+      showIf: { field: "mode", equals: "text2json" }
+    }
+  ],
+  subtitle: function(p) {
+    var m = { pick: "\u0627\u062E\u062A\u064A\u0627\u0631 \u062D\u0642\u0648\u0644", rename: "\u0625\u0639\u0627\u062F\u0629 \u062A\u0633\u0645\u064A\u0629", merge: "\u062F\u0645\u062C", json2text: "JSON \u2190 \u0646\u0635", text2json: "\u0646\u0635 \u2190 JSON" };
+    return m[p && p.mode || "pick"] || "\u062A\u062D\u0648\u064A\u0644";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var mode = p.mode || "pick";
+    var input = ctx.input;
+    if (mode === "pick" || mode === "rename") {
+      var spec = parsePaths(p.paths);
+      if (!spec.length) return fail("\u062D\u062F\u062F \u062D\u0642\u0644 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
+      var src = isObj(input) ? input : {};
+      var out = {};
+      spec.forEach(function(s) {
+        var v = get(src, s.from);
+        setPath(out, s.to, v === void 0 ? null : v);
+      });
+      return ok({ result: out, mode });
+    }
+    if (mode === "merge") {
+      var merged = {};
+      [ctx.vars || {}, isObj(input) ? input : {}, isObj(ctx.params) ? {} : {}].forEach(function(o) {
+        Object.keys(o).forEach(function(k) {
+          merged[k] = o[k];
+        });
+      });
+      return ok({ result: merged, mode });
+    }
+    if (mode === "json2text") {
+      var indent = Number(p.indent);
+      if (isNaN(indent)) indent = 2;
+      return ok({ result: JSON.stringify(input === void 0 ? null : input, null, indent), mode });
+    }
+    if (mode === "text2json") {
+      var raw = p.textPath ? get(input, p.textPath, "") : input;
+      if (isObj(raw) || Array.isArray(raw)) return ok({ result: raw, mode });
+      var parsed = parseJson(toText2(raw));
+      if (!parsed.ok) return fail(parsed.error);
+      return ok({ result: parsed.value, mode });
+    }
+    return fail("\u0646\u0648\u0639 \u062A\u062D\u0648\u064A\u0644 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641: " + mode);
+  }
+};
+function parsePaths(v) {
+  if (Array.isArray(v)) v = v.join("\n");
+  return String(v == null ? "" : v).split(/[\n,]/).map(function(s) {
+    return s.trim();
+  }).filter(Boolean).map(function(s) {
+    var i = s.indexOf("=");
+    if (i === -1) return { from: s, to: s.replace(/\[\d+\]/g, "").split(".").pop() };
+    return { to: s.slice(0, i).trim(), from: s.slice(i + 1).trim() };
+  }).filter(function(x) {
+    return x.from && x.to;
+  });
+}
+var transform_default = node5;
+
+// automation/nodes/ai.js
+var PROVIDERS = [
+  {
+    value: "openrouter",
+    label: "OpenRouter",
+    endpoint: "https://openrouter.ai/api/v1/chat/completions",
+    models: ["openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet", "google/gemini-2.0-flash-001", "meta-llama/llama-3.3-70b-instruct"]
+  },
+  {
+    value: "groq",
+    label: "Groq",
+    endpoint: "https://api.groq.com/openai/v1/chat/completions",
+    models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"]
+  },
+  {
+    value: "gemini",
+    label: "Google Gemini",
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/models",
+    models: ["gemini-2.0-flash", "gemini-1.5-flash"]
+  },
+  { value: "custom", label: "\u0645\u0632\u0648\u062F \u0645\u062E\u0635\u0635 (OpenAI-compatible)", endpoint: "", models: [] }
+];
+var node6 = {
+  id: "ai",
+  group: "action",
+  name: "\u0648\u0643\u064A\u0644 \u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  icon: "\u{1F916}",
+  color: "#a855f7",
+  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0644\u0645\u0648\u062F\u064A\u0644 \u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A \u0648\u064A\u0631\u062C\u0651\u0639 \u0627\u0644\u0631\u062F. \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0648\u0645\u0634 \u0628\u064A\u0638\u0647\u0631 \u0641\u064A \u0623\u064A \u0631\u062F.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0631\u062F" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "provider",
+      label: "\u0627\u0644\u0645\u0632\u0648\u062F",
+      type: "select",
+      required: true,
+      default: "openrouter",
+      options: PROVIDERS.map(function(p) {
+        return { value: p.value, label: p.label };
+      })
+    },
+    {
+      key: "model",
+      label: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644",
+      type: "text",
+      required: true,
+      default: "openai/gpt-4o-mini",
+      placeholder: "openai/gpt-4o-mini"
+    },
+    {
+      key: "endpoint",
+      label: "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "https://api.example.com/v1/chat/completions",
+      showIf: { field: "provider", equals: "custom" }
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "aiKey",
+      help: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0646\u0641\u0633\u0647 \u0645\u0634 \u0628\u064A\u062A\u0643\u062A\u0628 \u0647\u0646\u0627 \u2014 \u0628\u064A\u062A\u062D\u0641\u0638 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629."
+    },
+    { key: "system", label: "\u0627\u0644\u062A\u0639\u0644\u064A\u0645\u0627\u062A (System)", type: "code", required: false, default: "\u0627\u0646\u062A \u0645\u0633\u0627\u0639\u062F \u0645\u062E\u062A\u0635\u0631 \u0648\u062F\u0642\u064A\u0642\u060C \u0628\u062A\u0631\u062F \u0628\u0627\u0644\u0639\u0631\u0628\u064A." },
+    {
+      key: "prompt",
+      label: "\u0627\u0644\u0631\u0633\u0627\u0644\u0629",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}} \u0648 {{vars.name}}."
+    },
+    { key: "temperature", label: "\u062F\u0631\u062C\u0629 \u0627\u0644\u0625\u0628\u062F\u0627\u0639", type: "number", required: false, default: 0.3 },
+    { key: "maxTokens", label: "\u0623\u0642\u0635\u0649 \u0637\u0648\u0644 \u0644\u0644\u0631\u062F", type: "number", required: false, default: 800 },
+    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 6e4 }
+  ],
+  providers: PROVIDERS,
+  subtitle: function(p) {
+    return p && p.model || "\u0645\u0648\u062F\u064A\u0644";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var provider = p.provider || "openrouter";
+    var key = readKey(ctx, p.keyName || "aiKey");
+    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "aiKey") + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var prompt = template(p.prompt == null ? "{{input}}" : p.prompt, scope);
+    var system = p.system ? template(p.system, scope) : "";
+    var model = String(p.model || "openai/gpt-4o-mini").trim();
+    var secrets = ctx.secrets || {};
+    var req;
+    if (provider === "gemini") {
+      req = {
+        url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: system ? { parts: [{ text: system }] } : void 0,
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: num2(p.temperature, 0.3), maxOutputTokens: num2(p.maxTokens, 800) }
+        })
+      };
+    } else {
+      var endpoint = provider === "custom" ? String(p.endpoint || "").trim() : (PROVIDERS.filter(function(x) {
+        return x.value === provider;
+      })[0] || {}).endpoint;
+      if (!endpoint) return fail("\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API \u0645\u0637\u0644\u0648\u0628 \u0644\u0644\u0645\u0632\u0648\u062F \u0627\u0644\u0645\u062E\u0635\u0635");
+      var messages = [];
+      if (system) messages.push({ role: "system", content: system });
+      messages.push({ role: "user", content: prompt });
+      req = {
+        url: endpoint,
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+        body: JSON.stringify({ model, messages, temperature: num2(p.temperature, 0.3), max_tokens: num2(p.maxTokens, 800) })
+      };
+    }
+    var res = await httpCall(ctx, { url: req.url, method: req.method, headers: req.headers, body: req.body, timeoutMs: num2(p.timeoutMs, 6e4) });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var parsed = parseJson(res.text);
+    var body = parsed.ok ? parsed.value : null;
+    if (!res.ok) {
+      var msg = pickError(body) || "HTTP " + res.status;
+      return fail(scrub("\u0641\u0634\u0644 \u0627\u0644\u0645\u0648\u062F\u064A\u0644: " + msg, secrets));
+    }
+    if (!body) return fail("\u0631\u062F \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0634 JSON \u0645\u0641\u0647\u0648\u0645");
+    var text2 = provider === "gemini" ? ((((body.candidates || [])[0] || {}).content || {}).parts || []).map(function(x) {
+      return x.text || "";
+    }).join("") : (((body.choices || [])[0] || {}).message || {}).content || "";
+    var data = {
+      text: scrub(String(text2 || "").trim(), secrets),
+      provider,
+      model: body.model || model,
+      usage: body.usage || body.usageMetadata || null,
+      keyMasked: maskSecret(key)
+    };
+    if (!data.text) return fail("\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644", data);
+    return ok(data);
+  }
+};
+function readKey(ctx, name) {
+  var s = ctx && ctx.secrets || {};
+  var v = s[name] || s.aiKey || s.openrouter || s.groq || s.gemini;
+  return typeof v === "string" && v.trim() ? v.trim() : "";
+}
+function num2(v, d) {
+  var n = Number(v);
+  return isNaN(n) ? d : n;
+}
+function pickError(body) {
+  if (!body) return "";
+  if (typeof body.error === "string") return body.error;
+  if (body.error && body.error.message) return body.error.message;
+  if (body.message) return String(body.message);
+  return "";
+}
+var ai_default = node6;
+
+// automation/nodes/delay.js
+var node7 = {
+  id: "delay",
+  group: "logic",
+  name: "\u062A\u0623\u062E\u064A\u0631",
+  icon: "\u23F3",
+  color: "#eab308",
+  description: "\u064A\u0633\u062A\u0646\u0649 \u0645\u062F\u0629 \u0642\u0628\u0644 \u0645\u0627 \u064A\u0643\u0645\u0651\u0644\u060C \u0623\u0648 \u0644\u062D\u062F \u0648\u0642\u062A \u0645\u062D\u062F\u062F \u0641\u064A \u0627\u0644\u064A\u0648\u0645.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0628\u0639\u062F \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631" }],
+  fields: [
+    {
+      key: "mode",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631",
+      type: "select",
+      required: true,
+      default: "duration",
+      options: [{ value: "duration", label: "\u0645\u062F\u0629" }, { value: "until", label: "\u0644\u062D\u062F \u0648\u0642\u062A" }]
+    },
+    {
+      key: "amount",
+      label: "\u0627\u0644\u0645\u0642\u062F\u0627\u0631",
+      type: "number",
+      required: true,
+      default: 1,
+      showIf: { field: "mode", equals: "duration" }
+    },
+    {
+      key: "unit",
+      label: "\u0627\u0644\u0648\u062D\u062F\u0629",
+      type: "select",
+      required: true,
+      default: "minutes",
+      options: [
+        { value: "seconds", label: "\u062B\u0627\u0646\u064A\u0629" },
+        { value: "minutes", label: "\u062F\u0642\u064A\u0642\u0629" },
+        { value: "hours", label: "\u0633\u0627\u0639\u0629" },
+        { value: "days", label: "\u064A\u0648\u0645" }
+      ],
+      showIf: { field: "mode", equals: "duration" }
+    },
+    {
+      key: "until",
+      label: "\u0627\u0644\u0648\u0642\u062A (HH:MM)",
+      type: "text",
+      required: true,
+      default: "09:00",
+      placeholder: "09:00",
+      showIf: { field: "mode", equals: "until" }
+    },
+    {
+      key: "maxMs",
+      label: "\u0623\u0642\u0635\u0649 \u0627\u0646\u062A\u0638\u0627\u0631 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)",
+      type: "number",
+      required: false,
+      default: 3e5,
+      help: "\u062D\u0645\u0627\u064A\u0629: \u0644\u0648 \u0627\u0644\u062D\u0633\u0627\u0628 \u0637\u0644\u0639 \u0623\u0637\u0648\u0644 \u0645\u0646 \u0643\u062F\u0647\u060C \u0627\u0644\u0639\u0642\u062F\u0629 \u062A\u0641\u0634\u0644 \u0628\u062F\u0644 \u0645\u0627 \u062A\u0639\u0644\u0651\u0642 \u0627\u0644\u0645\u0633\u0627\u0631."
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0627\u0646\u062A\u0638\u0627\u0631";
+    if (p.mode === "until") return "\u0644\u062D\u062F " + (p.until || "09:00");
+    var u = { seconds: "\u062B", minutes: "\u062F", hours: "\u0633", days: "\u064A" }[p.unit || "minutes"];
+    return (p.amount || 1) + " " + u;
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var waitMs = 0;
+    var resumeAt;
+    if (p.mode === "until") {
+      var m = /^(\d{1,2}):(\d{2})$/.exec(String(p.until || "").trim());
+      if (!m) return fail("\u0627\u0644\u0648\u0642\u062A \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0628\u0635\u064A\u063A\u0629 HH:MM");
+      var now = /* @__PURE__ */ new Date();
+      var target = new Date(now.getTime());
+      target.setHours(Number(m[1]), Number(m[2]), 0, 0);
+      if (target.getTime() <= now.getTime()) target.setDate(target.getDate() + 1);
+      waitMs = target.getTime() - now.getTime();
+      resumeAt = target.toISOString();
+    } else {
+      var factor = { seconds: 1e3, minutes: 6e4, hours: 36e5, days: 864e5 }[p.unit || "minutes"] || 6e4;
+      waitMs = Math.max(0, Number(p.amount || 0) * factor);
+      resumeAt = new Date(Date.now() + waitMs).toISOString();
+    }
+    var maxMs = Number(p.maxMs);
+    if (isNaN(maxMs) || maxMs <= 0) maxMs = 3e5;
+    if (waitMs > maxMs) return fail("\u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u0633\u0645\u0648\u062D (" + Math.round(maxMs / 1e3) + " \u062B\u0627\u0646\u064A\u0629)");
+    if (ctx && typeof ctx.sleep === "function") {
+      await ctx.sleep(waitMs);
+    } else if (waitMs > 0) {
+      await new Promise(function(r) {
+        setTimeout(r, waitMs);
+      });
+    }
+    return ok({ waitedMs: waitMs, resumeAt });
+  }
+};
+var delay_default = node7;
+
+// automation/nodes/loop.js
+var node8 = {
+  id: "loop",
+  group: "logic",
+  name: "\u062A\u0643\u0631\u0627\u0631",
+  icon: "\u{1F501}",
+  color: "#6366f1",
+  description: "\u064A\u0644\u0641 \u0639\u0644\u0649 \u0642\u0627\u0626\u0645\u0629 \u0648\u064A\u0634\u063A\u0651\u0644 \u0627\u0644\u0641\u0631\u0639 \u0644\u0643\u0644 \u0639\u0646\u0635\u0631\u060C \u0623\u0648 \u0639\u0644\u0649 \u062F\u0641\u0639\u0627\u062A.",
+  inputs: 1,
+  outputs: [{ id: "each", label: "\u0644\u0643\u0644 \u0639\u0646\u0635\u0631" }, { id: "done", label: "\u0628\u0639\u062F \u0627\u0644\u062E\u0644\u0627\u0635" }],
+  fields: [
+    {
+      key: "path",
+      label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0642\u0627\u0626\u0645\u0629",
+      type: "text",
+      required: true,
+      default: "input.items",
+      placeholder: "input.items",
+      help: "\u0644\u0648 \u0641\u0627\u0636\u064A \u0628\u064A\u0627\u062E\u062F \u0627\u0644\u0645\u062F\u062E\u0644 \u0646\u0641\u0633\u0647 \u0644\u0648 \u0645\u0635\u0641\u0648\u0641\u0629."
+    },
+    {
+      key: "mode",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0644\u0641",
+      type: "select",
+      required: true,
+      default: "each",
+      options: [{ value: "each", label: "\u0639\u0646\u0635\u0631 \u0639\u0646\u0635\u0631" }, { value: "batch", label: "\u062F\u0641\u0639\u0627\u062A" }]
+    },
+    {
+      key: "batchSize",
+      label: "\u062D\u062C\u0645 \u0627\u0644\u062F\u0641\u0639\u0629",
+      type: "number",
+      required: false,
+      default: 10,
+      showIf: { field: "mode", equals: "batch" }
+    },
+    {
+      key: "maxIterations",
+      label: "\u0623\u0642\u0635\u0649 \u0639\u062F\u062F \u0644\u0641\u0627\u062A",
+      type: "number",
+      required: false,
+      default: 100,
+      help: "\u062D\u0645\u0627\u064A\u0629 \u0645\u0646 \u0627\u0644\u0644\u0641 \u0627\u0644\u0644\u0627\u0646\u0647\u0627\u0626\u064A."
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u062A\u0643\u0631\u0627\u0631";
+    return (p.mode === "batch" ? "\u062F\u0641\u0639\u0627\u062A " + (p.batchSize || 10) : "\u0639\u0646\u0635\u0631 \u0639\u0646\u0635\u0631") + " \xB7 " + (p.path || "input.items");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var list = p.path ? get(scope, p.path, void 0) : ctx.input;
+    if (typeof list === "string") {
+      try {
+        list = JSON.parse(list);
+      } catch (e) {
+        list = list.split("\n");
+      }
+    }
+    if (!Array.isArray(list)) return fail('\u0627\u0644\u0645\u0633\u0627\u0631 "' + (p.path || "input") + '" \u0645\u0634 \u0641\u064A\u0647 \u0642\u0627\u0626\u0645\u0629');
+    var max = Number(p.maxIterations) || 100;
+    var items = list.slice(0, max);
+    var batchSize = Math.max(1, Number(p.batchSize) || 10);
+    var batches = [];
+    if (p.mode === "batch") {
+      for (var i = 0; i < items.length; i += batchSize) batches.push(items.slice(i, i + batchSize));
+    }
+    return ok({
+      items,
+      count: items.length,
+      truncated: list.length > items.length,
+      mode: p.mode || "each",
+      batchSize,
+      batches: p.mode === "batch" ? batches : void 0,
+      branch: "each"
+    });
+  }
+};
+var loop_default = node8;
+
+// automation/nodes/merge.js
+var node9 = {
+  id: "merge",
+  group: "logic",
+  name: "\u062F\u0645\u062C",
+  icon: "\u2795",
+  color: "#10b981",
+  description: "\u064A\u062F\u0645\u062C \u0642\u0648\u0627\u0626\u0645 \u0623\u0648 \u0643\u0627\u0626\u0646\u0627\u062A \u0645\u0646 \u0623\u0643\u062A\u0631 \u0645\u0646 \u0639\u0642\u062F\u0629 \u0641\u064A \u0646\u0627\u062A\u062C \u0648\u0627\u062D\u062F.",
+  inputs: 2,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0646\u0627\u062A\u062C" }],
+  fields: [
+    {
+      key: "mode",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062F\u0645\u062C",
+      type: "select",
+      required: true,
+      default: "append",
+      options: [
+        { value: "append", label: "\u0644\u0635\u0642 \u0642\u0648\u0627\u0626\u0645" },
+        { value: "objects", label: "\u062F\u0645\u062C \u0643\u0627\u0626\u0646\u0627\u062A" },
+        { value: "byKey", label: "\u062F\u0645\u062C \u0635\u0641\u0648\u0641 \u0639\u0644\u0649 \u0645\u0641\u062A\u0627\u062D" },
+        { value: "deep", label: "\u062F\u0645\u062C \u0639\u0645\u064A\u0642" }
+      ]
+    },
+    {
+      key: "sources",
+      label: "\u0627\u0644\u0645\u0635\u0627\u062F\u0631",
+      type: "text",
+      required: true,
+      default: "input.a, input.b",
+      placeholder: "input.a, vars.step1.items",
+      help: "\u0645\u0633\u0627\u0631\u0627\u062A \u0645\u0641\u0635\u0648\u0644\u0629 \u0628\u0641\u0627\u0635\u0644\u0629\u060C \u0628\u0627\u0644\u062A\u0631\u062A\u064A\u0628."
+    },
+    {
+      key: "key",
+      label: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D",
+      type: "text",
+      required: true,
+      default: "id",
+      showIf: { field: "mode", equals: "byKey" }
+    },
+    {
+      key: "prefer",
+      label: "\u0639\u0646\u062F \u0627\u0644\u062A\u0639\u0627\u0631\u0636",
+      type: "select",
+      required: false,
+      default: "last",
+      options: [{ value: "last", label: "\u0627\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0623\u062D\u062F\u062B" }, { value: "first", label: "\u0627\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0623\u0648\u0644\u0649" }],
+      showIf: { field: "mode", equals: "byKey" }
+    }
+  ],
+  subtitle: function(p) {
+    var m = { append: "\u0644\u0635\u0642 \u0642\u0648\u0627\u0626\u0645", objects: "\u062F\u0645\u062C \u0643\u0627\u0626\u0646\u0627\u062A", byKey: "\u062F\u0645\u062C \u0639\u0644\u0649 \u0645\u0641\u062A\u0627\u062D", deep: "\u062F\u0645\u062C \u0639\u0645\u064A\u0642" };
+    return m[p && p.mode || "append"] || "\u062F\u0645\u062C";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var paths = String(p.sources || "").split(",").map(function(s) {
+      return s.trim();
+    }).filter(Boolean);
+    if (paths.length < 2) return fail("\u0645\u062D\u062A\u0627\u062C \u0645\u0635\u062F\u0631\u064A\u0646 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
+    var values = paths.map(function(path) {
+      return get(scope, path, void 0);
+    });
+    var mode = p.mode || "append";
+    if (mode === "append") {
+      var out = [];
+      values.forEach(function(v) {
+        if (Array.isArray(v)) out = out.concat(v);
+        else if (v !== void 0 && v !== null) out.push(v);
+      });
+      return ok({ result: out, count: out.length, mode });
+    }
+    if (mode === "objects") {
+      var obj = {};
+      values.forEach(function(v) {
+        if (isObj(v)) Object.keys(v).forEach(function(k) {
+          obj[k] = v[k];
+        });
+      });
+      return ok({ result: obj, count: Object.keys(obj).length, mode });
+    }
+    if (mode === "deep") {
+      var deep = {};
+      values.forEach(function(v) {
+        if (isObj(v)) deepMerge(deep, v);
+      });
+      return ok({ result: deep, count: Object.keys(deep).length, mode });
+    }
+    if (mode === "byKey") {
+      var key = p.key || "id";
+      var map = /* @__PURE__ */ new Map();
+      values.forEach(function(v) {
+        (Array.isArray(v) ? v : [v]).forEach(function(row) {
+          if (!isObj(row)) return;
+          var k = row[key];
+          if (k === void 0 || k === null) return;
+          var kk = String(k);
+          if (!map.has(kk)) map.set(kk, row);
+          else if ((p.prefer || "last") === "last") map.set(kk, Object.assign({}, map.get(kk), row));
+        });
+      });
+      var rows = Array.from(map.values());
+      return ok({ result: rows, count: rows.length, mode });
+    }
+    return fail("\u0637\u0631\u064A\u0642\u0629 \u062F\u0645\u062C \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629: " + mode);
+  }
+};
+function deepMerge(target, src) {
+  Object.keys(src).forEach(function(k) {
+    var v = src[k];
+    if (isObj(v) && isObj(target[k])) deepMerge(target[k], v);
+    else target[k] = v;
+  });
+  return target;
+}
+var merge_default = node9;
+
+// automation/nodes/split.js
+var node10 = {
+  id: "split",
+  group: "logic",
+  name: "\u062A\u0642\u0633\u064A\u0645",
+  icon: "\u2702\uFE0F",
+  color: "#f472b6",
+  description: "\u064A\u0642\u0633\u0651\u0645 \u0646\u0635 \u0623\u0648 \u0642\u0627\u0626\u0645\u0629 \u0644\u0623\u062C\u0632\u0627\u0621 \u0635\u063A\u064A\u0631\u0629 \u0639\u0634\u0627\u0646 \u062A\u062A\u0644\u0641 \u0639\u0644\u064A\u0647\u0627 \u0639\u0642\u062F\u0629 \u062A\u0643\u0631\u0627\u0631.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0623\u062C\u0632\u0627\u0621" }],
+  fields: [
+    {
+      key: "mode",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u062A\u0642\u0633\u064A\u0645",
+      type: "select",
+      required: true,
+      default: "text",
+      options: [
+        { value: "text", label: "\u0646\u0635 \u0644\u0641\u0627\u0635\u0644" },
+        { value: "lines", label: "\u0623\u0633\u0637\u0631" },
+        { value: "chunks", label: "\u062F\u064F\u0641\u0639\u0627\u062A \u0645\u0646 \u0642\u0627\u0626\u0645\u0629" },
+        { value: "json", label: "\u0646\u0635 JSON" }
+      ]
+    },
+    {
+      key: "path",
+      label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0646\u0635/\u0627\u0644\u0642\u0627\u0626\u0645\u0629",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "body",
+      help: "\u0644\u0648 \u0641\u0627\u0636\u064A\u060C \u0627\u0644\u0639\u0642\u062F\u0629 \u062A\u0627\u062E\u062F \u0627\u0644\u0645\u062F\u062E\u0644 \u0646\u0641\u0633\u0647."
+    },
+    {
+      key: "delimiter",
+      label: "\u0627\u0644\u0641\u0627\u0635\u0644",
+      type: "text",
+      required: false,
+      default: ",",
+      showIf: { field: "mode", equals: "text" }
+    },
+    {
+      key: "chunkSize",
+      label: "\u062D\u062C\u0645 \u0627\u0644\u062F\u0641\u0639\u0629",
+      type: "number",
+      required: false,
+      default: 10,
+      showIf: { field: "mode", equals: "chunks" }
+    },
+    { key: "trim", label: "\u064A\u0634\u064A\u0644 \u0627\u0644\u0645\u0633\u0627\u0641\u0627\u062A \u0627\u0644\u0632\u064A\u0627\u062F\u0629", type: "boolean", required: false, default: true }
+  ],
+  subtitle: function(p) {
+    var m = { text: "\u0646\u0635", lines: "\u0623\u0633\u0637\u0631", chunks: "\u062F\u0641\u0639\u0627\u062A", json: "JSON" };
+    return "\u062A\u0642\u0633\u064A\u0645 " + (m[p && p.mode || "text"] || "");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var raw = p.path ? get({ input: ctx.input, vars: ctx.vars || {} }, p.path, void 0) : ctx.input;
+    var mode = p.mode || "text";
+    var items = [];
+    if (mode === "lines") {
+      items = toText2(raw).split(/\r?\n/);
+    } else if (mode === "text") {
+      var d = p.delimiter == null || p.delimiter === "" ? "," : p.delimiter;
+      items = toText2(raw).split(d);
+    } else if (mode === "json") {
+      if (Array.isArray(raw)) items = raw;
+      else {
+        var parsed = parseJson(toText2(raw));
+        if (!parsed.ok) return fail("\u0627\u0644\u0646\u0635 \u0645\u0634 JSON \u0635\u0627\u0644\u062D");
+        items = Array.isArray(parsed.value) ? parsed.value : [parsed.value];
+      }
+    } else if (mode === "chunks") {
+      if (!Array.isArray(raw)) return fail("\u0627\u0644\u062A\u0642\u0633\u064A\u0645 \u0644\u062F\u064F\u0641\u0639\u0627\u062A \u0645\u062D\u062A\u0627\u062C \u0642\u0627\u0626\u0645\u0629");
+      var size = Math.max(1, Number(p.chunkSize) || 10);
+      for (var i = 0; i < raw.length; i += size) items.push(raw.slice(i, i + size));
+    } else {
+      return fail("\u0646\u0648\u0639 \u062A\u0642\u0633\u064A\u0645 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641: " + mode);
+    }
+    if (p.trim !== false && mode !== "chunks" && mode !== "json") {
+      items = items.map(function(s) {
+        return String(s).trim();
+      }).filter(function(s) {
+        return s !== "";
+      });
+    }
+    return ok({ items, count: items.length, mode });
+  }
+};
+var split_default = node10;
+
+// automation/nodes/slack.js
+var node11 = {
+  id: "slack",
+  group: "integration",
+  name: "Slack",
+  icon: "\u{1F4AC}",
+  color: "#4a154b",
+  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0639\u0644\u0649 \u0642\u0646\u0627\u0629 Slack.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644",
+      type: "select",
+      required: true,
+      default: "webhook",
+      options: [{ value: "webhook", label: "\u0648\u064A\u0628 \u0647\u0648\u0643 (\u0623\u0633\u0647\u0644)" }, { value: "bot", label: "\u062A\u0648\u0643\u0646 \u0628\u0648\u062A + \u0642\u0646\u0627\u0629" }]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "slackWebhook",
+      help: "\u0648\u064A\u0628 \u0647\u0648\u0643: slackWebhook \xB7 \u0628\u0648\u062A: slackToken."
+    },
+    {
+      key: "channel",
+      label: "\u0627\u0644\u0642\u0646\u0627\u0629",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "#general",
+      showIf: { field: "mode", equals: "bot" }
+    },
+    {
+      key: "text",
+      label: "\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 2e4 }
+  ],
+  subtitle: function(p) {
+    return p && p.mode === "bot" ? "\u0628\u0648\u062A " + (p.channel || "") : "\u0648\u064A\u0628 \u0647\u0648\u0643";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || (p.mode === "bot" ? "slackToken" : "slackWebhook");
+    var key = secrets[keyName] || secrets.slackWebhook || secrets.slackToken || "";
+    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Slack \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var text2 = template(p.text, { input: ctx.input, vars: ctx.vars || {}, params: p });
+    if (!String(text2 || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
+    var req;
+    if (p.mode === "bot") {
+      if (!p.channel) return fail("\u062D\u062F\u062F \u0627\u0644\u0642\u0646\u0627\u0629");
+      req = {
+        url: "https://slack.com/api/chat.postMessage",
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: "Bearer " + key },
+        body: JSON.stringify({ channel: p.channel, text: text2 })
+      };
+    } else {
+      req = { url: key, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text2 }) };
+    }
+    var res = await httpCall(ctx, { url: req.url, method: req.method, headers: req.headers, body: req.body, timeoutMs: p.timeoutMs });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var body = parseJson(res.text).value;
+    if (!res.ok) return fail(scrub("Slack \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (res.text || res.status).toString().slice(0, 200), secrets));
+    if (body && body.ok === false) return fail(scrub("Slack: " + (body.error || "\u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641"), secrets));
+    return ok({ sent: true, mode: p.mode || "webhook", channel: body && body.channel || p.channel || null, ts: body && body.ts || null, keyMasked: maskSecret(key) });
+  }
+};
+var slack_default = node11;
+
+// automation/nodes/sheets.js
+var node12 = {
+  id: "sheets",
+  group: "integration",
+  name: "Google Sheets",
+  icon: "\u{1F4CA}",
+  color: "#0f9d58",
+  description: "\u064A\u0636\u064A\u0641 \u0635\u0641 \u0628\u064A\u0627\u0646\u0627\u062A \u0641\u064A \u062C\u062F\u0648\u0644 Google Sheets.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "googleToken",
+      help: "\u062A\u0648\u0643\u0646 OAuth \u0628\u064A\u0628\u062F\u0623 \u0628\u0640 ya29. \u2014 \u0628\u064A\u062A\u062D\u0641\u0638 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629."
+    },
+    {
+      key: "spreadsheetId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062C\u062F\u0648\u0644",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "1AbC...xyz",
+      help: "\u0627\u0644\u062C\u0632\u0621 \u0627\u0644\u0644\u064A \u0628\u064A\u0646 /d/ \u0648 /edit \u0641\u064A \u0631\u0627\u0628\u0637 \u0627\u0644\u0634\u064A\u062A."
+    },
+    { key: "range", label: "\u0627\u0633\u0645 \u0627\u0644\u0634\u064A\u062A", type: "text", required: true, default: "Sheet1" },
+    {
+      key: "values",
+      label: "\u0627\u0644\u0635\u0641",
+      type: "code",
+      required: true,
+      default: "[{{input}}]",
+      help: "JSON: \u0635\u0641 \u0648\u0627\u062D\u062F [\u0642\u064A\u0645\u06291, \u0642\u064A\u0645\u06292] \u0623\u0648 \u0635\u0641\u0648\u0641 [[...],[...]]."
+    },
+    {
+      key: "valueInputOption",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0642\u064A\u0645",
+      type: "select",
+      required: false,
+      default: "USER_ENTERED",
+      options: [{ value: "USER_ENTERED", label: "\u064A\u0641\u0647\u0645 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0648\u0627\u0644\u062A\u0648\u0627\u0631\u064A\u062E" }, { value: "RAW", label: "\u0646\u0635 \u062E\u0627\u0645" }]
+    }
+  ],
+  subtitle: function(p) {
+    return p && p.range ? p.range : "Sheet1";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var token = secrets[p.keyName || "googleToken"] || secrets.googleToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 Google \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "googleToken") + ")");
+    if (!p.spreadsheetId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062C\u062F\u0648\u0644 \u0645\u0637\u0644\u0648\u0628");
+    var raw = template(p.values, { input: ctx.input, vars: ctx.vars || {}, params: p });
+    var parsed = parseJson(raw);
+    if (!parsed.ok) return fail("\u0627\u0644\u0635\u0641 \u0645\u0634 JSON \u0635\u0627\u0644\u062D");
+    var rows = parsed.value;
+    if (!Array.isArray(rows)) rows = [[rows]];
+    else if (!Array.isArray(rows[0])) rows = [rows];
+    var range = String(p.range || "Sheet1");
+    var url = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(p.spreadsheetId) + "/values/" + encodeURIComponent(range) + ":append?valueInputOption=" + encodeURIComponent(p.valueInputOption || "USER_ENTERED") + "&insertDataOption=INSERT_ROWS";
+    var res = await httpCall(ctx, {
+      url,
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ values: rows }),
+      timeoutMs: 3e4
+    });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var body = parseJson(res.text).value;
+    if (!res.ok) {
+      var msg = body && body.error && body.error.message || String(res.text || "").slice(0, 200);
+      return fail(scrub("Sheets \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg, secrets));
+    }
+    var up = body && body.updates || {};
+    return ok({ updatedRows: up.updatedRows == null ? rows.length : up.updatedRows, updatedRange: up.updatedRange || range, keyMasked: maskSecret(token) });
+  }
+};
+var sheets_default = node12;
+
+// automation/nodes/gmail.js
+var node13 = {
+  id: "gmail",
+  group: "integration",
+  name: "Gmail (\u0625\u0631\u0633\u0627\u0644)",
+  icon: "\u2709\uFE0F",
+  color: "#ea4335",
+  description: "\u064A\u0628\u0639\u062A \u0625\u064A\u0645\u064A\u0644 \u0645\u0646 \u062D\u0633\u0627\u0628 Gmail \u0628\u062A\u0627\u0639 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    { key: "keyName", label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", type: "text", required: false, default: "googleToken" },
+    { key: "to", label: "\u0627\u0644\u0645\u0633\u062A\u0644\u0645", type: "text", required: true, default: "", placeholder: "name@example.com" },
+    { key: "cc", label: "\u0646\u0633\u062E\u0629 (CC)", type: "text", required: false, default: "" },
+    { key: "subject", label: "\u0627\u0644\u0645\u0648\u0636\u0648\u0639", type: "text", required: true, default: "" },
+    { key: "body", label: "\u0627\u0644\u0646\u0635", type: "code", required: true, default: "{{input}}" },
+    { key: "html", label: "\u0627\u0644\u0646\u0635 HTML", type: "boolean", required: false, default: false }
+  ],
+  subtitle: function(p) {
+    return p && p.subject || "\u0625\u064A\u0645\u064A\u0644";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var token = secrets[p.keyName || "googleToken"] || secrets.googleToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 Google \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "googleToken") + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var to = template(p.to, scope).trim();
+    if (!to || to.indexOf("@") === -1) return fail("\u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0645\u0637\u0644\u0648\u0628 \u0648\u0628\u0631\u064A\u062F \u0635\u062D\u064A\u062D");
+    var subject = template(p.subject, scope);
+    var bodyText = template(p.body, scope);
+    var from = ctx.settings && ctx.settings.email || "";
+    var headers = [
+      "To: " + to,
+      p.cc ? "Cc: " + template(p.cc, scope) : null,
+      from ? "From: " + from : null,
+      "Subject: =?UTF-8?B?" + b64(subject) + "?=",
+      "MIME-Version: 1.0",
+      "Content-Type: " + (p.html ? "text/html" : "text/plain") + '; charset="UTF-8"',
+      "Content-Transfer-Encoding: base64"
+    ].filter(Boolean).join("\r\n");
+    var mime = headers + "\r\n\r\n" + b64(bodyText);
+    var raw = b64url(mime);
+    var res = await httpCall(ctx, {
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ raw }),
+      timeoutMs: 3e4
+    });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var out = parseJson(res.text).value;
+    if (!res.ok) {
+      var msg = out && out.error && out.error.message || String(res.text || "").slice(0, 200);
+      return fail(scrub("Gmail \u0631\u0641\u0636 \u0627\u0644\u0625\u0631\u0633\u0627\u0644: " + msg, secrets));
+    }
+    return ok({ sent: true, messageId: out && out.id || null, threadId: out && out.threadId || null, to, keyMasked: maskSecret(token) });
+  }
+};
+function b64(s) {
+  var str2 = String(s == null ? "" : s);
+  if (typeof btoa === "function") return btoa(unescape(encodeURIComponent(str2)));
+  return Buffer.from(str2, "utf8").toString("base64");
+}
+function b64url(s) {
+  return b64(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+var gmail_default = node13;
+
+// automation/nodes/webhook-out.js
+var node14 = {
+  id: "webhook-out",
+  group: "integration",
+  name: "\u0648\u064A\u0628 \u0647\u0648\u0643 \u0644\u0644\u062E\u0627\u0631\u062C",
+  icon: "\u{1F4E4}",
+  color: "#0891b2",
+  description: "\u064A\u0628\u0639\u062A \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0633\u0627\u0631 \u0644\u0623\u064A \u062E\u062F\u0645\u0629 \u062E\u0627\u0631\u062C\u064A\u0629 \u0639\u0628\u0631 \u0631\u0627\u0628\u0637 \u0648\u064A\u0628 \u0647\u0648\u0643.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: false,
+  fields: [
+    { key: "url", label: "\u0627\u0644\u0631\u0627\u0628\u0637", type: "text", required: true, default: "", placeholder: "https://example.com/hook" },
+    {
+      key: "method",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u0637\u0644\u0628",
+      type: "select",
+      required: false,
+      default: "POST",
+      options: [{ value: "POST", label: "POST" }, { value: "PUT", label: "PUT" }, { value: "PATCH", label: "PATCH" }]
+    },
+    {
+      key: "payload",
+      label: "\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A",
+      type: "code",
+      required: false,
+      default: "{{input}}",
+      help: "JSON\u060C \u0648\u064A\u0642\u062F\u0631 \u064A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    {
+      key: "secretName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0633\u0631 \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "webhookSecret",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0644\u0648 \u0645\u0648\u062C\u0648\u062F\u060C \u0628\u064A\u062A\u0628\u0639\u062A \u0641\u064A \u0647\u064A\u062F\u0631 x-signature (HMAC-SHA256) \u0648\u0641\u064A x-webhook-secret."
+    },
+    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 2e4 }
+  ],
+  subtitle: function(p) {
+    return String(p && p.url || "").replace(/^https?:\/\//, "").slice(0, 40) || "\u0648\u064A\u0628 \u0647\u0648\u0643";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var url = template(p.url, scope);
+    if (!url) return fail("\u0627\u0644\u0631\u0627\u0628\u0637 \u0645\u0637\u0644\u0648\u0628");
+    var raw = template(p.payload, scope);
+    var parsed = parseJson(raw);
+    var body = parsed.ok && parsed.value !== null ? JSON.stringify(parsed.value) : JSON.stringify({ text: raw });
+    var headers = { "Content-Type": "application/json" };
+    var secret = secrets[p.secretName || "webhookSecret"] || "";
+    if (secret) {
+      headers["x-webhook-secret"] = secret;
+      headers["x-signature"] = await hmac(body, secret);
+    }
+    var res = await httpCall(ctx, { url, method: String(p.method || "POST").toUpperCase(), headers, body, timeoutMs: p.timeoutMs });
+    if (res.error) return fail(scrub(res.error, secrets));
+    if (!res.ok) return fail(scrub("\u0627\u0644\u062E\u062F\u0645\u0629 \u0631\u0641\u0636\u062A \u0627\u0644\u0637\u0644\u0628: HTTP " + res.status, secrets), { status: res.status });
+    return ok({ sent: true, status: res.status, response: parseJson(res.text).value, signed: !!secret, secretMasked: secret ? maskSecret(secret) : null });
+  }
+};
+async function hmac(text2, key) {
+  try {
+    if (typeof crypto === "undefined" || !crypto.subtle) return "";
+    var enc = new TextEncoder();
+    var k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    var sig = await crypto.subtle.sign("HMAC", k, enc.encode(text2));
+    return Array.from(new Uint8Array(sig)).map(function(b) {
+      return b.toString(16).padStart(2, "0");
+    }).join("");
+  } catch (e) {
+    return "";
+  }
+}
+var webhook_out_default = node14;
+
+// automation/nodes/index.js
+var NODES = [
+  trigger_default,
+  http_default,
+  condition_default,
+  code_default,
+  transform_default,
+  ai_default,
+  delay_default,
+  loop_default,
+  merge_default,
+  split_default,
+  slack_default,
+  sheets_default,
+  gmail_default,
+  webhook_out_default
+];
+var NODE_MAP = NODES.reduce(function(m, n) {
+  m[n.id] = n;
+  return m;
+}, {});
+function getNode(id) {
+  return NODE_MAP[id] || null;
+}
+function catalog() {
+  return NODES.map(function(n) {
+    return {
+      id: n.id,
+      group: n.group,
+      name: n.name,
+      icon: n.icon,
+      color: n.color,
+      description: n.description,
+      inputs: n.inputs,
+      outputs: n.outputs,
+      fields: n.fields,
+      requiresKey: !!n.requiresKey
+    };
+  });
+}
+function validate(id, params) {
+  var n = getNode(id);
+  if (!n) return ["\u0639\u0642\u062F\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629: " + id];
+  var p = params || {};
+  var errs = [];
+  n.fields.forEach(function(f) {
+    if (!f.required) return;
+    if (f.showIf && !visible(f.showIf, p)) return;
+    var v = p[f.key];
+    var empty = v == null || v === "" || Array.isArray(v) && v.length === 0;
+    if (empty) errs.push("\u0627\u0644\u062D\u0642\u0644 \u0645\u0637\u0644\u0648\u0628: " + f.label);
+  });
+  return errs;
+}
+function visible(showIf, params) {
+  if (!showIf) return true;
+  var v = (params || {})[showIf.field];
+  if (showIf.equals !== void 0) return v === showIf.equals;
+  if (showIf.in) return showIf.in.indexOf(v) !== -1;
+  if (showIf.notEquals !== void 0) return v !== showIf.notEquals;
+  return true;
+}
+if (typeof window !== "undefined") {
+  window.AutomationNodes = { NODES, NODE_MAP, getNode, catalog, validate };
+}
+
+// workers/core/automation-fetch.ts
+var MAX_BYTES3 = 1e6;
+var MAX_HOPS = 3;
+async function resolvesPublic3(host) {
+  for (const type of ["A", "AAAA"]) {
+    let data = null;
+    try {
+      const res = await fetch(
+        "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(host) + "&type=" + type,
+        { headers: { Accept: "application/dns-json" } }
+      );
+      if (!res.ok) continue;
+      data = await res.json();
+    } catch {
+      continue;
+    }
+    for (const answer of data && data.Answer || []) {
+      if (answer && (answer.type === 1 || answer.type === 28) && blockedIp2(String(answer.data))) return false;
+    }
+  }
+  return true;
+}
+async function safeRequest(startUrl, init = {}) {
+  let current = String(startUrl || "");
+  const method = String(init.method || "GET").toUpperCase();
+  let body = init.body;
+  const baseHeaders = {
+    "User-Agent": "core-automation/1.0 (+dashboard)",
+    ...init.headers && typeof init.headers === "object" ? init.headers : {}
+  };
+  for (let hop = 0; hop <= MAX_HOPS; hop++) {
+    const url = safeUrl2(current);
+    if (!url) throw new Error("\u0631\u0627\u0628\u0637 \u0645\u0645\u0646\u0648\u0639 \u0623\u0648 \u0645\u0634 \u0635\u062D: " + String(current).slice(0, 120));
+    const host = new URL(url).hostname;
+    if (!await resolvesPublic3(host)) throw new Error("\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u062F\u0647 \u0628\u064A\u0631\u062C\u0639 \u0644\u0639\u0646\u0648\u0627\u0646 \u062F\u0627\u062E\u0644\u064A \u2014 \u0645\u0631\u0641\u0648\u0636.");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15e3);
+    let response;
+    try {
+      response = await fetch(url, {
+        method,
+        headers: baseHeaders,
+        body: method === "GET" || method === "HEAD" ? void 0 : body,
+        redirect: "manual",
+        signal: controller.signal
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      const message = String(error.message || error);
+      if (/abort/i.test(message)) throw new Error("\u0627\u0644\u0637\u0644\u0628 \u062E\u062F \u0648\u0642\u062A \u0623\u0643\u062A\u0631 \u0645\u0646 \u0661\u0665 \u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u062A\u0644\u063A\u0649.");
+      throw new Error("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0644\u0631\u0627\u0628\u0637: " + message.slice(0, 160));
+    }
+    clearTimeout(timer);
+    if (response.status >= 300 && response.status < 400) {
+      const next = response.headers.get("location") || "";
+      if (!next) throw new Error("\u062A\u062D\u0648\u064A\u0644 \u0645\u0646 \u063A\u064A\u0631 \u0639\u0646\u0648\u0627\u0646.");
+      current = new URL(next, url).toString();
+      if (response.status === 303 || response.status === 301 || response.status === 302) {
+        body = void 0;
+      }
+      continue;
+    }
+    const declared = Number(response.headers.get("content-length") || 0);
+    if (declared > MAX_BYTES3) throw new Error("\u0627\u0644\u0631\u062F \u0643\u0628\u064A\u0631 \u0623\u0648\u064A (\u0623\u0643\u062A\u0631 \u0645\u0646 \u0661 \u0645\u064A\u062C\u0627).");
+    const reader = response.body && response.body.getReader ? response.body.getReader() : null;
+    let text2 = "";
+    if (reader) {
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          total += value.length;
+          if (total > MAX_BYTES3) {
+            try {
+              await reader.cancel();
+            } catch {
+            }
+            break;
+          }
+          chunks.push(value);
+        }
+      }
+      const merged = new Uint8Array(Math.min(total, MAX_BYTES3));
+      let offset = 0;
+      for (const chunk of chunks) {
+        const slice = chunk.subarray(0, Math.max(0, merged.length - offset));
+        merged.set(slice, offset);
+        offset += slice.length;
+        if (offset >= merged.length) break;
+      }
+      text2 = new TextDecoder().decode(merged);
+    }
+    const headerMap = /* @__PURE__ */ new Map();
+    response.headers.forEach((value, key) => headerMap.set(key.toLowerCase(), value));
+    return {
+      ok: response.ok,
+      status: response.status,
+      statusText: response.statusText || "",
+      url,
+      headers: { get: (name) => headerMap.get(String(name).toLowerCase()) ?? null },
+      text: async () => text2,
+      json: async () => {
+        try {
+          return JSON.parse(text2);
+        } catch {
+          throw new Error("\u0627\u0644\u0631\u062F \u0645\u0634 JSON \u0635\u062D.");
+        }
+      }
+    };
+  }
+  throw new Error("\u062A\u062D\u0648\u064A\u0644\u0627\u062A \u0643\u062A\u064A\u0631 \u2014 \u0648\u0642\u0641\u062A.");
+}
+
+// workers/core/automation-engine.ts
+var WORKFLOWS = "automation_workflows";
+var RUNS = "automation_runs";
+var MAX_BODY = 3e5;
+var MAX_WORKFLOW_CHARS = 2e5;
+var MAX_RUN_DOC = 22e4;
+var CAIRO = "Africa/Cairo";
+var REGISTRY = {
+  ...CORE_NODES,
+  ...registryFromNodes([trigger_default, http_default, condition_default, transform_default]),
+  ...SERVER_NODES
+};
+function uiTypes() {
+  return catalog().map((node15) => ({
+    type: node15.id,
+    label: node15.name,
+    icon: node15.icon || "",
+    desc: node15.description || "",
+    group: node15.group,
+    color: node15.color,
+    ports: (node15.outputs || []).map((port) => ({ id: port.id, label: port.label })),
+    fields: (node15.fields || []).map((field) => ({
+      key: field.key,
+      label: field.label,
+      type: field.type,
+      options: field.options || null,
+      def: field.default === void 0 ? null : field.default,
+      required: Boolean(field.required),
+      placeholder: field.placeholder || "",
+      help: field.help || "",
+      showIf: field.showIf || null
+    })),
+    requiresKey: Boolean(node15.requiresKey),
+    server: Object.prototype.hasOwnProperty.call(REGISTRY, node15.id)
+  }));
+}
+function fail2(code, message, status = 400, extra = {}) {
+  return json({ ok: false, error: code, message, ...extra }, status);
+}
+function uiRun(run) {
+  const nodes = {};
+  for (const node15 of run.nodes || []) {
+    const status = node15.status === "success" ? "ok" : node15.status === "skipped" ? "skipped" : "failed";
+    nodes[node15.node_id] = {
+      node_id: node15.node_id,
+      name: node15.name,
+      type: node15.type,
+      status,
+      output: node15.output === void 0 ? null : node15.output,
+      error: node15.error ? node15.error.message : null,
+      error_code: node15.error ? node15.error.code : null,
+      ms: node15.duration_ms,
+      attempts: node15.attempts,
+      port: node15.port,
+      at: node15.started_at
+    };
+  }
+  return {
+    id: run.id,
+    workflow_id: run.workflow_id,
+    workflow_name: run.workflow_name,
+    status: run.status,
+    started_at: run.started_at,
+    finished_at: run.finished_at,
+    duration_ms: run.duration_ms,
+    nodes,
+    output: run.output === void 0 ? null : run.output,
+    notes: run.notes || [],
+    edges_taken: run.edges_taken || [],
+    error: run.error || null,
+    summary: run.summary || null,
+    engine: run.engine || ENGINE_VERSION
+  };
+}
+function summarizeRun(run) {
+  return {
+    id: run.id,
+    workflow_id: run.workflow_id,
+    workflow_name: run.workflow_name,
+    status: run.status,
+    started_at: run.started_at,
+    finished_at: run.finished_at,
+    duration_ms: run.duration_ms,
+    summary: run.summary || null,
+    error: run.error || null
+  };
+}
+function trimRunForStorage(run) {
+  let body = JSON.stringify(run);
+  if (body.length <= MAX_RUN_DOC) return run;
+  const trimmed = { ...run, output: null, notes: (run.notes || []).slice(0, 40) };
+  trimmed.nodes = (run.nodes || []).map((node15) => ({
+    ...node15,
+    output: node15.output == null ? null : { note: "\u0627\u0644\u0645\u062E\u0631\u062C \u0643\u0628\u064A\u0631 \u2014 \u0627\u062A\u0642\u0635 \u0641\u064A \u0627\u0644\u0633\u062C\u0644. \u0634\u0648\u0641\u0647 \u0641\u064A \u0631\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644." }
+  }));
+  body = JSON.stringify(trimmed);
+  if (body.length <= MAX_RUN_DOC) return trimmed;
+  return { ...trimmed, nodes: trimmed.nodes.map((node15) => ({ ...node15, output: null })) };
+}
+function cairoNow(now = /* @__PURE__ */ new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: CAIRO,
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    weekday: "short"
+  }).formatToParts(now);
+  const get2 = (type) => parts.find((part) => part.type === type)?.value || "";
+  const days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return { h: Number(get2("hour")) % 24, mi: Number(get2("minute")), dow: days[get2("weekday")] ?? 0 };
+}
+function nextDueAt(schedule, now = /* @__PURE__ */ new Date()) {
+  const every = String(schedule.every || "hourly");
+  if (every === "hourly") {
+    const next = new Date(now.getTime());
+    next.setUTCMinutes(0, 0, 0);
+    next.setUTCHours(next.getUTCHours() + 1);
+    return next.toISOString();
+  }
+  const at = /^(\d{1,2}):(\d{2})$/.exec(String(schedule.at_time || "09:00")) || ["", "9", "0"];
+  const targetH = Math.min(23, Math.max(0, Number(at[1])));
+  const targetM = Math.min(59, Math.max(0, Number(at[2])));
+  const local = cairoNow(now);
+  const targetDow = every === "weekly" ? Math.min(6, Math.max(0, Number(schedule.weekday ?? 0))) : null;
+  let minutesAhead = (targetH - local.h) * 60 + (targetM - local.mi);
+  if (minutesAhead <= 0) minutesAhead += 24 * 60;
+  if (targetDow !== null) {
+    const daysAhead = (targetDow - local.dow + 7) % 7;
+    if (daysAhead > 0) minutesAhead += daysAhead * 24 * 60;
+  }
+  return new Date(now.getTime() + minutesAhead * 60 * 1e3).toISOString();
+}
+async function executeAndStore(env, uid, workflowId, source, input) {
+  const run = await runWorkflow(source, {
+    input,
+    workflowId,
+    registry: REGISTRY,
+    fetchImpl: safeRequest,
+    limits: { maxRunMs: 4e4 }
+  });
+  const stored = trimRunForStorage(run);
+  let runDocId = "";
+  try {
+    const created = await createDoc(env, RUNS, {
+      user_id: uid,
+      workflow_id: workflowId,
+      workflow_name: run.workflow_name,
+      status: run.status,
+      started_at: run.started_at,
+      finished_at: run.finished_at,
+      duration_ms: run.duration_ms,
+      summary: run.summary,
+      error: run.error,
+      nodes: (stored.nodes || []).map((node15) => ({
+        node_id: node15.node_id,
+        name: node15.name,
+        type: node15.type,
+        status: node15.status,
+        attempts: node15.attempts,
+        duration_ms: node15.duration_ms,
+        port: node15.port,
+        error: node15.error || null
+      })),
+      notes: stored.notes,
+      input: stored.input,
+      output: stored.output,
+      engine: ENGINE_VERSION,
+      trigger: input && input.__scheduled ? "schedule" : "manual"
+    });
+    runDocId = String(created.id || "");
+  } catch (error) {
+    run.notes.push({ node_id: "", at: nowISO(), message: "\u062A\u062D\u0630\u064A\u0631: \u0633\u062C\u0644 \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0645\u0634 \u0627\u062A\u0643\u062A\u0628 \u0641\u064A \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A (" + String(error.message).slice(0, 80) + ")." });
+  }
+  return { run, runDocId };
+}
+async function runDueAutomations(env) {
+  const now = Date.now();
+  let rows = [];
+  try {
+    rows = await listDocs(env, WORKFLOWS, { limit: 400 });
+  } catch {
+    return 0;
+  }
+  const due = rows.filter((row) => {
+    const schedule = row.schedule;
+    return schedule && schedule.enabled === true && schedule.next_due_at && Date.parse(String(schedule.next_due_at)) <= now;
+  }).slice(0, 2);
+  let ran = 0;
+  for (const row of due) {
+    const id = String(row.id || "");
+    if (!id) continue;
+    const next = nextDueAt(row.schedule || {}, /* @__PURE__ */ new Date());
+    try {
+      await patchDoc(env, WORKFLOWS, id, { schedule: { ...row.schedule, next_due_at: next, last_run_at: nowISO() } });
+    } catch {
+    }
+    try {
+      await executeAndStore(env, String(row.user_id || ""), id, row, { __scheduled: true, at: nowISO() });
+      ran += 1;
+    } catch {
+    }
+  }
+  return ran;
+}
+async function automationEngine(req, env, ctx) {
+  if (req.method === "OPTIONS") return preflight();
+  if (!ctx.uid) return fail2("sign_in_required", "\u0644\u0627\u0632\u0645 \u062A\u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644\u0643 \u0627\u0644\u0623\u0648\u0644.", 401);
+  const url = new URL(req.url);
+  const sub = (url.pathname.replace(/^\/+/, "").split("/")[2] || "").toLowerCase();
+  if (req.method === "GET") {
+    if (sub === "runs") {
+      const rows = await listDocs(env, RUNS, { where: { user_id: ctx.uid }, order: { field: "started_at", desc: true }, limit: 20 });
+      return json({ ok: true, runs: rows.map(summarizeRun) });
+    }
+    if (sub === "list") {
+      const rows = await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 60 });
+      return json({ ok: true, workflows: rows.map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+    }
+    if (sub && sub !== "ping" && sub !== "types") return fail2("method_not_allowed", "\u0627\u0633\u062A\u062E\u062F\u0645 POST \u0644\u0644\u0623\u0645\u0631 \u062F\u0647.", 405);
+    return json({
+      ok: true,
+      engine: ENGINE_VERSION,
+      worker: "core",
+      route: "automation",
+      limits: DEFAULT_LIMITS,
+      types: uiTypes(),
+      node_types: Object.keys(REGISTRY),
+      actions: ["types", "ping", "save", "list", "get", "delete", "run", "runs", "run_get", "schedule", "template"]
+    });
+  }
+  if (req.method !== "POST") return fail2("method_not_allowed", "\u0627\u0644\u0637\u0631\u064A\u0642\u0629 \u062F\u064A \u0645\u0634 \u0645\u062F\u0639\u0648\u0645\u0629 \u2014 \u0627\u0633\u062A\u062E\u062F\u0645 POST.", 405);
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) return fail2("body_too_big", "\u0627\u0644\u0637\u0644\u0628 \u0643\u0628\u064A\u0631 \u0623\u0648\u064A \u2014 \u0642\u0644\u0651\u0644 \u062D\u062C\u0645 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648.", 413);
+  let body = {};
+  try {
+    body = raw ? JSON.parse(raw) : {};
+  } catch {
+    return fail2("bad_json", "\u0627\u0644\u062C\u0633\u0645 \u0645\u0634 JSON \u0635\u062D.", 400);
+  }
+  const action = String(body.action || "ping");
+  if (action === "ping") {
+    return json({ ok: true, engine: ENGINE_VERSION, uid: ctx.uid, node_types: Object.keys(REGISTRY), limits: DEFAULT_LIMITS });
+  }
+  if (action === "types") return json({ ok: true, types: uiTypes() });
+  if (action === "template") return json({ ok: true, workflow: DEMO_WORKFLOW });
+  if (action === "save") {
+    const incoming = body.workflow && typeof body.workflow === "object" ? body.workflow : body;
+    const text2 = JSON.stringify(incoming);
+    if (text2.length > MAX_WORKFLOW_CHARS) return fail2("workflow_too_big", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0662\u0660\u0660 \u0643\u064A\u0644\u0648 \u2014 \u0642\u0633\u0651\u0645\u0647.", 413);
+    const wf = normalizeWorkflow(incoming);
+    const check = validateWorkflow(wf);
+    if (!check.ok) return fail2("invalid_workflow", check.errors[0].message, 400, { errors: check.errors });
+    const id = docIdOf(String(body.id || wf.id || "wf_" + Date.now().toString(36)));
+    const existing = await getDoc(env, WORKFLOWS, id);
+    if (existing && String(existing.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u062F\u0647 \u0645\u0634 \u0628\u062A\u0627\u0639\u0643.", 404);
+    const row = {
+      user_id: ctx.uid,
+      name: wf.name,
+      nodes: wf.nodes,
+      edges: wf.edges,
+      settings: wf.settings,
+      entry: wf.entry,
+      node_count: wf.nodes.length,
+      updated_at: nowISO()
+    };
+    if (existing) {
+      if (existing.schedule) row.schedule = existing.schedule;
+      await patchDoc(env, WORKFLOWS, id, row);
+    } else {
+      await createDoc(env, WORKFLOWS, { ...row, created_at: nowISO(), id });
+    }
+    return json({ ok: true, id, workflow: { id, name: wf.name, node_count: wf.nodes.length, updated_at: row.updated_at } }, existing ? 200 : 201);
+  }
+  if (action === "list") {
+    const rows = await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 60 });
+    return json({ ok: true, workflows: rows.map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+  }
+  if (action === "get") {
+    const id = docIdOf(String(body.id || ""));
+    const row = await getDoc(env, WORKFLOWS, id);
+    if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    return json({ ok: true, workflow: row });
+  }
+  if (action === "delete") {
+    const id = docIdOf(String(body.id || ""));
+    const row = await getDoc(env, WORKFLOWS, id);
+    if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    await deleteDoc(env, WORKFLOWS, id);
+    return json({ ok: true, deleted: id });
+  }
+  if (action === "run") {
+    let source = null;
+    let workflowId = "";
+    if (body.workflow && typeof body.workflow === "object") {
+      source = body.workflow;
+      workflowId = String(body.id || source.id || "draft");
+    } else {
+      workflowId = docIdOf(String(body.id || body.workflow_id || ""));
+      if (!workflowId) return fail2("missing_id", "\u0645\u062D\u062A\u0627\u062C \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0623\u0648 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0646\u0641\u0633\u0647.", 400);
+      const row = await getDoc(env, WORKFLOWS, workflowId);
+      if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+      source = row;
+    }
+    const check = validateWorkflow(source);
+    if (!check.ok) return fail2("invalid_workflow", check.errors[0].message, 400, { errors: check.errors });
+    const input = body.input && typeof body.input === "object" ? body.input : {};
+    if (JSON.stringify(input).length > 5e4) return fail2("input_too_big", "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0644 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0665\u0660 \u0643\u064A\u0644\u0648.", 413);
+    const { run, runDocId } = await executeAndStore(env, ctx.uid, workflowId, source, input);
+    return json({ ok: run.status !== "failed", run: uiRun(run), run_id: runDocId || run.id, saved: Boolean(runDocId) });
+  }
+  if (action === "runs") {
+    const limit = Math.max(1, Math.min(Number(body.limit || 20), 50));
+    const where = { user_id: ctx.uid };
+    const workflowId = body.id || body.workflow_id;
+    if (workflowId) where.workflow_id = docIdOf(String(workflowId));
+    const rows = await listDocs(env, RUNS, { where, order: { field: "started_at", desc: true }, limit });
+    return json({ ok: true, runs: rows.map(summarizeRun) });
+  }
+  if (action === "run_get") {
+    const id = docIdOf(String(body.run_id || body.id || ""));
+    const row = await getDoc(env, RUNS, id);
+    if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0633\u062C\u0644 \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    return json({ ok: true, run: row });
+  }
+  if (action === "schedule") {
+    const id = docIdOf(String(body.id || ""));
+    const row = await getDoc(env, WORKFLOWS, id);
+    if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    const enabled = body.enabled !== false;
+    const every = ["hourly", "daily", "weekly"].indexOf(String(body.every || "")) > -1 ? String(body.every) : "daily";
+    const at_time = /^\d{1,2}:\d{2}$/.test(String(body.at_time || "")) ? String(body.at_time) : "09:00";
+    const weekday = Number.isInteger(Number(body.weekday)) ? Math.min(6, Math.max(0, Number(body.weekday))) : 0;
+    const schedule = {
+      enabled,
+      every,
+      at_time,
+      weekday,
+      timezone: CAIRO,
+      next_due_at: enabled ? nextDueAt({ every, at_time, weekday }) : null,
+      updated_at: nowISO()
+    };
+    await patchDoc(env, WORKFLOWS, id, { schedule });
+    return json({ ok: true, schedule });
+  }
+  return fail2("unknown_action", "\u0627\u0644\u0623\u0645\u0631 \xAB" + action + "\xBB \u0645\u0634 \u0645\u0639\u0631\u0648\u0641.", 400, {
+    actions: ["types", "ping", "save", "list", "get", "delete", "run", "runs", "run_get", "schedule", "template"]
+  });
+}
+var DEMO_WORKFLOW = {
+  name: "\u062A\u062C\u0631\u0628\u0629: \u0637\u0644\u0628 + \u0634\u0631\u0637 + \u0641\u0631\u0639\u064A\u0646",
+  nodes: [
+    { id: "start", type: "trigger", name: "\u0627\u0644\u0645\u064F\u0634\u063A\u0650\u0651\u0644", params: { mode: "manual" } },
+    { id: "fetch", type: "http", name: "\u0647\u0627\u062A IP", params: { method: "GET", url: "https://api.ipify.org?format=json", bodyType: "none" }, retry: { max: 1, backoff_ms: 500 } },
+    { id: "is_ok", type: "condition", name: "\u0627\u0644\u0637\u0644\u0628 \u0646\u062C\u062D\u061F", params: { combinator: "and", conditions: [{ left: "input.status", op: "eq", right: "200" }] } },
+    { id: "good", type: "transform", name: "\u0627\u062E\u062A\u0627\u0631 \u0627\u0644\u0640IP", params: { mode: "pick", paths: "json.ip" } },
+    { id: "bad", type: "text.template", name: "\u0631\u0633\u0627\u0644\u0629 \u0641\u0634\u0644", params: { template: "\u0627\u0644\u0637\u0644\u0628 \u0631\u062C\u0639 \u0628\u062D\u0627\u0644\u0629 {{input.status}}" } }
+  ],
+  edges: [
+    { from: "start", to: "fetch", port: "main" },
+    { from: "fetch", to: "is_ok", port: "main" },
+    { from: "is_ok", to: "good", port: "true" },
+    { from: "is_ok", to: "bad", port: "false" }
+  ]
+};
+
 // workers/core/index.ts
-var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish"];
+var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation"];
 var LIMITS = {
   a11yPerDevice: { windowSec: 60, max: 60 },
   // /a11y/poll و /a11y/report لنفس الجهاز
@@ -1955,7 +5007,7 @@ function routerJson(body, status = 200) {
 function clientIpOf(req) {
   return clientIp(req);
 }
-var core_default = {
+var index_default = {
   async fetch(req, env) {
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/+/, "").split("/");
@@ -1967,8 +5019,8 @@ var core_default = {
     if (route === "a11y") {
       if (req.method === "OPTIONS") return routerJson({}, 204);
       const deviceId = String(req.headers.get("x-device-id") || "").trim();
-      const fail = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS.a11yFailPerIp });
-      if (!fail.allowed) return tooMany(fail.retryAfter);
+      const fail3 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS.a11yFailPerIp });
+      if (!fail3.allowed) return tooMany(fail3.retryAfter);
       if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
         const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS.a11yPerDevice });
         if (!v.allowed) return tooMany(v.retryAfter);
@@ -2012,6 +5064,7 @@ var core_default = {
     if (route === "site") return await site(req, env, ctx);
     if (route === "push") return await push(req, env, ctx);
     if (route === "cf_publish") return await cfPublish(req, env, ctx);
+    if (route === "automation") return await automationEngine(req, env, ctx);
     return routerJson({ error: "not_found", route }, 404);
   },
   /* ---------- الـcron: كل دقيقة ----------
@@ -2024,6 +5077,10 @@ var core_default = {
       }
       try {
         await runQueue(env, 5);
+      } catch {
+      }
+      try {
+        await runDueAutomations(env);
       } catch {
       }
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
@@ -2039,5 +5096,5 @@ var core_default = {
   }
 };
 export {
-  core_default as default
+  index_default as default
 };
