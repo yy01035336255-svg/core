@@ -117,7 +117,8 @@ async function sendOne(sub: any, report: any) {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
-  if (TRIGGER_KEY && req.headers.get("x-push-key") !== TRIGGER_KEY) return json({ error: "forbidden" }, 403);
+  // fail-closed: لو المفتاح مش متسطب، الدالة بتقفل مش بتفتح
+  if (!TRIGGER_KEY || req.headers.get("x-push-key") !== TRIGGER_KEY) return json({ error: "forbidden" }, 403);
   if (!PRIVATE_JWK || !PUBLIC_KEY) return json({ error: "vapid_missing" }, 501);
 
   const subs = await sb("/rest/v1/push_subs?select=user_id,endpoint,p256dh,auth");
