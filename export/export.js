@@ -41,7 +41,7 @@
 
   function money(value) {
     var n = Number(value) || 0;
-    return n.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+    return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   }
 
   function withTotals(rows) {
