@@ -16,8 +16,9 @@
     urlKey: "core.sb.url",
     keyKey: "core.sb.key",
     sessionKey: "core.sb.session",
-    defaultUrl: "https://jbmhwoxrvcokvsaerlla.supabase.co",
-    publicKey: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
+    /* المشروع القديم (Supabase) اتشال — التقدّم على الجهاز، والمزامنة السحابية مقفولة. */
+    defaultUrl: "",
+    publicKey: ""
   };
 
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
@@ -271,6 +272,12 @@
 
   async function syncNow(mode) {
     if (SYNC.busy) return;
+    /* مفيش سيرفر متظبّط: نقفل المزامنة ونمسح أي جلسة قديمة من غير ما نبعت حاجة برة. */
+    if (!sbConfig().url) {
+      try { window.localStorage.removeItem(SB.sessionKey); } catch (e) {}
+      setSync("local", "على الجهاز");
+      return;
+    }
     if (!sbSession()) { setSync("local", "على الجهاز"); return; }
     SYNC.busy = true;
     setSync("busy", "بزامن…");
