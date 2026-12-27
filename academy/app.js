@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.4";
+  var VERSION = "2.5";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -212,6 +212,13 @@
   }
 
   var CERT_MIN = 70;
+
+  /* خلفية الشهادة — مكان واحد بس:
+     • src: مسار الصورة جوّه مجلد الأكاديمية (سيبها "" عشان تفضل الخلفية الحالية).
+     • tone: "light" لو الصورة فاتحة (النص أسود) أو "dark" لو غامقة (النص أبيض).
+     المقاس المطلوب: A4 رأسي ٢٤٨٠×٣٥٠٨ (نسبة 210:297)، وسيب ٦٪ هامش من كل ناحية
+     فاضي من أي تفاصيل مهمة — النص بيقعد في النص. */
+  var CERT_BG = { src: "", tone: "light" };
 
   function certScore(p) {
     var s = stats(p);
@@ -476,8 +483,10 @@
     }
 
     var html2 = nameFieldHtml();
+    var hasBg = !!CERT_BG.src;
     html2 += '<section class="cert">';
-    html2 += '<div class="cert-inner">';
+    html2 += '<div class="cert-inner' + (hasBg ? " has-bg" : "") + '" data-tone="' + esc(CERT_BG.tone || "light") + '"' +
+      (hasBg ? ' style="--cert-bg:url(&quot;' + esc(CERT_BG.src) + '&quot;)"' : "") + ">";
     html2 += '<div class="cert-badge">🏅</div>';
     html2 += '<p class="cert-kicker">أكاديمية مستر يوسف</p>';
     html2 += '<h1 class="cert-title">شهادة إتمام</h1>';
