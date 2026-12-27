@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -84,11 +85,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add "dist/${{ inputs.out_name }}"
           git commit -m "APK: ${{ inputs.out_name }} (Capacitor)" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk
       - name: تحديث الحجم في صفحة التطبيقات
         if: success()
         run: |
@@ -97,7 +94,4 @@ jobs:
           python3 apk/update-size.py "${{ inputs.out_name }}" $SIZE
           git add apps/index.html
           git commit -m "apps: تحديث حجم app-web.apk" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
+          bash .github/scripts/auto-pr.sh apk
