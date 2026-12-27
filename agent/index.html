@@ -440,6 +440,7 @@
 <script>
 /* قواعد التعلم في اللوحة: بتقرا نفس الملف اللي الإيجنت بيقراه قبل كل تشغيل */
 (function () {
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   var count = document.getElementById("ag-rules-count");
   var list = document.getElementById("ag-rules-list");
   var note = document.getElementById("ag-rules-note");
@@ -456,8 +457,8 @@
       }
       list.innerHTML = live.slice(-6).reverse().map(function (rule) {
         var hits = rule.hits ? " · اتطبقت " + rule.hits + " مرة" : "";
-        var why = rule.why ? "<br><span class=\"ag-hint\">" + rule.why + "</span>" : "";
-        return '<li class="ag-step"><span class="ag-step__title">#' + rule.id + " — " + rule.text + hits + why + "</span></li>";
+        var why = rule.why ? "<br><span class=\"ag-hint\">" + esc(rule.why) + "</span>" : "";
+        return '<li class="ag-step"><span class="ag-step__title">#' + rule.id + " — " + esc(rule.text) + hits + why + "</span></li>";
       }).join("");
       note.textContent = "القواعد دي بتتحقن في برومبت كل تشغيل — مش مجرد ملاحظات.";
     })
