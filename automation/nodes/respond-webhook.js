@@ -5,7 +5,7 @@ import { ok, fail, template, parseJson } from './_util.js';
 
 var node = {
   id: 'respond-webhook',
-  group: 'basic',
+  group: 'أساسي',
   name: 'رد على الويب هوك',
   icon: '↩️',
   color: '#0284c7',
