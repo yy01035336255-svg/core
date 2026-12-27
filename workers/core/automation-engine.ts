@@ -5,6 +5,7 @@
 
 import { json, preflight } from "../_shared/http.ts";
 import { createDoc, patchDoc, getDoc, deleteDoc, listDocs } from "../_shared/fsquery.ts";
+import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { docIdOf, nowISO, putDoc } from "../_shared/db.ts";
 import { runWorkflow, validateWorkflow, normalizeWorkflow, ENGINE_VERSION, DEFAULT_LIMITS } from "../../automation/engine/engine.js";
 import { CORE_NODES } from "../../automation/engine/nodes-core.js";
@@ -94,6 +95,39 @@ function uiRun(run: any) {
 }
 
 
+
+/* ---------- الوصول للووركفلوات بمعرّف المستند الحقيقي ----------
+   المستندات القديمة اتكتبت بمعرّف تلقائي من فايرستور (row.id مختلف عن معرّف المستند)،
+   فكانت تظهر في list وترجع 404 في get/delete. الدوال دي بتحلّ المعرّف وبتصلّح القديم. */
+async function ownedDocs(env: any, uid: string): Promise<Array<{ docId: string; row: Record<string, any> }>> {
+  const out: Array<{ docId: string; row: Record<string, any> }> = [];
+  let token: string | undefined;
+  do {
+    const query = "/" + WORKFLOWS + "?pageSize=300" + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+    const data = await fsJson(env, query);
+    for (const doc of data.documents || []) {
+      const row = docToRow(doc);
+      if (String(row.user_id || "") !== uid) continue;
+      out.push({ docId: String(doc.name || "").split("/").pop() || "", row });
+    }
+    token = data.nextPageToken;
+  } while (token && out.length < 500);
+  return out;
+}
+
+async function resolveWorkflow(env: any, uid: string, id: string) {
+  const wanted = docIdOf(id);
+  const docs = await ownedDocs(env, uid);
+  const exact = docs.find((item) => item.docId === wanted);
+  if (exact) return exact;
+  const legacy = docs.find((item) => String(item.row.id || "") === String(id) || String(item.row.id || "") === wanted);
+  if (!legacy || !legacy.docId) return null;
+  const fixed = { ...legacy.row, id: wanted };
+  await putDoc(env, WORKFLOWS, wanted, fixed);
+  try { await deleteDoc(env, WORKFLOWS, legacy.docId); } catch { /* مش حرج */ }
+  return { docId: wanted, row: fixed };
+}
+
 /* نسخة واحدة لكل ووركفلو — النسخ القديمة اللي اتكتبت بمعرّف تلقائي بتتشال من العرض */
 function uniqueWorkflows(rows: Record<string, any>[]) {
   const byKey = new Map<string, Record<string, any>>();
@@ -103,6 +137,39 @@ function uniqueWorkflows(rows: Record<string, any>[]) {
     if (!current || String(row.updated_at || "") > String(current.updated_at || "")) byKey.set(key, row);
   }
   return Array.from(byKey.values());
+}
+
+
+/* القائمة: بتصلّح المستندات القديمة (معرّف تلقائي) وبتشيل التكرار */
+async function listWorkflows(env: any, uid: string) {
+  const docs = await ownedDocs(env, uid);
+  const best = new Map<string, { docId: string; row: Record<string, any> }>();
+  for (const item of docs) {
+    const logical = docIdOf(String(item.row.id || item.docId));
+    const isExact = item.docId === logical;
+    const current = best.get(logical);
+    if (!current || (isExact && current.docId !== logical)) best.set(logical, item);
+  }
+  /* ترحيل القديم لمعرّف المستند الصح، وشيل القديم */
+  for (const [logical, item] of Array.from(best.entries())) {
+    if (item.docId === logical) continue;
+    try {
+      await putDoc(env, WORKFLOWS, logical, { ...item.row, id: logical });
+      await deleteDoc(env, WORKFLOWS, item.docId);
+      item.docId = logical;
+      item.row = { ...item.row, id: logical };
+    } catch { /* لو الترحيل فشل، بنعرضه زي ما هو */ }
+  }
+  return Array.from(best.values())
+    .sort((a, b) => String(b.row.updated_at || "").localeCompare(String(a.row.updated_at || "")))
+    .slice(0, 60)
+    .map((item) => ({
+      id: item.row.id || item.docId,
+      name: item.row.name,
+      updated_at: item.row.updated_at,
+      node_count: item.row.node_count,
+      schedule: item.row.schedule || null,
+    }));
 }
 
 function summarizeRun(run: any) {
@@ -235,8 +302,7 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
       return json({ ok: true, runs: rows.map(summarizeRun) });
     }
     if (sub === "list") {
-      const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
-      return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+      return json({ ok: true, workflows: await listWorkflows(env, ctx.uid) });
     }
     if (sub && sub !== "ping" && sub !== "types") return fail("method_not_allowed", "استخدم POST للأمر ده.", 405);
     return json({
@@ -300,23 +366,20 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
 
   /* ---------- قائمة / قراءة / حذف ---------- */
   if (action === "list") {
-    const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
-    return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+    return json({ ok: true, workflows: await listWorkflows(env, ctx.uid) });
   }
 
   if (action === "get") {
-    const id = docIdOf(String(body.id || ""));
-    const row = await getDoc(env, WORKFLOWS, id);
-    if (!row || String(row.user_id) !== ctx.uid) return fail("not_found", "الووركفلو مش موجود.", 404);
-    return json({ ok: true, workflow: row });
+    const found = await resolveWorkflow(env, ctx.uid, String(body.id || ""));
+    if (!found) return fail("not_found", "الووركفلو مش موجود.", 404);
+    return json({ ok: true, workflow: found.row });
   }
 
   if (action === "delete") {
-    const id = docIdOf(String(body.id || ""));
-    const row = await getDoc(env, WORKFLOWS, id);
-    if (!row || String(row.user_id) !== ctx.uid) return fail("not_found", "الووركفلو مش موجود.", 404);
-    await deleteDoc(env, WORKFLOWS, id);
-    return json({ ok: true, deleted: id });
+    const found = await resolveWorkflow(env, ctx.uid, String(body.id || ""));
+    if (!found) return fail("not_found", "الووركفلو مش موجود.", 404);
+    await deleteDoc(env, WORKFLOWS, found.docId);
+    return json({ ok: true, deleted: found.row.id || found.docId });
   }
 
   /* ---------- تشغيل ---------- */
@@ -327,11 +390,12 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
       source = body.workflow;
       workflowId = String(body.id || source.id || "draft");
     } else {
-      workflowId = docIdOf(String(body.id || body.workflow_id || ""));
-      if (!workflowId) return fail("missing_id", "محتاج معرّف الووركفلو أو الووركفلو نفسه.", 400);
-      const row = await getDoc(env, WORKFLOWS, workflowId);
-      if (!row || String(row.user_id) !== ctx.uid) return fail("not_found", "الووركفلو مش موجود.", 404);
-      source = row;
+      const requested = String(body.id || body.workflow_id || "");
+      if (!requested) return fail("missing_id", "محتاج معرّف الووركفلو أو الووركفلو نفسه.", 400);
+      const found = await resolveWorkflow(env, ctx.uid, requested);
+      if (!found) return fail("not_found", "الووركفلو مش موجود.", 404);
+      workflowId = found.docId;
+      source = found.row;
     }
 
     const check = validateWorkflow(source);
@@ -363,9 +427,10 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
 
   /* ---------- جدولة ---------- */
   if (action === "schedule") {
-    const id = docIdOf(String(body.id || ""));
-    const row = await getDoc(env, WORKFLOWS, id);
-    if (!row || String(row.user_id) !== ctx.uid) return fail("not_found", "الووركفلو مش موجود.", 404);
+    const found = await resolveWorkflow(env, ctx.uid, String(body.id || ""));
+    if (!found) return fail("not_found", "الووركفلو مش موجود.", 404);
+    const id = found.docId;
+    const row = found.row;
 
     const enabled = body.enabled !== false;
     const every = ["hourly", "daily", "weekly"].indexOf(String(body.every || "")) > -1 ? String(body.every) : "daily";
