@@ -10,9 +10,16 @@ import discord from './discord.js';
 import notion from './notion.js';
 import airtable from './airtable.js';
 import email from './email.js';
+import facebook from './facebook.js';
+import instagram from './instagram.js';
+import xPost from './x.js';
+import linkedin from './linkedin.js';
+import tiktok from './tiktok.js';
+import youtube from './youtube.js';
 
 export const INTEGRATION_NODES = [
- sheetsRows, gmailBox, slackBot, telegram, discord, notion, airtable, email
+ sheetsRows, gmailBox, slackBot, telegram, discord, notion, airtable, email,
+ facebook, instagram, xPost, linkedin, tiktok, youtube
 ];
 
 export const INTEGRATION_MAP = INTEGRATION_NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
@@ -32,14 +39,19 @@ export function integrationCatalog() {
 
 /* المفاتيح اللي كل عقدة محتاجاها — لصفحة الإعدادات */
 export const INTEGRATION_SECRETS = [
- { key: 'googleToken', label: 'توكن Google', usedBy: ['sheets-rows', 'gmail-box'], help: 'توكن OAuth بيبدأ بـ ya29. — للشيت والـ Gmail.' },
+ { key: 'googleToken', label: 'توكن Google', usedBy: ['sheets-rows', 'gmail-box', 'youtube'], help: 'توكن OAuth بيبدأ بـ ya29. — للشيت والـ Gmail؛ وليوتيوب لازم يكون معاه youtube.upload.' },
  { key: 'slackWebhook', label: 'ويب هوك Slack', usedBy: ['slack-bot'], help: 'رابط incoming webhook.' },
  { key: 'slackToken', label: 'توكن بوت Slack', usedBy: ['slack-bot'], help: 'xoxb-... — للإرسال ببوت وإنشاء قناة والرد في thread.' },
  { key: 'telegramToken', label: 'توكن بوت تليجرام', usedBy: ['telegram'], help: 'من BotFather.' },
  { key: 'discordWebhook', label: 'ويب هوك ديسكورد', usedBy: ['discord'], help: 'رابط الويب هوك من إعدادات السيرفر.' },
  { key: 'notionToken', label: 'مفتاح Notion', usedBy: ['notion'], help: 'secret_... أو ntn_... من Notion integrations.' },
  { key: 'airtableToken', label: 'مفتاح Airtable', usedBy: ['airtable'], help: 'Personal access token بيبدأ بـ pat.' },
- { key: 'emailKey', label: 'مفتاح خدمة البريد', usedBy: ['email'], help: 'Resend أو Brevo أو Mailgun حسب اللي مختاره.' }
+ { key: 'emailKey', label: 'مفتاح خدمة البريد', usedBy: ['email'], help: 'Brevo أو Resend أو Mailgun حسب اللي مختاره.' },
+ { key: 'facebookToken', label: 'توكن صفحة فيسبوك', usedBy: ['facebook', 'instagram'], help: 'Page access token بصلاحية pages_manage_posts — بيغطي فيسبوك وإنستجرام.' },
+ { key: 'instagramToken', label: 'توكن إنستجرام', usedBy: ['instagram'], help: 'اختياري — لو فاضي بيستخدم facebookToken.' },
+ { key: 'xToken', label: 'توكن X (تويتر)', usedBy: ['x-post'], help: 'OAuth 2.0 user context بصلاحية tweet.write.' },
+ { key: 'linkedinToken', label: 'توكن لينكدإن', usedBy: ['linkedin'], help: 'بصلاحية w_member_social (و w_organization_social للصفحات).' },
+ { key: 'tiktokToken', label: 'توكن تيك توك', usedBy: ['tiktok'], help: 'توكن مستخدم بصلاحية video.publish.' }
 ];
 
 if (typeof window !== 'undefined') {
