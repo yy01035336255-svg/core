@@ -39,7 +39,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   <div id="fd-panels"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="../shared/sites.js?v=1.0.5"></script>
 <script src="../shared/auth.js?v=1.0.5"></script>
 <script src="../shared/shell.js?v=1.0.5"></script>
@@ -128,7 +128,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
           lib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
         }
-        var doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
+        var doc = await lib.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
         var out = [];
         var pages = Math.min(doc.numPages, 20);
         for (var p = 1; p <= pages; p += 1) {
