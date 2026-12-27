@@ -5,11 +5,13 @@
    • التخزين المحلي: localStorage "academy.progress.v1"
    • الشهادة: بتفتح لما كل دروس المسار تخلص، كل اختباراته تتحل،
      والنتيجة الكلية ٧٠٪ على الأقل
+   • الأوفلاين: عامل خدمة (sw.js) بيحفظ كل الملفات من أول زيارة
+   • التقدّم: تصدير واستيراد ملف JSON (الاستيراد بيدمج، مش بيمسح)
    ============================================================ */
 (function () {
   "use strict";
 
-  var VERSION = "2.2";
+  var VERSION = "2.3";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -105,6 +107,68 @@
 
   function studentName() {
     return (state.name || "").trim() || "اسم الطالب";
+  }
+
+  /* ======================== تصدير واستيراد التقدّم ======================== */
+  function exportProgress() {
+    var payload = {
+      app: "academy",
+      v: 1,
+      exportedAt: new Date().toISOString(),
+      data: { v: 1, lessons: state.lessons, quiz: state.quiz, name: state.name || "", at: state.at || "" }
+    };
+    var name = "academy-progress-" + new Date().toISOString().slice(0, 10) + ".json";
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    return name;
+  }
+
+  /* دمج: اتحاد الدروس + أعلى نتيجة لكل اختبار + الاسم لو الحالي فاضي.
+     مفيش تقدّم بيضيع، ومفيش حاجة موجودة بتتمسح. */
+  function mergeProgress(incoming) {
+    if (!incoming || typeof incoming !== "object") return null;
+    var src = incoming.data && typeof incoming.data === "object" ? incoming.data : incoming;
+    if (!src.lessons && !src.quiz) return null;
+    var added = 0, improved = 0;
+
+    Object.keys(src.lessons || {}).forEach(function (id) {
+      var item = src.lessons[id];
+      if (!item || !item.done) return;
+      if (!isDone(id)) { added++; state.lessons[id] = { done: true, at: item.at || new Date().toISOString() }; }
+    });
+
+    Object.keys(src.quiz || {}).forEach(function (id) {
+      var item = src.quiz[id];
+      if (!item || typeof item.score !== "number") return;
+      var prev = state.quiz[id];
+      if (!prev || item.score > prev.score) {
+        if (prev) improved++;
+        state.quiz[id] = { score: item.score, total: item.total || 0, at: item.at || new Date().toISOString() };
+      }
+    });
+
+    if (!(state.name || "").trim() && typeof src.name === "string" && src.name.trim()) state.name = src.name.trim();
+    save();
+    return { added: added, improved: improved };
+  }
+
+  function importProgressFile(file, onDone) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed = null;
+      try { parsed = JSON.parse(String(reader.result)); } catch (e) { parsed = null; }
+      var res = mergeProgress(parsed);
+      onDone(res);
+    };
+    reader.onerror = function () { onDone(null); };
+    reader.readAsText(file);
   }
 
   function flat() {
@@ -476,6 +540,32 @@
 
   var badge = document.getElementById("ver-badge");
   if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
+
+  var exportBtn = document.getElementById("export-btn");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function () {
+      var name = exportProgress();
+      var note = document.getElementById("data-note");
+      if (note) note.textContent = "اتصدّر ملف " + name;
+    });
+  }
+
+  var importInput = document.getElementById("import-input");
+  if (importInput) {
+    importInput.addEventListener("change", function () {
+      var file = importInput.files && importInput.files[0];
+      var note = document.getElementById("data-note");
+      if (!file) return;
+      importProgressFile(file, function (res) {
+        if (!res) { if (note) note.textContent = "الملف مش ملف تقدّم صالح."; }
+        else {
+          if (note) note.textContent = "تم الاستيراد: " + res.added + " درس جديد، " + res.improved + " نتيجة اتحسّنت. تقدّمك القديم زي ما هو.";
+          render();
+        }
+        importInput.value = "";
+      });
+    });
+  }
 
   /* ======================== البدء ======================== */
   render();
