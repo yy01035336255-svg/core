@@ -31,6 +31,11 @@ const ALLOW_EXACT = [
   "auth_v5.js",
   "favicon.ico",
   "agent/rules.json",
+  /* بيانات تاب الأتمتة اللي التطبيق بيقراها بمسار نسبي */
+  "automation/brief.json",
+  "automation/inbox.json",
+  "automation/jobs.json",
+  "automation/latest.json",
 ];
 const ALLOW_PREFIX = ["assets/", "shared/"];
 const ALLOW_PATTERN = [/^icon-\d+\.png$/, /^icon-maskable-\d+\.png$/];
@@ -102,9 +107,12 @@ function baseHeaders(): Headers {
   h.set("Content-Security-Policy", CSP);
   h.set("X-Frame-Options", "DENY");
   h.set("X-Content-Type-Options", "nosniff");
-  h.set("Referrer-Policy", "no-referrer");
+  /* أصل الصفحة بس في الـReferer (من غير مسار ولا باراميترز)، لأن مفاتيح
+     جوجل/فايربيز كتير منها مقيّد بالـreferrer — no-referrer كان هيقطعها. */
+  h.set("Referrer-Policy", "strict-origin-when-cross-origin");
   h.set("Permissions-Policy", PERMISSIONS);
-  h.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  /* CORP: محدش يقدر يضمّ ملفات اللوحة في صفحة تانية. مفيش COOP عشان
+     مسار دخول جوجل (popup) مايتكسرش. */
   h.set("Cross-Origin-Resource-Policy", "same-origin");
   h.set("Strict-Transport-Security", "max-age=31536000");
   h.set("X-Core-App", "1");
