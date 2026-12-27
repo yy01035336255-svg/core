@@ -3,6 +3,7 @@
    واجهة عربية RTL، والكود نفسه LTR. بيستخدم متغيرات shared/brand.css.
    ============================================================ */
 html,body{height:100%}
+[hidden]{display:none!important}
 body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);display:flex;flex-direction:column;overflow:hidden}
 .ed-badge{font-size:.68rem;font-weight:800;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent);direction:ltr}
 
@@ -88,10 +89,17 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-frame-wrap iframe{width:100%;height:100%;border:0;background:#fff;display:block}
 .ed-frame-wrap[data-device="phone"]{padding:10px;background:color-mix(in srgb,var(--my-line) 40%,var(--my-bg))}
 .ed-frame-wrap[data-device="phone"] iframe{width:375px;max-width:100%;height:100%;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
-.ed-frame-empty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font-size:.8rem;color:var(--my-muted);background:var(--my-surface)}
+.ed-frame-empty{position:absolute;inset:0;display:none;place-items:center;padding:20px;text-align:center;font-size:.8rem;color:var(--my-muted);background:var(--my-surface)}
+.ed-frame-empty.is-open{display:grid}
+
+/* ---------- شريط الخطأ ---------- */
+.ed-errorbar{flex:0 0 auto;display:none;align-items:flex-start;gap:8px;padding:8px 10px;background:color-mix(in srgb,var(--my-danger) 12%,transparent);border-bottom:1px solid color-mix(in srgb,var(--my-danger) 35%,transparent);color:var(--my-danger);font-size:.75rem;font-weight:700;line-height:1.7}
+.ed-errorbar.is-open{display:flex}
+.ed-errorbar__txt{flex:1;min-width:0;word-break:break-word;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+.ed-errorbar__x{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 4px;font-weight:800}
 
 /* ---------- السجل ---------- */
-.ed-console{flex:0 0 auto;max-height:170px;overflow:auto;border-top:1px solid var(--my-line);background:var(--my-bg);direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;padding:6px 10px;min-height:44px}
+.ed-console{flex:0 0 auto;max-height:170px;overflow-y:auto;overflow-x:hidden;border-top:1px solid var(--my-line);background:var(--my-bg);direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;padding:6px 10px;min-height:44px}
 .ed-log{white-space:pre-wrap;word-break:break-word;border-bottom:1px solid color-mix(in srgb,var(--my-line) 60%,transparent);padding:2px 0}
 .ed-log--error{color:var(--my-danger)}
 .ed-log--warn{color:var(--my-warn)}
@@ -106,7 +114,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-statusbar .is-ok{color:var(--my-ok);font-weight:800}
 
 /* ---------- المشاريع ---------- */
-.ed-drawer{position:fixed;inset:0;z-index:900;background:rgba(12,20,17,.42);display:flex;justify-content:flex-start}
+.ed-drawer{position:fixed;inset:0;z-index:900;background:rgba(12,20,17,.42);display:none;justify-content:flex-start}
+.ed-drawer.is-open{display:flex}
 .ed-drawer__box{width:min(340px,88vw);background:var(--my-surface);border-left:1px solid var(--my-line);padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
 .ed-drawer__head{display:flex;align-items:center;justify-content:space-between}
 .ed-drawer__head h2{margin:0;font-size:.98rem}
@@ -121,7 +130,8 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-proj-item__row{display:flex;gap:5px;flex-wrap:wrap}
 
 /* ---------- النوافذ ---------- */
-.ed-modal{position:fixed;inset:0;z-index:950;background:rgba(12,20,17,.45);display:grid;place-items:center;padding:16px}
+.ed-modal{position:fixed;inset:0;z-index:950;background:rgba(12,20,17,.45);display:none;place-items:center;padding:16px}
+.ed-modal.is-open{display:grid}
 .ed-modal__box{width:min(400px,100%);background:var(--my-surface);border:1px solid var(--my-line);border-radius:16px;box-shadow:var(--my-shadow);padding:16px;display:flex;flex-direction:column;gap:10px}
 .ed-modal__box--wide{width:min(620px,100%)}
 .ed-modal__box h3{margin:0;font-size:.95rem}
