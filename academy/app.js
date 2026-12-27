@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.8";
+  var VERSION = "2.9";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -148,6 +148,30 @@
   function renderInto(html) {
     app.innerHTML = html;
     latinize(app);
+  }
+
+  /* حفظ الـPDF: جوه التطبيق بنكتب الملف ونفتح قائمة المشاركة/الحفظ،
+     وعلى المتصفح بننزّله عادي. */
+  function savePdf(doc, filename, btn) {
+    function done(msg) {
+      if (!btn) return;
+      btn.textContent = msg;
+      setTimeout(function () { btn.textContent = "اطبع أو احفظ PDF"; }, 2600);
+    }
+    var cap = window.Capacitor && window.Capacitor.Plugins;
+    var FS = cap && cap.Filesystem;
+    var SH = cap && cap.Share;
+    if (!FS) { doc.save(filename); return; }
+    var b64 = String(doc.output("datauristring")).split(",")[1] || "";
+    var dir = SH ? "CACHE" : "DOCUMENTS";
+    FS.writeFile({ path: filename, data: b64, directory: dir, encoding: "base64" }).then(function (res) {
+      if (!SH) { done("اتحفظت في المستندات ✓"); return res; }
+      return SH.share({ title: "شهادة الأكاديمية", url: res.uri, dialogTitle: "احفظ الشهادة أو ابعتها" })
+        .then(function () { done("جاهزة للحفظ ✓"); });
+    }).catch(function () {
+      try { doc.save(filename); } catch (e) {}
+      done("اطبع أو احفظ PDF");
+    });
   }
 
   function studentName() {
@@ -566,12 +590,14 @@
         var hasLibs = typeof window.html2canvas === "function" && window.jspdf && node;
         if (!hasLibs) { window.print(); return; }
         printBtn.textContent = "بجهّز الـPDF…";
-        window.html2canvas(node, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+        window.html2canvas(node, { scale: 3, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
           var img = canvas.toDataURL("image/jpeg", 0.95);
           var doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
           doc.addImage(img, "JPEG", 0, 0, 210, 297);
-          doc.save("academy-certificate-" + p.id + ".pdf");
-          printBtn.textContent = "اطبع أو احفظ PDF";
+          savePdf(doc, "academy-certificate-" + p.id + ".pdf", printBtn);
+          if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) {
+            printBtn.textContent = "اطبع أو احفظ PDF";
+          }
         }).catch(function () {
           printBtn.textContent = "اطبع أو احفظ PDF";
           window.print();
