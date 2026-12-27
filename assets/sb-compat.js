@@ -277,18 +277,9 @@
   window.YC.signInGithub = async function () {
     var ctx = await ready();
     var provider = new ctx.m.auth.GithubAuthProvider();
-    try {
-      var cred = await ctx.m.auth.signInWithPopup(ctx.auth, provider);
-      readyPromise = null;
-      return sessionBody(cred.user, await cred.user.getIdToken());
-    } catch (e) {
-      try {
-        await ctx.m.auth.signInWithRedirect(ctx.auth, provider);
-        return null;
-      } catch (e2) {
-        throw new Error(String((e && e.message) || e));
-      }
-    }
+    /* تحويل مباشر: النافذة المنبثقة بتفضل فاضية في بعض المتصفحات، والتحويل بيشتغل في كل مكان */
+    await ctx.m.auth.signInWithRedirect(ctx.auth, provider);
+    return null;
   };
   window.YC.signOut = async function () {
     var ctx = await ready();
