@@ -2470,7 +2470,7 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
   .section a.mini { min-height: 40px; padding: 9px 13px; font-size: 13px; }
   .section a.mini { display: inline-flex; align-items: center; justify-content: center; }
   .section .actions { gap: 8px; }
-  .section .actions > button.primary { flex: 1 1 100%; }
+  .section .actions > button.primary { flex: 0 1 auto; }
   .section .auto-head { flex-wrap: wrap; row-gap: 2px; }
   .screen-desc, .more > p { max-width: 100%; }
 }
