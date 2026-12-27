@@ -150,6 +150,26 @@ await check("أي تعديل بعد الفتح بيتحفظ مشفّر", async (
   assert(w.localStorage.getItem("core.keys.v1") === null, "اتكتبت نسخة نصية");
 });
 
+/* ---------- ٧) تشفير مفاتيح السيرفر ---------- */
+await check("مفاتيح السيرفر بتتشفر وتتفك بنفس الرمز", async () => {
+  const w = third.w;
+  const pack = await w.CoreVault.encryptJSON({ groq: "gsk_SERVER_TEST", github: "ghp_SERVER_TEST" });
+  assert(pack && pack.enc, "مفيش تشفير");
+  assert(JSON.stringify(pack).indexOf("gsk_SERVER_TEST") === -1, "المفتاح باين جوه الحزمة");
+  const back = await w.CoreVault.decryptJSON(pack);
+  assert(back && back.groq === "gsk_SERVER_TEST" && back.github === "ghp_SERVER_TEST", "الفك رجع غلط");
+});
+
+await check("الخزنة المقفولة مابتفكش مفاتيح السيرفر", async () => {
+  const locked = await boot((w) => { w.localStorage.setItem("core.vault.v1", packRaw); });
+  await sleep(400);
+  const pack = { v: 1, enc: "AAAA.BBBB" };
+  const out = await locked.w.CoreVault.decryptJSON(pack);
+  assert(out === null, "فك تشفير والخزنة مقفولة");
+  const enc = await locked.w.CoreVault.encryptJSON({ a: 1 });
+  assert(enc === null, "شفّر والخزنة مقفولة");
+});
+
 const failed = results.filter((r) => !r.ok).length;
 console.log("\n" + (results.length - failed) + "/" + results.length + " فحص خزنة ناجح");
 process.exit(failed ? 1 : 0);
