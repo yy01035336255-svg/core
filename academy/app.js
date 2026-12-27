@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.9";
+  var VERSION = "3.0";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -29,9 +29,25 @@
     prj:  { c: "#7A2F45", s: "#F6E9ED" }
   };
 
+  function shade(hex, f) {
+    var h = String(hex).replace("#", "");
+    var r = Math.round(parseInt(h.substr(0, 2), 16) * f);
+    var g = Math.round(parseInt(h.substr(2, 2), 16) * f);
+    var b = Math.round(parseInt(h.substr(4, 2), 16) * f);
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  /* شعار SVG محلي لكل مسار (مفيش إيموجي ولا CDN) */
+  function logoFor(p) { return "assets/logos/" + p.id + ".svg"; }
+
+  function logoImg(p, cls, size) {
+    return '<img class="' + cls + '" src="' + logoFor(p) + '" alt="" width="' + size + '" height="' + size + '" loading="lazy">';
+  }
+
   function pathStyle(p) {
     var col = PATH_COLORS[p.id] || { c: "#111111", s: "#FBF3D6" };
-    return ' style="--pc:' + col.c + ";--pcs:" + col.s + '"';
+    return ' style="--pc:' + col.c + ";--pcs:" + col.s +
+      ";--pcd1:" + shade(col.c, 0.9) + ";--pcd2:" + shade(col.c, 0.74) + '"';
   }
 
   /* ======================== التقدّم ======================== */
@@ -349,7 +365,7 @@
     DATA.paths.forEach(function (p) {
       var s = stats(p);
       html += '<a class="card" href="#/p/' + esc(p.id) + '"' + pathStyle(p) + ">";
-      html += '<div class="card-top"><span class="card-icon">' + p.icon + '</span><h2 class="card-title">' + esc(p.title) + "</h2></div>";
+      html += '<div class="card-top"><span class="card-icon">' + logoImg(p, "card-logo", 26) + '</span><h2 class="card-title">' + esc(p.title) + "</h2></div>";
       html += '<p class="card-desc">' + esc(p.desc) + "</p>";
       html += '<div class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></div>';
       html += '<div class="card-meta"><span>' + s.total + " دروس</span><span>" + s.done + " مخلص" + (certUnlocked(p) ? " · 🏅" : "") + "</span></div>";
@@ -369,7 +385,7 @@
 
     html += '<section class="page-head"' + pathStyle(p) + ">";
     html += '<a class="crumb" href="#/">← كل المسارات</a>';
-    html += "<h1>" + p.icon + " " + esc(p.title) + "</h1>";
+    html += '<h1 class="with-logo">' + logoImg(p, "h1-logo", 30) + "<span>" + esc(p.title) + "</span></h1>";
     html += "<p>" + esc(p.desc) + "</p>";
     html += '<div class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></div>';
     html += '<p class="done-note">' + s.done + " من " + s.total + " درس مخلص · " + s.solved + " من " + s.total + " اختبار محلول</p>";
@@ -569,7 +585,7 @@
     html2 += '<p class="cert-for">تشهد بأن</p>';
     html2 += '<p class="cert-name">' + esc(studentName()) + '</p>';
     html2 += '<p class="cert-for">أتمّ مسار</p>';
-    html2 += '<p class="cert-path">' + p.icon + " " + esc(p.title) + "</p>";
+    html2 += '<p class="cert-path">' + logoImg(p, "cert-logo", 22) + "<span>" + esc(p.title) + "</span></p>";
     html2 += '<p class="cert-detail">' + s.total + " دروس · " + s.totalQ + " سؤال · نتيجة " + s.score + " من " + s.totalQ + "</p>";
     html2 += "</div>";
     html2 += "</div>";
