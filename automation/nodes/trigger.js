@@ -11,7 +11,7 @@ var WEEKDAYS = [
 
 var node = {
   id: 'trigger',
-  group: 'trigger',
+  group: 'أساسي',
   name: 'المُشغِّل',
   icon: '⚡',
   color: '#f59e0b',
