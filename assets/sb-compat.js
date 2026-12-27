@@ -44,7 +44,7 @@
       var apps = m.app.getApps();
       var app = apps.length ? apps[0] : m.app.initializeApp(c);
       var auth = m.auth.getAuth(app);
-      try { await m.auth.getRedirectResult(auth); } catch (e) {}
+      try { await m.auth.getRedirectResult(auth); } catch (e) { try { localStorage.setItem("core.fb.rdErr", String((e && e.code) || "") + " | " + String((e && e.message) || e)); } catch (e2) {} }
       if (auth.currentUser) return { m: m, auth: auth, user: auth.currentUser };
       var user = await new Promise(function (resolve) {
         var done = false;
