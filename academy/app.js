@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.1";
+  var VERSION = "3.2";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -736,6 +736,114 @@
     }
   }
 
+  /* ======================== البحث في الـ١٠٠ درس ======================== */
+  var SEARCH_INDEX = null;
+
+  function arNormChar(ch) {
+    if (ch >= "\u0610" && ch <= "\u061A") return "";
+    if (ch >= "\u064B" && ch <= "\u065F") return "";
+    if (ch === "\u0640" || ch === "\u0670") return "";
+    var map = { "\u0623": "\u0627", "\u0625": "\u0627", "\u0622": "\u0627", "\u0671": "\u0627",
+                "\u0629": "\u0647", "\u0649": "\u064A", "\u0624": "\u0648", "\u0626": "\u064A",
+                "\u06A9": "\u0643", "\u06CC": "\u064A" };
+    if (map[ch]) return map[ch];
+    return ch.toLowerCase();
+  }
+
+  function arNorm(text) {
+    var out = "", map = [];
+    for (var i = 0; i < text.length; i++) {
+      var c = arNormChar(text[i]);
+      for (var k = 0; k < c.length; k++) { out += c[k]; map.push(i); }
+    }
+    return { t: out, map: map };
+  }
+
+  function buildSearchIndex() {
+    if (SEARCH_INDEX) return SEARCH_INDEX;
+    var rows = [];
+    DATA.paths.forEach(function (p) {
+      p.lessons.forEach(function (l) {
+        var parts = [l.title, l.exercise || "", l.solution || "", l.code ? l.code.text : ""];
+        (l.body || []).forEach(function (b) { parts.push(b); });
+        (l.quiz || []).forEach(function (q) { parts.push(q.q, (q.options || []).join(" ")); });
+        var raw = parts.join("\n");
+        rows.push({ path: p, lesson: l, raw: raw, norm: arNorm(raw), title: arNorm(l.title) });
+      });
+    });
+    SEARCH_INDEX = rows;
+    return rows;
+  }
+
+  function searchLessons(q) {
+    var rows = buildSearchIndex();
+    var nq = arNorm(String(q)).t.trim();
+    if (!nq) return [];
+    var words = nq.split(/\s+/).filter(Boolean);
+    var out = [];
+    rows.forEach(function (r) {
+      var pos = -1;
+      for (var i = 0; i < words.length; i++) {
+        var at = r.norm.t.indexOf(words[i]);
+        if (at === -1) return;
+        if (pos === -1) pos = at;
+      }
+      var origAt = r.norm.map[pos] || 0;
+      var start = Math.max(0, origAt - 45);
+      var snip = r.raw.slice(start, start + 140).replace(/\s+/g, " ").trim();
+      out.push({ path: r.path, lesson: r.lesson, snip: snip, titleHit: r.title.t.indexOf(words[0]) !== -1 });
+    });
+    out.sort(function (a, b) { return (b.titleHit ? 1 : 0) - (a.titleHit ? 1 : 0); });
+    return out;
+  }
+
+  function hl(text, query) {
+    var safe = esc(String(text));
+    var words = arNorm(String(query)).t.split(/\s+/).filter(function (w) { return w.length > 1; });
+    words.forEach(function (w) {
+      var src = arNorm(safe).t;
+      var at = src.indexOf(w);
+      if (at === -1) return;
+      var map = arNorm(safe).map;
+      var from = map[at];
+      var to = map[at + w.length - 1] + 1;
+      safe = safe.slice(0, from) + "<mark>" + safe.slice(from, to) + "</mark>" + safe.slice(to);
+    });
+    return safe;
+  }
+
+  function viewSearch(q) {
+    var query = String(q || "").trim();
+    var hits = query ? searchLessons(query) : [];
+    var html = '<section class="sr-head">';
+    html += "<h1>بحث في الـ" + countLessons() + " درس</h1>";
+    html += '<p class="sr-count">' + (query ? hits.length + " نتيجة لـ «" + esc(query) + "»" : "اكتب حرفين على الأقل — البحث بيتجاهل الهمزات والتاء المربوطة") + "</p>";
+    html += "</section>";
+    if (query && !hits.length) {
+      html += '<p class="empty">مفيش درس فيه الكلمة دي. جرّب كلمة أقصر أو مرادف تاني.</p>';
+      renderInto(html);
+      return;
+    }
+    if (hits.length) {
+      html += '<ul class="sr-list">';
+      hits.forEach(function (h) {
+        html += '<li><a class="sr-item" href="#/l/' + esc(h.lesson.id) + '"' + pathStyle(h.path) + ">";
+        html += '<span class="sr-path">' + logoImg(h.path, "sr-logo", 16) + esc(h.path.title) + "</span>";
+        html += '<span class="sr-title">' + hl(h.lesson.title, query) + "</span>";
+        html += '<span class="sr-snip">' + hl(h.snip, query) + "</span>";
+        html += "</a></li>";
+      });
+      html += "</ul>";
+    }
+    renderInto(html);
+  }
+
+  function countLessons() {
+    var n = 0;
+    DATA.paths.forEach(function (p) { n += p.lessons.length; });
+    return n;
+  }
+
   /* ======================== الراوتر ======================== */
   function render() {
     var hash = (location.hash || "").replace(/^#\/?/, "");
@@ -749,6 +857,10 @@
       var hit = findLesson(parts[1]);
       if (hit) { viewLesson(hit.path, hit.lesson); return; }
     }
+    if (parts[0] === "q") {
+      viewSearch(decodeURIComponent(parts.slice(1).join("/")));
+      return;
+    }
     if (parts[0] === "c" && parts[1]) {
       var cp = findPath(parts[1]);
       if (cp) { viewCert(cp); return; }
@@ -760,6 +872,28 @@
     render();
     window.scrollTo(0, 0);
   });
+
+  var qInput = document.getElementById("q");
+  if (qInput) {
+    if (location.hash.indexOf("#/q/") === 0) {
+      try { qInput.value = decodeURIComponent(location.hash.replace("#/q/", "")); } catch (e) {}
+    }
+    var qTimer = null;
+    qInput.addEventListener("input", function () {
+      clearTimeout(qTimer);
+      var v = qInput.value;
+      qTimer = setTimeout(function () {
+        var t = v.trim();
+        if (t.length >= 2) {
+          try { history.replaceState(null, "", "#/q/" + encodeURIComponent(t)); } catch (e) { location.hash = "#/q/" + encodeURIComponent(t); }
+          render();
+        } else if ((location.hash || "").indexOf("#/q/") === 0) {
+          try { history.replaceState(null, "", "#/"); } catch (e) { location.hash = "#/"; }
+          render();
+        }
+      }, 130);
+    });
+  }
 
   var resetBtn = document.getElementById("reset-btn");
   if (resetBtn) {
