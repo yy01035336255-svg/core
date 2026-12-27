@@ -11,9 +11,40 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.4";
+  var VERSION = "3.5";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
+
+  /* بنك الأسئلة والمواعيد بيتقرا من exams.json — يتحدّث من لوحة التحكم من غير كود.
+     لو الملف مش موجود (أول زيارة أوفلاين) بنكمّل بالبنك المدمج في المحتوى. */
+  var EXAMS = { loaded: false };
+
+  function applyExams(cfg) {
+    if (!cfg || !cfg.paths) return;
+    EXAMS.loaded = true;
+    Object.keys(cfg.paths).forEach(function (id) {
+      var p = findPath(id);
+      if (!p) return;
+      var e = cfg.paths[id] || {};
+      if (e.questions && e.questions.length) p.exam = e.questions;
+      p.examDate = e.date || null;
+      p.examPass = e.pass || 70;
+      p.examSize = e.size || 10;
+    });
+    EXAM_PASS = 70;
+  }
+
+  function loadExams() {
+    if (!window.fetch) return;
+    fetch("exams.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) {
+        if (!cfg) return;
+        applyExams(cfg);
+        render();
+      })
+      .catch(function () {});
+  }
 
   /* لون ورسمة كل مسار (جدول معتمد من مستر يوسف) — لون هادي + خلفيته الفاتحة */
   var PATH_COLORS = {
@@ -439,7 +470,8 @@
       html += "<p>بنك " + examBank(p).length + " سؤال، كل محاولة بتسحب " + Math.min(EXAM_SIZE, examBank(p).length) + " أسئلة عشوائية باختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.";
       if (ex) html += ' <strong class="exam-best">أفضل نتيجة: ' + ex.best + " من " + ex.total + (ex.passed ? " ✓" : "") + "</strong>";
       html += "</p>";
-      html += '<a class="btn" href="#/e/' + esc(p.id) + '">ابدأ الامتحان</a></div></div>';
+      if (examOpen(p)) html += '<a class="btn" href="#/e/' + esc(p.id) + '">ابدأ الامتحان</a></div></div>';
+      else html += '<p class="exam-closed">الامتحان بيفتح يوم ' + examDateLabel(p) + "</p></div></div>";
     }
 
     html += '<div class="cert-box' + (unlocked ? " open" : "") + '"' + pathStyle(p) + ">";
@@ -784,6 +816,18 @@
 
   function examBank(p) { return (p && p.exam && p.exam.length) ? p.exam : []; }
 
+  function examOpen(p) {
+    if (!p.examDate) return true;
+    var today = new Date().toISOString().slice(0, 10);
+    return today >= String(p.examDate).slice(0, 10);
+  }
+
+  function examDateLabel(p) {
+    if (!p.examDate) return "";
+    var d = String(p.examDate).slice(0, 10).split("-");
+    return d[2] + "/" + d[1] + "/" + d[0];
+  }
+
   function shuffled(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -808,6 +852,10 @@
   function viewExam(p) {
     var bank = examBank(p);
     if (!bank.length) { renderInto('<p class="empty">الامتحان النهائي للمسار ده لسه بيتجهز.</p>'); return; }
+    if (!examOpen(p)) {
+      renderInto('<p class="empty">الامتحان بيفتح يوم ' + examDateLabel(p) + " — تعالَ بعد كده.</p>");
+      return;
+    }
     if (!examRun || examRun.pathId !== p.id) startExam(p);
     var items = examRun.items;
 
@@ -1046,6 +1094,8 @@
       render();
     });
   }
+
+  loadExams();
 
   var badge = document.getElementById("ver-badge");
   if (badge) badge.textContent = "الأكاديمية · v" + VERSION;

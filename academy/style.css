@@ -293,3 +293,4 @@ mark{background:var(--yellow);color:var(--ink);border-radius:3px;padding:0 2px}
 }
 .cert-exam{font-weight:700}
 .exam-best{color:var(--ink);font-weight:800}
+.exam-closed{margin:0;font-size:.84rem;color:var(--muted);font-weight:700}
