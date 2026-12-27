@@ -96,6 +96,15 @@
     </section>
 
 
+    <section class="ag-card" id="ag-rules-card">
+      <div class="ag-card__head"><h2 class="ag-card__title">قواعد التعلم</h2><span class="ag-chip" id="ag-rules-count">—</span></div>
+      <div class="ag-body">
+        <ul class="ag-plan" id="ag-rules-list"></ul>
+        <p class="ag-hint" id="ag-rules-note">كل فشل بيتحوّل قاعدة مكتوبة في agent/rules.json، والقواعد بتتقرأ قبل كل مهمة.</p>
+        <a class="ag-btn ag-btn--ghost ag-btn--sm" href="../rules/">افتح صفحة القواعد</a>
+      </div>
+    </section>
+
     <section class="ag-card" id="ag-quota-card" hidden>
       <div class="ag-card__head"><h2 class="ag-card__title">الحصة</h2><span class="ag-chip">تقدير</span></div>
       <div class="ag-body" id="ag-quota-body"></div>
@@ -425,6 +434,33 @@
   });
   back.addEventListener("click", function () { show("chat"); });
   show("chat");
+})();
+</script>
+<script>
+/* قواعد التعلم في اللوحة: بتقرا نفس الملف اللي الإيجنت بيقراه قبل كل تشغيل */
+(function () {
+  var count = document.getElementById("ag-rules-count");
+  var list = document.getElementById("ag-rules-list");
+  var note = document.getElementById("ag-rules-note");
+  if (!count || !list) return;
+  fetch("../agent/rules.json", { cache: "no-store" })
+    .then(function (response) { return response.ok ? response.json() : null; })
+    .then(function (data) {
+      var items = (data && data.items) || [];
+      var live = items.filter(function (r) { return !r.disabled; });
+      count.textContent = live.length + " مفعّلة";
+      if (!live.length) {
+        list.innerHTML = '<li class="ag-step">مفيش قواعد لسه — أول فشل هيسجّل واحدة.</li>';
+        return;
+      }
+      list.innerHTML = live.slice(-6).reverse().map(function (rule) {
+        var hits = rule.hits ? " · اتطبقت " + rule.hits + " مرة" : "";
+        var why = rule.why ? "<br><span class=\"ag-hint\">" + rule.why + "</span>" : "";
+        return '<li class="ag-step"><span class="ag-step__title">#' + rule.id + " — " + rule.text + hits + why + "</span></li>";
+      }).join("");
+      note.textContent = "القواعد دي بتتحقن في برومبت كل تشغيل — مش مجرد ملاحظات.";
+    })
+    .catch(function () { count.textContent = "مش مقروء"; });
 })();
 </script>
 </body>

@@ -30,7 +30,7 @@
   .covtitle h1{font-size:34px;margin:6px 0 10px}
   .covtitle .target{font-size:15px;color:var(--muted)}
   .scorebox{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:26mm}
-  .score{display:flex;align-items:baseline;gap:4px;font-size:40px;font-weight:900;line-height:1;color:var(--brand)}
+  .score{display:flex;align-items:baseline;gap:4px;direction:ltr;font-size:40px;font-weight:900;line-height:1;color:var(--brand)}
   .score small{font-size:13px;color:var(--muted);font-weight:600}
   .bars{flex:1;display:flex;flex-direction:column;gap:6px}
   .bar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
@@ -69,6 +69,9 @@
 <script>
 window.renderReport = function (data) {
   var d = data || {};
+  var brand = d.brand || {};
+  var brandName = brand.name || "افحص نظامي";
+  var brandLine = [brand.phone, brand.email].filter(Boolean).join(" · ");
   var sevAr = { critical:"حرجة", high:"عالية", medium:"متوسطة", low:"منخفضة", info:"معلومة" };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
     return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); };
@@ -85,8 +88,9 @@ window.renderReport = function (data) {
   var cover =
     '<section class="page cover">' +
       '<div class="brandrow">' +
-        '<div class="logo"><span class="mark">⌂</span><span>افحص نظامي</span></div>' +
-        '<div class="meta">تقرير أمان · إصدار ' + esc(d.version || "1.0") + '<br>' + esc(d.date || "") + '</div>' +
+        '<div class="logo"><span class="mark">⌂</span><span>' + esc(brandName) + '</span></div>' +
+        '<div class="meta">تقرير أمان · إصدار ' + esc(d.version || "1.0") + '<br>' + esc(d.date || "") +
+          (d.report_id ? '<br>رقم التقرير: ' + esc(d.report_id) : '') + '</div>' +
       '</div>' +
       '<div class="covtitle">' +
         '<div class="kicker">تقرير فحص أمان</div>' +
@@ -98,7 +102,7 @@ window.renderReport = function (data) {
           '<div class="bars">' + ["critical","high","medium","low","info"].map(bar).join("") + '</div>' +
         '</div>' +
       '</div>' +
-      '<div class="foot"><span>سري — للعميل المذكور فقط</span><span>صفحة 1</span></div>' +
+      '<div class="foot"><span>سري — للعميل المذكور فقط</span><span>' + (d.valid_until ? 'صالح للعرض لحد ' + esc(d.valid_until) + ' · ' : '') + 'صفحة 1</span></div>' +
     '</section>';
   var summary =
     '<section class="page">' +
@@ -114,11 +118,11 @@ window.renderReport = function (data) {
       '</tbody></table>' +
       '<h2>خطة الإصلاح</h2>' +
       '<div class="plan">' +
-        '<div><h3>خلال ٧ أيام</h3><ul>' + (d.plan7 || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>' +
-        '<div><h3>خلال ٣٠ يوم</h3><ul>' + (d.plan30 || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>' +
-        '<div><h3>خلال ٩٠ يوم</h3><ul>' + (d.plan90 || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>' +
+        '<div><h3>خلال 7 أيام</h3><ul>' + (d.plan7 || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>' +
+        '<div><h3>خلال 30 يوم</h3><ul>' + (d.plan30 || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>' +
+        '<div><h3>خلال 90 يوم</h3><ul>' + (d.plan90 || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>' +
       '</div>' +
-      '<div class="foot"><span>افحص نظامي</span><span>صفحة 2</span></div>' +
+      '<div class="foot"><span>' + esc(brandName) + '</span><span>صفحة 2</span></div>' +
     '</section>';
   var findings =
     '<section class="page">' +
@@ -140,13 +144,33 @@ window.renderReport = function (data) {
       '<div class="disc">هذا التقرير يوثّق حالة الهدف وقت الفحص فقط. الفحص تم بموافقة صاحب الهدف وبدون أي محاولة تعطيل أو تعديل أو وصول لبيانات. النتائج إثبات حالة، وليست تنفيذًا لأي حكم أو مطالبة.</div>' +
       '<div class="foot"><span>سري — للعميل المذكور فقط</span><span>صفحة 3</span></div>' +
     '</section>';
-  document.getElementById("out").innerHTML = cover + summary + findings;
+  var offer =
+    '<section class="page">' +
+      '<h2>العرض والتفعيل</h2>' +
+      '<p>التقرير ده بيوصّف حالة <span dir="ltr">' + esc(d.target || "") + '</span> وقت الفحص، وبيقول كل مشكلة بدليلها وخطة إصلاحها.</p>' +
+      '<h3>اللي داخل في العرض</h3>' +
+      '<ul style="padding-inline-start:20px;font-size:12px">' +
+        '<li>درجة أمان من 100 مع تفصيل كل ملاحظة بخطورتها.</li>' +
+        '<li>دليل مكتوب لكل ملاحظة (استعلام DNS أو بورت أو ثغرة مسجلة) — مش كلام عام.</li>' +
+        '<li>خطة إصلاح مرتبة: 7 أيام، 30 يوم، 90 يوم.</li>' +
+        '<li>مراجعة تنفيذ الإصلاح بعد ما تخلص (اختياري حسب الاتفاق).</li>' +
+      '</ul>' +
+      (brand.price ? '<div class="scorebox" style="margin-top:14px"><div class="score"><span>' + esc(brand.price) + '</span><small>' + esc(brand.currency || "ج.م") + '</small></div><div class="bars"><div class="kv"><b>سعر التقرير:</b> <span dir="ltr">' + esc(brand.price) + ' ' + esc(brand.currency || "ج.م") + '</span> — شامل الفحص والتقرير.</div>' + (d.valid_until ? '<div class="kv"><b>العرض صالح لحد:</b> ' + esc(d.valid_until) + '</div>' : '') + '</div></div>' : (d.valid_until ? '<div class="kv"><b>العرض صالح لحد:</b> ' + esc(d.valid_until) + '</div>' : '')) +
+      '<h3 style="margin-top:18px">للتواصل</h3>' +
+      '<div class="kv"><b>' + esc(brandName) + '</b>' + (brandLine ? '<br><span dir="ltr">' + esc(brandLine) + '</span>' : '') + '</div>' +
+      '<div class="kv" style="margin-top:18px">العميل: ..................................   التوقيع: ..................................   التاريخ: ....................</div>' +
+      '<div class="disc">الفحص سلبي واتعمل بموافقة صاحب الهدف. مفيش أي محاولة دخول أو تعطيل أو وصول لبيانات. التقرير بيوصّف الحالة وقت الفحص فقط، ومش ضمان إن الهدف مايتخرقش بعد كده.</div>' +
+      '<div class="foot"><span>' + esc(brandName) + '</span><span>صفحة 4</span></div>' +
+    '</section>';
+  document.getElementById("out").innerHTML = cover + summary + findings + offer;
   return true;
 };
 /* معاينة: افتح template.html?demo=1 */
 if (location.search.indexOf("demo") > -1) {
   window.renderReport({
-    customer: "عميل تجريبي", target: "example.com", date: new Date().toISOString().slice(0,10), version: "1.0", score: 72,
+    customer: "عميل تجريبي", target: "example.com", date: new Date().toISOString().slice(0,10), version: "1.1", score: 72,
+    report_id: "SC-20261227-DEMO", valid_until: new Date(Date.now() + 30*864e5).toISOString().slice(0,10),
+    brand: { name: "افحص نظامي", phone: "01000000000", email: "you@example.com", price: "1500" },
     counts: { critical: 1, high: 2, medium: 3, low: 4, info: 2 },
     summary: [
       "الفحص اتغطى 12 نقطة أساسية في الموقع والسيرفر. النتيجة 72 من 100.",

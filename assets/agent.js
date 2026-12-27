@@ -431,6 +431,24 @@
     try { store.set(RULES_KEY, JSON.stringify((list || []).slice(-RULES_MAX))); } catch (e) {}
   }
 
+  /* قواعد السيرفر: نفس الملف اللي الإيجنت بيقراه قبل كل تشغيل (agent/rules.json) */
+  var SERVER_RULES = [];
+  try {
+    if (typeof fetch === "function") {
+      fetch("agent/rules.json", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { SERVER_RULES = ((d && d.items) || []).filter(function (x) { return !x.disabled; }); })
+        .catch(function () {});
+    }
+  } catch (e) {}
+
+  function serverRules() {
+    return SERVER_RULES.map(function (r) {
+      return { id: "s" + r.id, text: r.text, pattern: r.pattern || "", why: r.why || "",
+        source: "سيرفر: " + (r.source || ""), at: r.at || "", disabled: false, hits: r.hits || 0, server: true };
+    });
+  }
+
   function ruleAdd(text, source, pattern, why) {
     var body = clip(String(text || ""), 240);
     if (!body) return null;
@@ -448,7 +466,7 @@
     return item;
   }
 
-  function rulesActive() { return rulesLoad().filter(function (r) { return !r.disabled; }); }
+  function rulesActive() { return rulesLoad().filter(function (r) { return !r.disabled; }).concat(serverRules()); }
 
   function rulesMatch(text) {
     var out = [];
@@ -2052,6 +2070,10 @@
         lines.push("الدرجة: " + report.score + "/100 · حرجة " + report.counts.critical + " · عالية " + report.counts.high + " · متوسطة " + report.counts.medium + " · معلومة " + report.counts.info);
         report.findings.slice(0, 5).forEach(function (f) { lines.push("• " + f.title + " [" + f.severity + "]"); });
         lines.push("التقرير الكامل (غلاف + ملخص + أدلة + خطة + إخلاء مسؤولية) جاهز للطباعة PDF: " + viewUrl);
+        try {
+          var formUrl = new URL("syscheck/", location.href).href;
+          lines.push("فورم العميل (فحص + تقرير + سعر + لينك مشاركة): " + formUrl);
+        } catch (e) {}
         return { ok: true, text: lines.join("\n") };
       }, function () {
         var weight2 = { critical: 30, high: 14, medium: 7, low: 3, info: 0 };
@@ -2133,8 +2155,10 @@
       }
       var active = list.filter(function (r) { return !r.disabled; }).length;
       var lines = ["قواعد التعلم (" + active + " مفعّلة من " + list.length + "):"];
-      list.forEach(function (r) {
-        lines.push((r.disabled ? "⏸ " : "✓ ") + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
+      var live = rulesActive();
+      if (live.length !== list.length) lines[0] = "قواعد التعلم (" + live.length + " مفعّلة: " + list.length + " على الجهاز + " + serverRules().length + " على السيرفر):";
+      live.forEach(function (r) {
+        lines.push((r.server ? "🌐 " : (r.disabled ? "⏸ " : "✓ ")) + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
       });
       lines.push("للتحكم: «عطّل قاعدة ٢» · «فعّل قاعدة ٢» · «امسح قاعدة ٢» · «أضف قاعدة: ...». الصفحة: rules/");
       return { ok: true, text: lines.join("\n") };

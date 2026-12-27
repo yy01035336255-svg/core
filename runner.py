@@ -30,6 +30,7 @@ import urllib.error
 import urllib.request
 
 import router
+import rules as rules_book
 
 API = "https://api.github.com"
 MAX_COMMENT = 60000
@@ -183,24 +184,46 @@ def main() -> int:
 
     history = build_history(repo, number, token, owner, comment_id) if number else []
     header = f"**الأمر:** {command[:1200]}\n\n---\n\n"
+
+    # قواعد التعلم: بتتحقن في البرومبت قبل أي شغل، فالإيجنت بيقراها كل مرة
+    book = rules_book.load()
+    live_rules = rules_book.active(book)
+    related = rules_book.match(live_rules, command)
+    system = router.DEFAULT_SYSTEM + rules_book.block(live_rules)
+
     footer = (
         f"\n\n---\n_الرسائل في الموضوع: {len(history)} · "
-        f"النوع: `{task}` · الموديل: `{model}`_"
+        f"النوع: `{task}` · الموديل: `{model}` · قواعد: {len(live_rules)}_"
     )
 
     try:
-        answer = router.ask(command, task=task, history=history)
+        answer = router.ask(command, task=task, history=history, system=system)
     except router.MissingKey as error:
         reply(str(error) + footer)
         return 0
     except router.ModelError as error:
+        rules_book.learn(
+            f"الموديل رفض أمر من نوع «{task}» — قبل إعادته: قصّر الأمر أو غيّر النوع.",
+            why=str(error)[:200],
+            source="فشل: موديل رفض الأمر",
+        )
         reply(f"الموديل رفض الطلب.\n\n```\n{error}\n```" + footer)
         return 1
     except Exception as error:  # noqa: BLE001 - report anything unexpected in the Issue
+        rules_book.learn(
+            f"الأمر «{command[:60]}» كسر الإيجنت ({type(error).__name__}) — قبل إعادته راجع المدخلات أو صلّح الخطأ.",
+            why=str(error)[:200],
+            source="فشل: خطأ مش متوقع",
+        )
         reply(f"حصل خطأ مش متوقع.\n\n```\n{type(error).__name__}: {error}\n```" + footer)
         return 1
 
-    reply(header + answer + footer)
+    rules_book.touch(related)
+    hint = ""
+    if related:
+        hint = "\n\n_قواعد اتبعتت في الشغل ده: " + " · ".join(
+            f"{item.get('id')}) {item.get('text')}" for item in related[:3]) + "_"
+    reply(header + answer + footer + hint)
     return 0
 
 

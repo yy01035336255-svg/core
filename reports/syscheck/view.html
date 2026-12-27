@@ -24,6 +24,8 @@
   <b>تقرير «افحص نظامي»</b>
   <form class="meta" id="meta" autocomplete="off">
     <input id="m-customer" placeholder="اسم العميل" aria-label="اسم العميل">
+    <input id="m-brand" placeholder="اسم نشاطك" aria-label="اسم النشاط">
+    <input id="m-price" placeholder="السعر" aria-label="السعر" dir="ltr">
     <input id="m-target" placeholder="الموقع / الهدف" aria-label="الموقع أو الهدف">
     <input id="m-date" type="date" aria-label="التاريخ">
     <input id="m-scope" placeholder="نطاق الفحص" aria-label="نطاق الفحص">
@@ -40,6 +42,19 @@
 <script>
   var f = document.getElementById('f');
   var msg = document.getElementById('msg');
+  /* لينك مشاركة: view.html#r=<base64> — التقرير كله جوه اللينك، مفيش أي حاجة بتترفع لسيرفر */
+  function fromHash() {
+    var m = /[#&]r=([A-Za-z0-9\-_]+)/.exec(location.hash || '');
+    if (!m) return null;
+    try {
+      var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      var data = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if (!data || !data.target) return null;
+      try { localStorage.setItem('agent.syscheck.report', JSON.stringify(data)); } catch (e) {}
+      return data;
+    } catch (e) { return null; }
+  }
   function render() {
     var d = null;
     try { d = JSON.parse(localStorage.getItem('agent.syscheck.report') || 'null'); } catch (e) { d = null; }
@@ -52,6 +67,8 @@
   }
   var F = {
     customer: document.getElementById('m-customer'),
+    brand: document.getElementById('m-brand'),
+    price: document.getElementById('m-price'),
     target: document.getElementById('m-target'),
     date: document.getElementById('m-date'),
     scope: document.getElementById('m-scope')
@@ -66,12 +83,15 @@
   function fill(d) {
     if (!d) return;
     F.customer.value = d.customer || "";
+    F.brand.value = (d.brand && d.brand.name) || "";
+    F.price.value = (d.brand && d.brand.price) || "";
     F.target.value = d.target || "";
     F.date.value = (d.date || "").slice(0, 10);
     F.scope.value = [].concat(d.scope || []).join(" · ");
   }
 
   f.addEventListener('load', function () {
+    fromHash();
     var d = stored();
     fill(d);
     render();
@@ -82,6 +102,7 @@
     var d = stored();
     if (!d) { msg.textContent = 'مفيش تقرير لسه — اعمل الفحص الأول.'; return; }
     d.customer = F.customer.value.trim();
+    d.brand = { name: F.brand.value.trim(), price: F.price.value.trim(), phone: (d.brand && d.brand.phone) || "", email: (d.brand && d.brand.email) || "" };
     d.target = F.target.value.trim();
     d.date = F.date.value || d.date;
     d.scope = F.scope.value.split(/\s*[·,،\n]\s*/).map(function (x) { return x.trim(); }).filter(Boolean);

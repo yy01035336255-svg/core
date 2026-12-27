@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>افحص نظامي — تقرير أمان لموقعك</title>
+<style>
+  :root{--ink:#0b1f1c;--muted:#5b6b68;--line:#d8e2e0;--brand:#0f766e;--brand2:#14b8a6;
+    --crit:#b91c1c;--high:#dc2626;--med:#d97706;--low:#0f766e;--info:#475569}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef3f2;color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,sans-serif;font-size:14px;line-height:1.7}
+  header{background:#0b3b36;color:#d7f5ef;padding:20px}
+  header .wrap{max-width:860px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  header h1{margin:0;font-size:21px}
+  header p{margin:4px 0 0;font-size:12.5px;color:#9fd8cd}
+  .mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:flex;align-items:center;justify-content:center;font-size:19px}
+  main{max-width:860px;margin:0 auto;padding:18px 16px 70px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:16px;color:var(--brand)}
+  label{display:block;font-size:12.5px;font-weight:700;margin:10px 0 4px}
+  input[type=text],input[type=email],input[type=tel],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  textarea{min-height:64px;resize:vertical}
+  .two{display:flex;gap:10px;flex-wrap:wrap}
+  .two > div{flex:1;min-width:220px}
+  .check{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px}
+  .check input{margin-top:4px}
+  button{border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer}
+  .primary{background:var(--brand);color:#fff}
+  .ghost{background:#e6efed;color:#0b1f1c}
+  .dark{background:#0b3b36;color:#d7f5ef}
+  button[disabled]{opacity:.55;cursor:default}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .score{display:flex;align-items:baseline;gap:6px;font-size:44px;font-weight:900;color:var(--brand);line-height:1}
+  .score small{font-size:14px;color:var(--muted);font-weight:700}
+  .bars{flex:1;min-width:200px}
+  .bar{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+  .bar .track{flex:1;height:8px;background:#eef3f2;border-radius:99px;overflow:hidden}
+  .bar .fill{display:block;height:100%}
+  .finding{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:10px}
+  .finding .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .sev{font-weight:900;white-space:nowrap;font-size:12px}
+  .sev.critical{color:var(--crit)} .sev.high{color:var(--high)} .sev.medium{color:var(--med)}
+  .sev.low{color:var(--low)} .sev.info{color:var(--info)}
+  .ev{background:#0b1f1c;color:#d7f5ef;border-radius:8px;padding:8px 10px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:6px 0;text-align:start}
+  .kv{font-size:12.5px;margin:4px 0}
+  .kv b{color:#123}
+  .steps{margin:0;padding-inline-start:20px;font-size:12.5px}
+  .ok{color:var(--brand);font-weight:800}
+  .bad{color:var(--crit);font-weight:800}
+  .grid{display:flex;gap:10px;flex-wrap:wrap}
+  .grid > .card{flex:1;min-width:220px;margin:0}
+  iframe{position:fixed;left:-9999px;top:0;width:210mm;height:297mm;border:0}
+  .foot{color:var(--muted);font-size:11.5px;text-align:center;margin-top:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="row">
+      <span class="mark">🛡</span>
+      <div>
+        <h1 id="brand-name">افحص نظامي</h1>
+        <p id="brand-tag">تقرير أمان جاهز للعميل: درجة من 100، دليل على كل مشكلة، وخطة إصلاح. الفحص سلبي — بدون أي محاولة اختراق.</p>
+      </div>
+    </div>
+    <button class="ghost" type="button" id="open-brand">بيانات نشاطي</button>
+  </div>
+</header>
+<main>
+  <div class="card" id="brand-card" hidden>
+    <h2>بيانات نشاطك — بتظهر على التقرير وبتتحفظ على جهازك بس</h2>
+    <div class="two">
+      <div><label for="b-name">اسم النشاط</label><input id="b-name" type="text" placeholder="مثال: أمن السيرفرات — أحمد"></div>
+      <div><label for="b-phone">رقم الواتساب</label><input id="b-phone" type="tel" placeholder="01xxxxxxxxx" dir="ltr"></div>
+    </div>
+    <div class="two">
+      <div><label for="b-email">الإيميل</label><input id="b-email" type="email" placeholder="you@example.com" dir="ltr"></div>
+      <div><label for="b-price">سعر التقرير</label><input id="b-price" type="text" placeholder="1500" dir="ltr"></div>
+    </div>
+    <p class="hint">السعر والعملة بيظهروا في صفحة العرض آخر التقرير. سيبهم فاضيين لو مش عايز سعر.</p>
+    <div class="row"><button class="primary" type="button" id="save-brand">حفظ على الجهاز</button><span class="hint" id="brand-msg"></span></div>
+  </div>
+
+  <form class="card" id="form" autocomplete="on">
+    <h2>طلب فحص</h2>
+    <div class="two">
+      <div><label for="f-customer">اسم العميل أو النشاط</label><input id="f-customer" type="text" placeholder="اسم صاحب الموقع أو الشركة" required></div>
+      <div><label for="f-target">الموقع أو الدومين</label><input id="f-target" type="text" placeholder="example.com" dir="ltr" required></div>
+    </div>
+    <div class="two">
+      <div><label for="f-email">إيميل العميل (اختياري)</label><input id="f-email" type="email" placeholder="client@example.com" dir="ltr"></div>
+      <div><label for="f-phone">واتساب العميل (اختياري)</label><input id="f-phone" type="tel" placeholder="01xxxxxxxxx" dir="ltr"></div>
+    </div>
+    <label for="f-note">ملاحظات للفحص (اختياري)</label>
+    <textarea id="f-note" placeholder="مثال: الموقع متجر، ومحتاج أعرف لو فيه بورتات مفتوحة أو بريد قابل للتزوير"></textarea>
+    <div class="check">
+      <input type="checkbox" id="f-consent">
+      <label for="f-consent" style="margin:0;font-weight:400">الموقع بتاعي أو عندي إذن من صاحبه بفحصه فحص سلبي (DNS + بورتات معروفة + ثغرات مسجلة). مفيش أي محاولة اختراق أو تعطيل.</label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" type="submit" id="run">ابدأ الفحص</button>
+      <span class="hint" id="msg">الفحص بياخد من 5 لـ 15 ثانية.</span>
+    </div>
+  </form>
+
+  <div class="card" id="result" hidden>
+    <h2>النتيجة</h2>
+    <div class="row" style="gap:18px">
+      <div class="score"><span id="r-score">—</span><small>/100</small></div>
+      <div class="bars" id="r-bars"></div>
+    </div>
+    <p class="hint" id="r-summary"></p>
+    <div class="row" style="margin:12px 0 4px">
+      <button class="primary" type="button" id="pdf">نزّل PDF</button>
+      <button class="ghost" type="button" id="full">التقرير الكامل</button>
+      <button class="ghost" type="button" id="copy">انسخ لينك التقرير</button>
+      <button class="dark" type="button" id="wa">ابعته للعميل على واتساب</button>
+    </div>
+    <p class="hint" id="pdf-msg"></p>
+    <div id="r-findings"></div>
+  </div>
+
+  <div class="card" id="leads-card" hidden>
+    <h2>طلبات اتعملت من الجهاز ده</h2>
+    <div id="leads"></div>
+  </div>
+
+  <p class="foot">الفحص سلبي بالكامل: استعلامات DNS عامة + قاعدة البورتات المعروفة + الثغرات المسجلة. مفيش أي محاولة دخول أو تعديل.</p>
+</main>
+<iframe id="frame" src="../reports/syscheck/template.html" title="التقرير"></iframe>
+<script src="../assets/vendor/html2canvas.min.js"></script>
+<script src="../assets/vendor/jspdf.umd.min.js"></script>
+<script>
+/* فورم العميل + محرّك التقرير: كله في المتصفح، مفيش سيرفر ومفيش أي بيانات بتطلع منه.
+   الفحص سلبي: DNS عام (dns.google) + قاعدة البورتات والثغرات المسجلة (internetdb.shodan.io). */
+(function () {
+  "use strict";
+  var BRAND_KEY = "syscheck.brand.v1";
+  var REPORT_KEY = "agent.syscheck.report";
+  var LEADS_KEY = "syscheck.leads.v1";
+  var SEV = { critical: "حرجة", high: "عالية", medium: "متوسطة", low: "منخفضة", info: "معلومة" };
+  var WEIGHT = { critical: 30, high: 14, medium: 7, low: 3, info: 0 };
+  var RISKY = [21, 23, 25, 110, 143, 445, 3306, 5432, 6379, 9200, 11211, 27017];
+  var current = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function plusDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+  function read(key, fallback) { try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+
+  /* ---------- بيانات النشاط ---------- */
+  var brand = read(BRAND_KEY, {});
+  function paintBrand() {
+    $("brand-name").textContent = brand.name || "افحص نظامي";
+    $("b-name").value = brand.name || "";
+    $("b-phone").value = brand.phone || "";
+    $("b-email").value = brand.email || "";
+    $("b-price").value = brand.price || "";
+  }
+  $("open-brand").addEventListener("click", function () { $("brand-card").hidden = !$("brand-card").hidden; });
+  $("save-brand").addEventListener("click", function () {
+    brand = { name: $("b-name").value.trim(), phone: $("b-phone").value.trim(), email: $("b-email").value.trim(), price: $("b-price").value.trim() };
+    write(BRAND_KEY, brand);
+    paintBrand();
+    $("brand-msg").textContent = "اتحفظ على جهازك.";
+  });
+
+  /* ---------- الفحص ---------- */
+  function dns(name, type) {
+    var url = "https://dns.google/resolve?name=" + encodeURIComponent(name) + "&type=" + type;
+    return fetch(url, { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return ((d && d.Answer) || []).map(function (a) { return String(a.data || ""); }); })
+      .catch(function () { return []; });
+  }
+  function internetdb(ip) {
+    return fetch("https://internetdb.shodan.io/" + encodeURIComponent(ip), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function scan(input, customer) {
+    var host = String(input || "").replace(/^https?:\/\//i, "").replace(/\/.*$/, "").trim().toLowerCase();
+    var report = {
+      customer: customer || "عميل",
+      target: host,
+      date: today(),
+      version: "1.1",
+      report_id: "SC-" + today().replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+      valid_until: plusDays(30),
+      score: 100,
+      counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+      summary: [], findings: [], plan7: [], plan30: [], plan90: [],
+      brand: brand,
+      scope: [
+        "فحص سلبي (passive) للمعلومات المنشورة عن الهدف: سجلات DNS، البورتات المعروفة، والثغرات المسجلة على الآيبي.",
+        "مفيش أي محاولة اختراق أو تعطيل أو وصول لبيانات.",
+        "الفحص اتعمل بموافقة صاحب الهدف، والنتائج بتوصف الحالة وقت الفحص فقط."
+      ]
+    };
+    var add = function (f) { report.findings.push(f); report.counts[f.severity] = (report.counts[f.severity] || 0) + 1; };
+
+    return Promise.all([dns(host, "A"), dns(host, "MX"), dns(host, "TXT"), dns("_dmarc." + host, "TXT")])
+      .then(function (out) {
+        var a = out[0] || [], mx = out[1] || [], txt = out[2] || [], dmarc = out[3] || [];
+        var ip = (a.filter(function (x) { return /^\d+\.\d+\.\d+\.\d+$/.test(x); })[0]) || "";
+        if (!a.length) {
+          add({ id: "F-DNS", title: "الدومين مش بيرجّع عنوان IP (A record)", severity: "high", cwe: "—",
+            evidence: "استعلام DNS لنوع A على " + host + " رجع فاضي.",
+            impact: "الموقع مش هيفتح لأي حد، أو الدومين مش متسجل صح.",
+            fix: ["اتأكد إن الدومين متسجل ومربوط بالاستضافة", "أضف A record للآيبي الصح"], refs: ["DNS A record"] });
+        }
+        if (!mx.length) {
+          add({ id: "F-MX", title: "مفيش سجلات بريد (MX)", severity: "info", cwe: "—",
+            evidence: "استعلام MX على " + host + " رجع فاضي.",
+            impact: "مش هتقدر تستقبل بريد على الدومين ده.", fix: ["لو محتاج بريد، أضف MX من مزوّد البريد"], refs: ["DNS MX"] });
+        }
+        if (!txt.filter(function (t) { return /v=spf1/i.test(t); }).length) {
+          add({ id: "F-SPF", title: "مفيش SPF — أي حد يقدر يزوّر بريد باسم الدومين", severity: "high", cwe: "CWE-290",
+            evidence: "مفيش TXT فيه v=spf1 على " + host + ".",
+            impact: "انتحال بريد (spoofing) باسمك، ورسايلك تروح سبام عند العملاء.",
+            fix: ["أضف TXT: v=spf1 include:<مزوّد البريد> -all", "ابدأ بـ~all أسبوع للاختبار وبعدين -all"], refs: ["SPF RFC 7208", "CWE-290"] });
+        }
+        if (!dmarc.filter(function (t) { return /v=DMARC1/i.test(t); }).length) {
+          add({ id: "F-DMARC", title: "مفيش DMARC — مفيش سياسة تمنع انتحال بريدك", severity: "high", cwe: "CWE-290",
+            evidence: "مفيش TXT فيه v=DMARC1 على _dmarc." + host + ".",
+            impact: "حتى لو SPF موجود، من غير DMARC مفيش تعليمات للمستقبِل يرفض المنتحل.",
+            fix: ["أضف TXT على _dmarc: v=DMARC1; p=none; rua=mailto:<بريدك>", "بعد أسبوعين غيّر p=quarantine ثم reject"], refs: ["DMARC RFC 7489"] });
+        }
+        report.ip = ip;
+        return ip ? internetdb(ip) : null;
+      })
+      .then(function (scan2) {
+        scan2 = scan2 || {};
+        var ports = scan2.ports || [], vulns = scan2.vulns || [];
+        var risky = ports.filter(function (p) { return RISKY.indexOf(p) !== -1; });
+        if (risky.length) {
+          add({ id: "F-PORTS", title: "بورتات حساسة مفتوحة على الإنترنت", severity: "critical", cwe: "CWE-284",
+            evidence: "InternetDB للآيبي " + report.ip + " بيقول البورتات دي مفتوحة: " + risky.join(", "),
+            impact: "قواعد بيانات أو إدارة سيرفر مكشوفة = أخطر باب لدخول غير مصرح.",
+            fix: ["اقفل البورتات دي من الجدار الناري فورًا", "افتح الوصول على IPs معروفة بس أو VPN", "راجع كلمات السر والنسخ الاحتياطي"], refs: ["CWE-284", "CIS 4"] });
+        }
+        if (vulns.length) {
+          add({ id: "F-CVE", title: "ثغرات معروفة مسجلة على الآيبي", severity: "high", cwe: "CWE-1104",
+            evidence: "الثغرات: " + vulns.slice(0, 8).join(", "),
+            impact: "خدمة قديمة فيها ثغرة معروفة = استغلال جاهز على النت.",
+            fix: ["حدّث الخدمات اللي عليها الثغرات", "شيل أي خدمة مش مستخدمة", "راجع الثغرات على NVD وOSV"], refs: ["CWE-1104"] });
+        }
+        if (ports.length > 8) {
+          add({ id: "F-SURF", title: "سطح هجوم واسع (بورتات كتير مفتوحة)", severity: "medium", cwe: "CWE-284",
+            evidence: "عدد البورتات المفتوحة: " + ports.length + " (" + ports.join(", ") + ")",
+            impact: "كل بورت زيادة = احتمال خطأ إعداد واحد يفتح الباب.", fix: ["اعمل جرد بالخدمات المحتاجة بس", "اقفل الباقي"], refs: ["CWE-284"] });
+        }
+        if (!risky.length && !vulns.length && ports.length) {
+          add({ id: "F-OK", title: "سطح الهجوم الخارجي صغير", severity: "info", cwe: "—",
+            evidence: "البورتات المفتوحة: " + ports.join(", ") + " · مفيش بورتات حساسة · مفيش ثغرات مسجلة.",
+            impact: "وضع كويس، بس محتاج مراجعة دورية.", fix: ["راجع البورتات كل 3 شهور", "فعّل تنبيه عند فتح بورت جديد"], refs: ["CIS 4"] });
+        }
+
+        report.score = Math.max(0, Math.min(100, 100 - report.findings.reduce(function (sum, f) { return sum + (WEIGHT[f.severity] || 0); }, 0)));
+        report.summary = [
+          "الفحص غطّى " + (5 + report.findings.length) + " نقطة على " + host + "، والنتيجة النهائية " + report.score + " من 100.",
+          report.counts.critical ? ("فيه " + report.counts.critical + " مشكلة حرجة لازم تتصلح قبل أي حاجة تانية.") : "مفيش مشاكل حرجة.",
+          report.counts.high ? ("فيه " + report.counts.high + " مشكلة عالية: " + report.findings.filter(function (f) { return f.severity === "high"; }).map(function (f) { return f.title; }).join(" · ")) : "مفيش مشاكل عالية.",
+          "الخطة تحت مرتبة: 7 أيام للأساسيات، 30 يوم للتحسين، 90 يوم للمتابعة الدورية."
+        ];
+        report.plan7 = report.findings.filter(function (f) { return f.severity === "critical" || f.severity === "high"; }).map(function (f) { return f.fix[0] || f.title; });
+        report.plan30 = ["ضبط DMARC بعد أسبوعين مراقبة", "مراجعة البورتات المفتوحة وقفل الغير مستخدم", "تحديث الخدمات اللي عليها ثغرات"];
+        report.plan90 = ["فحص دوري كل 3 شهور", "تنبيه عند أي تغيير في DNS أو البورتات", "مراجعة صلاحيات الوصول"];
+        return report;
+      });
+  }
+
+  /* ---------- العرض ---------- */
+  function bar(key, n, total) {
+    var pct = total ? Math.round(n * 100 / total) : 0;
+    var color = { critical: "#b91c1c", high: "#dc2626", medium: "#d97706", low: "#0f766e", info: "#475569" }[key];
+    return '<div class="bar"><span style="width:46px">' + SEV[key] + '</span><span class="track"><span class="fill" style="width:' + pct + '%;background:' + color + '"></span></span><b style="width:18px;text-align:left">' + n + '</b></div>';
+  }
+  function render(report) {
+    current = report;
+    var total = Object.keys(SEV).reduce(function (s, k) { return s + (report.counts[k] || 0); }, 0);
+    $("r-score").textContent = report.score;
+    $("r-bars").innerHTML = ["critical", "high", "medium", "low", "info"].map(function (k) { return bar(k, report.counts[k] || 0, total); }).join("");
+    $("r-summary").textContent = report.summary.join(" ");
+    $("r-findings").innerHTML = report.findings.map(function (f, i) {
+      return '<div class="finding"><div class="head"><b>' + (i + 1) + ". " + esc(f.title) + '</b><span class="sev ' + esc(f.severity) + '">' + (SEV[f.severity] || "") + '</span></div>' +
+        '<div class="kv"><b>الدليل:</b><div class="ev" dir="auto">' + esc(f.evidence) + '</div></div>' +
+        (f.impact ? '<div class="kv"><b>الأثر:</b> ' + esc(f.impact) + '</div>' : "") +
+        (f.fix && f.fix.length ? '<div class="kv"><b>الإصلاح:</b><ol class="steps">' + f.fix.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></div>" : "") +
+        '</div>';
+    }).join("");
+    $("result").hidden = false;
+    write(REPORT_KEY, report);
+    var leads = read(LEADS_KEY, []);
+    leads.unshift({ at: new Date().toISOString(), customer: report.customer, target: report.target, score: report.score, report_id: report.report_id });
+    write(LEADS_KEY, leads.slice(0, 30));
+    paintLeads();
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function paintLeads() {
+    var leads = read(LEADS_KEY, []);
+    if (!leads.length) { $("leads-card").hidden = true; return; }
+    $("leads-card").hidden = false;
+    $("leads").innerHTML = leads.slice(0, 8).map(function (l) {
+      return '<div class="kv">' + esc(l.customer) + " · " + esc(l.target) + " · " + l.score + "/100 · " + esc((l.at || "").slice(0, 10)) + " · <span dir=\"ltr\">" + esc(l.report_id || "") + "</span></div>";
+    }).join("");
+  }
+
+  /* ---------- PDF ---------- */
+  function fileName(report) {
+    var who = String(report.customer || "client").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "client";
+    return "syscheck-" + who + "-" + report.date + ".pdf";
+  }
+  function downloadPdf() {
+    if (!current) return;
+    var frame = $("frame"), msg = $("pdf-msg"), btn = $("pdf");
+    var Ctor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    if (!window.html2canvas || !Ctor) { msg.textContent = "مكتبة الـPDF مش محمّلة — استخدم «التقرير الكامل» واطبع."; return; }
+    btn.disabled = true;
+    msg.textContent = "بجهّز الـPDF…";
+    try { frame.contentWindow.renderReport(current); } catch (e) {}
+    setTimeout(function () {
+      var pages = [];
+      try { pages = frame.contentDocument.querySelectorAll(".page"); } catch (e) { pages = []; }
+      if (!pages.length) { btn.disabled = false; msg.textContent = "التقرير لسه بيتحمّل — جرّب تاني بعد ثانية."; return; }
+      var pdf = new Ctor({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+      var chain = Promise.resolve();
+      Array.prototype.forEach.call(pages, function (page, index) {
+        chain = chain.then(function () {
+          return window.html2canvas(page, { scale: 2, backgroundColor: "#ffffff", logging: false, useCORS: false, windowWidth: Math.max(page.scrollWidth, 794) })
+            .then(function (canvas) {
+              if (index) pdf.addPage();
+              var w = 210, h = canvas.height * 210 / canvas.width;
+              if (h > 297) { h = 297; w = canvas.width * 297 / canvas.height; }
+              pdf.addImage(canvas.toDataURL("image/jpeg", 0.85), "JPEG", (210 - w) / 2, 0, w, h, undefined, "FAST");
+            });
+        });
+      });
+      chain.then(function () {
+        pdf.save(fileName(current));
+        btn.disabled = false;
+        msg.textContent = "الملف اتنزل: " + fileName(current);
+      }).catch(function (e) {
+        btn.disabled = false;
+        msg.textContent = "مش قادر أعمل الـPDF: " + (e && e.message ? e.message : e);
+      });
+    }, 400);
+  }
+
+  /* ---------- المشاركة ---------- */
+  function shareLink(report) {
+    var slim = { customer: report.customer, target: report.target, date: report.date, score: report.score, counts: report.counts, summary: report.summary, findings: report.findings, plan7: report.plan7, plan30: report.plan30, plan90: report.plan90, scope: report.scope, brand: report.brand, report_id: report.report_id, valid_until: report.valid_until, version: report.version };
+    var json = JSON.stringify(slim);
+    var b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return new URL("../reports/syscheck/view.html#r=" + b64, location.href).href;
+  }
+
+  $("form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var customer = $("f-customer").value.trim();
+    var target = $("f-target").value.trim();
+    if (!customer || !target) { $("msg").textContent = "اكتب اسم العميل والموقع."; return; }
+    if (!$("f-consent").checked) { $("msg").textContent = "لازم تأكد إن الموقع بتاعك أو عندك إذن بفحصه."; return; }
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(target.replace(/^https?:\/\//i, "").replace(/\/.*$/, ""))) { $("msg").textContent = "اكتب الدومين صح — مثال: example.com"; return; }
+    $("run").disabled = true;
+    $("msg").textContent = "بفحص " + target + "… استنى من 5 لـ 15 ثانية.";
+    scan(target, customer).then(function (report) {
+      render(report);
+      $("run").disabled = false;
+      $("msg").textContent = "خلص — " + report.score + "/100.";
+    }).catch(function (error) {
+      $("run").disabled = false;
+      $("msg").textContent = "الفحص وقع: " + (error && error.message ? error.message : error) + " — جرّب تاني.";
+    });
+  });
+
+  $("pdf").addEventListener("click", downloadPdf);
+  $("full").addEventListener("click", function () { if (current) window.open(shareLink(current), "_blank"); });
+  $("copy").addEventListener("click", function () {
+    if (!current) return;
+    var link = shareLink(current);
+    var done = function () { $("pdf-msg").textContent = "اتنسخ — ابعته للعميل يفتحه من أي جهاز."; };
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, function () { $("pdf-msg").textContent = link; });
+    else $("pdf-msg").textContent = link;
+  });
+  $("wa").addEventListener("click", function () {
+    if (!current) return;
+    var phone = $("f-phone").value.replace(/[^\d]/g, "");
+    var text = "تقرير أمان " + current.target + ": " + current.score + "/100 · " + current.findings.length + " ملاحظة. تقرير رقم " + current.report_id;
+    var url = phone ? ("https://wa.me/" + phone + "?text=" + encodeURIComponent(text)) : ("https://wa.me/?text=" + encodeURIComponent(text));
+    window.open(url, "_blank");
+  });
+
+  paintBrand();
+  paintLeads();
+  var saved = read(REPORT_KEY, null);
+  if (saved) { current = saved; }
+})();
+</script>
+</body>
+</html>
