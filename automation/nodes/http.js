@@ -7,7 +7,7 @@ var SENSITIVE = /authorization|api[-_]?key|token|secret|cookie|password/i;
 
 var node = {
   id: 'http',
-  group: 'dev',
+  group: 'برمجة',
   name: 'طلب HTTP',
   icon: '🌐',
   color: '#3b82f6',
