@@ -77,8 +77,9 @@
 <script>
 (function () {
   "use strict";
-  var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
-  var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+  /* المشروع القديم (Supabase) اتشال — مفيش عنوان ولا مفتاح ثابت في الكود. */
+  var SB_URL = "";
+  var SB_KEY = "";
   var REPO = "yy01035336255-svg/core";
 
   var PLATFORMS = [
@@ -109,6 +110,7 @@
   }
   function rest(path, opts) {
     var s = session();
+    if (!SB_URL) return Promise.reject(new Error("مفيش سيرفر متظبّط"));
     if (!s) return Promise.reject(new Error("no-session"));
     var o = opts || {};
     return fetch(SB_URL + "/rest/v1" + path, {
@@ -133,9 +135,7 @@
         });
     },
     supabase: function () {
-      return fetch(SB_URL + "/auth/v1/health", { headers: { apikey: SB_KEY } })
-        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-        .then(function () { return { state: "on", note: "المشروع رادّ على الفحص", last: "" }; });
+      return Promise.resolve({ state: "off", note: "المشروع القديم اتقفل — Firebase هو الأساس", last: "" });
     },
     session: function () {
       var s = session();
