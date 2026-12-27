@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   actions: write
+  pull-requests: write
 
 concurrency:
   group: health
@@ -68,5 +69,5 @@ jobs:
           else
             git commit -m "health: $(date -u +%H:%M) ${{ env.status }}"
             git pull --rebase --autostash origin main || true
-            git push origin HEAD:main || (git pull --rebase --autostash origin main && git push origin HEAD:main) || true
+            bash .github/scripts/auto-pr.sh health
           fi
