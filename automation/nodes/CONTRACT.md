@@ -82,13 +82,32 @@ null                                                 // مش جدولة (يدو�
 
 الأسماء والأيقونات هنا هي المرجع للكانفاس: `catalog()` في `index.js` بيرجّعها جاهزة.
 
-## القائمة الحالية
+## القائمة الحالية (١٤ عقدة)
 
-| id | الاسم | المجموعة | مفتاح؟ |
-| --- | --- | --- | --- |
-| `trigger` | المُشغِّل | trigger | لا |
-| `http` | طلب HTTP | action | لا |
-| `condition` | شرط (If) | logic | لا |
-| `code` | كود JS | logic | لا |
-| `transform` | تحويل | logic | لا |
-| `ai` | وكيل ذكاء اصطناعي | action | نعم (`aiKey`) |
+| id | الاسم | المجموعة | مداخل | مخارج | مفتاح؟ |
+| --- | --- | --- | --- | --- | --- |
+| `trigger` | المُشغِّل | trigger | 0 | main | لا |
+| `http` | طلب HTTP | action | 1 | main | لا |
+| `condition` | شرط (If) | logic | 1 | true / false | لا |
+| `code` | كود JS | logic | 1 | main | لا |
+| `transform` | تحويل | logic | 1 | main | لا |
+| `ai` | وكيل ذكاء اصطناعي | action | 1 | main | نعم — `aiKey` |
+| `delay` | تأخير | logic | 1 | main | لا |
+| `loop` | تكرار | logic | 1 | each / done | لا |
+| `merge` | دمج | logic | 2 | main | لا |
+| `split` | تقسيم | logic | 1 | main | لا |
+| `slack` | Slack | integration | 1 | main | نعم — `slackWebhook` أو `slackToken` |
+| `sheets` | Google Sheets | integration | 1 | main | نعم — `googleToken` |
+| `gmail` | Gmail (إرسال) | integration | 1 | main | نعم — `googleToken` |
+| `webhook-out` | ويب هوك للخارج | integration | 1 | main | اختياري — `webhookSecret` |
+
+## ملاحظات للمحرك
+
+- **`loop`**: `data.items` القائمة، `data.batches` لو الوضع دفعات. المحرك يلف على `items` ويشغّل مخرج `each` لكل عنصر، وبعد الخلاص يكمّل من `done`. `data.index` بيتحدد من المحرك لكل لفة.
+- **`split`**: بيرجّع `data.items` برضه — عشان يتحط قبله `loop`.
+- **`merge`**: مدخلين (`inputs: 2`)؛ المصادر بتتحدد بالمسارات في الحقل `sources`.
+- **`delay`**: لو المحرك عنده `ctx.sleep(ms)` بيستخدمه، وإلا `setTimeout`. فيه حد أقصى `maxMs` (افتراضي ٥ دقايق) عشان ما يعلّقش المسار.
+- **`ctx.http`** (اختياري من المحرك) لازم يكون **بنفس توقيع `fetch`**: `ctx.http(url, {method, headers, body, signal})` ويرجّع `Response`. كل العُقد بتستخدمه لو موجود — وده اللي بيحل مشكلة CORS لو المحرك مرّر بروكسي.
+- **`ctx.runIsolated(code, scope, timeoutMs)`** (اختياري): بديل عزل عقدة الكود؛ يرجّع `{result, logs}` أو `{error}`.
+- **`ctx.secrets`**: مفاتيح المستخدم. العُقد بتمسح أي سر من النصوص (`scrub`) وبتقنّعه في الردود (`maskSecret` → `••••آخر٤`).
+- **تكاملات محتاجة توكن Google**: `sheets` و`gmail` بيستخدموا `Authorization: Bearer <googleToken>` على `googleapis.com` (بيدعم CORS من المتصفح). `slack` ويب هوك `hooks.slack.com` بيدعم CORS؛ وضع البوت (`slack.com/api`) غالبًا محتاج بروكسي المحرك.

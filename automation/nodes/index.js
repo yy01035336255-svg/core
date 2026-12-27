@@ -6,8 +6,20 @@ import condition from './condition.js';
 import code from './code.js';
 import transform from './transform.js';
 import ai from './ai.js';
+import delay from './delay.js';
+import loop from './loop.js';
+import merge from './merge.js';
+import split from './split.js';
+import slack from './slack.js';
+import sheets from './sheets.js';
+import gmail from './gmail.js';
+import webhookOut from './webhook-out.js';
 
-export const NODES = [trigger, http, condition, code, transform, ai];
+export const NODES = [
+  trigger, http, condition, code, transform, ai,
+  delay, loop, merge, split,
+  slack, sheets, gmail, webhookOut
+];
 
 export const NODE_MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 
