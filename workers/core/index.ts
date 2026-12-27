@@ -16,6 +16,7 @@ import site from "../site/index.ts";
 import push, { sendPushes } from "../push/index.ts";
 import cfPublish from "../cf_publish/index.ts";
 import automationEngine, { runDueAutomations } from "./automation-engine.ts";
+import { serveApp } from "./static.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -56,12 +57,17 @@ function clientIpOf(req: Request): string {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, exec?: any): Promise<Response> {
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/+/, "").split("/");
     const route = parts[0];
     const sub = parts[1] || "";
     if (!route) return routerJson({ ok: true, worker: "core", routes: ROUTES });
+
+    /* ---------- اللوحة على أصل الـWorker: /app/ ----------
+       صفحة اللوحة بس، من غير جلسة ولا حدود إرسال (ملفات ثابتة).
+       أصل منفصل عن GitHub Pages، فتوكن الجلسة معزول. */
+    if (route === "app") return await serveApp(req, exec);
 
     const limiterEnv = env as any;
     const ip = clientIpOf(req);
