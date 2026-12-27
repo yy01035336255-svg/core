@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://accounts.google.com https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: http: wss: data: blob:; media-src 'self' data: blob: https:; frame-src 'self' blob: data: https:; worker-src 'self' blob:; manifest-src 'self'; form-action 'self' https:">
+  <!-- سياسة المحتوى: تمنع أي سكربت من أصل مش مسموح، وتمنع حقن base أو object في الصفحة -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f5f2">
   <title>مستر يوسف — لوحة التحكم</title>
@@ -12,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.78">
+  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.2418">
   <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
   <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important} html.core-locked .my-gate--net{visibility:visible !important}</style>
   <!-- الدخول بجوجل بيرجّع نتيجة في عنوان الصفحة، وبنحتفظ بيها هنا قبل أي سكربت يمسح العنوان -->
@@ -45,7 +47,7 @@
       <button class="menu-btn" id="menu-toggle" type="button" aria-label="الأقسام" aria-expanded="false">☰</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.78</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.2418</span>
       </div>
     </div>
   </header>
@@ -2317,7 +2319,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=3.99.78"></script>
+      <script defer src="assets/bundle.min.js?v=3.99.2418"></script>
       <!-- build:scripts:end -->
 
 <script>
