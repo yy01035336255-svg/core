@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.2383";
+  var APP_VERSION = "3.99.0";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -1642,7 +1642,9 @@
     if (!provider) return { ok: false, message: "مزوّد مش معروف." };
     if (!key) return { ok: false, message: "مفيش مفتاح في الصف ده." };
     var label = String(provider.label || providerKey).replace(/^(مجاني|مدفوع) · /, "");
-    var url = provider.modelsUrl ? provider.modelsUrl() : "";
+    // Google بتحط المفتاح في الرابط — لازم يتبعت، وإلا الطلب بيروح بـ key=undefined
+    // ويرجع 400 ويتعلّم المفتاح «مرفوض» وهو سليم.
+    var url = provider.modelsUrl ? provider.modelsUrl(key) : "";
     if (url) {
       var response = null;
       try {
