@@ -5,7 +5,7 @@ import { ok, fail, setPath, get, isObj, template } from './_util.js';
 
 var node = {
   id: 'set',
-  group: 'data',
+  group: 'بيانات',
   name: 'تعيين حقول (Set)',
   icon: '🎯',
   color: '#64748b',
