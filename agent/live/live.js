@@ -9,8 +9,9 @@
 (function () {
   "use strict";
 
-  var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
-  var SB_KEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+  /* المشروع القديم (Supabase) اتشال — مفيش عنوان ولا مفتاح ثابت في الكود. */
+  var SB_URL = "";
+  var SB_KEY = "";
   var AGENT_UID = "33441aa2-de6c-4793-aa59-b44be93c96d3";
   var PAUSE_HOURS = 24;
 
@@ -29,6 +30,7 @@
 
   function rest(path, options) {
     var s = session();
+    if (!SB_URL) return Promise.reject(new Error("الصفحة دي كانت بتقرا من سوبابيز القديم — اتقفل. الحالة الحقيقية في اللوحة."));
     if (!s) return Promise.reject(new Error("no-session"));
     var opts = options || {};
     return fetch(SB_URL + "/rest/v1" + path, {
