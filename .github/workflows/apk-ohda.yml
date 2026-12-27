@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -59,11 +60,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add dist/ohda-build.log || true
           git commit -m "ohda build log" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk-ohda
       - name: الحجم
         run: ls -lh apk/ohda/app/build/outputs/apk/debug/app-debug.apk
 
@@ -83,11 +80,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add -f dist/app-ohda.apk
           git commit -m "APK: ohda build" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk-ohda
       - name: تحديث الحجم في صفحة التطبيقات
         if: success()
         run: |
@@ -96,11 +89,7 @@ jobs:
           python3 apk/update-size.py app-ohda.apk $SIZE
           git add apps/index.html
           git commit -m "apps: تحديث حجم app-ohda.apk" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk-ohda
       - name: فحص محتوى APK
         if: always()
         run: |
@@ -152,7 +141,7 @@ jobs:
             cp apk/ohda/ohda-screen3.png dist/ohda-screen3.png || true
             git add -f dist/ohda-screen.png dist/ohda-screen2.png dist/ohda-screen3.png || true
             git commit -m "ohda screens" || true
-            for i in 1 2 3; do if git push origin HEAD:main; then break; fi; git pull --rebase origin main || true; done
+            bash .github/scripts/auto-pr.sh apk-ohda
           else
             echo "no screenshot"
           fi
