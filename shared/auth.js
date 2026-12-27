@@ -79,6 +79,10 @@
     // تحوّل مصادقة التطبيق لسيرفر تاني (مراجعة أمنية ٢٦ ديسمبر).
     var saved = readJson(CONFIG_KEY) || {};
     if (saved.url && saved.key) return saved;
+    /* مفيش إعداد محفوظ؟ نرجع للإعداد الثابت اللي في الصفحة (backend-config.js)
+       بدل عنوان فاضي — كان بيخلّي دخول الإيميل يبعت على نفس الصفحة ويرجع 405. */
+    var fixed = (root.YC_CONFIG || {}).supabase || {};
+    if (fixed.url && fixed.key) return { url: String(fixed.url), key: String(fixed.key) };
     return { url: "", key: "" };
   }
 

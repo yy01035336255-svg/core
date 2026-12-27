@@ -1,45 +1,57 @@
 // Worker واحد لكل الدوال — كل دالة على مسار.
 import { whoami } from "../_shared/auth.ts";
+import type { FirebaseUser } from "../_shared/auth.ts";
 import { hit, peek, tooMany } from "../_shared/ratelimit.ts";
+import { appUserId } from "../_shared/owner.ts";
+import { clientIp, json as sharedJson, preflight } from "../_shared/http.ts";
 import readlink from "../readlink/index.ts";
 import * as a11y from "../a11y/index.ts";
+import jobs, { runQueue } from "../jobs/index.ts";
+import schedules, { tickSchedules } from "../schedules/index.ts";
+import board from "../board/index.ts";
+import forms from "../forms/index.ts";
+import smalldb from "../smalldb/index.ts";
+import miniApi from "../mini-api/index.ts";
+import site from "../site/index.ts";
+import push, { sendPushes } from "../push/index.ts";
+import cfPublish from "../cf_publish/index.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
   OWNER_EMAIL?: string;
+  OWNER_APP_UID?: string;
   WORKER_UID?: string;
   FIREBASE_API_KEY?: string;
   WORKER_EMAIL?: string;
   WORKER_PASSWORD?: string;
+  PUSH_TRIGGER_KEY?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_JWK?: string;
+  VAPID_SUBJECT?: string;
 }
 
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "daily-digest", "cf_publish"];
+/* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
   a11yPerDevice: { windowSec: 60, max: 60 },   // /a11y/poll و /a11y/report لنفس الجهاز
   a11yFailPerIp: { windowSec: 600, max: 10 },  // سر غلط: ١٠ محاولات في ١٠ دقايق لنفس IP
-  authedPerUid: { windowSec: 60, max: 30 },    // /readlink و /jobs و /board لنفس الحساب
+  authedPerUid: { windowSec: 60, max: 60 },    // المسارات اللي بجلسة صاحبها
+  publicPerIp: { windowSec: 60, max: 120 },    // الصفحات والردود العامة
 };
 
 const LIMITED_A11Y = ["poll", "report"];
-const LIMITED_AUTHED = ["readlink", "jobs", "board"];
+
+/* المسارات اللي بتتقري/بتتكتب من غير جلسة (لينك الفورم، الموقع المنشور، API عامة) */
+const PUBLIC_ROUTES = ["forms", "site", "mini-api", "push"];
 
 function routerJson(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, content-type, x-device-id, x-device-secret",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Content-Type": "application/json; charset=utf-8",
-    },
-  });
+  return sharedJson(body, status);
 }
 
-function clientIp(req: Request): string {
-  const raw = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "";
-  return String(raw).split(",")[0].trim() || "unknown";
+function clientIpOf(req: Request): string {
+  return clientIp(req);
 }
 
 export default {
@@ -51,12 +63,12 @@ export default {
     if (!route) return routerJson({ ok: true, worker: "core", routes: ROUTES });
 
     const limiterEnv = env as any;
+    const ip = clientIpOf(req);
 
     /* ---------- قناة التليفون: تحقق السر + حدود ---------- */
     if (route === "a11y") {
       if (req.method === "OPTIONS") return routerJson({}, 204);
 
-      const ip = clientIp(req);
       const deviceId = String(req.headers.get("x-device-id") || "").trim();
 
       // محظور من كتر المحاولات الغلط؟ بنرفض قبل أي شغل.
@@ -81,7 +93,10 @@ export default {
       return res;
     }
 
-    const user = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+    if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
+
+    const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+    const ctx = { user, uid: appUserId(env, user), ip };
 
     /* ---------- اقرا لينك ---------- */
     if (route === "readlink") {
@@ -91,14 +106,46 @@ export default {
       return await readlink.fetch(req, env);
     }
 
-    if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
-    if (!user) return routerJson({ error: "sign_in_required" }, 401);
-
-    if (LIMITED_AUTHED.indexOf(route) !== -1) {
-      const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS.authedPerUid });
-      if (!v.allowed) return tooMany(v.retryAfter);
+    /* ---------- حد الإرسال: بمعرّف المستخدم لو مسجل، وبالـIP لو عام ---------- */
+    if (req.method !== "OPTIONS") {
+      if (user) {
+        const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS.authedPerUid });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      } else if (PUBLIC_ROUTES.indexOf(route) !== -1) {
+        const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS.publicPerIp });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      } else {
+        return routerJson({ error: "sign_in_required" }, 401);
+      }
     }
 
-    return routerJson({ error: "not_migrated_yet", route }, 501);
+    if (req.method === "OPTIONS") return preflight();
+
+    if (route === "jobs") return await jobs(req, env, ctx);
+    if (route === "schedules") return await schedules(req, env, ctx);
+    if (route === "board") return await board(req, env, ctx);
+    if (route === "forms") return await forms(req, env, ctx);
+    if (route === "smalldb") return await smalldb(req, env, ctx);
+    if (route === "mini-api") return await miniApi(req, env, ctx);
+    if (route === "site") return await site(req, env, ctx);
+    if (route === "push") return await push(req, env, ctx);
+    if (route === "cf_publish") return await cfPublish(req, env, ctx);
+
+    return routerJson({ error: "not_found", route }, 404);
+  },
+
+  /* ---------- الـcron: كل دقيقة ----------
+     بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
+  async scheduled(event: any, env: Env, ctx: any): Promise<void> {
+    const run = async () => {
+      try { await tickSchedules(env); } catch { /* دورة فاشلة مش بتوقف اللي بعدها */ }
+      try { await runQueue(env, 5); } catch { /* نفس الحكاية */ }
+      const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
+      if (minute % 5 === 0) {
+        try { await sendPushes(env); } catch { /* الإشعارات مش حرجة */ }
+      }
+    };
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
+    else await run();
   },
 };
