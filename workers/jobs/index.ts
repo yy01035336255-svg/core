@@ -128,7 +128,7 @@ export default async function jobs(req: Request, env: any, ctx: JobCtx): Promise
     const job = mine[0];
     if (!job) return json({ error: "not_found" }, 404);
     if (String(job.status) !== "queued") return json({ ok: true, cancelled: false, status: job.status });
-    await patchDoc(env, "job_queue", id, { status: "failed", error: "اتلغت", finished_at: nowISO() });
+    await patchDoc(env, "job_queue", id, { status: "cancelled", error: "اتلغت", finished_at: nowISO() });
     return json({ ok: true, cancelled: true });
   }
 

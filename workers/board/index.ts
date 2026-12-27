@@ -36,7 +36,9 @@ export default async function board(req: Request, env: any, ctx: BoardCtx): Prom
     rows += (await queryEq(env, "user_rows", "table_id", String(table.id || ""), { limit: 1000 })).length;
   }
 
-  const failedJobs = jobList.filter((j) => String(j.status) === "failed");
+  /* الملغية مش مشكلة — بتتحسب لوحدها */
+  const failedJobs = jobList.filter((j) => String(j.status) === "failed" && String(j.error || "") !== "اتلغت");
+  const cancelledJobs = jobList.filter((j) => String(j.status) === "cancelled" || String(j.error || "") === "اتلغت");
   const queuedJobs = jobList.filter((j) => String(j.status) === "queued" || String(j.status) === "running");
   const stopped = scheduleList.filter((s) => s.enabled === false);
   const openForms = formList.filter((f) => f.is_open === true);
@@ -46,7 +48,7 @@ export default async function board(req: Request, env: any, ctx: BoardCtx): Prom
       key: "serverjobs", name: "مهام السيرفر", icon: "⏱",
       count: jobList.length, unit: "مهمة", last: newestAt(jobList, "created_at"),
       state: stateOf(failedJobs.length, queuedJobs.length, jobList.length),
-      note: failedJobs.length ? failedJobs.length + " مهمة فشلت" : queuedJobs.length ? queuedJobs.length + " في الطابور" : "",
+      note: failedJobs.length ? failedJobs.length + " مهمة فشلت" : queuedJobs.length ? queuedJobs.length + " في الطابور" : cancelledJobs.length ? cancelledJobs.length + " ملغية" : "",
     },
     {
       key: "schedules", name: "الجدولة", icon: "🗓",

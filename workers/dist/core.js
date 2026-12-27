@@ -1027,7 +1027,7 @@ async function jobs(req, env, ctx) {
     const job = mine[0];
     if (!job) return json({ error: "not_found" }, 404);
     if (String(job.status) !== "queued") return json({ ok: true, cancelled: false, status: job.status });
-    await patchDoc(env, "job_queue", id, { status: "failed", error: "\u0627\u062A\u0644\u063A\u062A", finished_at: nowISO() });
+    await patchDoc(env, "job_queue", id, { status: "cancelled", error: "\u0627\u062A\u0644\u063A\u062A", finished_at: nowISO() });
     return json({ ok: true, cancelled: true });
   }
   return json({ error: "unknown_action" }, 400);
@@ -1220,7 +1220,8 @@ async function board(req, env, ctx) {
   for (const table of tableList.slice(0, 20)) {
     rows += (await queryEq(env, "user_rows", "table_id", String(table.id || ""), { limit: 1e3 })).length;
   }
-  const failedJobs = jobList.filter((j) => String(j.status) === "failed");
+  const failedJobs = jobList.filter((j) => String(j.status) === "failed" && String(j.error || "") !== "\u0627\u062A\u0644\u063A\u062A");
+  const cancelledJobs = jobList.filter((j) => String(j.status) === "cancelled" || String(j.error || "") === "\u0627\u062A\u0644\u063A\u062A");
   const queuedJobs = jobList.filter((j) => String(j.status) === "queued" || String(j.status) === "running");
   const stopped = scheduleList.filter((s) => s.enabled === false);
   const openForms = formList.filter((f) => f.is_open === true);
@@ -1233,7 +1234,7 @@ async function board(req, env, ctx) {
       unit: "\u0645\u0647\u0645\u0629",
       last: newestAt(jobList, "created_at"),
       state: stateOf(failedJobs.length, queuedJobs.length, jobList.length),
-      note: failedJobs.length ? failedJobs.length + " \u0645\u0647\u0645\u0629 \u0641\u0634\u0644\u062A" : queuedJobs.length ? queuedJobs.length + " \u0641\u064A \u0627\u0644\u0637\u0627\u0628\u0648\u0631" : ""
+      note: failedJobs.length ? failedJobs.length + " \u0645\u0647\u0645\u0629 \u0641\u0634\u0644\u062A" : queuedJobs.length ? queuedJobs.length + " \u0641\u064A \u0627\u0644\u0637\u0627\u0628\u0648\u0631" : cancelledJobs.length ? cancelledJobs.length + " \u0645\u0644\u063A\u064A\u0629" : ""
     },
     {
       key: "schedules",
