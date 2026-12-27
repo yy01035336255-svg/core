@@ -300,12 +300,12 @@ def main() -> int:
     related = rules_book.match(live_rules, command)
     system = router.DEFAULT_SYSTEM + rules_book.block(live_rules)
 
+    provider = ""
     footer = (
         f"\n\n---\n_الرسائل في الموضوع: {len(history)} · "
         f"النوع: `{task}` · المزوّد: `{provider or model}` · قواعد: {len(live_rules)}_"
     )
 
-    provider = ""
     try:
         answer, provider = ask_with_fallback(command, task, history, system)
     except AllProvidersFailed as error:
