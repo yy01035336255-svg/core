@@ -1967,6 +1967,7 @@ var EngineError = class extends Error {
 var nowISO2 = () => (/* @__PURE__ */ new Date()).toISOString();
 var safeString = (value, max = 400) => String(value == null ? "" : value).slice(0, max);
 var BLOCKED_PORTS = ["", "80", "443", "8080", "8443"];
+var SELF_HOSTS = ["core.yy01035336255.workers.dev"];
 function blockedIp3(ip) {
   const v = String(ip || "").trim().toLowerCase();
   if (!v) return true;
@@ -2014,6 +2015,9 @@ function checkUrl(value) {
     throw new EngineError("\u0644\u0627\u0632\u0645 \u0627\u0644\u0631\u0627\u0628\u0637 \u064A\u0628\u062F\u0623 \u0628\u0640 http \u0623\u0648 https \u2014 " + u.protocol + " \u0645\u0634 \u0645\u0633\u0645\u0648\u062D.", "bad_url");
   }
   if (u.username || u.password) throw new EngineError("\u0645\u0645\u0646\u0648\u0639 \u062A\u062D\u0637 \u0627\u0633\u0645 \u0645\u0633\u062A\u062E\u062F\u0645 \u0623\u0648 \u0643\u0644\u0645\u0629 \u0633\u0631 \u062C\u0648\u0647 \u0627\u0644\u0631\u0627\u0628\u0637.", "bad_url");
+  if (SELF_HOSTS.indexOf(u.hostname.toLowerCase()) > -1) {
+    throw new EngineError("\u0627\u0644\u0631\u0627\u0628\u0637 \u062F\u0647 \u0628\u064A\u0634\u0627\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0640worker \u0646\u0641\u0633\u0647\u060C \u0648\u0627\u0644\u0640worker \u0645\u0627\u0628\u064A\u0642\u062F\u0631\u0634 \u064A\u0646\u062F\u0647 \u0646\u0641\u0633\u0647. \u062D\u0637\u0651 \u0639\u0646\u0648\u0627\u0646 \u0639\u0627\u0645 \u0628\u062F\u0644\u064F\u0647 (\u0645\u062B\u0644\u0627\u064B https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m).", "self_call");
+  }
   if (blockedHost3(u.hostname)) throw new EngineError("\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u062F\u0647 \u062F\u0627\u062E\u0644\u064A \u0623\u0648 \u0645\u062D\u062C\u0648\u0628: " + u.hostname, "blocked_host");
   if (BLOCKED_PORTS.indexOf(u.port) === -1) throw new EngineError("\u0627\u0644\u0645\u0646\u0641\u0630 " + u.port + " \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u2014 \u0627\u0644\u0645\u0633\u0645\u0648\u062D 80 \u0648443 \u06488080 \u06488443.", "blocked_port");
   return u.toString();
@@ -2100,6 +2104,8 @@ function normalizeWorkflow(raw) {
     const rawParams = node37 && (node37.params || node37.parameters || node37.config);
     const params = rawParams && typeof rawParams === "object" ? rawParams : {};
     return {
+      /* بنحتفظ بكل حقول العقدة (x, y, title, config, …) عشان الكانفاس يرجع يرسمها زي ما هي */
+      ...node37 && typeof node37 === "object" ? node37 : {},
       id: String(node37 && node37.id || node37 && node37.name || "n" + (index + 1)),
       type: String(node37 && node37.type || ""),
       name: String(node37 && node37.name || node37 && node37.title || node37 && node37.type || "\u0639\u0642\u062F\u0629"),
@@ -2173,7 +2179,9 @@ function pickEntry(wf) {
     const found = wf.nodes.find((node37) => node37.id === wf.entry);
     if (found) return found;
   }
-  return wf.nodes.find((node37) => (node37.type === "trigger" || node37.type.indexOf("trigger.") === 0) && !node37.disabled) || null;
+  const trigger = wf.nodes.find((node37) => (node37.type === "trigger" || node37.type.indexOf("trigger.") === 0) && !node37.disabled);
+  if (trigger) return trigger;
+  return wf.nodes.find((node37) => !node37.disabled && !wf.edges.some((edge) => edge.to === node37.id)) || null;
 }
 function withTimeout(promise, ms, message, code) {
   let timer = null;
@@ -2202,7 +2210,11 @@ async function runWorkflow(workflow, options = {}) {
   const registry = Object.assign({}, options.registry || {});
   const env = options.env && typeof options.env === "object" ? options.env : {};
   const secrets = Object.keys(env).map((key) => env[key]).filter((v) => typeof v === "string");
-  const fetchImpl = options.fetchImpl || (typeof fetch === "function" ? fetch.bind(null) : null);
+  const rawFetch = options.fetchImpl || (typeof fetch === "function" ? fetch.bind(null) : null);
+  const fetchImpl = rawFetch ? (url, init) => {
+    checkUrl(String(url));
+    return rawFetch(url, init);
+  } : null;
   const runId = options.runId || "run_" + startedAt.toString(36) + Math.random().toString(36).slice(2, 8);
   const onEvent = typeof options.onEvent === "function" ? options.onEvent : null;
   const check = validateWorkflow(workflow);
@@ -7935,14 +7947,62 @@ function uiRun(run) {
     engine: run.engine || ENGINE_VERSION
   };
 }
-function uniqueWorkflows(rows) {
-  const byKey = /* @__PURE__ */ new Map();
-  for (const row of rows) {
-    const key = String(row.id || "");
-    const current = byKey.get(key);
-    if (!current || String(row.updated_at || "") > String(current.updated_at || "")) byKey.set(key, row);
+async function ownedDocs(env, uid) {
+  const out = [];
+  let token;
+  do {
+    const query = "/" + WORKFLOWS + "?pageSize=300" + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+    const data = await fsJson(env, query);
+    for (const doc of data.documents || []) {
+      const row = docToRow(doc);
+      if (String(row.user_id || "") !== uid) continue;
+      out.push({ docId: String(doc.name || "").split("/").pop() || "", row });
+    }
+    token = data.nextPageToken;
+  } while (token && out.length < 500);
+  return out;
+}
+async function resolveWorkflow(env, uid, id) {
+  const wanted = docIdOf(id);
+  const docs = await ownedDocs(env, uid);
+  const exact = docs.find((item) => item.docId === wanted);
+  if (exact) return exact;
+  const legacy = docs.find((item) => String(item.row.id || "") === String(id) || String(item.row.id || "") === wanted);
+  if (!legacy || !legacy.docId) return null;
+  const fixed = { ...legacy.row, id: wanted };
+  await putDoc(env, WORKFLOWS, wanted, fixed);
+  try {
+    await deleteDoc(env, WORKFLOWS, legacy.docId);
+  } catch {
   }
-  return Array.from(byKey.values());
+  return { docId: wanted, row: fixed };
+}
+async function listWorkflows(env, uid) {
+  const docs = await ownedDocs(env, uid);
+  const best = /* @__PURE__ */ new Map();
+  for (const item of docs) {
+    const logical = docIdOf(String(item.row.id || item.docId));
+    const isExact = item.docId === logical;
+    const current = best.get(logical);
+    if (!current || isExact && current.docId !== logical) best.set(logical, item);
+  }
+  for (const [logical, item] of Array.from(best.entries())) {
+    if (item.docId === logical) continue;
+    try {
+      await putDoc(env, WORKFLOWS, logical, { ...item.row, id: logical });
+      await deleteDoc(env, WORKFLOWS, item.docId);
+      item.docId = logical;
+      item.row = { ...item.row, id: logical };
+    } catch {
+    }
+  }
+  return Array.from(best.values()).sort((a, b) => String(b.row.updated_at || "").localeCompare(String(a.row.updated_at || ""))).slice(0, 60).map((item) => ({
+    id: item.row.id || item.docId,
+    name: item.row.name,
+    updated_at: item.row.updated_at,
+    node_count: item.row.node_count,
+    schedule: item.row.schedule || null
+  }));
 }
 function summarizeRun(run) {
   return {
@@ -8085,8 +8145,7 @@ async function automationEngine(req, env, ctx) {
       return json({ ok: true, runs: rows.map(summarizeRun) });
     }
     if (sub === "list") {
-      const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
-      return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+      return json({ ok: true, workflows: await listWorkflows(env, ctx.uid) });
     }
     if (sub && sub !== "ping" && sub !== "types") return fail2("method_not_allowed", "\u0627\u0633\u062A\u062E\u062F\u0645 POST \u0644\u0644\u0623\u0645\u0631 \u062F\u0647.", 405);
     return json({
@@ -8145,21 +8204,18 @@ async function automationEngine(req, env, ctx) {
     return json({ ok: true, id, workflow: { id, name: wf.name, node_count: wf.nodes.length, updated_at: row.updated_at } }, existing ? 200 : 201);
   }
   if (action === "list") {
-    const rows = uniqueWorkflows(await listDocs(env, WORKFLOWS, { where: { user_id: ctx.uid }, order: { field: "updated_at", desc: true }, limit: 120 }));
-    return json({ ok: true, workflows: rows.slice(0, 60).map((row) => ({ id: row.id, name: row.name, updated_at: row.updated_at, node_count: row.node_count, schedule: row.schedule || null })) });
+    return json({ ok: true, workflows: await listWorkflows(env, ctx.uid) });
   }
   if (action === "get") {
-    const id = docIdOf(String(body.id || ""));
-    const row = await getDoc(env, WORKFLOWS, id);
-    if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
-    return json({ ok: true, workflow: row });
+    const found = await resolveWorkflow(env, ctx.uid, String(body.id || ""));
+    if (!found) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    return json({ ok: true, workflow: found.row });
   }
   if (action === "delete") {
-    const id = docIdOf(String(body.id || ""));
-    const row = await getDoc(env, WORKFLOWS, id);
-    if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
-    await deleteDoc(env, WORKFLOWS, id);
-    return json({ ok: true, deleted: id });
+    const found = await resolveWorkflow(env, ctx.uid, String(body.id || ""));
+    if (!found) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    await deleteDoc(env, WORKFLOWS, found.docId);
+    return json({ ok: true, deleted: found.row.id || found.docId });
   }
   if (action === "run") {
     let source = null;
@@ -8168,11 +8224,12 @@ async function automationEngine(req, env, ctx) {
       source = body.workflow;
       workflowId = String(body.id || source.id || "draft");
     } else {
-      workflowId = docIdOf(String(body.id || body.workflow_id || ""));
-      if (!workflowId) return fail2("missing_id", "\u0645\u062D\u062A\u0627\u062C \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0623\u0648 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0646\u0641\u0633\u0647.", 400);
-      const row = await getDoc(env, WORKFLOWS, workflowId);
-      if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
-      source = row;
+      const requested = String(body.id || body.workflow_id || "");
+      if (!requested) return fail2("missing_id", "\u0645\u062D\u062A\u0627\u062C \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0623\u0648 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0646\u0641\u0633\u0647.", 400);
+      const found = await resolveWorkflow(env, ctx.uid, requested);
+      if (!found) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+      workflowId = found.docId;
+      source = found.row;
     }
     const check = validateWorkflow(source);
     if (!check.ok) return fail2("invalid_workflow", check.errors[0].message, 400, { errors: check.errors });
@@ -8196,9 +8253,10 @@ async function automationEngine(req, env, ctx) {
     return json({ ok: true, run: row });
   }
   if (action === "schedule") {
-    const id = docIdOf(String(body.id || ""));
-    const row = await getDoc(env, WORKFLOWS, id);
-    if (!row || String(row.user_id) !== ctx.uid) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    const found = await resolveWorkflow(env, ctx.uid, String(body.id || ""));
+    if (!found) return fail2("not_found", "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.", 404);
+    const id = found.docId;
+    const row = found.row;
     const enabled = body.enabled !== false;
     const every = ["hourly", "daily", "weekly"].indexOf(String(body.every || "")) > -1 ? String(body.every) : "daily";
     const at_time = /^\d{1,2}:\d{2}$/.test(String(body.at_time || "")) ? String(body.at_time) : "09:00";
