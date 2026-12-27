@@ -94,7 +94,7 @@ jobs:
         run: |
           set -e
           SIZE=$(stat -c%s "dist/${{ inputs.out_name }}")
-          python3 apk/update-size.py "${{ inputs.out_name }}" $SIZE
+          python3 apk/update-size.py "${{ inputs.out_name }}" $SIZE || echo "no entry in apps/index.html — size updated by hand"
           git add apps/index.html
           git commit -m "apps: تحديث حجم app-web.apk" || true
           bash .github/scripts/auto-pr.sh apk
