@@ -1,6 +1,6 @@
 /* اختبار المحرك — بينفّذ ووركفلوهات حقيقية على الشبكة.
    التشغيل: node automation/engine/test.mjs */
-import { runWorkflow, validateWorkflow, checkUrl } from "./engine.js";
+import { runWorkflow, validateWorkflow, checkUrl, normalizeWorkflow } from "./engine.js";
 import { CORE_NODES } from "./nodes-core.js";
 import { registryFromNodes } from "./bridge.js";
 import { SERVER_NODES } from "./server-nodes.js";
@@ -109,7 +109,7 @@ await check("أي مفتاح في الهيدر أو الرد بيتشال من �
 
 // 6) ووركفلو غلط → رسالة مفهومة
 await check("ووركفلو من غير بداية → رسالة عربية", async () => {
-  const v = validateWorkflow({ nodes: [{ id: "a", type: "data.set" }], edges: [] });
+  const v = validateWorkflow({ nodes: [{ id: "a", type: "data.set" }, { id: "b", type: "data.set" }], edges: [{ from: "a", to: "b" }, { from: "b", to: "a" }] });
   assert(!v.ok, "اتقبل");
   return v.errors[0].message;
 });
@@ -291,6 +291,50 @@ await check("كل أنواع المكتبة مسجّلة وctx.http بيوصل �
   assert(node.output.json && node.output.json.via === "stub", "المخرج: " + JSON.stringify(node.output).slice(0, 200));
   assert(node.output.json.method === "POST", "النوع: " + node.output.json.method);
   return types.length + " نوع · البروكسي اشتغل (" + node.output.status + ")";
+});
+
+
+// 15) F3: الحفظ بيحتفظ بإحداثيات العقد وحقولها (x, y, title, config)
+await check("F3: إحداثيات العقد وحقولها بتتحفظ", async () => {
+  const wf = normalizeWorkflow({
+    name: "layout",
+    nodes: [
+      { id: "t", type: "trigger", title: "المُشغِّل", x: 40, y: 120, config: { mode: "manual" } },
+      { id: "h", type: "http", title: "طلب", x: 320, y: 140, config: { url: "https://api.github.com/zen" } },
+    ],
+    edges: [{ from: "t", to: "h", port: "main" }],
+  });
+  const t = wf.nodes[0], h = wf.nodes[1];
+  assert(t.x === 40 && t.y === 120 && t.title === "المُشغِّل", "العقدة الأولى: " + JSON.stringify(t).slice(0, 160));
+  assert(h.x === 320 && h.y === 140 && h.config && h.config.url === "https://api.github.com/zen", "العقدة التانية: " + JSON.stringify(h).slice(0, 160));
+  assert(h.params && h.params.url === "https://api.github.com/zen", "config ما اتحولش لـparams");
+  return "x/y/title/config اتحفظوا";
+});
+
+// 16) F5: ووركفلو من عقدة واحدة (زر «جرّب العقدة») بيتقبل
+await check("F5: ووركفلو من عقدة واحدة بيتقبل", async () => {
+  const run = await runWorkflow({
+    nodes: [{ id: "only", type: "http", title: "طلب", x: 0, y: 0, config: { method: "GET", url: "https://api.github.com/zen", bodyType: "none" } }],
+    edges: [],
+  }, { registry: SERVER_REGISTRY });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  const node = run.nodes[0];
+  assert(node.node_id === "only" && node.status === "success" && node.output.status === 200, "المخرج: " + JSON.stringify(node.output).slice(0, 160));
+  return "عقدة واحدة اشتغلت (HTTP " + node.output.status + ")";
+});
+
+// 17) F8: النداء الذاتي للـworker برسالة عربية مفهومة
+await check("F8: النداء الذاتي للـworker رسالة مفهومة", async () => {
+  const run = await runWorkflow({
+    nodes: [
+      { id: "t", type: "trigger" },
+      { id: "h", type: "http", config: { url: "https://core.yy01035336255.workers.dev/" } },
+    ],
+    edges: [{ from: "t", to: "h", port: "main" }],
+  }, { registry: SERVER_REGISTRY });
+  assert(run.status === "failed", "الحالة: " + run.status);
+  assert(/ينده نفسه|مابيقدرش/.test(run.error.message), "الرسالة: " + run.error.message);
+  return run.error.message.slice(0, 50);
 });
 
 console.log("\n=== " + results.filter((r) => r.ok).length + "/" + results.length + " نجح ===");

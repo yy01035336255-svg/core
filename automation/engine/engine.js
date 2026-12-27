@@ -47,6 +47,9 @@ const safeString = (value, max = 400) => String(value == null ? "" : value).slic
    ------------------------------------------------------------ */
 const BLOCKED_PORTS = ["", "80", "443", "8080", "8443"];
 
+/* الـworker مابيقدرش ينده نفسه — النداء الذاتي بيرجع 404 مضلّل، فبنقولها بالعربي */
+export const SELF_HOSTS = ["core.yy01035336255.workers.dev"];
+
 export function blockedIp(ip) {
   const v = String(ip || "").trim().toLowerCase();
   if (!v) return true;
@@ -93,6 +96,9 @@ export function checkUrl(value) {
     throw new EngineError("لازم الرابط يبدأ بـ http أو https — " + u.protocol + " مش مسموح.", "bad_url");
   }
   if (u.username || u.password) throw new EngineError("ممنوع تحط اسم مستخدم أو كلمة سر جوه الرابط.", "bad_url");
+  if (SELF_HOSTS.indexOf(u.hostname.toLowerCase()) > -1) {
+    throw new EngineError("الرابط ده بيشاور على الـworker نفسه، والـworker مابيقدرش ينده نفسه. حطّ عنوان عام بدلُه (مثلاً https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m).", "self_call");
+  }
   if (blockedHost(u.hostname)) throw new EngineError("العنوان ده داخلي أو محجوب: " + u.hostname, "blocked_host");
   if (BLOCKED_PORTS.indexOf(u.port) === -1) throw new EngineError("المنفذ " + u.port + " مش مسموح — المسموح 80 و443 و8080 و8443.", "blocked_port");
   return u.toString();
@@ -192,6 +198,8 @@ export function normalizeWorkflow(raw) {
     const rawParams = node && (node.params || node.parameters || node.config);
     const params = rawParams && typeof rawParams === "object" ? rawParams : {};
     return {
+      /* بنحتفظ بكل حقول العقدة (x, y, title, config, …) عشان الكانفاس يرجع يرسمها زي ما هي */
+      ...(node && typeof node === "object" ? node : {}),
       id: String((node && node.id) || (node && node.name) || "n" + (index + 1)),
       type: String((node && node.type) || ""),
       name: String((node && node.name) || (node && node.title) || (node && node.type) || "عقدة"),
@@ -274,7 +282,10 @@ function pickEntry(wf) {
     const found = wf.nodes.find((node) => node.id === wf.entry);
     if (found) return found;
   }
-  return wf.nodes.find((node) => (node.type === "trigger" || node.type.indexOf("trigger.") === 0) && !node.disabled) || null;
+  const trigger = wf.nodes.find((node) => (node.type === "trigger" || node.type.indexOf("trigger.") === 0) && !node.disabled);
+  if (trigger) return trigger;
+  /* مفيش trigger: عقدة من غير وصلة داخلة تعتبر بداية (وضع «جرّب العقدة») */
+  return wf.nodes.find((node) => !node.disabled && !wf.edges.some((edge) => edge.to === node.id)) || null;
 }
 
 /* ------------------------------------------------------------
@@ -310,7 +321,11 @@ export async function runWorkflow(workflow, options = {}) {
   const registry = Object.assign({}, options.registry || {});
   const env = options.env && typeof options.env === "object" ? options.env : {};
   const secrets = Object.keys(env).map((key) => env[key]).filter((v) => typeof v === "string");
-  const fetchImpl = options.fetchImpl || (typeof fetch === "function" ? fetch.bind(null) : null);
+  const rawFetch = options.fetchImpl || (typeof fetch === "function" ? fetch.bind(null) : null);
+  /* كل عقدة بتاخد ctx.http — وبنفحص الرابط هنا قبل أي نداء، فالعُقد كلها محمية */
+  const fetchImpl = rawFetch
+    ? (url, init) => { checkUrl(String(url)); return rawFetch(url, init); }
+    : null;
   const runId = options.runId || ("run_" + startedAt.toString(36) + Math.random().toString(36).slice(2, 8));
   const onEvent = typeof options.onEvent === "function" ? options.onEvent : null;
 
