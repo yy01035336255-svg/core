@@ -39,6 +39,23 @@ ok("أول وآخر درس", paths[0].lessons[0].id === "js-1" && paths[9].lesso
 ok("كل درس له تمرين وإجابة نموذجية", paths.every((p) => p.lessons.every((l) => l.exercise && l.solution)));
 ok("كل أسئلة الدروس لها إجابة صح داخل المدى", paths.every((p) => p.lessons.every((l) => l.quiz.every((q) => q.answer >= 0 && q.answer < q.options.length))));
 
+/* ---------- ١ب) سلامة الأكواد والشروح ---------- */
+const LANGS = ["javascript", "python", "html", "bash", "json", "sql"];
+ok("كل درس له لغة كود معروفة", paths.every((p) => p.lessons.every((l) => l.code && LANGS.includes(l.code.lang))));
+ok("كل كود مش فاضي", paths.every((p) => p.lessons.every((l) => l.code.text && l.code.text.trim().length > 10)));
+ok("كل درس له شرح من فقرتين على الأقل", paths.every((p) => p.lessons.every((l) => Array.isArray(l.body) && l.body.length >= 2)));
+ok("كل سؤال له تفسير", paths.every((p) => p.lessons.every((l) => l.quiz.every((q) => q.why && q.why.trim().length > 5))));
+ok("كل تمرين له إجابة نموذجية مش فاضية", paths.every((p) => p.lessons.every((l) => l.solution && l.solution.trim().length > 10)));
+const jsParseErrors = [];
+paths.forEach((p) => p.lessons.forEach((l) => {
+  if (l.code.lang !== "javascript") return;
+  try { new w.Function(l.code.text); } catch (e) { jsParseErrors.push(l.id + ": " + e.message); }
+  if (l.solCode && l.solCode.indexOf("<") === -1 && !/\bawait\b/.test(l.solCode)) {
+    try { new w.Function(l.solCode); } catch (e) { jsParseErrors.push(l.id + " (sol): " + e.message); }
+  }
+}));
+ok("كل أكواد JavaScript سليمة الصياغة", jsParseErrors.length === 0, jsParseErrors);
+
 /* ---------- ٢) بنك الامتحانات (exams.json) ---------- */
 const exams = JSON.parse(fs.readFileSync(path.join(dir, "exams.json"), "utf8"));
 ok("بنك امتحان لكل مسار", paths.every((p) => exams.paths[p.id] && exams.paths[p.id].questions.length >= 10));
