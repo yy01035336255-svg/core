@@ -22,7 +22,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -61,3 +61,17 @@ jobs:
           MODEL_ANALYSIS: ${{ vars.MODEL_ANALYSIS }}
           MODEL_DEFAULT: ${{ vars.MODEL_DEFAULT }}
         run: python runner.py
+
+      # قواعد التعلم: لو التشغيل ده علّم الإيجنت درس جديد، الدرس يتكتب في
+      # agent/rules.json ويتحفظ في المستودع، فكل تشغيل بعده بيقراه.
+      - name: حفظ القواعد الجديدة
+        run: |
+          if git diff --quiet -- agent/rules.json; then
+            echo "مفيش قواعد جديدة في التشغيل ده"
+            exit 0
+          fi
+          git config user.name "core-agent"
+          git config user.email "agent@core-agent.local"
+          git add agent/rules.json
+          git commit -m "قواعد: درس جديد اتعلمه الإيجنت من تشغيل"
+          git push
