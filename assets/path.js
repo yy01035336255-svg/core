@@ -244,19 +244,38 @@
       .then(function (r) { return r.ok ? r.json() : []; });
   }
 
-  function saveServerToken(value) {
+  /* مفاتيح السيرفر بقت مشفّرة برمز الخزنة (settings.data.keys).
+     لو الخزنة مقفولة بنرفض نكتب نص مكشوف — الفشل الآمن أحسن من تسريب. */
+  async function plainKeysServer(pack) {
+    if (!pack) return {};
+    if (pack.enc) {
+      try {
+        var V = window.CoreVault;
+        var out = (V && V.decryptJSON) ? await V.decryptJSON(pack) : null;
+        return out || {};
+      } catch (e) { return {}; }
+    }
+    return Object.assign({}, pack);
+  }
+
+  async function saveServerToken(value) {
     var s = sbSession();
-    if (!s || !s.id || !sbUrl()) return Promise.resolve(false);
-    return readSettings(s).then(function (rows) {
+    if (!s || !s.id || !sbUrl()) return false;
+    try {
+      var rows = await readSettings(s);
       var data = (rows && rows[0] && rows[0].data) || {};
-      var keys = Object.assign({}, data.keys || {});
+      var keys = await plainKeysServer(data.keys);
       if (value) { keys.github = value; } else { delete keys.github; }
-      return fetch(sbUrl() + "/settings?on_conflict=user_id", {
+      var V = window.CoreVault;
+      var pack = (V && V.encryptJSON) ? await V.encryptJSON(keys) : null;
+      if (!pack) return false;
+      var r = await fetch(sbUrl() + "/settings?on_conflict=user_id", {
         method: "POST",
         headers: Object.assign({ Prefer: "resolution=merge-duplicates,return=minimal" }, sbHeaders(s)),
-        body: JSON.stringify([{ user_id: s.id, data: Object.assign({}, data, { keys: keys }), updated_at: new Date().toISOString() }])
-      }).then(function (r) { return r.ok; });
-    }).catch(function () { return false; });
+        body: JSON.stringify([{ user_id: s.id, data: Object.assign({}, data, { keys: pack }), updated_at: new Date().toISOString() }])
+      });
+      return r.ok;
+    } catch (e) { return false; }
   }
 
   /* أول تحميل: بننقل أي توكن قديم من التخزين المحلي للسيرفر، وبعدها بنمسحه من المتصفح.
@@ -270,30 +289,31 @@
     return found;
   }
 
-  function loadGhToken() {
+  async function loadGhToken() {
     var legacy = legacyToken();
     var s = sbSession();
     if (!s || !s.id || !sbUrl()) {
       if (legacy) ghTokenCache = legacy;
-      return Promise.resolve(ghTokenCache);
+      return ghTokenCache;
     }
-    return readSettings(s).then(function (rows) {
+    try {
+      var rows = await readSettings(s);
       var data = (rows && rows[0] && rows[0].data) || {};
-      var token = (data.keys && data.keys.github) || "";
+      var keys = await plainKeysServer(data.keys);
+      var token = keys.github || "";
       if (token) { ghTokenCache = String(token); dropLegacy(); return ghTokenCache; }
       if (legacy) {
         ghTokenCache = legacy;
-        return saveServerToken(legacy).then(function (ok) {
-          if (ok) dropLegacy();
-          return ghTokenCache;
-        });
+        var ok = await saveServerToken(legacy);
+        if (ok) dropLegacy();
+        return ghTokenCache;
       }
       dropLegacy();
       return "";
-    }).catch(function () {
+    } catch (e) {
       if (legacy) ghTokenCache = legacy;
       return ghTokenCache;
-    });
+    }
   }
 
   function setGhToken(token) {

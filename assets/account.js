@@ -242,6 +242,19 @@
     return true;
   }
 
+  /* المفاتيح على السيرفر بقت مشفّرة برمز الخزنة. الدالة دي بتفكها،
+     ولو لقيت النسخة القديمة (نص مكشوف) بترجّعها زي ما هي عشان الترحيل. */
+  async function plainSavedKeys(savedKeys) {
+    if (!savedKeys) return null;
+    if (savedKeys && savedKeys.enc) {
+      try {
+        var V = window.CoreVault;
+        return (V && V.decryptJSON) ? await V.decryptJSON(savedKeys) : null;
+      } catch (e) { return null; }
+    }
+    return savedKeys;
+  }
+
   /* تطبيق المفاتيح المحفوظة على المتصفح — مكان واحد لـ Firebase وSupabase */
   function applySavedKeys(savedKeys) {
     var keyMap = { google: "core.key.google", groq: "core.key.groq", openrouter: "core.key.openrouter", deepseek: "core.key.deepseek", anthropic: "core.key.anthropic", cerebras: "core.key.cerebras", zai: "core.key.zai" };
@@ -300,14 +313,21 @@
       try {
         var fbSettings = await window.YC.fb.getSettings(user.id);
         var fbKeys = (fbSettings && fbSettings.data && fbSettings.data.keys) || null;
-        fbKeysApplied = applySavedKeys(fbKeys);
+        fbKeysApplied = applySavedKeys(await plainSavedKeys(fbKeys));
+        /* ترحيل: لو على السيرفر نسخة نص مكشوف، بنستبدلها بالمشفّرة */
+        if (fbKeys && !fbKeys.enc && fbKeysApplied && window.CoreVault && window.CoreVault.encryptJSON) {
+          try {
+            var encKeys = await window.CoreVault.encryptJSON(await plainSavedKeys(fbKeys));
+            if (encKeys) await window.YC.fb.setSettings({ data: Object.assign({}, fbSettings.data, { keys: encKeys }), updated_at: new Date().toISOString() });
+          } catch (migError) { /* الترحيل مش حرج — بنكمّل */ }
+        }
       } catch (fbError) { /* نرجع لـ Supabase */ }
     }
     // مفاتيح المزوّدين المحفوظة على السيرفر: تتحط في المتصفح من غير ما المستخدم يلزقها
     if (!fbKeysApplied) try {
       var keyRows = await sbFetch("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(user.id));
       var keyData = (Array.isArray(keyRows) && keyRows[0] && keyRows[0].data) || {};
-      var savedKeys = keyData && keyData.keys ? keyData.keys : null;
+      var savedKeys = await plainSavedKeys(keyData && keyData.keys ? keyData.keys : null);
       var keyMap = { google: "core.key.google", groq: "core.key.groq", openrouter: "core.key.openrouter", deepseek: "core.key.deepseek", anthropic: "core.key.anthropic", cerebras: "core.key.cerebras", zai: "core.key.zai" };
       if (savedKeys) {
         Object.keys(keyMap).forEach(function (name) {

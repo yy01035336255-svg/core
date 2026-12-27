@@ -129,6 +129,7 @@
     var st = document.createElement("style");
     st.id = "core-vault-css";
     st.textContent =
+      "html.core-locked #core-vault,html.core-locked #core-vault-chip{visibility:visible !important}" +
       "#core-vault{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,30,26,.55);backdrop-filter:blur(3px);direction:rtl}" +
       "#core-vault .cv-card{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:inherit;color:#1f2a28}" +
       "#core-vault h2{margin:0 0 6px;font-size:1.05rem;font-weight:800}" +
@@ -356,11 +357,37 @@
     document.addEventListener(evt, touch, { passive: true });
   });
 
+  /* ---------- تشفير أي كائن بمفتاح الخزنة ----------
+     بيستخدمه حساب المالك: مفاتيح المزوّدين على السيرفر (settings.data.keys)
+     كانت بتتخزن نص مكشوف، ودلوقتي بتتخزن كائن مشفّر بنفس رمز الخزنة. */
+  async function encryptJSON(obj) {
+    if (!state.key) return null;
+    try {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, state.key, enc().encode(JSON.stringify(obj || {})));
+      return { v: 1, enc: b64(iv) + "." + b64(ct) };
+    } catch (e) { return null; }
+  }
+
+  async function decryptJSON(pack) {
+    if (!pack) return null;
+    if (!pack.enc) return (typeof pack === "object") ? pack : null; /* نسخة قديمة نص صريح */
+    if (!state.key) return null;
+    try {
+      var parts = String(pack.enc).split(".");
+      var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(parts[0]) }, state.key, unb64(parts[1]));
+      return JSON.parse(dec().decode(plain));
+    } catch (e) { return null; }
+  }
+
   window.CoreVault = {
     isUnlocked: function () { return !!state.key; },
     hasVault: function () { return !!readPack(); },
     lock: lock,
     open: open,
+    encryptJSON: encryptJSON,
+    decryptJSON: decryptJSON,
+    isEncrypted: function (pack) { return !!(pack && pack.enc); },
     /* للاختبار والنسخ الاحتياطي بس */
     _snapshot: snapshot
   };
