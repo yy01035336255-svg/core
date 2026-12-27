@@ -326,7 +326,7 @@ check("مبيعات النهاردة: بتجمع فواتير اليوم بس", 
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
   dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
   dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
-  const todayText = new Date().toLocaleDateString("ar-EG");
+  const todayText = new Date().toLocaleDateString("ar-EG-u-nu-latn");
   const list = [
     { number: 1, date: todayText, total: 60 },
     { number: 2, date: todayText, total: 40 },
@@ -430,17 +430,17 @@ check("البحث الشامل: بيلاقي في المخزون والعملا�
   return "٣ نتائج في قسمين";
 });
 
-check("نص الفاتورة للواتساب: بنود وإجمالي بأرقام عربية", () => {
+check("نص الفاتورة للواتساب: بنود وإجمالي بأرقام لاتينية", () => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "https://example.test/", runScripts: "outside-only" });
   dom.window.CoreBridge = { $: () => null, store: { get: () => "[]", set: () => true } };
   dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/invoices.js"), "utf8"));
   const text = dom.window.CoreInvoices.invoiceText(
     [{ name: "سكر", qty: 2, price: 40 }], "أحمد", 3, { total: 80 }
   );
-  assert(/فاتورة ٣/.test(text), "رقم الفاتورة مش عربي: " + text);
-  assert(/سكر/.test(text) && /٨٠ ج.م/.test(text), "البنود أو الإجمالي ناقص");
+  assert(/فاتورة 3/.test(text), "رقم الفاتورة مش لاتيني: " + text);
+  assert(/سكر/.test(text) && /80 ج.م/.test(text), "البنود أو الإجمالي ناقص");
   assert(/أحمد/.test(text), "اسم العميل ناقص");
-  return "فاتورة ٣ · ٨٠ ج.م";
+  return "فاتورة 3 · 80 ج.م";
 });
 
 check("استيراد CSV: بيقرا الأصناف ويضيف الجديد ويحدّث الموجود", () => {

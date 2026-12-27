@@ -31,8 +31,9 @@
       .replace(/'/g, "&#39;");
   }
 
+  /* أرقام لاتينية: نفس قاعدة الواجهة — أي رقم عربي-هندي بيتحوّل لاتيني */
   function arNum(value) {
-    return String(value).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; });
+    return String(value).replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
   }
 
   function load() {
