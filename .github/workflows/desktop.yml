@@ -1,38 +1,23 @@
 name: desktop
 
-# نسخة سطح المكتب (Electron) من أكاديمية مستر يوسف.
-# بيبني ويندوز + لينكس + ماك، وبيحفظ الملفات في dist/desktop على فرع ويفتح PR.
-# الملفات المصدر: academy/desktop/ (Electron + electron-builder).
+# بناء نسخة سطح المكتب (Electron) للأكاديمية على رانر جيت هاب.
+# بيستخدم نفس ملفات academy/ (copy-web.cjs بينسخها جوه web/ قبل البناء).
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "academy/**"
+      - "academy/desktop/**"
+      - ".github/workflows/desktop.yml"
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            target: win
-            pattern: "release/*.exe"
-            out: academy-windows.exe
-          - os: ubuntu-latest
-            target: linux
-            pattern: "release/*.AppImage"
-            out: academy-linux.AppImage
-          - os: macos-latest
-            target: mac
-            pattern: "release/*.dmg"
-            out: academy-mac.dmg
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: academy/desktop
+  linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -40,29 +25,42 @@ jobs:
         with:
           node-version: "20"
 
-      - name: تثبيت
-        run: npm install --no-audit --no-fund
-
-      - name: بناء
-        run: npx electron-builder --${{ matrix.target }} --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-
-      - name: رفع الملف (artifact)
-        uses: actions/upload-artifact@v4
-        with:
-          name: academy-desktop-${{ matrix.target }}
-          path: academy/desktop/${{ matrix.pattern }}
-          if-no-files-found: error
-
-      - name: نشر الملف في dist/desktop + PR
-        shell: bash
+      - name: تثبيت أدوات سطح المكتب
         run: |
           set -e
-          mkdir -p ../../dist/desktop
-          cp ${{ matrix.pattern }} "../../dist/desktop/${{ matrix.out }}"
-          ls -lh "../../dist/desktop/${{ matrix.out }}"
-          cd ../..
-          git add dist/desktop
-          git commit -m "desktop: ${{ matrix.out }}" || true
+          cd academy/desktop
+          npm install --no-audit --no-fund
+
+      - name: نسخ ملفات الأكاديمية + بناء AppImage
+        run: |
+          set -e
+          cd academy/desktop
+          npm run web
+          ls web | head
+          npx electron-builder --linux AppImage --publish never
+
+      - name: الناتج
+        run: |
+          set -e
+          ls -lh academy/desktop/release/ || true
+
+      - name: رفع الملفات
+        uses: actions/upload-artifact@v4
+        with:
+          name: academy-desktop-linux
+          path: academy/desktop/release/*.AppImage
+          if-no-files-found: error
+
+      - name: نشر الـAppImage في dist (لينك تحميل مباشر)
+        if: success()
+        run: |
+          set -e
+          SRC=$(ls academy/desktop/release/*.AppImage | head -1)
+          mkdir -p dist
+          cp "$SRC" dist/academy-linux.AppImage
+          ls -l dist/academy-linux.AppImage
+          git config user.name "desktop-bot"
+          git config user.email "desktop-bot@users.noreply.github.com"
+          git add dist/academy-linux.AppImage
+          git commit -m "desktop: academy-linux.AppImage (Electron)" || true
           bash .github/scripts/auto-pr.sh desktop
