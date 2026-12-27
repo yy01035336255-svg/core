@@ -5,7 +5,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from './_u
 
 var node = {
   id: 'ai-embeddings',
-  group: 'ai',
+  group: 'ذكاء اصطناعي',
   name: 'Embeddings',
   icon: '🔎',
   color: '#7e22ce',
