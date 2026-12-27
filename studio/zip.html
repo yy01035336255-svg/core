@@ -297,7 +297,8 @@
      الزيب مش بيروح للمستودع العام خالص: بيرفع على بَكِت خاص في حساب
      المستخدم، والسيرفر بياخده برابط موقّع مؤقت، وبعد البناء بيتمسح. */
 
-  var SB = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  /* المشروع القديم (Supabase) اتشال — الرفع السحابي مقفول لحد ما يتربط بمساحة تانية. */
+  var SB = "";
   var BUCKET = "sites";
 
   function session() {
@@ -433,6 +434,7 @@
     if (state.running) return;
     if (!state.file) { say("اختار ملف زيب الأول.", "bad"); return; }
     if (!token()) { needToken(); say("محتاج مفتاح جيت هاب عشان المشروع يتنشر على حسابك.", "bad"); return; }
+    if (!SB) { say("<b>التخزين السحابي متوقف</b>الرفع محتاج مساحة تخزين على حسابك، وهي متقفلة دلوقتي.", "bad"); return; }
 
     state.running = true;
     $("run").disabled = true;
