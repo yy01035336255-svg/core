@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.2";
+  var VERSION = "3.3";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -403,6 +403,14 @@
     });
     html += "</ul>";
 
+    if (examBank(p).length) {
+      html += '<div class="exam-box"' + pathStyle(p) + ">";
+      html += '<div class="exam-icon">🎓</div>';
+      html += "<div><h2>الامتحان النهائي</h2>";
+      html += "<p>بنك " + examBank(p).length + " سؤال، كل محاولة بتسحب " + Math.min(EXAM_SIZE, examBank(p).length) + " أسئلة عشوائية باختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.</p>";
+      html += '<a class="btn" href="#/e/' + esc(p.id) + '">ابدأ الامتحان</a></div></div>';
+    }
+
     html += '<div class="cert-box' + (unlocked ? " open" : "") + '"' + pathStyle(p) + ">";
     html += '<div class="cert-icon">🏅</div>';
     html += "<div><h2>شهادة إتمام المسار</h2>";
@@ -736,6 +744,101 @@
     }
   }
 
+  /* ======================== الامتحان النهائي ======================== */
+  var EXAM_SIZE = 10;
+  var EXAM_PASS = 70;
+  var examRun = null;      /* محاولة جارية في الذاكرة — مفيش حفظ لحد ما الحقل يتوافق عليه */
+
+  function examBank(p) { return (p && p.exam && p.exam.length) ? p.exam : []; }
+
+  function shuffled(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function startExam(p) {
+    var bank = shuffled(examBank(p));
+    var picked = bank.slice(0, Math.min(EXAM_SIZE, bank.length));
+    examRun = {
+      pathId: p.id,
+      items: picked.map(function (q) {
+        var idx = q.options.map(function (_, i) { return i; });
+        return { q: q, order: shuffled(idx) };
+      })
+    };
+  }
+
+  function viewExam(p) {
+    var bank = examBank(p);
+    if (!bank.length) { renderInto('<p class="empty">الامتحان النهائي للمسار ده لسه بيتجهز.</p>'); return; }
+    if (!examRun || examRun.pathId !== p.id) startExam(p);
+    var items = examRun.items;
+
+    var html = '<section class="exam-head"' + pathStyle(p) + ">";
+    html += '<a class="crumb" href="#/p/' + esc(p.id) + '">← ' + esc(p.title) + "</a>";
+    html += "<h1>الامتحان النهائي</h1>";
+    html += '<p class="exam-note">' + items.length + " أسئلة من بنك " + bank.length + " سؤال، الاختيارات مخلوطة. النجاح من " + EXAM_PASS + "٪.</p>";
+    html += "</section>";
+
+    html += '<form id="exam-form" class="exam-form">';
+    items.forEach(function (it, qi) {
+      html += '<div class="q exam-q" data-q="' + qi + '">';
+      html += '<p class="q-text">' + (qi + 1) + ". " + esc(it.q.q) + "</p>";
+      html += '<div class="opts">';
+      it.order.forEach(function (oi) {
+        html += '<label class="opt"><input type="radio" name="e' + qi + '" value="' + oi + '"><span>' + esc(it.q.options[oi]) + "</span></label>";
+      });
+      html += "</div></div>";
+    });
+    html += '<div class="exam-actions"><button class="btn" id="exam-submit" type="button">سلّم الامتحان</button>';
+    html += '<a class="btn ghost" href="#/p/' + esc(p.id) + '">رجوع للمسار</a></div>';
+    html += "</form>";
+    html += '<div id="exam-result" class="exam-result" aria-live="polite"></div>';
+    renderInto(html);
+
+    var btn = document.getElementById("exam-submit");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var score = 0;
+        var wrong = [];
+        items.forEach(function (it, qi) {
+          var picked = app.querySelector('input[name="e' + qi + '"]:checked');
+          var box = app.querySelector('.q[data-q="' + qi + '"]');
+          var opts = box.querySelectorAll(".opt");
+          opts.forEach(function (o) { o.classList.remove("correct", "wrong"); });
+          var right = it.q.correct;
+          if (picked && Number(picked.value) === right) score++;
+          else wrong.push(qi + 1);
+          it.order.forEach(function (oi, pos) {
+            if (oi === right) opts[pos].classList.add("correct");
+          });
+          if (picked && Number(picked.value) !== right) {
+            it.order.forEach(function (oi, pos) {
+              if (oi === Number(picked.value)) opts[pos].classList.add("wrong");
+            });
+          }
+        });
+        var total = items.length;
+        var pct = Math.round((score / total) * 100);
+        var passed = pct >= EXAM_PASS;
+        var box2 = document.getElementById("exam-result");
+        box2.className = "exam-result " + (passed ? "pass" : "fail");
+        box2.innerHTML = "<strong>نتيجتك: " + score + " من " + total + " (" + pct + "٪) — " +
+          (passed ? "ناجح ✓" : "محتاج " + EXAM_PASS + "٪ على الأقل") + "</strong>" +
+          (wrong.length ? '<p class="exam-wrong">راجع أسئلة: ' + wrong.join(" · ") + "</p>" : "") +
+          '<p class="exam-hint">النتيجة دي مش محفوظة لحد ما يتوافق على حقل التخزين — تقدر تعيد المحاولة على طول.</p>' +
+          '<button class="btn" id="exam-again" type="button">محاولة تانية</button>';
+        var again = document.getElementById("exam-again");
+        if (again) again.addEventListener("click", function () { startExam(p); viewExam(p); window.scrollTo(0, 0); });
+        if (box2.scrollIntoView) { try { box2.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+      });
+    }
+  }
+
   /* ======================== البحث في الـ١٠٠ درس ======================== */
   var SEARCH_INDEX = null;
 
@@ -856,6 +959,10 @@
     if (parts[0] === "l" && parts[1]) {
       var hit = findLesson(parts[1]);
       if (hit) { viewLesson(hit.path, hit.lesson); return; }
+    }
+    if (parts[0] === "e" && parts[1]) {
+      var ep = findPath(parts[1]);
+      if (ep) { viewExam(ep); return; }
     }
     if (parts[0] === "q") {
       viewSearch(decodeURIComponent(parts.slice(1).join("/")));

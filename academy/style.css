@@ -156,6 +156,21 @@ p code,li code,.note code{background:var(--accent-soft);color:#3A382E;border-rad
 .sr-title{display:block;font-weight:800;font-size:.95rem;margin:2px 0 3px}
 .sr-snip{display:block;font-size:.8rem;color:var(--muted);line-height:1.7}
 mark{background:var(--yellow);color:var(--ink);border-radius:3px;padding:0 2px}
+.exam-box{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1.5px solid var(--pc,#111);
+  border-radius:var(--radius);padding:14px 16px;margin:0 0 14px}
+.exam-box h2{margin:0 0 4px;font-size:1rem}
+.exam-box p{margin:0 0 10px;font-size:.84rem;color:var(--muted);line-height:1.7}
+.exam-icon{font-size:1.3rem;line-height:1}
+.exam-head{margin:0 0 14px}
+.exam-head h1{font-size:1.2rem;margin:0 0 4px}
+.exam-note{margin:0;font-size:.82rem;color:var(--muted)}
+.exam-q{margin-bottom:10px}
+.exam-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.exam-result{font-size:.9rem;line-height:1.8;border-radius:var(--radius);padding:0}
+.exam-result.pass{background:var(--yellow);border:1px solid #EDE2B8;padding:12px 14px}
+.exam-result.fail{background:var(--err-soft);border:1px solid #F0CFC9;padding:12px 14px}
+.exam-wrong{margin:6px 0 0;font-size:.84rem}
+.exam-hint{margin:8px 0 10px;font-size:.78rem;color:var(--muted)}
 .q{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
 .q-text{font-weight:700;font-size:.92rem;margin:0 0 10px}
 .opts{display:grid;gap:8px}

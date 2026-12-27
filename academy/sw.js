@@ -4,7 +4,7 @@
    وقت التثبيت (install)، مش بعد أول استخدام لكل صفحة.
    لما تعدّل أي ملف: غيّر CACHE و SW_VERSION.
    ============================================================ */
-var CACHE = "academy-v3.4";
+var CACHE = "academy-v3.5";
 var ASSETS = [
   "./",
   "./index.html",
