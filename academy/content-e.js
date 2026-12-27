@@ -36,6 +36,20 @@ print(agent("احسب 2 + 3 * 4"))   # 14
 print(agent("قول أهلاً"))        # قول: أهلاً`
       },
       exercise: "زوّد أداة تالتة (مثلاً تحوّل النص لحروف كبيرة) وخلّي الوكيل يستخدمها.",
+      solution: "الوكيل بياخد قرار «أنهي أداة» بنفسه؛ الشات بيرد نص بس. بنسجّل الأداة الجديدة في جدول الأدوات وبنوصفها للوكيل.",
+      solCode: `TOOLS = {
+    "time": lambda: "12:00",
+    "calc": lambda expr: str(eval(expr)),
+    "upper": lambda text: text.upper(),        # الأداة الجديدة
+}
+
+def agent(step):
+    name = step["tool"]
+    if name not in TOOLS:
+        return "الأداة مش متاحة"
+    return TOOLS[name](**step.get("args", {}))
+
+print(agent({"tool": "upper", "args": {"text": "أكاديمية"}}))`,
       quiz: [
         { q: "إيه الفرق الأساسي بين الوكيل والشات؟", options: ["الوكيل بينفّذ أدوات ويكرر الخطوات", "الوكيل أسرع", "الوكيل بيشتغل أوفلاين"], answer: 0, why: "الوكيل بياخد قرارات وينفّذ أفعال مش بس يرد." },
         { q: "ليه بنحط حد أقصى للخطوات؟", options: ["عشان ما يلفّش للأبد", "عشان الكود يبقى أقصر", "عشان التكلفة صفر"], answer: 0, why: "من غير حد، أي حلقة غلط بتاكل وقت وتكلفة." }
@@ -75,6 +89,15 @@ print(TOOLS["add"]["description"]) # يجمع رقمين ويرجّع النات
 print(TOOLS["upper"]["fn"]("hi"))  # HI`
       },
       exercise: "سجّل أداة اسمها words بتعدّ كلمات نص، وجرّبها.",
+      solution: "كل أداة ليها اسم ووصف ومدخلات واضحة، والوكيل بيختار من الجدول ده بس.",
+      solCode: `TOOLS = {
+    "words": {
+        "desc": "بتعد كلمات نص",
+        "run": lambda text: len(text.split()),
+    }
+}
+
+print(TOOLS["words"]["run"]("أنا بتعلم بناء الوكلاء"))   # 4`,
       quiz: [
         { q: "النموذج بيختار الأداة على أساس إيه؟", options: ["الوصف والاسم", "طول الكود", "ترتيب التعريف"], answer: 0, why: "الوصف الواضح بيساعد النموذج يختار صح." },
         { q: "ليه الأدوات الصغيرة أفضل؟", options: ["أسهل في الاختبار والتركيب", "أسرع في الكتابة", "بتاخد مساحة أقل"], answer: 0, why: "كل أداة بتعمل حاجة واحدة بوضوح." }
@@ -111,6 +134,15 @@ data = json.loads(reply)
 print(data["action"], data["args"])   # add [12, 30]`
       },
       exercise: "عدّل رسالة النظام تمنع الوكيل من أي فعل خارج الأدوات المتاحة، وجرّب prompt جديد.",
+      solution: "رسالة النظام بتحدد الحدود: مفيش أدوات غير المسجلة، ومفيش تخمين لو النتيجة مش موجودة.",
+      solCode: `SYSTEM = """
+انت وكيل بيساعد في المهام.
+- استخدم الأدوات المسجلة بس: time, calc, upper.
+- لو الأداة المطلوبة مش موجودة، قول «مش متاحة» وما تخترعش نتيجة.
+- ما تنفذش أي فعل خارج الأدوات.
+"""
+
+print(SYSTEM)`,
       quiz: [
         { q: "رسالة النظام (system) بتحدد إيه؟", options: ["القواعد والسلوك العام", "المهمة الحالية بس", "اسم المستخدم"], answer: 0, why: "الsystem هو الإطار الثابت، والمهمة بتتغير." },
         { q: "ليه نطلب JSON في الرد؟", options: ["عشان نتعامل معاه بكود بسهولة", "عشان يبان أحلى", "عشان أسرع"], answer: 0, why: "الشكل المنظم بيقلل الأخطاء وقت التنفيذ." }
@@ -157,6 +189,26 @@ print(run_agent("عدّ السطور", tools))
 # {'result': 2, 'log': [('read', 'سطر أول\\nسطر تاني'), ('count', 2)]}`
       },
       exercise: "زوّد أداة تالتة في الحلقة، وشوف السجل بيسجلها إزاي.",
+      solution: "الحلقة بتكرر: الوكيل يختار أداة ← تنفذ ← النتيجة ترجع للسياق ← يكمل، وكل خطوة بتتسجل.",
+      solCode: `def run_loop(plan, tools):
+    log = []
+    for step in plan:
+        result = tools[step["tool"]](**step.get("args", {}))
+        log.append(f"{step['tool']} -> {result}")
+    return log
+
+tools = {
+    "time": lambda: "12:00",
+    "calc": lambda expr: str(eval(expr)),
+    "upper": lambda text: text.upper(),
+}
+
+plan = [
+    {"tool": "time"},
+    {"tool": "calc", "args": {"expr": "2*21"}},
+    {"tool": "upper", "args": {"text": "done"}},
+]
+print("\\n".join(run_loop(plan, tools)))`,
       quiz: [
         { q: "ترتيب الحلقة الصح إيه؟", options: ["قرار → تنفيذ → نتيجة → تكرار", "تنفيذ → قرار", "تنفيذ كل الأدوات مع بعض"], answer: 0, why: "كل خطوة بتبني على نتيجة اللي قبلها." },
         { q: "ليه السجل مهم؟", options: ["عشان تعرف الوكيل عمل إيه وتصلّح الأخطاء", "عشان يطول", "مش مهم"], answer: 0, why: "بدون سجل، التشخيص بيبقى تخمين." }
@@ -203,6 +255,17 @@ print(m.context())
 # آخر خطوات: خطوة 4 / خطوة 5 / خطوة 6 / خطوة 7 / خطوة 8`
       },
       exercise: "خلّي الملخص يتقصّر بعد حد معين، وجرّب تضيف 20 خطوة.",
+      solution: "الذاكرة لازم تتقصّر: بنحتفظ بآخر N خطوات + ملخص قصير، فالتوكنز متزيدش مع طول الجلسة.",
+      solCode: `def trim(history, limit=5):
+    if len(history) <= limit:
+        return history
+    old = history[:-limit]
+    summary = f"[ملخص {len(old)} خطوة سابقة]"
+    return [summary] + history[-limit:]
+
+history = [f"خطوة {i}" for i in range(1, 21)]
+print(len(trim(history)))      # 6
+print(trim(history)[0])        # [ملخص 15 خطوة سابقة]`,
       quiz: [
         { q: "النموذج بيفتكر المحادثة لوحده؟", options: ["لأ، لازم تبعت له السياق", "أيوه دايمًا", "أيوه لو دفع"], answer: 0, why: "كل طلب بيبقى مستقل إلا لو بعتله التاريخ." },
         { q: "الملخص بيفيد إيه؟", options: ["بيحافظ على السياق المهم في مساحة أقل", "بيبطّئ الرد", "بيحذف البيانات"], answer: 0, why: "بيقلل حجم السياق وبيحافظ على الجوهر." }
@@ -246,6 +309,16 @@ tools = {
 print(run(make_plan("اعمل تقرير مبيعات"), tools))`
       },
       exercise: "ضيف خطوة رابعة للخطة (مراجعة) وأداة ليها، وشوف التنفيذ.",
+      solution: "الخطة بقت ٤ خطوات، وكل خطوة ليها أداة مسؤولة — والمراجعة آخر خطوة قبل التسليم.",
+      solCode: `plan = [
+    {"step": "جمع البيانات", "tool": "fetch"},
+    {"step": "تحليل", "tool": "calc"},
+    {"step": "كتابة", "tool": "draft"},
+    {"step": "مراجعة", "tool": "review"},   # الخطوة الجديدة
+]
+
+for p in plan:
+    print(f"{p['step']} ← {p['tool']}")`,
       quiz: [
         { q: "ليه بنعمل خطة قبل التنفيذ؟", options: ["عشان كل خطوة تبقى واضحة وقابلة للتحقق", "عشان الكود أطول", "عشان التكلفة"], answer: 0, why: "التخطيط بيقلل الأخطاء وبيخلي الفشل محدود." },
         { q: "لو خطوة فشلت تعمل إيه؟", options: ["تعيدها أو تغيّر الطريقة وتحدّث الخطة", "تكمل عادي", "توقف كل حاجة للأبد"], answer: 0, why: "الوكيل الجيد بيعالج الفشل ويكمّل بخطة معدّلة." }
@@ -284,6 +357,23 @@ print(validate(bad))    # أداة غير معروفة: delete_all
 print(TOOLS[good["action"]](*good["args"]))   # 5`
       },
       exercise: "ضيف تحقق إن args عددها صح لكل أداة، وجرّب رد فيه أرجومنت ناقص.",
+      solution: "التحقق قبل التنفيذ: بنفحص عدد ونوع الأرجومنتات، ولو ناقص بنرجّع خطأ واضح بدل ما ننفذ غلط.",
+      solCode: `SCHEMA = {
+    "calc": ["expr"],
+    "upper": ["text"],
+}
+
+def validate(name, args):
+    need = SCHEMA.get(name)
+    if not need:
+        return "أداة غير معروفة"
+    missing = [k for k in need if k not in args]
+    if missing:
+        return "أرجومنت ناقص: " + ", ".join(missing)
+    return None
+
+print(validate("calc", {}))          # أرجومنت ناقص: expr
+print(validate("calc", {"expr": "1+1"}))   # None`,
       quiz: [
         { q: "لو التحقق فشل، تعمل إيه؟", options: ["ترجّع الخطأ للنموذج للتصحيح", "تنفّذ برضه", "تحذف المهمة"], answer: 0, why: "التنفيذ بدون تحقق خطر." },
         { q: "ليه نتحقق من اسم الأداة؟", options: ["عشان نمنع تنفيذ أداة مش موجودة أو غير مسموحة", "عشان السرعة", "عشان الشكل"], answer: 0, why: "قايمة الأدوات المسموحة هي حدود الوكيل." }
@@ -316,6 +406,14 @@ print(execute("pay", [100], lambda a, b: False))         # محتاج موافق
 print(execute("pay", [100], lambda a, b: True))          # ok True`
       },
       exercise: "زوّد أداة خطرة جديدة، وجرّب تنفيذها بدون موافقة.",
+      solution: "الأداة الخطرة بتتطلب موافقة صريحة؛ من غيرها الوكيل بيرفض التنفيذ ويسجل المحاولة.",
+      solCode: `def dangerous_delete(path, approved=False):
+    if not approved:
+        return "مرفوض: الأداة دي محتاجة موافقة المستخدم"
+    return f"تم حذف {path}"
+
+print(dangerous_delete("/tmp/data"))                 # مرفوض
+print(dangerous_delete("/tmp/data", approved=True))  # تم`,
       quiz: [
         { q: "أي فعل لازم موافقة بشرية؟", options: ["الدفع والحذف والإرسال باسم المستخدم", "قراءة ملف", "حساب مجموع"], answer: 0, why: "الأفعال اللي مش سهلة الرجوع بتحتاج موافقة." },
         { q: "ليه بنحط حد تكلفة؟", options: ["عشان الوكيل ما يستهلكش ميزانية بالغلط", "عشان السرعة", "عشان الشكل"], answer: 0, why: "الحلقات الغلط بتاكل توكنز وفلوس." }
@@ -347,6 +445,17 @@ summary = "المستخدم طلب تقرير، الملف فيه 300 صف"
 print("بعد التلخيص:", tokens(system) + tokens(summary))   # 15`
       },
       exercise: "احسب توكنز سياق فيه 10 خطوات، وبعدين لخّصهم في سطر وقارن.",
+      solution: "التوكنز بتزيد مع كل خطوة في السياق؛ الملخص بيحل المشكلة لأنه بيستبدل خطوات كتير بسطر واحد.",
+      solCode: `def tokens(text):
+    return len(text.split())
+
+steps = [f"الخطوة رقم {i} نفذت أداة calc وطلعت نتيجة {i * 7}" for i in range(1, 11)]
+
+full = " ".join(steps)
+short = f"تم تنفيذ {len(steps)} خطوات حسابية."
+
+print("قبل:", tokens(full))
+print("بعد:", tokens(short))`,
       quiz: [
         { q: "إيه اللي بيكبّر التكلفة؟", options: ["طول السياق والردود", "لون الواجهة", "اسم الأداة"], answer: 0, why: "التوكنز بتتحسب على المدخلات والمخرجات." },
         { q: "إمتى نستخدم موديل أصغر؟", options: ["في المهام البسيطة المتكررة", "في كل حاجة", "أبدًا"], answer: 0, why: "المهام البسيطة مش محتاجة أغلى موديل." }
@@ -383,6 +492,23 @@ print(search("الضمان قد إيه؟", DOC))       # الضمان: سنة ع
 print(search("الراتب كام؟", DOC))          # مش لاقي إجابة في المستند`
       },
       exercise: "ضيف 3 أسطر جديدة للمستند، وجرّب 5 أسئلة، وشوف إمتى بيرجع «مش لاقي».",
+      solution: "الوكيل بيرجع «مش لاقي» لما مفيش سطر فيه كلمات السؤال؛ مع ٣ أسطر جديدة، أسئلة جديدة بقت بتلاقي إجابة.",
+      solCode: `doc = [
+    "الأكاديمية فيها ١٠ مسارات.",
+    "مسار أساسيات البرمجة بيبدأ بجافاسكريبت.",
+    "الشهادة بتفتح بعد كل الدروس والاختبارات.",
+    "الموقع شغال أوفلاين بعد أول زيارة.",
+    "التطبيق متاح كـAPK للأندرويد.",
+    "سطح المكتب بينزل لويندوز ولينكس وماك.",
+]
+
+def ask(q):
+    words = set(q.split())
+    hits = [line for line in doc if words & set(line.split())]
+    return hits[0] if hits else "مش لاقي"
+
+print(ask("الشهادة بتفتح امتى"))
+print(ask("فيه تطبيق أندرويد"))`,
       quiz: [
         { q: "الوكيل ده بيعتمد على إيه في البحث؟", options: ["تطابق كلمات السؤال مع أسطر المستند", "فهم كامل للمعنى", "الإنترنت"], answer: 0, why: "ده بحث بسيط بالكلمات، مش نموذج لغوي." },
         { q: "ليه بيرجع «مش لاقي إجابة»؟", options: ["عشان ما يخترعش إجابة", "عشان الملف كبير", "عشان البطء"], answer: 0, why: "الأفضل يقول مش عارف بدل معلومة غلط." }
@@ -426,6 +552,11 @@ for i, item in enumerate(project["mvp"], start=1):
 print("خلصت لما:", project["done_when"])`
       },
       exercise: "اكتب خطة مشروعك انت: الاسم، ليه، 3 حاجات MVP، ومعيار الإنجاز.",
+      solution: "الخطة بتحدد المشكلة والمستخدم وأصغر نسخة تنفع (MVP) وإزاي تعرف إنك خلصت.",
+      solCode: `الاسم: متتبع مصاريف بسيط
+ليه: أعرف فلوسي رايحة فين من غير إكسل
+MVP: ١) إضافة مصروف  ٢) قايمة مصاريف  ٣) إجمالي الشهر
+معيار الإنجاز: أسجل ١٠ مصاريف وأشوف الإجمالي صح على الموبايل`,
       quiz: [
         { q: "MVP معناه إيه؟", options: ["أصغر نسخة شغالة بتعمل الفايدة الأساسية", "أكبر نسخة كاملة", "نسخة تجريبية بدون كود"], answer: 0, why: "الهدف توصل لحاجة شغالة بسرعة وتطوّرها." },
         { q: "ليه بنحدد «خلصت إمتى»؟", options: ["عشان المشروع ما يفضلش مفتوح للأبد", "عشان الكود يبقى أطول", "عشان السرعة"], answer: 0, why: "معيار واضح بيخليك تعرف تقف وتراجع." }
@@ -493,6 +624,18 @@ print("خلصت لما:", project["done_when"])`
 </html>`
       },
       exercise: "ضيف زر لمسح آخر رقم (backspace)، وجرّب قسمة على صفر.",
+      solution: "بنمسح آخر رقم من النص، وبنمنع القسمة على صفر برسالة بدل Infinity.",
+      solCode: `function backspace(display) {
+  return display.length > 1 ? display.slice(0, -1) : "0";
+}
+
+function divide(a, b) {
+  if (Number(b) === 0) return "مش بنقسم على صفر";
+  return String(a / b);
+}
+
+console.log(backspace("123"));   // 12
+console.log(divide(10, 0));      // مش بنقسم على صفر`,
       quiz: [
         { q: "ليه eval محتاج حذر؟", options: ["لأنه بينفّذ أي كود يتحط فيه", "لأنه بطيء", "لأنه مش بيدعم الأرقام"], answer: 0, why: "لو المدخل من مستخدم، ممكن يتنفذ كود خطر." },
         { q: "زر C بيعمل إيه في المثال؟", options: ["بيمسح الشاشة", "بينسخ النتيجة", "بيقفل الصفحة"], answer: 0, why: "بيصفّر قيمة الشاشة." }
@@ -582,6 +725,14 @@ print("خلصت لما:", project["done_when"])`
 </html>`
       },
       exercise: "ضيف عدّاد «فاضل كام مهمة» فوق القايمة، ويتحدث مع كل تعديل.",
+      solution: "بنحسب الفاضل = الطول − عدد المخلصين، وبنعيد الحساب في كل إضافة أو حذف أو تعليم.",
+      solCode: `function render() {
+  const left = tasks.filter((t) => !t.done).length;
+  document.getElementById("left").textContent = \`فاضل \${left} مهمة\`;
+  document.getElementById("list").innerHTML = tasks
+    .map((t) => \`<li>\${t.done ? "✓ " : ""}\${t.title}</li>\`)
+    .join("");
+}`,
       quiz: [
         { q: "ليه بنعمل render بعد كل تعديل؟", options: ["عشان الشاشة تطابق البيانات", "عشان الكود يبقى أطول", "عشان الكاش"], answer: 0, why: "الواجهة لازم تعكس الحالة الحالية." },
         { q: "Date.now() مستخدم هنا ليه؟", options: ["لتوليد معرف فريد لكل مهمة", "لحساب الوقت", "للترتيب"], answer: 0, why: "معرف فريد بيميز المهمة في التعديل والحذف." }
@@ -616,6 +767,20 @@ p = make_password(20)
 print(any(c.isdigit() for c in p)) # True (غالبًا)`
       },
       exercise: "زوّد خيار «بدون رموز» عشان كلمات السر اللي بعض المواقع بترفضها.",
+      solution: "بنشيل الرموز من مجموعة الحروف، وبنجبر طول كلمة السر يبقى مناسب.",
+      solCode: `const LETTERS = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const WITH_SYMBOLS = LETTERS + "!@#$%^&*";
+
+function generate(len = 14, symbols = true) {
+  const pool = symbols ? WITH_SYMBOLS : LETTERS;
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += pool[Math.floor(Math.random() * pool.length)];
+  }
+  return out;
+}
+
+console.log(generate(14, false));   // بدون رموز`,
       quiz: [
         { q: "ليه secrets مش random؟", options: ["لأنه مخصص للاستخدام الأمني", "لأنه أسرع", "لأنه بيطلع أرقام بس"], answer: 0, why: "random مش آمن تشفيريًا؛ secrets مصمم للأمان." },
         { q: "ليه بنشيل l و 1 و O و 0؟", options: ["عشان اللبس وقت الكتابة", "عشان الكلمة تبقى أقصر", "عشان السرعة"], answer: 0, why: "الحروف المتشابهة بتخلي النسخ اليدوي غلط." }
@@ -667,6 +832,19 @@ else:
     print("اكتب مسار الملف: python report.py sales.csv")`
       },
       exercise: "اعمل ملف CSV تجريبي وشغّل السكربت عليه، وتأكد من الأرقام بإيدك.",
+      solution: "السكربت بيقرا الصفوف ويجمع ويقسم، وبنراجع الأرقام بإيدك قبل ما تعتمد التقرير.",
+      solCode: `import csv
+
+total = 0
+count = 0
+with open("sales.csv", encoding="utf-8") as f:
+    for row in csv.DictReader(f):
+        total += float(row["amount"])
+        count += 1
+
+print(f"عدد الطلبات: {count}")
+print(f"الإجمالي: {total}")
+print(f"المتوسط: {total / count:.2f}")`,
       quiz: [
         { q: "sys.argv بتحتوي إيه؟", options: ["وسائط سطر الأوامر", "ملفات المشروع", "متغيرات البيئة"], answer: 0, why: "argv[0] اسم السكربت، والباقي الوسائط." },
         { q: "ليه بنستخدم DictReader؟", options: ["عشان نوصل للأعمدة بالاسم", "عشان أسرع", "عشان يقرا الصور"], answer: 0, why: "كل صف بيبقى قاموس بمفاتيح = أسماء الأعمدة." }
@@ -719,6 +897,12 @@ else:
 </html>`
       },
       exercise: "غيّر العنوان والزر لخدمة عندك انت، وخلّي كل الكلام عن فايدة واحدة.",
+      solution: "فايدة واحدة بس في العنوان، وزرار واحد بيفعلها — كل الزيادة بتشتت.",
+      solCode: `<section class="hero">
+  <h1>سجّل مصاريفك في ١٠ ثواني</h1>
+  <p>بدون حساب ولا تحميل — يفتح من المتصفح ويحفظ على جهازك.</p>
+  <a class="btn" href="#/app">ابدأ مجانًا</a>
+</section>`,
       quiz: [
         { q: "قاعدة صفحة الهبوط؟", options: ["هدف واحد وزر واحد", "أكبر عدد أزرار", "أكبر عدد صور"], answer: 0, why: "التشتيت بيقلل التحويل." },
         { q: "ليه بنقلل الصور والمكتبات؟", options: ["عشان الصفحة تفتح بسرعة على الموبايل", "عشان الشكل", "مفيش سبب"], answer: 0, why: "السرعة بتأثر على التجربة والتحويل." }
@@ -770,6 +954,15 @@ async function main() {
 main();`
       },
       exercise: "اعمل data.json فيه 5 عناصر، وصفحة فيها مربع بحث، وجرّب البحث بالعربي.",
+      solution: "بنحمّل الـJSON مرة، وكل كتابة في مربع البحث بتفلتر بالعنوان — البحث بالعربي شغال عادي.",
+      solCode: `const res = await fetch("data.json");
+const items = await res.json();
+
+document.getElementById("q").addEventListener("input", (e) => {
+  const q = e.target.value.trim();
+  const found = items.filter((it) => it.title.includes(q));
+  document.getElementById("out").innerHTML = found.map((it) => \`<li>\${it.title}</li>\`).join("");
+});`,
       quiz: [
         { q: "fetch بيشتغل على file:// من غير سيرفر؟", options: ["غالبًا لأ، محتاج سيرفر أو GitHub Pages", "أيوه دايمًا", "على الآيفون بس"], answer: 0, why: "قيود الأمان بتمنع قراءة الملفات المحلية." },
         { q: "ليه نفلتر في المتصفح بدل السيرفر؟", options: ["أسرع لبيانات صغيرة ومفيش تكلفة سيرفر", "أأمن دايمًا", "أسهل في الكتابة"], answer: 0, why: "مع بيانات صغيرة، الفلترة المحلية كافية وسريعة." }
@@ -821,6 +1014,23 @@ print(organize("demo"))   # [('photo.jpg', 'صور'), ('report.pdf', 'مستند
 print(sorted(p.name for p in Path("demo").iterdir()))   # ['صور', 'مستندات']`
       },
       exercise: "زوّد قاعدة لملفات .txt تنقلها لمجلد «ملاحظات»، وجرّب على فولدر تجريبي.",
+      solution: "بنضيف قاعدة .txt لمجلد «ملاحظات»، والترتيب مهم: القاعدة الأخص تتكتب الأول.",
+      solCode: `import shutil, os
+
+RULES = [
+    (".txt", "ملاحظات"),
+    (".jpg", "صور"),
+    (".pdf", "مستندات"),
+]
+
+os.makedirs("ملاحظات", exist_ok=True)
+
+for name in os.listdir("inbox"):
+    for ext, folder in RULES:
+        if name.endswith(ext):
+            os.makedirs(folder, exist_ok=True)
+            shutil.move(os.path.join("inbox", name), os.path.join(folder, name))
+            break`,
       quiz: [
         { q: "ليه نجرب على فولدر تجريبي الأول؟", options: ["عشان ما نضيّعش ملفات مهمة بالغلط", "عشان أسرع", "عشان المساحة"], answer: 0, why: "أي سكربت بيتعامل مع الملفات محتاج تجربة آمنة." },
         { q: "suffix.lower() بتفيد إيه؟", options: ["بتوحّد حالة الامتداد (.JPG و.jpg)", "بتحذف الامتداد", "بتغيّر الملف"], answer: 0, why: "الامتدادات ممكن تيجي بحالات مختلفة." }
@@ -863,6 +1073,22 @@ for name, title, expected in cases:
 print("نجح", passed, "من", len(cases))   # نجح 4 من 4`
       },
       exercise: "اكتب 3 حالات اختبار لدالة عندك في مشروعك، وشوف هتعدّي ولا لأ.",
+      solution: "ثلاث حالات: مدخل عادي، مدخل حدّي، ومدخل غلط — لو التلاتة عدّوا يبقى الدالة جاهزة.",
+      solCode: `function area(w, h) {
+  if (w <= 0 || h <= 0) throw new Error("أبعاد غير صالحة");
+  return w * h;
+}
+
+const cases = [
+  { name: "عادي", run: () => area(2, 3), expect: 6 },
+  { name: "حدّي", run: () => area(1, 1), expect: 1 },
+  { name: "غلط", run: () => { try { area(0, 5); return "ما رماش"; } catch (e) { return "رمى"; } }, expect: "رمى" },
+];
+
+for (const c of cases) {
+  const got = c.run();
+  console.log(got === c.expect ? "PASS" : "FAIL", c.name, got);
+}`,
       quiz: [
         { q: "إيه أهم حالة اختبار بتتنسى؟", options: ["المدخل الفاضي أو الغلط", "الحالة العادية", "أكبر بيانات"], answer: 0, why: "المدخلات الغلط هي اللي بتكسر التطبيق." },
         { q: "ليه نعيد الاختبار بعد كل تعديل؟", options: ["عشان التأكد إن التعديل ما كسرش حاجة قديمة", "عشان الوقت", "مش لازم"], answer: 0, why: "التعديل ممكن يكسر وظيفة كانت شغالة." }
@@ -896,6 +1122,14 @@ git push -u origin main
 #    https://USERNAME.github.io/REPO/`
       },
       exercise: "انشر مشروع من المشاريع اللي بنيتها، وابعت اللينك لحد يجرّبه ويديك رأيه.",
+      solution: "بننشر على GitHub Pages وبنبعت اللينك لحد يجربه على موبايله — رأي مستخدم واحد بيساوي عشر تعديلات.",
+      solCode: `git add .
+git commit -m "نسخة جاهزة للعرض"
+git push
+
+# Settings ← Pages ← main / root
+# اللينك: https://USER.github.io/REPO/
+# ابعت اللينك لحد + اسأله: عرفت تعمل إيه من غير شرح؟`,
       quiz: [
         { q: "إيه أول حاجة تقولها في وصف المشروع؟", options: ["المشكلة اللي بيحلها", "عدد الملفات", "اسم المكتبة"], answer: 0, why: "القيمة بتوصل أسرع من التقنية." },
         { q: "ليه رقم إصدار لكل نشر؟", options: ["عشان تعرف أي نسخة شغالة وترجع لو احتجت", "عشان الشكل", "مش مهم"], answer: 0, why: "الإصدارات بتنظّم التحديث والرجوع." }
