@@ -20,6 +20,7 @@ on:
 permissions:
   contents: write
   issues: write
+  pull-requests: write
 
 concurrency:
   group: automation
@@ -59,14 +60,4 @@ jobs:
           git commit -m "automation: run the scheduled jobs"
           # المستودع بيتبني عليه باستمرار من أكتر من مصدر، فبنجرّب الدفع
           # أكتر من مرة بدل ما الشغل كله يضيع لو حد دفع قبله بلحظة.
-          for i in 1 2 3 4 5; do
-            if git push; then
-              echo "اتدفع في المحاولة $i"
-              exit 0
-            fi
-            git pull --rebase --autostash origin main || true
-            sleep 3
-          done
-          echo "الدفع فشل بعد ٥ محاولات"
-          exit 1
-
+          bash .github/scripts/auto-pr.sh automation
