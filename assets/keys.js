@@ -595,6 +595,13 @@
       render();
       return;
     }
+    // مفتاح من غير قيمة (الصفحة اتفتحت والسر مش محمّل) ميتعلّمش «مرفوض» —
+    // ده مش رفض من المزوّد، ده سر مش موجود في الصفحة دي
+    if (!String(item.key || "").trim()) {
+      probeState[id] = { ok: false, message: "المفتاح مش محمّل في الصفحة دي — الصقه تاني أو اختار تحميل المفتاح." };
+      render();
+      return;
+    }
     probeState[id] = { busy: true };
     render();
     var done = function (result) { finishVerify(id, result || {}); };
