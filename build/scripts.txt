@@ -1,10 +1,3 @@
-assets/digits.js
-assets/backend-config.js
-assets/fb-rest.js
-assets/sb-compat.js
-assets/latin-digits.js
-assets/fb.js
-assets/google-auth.js
 assets/vendor/qrcode.min.js
 assets/app.js
 assets/dbforms.js
@@ -21,7 +14,6 @@ assets/editor.js
 assets/sheets.js
 assets/slides.js
 assets/video.js
-assets/agentcontrol.js
 assets/agent.js
 assets/providers-ui.js
 assets/filemanager.js
@@ -71,4 +63,5 @@ assets/home.js
 assets/lock.js
 assets/onboard.js
 assets/sync.js
-assets/switches.js
+assets/google-auth.js
+assets/a11y-queue.js
