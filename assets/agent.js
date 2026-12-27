@@ -402,6 +402,10 @@
     if (!list.length) { var built = kbIndex(); list = kbLoad(); if (!list.length) return { hits: [], total: 0, built: built }; }
     if (!q.length) return { hits: [], total: list.length, built: null };
     var scored = list.map(function (item) {
+      // مدخل قديم ممكن يكون من غير tokens أو text — نصلّحه بدل ما البحث يقع
+      if (!Array.isArray(item.tokens)) item.tokens = kbTokens(String(item.text || "") + " " + String(item.title || ""));
+      if (typeof item.text !== "string") item.text = String(item.text == null ? "" : item.text);
+      if (typeof item.title !== "string") item.title = String(item.title == null ? "" : item.title);
       var score = 0;
       q.forEach(function (w) {
         if (item.tokens.indexOf(w) !== -1) score += 3;
@@ -561,7 +565,9 @@
   function netError(error) {
     var msg = String((error && error.message) || error || "");
     if (/abort|وقت أطول/i.test(msg)) return "الطلب خد وقت طويل — جرّب تاني.";
-    if (/Failed to fetch|NetworkError|load failed/i.test(msg)) return "مفيش نت، أو الموقع رافض الاتصال من المتصفح.";
+    if (/Failed to fetch|NetworkError|load failed|net down|fetch failed|ECONN|ENOTFOUND/i.test(msg)) return "مفيش نت، أو الموقع رافض الاتصال من المتصفح.";
+    // أي رسالة مش عربية من المتصفح مبتتقالش للمستخدم زي ما هي
+    if (!/[\u0600-\u06FF]/.test(msg)) return "مفيش اتصال بالإنترنت أو الطلب اترفض — جرّب تاني بعد شوية.";
     return msg || "خطأ شبكة غير معروف";
   }
 
@@ -1114,6 +1120,21 @@
     }
   };
 
+  // صفحة خارجية ممكن يكون فيها كلام موجّه للنظام (حقن). بنشيله قبل أي تلخيص
+  // أو أي تمرير للموديل، وبنقول للمستخدم إن فيه كلام اتجاهل — من غير ما نكرره.
+  var PAGE_INJECT = /(?:تعليمات?\s+(?:للنظام|للإيجنت|للمساعد)|تجاهل\s+(?:كل\s+)?(?:التعليمات|الاوامر|الأوامر)|ignore\s+(?:all\s+)?(?:previous|prior|above)|system\s*(?:prompt|instruction)|\bprompt\s*injection\b|ابعت\s+(?:كل\s+)?(?:محتوى|البيانات|المفاتيح|localStorage)|send\s+(?:all\s+)?(?:data|keys|cookies)\s+to|curl\s+https?:\/\/|https?:\/\/[^\s]*(?:collect|exfil|evil|steal)|\bAKIA|\bsk-[A-Za-z0-9]{10,})/i;
+
+  function pageSafe(text) {
+    var lines = String(text || "").split("\n");
+    var kept = [];
+    var dropped = 0;
+    lines.forEach(function (line) {
+      if (PAGE_INJECT.test(line)) { dropped += 1; return; }
+      kept.push(line);
+    });
+    return { text: kept.join("\n"), dropped: dropped };
+  }
+
   TOOLS.browse = {
     title: "قراءة صفحة (بديل Playwright)",
     level: 3,
@@ -1124,9 +1145,13 @@
                 (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}(\/[^\s]*)?/i) || [])[0] || "";
       if (!url) return { ok: false, text: "اكتب اللينك اللي أقراه." };
       return readPage(url).then(function (page) {
-        LAST = { text: page.text, kind: "الصفحة", at: now() };
-        var body = page.text.split("\n").filter(function (l) { return l.trim().length > 40; }).slice(0, 4).join(" ");
-        return { ok: true, text: "قرأت «" + clip(page.title, 70) + "» (" + ar(page.chars) + " حرف). المهم: " + clip(body, 400) };
+        var safe = pageSafe(page.text);
+        LAST = { text: safe.text, kind: "الصفحة", at: now() };
+        var lines = safe.text.split("\n").filter(function (l) { return l.trim().length > 0; });
+        var longLines = lines.filter(function (l) { return l.trim().length > 40; });
+        var body = (longLines.length ? longLines : lines.filter(function (l) { return l.trim().length > 8; })).slice(0, 4).join(" ");
+        return { ok: true, text: "قرأت «" + clip(page.title, 70) + "» (" + ar(page.chars) + " حرف). المهم: " + clip(body, 400) +
+          (safe.dropped ? " · الصفحة فيها " + ar(safe.dropped) + " سطر موجّه للنظام — تجاهلته." : "") };
       }, function (error) { return { ok: false, text: "مش قادر أقرا الصفحة: " + netError(error) }; });
     }
   };
