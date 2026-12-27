@@ -135,17 +135,13 @@ p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-rad
 }
 
 /* ============================================================
-   v2.0 — حالة المزامنة، بطاقة الشهادة، والشهادة نفسها
+   v2.1 — بطاقة الشهادة، الشهادة نفسها، وخانة اسم الطالب
    ============================================================ */
-.sync-pill{
-  font:inherit; font-size:.72rem; font-weight:700; cursor:pointer;
-  border:1px solid var(--line); border-radius:999px; padding:4px 10px;
-  background:var(--card); color:var(--muted); max-width:150px;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-.sync-pill.on{border-color:#bfe0cf;background:#eef7f1;color:#1e7d4f}
-.sync-pill.local{background:#fdf3e3;border-color:#f0dfc2;color:var(--warn)}
-.sync-pill.busy{opacity:.7}
+.name-field{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 0 14px}
+.name-field label{display:block;font-size:.8rem;font-weight:700;margin-bottom:6px}
+.name-field input{width:100%;font:inherit;font-size:.92rem;padding:9px 11px;border:1px solid var(--line);
+  border-radius:10px;background:#fff;color:var(--ink)}
+.name-field input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .overall-meta{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);margin-top:8px}
 .muted-tick{color:#b9b3a8}
 
@@ -179,13 +175,12 @@ p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-rad
 
 /* ---------- الطباعة ---------- */
 @media print{
-  .topbar,.foot,.cert-actions,.update-line{display:none !important}
+  .topbar,.foot,.cert-actions,.update-line,.name-field{display:none !important}
   body{background:#fff}
   .wrap{max-width:none;padding:0}
   .cert-inner{border-color:#0f6b5c;box-shadow:none;page-break-inside:avoid}
   .cert{padding:0}
 }
 @media (max-width:430px){
-  .sync-pill{max-width:96px;font-size:.66rem;padding:3px 8px}
   .cert-inner{padding:22px 14px}
 }
