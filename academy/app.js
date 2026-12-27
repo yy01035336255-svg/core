@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.5";
+  var VERSION = "3.6";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -34,16 +34,26 @@
     EXAM_PASS = 70;
   }
 
-  function loadExams() {
-    if (!window.fetch) return;
-    fetch("exams.json?t=" + Date.now(), { cache: "no-store" })
+  function getJSON(url) {
+    return fetch(url + "?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (cfg) {
-        if (!cfg) return;
-        applyExams(cfg);
-        render();
-      })
-      .catch(function () {});
+      .catch(function () { return null; });
+  }
+
+  /* المحتوى والامتحانات بيتقروا من ملفات JSON — تتعدّل من لوحة التحكم.
+     لو مفيش نت أو الملف مش موجود، بنكمّل بالمحتوى المدمج (نفس المعرّفات). */
+  function loadContent() {
+    if (!window.fetch) return;
+    Promise.all([getJSON("content/paths.json"), getJSON("exams.json")]).then(function (res) {
+      var content = res[0], exams = res[1], changed = false;
+      if (content && content.paths && content.paths.length) {
+        DATA.paths = content.paths;
+        SEARCH_INDEX = null;
+        changed = true;
+      }
+      if (exams) { applyExams(exams); changed = true; }
+      if (changed) render();
+    });
   }
 
   /* لون ورسمة كل مسار (جدول معتمد من مستر يوسف) — لون هادي + خلفيته الفاتحة */
@@ -1095,7 +1105,7 @@
     });
   }
 
-  loadExams();
+  loadContent();
 
   var badge = document.getElementById("ver-badge");
   if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
