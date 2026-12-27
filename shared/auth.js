@@ -240,6 +240,26 @@
 
   async function startOAuth(provider, redirectTo) {
     var cfg = config();
+    /* Firebase: الدخول بجوجل بقى مباشر — مفيش سوبابيز في النص */
+    if (provider === "google" && root.YC && typeof root.YC.signInGoogle === "function") {
+      try {
+        var fb = await root.YC.signInGoogle();
+        if (!fb) return { ok: true }; /* اتحوّل لصفحة جوجل */
+        writeJson(SESSION_KEY, {
+          mode: "supabase",
+          email: (fb.user && fb.user.email) || "",
+          uid: (fb.user && fb.user.id) || "",
+          token: fb.access_token || "",
+          refresh: "firebase",
+          at: new Date().toISOString()
+        });
+        try { root.localStorage.setItem("core.sb.session", JSON.stringify(fb)); } catch (e) {}
+        try { root.document.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, message: String((e && e.message) || e) };
+      }
+    }
     if (!cfg.url || !cfg.key) return { ok: false, message: "الدخول الاجتماعي محتاج إعداد Supabase الأول." };
     var target = cfg.url + "/auth/v1/authorize?provider=" + encodeURIComponent(provider) + "&redirect_to=" + encodeURIComponent(redirectTo);
     try {
@@ -327,6 +347,11 @@
       + '<p style="margin:6px 0 26px;font-size:15px;color:#bfe3da">لوحة التحكم — الدخول مطلوب</p>'
       + '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 16px">'
       + buttons
+      + '<div style="margin-top:16px;text-align:right">'
+      + '<input id="core-wall-email" type="email" autocomplete="username" placeholder="الإيميل" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:inherit">'
+      + '<input id="core-wall-pass" type="password" autocomplete="current-password" placeholder="الباسورد" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:inherit">'
+      + '<button id="core-wall-go" type="button" style="width:100%;margin-top:10px;padding:14px 18px;border-radius:14px;border:0;background:#17a08a;color:#fff;font:inherit;font-weight:700;cursor:pointer">دخول بالإيميل</button>'
+      + '</div>'
       + '<p id="core-wall-msg" style="margin:14px 0 0;font-size:13px;color:#ffd9d9;min-height:18px"></p>'
       + '</div>'
       + '<p style="margin:18px 0 0;font-size:12px;color:#8fb7ae">جلسة واحدة تفتح اللوحة وكل أدواتها على جهازك.</p>'
@@ -358,6 +383,18 @@
           if (result && !result.ok && msg) msg.textContent = result.message || "مش قادر أفتح صفحة الدخول.";
         }).catch(function () { if (msg) msg.textContent = "مش قادر أفتح صفحة الدخول."; });
       });
+    });
+
+    var goBtn = box.querySelector("#core-wall-go");
+    if (goBtn) goBtn.addEventListener("click", function () {
+      var email = String((box.querySelector("#core-wall-email") || {}).value || "").trim();
+      var pass = String((box.querySelector("#core-wall-pass") || {}).value || "");
+      if (!email || pass.length < 6) { if (msg) msg.textContent = "اكتب الإيميل والباسورد."; return; }
+      if (msg) msg.textContent = "بدخل…";
+      signInSupabase(config(), email, pass).then(function (record) {
+        writeJson(SESSION_KEY, record);
+        try { root.document.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
+      }).catch(function (e) { if (msg) msg.textContent = String((e && e.message) || e); });
     });
 
     return new Promise(function (resolve) {
