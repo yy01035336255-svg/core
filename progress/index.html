@@ -117,8 +117,9 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       li.textContent = text;
       log.appendChild(li);
     }
-    var SB = "https://jbmhwoxrvcokvsaerlla.supabase.co";
-    var SBKEY = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa";
+    /* المشروع القديم (Supabase) اتشال — الأرقام بتيجي من health.json المحلي. */
+    var SB = "";
+    var SBKEY = "";
     var sess = null;
     try { sess = JSON.parse(localStorage.getItem("core.auth.session") || "null"); } catch (e) { sess = null; }
     function show(q) {
@@ -144,7 +145,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         .then(function (h) { show(h.queue || {}); })
         .catch(function () { chips.innerHTML = ""; chip("مش قادر أقرا الحالة"); });
     }
-    if (sess && sess.token) {
+    if (sess && sess.token && SB) {
       fetch(SB + "/rest/v1/agent_logs?select=note,created_at&source=eq.health&order=id.desc&limit=1", {
         headers: { apikey: SBKEY, Authorization: "Bearer " + sess.token }, cache: "no-store"
       })
