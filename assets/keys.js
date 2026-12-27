@@ -499,7 +499,7 @@
     // مفتاح كان معلّق (اتلصق وقفل قبل اختيار المزوّد) بيرجع يظهر لوحده
     if (!pending) {
       try {
-        var savedPending = JSON.parse(localStorage.getItem("core.keys.pending.v1") || "null");
+        var savedPending = JSON.parse(store.get("core.keys.pending.v1", "") || "null");
         if (savedPending && savedPending.key) pending = savedPending;
       } catch (e) {}
     }
@@ -565,7 +565,7 @@
     pending = { key: String(value || "").trim(), role: role === "projects" ? "projects" : "chat" };
     // المفتاح بيتحفظ كـ«معلّق» فورًا: لو المستخدم قفل الصفحة قبل ما يختار المزوّد،
     // مش محتاج يلصق تاني — هيتلقى الاختيار لما يرجع.
-    try { localStorage.setItem("core.keys.pending.v1", JSON.stringify(pending)); } catch (e) {}
+    try { store.set("core.keys.pending.v1", JSON.stringify(pending)); } catch (e) {}
     renderAsk();
   }
 
@@ -582,7 +582,7 @@
       btn.addEventListener("click", function () {
         var waiting = pending;
         pending = null;
-        try { localStorage.removeItem("core.keys.pending.v1"); } catch (e) {}
+        try { store.remove("core.keys.pending.v1"); } catch (e) {}
         renderAsk();
         if (!waiting) return;
         var input = $("key");
@@ -598,7 +598,7 @@
     cancel.textContent = "إلغاء";
     cancel.addEventListener("click", function () {
       pending = null;
-      try { localStorage.removeItem("core.keys.pending.v1"); } catch (e) {}
+      try { store.remove("core.keys.pending.v1"); } catch (e) {}
       renderAsk();
     });
     row.appendChild(cancel);
