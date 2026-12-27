@@ -110,6 +110,12 @@ export default async function jobs(req: Request, env: any, ctx: JobCtx): Promise
     return json({ ok: true, job: row }, 201);
   }
 
+  /* تشغيل الطابور دلوقتي — بديل يدوي لو الـcron اتأخر */
+  if (action === "run") {
+    const done = await runQueue(env, 3);
+    return json({ ok: true, ran: done.length, done });
+  }
+
   if (action === "list") {
     const rows = sortBy(await queryEq(env, "job_queue", "user_id", ctx.uid, { limit: 60 }), "created_at", true);
     return json({ ok: true, jobs: rows.slice(0, 30) });

@@ -9,7 +9,7 @@ import { putDoc, docIdOf, nowISO } from "../_shared/db.ts";
 
 const MAX_HTML = 900_000;
 
-export interface SiteCtx { uid: string; ip: string }
+export interface SiteCtx { uid: string; ip: string; user?: { uid?: string } | null }
 
 function cleanName(raw: unknown): string {
   const name = String(raw || "").replace(/^\/+/, "").trim();
@@ -38,6 +38,7 @@ export default async function site(req: Request, env: any, ctx: SiteCtx): Promis
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": isPublic ? "public, max-age=60" : "private, no-store",
+        "Access-Control-Allow-Origin": "*",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
       },
@@ -50,10 +51,15 @@ export default async function site(req: Request, env: any, ctx: SiteCtx): Promis
   const body = await readJson(req);
   const name = cleanName(body.name);
   if (!name) return json({ error: "bad_path" }, 400);
-  if (name.indexOf(ctx.uid + "/") !== 0) return json({ error: "bad_path" }, 400);
+  /* المسار لازم يبدأ بمعرّف (uid) — والملكية بتتحقق من المستند نفسه:
+     محدش يقدر يكتب فوق موقع حد تاني. */
+  const first = name.split("/")[0] || "";
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(first)) return json({ error: "bad_path" }, 400);
 
   const id = docIdOf(name);
   const existing = await getDoc(env, "published_sites", id);
+  const owners = [ctx.uid, (ctx.user && ctx.user.uid) || ""].filter(Boolean);
+  if (existing && owners.indexOf(String(existing.user_id || "")) === -1) return json({ error: "not_found" }, 404);
 
   if (typeof body.html === "string") {
     const page = body.html;

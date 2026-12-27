@@ -1012,6 +1012,10 @@ async function jobs(req, env, ctx) {
     });
     return json({ ok: true, job: row }, 201);
   }
+  if (action === "run") {
+    const done = await runQueue(env, 3);
+    return json({ ok: true, ran: done.length, done });
+  }
   if (action === "list") {
     const rows = sortBy(await queryEq(env, "job_queue", "user_id", ctx.uid, { limit: 60 }), "created_at", true);
     return json({ ok: true, jobs: rows.slice(0, 30) });
@@ -1640,6 +1644,7 @@ async function site(req, env, ctx) {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": isPublic ? "public, max-age=60" : "private, no-store",
+        "Access-Control-Allow-Origin": "*",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer"
       }
@@ -1650,9 +1655,12 @@ async function site(req, env, ctx) {
   const body = await readJson(req);
   const name = cleanName(body.name);
   if (!name) return json({ error: "bad_path" }, 400);
-  if (name.indexOf(ctx.uid + "/") !== 0) return json({ error: "bad_path" }, 400);
+  const first = name.split("/")[0] || "";
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(first)) return json({ error: "bad_path" }, 400);
   const id = docIdOf(name);
   const existing = await getDoc(env, "published_sites", id);
+  const owners = [ctx.uid, ctx.user && ctx.user.uid || ""].filter(Boolean);
+  if (existing && owners.indexOf(String(existing.user_id || "")) === -1) return json({ error: "not_found" }, 404);
   if (typeof body.html === "string") {
     const page = body.html;
     if (page.length < 20 || page.length > MAX_HTML) return json({ error: "bad_html", max: MAX_HTML }, 400);
