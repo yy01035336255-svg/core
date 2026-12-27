@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
+import { spawnSync } from "node:child_process";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(here, "..");
@@ -56,10 +57,52 @@ paths.forEach((p) => p.lessons.forEach((l) => {
 }));
 ok("كل أكواد JavaScript سليمة الصياغة", jsParseErrors.length === 0, jsParseErrors);
 
+/* ---------- ١ج) فحص أكواد بايثون وSQL وJSON (لو python3 موجود) ---------- */
+const pyScript = `
+import json, sqlite3, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+errs = []
+for p in data["paths"]:
+    for l in p["lessons"]:
+        c = l.get("code") or {}
+        t = c.get("text") or ""
+        if c.get("lang") == "python":
+            try: compile(t, l["id"], "exec")
+            except SyntaxError as e: errs.append(l["id"] + ": " + str(e)[:80])
+        elif c.get("lang") == "sql":
+            try:
+                con = sqlite3.connect(":memory:"); con.executescript(t); con.close()
+            except Exception as e: errs.append(l["id"] + " sql: " + str(e)[:80])
+        elif c.get("lang") == "json":
+            try: json.loads(t)
+            except Exception as e: errs.append(l["id"] + " json: " + str(e)[:80])
+print(json.dumps(errs, ensure_ascii=False))
+`;
+const pyRun = spawnSync("python3", ["-c", pyScript, path.join(dir, "content/paths.json")], { encoding: "utf8" });
+if (pyRun.error || pyRun.status !== 0) {
+  ok("فحص بايثون/SQL (اتخطى: python3 مش متاح)", true);
+} else {
+  let pyErrs = [];
+  try { pyErrs = JSON.parse(pyRun.stdout.trim() || "[]"); } catch (e) { pyErrs = ["parse"]; }
+  ok("كل أكواد بايثون وSQL وJSON سليمة", pyErrs.length === 0, pyErrs);
+}
+
 /* ---------- ٢) بنك الامتحانات (exams.json) ---------- */
 const exams = JSON.parse(fs.readFileSync(path.join(dir, "exams.json"), "utf8"));
 ok("بنك امتحان لكل مسار", paths.every((p) => exams.paths[p.id] && exams.paths[p.id].questions.length >= 10));
 ok("كل سؤال امتحان ٤ اختيارات وإجابة صح", Object.values(exams.paths).every((e) => e.questions.every((q) => q.options.length === 4 && q.correct >= 0 && q.correct < 4)));
+
+/* ---------- ٢ب) بنك الامتحان جديد فعلًا (مش مكرر من أسئلة الدروس) ---------- */
+const norm = (t) => String(t).replace(/[\u064B-\u065F\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+const quizTexts = new Set();
+paths.forEach((p) => p.lessons.forEach((l) => l.quiz.forEach((q) => quizTexts.add(norm(q.q)))));
+const dupes = [];
+Object.keys(exams.paths).forEach((id) => exams.paths[id].questions.forEach((q) => { if (quizTexts.has(norm(q.q))) dupes.push(id + ": " + q.q.slice(0, 30)); }));
+ok("أسئلة الامتحان مش مكررة من أسئلة الدروس", dupes.length === 0, dupes);
+const perPath = paths.every((p) => p.lessons.length === 10);
+ok("كل مسار ١٠ دروس بالظبط", perPath);
+const twoQ = paths.every((p) => p.lessons.every((l) => l.quiz.length >= 2));
+ok("كل درس عنده سؤالين على الأقل", twoQ);
 
 /* ---------- ٣) الشهادة ---------- */
 const js = paths[0];
