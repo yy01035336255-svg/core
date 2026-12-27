@@ -300,3 +300,12 @@ mark{background:var(--yellow);color:var(--ink);border-radius:3px;padding:0 2px}
 .backup-note{background:var(--warn-soft);border:1px solid #EBD9AE;border-radius:var(--radius);
   padding:11px 14px;font-size:.84rem;line-height:1.75;color:var(--warn);margin:0 0 12px}
 .backup-note strong{color:var(--ink)}
+
+/* ===== وصولية: تخطي للمحتوى + فو��س واضح ===== */
+.skip-link{position:absolute;right:8px;top:-48px;z-index:100;background:var(--ink);color:#fff;
+  padding:10px 16px;border-radius:0 0 10px 10px;font-weight:700;font-size:.85rem;transition:top .15s ease}
+.skip-link:focus{top:0}
+a:focus-visible,button:focus-visible,label.chip:focus-visible,input:focus-visible,textarea:focus-visible,
+[tabindex]:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:6px}
+main:focus{outline:none}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
