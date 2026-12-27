@@ -15,6 +15,7 @@ import miniApi from "../mini-api/index.ts";
 import site from "../site/index.ts";
 import push, { sendPushes } from "../push/index.ts";
 import cfPublish from "../cf_publish/index.ts";
+import automationEngine, { runDueAutomations } from "./automation-engine.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -31,7 +32,7 @@ export interface Env {
 }
 
 /* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish"];
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
@@ -130,6 +131,7 @@ export default {
     if (route === "site") return await site(req, env, ctx);
     if (route === "push") return await push(req, env, ctx);
     if (route === "cf_publish") return await cfPublish(req, env, ctx);
+    if (route === "automation") return await automationEngine(req, env, ctx);
 
     return routerJson({ error: "not_found", route }, 404);
   },
@@ -140,6 +142,7 @@ export default {
     const run = async () => {
       try { await tickSchedules(env); } catch { /* دورة فاشلة مش بتوقف اللي بعدها */ }
       try { await runQueue(env, 5); } catch { /* نفس الحكاية */ }
+      try { await runDueAutomations(env); } catch { /* الأتمتة المجدولة مش حرجة */ }
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
       if (minute % 5 === 0) {
         try { await sendPushes(env); } catch { /* الإشعارات مش حرجة */ }
