@@ -263,8 +263,8 @@
     html += '<img src="assets/cover.jpg" alt="" width="1672" height="941" loading="eager">';
     html += '<div class="cover-in">';
     html += "<h1>أكاديمية مستر يوسف</h1>";
-    html += '<p>١٠ مسارات بالعربي في البرمجة والذكاء الاصطناعي: شرح مختصر، مثال كود، تمرين، واختبار قصير في كل درس. تقدّمك بيتحفظ على جهازك.</p>';
     html += "</div></div>";
+    html += '<p class="hero-sub">١٠ مسارات بالعربي في البرمجة والذكاء الاصطناعي: شرح مختصر، مثال كود، تمرين، واختبار قصير في كل درس. تقدّمك بيتحفظ على جهازك.</p>';
     html += '<div class="overall">';
     html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
     html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
