@@ -12,8 +12,8 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.8";
-  var CONTENT_V = "4.2";
+  var VERSION = "3.9";
+  var CONTENT_V = "4.3";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -325,6 +325,20 @@
 
   /* التطبيق (APK) بيتعرّف عليه من Capacitor أو من بروتوكول الملفات */
   var IS_APP = !!(window.Capacitor) || location.protocol === "file:" || location.protocol === "capacitor:";
+
+  /* زر الرجوع في أندرويد: بيرجع خطوة جوه التطبيق بدل ما يقفله.
+     محتاج @capacitor/app — لو الإضافة مش موجودة، السطر بيتجاهل بهدوء. */
+  function bindAndroidBack() {
+    var cap = window.Capacitor;
+    var AppPlugin = cap && cap.Plugins && cap.Plugins.App;
+    if (!AppPlugin || !AppPlugin.addListener) return;
+    AppPlugin.addListener("backButton", function (info) {
+      if (info && info.canGoBack) { history.back(); return; }
+      var h = (location.hash || "").replace(/^#\/?/, "");
+      if (h) { location.hash = "#/"; return; }
+      if (AppPlugin.exitApp) AppPlugin.exitApp();
+    });
+  }
 
   /* أرقام لاتينية في كل الواجهة (0-9) بدل ٠-٩ */
   function latinize(root) {
@@ -1334,6 +1348,9 @@
   }
 
   /* ======================== البدء ======================== */
-  if (IS_APP) document.documentElement.classList.add("is-app");
+  if (IS_APP) {
+    document.documentElement.classList.add("is-app");
+    bindAndroidBack();
+  }
   render();
 })();
