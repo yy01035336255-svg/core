@@ -2096,21 +2096,21 @@ function renderDeep(value, scope, depth = 0) {
 function normalizeWorkflow(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
   const rawNodes = Array.isArray(source.nodes) ? source.nodes : [];
-  const nodes = rawNodes.map((node15, index) => {
-    const rawParams = node15 && (node15.params || node15.parameters || node15.config);
+  const nodes = rawNodes.map((node37, index) => {
+    const rawParams = node37 && (node37.params || node37.parameters || node37.config);
     const params = rawParams && typeof rawParams === "object" ? rawParams : {};
     return {
-      id: String(node15 && node15.id || node15 && node15.name || "n" + (index + 1)),
-      type: String(node15 && node15.type || ""),
-      name: String(node15 && node15.name || node15 && node15.title || node15 && node15.type || "\u0639\u0642\u062F\u0629"),
+      id: String(node37 && node37.id || node37 && node37.name || "n" + (index + 1)),
+      type: String(node37 && node37.type || ""),
+      name: String(node37 && node37.name || node37 && node37.title || node37 && node37.type || "\u0639\u0642\u062F\u0629"),
       params,
       retry: {
-        max: Math.max(0, Math.min(Number(node15 && node15.retry && node15.retry.max || params.retries || 0), DEFAULT_LIMITS.maxRetries)),
-        backoff_ms: Math.max(0, Math.min(Number(node15 && node15.retry && node15.retry.backoff_ms || params.backoff_ms || 300), DEFAULT_LIMITS.maxBackoffMs))
+        max: Math.max(0, Math.min(Number(node37 && node37.retry && node37.retry.max || params.retries || 0), DEFAULT_LIMITS.maxRetries)),
+        backoff_ms: Math.max(0, Math.min(Number(node37 && node37.retry && node37.retry.backoff_ms || params.backoff_ms || 300), DEFAULT_LIMITS.maxBackoffMs))
       },
-      onError: ["stop", "continue", "branch"].indexOf(String(node15 && node15.onError || "")) > -1 ? String(node15.onError) : "stop",
-      timeout_ms: Math.max(1e3, Math.min(Number(node15 && node15.timeout_ms || DEFAULT_LIMITS.maxNodeMs), DEFAULT_LIMITS.maxNodeMs)),
-      disabled: node15 && node15.disabled === true
+      onError: ["stop", "continue", "branch"].indexOf(String(node37 && node37.onError || "")) > -1 ? String(node37.onError) : "stop",
+      timeout_ms: Math.max(1e3, Math.min(Number(node37 && node37.timeout_ms || DEFAULT_LIMITS.maxNodeMs), DEFAULT_LIMITS.maxNodeMs)),
+      disabled: node37 && node37.disabled === true
     };
   });
   let edges = [];
@@ -2152,10 +2152,10 @@ function validateWorkflow(workflow) {
     errors.push({ code: "too_many_nodes", message: "\u0639\u062F\u062F \u0627\u0644\u0639\u064F\u0642\u062F \u0623\u0643\u0628\u0631 \u0645\u0646 " + DEFAULT_LIMITS.maxNodes + " \u2014 \u0642\u0633\u0651\u0645\u0647 \u0644\u0623\u0643\u062A\u0631 \u0645\u0646 \u0648\u0648\u0631\u0643\u0641\u0644\u0648." });
   }
   const ids = /* @__PURE__ */ new Set();
-  for (const node15 of wf.nodes) {
-    if (!node15.type) errors.push({ code: "missing_type", node_id: node15.id, message: "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB \u0645\u0646 \u063A\u064A\u0631 \u0646\u0648\u0639." });
-    if (ids.has(node15.id)) errors.push({ code: "duplicate_id", node_id: node15.id, message: "\u0641\u064A\u0647 \u0639\u0642\u062F\u062A\u064A\u0646 \u0628\u0646\u0641\u0633 \u0627\u0644\u0645\u0639\u0631\u0651\u0641: " + node15.id });
-    ids.add(node15.id);
+  for (const node37 of wf.nodes) {
+    if (!node37.type) errors.push({ code: "missing_type", node_id: node37.id, message: "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node37.name + "\xBB \u0645\u0646 \u063A\u064A\u0631 \u0646\u0648\u0639." });
+    if (ids.has(node37.id)) errors.push({ code: "duplicate_id", node_id: node37.id, message: "\u0641\u064A\u0647 \u0639\u0642\u062F\u062A\u064A\u0646 \u0628\u0646\u0641\u0633 \u0627\u0644\u0645\u0639\u0631\u0651\u0641: " + node37.id });
+    ids.add(node37.id);
   }
   for (const edge of wf.edges) {
     if (!ids.has(edge.from)) errors.push({ code: "edge_from", message: "\u0648\u0635\u0644\u0629 \u0645\u0646 \u0639\u0642\u062F\u0629 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F\u0629: " + edge.from });
@@ -2170,10 +2170,10 @@ function validateWorkflow(workflow) {
 }
 function pickEntry(wf) {
   if (wf.entry) {
-    const found = wf.nodes.find((node15) => node15.id === wf.entry);
+    const found = wf.nodes.find((node37) => node37.id === wf.entry);
     if (found) return found;
   }
-  return wf.nodes.find((node15) => (node15.type === "trigger" || node15.type.indexOf("trigger.") === 0) && !node15.disabled) || null;
+  return wf.nodes.find((node37) => (node37.type === "trigger" || node37.type.indexOf("trigger.") === 0) && !node37.disabled) || null;
 }
 function withTimeout(promise, ms, message, code) {
   let timer = null;
@@ -2184,7 +2184,7 @@ function withTimeout(promise, ms, message, code) {
     if (timer) clearTimeout(timer);
   });
 }
-var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+var sleep = (ms) => new Promise((resolve3) => setTimeout(resolve3, ms));
 function clampOutput(value, limit) {
   let json4;
   try {
@@ -2231,7 +2231,7 @@ async function runWorkflow(workflow, options = {}) {
     return run;
   }
   const vars = {};
-  const nodeIndex = new Map(wf.nodes.map((node15) => [node15.id, node15]));
+  const nodeIndex = new Map(wf.nodes.map((node37) => [node37.id, node37]));
   const ran = /* @__PURE__ */ new Set();
   const incoming = /* @__PURE__ */ new Map();
   for (const edge of wf.edges) {
@@ -2252,20 +2252,20 @@ async function runWorkflow(workflow, options = {}) {
   let steps = 0;
   let totalChars = 0;
   let finalOutput = run.input;
-  function followEdges(node15, port, payload, target) {
+  function followEdges(node37, port, payload, target) {
     const sink = target || queue;
-    const outgoing = wf.edges.filter((edge) => edge.from === node15.id && samePort(edge.port, port));
+    const outgoing = wf.edges.filter((edge) => edge.from === node37.id && samePort(edge.port, port));
     for (const edge of outgoing) {
       run.edges_taken.push({ from: edge.from, to: edge.to, port: edge.port });
       sink.push({ nodeId: edge.to, from: edge.from, port: edge.port, payload });
     }
   }
-  async function executeNode(node15, payload) {
+  async function executeNode(node37, payload) {
     const nodeStarted = Date.now();
     const record = {
-      node_id: node15.id,
-      name: node15.name,
-      type: node15.type,
+      node_id: node37.id,
+      name: node37.name,
+      type: node37.type,
       status: "running",
       attempts: 0,
       started_at: nowISO2(),
@@ -2275,25 +2275,25 @@ async function runWorkflow(workflow, options = {}) {
       error: null
     };
     run.nodes.push(record);
-    emit({ type: "node_start", node_id: node15.id, name: node15.name });
-    const executor = registry[node15.type];
+    emit({ type: "node_start", node_id: node37.id, name: node37.name });
+    const executor = registry[node37.type];
     const scope = { input: payload, vars, env, run: { id: run.id }, now: nowISO2() };
     let outcome = null;
     let lastError = null;
     if (!executor) {
       lastError = new EngineError(
-        "\u0646\u0648\u0639 \u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.type + "\xBB \u0645\u0634 \u0645\u0639\u0631\u0648\u0641. \u0627\u0644\u0645\u062A\u0627\u062D: " + Object.keys(registry).join("\u060C "),
+        "\u0646\u0648\u0639 \u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node37.type + "\xBB \u0645\u0634 \u0645\u0639\u0631\u0648\u0641. \u0627\u0644\u0645\u062A\u0627\u062D: " + Object.keys(registry).join("\u060C "),
         "unknown_type"
       );
     } else {
-      const attempts = 1 + node15.retry.max;
+      const attempts = 1 + node37.retry.max;
       for (let attempt = 1; attempt <= attempts; attempt++) {
         record.attempts = attempt;
         try {
           const ctx = {
-            node: node15,
-            params: renderDeep(node15.params, scope),
-            rawParams: node15.params,
+            node: node37,
+            params: renderDeep(node37.params, scope),
+            rawParams: node37.params,
             input: payload,
             vars,
             env,
@@ -2303,7 +2303,7 @@ async function runWorkflow(workflow, options = {}) {
             fetch: fetchImpl,
             now: nowISO2,
             log: (message) => {
-              run.notes.push({ node_id: node15.id, at: nowISO2(), message: redactText(String(message), secrets).slice(0, 500) });
+              run.notes.push({ node_id: node37.id, at: nowISO2(), message: redactText(String(message), secrets).slice(0, 500) });
             },
             setVar: (name, value) => {
               vars[String(name)] = value;
@@ -2312,8 +2312,8 @@ async function runWorkflow(workflow, options = {}) {
           };
           const result = await withTimeout(
             Promise.resolve(executor(ctx)),
-            node15.timeout_ms,
-            "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB \u062E\u062F\u062A \u0623\u0643\u062A\u0631 \u0645\u0646 " + Math.round(node15.timeout_ms / 1e3) + " \u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u062A\u0648\u0642\u0641\u062A.",
+            node37.timeout_ms,
+            "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node37.name + "\xBB \u062E\u062F\u062A \u0623\u0643\u062A\u0631 \u0645\u0646 " + Math.round(node37.timeout_ms / 1e3) + " \u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u062A\u0648\u0642\u0641\u062A.",
             "node_timeout"
           );
           outcome = result && typeof result === "object" ? result : { output: result };
@@ -2322,8 +2322,8 @@ async function runWorkflow(workflow, options = {}) {
         } catch (error) {
           lastError = error instanceof EngineError ? error : new EngineError(String(error && error.message || error), "node_error");
           if (attempt < attempts) {
-            const backoff = Math.min(node15.retry.backoff_ms * Math.pow(2, attempt - 1), limits.maxBackoffMs);
-            run.notes.push({ node_id: node15.id, at: nowISO2(), message: "\u0645\u062D\u0627\u0648\u0644\u0629 " + attempt + " \u0641\u0634\u0644\u062A (" + lastError.message + ") \u2014 \u0625\u0639\u0627\u062F\u0629 \u0628\u0639\u062F " + backoff + " \u0645\u0644\u0644\u064A." });
+            const backoff = Math.min(node37.retry.backoff_ms * Math.pow(2, attempt - 1), limits.maxBackoffMs);
+            run.notes.push({ node_id: node37.id, at: nowISO2(), message: "\u0645\u062D\u0627\u0648\u0644\u0629 " + attempt + " \u0641\u0634\u0644\u062A (" + lastError.message + ") \u2014 \u0625\u0639\u0627\u062F\u0629 \u0628\u0639\u062F " + backoff + " \u0645\u0644\u0644\u064A." });
             await sleep(backoff);
           }
         }
@@ -2333,7 +2333,7 @@ async function runWorkflow(workflow, options = {}) {
     if (lastError) {
       record.status = "failed";
       record.error = { code: lastError.code || "node_error", message: redactText(lastError.message, secrets).slice(0, 800) };
-      emit({ type: "node_failed", node_id: node15.id, message: record.error.message });
+      emit({ type: "node_failed", node_id: node37.id, message: record.error.message });
       return { ok: false, record, error: record.error };
     }
     record.status = "success";
@@ -2346,11 +2346,11 @@ async function runWorkflow(workflow, options = {}) {
     record.output = clamped.value;
     record.truncated = clamped.truncated || void 0;
     totalChars += clamped.chars;
-    emit({ type: "node_success", node_id: node15.id, port: record.port });
+    emit({ type: "node_success", node_id: node37.id, port: record.port });
     return { ok: true, record, output: outputValue, port: record.port, stop: outcome.stop === true, reason: outcome.reason };
   }
-  async function runLoopBody(node15, item, index) {
-    const entries = wf.edges.filter((edge) => edge.from === node15.id && edge.port === "each").map((edge) => edge.to);
+  async function runLoopBody(node37, item, index) {
+    const entries = wf.edges.filter((edge) => edge.from === node37.id && edge.port === "each").map((edge) => edge.to);
     if (!entries.length) return [];
     const localQueue = entries.map((id) => ({ nodeId: id, payload: item }));
     const visited = /* @__PURE__ */ new Set();
@@ -2385,35 +2385,35 @@ async function runWorkflow(workflow, options = {}) {
     }
     const step = queue.shift();
     steps += 1;
-    const node15 = nodeIndex.get(step.nodeId);
-    if (!node15) continue;
-    if (node15.disabled) {
-      run.nodes.push({ node_id: node15.id, name: node15.name, type: node15.type, status: "skipped", reason: "\u0645\u062A\u0639\u0637\u0651\u0644\u0629", attempts: 0, duration_ms: 0 });
+    const node37 = nodeIndex.get(step.nodeId);
+    if (!node37) continue;
+    if (node37.disabled) {
+      run.nodes.push({ node_id: node37.id, name: node37.name, type: node37.type, status: "skipped", reason: "\u0645\u062A\u0639\u0637\u0651\u0644\u0629", attempts: 0, duration_ms: 0 });
       continue;
     }
-    if (ran.has(node15.id)) {
-      run.nodes.push({ node_id: node15.id, name: node15.name, type: node15.type, status: "skipped", reason: "\u0627\u062A\u0646\u0641\u0651\u0630\u062A \u0642\u0628\u0644 \u0643\u062F\u0647 \u0641\u064A \u0646\u0641\u0633 \u0627\u0644\u062A\u0634\u063A\u064A\u0644", attempts: 0, duration_ms: 0 });
+    if (ran.has(node37.id)) {
+      run.nodes.push({ node_id: node37.id, name: node37.name, type: node37.type, status: "skipped", reason: "\u0627\u062A\u0646\u0641\u0651\u0630\u062A \u0642\u0628\u0644 \u0643\u062F\u0647 \u0641\u064A \u0646\u0641\u0633 \u0627\u0644\u062A\u0634\u063A\u064A\u0644", attempts: 0, duration_ms: 0 });
       continue;
     }
-    ran.add(node15.id);
-    const result = await executeNode(node15, step.payload);
+    ran.add(node37.id);
+    const result = await executeNode(node37, step.payload);
     if (!result.ok) {
-      if (node15.onError === "continue" || node15.onError === "branch") {
-        result.record.port = node15.onError === "branch" ? "error" : "out";
-        const errorPayload = { error: result.error, node_id: node15.id, input: redactValue(step.payload, secrets) };
+      if (node37.onError === "continue" || node37.onError === "branch") {
+        result.record.port = node37.onError === "branch" ? "error" : "out";
+        const errorPayload = { error: result.error, node_id: node37.id, input: redactValue(step.payload, secrets) };
         const clampedError = clampOutput(errorPayload, limits.maxOutputChars);
         result.record.output = clampedError.value;
         totalChars += clampedError.chars;
-        if (node15.onError === "continue") result.record.status = "failed_continued";
-        followEdges(node15, result.record.port, errorPayload);
+        if (node37.onError === "continue") result.record.status = "failed_continued";
+        followEdges(node37, result.record.port, errorPayload);
         continue;
       }
       run.status = "failed";
       run.error = {
         code: result.error.code,
-        node_id: node15.id,
-        node_name: node15.name,
-        message: "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB \u0641\u0634\u0644\u062A: " + result.error.message
+        node_id: node37.id,
+        node_name: node37.name,
+        message: "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node37.name + "\xBB \u0641\u0634\u0644\u062A: " + result.error.message
       };
       break;
     }
@@ -2425,11 +2425,11 @@ async function runWorkflow(workflow, options = {}) {
     finalOutput = result.record.output;
     if (result.stop === true) {
       run.status = "stopped";
-      run.notes.push({ node_id: node15.id, at: nowISO2(), message: redactText(String(result.reason || "\u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0627\u062A\u0648\u0642\u0641 \u0639\u0646\u062F \u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node15.name + "\xBB."), secrets) });
+      run.notes.push({ node_id: node37.id, at: nowISO2(), message: redactText(String(result.reason || "\u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0627\u062A\u0648\u0642\u0641 \u0639\u0646\u062F \u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + node37.name + "\xBB."), secrets) });
       break;
     }
     const loopItems = result.output && typeof result.output === "object" && Array.isArray(result.output.items) ? result.output.items : null;
-    const hasEach = wf.edges.some((edge) => edge.from === node15.id && edge.port === "each");
+    const hasEach = wf.edges.some((edge) => edge.from === node37.id && edge.port === "each");
     if (loopItems && hasEach) {
       const batches = result.output && Array.isArray(result.output.batches) && result.output.batches.length ? result.output.batches : null;
       const listToWalk = batches || loopItems;
@@ -2442,7 +2442,7 @@ async function runWorkflow(workflow, options = {}) {
           break;
         }
         try {
-          const itemResults = await runLoopBody(node15, capped[index], index);
+          const itemResults = await runLoopBody(node37, capped[index], index);
           results.push({ index, output: itemResults.length ? itemResults[itemResults.length - 1] : null, steps: itemResults.length });
         } catch (error) {
           loopError = error instanceof EngineError ? error : new EngineError(String(error && error.message || error), "loop_error");
@@ -2451,7 +2451,7 @@ async function runWorkflow(workflow, options = {}) {
       }
       if (loopError) {
         run.status = "failed";
-        run.error = { code: loopError.code, node_id: node15.id, node_name: node15.name, message: loopError.message };
+        run.error = { code: loopError.code, node_id: node37.id, node_name: node37.name, message: loopError.message };
         break;
       }
       const loopOutput = {
@@ -2466,10 +2466,10 @@ async function runWorkflow(workflow, options = {}) {
       result.record.output = clampedLoop.value;
       totalChars += clampedLoop.chars;
       finalOutput = clampedLoop.value;
-      followEdges(node15, "done", loopOutput);
+      followEdges(node37, "done", loopOutput);
       continue;
     }
-    followEdges(node15, result.port, result.output);
+    followEdges(node37, result.port, result.output);
   }
   run.status = run.status === "success" && run.error ? "failed" : run.status;
   run.finished_at = nowISO2();
@@ -2486,9 +2486,9 @@ function samePort(a, b) {
 }
 function summarize(run) {
   const total = run.nodes.length;
-  const ok2 = run.nodes.filter((node15) => node15.status === "success").length;
-  const failed = run.nodes.filter((node15) => node15.status === "failed" || node15.status === "failed_continued").length;
-  const skipped = run.nodes.filter((node15) => node15.status === "skipped").length;
+  const ok2 = run.nodes.filter((node37) => node37.status === "success").length;
+  const failed = run.nodes.filter((node37) => node37.status === "failed" || node37.status === "failed_continued").length;
+  const skipped = run.nodes.filter((node37) => node37.status === "skipped").length;
   const label = run.status === "success" ? "\u0646\u062C\u062D" : run.status === "stopped" ? "\u0627\u062A\u0648\u0642\u0641" : "\u0641\u0634\u0644";
   return {
     label,
@@ -2695,7 +2695,7 @@ async function textTemplate(ctx) {
 }
 async function flowDelay(ctx) {
   const ms = Math.max(0, Math.min(asNumber(ctx.params.ms, 500), 5e3));
-  await new Promise((resolve) => setTimeout(resolve, ms));
+  await new Promise((resolve3) => setTimeout(resolve3, ms));
   return { output: ctx.input, vars: {} };
 }
 async function flowStop(ctx) {
@@ -2723,12 +2723,12 @@ var CORE_NODES = {
 // automation/engine/bridge.js
 function registryFromNodes(nodes, options = {}) {
   const registry = {};
-  for (const node15 of nodes || []) {
-    if (!node15 || !node15.id || typeof node15.execute !== "function") continue;
-    registry[node15.id] = async (ctx) => {
+  for (const node37 of nodes || []) {
+    if (!node37 || !node37.id || typeof node37.execute !== "function") continue;
+    registry[node37.id] = async (ctx) => {
       let result;
       try {
-        result = await node15.execute({
+        result = await node37.execute({
           input: ctx.input,
           params: ctx.params,
           vars: ctx.vars,
@@ -2740,15 +2740,15 @@ function registryFromNodes(nodes, options = {}) {
         });
       } catch (error) {
         throw error instanceof EngineError ? error : new EngineError(
-          "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node15.name || node15.id) + "\xBB \u0648\u0642\u0639\u062A: " + String(error && error.message || error).slice(0, 300),
+          "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node37.name || node37.id) + "\xBB \u0648\u0642\u0639\u062A: " + String(error && error.message || error).slice(0, 300),
           "node_threw"
         );
       }
       if (!result || typeof result !== "object") {
-        throw new EngineError("\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node15.name || node15.id) + "\xBB \u0631\u062C\u0651\u0639\u062A \u0631\u062F \u0645\u0634 \u0645\u0641\u0647\u0648\u0645.", "bad_node_result");
+        throw new EngineError("\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node37.name || node37.id) + "\xBB \u0631\u062C\u0651\u0639\u062A \u0631\u062F \u0645\u0634 \u0645\u0641\u0647\u0648\u0645.", "bad_node_result");
       }
       if (result.ok === false) {
-        throw new EngineError(String(result.error || "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node15.name || node15.id) + "\xBB \u0641\u0634\u0644\u062A."), "node_failed");
+        throw new EngineError(String(result.error || "\u0627\u0644\u0639\u0642\u062F\u0629 \xAB" + (node37.name || node37.id) + "\xBB \u0641\u0634\u0644\u062A."), "node_failed");
       }
       let data = result.data === void 0 ? null : result.data;
       const branch = data && typeof data === "object" && data.branch != null ? String(data.branch) : "main";
@@ -2991,7 +2991,7 @@ var WEEKDAYS2 = [
 ];
 var node = {
   id: "trigger",
-  group: "trigger",
+  group: "\u0623\u0633\u0627\u0633\u064A",
   name: "\u0627\u0644\u0645\u064F\u0634\u063A\u0650\u0651\u0644",
   icon: "\u26A1",
   color: "#f59e0b",
@@ -3151,7 +3151,7 @@ var trigger_default = node;
 var SENSITIVE = /authorization|api[-_]?key|token|secret|cookie|password/i;
 var node2 = {
   id: "http",
-  group: "dev",
+  group: "\u0628\u0631\u0645\u062C\u0629",
   name: "\u0637\u0644\u0628 HTTP",
   icon: "\u{1F310}",
   color: "#3b82f6",
@@ -3316,7 +3316,7 @@ var http_default = node2;
 // automation/nodes/condition.js
 var node3 = {
   id: "condition",
-  group: "logic",
+  group: "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
   name: "\u0634\u0631\u0637 (If)",
   icon: "\u{1F500}",
   color: "#8b5cf6",
@@ -3397,7 +3397,7 @@ var condition_default = node3;
 // automation/nodes/code.js
 var node4 = {
   id: "code",
-  group: "logic",
+  group: "\u0628\u0631\u0645\u062C\u0629",
   name: "\u0643\u0648\u062F JS",
   icon: "\u{1F9E9}",
   color: "#0ea5e9",
@@ -3453,9 +3453,9 @@ var node4 = {
   }
 };
 function runInWorker(code, scope, timeoutMs) {
-  return new Promise(function(resolve) {
+  return new Promise(function(resolve3) {
     if (typeof Worker !== "function" || typeof Blob !== "function") {
-      return resolve(runInline(code, scope));
+      return resolve3(runInline(code, scope));
     }
     var src = [
       "self.onmessage = async function (e) {",
@@ -3484,14 +3484,14 @@ function runInWorker(code, scope, timeoutMs) {
       } catch (e) {
       }
       URL.revokeObjectURL(url);
-      resolve({ error: "\u0627\u0644\u0643\u0648\u062F \u0623\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 " + timeoutMs + " \u0645\u0644\u0644\u064A \u0648\u0627\u062A\u0648\u0642\u0641" });
+      resolve3({ error: "\u0627\u0644\u0643\u0648\u062F \u0623\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 " + timeoutMs + " \u0645\u0644\u0644\u064A \u0648\u0627\u062A\u0648\u0642\u0641" });
     }, timeoutMs);
     try {
       worker = new Worker(url);
     } catch (e) {
       clearTimeout(timer);
       URL.revokeObjectURL(url);
-      return resolve(runInline(code, scope));
+      return resolve3(runInline(code, scope));
     }
     worker.onmessage = function(ev) {
       if (done) return;
@@ -3503,7 +3503,7 @@ function runInWorker(code, scope, timeoutMs) {
       }
       URL.revokeObjectURL(url);
       var d = ev.data || {};
-      resolve(d.ok ? { result: safeClone(d.result), logs: d.logs || [] } : { error: d.error, logs: d.logs || [] });
+      resolve3(d.ok ? { result: safeClone(d.result), logs: d.logs || [] } : { error: d.error, logs: d.logs || [] });
     };
     worker.onerror = function(ev) {
       if (done) return;
@@ -3514,7 +3514,7 @@ function runInWorker(code, scope, timeoutMs) {
       } catch (e) {
       }
       URL.revokeObjectURL(url);
-      resolve({ error: ev && ev.message || "\u062E\u0637\u0623 \u0641\u064A \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0643\u0648\u062F" });
+      resolve3({ error: ev && ev.message || "\u062E\u0637\u0623 \u0641\u064A \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0643\u0648\u062F" });
     };
     worker.postMessage({ code, scope });
   });
@@ -3544,7 +3544,7 @@ var code_default = node4;
 // automation/nodes/transform.js
 var node5 = {
   id: "transform",
-  group: "logic",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "\u062A\u062D\u0648\u064A\u0644",
   icon: "\u{1F504}",
   color: "#14b8a6",
@@ -3676,7 +3676,7 @@ var PROVIDERS = [
 ];
 var node6 = {
   id: "ai",
-  group: "action",
+  group: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
   name: "\u0648\u0643\u064A\u0644 \u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
   icon: "\u{1F916}",
   color: "#a855f7",
@@ -3818,7 +3818,7 @@ var ai_default = node6;
 // automation/nodes/delay.js
 var node7 = {
   id: "delay",
-  group: "logic",
+  group: "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
   name: "\u062A\u0623\u062E\u064A\u0631",
   icon: "\u23F3",
   color: "#eab308",
@@ -3916,7 +3916,7 @@ var delay_default = node7;
 // automation/nodes/loop.js
 var node8 = {
   id: "loop",
-  group: "logic",
+  group: "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
   name: "\u062A\u0643\u0631\u0627\u0631",
   icon: "\u{1F501}",
   color: "#6366f1",
@@ -3997,7 +3997,7 @@ var loop_default = node8;
 // automation/nodes/merge.js
 var node9 = {
   id: "merge",
-  group: "logic",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "\u062F\u0645\u062C",
   icon: "\u2795",
   color: "#10b981",
@@ -4116,7 +4116,7 @@ var merge_default = node9;
 // automation/nodes/split.js
 var node10 = {
   id: "split",
-  group: "logic",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "\u062A\u0642\u0633\u064A\u0645",
   icon: "\u2702\uFE0F",
   color: "#f472b6",
@@ -4204,241 +4204,8 @@ var node10 = {
 };
 var split_default = node10;
 
-// automation/nodes/slack.js
-var node11 = {
-  id: "slack",
-  group: "integration",
-  name: "Slack",
-  icon: "\u{1F4AC}",
-  color: "#4a154b",
-  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0639\u0644\u0649 \u0642\u0646\u0627\u0629 Slack.",
-  inputs: 1,
-  outputs: [{ id: "main", label: "\u062A\u0645" }],
-  requiresKey: true,
-  fields: [
-    {
-      key: "mode",
-      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644",
-      type: "select",
-      required: true,
-      default: "webhook",
-      options: [{ value: "webhook", label: "\u0648\u064A\u0628 \u0647\u0648\u0643 (\u0623\u0633\u0647\u0644)" }, { value: "bot", label: "\u062A\u0648\u0643\u0646 \u0628\u0648\u062A + \u0642\u0646\u0627\u0629" }]
-    },
-    {
-      key: "keyName",
-      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
-      type: "text",
-      required: false,
-      default: "slackWebhook",
-      help: "\u0648\u064A\u0628 \u0647\u0648\u0643: slackWebhook \xB7 \u0628\u0648\u062A: slackToken."
-    },
-    {
-      key: "channel",
-      label: "\u0627\u0644\u0642\u0646\u0627\u0629",
-      type: "text",
-      required: false,
-      default: "",
-      placeholder: "#general",
-      showIf: { field: "mode", equals: "bot" }
-    },
-    {
-      key: "text",
-      label: "\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629",
-      type: "code",
-      required: true,
-      default: "{{input}}",
-      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
-    },
-    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 2e4 }
-  ],
-  subtitle: function(p) {
-    return p && p.mode === "bot" ? "\u0628\u0648\u062A " + (p.channel || "") : "\u0648\u064A\u0628 \u0647\u0648\u0643";
-  },
-  async execute(ctx) {
-    var p = ctx && ctx.params || {};
-    var secrets = ctx.secrets || {};
-    var keyName = p.keyName || (p.mode === "bot" ? "slackToken" : "slackWebhook");
-    var key = secrets[keyName] || secrets.slackWebhook || secrets.slackToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Slack \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
-    var text2 = template(p.text, { input: ctx.input, vars: ctx.vars || {}, params: p });
-    if (!String(text2 || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
-    var req;
-    if (p.mode === "bot") {
-      if (!p.channel) return fail("\u062D\u062F\u062F \u0627\u0644\u0642\u0646\u0627\u0629");
-      req = {
-        url: "https://slack.com/api/chat.postMessage",
-        method: "POST",
-        headers: { "Content-Type": "application/json; charset=utf-8", Authorization: "Bearer " + key },
-        body: JSON.stringify({ channel: p.channel, text: text2 })
-      };
-    } else {
-      req = { url: key, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text2 }) };
-    }
-    var res = await httpCall(ctx, { url: req.url, method: req.method, headers: req.headers, body: req.body, timeoutMs: p.timeoutMs });
-    if (res.error) return fail(scrub(res.error, secrets));
-    var body = parseJson(res.text).value;
-    if (!res.ok) return fail(scrub("Slack \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (res.text || res.status).toString().slice(0, 200), secrets));
-    if (body && body.ok === false) return fail(scrub("Slack: " + (body.error || "\u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641"), secrets));
-    return ok({ sent: true, mode: p.mode || "webhook", channel: body && body.channel || p.channel || null, ts: body && body.ts || null, keyMasked: maskSecret(key) });
-  }
-};
-var slack_default = node11;
-
-// automation/nodes/sheets.js
-var node12 = {
-  id: "sheets",
-  group: "integration",
-  name: "Google Sheets",
-  icon: "\u{1F4CA}",
-  color: "#0f9d58",
-  description: "\u064A\u0636\u064A\u0641 \u0635\u0641 \u0628\u064A\u0627\u0646\u0627\u062A \u0641\u064A \u062C\u062F\u0648\u0644 Google Sheets.",
-  inputs: 1,
-  outputs: [{ id: "main", label: "\u062A\u0645" }],
-  requiresKey: true,
-  fields: [
-    {
-      key: "keyName",
-      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
-      type: "text",
-      required: false,
-      default: "googleToken",
-      help: "\u062A\u0648\u0643\u0646 OAuth \u0628\u064A\u0628\u062F\u0623 \u0628\u0640 ya29. \u2014 \u0628\u064A\u062A\u062D\u0641\u0638 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629."
-    },
-    {
-      key: "spreadsheetId",
-      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062C\u062F\u0648\u0644",
-      type: "text",
-      required: true,
-      default: "",
-      placeholder: "1AbC...xyz",
-      help: "\u0627\u0644\u062C\u0632\u0621 \u0627\u0644\u0644\u064A \u0628\u064A\u0646 /d/ \u0648 /edit \u0641\u064A \u0631\u0627\u0628\u0637 \u0627\u0644\u0634\u064A\u062A."
-    },
-    { key: "range", label: "\u0627\u0633\u0645 \u0627\u0644\u0634\u064A\u062A", type: "text", required: true, default: "Sheet1" },
-    {
-      key: "values",
-      label: "\u0627\u0644\u0635\u0641",
-      type: "code",
-      required: true,
-      default: "[{{input}}]",
-      help: "JSON: \u0635\u0641 \u0648\u0627\u062D\u062F [\u0642\u064A\u0645\u06291, \u0642\u064A\u0645\u06292] \u0623\u0648 \u0635\u0641\u0648\u0641 [[...],[...]]."
-    },
-    {
-      key: "valueInputOption",
-      label: "\u0637\u0631\u064A\u0642\u0629 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0642\u064A\u0645",
-      type: "select",
-      required: false,
-      default: "USER_ENTERED",
-      options: [{ value: "USER_ENTERED", label: "\u064A\u0641\u0647\u0645 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0648\u0627\u0644\u062A\u0648\u0627\u0631\u064A\u062E" }, { value: "RAW", label: "\u0646\u0635 \u062E\u0627\u0645" }]
-    }
-  ],
-  subtitle: function(p) {
-    return p && p.range ? p.range : "Sheet1";
-  },
-  async execute(ctx) {
-    var p = ctx && ctx.params || {};
-    var secrets = ctx.secrets || {};
-    var token = secrets[p.keyName || "googleToken"] || secrets.googleToken || "";
-    if (!token) return fail("\u062A\u0648\u0643\u0646 Google \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "googleToken") + ")");
-    if (!p.spreadsheetId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062C\u062F\u0648\u0644 \u0645\u0637\u0644\u0648\u0628");
-    var raw = template(p.values, { input: ctx.input, vars: ctx.vars || {}, params: p });
-    var parsed = parseJson(raw);
-    if (!parsed.ok) return fail("\u0627\u0644\u0635\u0641 \u0645\u0634 JSON \u0635\u0627\u0644\u062D");
-    var rows = parsed.value;
-    if (!Array.isArray(rows)) rows = [[rows]];
-    else if (!Array.isArray(rows[0])) rows = [rows];
-    var range = String(p.range || "Sheet1");
-    var url = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(p.spreadsheetId) + "/values/" + encodeURIComponent(range) + ":append?valueInputOption=" + encodeURIComponent(p.valueInputOption || "USER_ENTERED") + "&insertDataOption=INSERT_ROWS";
-    var res = await httpCall(ctx, {
-      url,
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ values: rows }),
-      timeoutMs: 3e4
-    });
-    if (res.error) return fail(scrub(res.error, secrets));
-    var body = parseJson(res.text).value;
-    if (!res.ok) {
-      var msg = body && body.error && body.error.message || String(res.text || "").slice(0, 200);
-      return fail(scrub("Sheets \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg, secrets));
-    }
-    var up = body && body.updates || {};
-    return ok({ updatedRows: up.updatedRows == null ? rows.length : up.updatedRows, updatedRange: up.updatedRange || range, keyMasked: maskSecret(token) });
-  }
-};
-var sheets_default = node12;
-
-// automation/nodes/gmail.js
-var node13 = {
-  id: "gmail",
-  group: "integration",
-  name: "Gmail (\u0625\u0631\u0633\u0627\u0644)",
-  icon: "\u2709\uFE0F",
-  color: "#ea4335",
-  description: "\u064A\u0628\u0639\u062A \u0625\u064A\u0645\u064A\u0644 \u0645\u0646 \u062D\u0633\u0627\u0628 Gmail \u0628\u062A\u0627\u0639 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645.",
-  inputs: 1,
-  outputs: [{ id: "main", label: "\u062A\u0645" }],
-  requiresKey: true,
-  fields: [
-    { key: "keyName", label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", type: "text", required: false, default: "googleToken" },
-    { key: "to", label: "\u0627\u0644\u0645\u0633\u062A\u0644\u0645", type: "text", required: true, default: "", placeholder: "name@example.com" },
-    { key: "cc", label: "\u0646\u0633\u062E\u0629 (CC)", type: "text", required: false, default: "" },
-    { key: "subject", label: "\u0627\u0644\u0645\u0648\u0636\u0648\u0639", type: "text", required: true, default: "" },
-    { key: "body", label: "\u0627\u0644\u0646\u0635", type: "code", required: true, default: "{{input}}" },
-    { key: "html", label: "\u0627\u0644\u0646\u0635 HTML", type: "boolean", required: false, default: false }
-  ],
-  subtitle: function(p) {
-    return p && p.subject || "\u0625\u064A\u0645\u064A\u0644";
-  },
-  async execute(ctx) {
-    var p = ctx && ctx.params || {};
-    var secrets = ctx.secrets || {};
-    var token = secrets[p.keyName || "googleToken"] || secrets.googleToken || "";
-    if (!token) return fail("\u062A\u0648\u0643\u0646 Google \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "googleToken") + ")");
-    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
-    var to = template(p.to, scope).trim();
-    if (!to || to.indexOf("@") === -1) return fail("\u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0645\u0637\u0644\u0648\u0628 \u0648\u0628\u0631\u064A\u062F \u0635\u062D\u064A\u062D");
-    var subject = template(p.subject, scope);
-    var bodyText = template(p.body, scope);
-    var from = ctx.settings && ctx.settings.email || "";
-    var headers = [
-      "To: " + to,
-      p.cc ? "Cc: " + template(p.cc, scope) : null,
-      from ? "From: " + from : null,
-      "Subject: =?UTF-8?B?" + b64(subject) + "?=",
-      "MIME-Version: 1.0",
-      "Content-Type: " + (p.html ? "text/html" : "text/plain") + '; charset="UTF-8"',
-      "Content-Transfer-Encoding: base64"
-    ].filter(Boolean).join("\r\n");
-    var mime = headers + "\r\n\r\n" + b64(bodyText);
-    var raw = b64url(mime);
-    var res = await httpCall(ctx, {
-      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ raw }),
-      timeoutMs: 3e4
-    });
-    if (res.error) return fail(scrub(res.error, secrets));
-    var out = parseJson(res.text).value;
-    if (!res.ok) {
-      var msg = out && out.error && out.error.message || String(res.text || "").slice(0, 200);
-      return fail(scrub("Gmail \u0631\u0641\u0636 \u0627\u0644\u0625\u0631\u0633\u0627\u0644: " + msg, secrets));
-    }
-    return ok({ sent: true, messageId: out && out.id || null, threadId: out && out.threadId || null, to, keyMasked: maskSecret(token) });
-  }
-};
-function b64(s) {
-  var str2 = String(s == null ? "" : s);
-  if (typeof btoa === "function") return btoa(unescape(encodeURIComponent(str2)));
-  return Buffer.from(str2, "utf8").toString("base64");
-}
-function b64url(s) {
-  return b64(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-var gmail_default = node13;
-
 // automation/nodes/webhook-out.js
-var node14 = {
+var node11 = {
   id: "webhook-out",
   group: "integration",
   name: "\u0648\u064A\u0628 \u0647\u0648\u0643 \u0644\u0644\u062E\u0627\u0631\u062C",
@@ -4513,34 +4280,3253 @@ async function hmac(text2, key) {
     return "";
   }
 }
-var webhook_out_default = node14;
+var webhook_out_default = node11;
 
-// automation/nodes/index.js
-var NODES = [
-  trigger_default,
-  http_default,
-  condition_default,
-  code_default,
-  transform_default,
-  ai_default,
-  delay_default,
-  loop_default,
-  merge_default,
-  split_default,
-  slack_default,
+// automation/nodes/set.js
+var node12 = {
+  id: "set",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "\u062A\u0639\u064A\u064A\u0646 \u062D\u0642\u0648\u0644 (Set)",
+  icon: "\u{1F3AF}",
+  color: "#64748b",
+  description: "\u064A\u0636\u064A\u0641 \u0623\u0648 \u064A\u0639\u062F\u0651\u0644 \u062D\u0642\u0648\u0644 \u0641\u064A \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0642\u0628\u0644 \u0645\u0627 \u062A\u0643\u0645\u0651\u0644 \u0627\u0644\u0645\u0633\u0627\u0631.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0646\u0627\u062A\u062C" }],
+  fields: [
+    {
+      key: "values",
+      label: "\u0627\u0644\u062D\u0642\u0648\u0644",
+      type: "keyvalue",
+      required: true,
+      default: [{ key: "name", value: "{{input.name}}" }],
+      help: "\u0627\u0633\u0645 \u0627\u0644\u062D\u0642\u0644 = \u0627\u0644\u0642\u064A\u0645\u0629. \u0627\u0644\u0642\u064A\u0645\u0629 \u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.x}} \u0623\u0648 {{vars.step}}. \u0627\u0633\u0645 \u0641\u064A\u0647 \u0646\u0642\u0637\u0629 \u064A\u0639\u0645\u0644 \u062D\u0642\u0644 \u0645\u062A\u062F\u0627\u062E\u0644."
+    },
+    { key: "includeInput", label: "\u0627\u062D\u062A\u0641\u0638 \u0628\u0628\u0627\u0642\u064A \u0627\u0644\u062D\u0642\u0648\u0644", type: "boolean", required: false, default: true },
+    { key: "keepAsArray", label: "\u0644\u0641\u0651 \u0627\u0644\u0646\u0627\u062A\u062C \u0641\u064A \u0642\u0627\u0626\u0645\u0629", type: "boolean", required: false, default: false }
+  ],
+  subtitle: function(p) {
+    return (p && p.values || []).length + " \u062D\u0642\u0644";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var base = p.includeInput === false ? {} : isObj(ctx.input) ? JSON.parse(JSON.stringify(ctx.input)) : { value: ctx.input };
+    var pairs3 = toPairs2(p.values);
+    if (!pairs3.length) return fail("\u062D\u062F\u062F \u062D\u0642\u0644 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
+    pairs3.forEach(function(kv) {
+      var v = String(kv[1] == null ? "" : kv[1]);
+      var m = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(v.trim());
+      var val = m ? get(scope, m[1], null) : template(v, scope);
+      if (m && val === void 0) val = null;
+      setPath(base, kv[0], val);
+    });
+    return ok(p.keepAsArray ? [base] : base);
+  }
+};
+function toPairs2(v) {
+  if (!v) return [];
+  if (Array.isArray(v)) return v.map(function(r) {
+    return [String(r.key || r.name || "").trim(), r.value];
+  }).filter(function(kv) {
+    return kv[0];
+  });
+  if (isObj(v)) return Object.keys(v).map(function(k) {
+    return [k, v[k]];
+  });
+  return String(v).split("\n").map(function(line) {
+    var i = line.indexOf("=");
+    return i === -1 ? ["", ""] : [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+  }).filter(function(kv) {
+    return kv[0];
+  });
+}
+var set_default = node12;
+
+// automation/nodes/filter.js
+var node13 = {
+  id: "filter",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "\u0641\u0644\u062A\u0631\u0629 (Filter)",
+  icon: "\u{1F9F2}",
+  color: "#0d9488",
+  description: "\u064A\u0645\u0631\u0651\u0631 \u0627\u0644\u0639\u0646\u0627\u0635\u0631 \u0627\u0644\u0644\u064A \u062A\u062D\u0642\u0642 \u0634\u0631\u0637\u060C \u0648\u064A\u0634\u064A\u0644 \u0627\u0644\u0628\u0627\u0642\u064A.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0644\u064A \u0639\u062F\u0651\u0649" }, { id: "empty", label: "\u0645\u0641\u064A\u0634 \u0646\u062A\u0627\u0626\u062C" }],
+  fields: [
+    {
+      key: "path",
+      label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0642\u0627\u0626\u0645\u0629",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "input.items",
+      help: "\u0644\u0648 \u0641\u0627\u0636\u064A\u060C \u0628\u064A\u0641\u0644\u062A\u0631 \u0627\u0644\u0645\u062F\u062E\u0644 \u0646\u0641\u0633\u0647 (\u0639\u0646\u0635\u0631 \u0648\u0627\u062D\u062F)."
+    },
+    {
+      key: "combinator",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062C\u0645\u0639",
+      type: "select",
+      required: true,
+      default: "and",
+      options: [{ value: "and", label: "\u0643\u0644 \u0627\u0644\u0634\u0631\u0648\u0637" }, { value: "or", label: "\u0623\u064A \u0634\u0631\u0637" }]
+    },
+    {
+      key: "conditions",
+      label: "\u0627\u0644\u0634\u0631\u0648\u0637",
+      type: "conditionlist",
+      required: true,
+      default: [{ left: "item.status", op: "eq", right: "active" }],
+      help: "\u062C\u0648\u0647 \u0643\u0644 \u0639\u0646\u0635\u0631 \u0627\u0633\u062A\u062E\u062F\u0645 item.field."
+    }
+  ],
+  subtitle: function(p) {
+    return (p && p.conditions || []).length + " \u0634\u0631\u0637";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var conds = Array.isArray(p.conditions) ? p.conditions : [];
+    if (!conds.length) return fail("\u062D\u062F\u062F \u0634\u0631\u0637 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
+    var list = p.path ? get({ input: ctx.input, vars: ctx.vars || {} }, p.path, void 0) : ctx.input;
+    var single = false;
+    if (!Array.isArray(list)) {
+      list = [list];
+      single = true;
+    }
+    var kept = [];
+    var dropped = 0;
+    list.forEach(function(item) {
+      var scope = { input: ctx.input, item, vars: ctx.vars || {}, params: p };
+      var pass = conds.map(function(c) {
+        return compare2(resolve(c.left, scope), c.op || "eq", c.right);
+      });
+      var okRow = p.combinator === "or" ? pass.some(Boolean) : pass.every(Boolean);
+      if (okRow) kept.push(item);
+      else dropped++;
+    });
+    return ok({ items: kept, count: kept.length, dropped, single, branch: kept.length ? "main" : "empty" });
+  }
+};
+function resolve(left, scope) {
+  var s = String(left == null ? "" : left).trim();
+  var m = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(s);
+  if (m) return get(scope, m[1]);
+  var v = get(scope, s, void 0);
+  return v === void 0 ? s : v;
+}
+var filter_default = node13;
+
+// automation/nodes/sort.js
+var node14 = {
+  id: "sort",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "\u062A\u0631\u062A\u064A\u0628 (Sort)",
+  icon: "\u2195\uFE0F",
+  color: "#7c3aed",
+  description: "\u064A\u0631\u062A\u0651\u0628 \u0642\u0627\u0626\u0645\u0629 \u062D\u0633\u0628 \u062D\u0642\u0644 \u0645\u0639\u064A\u0651\u0646.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0645\u0631\u062A\u0651\u0628" }],
+  fields: [
+    { key: "path", label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0642\u0627\u0626\u0645\u0629", type: "text", required: false, default: "", placeholder: "input.items" },
+    { key: "field", label: "\u0627\u0644\u062D\u0642\u0644", type: "text", required: true, default: "name", help: "\u062D\u0642\u0644 \u062C\u0648\u0647 \u0643\u0644 \u0639\u0646\u0635\u0631\u060C \u0648\u064A\u0642\u062F\u0631 \u064A\u0643\u0648\u0646 \u0645\u062A\u062F\u0627\u062E\u0644 a.b" },
+    {
+      key: "order",
+      label: "\u0627\u0644\u0627\u062A\u062C\u0627\u0647",
+      type: "select",
+      required: true,
+      default: "asc",
+      options: [{ value: "asc", label: "\u062A\u0635\u0627\u0639\u062F\u064A" }, { value: "desc", label: "\u062A\u0646\u0627\u0632\u0644\u064A" }]
+    },
+    {
+      key: "type",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u0642\u064A\u0645\u0629",
+      type: "select",
+      required: false,
+      default: "auto",
+      options: [{ value: "auto", label: "\u062A\u0644\u0642\u0627\u0626\u064A" }, { value: "number", label: "\u0631\u0642\u0645" }, { value: "text", label: "\u0646\u0635" }]
+    }
+  ],
+  subtitle: function(p) {
+    return (p && p.field ? p.field : "") + " " + ((p && p.order) === "desc" ? "\u2193" : "\u2191");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var list = p.path ? get({ input: ctx.input, vars: ctx.vars || {} }, p.path, void 0) : ctx.input;
+    if (!Array.isArray(list)) return fail("\u0645\u062D\u062A\u0627\u062C \u0642\u0627\u0626\u0645\u0629 \u0639\u0634\u0627\u0646 \u064A\u0631\u062A\u0651\u0628\u0647\u0627");
+    if (!p.field) return fail("\u062D\u062F\u062F \u0627\u0644\u062D\u0642\u0644");
+    var type = p.type || "auto";
+    var rows = list.slice();
+    rows.sort(function(a, b) {
+      var va = get(a, p.field, null), vb = get(b, p.field, null);
+      var cmp2;
+      var numeric = type === "number" || type === "auto" && !isNaN(Number(va)) && !isNaN(Number(vb)) && va !== "" && vb !== "";
+      if (numeric) cmp2 = Number(va) - Number(vb);
+      else cmp2 = toText2(va).localeCompare(toText2(vb), "ar");
+      return p.order === "desc" ? -cmp2 : cmp2;
+    });
+    return ok({ items: rows, count: rows.length });
+  }
+};
+var sort_default = node14;
+
+// automation/nodes/limit.js
+var node15 = {
+  id: "limit",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "\u062D\u062F \u0623\u0642\u0635\u0649 (Limit)",
+  icon: "\u{1F522}",
+  color: "#0891b2",
+  description: "\u064A\u0627\u062E\u062F \u0623\u0648\u0644 N \u0639\u0646\u0635\u0631 \u0623\u0648 \u0622\u062E\u0631 N \u0645\u0646 \u0642\u0627\u0626\u0645\u0629.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0645\u062D\u062F\u0648\u062F" }],
+  fields: [
+    { key: "path", label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0642\u0627\u0626\u0645\u0629", type: "text", required: false, default: "", placeholder: "input.items" },
+    { key: "max", label: "\u0627\u0644\u0639\u062F\u062F", type: "number", required: true, default: 10 },
+    {
+      key: "from",
+      label: "\u0645\u0646",
+      type: "select",
+      required: true,
+      default: "first",
+      options: [{ value: "first", label: "\u0627\u0644\u0623\u0648\u0644" }, { value: "last", label: "\u0627\u0644\u0622\u062E\u0631" }]
+    }
+  ],
+  subtitle: function(p) {
+    return (p && p.from === "last" ? "\u0622\u062E\u0631 " : "\u0623\u0648\u0644 ") + (p && p.max || 10);
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var list = p.path ? get({ input: ctx.input, vars: ctx.vars || {} }, p.path, void 0) : ctx.input;
+    if (!Array.isArray(list)) return fail("\u0645\u062D\u062A\u0627\u062C \u0642\u0627\u0626\u0645\u0629");
+    var max = Math.max(0, Number(p.max) || 0);
+    var items = p.from === "last" ? list.slice(Math.max(0, list.length - max)) : list.slice(0, max);
+    return ok({ items, count: items.length, total: list.length });
+  }
+};
+var limit_default = node15;
+
+// automation/nodes/aggregate.js
+var node16 = {
+  id: "aggregate",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "\u062A\u062C\u0645\u064A\u0639 (Aggregate)",
+  icon: "\u{1F4C8}",
+  color: "#b45309",
+  description: "\u064A\u062C\u0645\u0639 \u0642\u0627\u0626\u0645\u0629: \u0645\u062C\u0645\u0648\u0639\u060C \u0645\u062A\u0648\u0633\u0637\u060C \u0623\u0643\u0628\u0631\u060C \u0623\u0635\u063A\u0631\u060C \u0639\u062F\u062F\u060C \u0623\u0648 \u064A\u062C\u0645\u0639\u0647\u0627 \u0641\u064A \u0642\u0627\u0626\u0645\u0629 \u0648\u0627\u062D\u062F\u0629.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0646\u0627\u062A\u062C" }],
+  fields: [
+    { key: "path", label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0642\u0627\u0626\u0645\u0629", type: "text", required: false, default: "", placeholder: "input.items" },
+    {
+      key: "operation",
+      label: "\u0627\u0644\u0639\u0645\u0644\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "sum",
+      options: [
+        { value: "sum", label: "\u0645\u062C\u0645\u0648\u0639" },
+        { value: "avg", label: "\u0645\u062A\u0648\u0633\u0637" },
+        { value: "min", label: "\u0623\u0635\u063A\u0631" },
+        { value: "max", label: "\u0623\u0643\u0628\u0631" },
+        { value: "count", label: "\u0639\u062F\u062F" },
+        { value: "collect", label: "\u062C\u0645\u0639 \u0642\u064A\u0645 \u0627\u0644\u062D\u0642\u0644 \u0641\u064A \u0642\u0627\u0626\u0645\u0629" },
+        { value: "join", label: "\u0644\u0635\u0642 \u0627\u0644\u0642\u064A\u0645 \u0643\u0646\u0635" }
+      ]
+    },
+    { key: "field", label: "\u0627\u0644\u062D\u0642\u0644", type: "text", required: false, default: "value" },
+    { key: "groupBy", label: "\u062A\u062C\u0645\u064A\u0639 \u062D\u0633\u0628", type: "text", required: false, default: "", placeholder: "status" },
+    {
+      key: "separator",
+      label: "\u0627\u0644\u0641\u0627\u0635\u0644",
+      type: "text",
+      required: false,
+      default: ", ",
+      showIf: { field: "operation", equals: "join" }
+    }
+  ],
+  subtitle: function(p) {
+    var m = { sum: "\u0645\u062C\u0645\u0648\u0639", avg: "\u0645\u062A\u0648\u0633\u0637", min: "\u0623\u0635\u063A\u0631", max: "\u0623\u0643\u0628\u0631", count: "\u0639\u062F\u062F", collect: "\u062A\u062C\u0645\u064A\u0639 \u0642\u064A\u0645", join: "\u0644\u0635\u0642" };
+    return (m[p && p.operation || "sum"] || "") + (p && p.field ? " \xB7 " + p.field : "");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var list = p.path ? get({ input: ctx.input, vars: ctx.vars || {} }, p.path, void 0) : ctx.input;
+    if (!Array.isArray(list)) return fail("\u0645\u062D\u062A\u0627\u062C \u0642\u0627\u0626\u0645\u0629 \u0639\u0634\u0627\u0646 \u064A\u062C\u0645\u0651\u0639\u0647\u0627");
+    var op = p.operation || "sum";
+    if (p.groupBy) {
+      var groups = {};
+      list.forEach(function(row) {
+        var g = String(get(row, p.groupBy, ""));
+        (groups[g] = groups[g] || []).push(row);
+      });
+      var out = Object.keys(groups).map(function(g) {
+        return { key: g, count: groups[g].length, result: reduce(groups[g], op, p.field, p.separator) };
+      });
+      return ok({ result: out, count: list.length, groups: out.length });
+    }
+    return ok({ result: reduce(list, op, p.field, p.separator), count: list.length });
+  }
+};
+function reduce(rows, op, field, sep) {
+  if (op === "count") return rows.length;
+  var vals = rows.map(function(r) {
+    return field ? get(r, field, null) : r;
+  });
+  if (op === "collect") return vals;
+  if (op === "join") return vals.map(function(v) {
+    return v == null ? "" : String(v);
+  }).join(sep == null ? ", " : sep);
+  var nums = vals.map(Number).filter(function(n) {
+    return !isNaN(n);
+  });
+  if (!nums.length) return 0;
+  if (op === "sum") return nums.reduce(function(a, b) {
+    return a + b;
+  }, 0);
+  if (op === "avg") return nums.reduce(function(a, b) {
+    return a + b;
+  }, 0) / nums.length;
+  if (op === "min") return Math.min.apply(null, nums);
+  if (op === "max") return Math.max.apply(null, nums);
+  return 0;
+}
+var aggregate_default = node16;
+
+// automation/nodes/switch.js
+var node17 = {
+  id: "switch",
+  group: "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  name: "\u062A\u0641\u0631\u0651\u0639 (Switch)",
+  icon: "\u{1F531}",
+  color: "#db2777",
+  description: "\u064A\u0648\u062C\u0651\u0647 \u0627\u0644\u0645\u0633\u0627\u0631 \u0644\u0641\u0631\u0639 \u0645\u0646 \u0643\u0630\u0627 \u0641\u0631\u0639 \u062D\u0633\u0628 \u0627\u0644\u0634\u0631\u0637 \u0627\u0644\u0644\u064A \u064A\u062A\u062D\u0642\u0642.",
+  inputs: 1,
+  outputs: [{ id: "0", label: "\u0641\u0631\u0639 \u0661" }, { id: "1", label: "\u0641\u0631\u0639 \u0662" }, { id: "fallback", label: "\u063A\u064A\u0631 \u0643\u062F\u0647" }],
+  fields: [
+    {
+      key: "mode",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0627\u062E\u062A\u064A\u0627\u0631",
+      type: "select",
+      required: true,
+      default: "rules",
+      options: [{ value: "rules", label: "\u0642\u0648\u0627\u0639\u062F" }, { value: "value", label: "\u0642\u064A\u0645\u0629 \u0645\u0637\u0627\u0628\u0642\u0629" }]
+    },
+    {
+      key: "rules",
+      label: "\u0627\u0644\u0642\u0648\u0627\u0639\u062F",
+      type: "conditionlist",
+      required: true,
+      default: [{ left: "input.type", op: "eq", right: "a" }],
+      showIf: { field: "mode", equals: "rules" }
+    },
+    {
+      key: "valuePath",
+      label: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0642\u064A\u0645\u0629",
+      type: "text",
+      required: false,
+      default: "input.type",
+      showIf: { field: "mode", equals: "value" }
+    },
+    {
+      key: "values",
+      label: "\u0627\u0644\u0642\u064A\u0645 \u0628\u0627\u0644\u062A\u0631\u062A\u064A\u0628",
+      type: "text",
+      required: false,
+      default: "a, b, c",
+      help: "\u0627\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u062A\u0631\u0648\u062D \u0641\u0631\u0639 \u0661\u060C \u0627\u0644\u062A\u0627\u0646\u064A\u0629 \u0641\u0631\u0639 \u0662\u060C \u0648\u0647\u0643\u0630\u0627.",
+      showIf: { field: "mode", equals: "value" }
+    }
+  ],
+  subtitle: function(p) {
+    return p && p.mode === "value" ? "\u0642\u064A\u0645\u0629" : "\u0642\u0648\u0627\u0639\u062F";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    if (p.mode === "value") {
+      var v = get(scope, p.valuePath || "input", void 0);
+      var list = String(p.values || "").split(",").map(function(s) {
+        return s.trim();
+      }).filter(Boolean);
+      var idx = list.findIndex(function(x) {
+        return String(x) === String(v);
+      });
+      var branch = idx === -1 ? "fallback" : String(idx);
+      return ok({ branch, value: v, index: idx });
+    }
+    var rules = Array.isArray(p.rules) ? p.rules : [];
+    if (!rules.length) return fail("\u062D\u062F\u062F \u0642\u0627\u0639\u062F\u0629 \u0648\u0627\u062D\u062F\u0629 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i] || {};
+      var left = resolve2(r.left, scope);
+      if (compare2(left, r.op || "eq", r.right)) {
+        return ok({ branch: String(i), matched: i, value: left });
+      }
+    }
+    return ok({ branch: "fallback", matched: -1 });
+  }
+};
+function resolve2(left, scope) {
+  var s = String(left == null ? "" : left).trim();
+  var m = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(s);
+  if (m) return get(scope, m[1]);
+  var v = get(scope, s, void 0);
+  return v === void 0 ? s : v;
+}
+var switch_default = node17;
+
+// automation/nodes/respond-webhook.js
+var node18 = {
+  id: "respond-webhook",
+  group: "\u0623\u0633\u0627\u0633\u064A",
+  name: "\u0631\u062F \u0639\u0644\u0649 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643",
+  icon: "\u21A9\uFE0F",
+  color: "#0284c7",
+  description: "\u064A\u062D\u062F\u062F \u0627\u0644\u0631\u062F (\u0627\u0644\u062D\u0627\u0644\u0629 \u0648\u0627\u0644\u062C\u0633\u0645) \u0627\u0644\u0644\u064A \u064A\u062A\u0631\u062C\u0639 \u0644\u0644\u064A \u0646\u0627\u062F\u0649 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  fields: [
+    { key: "status", label: "\u0643\u0648\u062F \u0627\u0644\u062D\u0627\u0644\u0629", type: "number", required: true, default: 200 },
+    {
+      key: "bodyType",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u0631\u062F",
+      type: "select",
+      required: true,
+      default: "json",
+      options: [{ value: "json", label: "JSON" }, { value: "text", label: "\u0646\u0635" }]
+    },
+    { key: "body", label: "\u0627\u0644\u0631\u062F", type: "code", required: false, default: "{{input}}" },
+    { key: "headers", label: "\u0647\u064A\u062F\u0631\u0632 \u0625\u0636\u0627\u0641\u064A\u0629", type: "keyvalue", required: false, default: [] }
+  ],
+  subtitle: function(p) {
+    return "HTTP " + (p && p.status || 200);
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var raw = template(p.body == null ? "{{input}}" : p.body, scope);
+    var body = raw;
+    if ((p.bodyType || "json") === "json") {
+      var parsed = parseJson(raw);
+      if (!parsed.ok) return fail("\u0627\u0644\u0631\u062F \u0645\u0634 JSON \u0635\u0627\u0644\u062D");
+      body = parsed.value === null ? null : parsed.value;
+    }
+    var headers = {};
+    (Array.isArray(p.headers) ? p.headers : []).forEach(function(h) {
+      if (h && h.key) headers[h.key] = template(h.value, scope);
+    });
+    var status = Number(p.status) || 200;
+    return ok({ response: { status, headers, body }, status });
+  }
+};
+var respond_webhook_default = node18;
+
+// automation/nodes/error-trigger.js
+var node19 = {
+  id: "error-trigger",
+  group: "\u0623\u0633\u0627\u0633\u064A",
+  name: "\u0645\u0634\u063A\u0651\u0644 \u0627\u0644\u0623\u062E\u0637\u0627\u0621",
+  icon: "\u{1F6A8}",
+  color: "#dc2626",
+  description: "\u064A\u0634\u062A\u063A\u0644 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u0644\u0645\u0627 \u0645\u0633\u0627\u0631 \u062A\u0627\u0646\u064A \u064A\u0641\u0634\u0644\u060C \u0639\u0634\u0627\u0646 \u062A\u0628\u0639\u062A \u062A\u0646\u0628\u064A\u0647 \u0623\u0648 \u062A\u0635\u0644\u0651\u062D.",
+  inputs: 0,
+  outputs: [{ id: "main", label: "\u062E\u0637\u0623" }],
+  fields: [
+    {
+      key: "workflowId",
+      label: "\u0645\u0633\u0627\u0631 \u0645\u0639\u064A\u0651\u0646 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)",
+      type: "text",
+      required: false,
+      default: "",
+      help: "\u0644\u0648 \u0641\u0627\u0636\u064A\u060C \u0628\u064A\u0634\u062A\u063A\u0644 \u0639\u0644\u0649 \u0623\u064A \u0645\u0633\u0627\u0631."
+    }
+  ],
+  subtitle: function(p) {
+    return p && p.workflowId ? "\u0645\u0633\u0627\u0631: " + p.workflowId : "\u0623\u064A \u0645\u0633\u0627\u0631";
+  },
+  async execute(ctx) {
+    var err = ctx && ctx.error || {};
+    return ok({
+      failedNode: err.nodeId || null,
+      nodeName: err.nodeName || null,
+      message: err.message || "\u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641",
+      workflowId: err.workflowId || null,
+      at: (/* @__PURE__ */ new Date()).toISOString(),
+      input: ctx.input == null ? null : ctx.input
+    });
+  }
+};
+var error_trigger_default = node19;
+
+// automation/nodes/anthropic.js
+var node20 = {
+  id: "anthropic",
+  group: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  name: "Anthropic (Claude)",
+  icon: "\u{1F9E0}",
+  color: "#d97757",
+  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0644\u0645\u0648\u062F\u064A\u0644 Claude \u0648\u064A\u0631\u062C\u0651\u0639 \u0627\u0644\u0631\u062F.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0631\u062F" }],
+  requiresKey: true,
+  fields: [
+    { key: "keyName", label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", type: "text", required: false, default: "anthropicKey" },
+    {
+      key: "model",
+      label: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644",
+      type: "text",
+      required: true,
+      default: "claude-sonnet-4-20250514",
+      placeholder: "claude-sonnet-4-20250514"
+    },
+    { key: "system", label: "\u0627\u0644\u062A\u0639\u0644\u064A\u0645\u0627\u062A", type: "code", required: false, default: "\u0627\u0646\u062A \u0645\u0633\u0627\u0639\u062F \u062F\u0642\u064A\u0642 \u0648\u0645\u062E\u062A\u0635\u0631\u060C \u0628\u062A\u0631\u062F \u0628\u0627\u0644\u0639\u0631\u0628\u064A." },
+    { key: "prompt", label: "\u0627\u0644\u0631\u0633\u0627\u0644\u0629", type: "code", required: true, default: "{{input}}" },
+    { key: "maxTokens", label: "\u0623\u0642\u0635\u0649 \u0637\u0648\u0644 \u0644\u0644\u0631\u062F", type: "number", required: false, default: 1024 },
+    { key: "temperature", label: "\u062F\u0631\u062C\u0629 \u0627\u0644\u0625\u0628\u062F\u0627\u0639", type: "number", required: false, default: 0.3 }
+  ],
+  subtitle: function(p) {
+    return p && p.model || "Claude";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var key = secrets[p.keyName || "anthropicKey"] || secrets.anthropicKey || secrets.aiKey || "";
+    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Anthropic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: anthropicKey)");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var body = {
+      model: String(p.model || "claude-sonnet-4-20250514"),
+      max_tokens: Number(p.maxTokens) || 1024,
+      temperature: Number(p.temperature),
+      messages: [{ role: "user", content: template(p.prompt, scope) }]
+    };
+    if (isNaN(body.temperature)) body.temperature = 0.3;
+    if (p.system) body.system = template(p.system, scope);
+    var res = await httpCall(ctx, { url: "https://api.anthropic.com/v1/messages", method: "POST", headers: {
+      "Content-Type": "application/json",
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    }, body: JSON.stringify(body), timeoutMs: 6e4 });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var out = parseJson(res.text).value;
+    if (!res.ok) {
+      var msg = out && out.error && out.error.message || "HTTP " + res.status;
+      return fail(scrub("Anthropic \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg, secrets));
+    }
+    var text2 = (out && out.content || []).map(function(c) {
+      return c.text || "";
+    }).join("").trim();
+    if (!text2) return fail("\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644");
+    return ok({ text: scrub(text2, secrets), model: out && out.model || body.model, usage: out && out.usage || null, keyMasked: maskSecret(key) });
+  }
+};
+var anthropic_default = node20;
+
+// automation/nodes/ai-embeddings.js
+var node21 = {
+  id: "ai-embeddings",
+  group: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  name: "Embeddings",
+  icon: "\u{1F50E}",
+  color: "#7e22ce",
+  description: "\u064A\u062D\u0648\u0651\u0644 \u0646\u0635 \u0644\u0645\u062A\u062C\u0647 \u0623\u0631\u0642\u0627\u0645 \u0644\u0644\u0645\u0642\u0627\u0631\u0646\u0629 \u0648\u0627\u0644\u0628\u062D\u062B\u060C \u0648\u0628\u064A\u0642\u062F\u0631 \u064A\u062D\u0633\u0628 \u0627\u0644\u062A\u0634\u0627\u0628\u0647 \u0628\u064A\u0646 \u0646\u0635\u064A\u0646.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u0645\u062A\u062C\u0647" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "provider",
+      label: "\u0627\u0644\u0645\u0632\u0648\u062F",
+      type: "select",
+      required: true,
+      default: "openai",
+      options: [
+        { value: "openai", label: "OpenAI" },
+        { value: "gemini", label: "Google Gemini" },
+        { value: "custom", label: "\u0645\u062E\u0635\u0635 (OpenAI-compatible)" }
+      ]
+    },
+    { key: "keyName", label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", type: "text", required: false, default: "openaiKey" },
+    { key: "model", label: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644", type: "text", required: true, default: "text-embedding-3-small" },
+    {
+      key: "endpoint",
+      label: "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API",
+      type: "text",
+      required: false,
+      default: "",
+      showIf: { field: "provider", equals: "custom" }
+    },
+    { key: "text", label: "\u0627\u0644\u0646\u0635", type: "code", required: true, default: "{{input}}" },
+    {
+      key: "compareTo",
+      label: "\u0646\u0635 \u0644\u0644\u0645\u0642\u0627\u0631\u0646\u0629",
+      type: "code",
+      required: false,
+      default: "",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0644\u0648 \u0645\u0648\u062C\u0648\u062F\u060C \u0627\u0644\u0639\u0642\u062F\u0629 \u0628\u062A\u062D\u0633\u0628 \u0627\u0644\u062A\u0634\u0627\u0628\u0647 \u0628\u064A\u0646 \u0627\u0644\u0646\u0635\u064A\u0646 (0 \u0644\u0640 1)."
+    }
+  ],
+  subtitle: function(p) {
+    return p && p.model || "embeddings";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var key = secrets[p.keyName || "openaiKey"] || secrets.openaiKey || secrets.aiKey || "";
+    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "openaiKey") + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var text2 = template(p.text, scope);
+    if (!String(text2 || "").trim()) return fail("\u0627\u0644\u0646\u0635 \u0641\u0627\u0636\u064A");
+    var v1 = await embed(ctx, p, key, text2);
+    if (v1.error) return fail(scrub(v1.error, secrets));
+    var data = { vector: v1.vector, dimensions: v1.vector.length, model: v1.model, keyMasked: maskSecret(key) };
+    if (p.compareTo) {
+      var other = template(p.compareTo, scope);
+      var v2 = await embed(ctx, p, key, other);
+      if (v2.error) return fail(scrub(v2.error, secrets));
+      data.similarity = cosine(v1.vector, v2.vector);
+    }
+    return ok(data);
+  }
+};
+async function embed(ctx, p, key, text2) {
+  var provider = p.provider || "openai";
+  var model = String(p.model || "text-embedding-3-small");
+  var req;
+  if (provider === "gemini") {
+    req = {
+      url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":embedContent",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ content: { parts: [{ text: String(text2) }] } })
+    };
+  } else {
+    var endpoint = provider === "custom" ? String(p.endpoint || "") : "https://api.openai.com/v1/embeddings";
+    if (!endpoint) return { error: "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API \u0645\u0637\u0644\u0648\u0628 \u0644\u0644\u0645\u0632\u0648\u062F \u0627\u0644\u0645\u062E\u0635\u0635" };
+    req = {
+      url: endpoint,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      body: JSON.stringify({ model, input: String(text2) })
+    };
+  }
+  var res = await httpCall(ctx, { url: req.url, method: "POST", headers: req.headers, body: req.body, timeoutMs: 3e4 });
+  if (res.error) return { error: res.error };
+  var out = parseJson(res.text).value;
+  if (!res.ok) return { error: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && out.error && out.error.message || out && out.error && out.error.type || "HTTP " + res.status) };
+  var vector = provider === "gemini" ? out && out.embedding && out.embedding.values : out && out.data && out.data[0] && out.data[0].embedding;
+  if (!Array.isArray(vector)) return { error: "\u0631\u062F \u0627\u0644\u0645\u062A\u062C\u0647 \u063A\u064A\u0631 \u0645\u0641\u0647\u0648\u0645" };
+  return { vector, model: out && out.model || model };
+}
+function cosine(a, b) {
+  var n = Math.min(a.length, b.length), dot = 0, na = 0, nb = 0;
+  for (var i = 0; i < n; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (!na || !nb) return 0;
+  return Math.round(dot / (Math.sqrt(na) * Math.sqrt(nb)) * 1e4) / 1e4;
+}
+var ai_embeddings_default = node21;
+
+// automation/nodes/ai-agent.js
+var PRIVATE = /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/i;
+var node22 = {
+  id: "ai-agent",
+  group: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  name: "\u0648\u0643\u064A\u0644 \u0628\u0623\u062F\u0648\u0627\u062A (AI Agent)",
+  icon: "\u{1F575}\uFE0F",
+  color: "#7c3aed",
+  description: "\u0648\u0643\u064A\u0644 \u064A\u062E\u0637\u0651\u0637 \u0648\u064A\u0646\u0641\u0651\u0630 \u062E\u0637\u0648\u0627\u062A (\u0637\u0644\u0628\u0627\u062A HTTP) \u0644\u062D\u062F \u0645\u0627 \u064A\u0648\u0635\u0644 \u0644\u0644\u062C\u0648\u0627\u0628\u060C \u0628\u0645\u0641\u062A\u0627\u062D \u0645\u0646 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u0627\u0644\u062C\u0648\u0627\u0628" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "provider",
+      label: "\u0627\u0644\u0645\u0632\u0648\u062F",
+      type: "select",
+      required: true,
+      default: "openrouter",
+      options: [
+        { value: "openrouter", label: "OpenRouter" },
+        { value: "groq", label: "Groq" },
+        { value: "openai", label: "OpenAI" },
+        { value: "custom", label: "\u0645\u062E\u0635\u0635" }
+      ]
+    },
+    { key: "model", label: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644", type: "text", required: true, default: "openai/gpt-4o-mini" },
+    { key: "keyName", label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", type: "text", required: false, default: "aiKey" },
+    {
+      key: "endpoint",
+      label: "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API",
+      type: "text",
+      required: false,
+      default: "",
+      showIf: { field: "provider", equals: "custom" }
+    },
+    { key: "system", label: "\u0627\u0644\u062A\u0639\u0644\u064A\u0645\u0627\u062A", type: "code", required: false, default: "\u0627\u0646\u062A \u0648\u0643\u064A\u0644 \u062A\u0646\u0641\u064A\u0630\u064A. \u0628\u062A\u0631\u062F \u0628\u0627\u0644\u0639\u0631\u0628\u064A." },
+    { key: "task", label: "\u0627\u0644\u0645\u0647\u0645\u0629", type: "code", required: true, default: "{{input}}" },
+    { key: "maxSteps", label: "\u0623\u0642\u0635\u0649 \u062E\u0637\u0648\u0627\u062A", type: "number", required: false, default: 4 },
+    { key: "allowHttp", label: "\u064A\u0633\u0645\u062D \u0628\u0637\u0644\u0628\u0627\u062A HTTP", type: "boolean", required: false, default: true },
+    { key: "timeoutMs", label: "\u0645\u0647\u0644\u0629 \u0643\u0644 \u062E\u0637\u0648\u0629 (\u0645\u0644\u0644\u064A)", type: "number", required: false, default: 6e4 }
+  ],
+  subtitle: function(p) {
+    return p && p.model || "\u0648\u0643\u064A\u0644";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var key = secrets[p.keyName || "aiKey"] || secrets.aiKey || "";
+    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "aiKey") + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var task = template(p.task, scope);
+    var endpoint = endpointOf(p);
+    if (!endpoint) return fail("\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API \u0645\u0637\u0644\u0648\u0628");
+    var protocol = [
+      "\u0627\u062E\u0631\u062C JSON \u0628\u0633\u060C \u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0643\u0644\u0627\u0645 \u062D\u0648\u0627\u0644\u064A\u0647\u060C \u0641\u064A \u0634\u0643\u0644 \u0648\u0627\u062D\u062F \u0645\u0646 \u0627\u0644\u0627\u062A\u0646\u064A\u0646:",
+      '{"action":"final","answer":"\u0627\u0644\u062C\u0648\u0627\u0628 \u0627\u0644\u0646\u0647\u0627\u0626\u064A"}',
+      p.allowHttp === false ? "" : '{"action":"http","method":"GET|POST","url":"https://...","body":{}}',
+      "\u0645\u0645\u0646\u0648\u0639 \u062A\u0643\u062A\u0628 \u0623\u064A \u0645\u0641\u062A\u0627\u062D \u0623\u0648 \u062A\u0648\u0643\u0646 \u0641\u064A \u0627\u0644\u0640 URL."
+    ].filter(Boolean).join("\n");
+    var messages = [];
+    if (p.system) messages.push({ role: "system", content: template(p.system, scope) });
+    messages.push({ role: "system", content: protocol });
+    messages.push({ role: "user", content: String(task) });
+    var steps = [];
+    var maxSteps = Math.max(1, Number(p.maxSteps) || 4);
+    for (var i = 0; i < maxSteps; i++) {
+      var call = await chat(ctx, endpoint, key, p, messages);
+      if (call.error) return fail(scrub(call.error, secrets));
+      var content = call.text;
+      var decision = readDecision(content);
+      if (!decision || decision.action === "final") {
+        steps.push({ step: i + 1, action: "final" });
+        return ok({ text: scrub(decision && decision.answer || content, secrets), steps, usedSteps: i + 1, model: call.model, keyMasked: maskSecret(key) });
+      }
+      if (decision.action === "http" && p.allowHttp !== false) {
+        var url = String(decision.url || "");
+        var host = url.replace(/^https?:\/\//i, "").split("/")[0].split(":")[0];
+        if (!/^https?:\/\//i.test(url) || PRIVATE.test(host)) {
+          steps.push({ step: i + 1, action: "http", url, blocked: true });
+          messages.push({ role: "assistant", content });
+          messages.push({ role: "user", content: "\u0627\u0644\u0637\u0644\u0628 \u0645\u0631\u0641\u0648\u0636: \u0644\u0627\u0632\u0645 https:// \u0644\u0645\u0648\u0642\u0639 \u0639\u0627\u0645." });
+          continue;
+        }
+        var res = await httpCall(ctx, {
+          url,
+          method: String(decision.method || "GET").toUpperCase(),
+          headers: { "Content-Type": "application/json" },
+          body: decision.body ? JSON.stringify(decision.body) : void 0,
+          timeoutMs: 2e4
+        });
+        var resultText = res.error ? "\u062E\u0637\u0623: " + res.error : String(res.text || "").slice(0, 4e3);
+        steps.push({ step: i + 1, action: "http", url, status: res.status || null, ok: !res.error });
+        messages.push({ role: "assistant", content });
+        messages.push({ role: "user", content: "\u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0623\u062F\u0627\u0629:\n" + resultText });
+        continue;
+      }
+      steps.push({ step: i + 1, action: String(decision.action || "unknown") });
+      messages.push({ role: "assistant", content });
+      messages.push({ role: "user", content: "\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0642\u0631\u0627\u0631. \u0627\u062E\u062A\u0627\u0631 final \u0623\u0648 http \u0628\u0633." });
+    }
+    return fail("\u0627\u0644\u0648\u0643\u064A\u0644 \u0645\u0627 \u0648\u0635\u0644\u0634 \u0644\u062C\u0648\u0627\u0628 \u0646\u0647\u0627\u0626\u064A \u0641\u064A " + maxSteps + " \u062E\u0637\u0648\u0627\u062A", { steps });
+  }
+};
+function endpointOf(p) {
+  if (p.provider === "custom") return String(p.endpoint || "");
+  if (p.provider === "groq") return "https://api.groq.com/openai/v1/chat/completions";
+  if (p.provider === "openai") return "https://api.openai.com/v1/chat/completions";
+  return "https://openrouter.ai/api/v1/chat/completions";
+}
+async function chat(ctx, endpoint, key, p, messages) {
+  var body = { model: p.model || "openai/gpt-4o-mini", messages, temperature: 0.2, max_tokens: 800 };
+  var res = await httpCall(ctx, {
+    url: endpoint,
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    body: JSON.stringify(body),
+    timeoutMs: Number(p.timeoutMs) || 6e4
+  });
+  if (res.error) return { error: res.error };
+  var out = parseJson(res.text).value;
+  if (!res.ok) return { error: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && out.error && out.error.message || "HTTP " + res.status) };
+  var text2 = (((out && out.choices || [])[0] || {}).message || {}).content || "";
+  return { text: String(text2), model: out && out.model || body.model };
+}
+function readDecision(content) {
+  var s = String(content || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  var start = s.indexOf("{"), end = s.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  var parsed = parseJson(s.slice(start, end + 1));
+  if (!parsed.ok || !parsed.value || typeof parsed.value !== "object") return null;
+  return parsed.value;
+}
+var ai_agent_default = node22;
+
+// automation/nodes/integrations/sheets.js
+var API2 = "https://sheets.googleapis.com/v4/spreadsheets/";
+function statusHint(status) {
+  if (status === 401) return "\u062A\u0648\u0643\u0646 Google \u0645\u0634 \u0635\u0627\u0644\u062D \u0623\u0648 \u0627\u0646\u062A\u0647\u0649 \u2014 \u062C\u062F\u0651\u062F\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629.";
+  if (status === 403) return "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u064A\u062A \u2014 \u0631\u0627\u062C\u0639 \u0635\u0644\u0627\u062D\u064A\u0627\u062A \u062D\u0633\u0627\u0628 Google.";
+  if (status === 404) return "\u0627\u0644\u0634\u064A\u062A \u0623\u0648 \u0627\u0644\u0645\u062F\u0649 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F \u2014 \u0631\u0627\u062C\u0639 \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062C\u062F\u0648\u0644 \u0648\u0627\u0633\u0645 \u0627\u0644\u0634\u064A\u062A.";
+  if (status === 429) return "\u062A\u062C\u0627\u0648\u0632\u062A \u062D\u062F \u0637\u0644\u0628\u0627\u062A Google \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629.";
+  return null;
+}
+function sheetError(res, body, secrets, prefix) {
+  var hint = statusHint(res.status);
+  var msg = body && body.error && body.error.message || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  return fail(scrub((prefix || "Sheets") + " \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg + (hint ? " \u2014 " + hint : ""), secrets), { status: res.status });
+}
+function parseRows(raw) {
+  var t = String(raw == null ? "" : raw).trim();
+  if (!t) return { ok: false, error: "\u0627\u0644\u0635\u0641 \u0641\u0627\u0636\u064A \u2014 \u0627\u0643\u062A\u0628 \u0627\u0644\u0642\u064A\u0645" };
+  var parsed = parseJson(t);
+  if (parsed.ok) {
+    var v = parsed.value;
+    if (v == null || v === "") return { ok: false, error: "\u0627\u0644\u0635\u0641 \u0641\u0627\u0636\u064A \u2014 \u0627\u0643\u062A\u0628 \u0627\u0644\u0642\u064A\u0645" };
+    if (!Array.isArray(v)) v = [v];
+    if (!Array.isArray(v[0])) v = [v];
+    return { ok: true, rows: v };
+  }
+  return { ok: true, rows: [t.split(",").map(function(s) {
+    return s.trim();
+  })] };
+}
+var node23 = {
+  id: "sheets-rows",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "Google Sheets \u2014 \u0635\u0641\u0648\u0641",
+  icon: "\u{1F4CA}",
+  color: "#0f9d58",
+  description: "\u064A\u0642\u0631\u0623 \u0645\u062F\u0649\u060C \u064A\u0636\u064A\u0641 \u0635\u0641\u060C \u064A\u062D\u062F\u0651\u062B \u0635\u0641\u060C \u0623\u0648 \u064A\u062D\u0630\u0641 \u0635\u0641 \u0645\u0646 Google Sheets.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0627\u0644\u0639\u0645\u0644\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "read",
+      options: [
+        { value: "read", label: "\u0642\u0631\u0627\u0621\u0629 \u0645\u062F\u0649" },
+        { value: "append", label: "\u0625\u0636\u0627\u0641\u0629 \u0635\u0641" },
+        { value: "update", label: "\u062A\u062D\u062F\u064A\u062B \u0635\u0641" },
+        { value: "delete", label: "\u062D\u0630\u0641 \u0635\u0641" }
+      ]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "googleToken",
+      help: "\u062A\u0648\u0643\u0646 Google \u0627\u0644\u0644\u064A \u0628\u064A\u0628\u062F\u0623 \u0628\u0640 ya29. \u2014 \u0628\u064A\u062A\u062D\u0641\u0638 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629."
+    },
+    {
+      key: "spreadsheetId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062C\u062F\u0648\u0644",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "1AbC...xyz",
+      help: "\u0627\u0644\u062C\u0632\u0621 \u0627\u0644\u0644\u064A \u0628\u064A\u0646 /d/ \u0648 /edit \u0641\u064A \u0631\u0627\u0628\u0637 \u0627\u0644\u0634\u064A\u062A."
+    },
+    {
+      key: "range",
+      label: "\u0627\u0644\u0645\u062F\u0649 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u0634\u064A\u062A",
+      type: "text",
+      required: true,
+      default: "Sheet1",
+      placeholder: "Sheet1!A1:D10",
+      showIf: { field: "mode", in: ["read", "append", "update"] }
+    },
+    {
+      key: "values",
+      label: "\u0627\u0644\u0635\u0641",
+      type: "code",
+      required: true,
+      default: "[{{input}}]",
+      showIf: { field: "mode", in: ["append", "update"] },
+      help: "JSON: [\u0642\u064A\u0645\u06291, \u0642\u064A\u0645\u06292] \u0623\u0648 \u0635\u0641\u0648\u0641 [[..],[..]]\u060C \u0623\u0648 \u0646\u0635 \u0645\u0641\u0635\u0648\u0644 \u0628\u0641\u0648\u0627\u0635\u0644."
+    },
+    {
+      key: "sheetTitle",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0634\u064A\u062A",
+      type: "text",
+      required: true,
+      default: "Sheet1",
+      showIf: { field: "mode", equals: "delete" }
+    },
+    {
+      key: "rowNumber",
+      label: "\u0631\u0642\u0645 \u0627\u0644\u0635\u0641",
+      type: "number",
+      required: true,
+      default: 2,
+      showIf: { field: "mode", equals: "delete" },
+      help: "\u0627\u0644\u0635\u0641 \u0627\u0644\u0623\u0648\u0644 \u0641\u064A \u0627\u0644\u0634\u064A\u062A = 1."
+    },
+    {
+      key: "rowsCount",
+      label: "\u0639\u062F\u062F \u0627\u0644\u0635\u0641\u0648\u0641",
+      type: "number",
+      required: false,
+      default: 1,
+      showIf: { field: "mode", equals: "delete" }
+    },
+    {
+      key: "valueInputOption",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0642\u064A\u0645",
+      type: "select",
+      required: false,
+      default: "USER_ENTERED",
+      showIf: { field: "mode", in: ["append", "update"] },
+      options: [{ value: "USER_ENTERED", label: "\u064A\u0641\u0647\u0645 \u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0648\u0627\u0644\u062A\u0648\u0627\u0631\u064A\u062E" }, { value: "RAW", label: "\u0646\u0635 \u062E\u0627\u0645" }]
+    },
+    {
+      key: "asObjects",
+      label: "\u0623\u0648\u0644 \u0635\u0641 \u0639\u0646\u0627\u0648\u064A\u0646",
+      type: "boolean",
+      required: false,
+      default: true,
+      showIf: { field: "mode", equals: "read" },
+      help: "\u064A\u062D\u0648\u0651\u0644 \u0643\u0644 \u0635\u0641 \u0644\u0645\u0641\u062A\u0627\u062D \u0648\u0642\u064A\u0645\u0629 \u0645\u0646 \u0639\u0646\u0627\u0648\u064A\u0646 \u0623\u0648\u0644 \u0635\u0641."
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0635\u0641\u0648\u0641";
+    if (p.mode === "read") return "\u0642\u0631\u0627\u0621\u0629 " + (p.range || "Sheet1");
+    if (p.mode === "delete") return "\u062D\u0630\u0641 \u0635\u0641 " + (p.rowNumber || "") + " \u2014 " + (p.sheetTitle || "Sheet1");
+    return (p.mode === "update" ? "\u062A\u062D\u062F\u064A\u062B " : "\u0625\u0636\u0627\u0641\u0629 \u0641\u064A ") + (p.range || "Sheet1");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "googleToken";
+    var token = secrets[keyName] || secrets.googleToken || "";
+    if (!token) return fail("\u0645\u0641\u062A\u0627\u062D Google \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    if (!p.spreadsheetId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062C\u062F\u0648\u0644 \u0645\u0637\u0644\u0648\u0628");
+    var id = String(p.spreadsheetId).trim();
+    var mode = p.mode || "read";
+    var timeoutMs = 3e4;
+    var jsonHeaders = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    if (mode === "read") {
+      var range = String(p.range || "Sheet1");
+      var readUrl = API2 + encodeURIComponent(id) + "/values/" + encodeURIComponent(range) + "?majorDimension=ROWS";
+      var readRes = await httpCall(ctx, { url: readUrl, method: "GET", headers: { Authorization: "Bearer " + token }, timeoutMs });
+      if (readRes.error) return fail(scrub(readRes.error, secrets));
+      var readBody = parseJson(readRes.text).value;
+      if (!readRes.ok) return sheetError(readRes, readBody, secrets);
+      var rows = readBody && readBody.values || [];
+      var out = { range: readBody && readBody.range || range, rows, count: rows.length };
+      var asObjects = p.asObjects === void 0 ? true : !!p.asObjects;
+      if (asObjects && rows.length > 1) {
+        var keys = (rows[0] || []).map(function(k, i2) {
+          return String(k == null ? "" : k).trim() || "\u0639\u0645\u0648\u062F" + (i2 + 1);
+        });
+        out.items = rows.slice(1).map(function(r) {
+          var o = {};
+          keys.forEach(function(k, i2) {
+            o[k] = r[i2] == null ? "" : r[i2];
+          });
+          return o;
+        });
+        out.count = out.items.length;
+      }
+      return ok(out);
+    }
+    if (mode === "append" || mode === "update") {
+      var range2 = String(p.range || "Sheet1");
+      var parsed = parseRows(template(p.values, scope));
+      if (!parsed.ok) return fail(parsed.error);
+      var rows2 = parsed.rows;
+      var valueInputOption = p.valueInputOption || "USER_ENTERED";
+      var url2, method2;
+      if (mode === "append") {
+        url2 = API2 + encodeURIComponent(id) + "/values/" + encodeURIComponent(range2) + ":append?valueInputOption=" + encodeURIComponent(valueInputOption) + "&insertDataOption=INSERT_ROWS";
+        method2 = "POST";
+      } else {
+        url2 = API2 + encodeURIComponent(id) + "/values/" + encodeURIComponent(range2) + "?valueInputOption=" + encodeURIComponent(valueInputOption);
+        method2 = "PUT";
+      }
+      var writeRes = await httpCall(ctx, {
+        url: url2,
+        method: method2,
+        headers: jsonHeaders,
+        body: JSON.stringify({ values: rows2 }),
+        timeoutMs
+      });
+      if (writeRes.error) return fail(scrub(writeRes.error, secrets));
+      var writeBody = parseJson(writeRes.text).value;
+      if (!writeRes.ok) return sheetError(writeRes, writeBody, secrets);
+      var up = writeBody && writeBody.updates || writeBody || {};
+      return ok({
+        mode,
+        updatedRows: up.updatedRows == null ? rows2.length : up.updatedRows,
+        updatedRange: up.updatedRange || range2,
+        updatedCells: up.updatedCells == null ? null : up.updatedCells,
+        keyMasked: maskSecret(token)
+      });
+    }
+    var sheetTitle = String(p.sheetTitle || "Sheet1");
+    var rowNumber = Number(p.rowNumber);
+    if (!rowNumber || rowNumber < 1) return fail("\u0631\u0642\u0645 \u0627\u0644\u0635\u0641 \u0645\u0637\u0644\u0648\u0628 \u2014 \u0627\u0644\u0635\u0641 \u0627\u0644\u0623\u0648\u0644 = 1");
+    var count = Math.max(1, Number(p.rowsCount) || 1);
+    var metaRes = await httpCall(ctx, {
+      url: API2 + encodeURIComponent(id) + "?fields=sheets.properties",
+      method: "GET",
+      headers: { Authorization: "Bearer " + token },
+      timeoutMs
+    });
+    if (metaRes.error) return fail(scrub(metaRes.error, secrets));
+    var metaBody = parseJson(metaRes.text).value;
+    if (!metaRes.ok) return sheetError(metaRes, metaBody, secrets);
+    var sheets = metaBody && metaBody.sheets || [];
+    var target = null;
+    for (var i = 0; i < sheets.length; i++) {
+      var pr = sheets[i] && sheets[i].properties || {};
+      if (String(pr.title || "").trim().toLowerCase() === sheetTitle.trim().toLowerCase()) {
+        target = pr;
+        break;
+      }
+    }
+    if (!target) return fail('\u0645\u0641\u064A\u0634 \u0634\u064A\u062A \u0627\u0633\u0645\u0647 "' + sheetTitle + '" \u0641\u064A \u0627\u0644\u062C\u062F\u0648\u0644 \u2014 \u0631\u0627\u062C\u0639 \u0627\u0633\u0645 \u0627\u0644\u0634\u064A\u062A');
+    var delRes = await httpCall(ctx, {
+      url: API2 + encodeURIComponent(id) + ":batchUpdate",
+      method: "POST",
+      headers: jsonHeaders,
+      timeoutMs,
+      body: JSON.stringify({ requests: [{ deleteDimension: { range: {
+        sheetId: target.sheetId,
+        dimension: "ROWS",
+        startIndex: rowNumber - 1,
+        endIndex: rowNumber - 1 + count
+      } } }] })
+    });
+    if (delRes.error) return fail(scrub(delRes.error, secrets));
+    var delBody = parseJson(delRes.text).value;
+    if (!delRes.ok) return sheetError(delRes, delBody, secrets);
+    return ok({ mode: "delete", deleted: count, sheet: target.title, startRow: rowNumber, keyMasked: maskSecret(token) });
+  }
+};
+var sheets_default = node23;
+
+// automation/nodes/integrations/gmail.js
+var BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
+function statusHint2(status) {
+  if (status === 401) return "\u062A\u0648\u0643\u0646 Google \u0645\u0634 \u0635\u0627\u0644\u062D \u0623\u0648 \u0627\u0646\u062A\u0647\u0649 \u2014 \u062C\u062F\u0651\u062F\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629.";
+  if (status === 403) return "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 \u0639\u0644\u0649 Gmail \u2014 \u0631\u0627\u062C\u0639 \u0635\u0644\u0627\u062D\u064A\u0627\u062A Google.";
+  if (status === 429) return "\u062A\u062C\u0627\u0648\u0632\u062A \u062D\u062F \u0637\u0644\u0628\u0627\u062A Gmail \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629.";
+  return null;
+}
+function apiError(res, body, secrets, prefix) {
+  var hint = statusHint2(res.status);
+  var msg = body && body.error && body.error.message || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  return fail(scrub((prefix || "Gmail") + " \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg + (hint ? " \u2014 " + hint : ""), secrets), { status: res.status });
+}
+function b64(s) {
+  var str2 = String(s == null ? "" : s);
+  if (typeof btoa === "function") return btoa(unescape(encodeURIComponent(str2)));
+  return Buffer.from(str2, "utf8").toString("base64");
+}
+function b64url(s) {
+  return b64(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeB64(data) {
+  var s = String(data == null ? "" : data).replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  try {
+    if (typeof atob === "function") {
+      var bin = atob(s);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (typeof TextDecoder === "function") return new TextDecoder("utf-8").decode(bytes);
+      return decodeURIComponent(escape(bin));
+    }
+    return Buffer.from(s, "base64").toString("utf8");
+  } catch (e) {
+    return "";
+  }
+}
+function stripHtml3(html3) {
+  return String(html3 || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+function collectParts(part, acc) {
+  if (!part) return acc;
+  var mime = String(part.mimeType || "").toLowerCase();
+  var data = part.body && part.body.data;
+  if (data) {
+    if (mime === "text/plain") acc.plain += decodeB64(data);
+    else if (mime === "text/html") acc.html += decodeB64(data);
+    else if (!mime) acc.plain += decodeB64(data);
+  }
+  var parts = part.parts || [];
+  for (var i = 0; i < parts.length; i++) collectParts(parts[i], acc);
+  return acc;
+}
+function headerMap(payload) {
+  var map = {};
+  var hs = payload && payload.headers || [];
+  for (var i = 0; i < hs.length; i++) {
+    var h = hs[i] || {};
+    map[String(h.name || "").toLowerCase()] = h.value;
+  }
+  return map;
+}
+var node24 = {
+  id: "gmail-box",
+  group: "\u062A\u0648\u0627\u0635\u0644",
+  name: "Gmail \u2014 \u0631\u0633\u0627\u0626\u0644",
+  icon: "\u2709\uFE0F",
+  color: "#ea4335",
+  description: "\u064A\u0628\u0639\u062A \u0625\u064A\u0645\u064A\u0644 \u0645\u0646 Gmail\u060C \u064A\u0642\u0631\u0623 \u0622\u062E\u0631 \u0627\u0644\u0631\u0633\u0627\u0626\u0644\u060C \u0623\u0648 \u064A\u0628\u062D\u062B \u0641\u064A \u0627\u0644\u0635\u0646\u062F\u0648\u0642.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0627\u0644\u0639\u0645\u0644\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "send",
+      options: [
+        { value: "send", label: "\u0625\u0631\u0633\u0627\u0644 \u0631\u0633\u0627\u0644\u0629" },
+        { value: "list", label: "\u0642\u0631\u0627\u0621\u0629 \u0622\u062E\u0631 \u0627\u0644\u0631\u0633\u0627\u0626\u0644" },
+        { value: "search", label: "\u0628\u062D\u062B" }
+      ]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "googleToken",
+      help: "\u062A\u0648\u0643\u0646 Google \u0627\u0644\u0644\u064A \u0628\u064A\u0628\u062F\u0623 \u0628\u0640 ya29. \u2014 \u0628\u064A\u062A\u062D\u0641\u0638 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629."
+    },
+    {
+      key: "to",
+      label: "\u0627\u0644\u0645\u0633\u062A\u0644\u0645",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "name@example.com",
+      showIf: { field: "mode", equals: "send" }
+    },
+    {
+      key: "cc",
+      label: "\u0646\u0633\u062E\u0629 (CC)",
+      type: "text",
+      required: false,
+      default: "",
+      showIf: { field: "mode", equals: "send" }
+    },
+    {
+      key: "subject",
+      label: "\u0627\u0644\u0645\u0648\u0636\u0648\u0639",
+      type: "text",
+      required: true,
+      default: "",
+      showIf: { field: "mode", equals: "send" }
+    },
+    {
+      key: "body",
+      label: "\u0627\u0644\u0646\u0635",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      showIf: { field: "mode", equals: "send" },
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    {
+      key: "html",
+      label: "\u0627\u0644\u0646\u0635 HTML",
+      type: "boolean",
+      required: false,
+      default: false,
+      showIf: { field: "mode", equals: "send" }
+    },
+    {
+      key: "query",
+      label: "\u062C\u0645\u0644\u0629 \u0627\u0644\u0628\u062D\u062B",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "from:someone@example.com newer_than:7d",
+      showIf: { field: "mode", equals: "search" },
+      help: "\u0646\u0641\u0633 \u0635\u064A\u063A\u0629 \u0628\u062D\u062B Gmail."
+    },
+    {
+      key: "maxResults",
+      label: "\u0623\u0642\u0635\u0649 \u0639\u062F\u062F \u0631\u0633\u0627\u0626\u0644",
+      type: "number",
+      required: false,
+      default: 5,
+      showIf: { field: "mode", in: ["list", "search"] },
+      help: "\u0645\u0646 1 \u0644\u0640 20."
+    },
+    {
+      key: "maxChars",
+      label: "\u0623\u0642\u0635\u0649 \u0637\u0648\u0644 \u0644\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629",
+      type: "number",
+      required: false,
+      default: 1500,
+      showIf: { field: "mode", in: ["list", "search"] }
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0631\u0633\u0627\u0626\u0644";
+    if (p.mode === "send") return (p.subject || "\u0625\u064A\u0645\u064A\u0644") + (p.to ? " \u2192 " + p.to : "");
+    if (p.mode === "search") return "\u0628\u062D\u062B: " + String(p.query || "").slice(0, 30);
+    return "\u0622\u062E\u0631 " + (p.maxResults || 5) + " \u0631\u0633\u0627\u0644\u0629";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "googleToken";
+    var token = secrets[keyName] || secrets.googleToken || "";
+    if (!token) return fail("\u0645\u0641\u062A\u0627\u062D Google \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var auth = { Authorization: "Bearer " + token };
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var mode = p.mode || "send";
+    var timeoutMs = 3e4;
+    if (mode === "send") {
+      var to = template(p.to, scope).trim();
+      if (!to || to.indexOf("@") === -1) return fail("\u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0645\u0637\u0644\u0648\u0628 \u0648\u0628\u0631\u064A\u062F \u0635\u062D\u064A\u062D");
+      var subject = template(p.subject, scope);
+      var bodyText = template(p.body, scope);
+      var cc = template(p.cc || "", scope).trim();
+      var from = ctx.settings && ctx.settings.email || "";
+      var headers = [
+        "To: " + to,
+        cc ? "Cc: " + cc : null,
+        from ? "From: " + from : null,
+        "Subject: =?UTF-8?B?" + b64(subject) + "?=",
+        "MIME-Version: 1.0",
+        "Content-Type: " + (p.html ? "text/html" : "text/plain") + '; charset="UTF-8"',
+        "Content-Transfer-Encoding: base64"
+      ].filter(Boolean).join("\r\n");
+      var mime = headers + "\r\n\r\n" + b64(bodyText);
+      var sendRes = await httpCall(ctx, {
+        url: BASE + "/messages/send",
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ raw: b64url(mime) }),
+        timeoutMs
+      });
+      if (sendRes.error) return fail(scrub(sendRes.error, secrets));
+      var sendBody = parseJson(sendRes.text).value;
+      if (!sendRes.ok) return apiError(sendRes, sendBody, secrets, "Gmail");
+      return ok({
+        mode: "send",
+        sent: true,
+        messageId: sendBody && sendBody.id || null,
+        threadId: sendBody && sendBody.threadId || null,
+        to,
+        subject,
+        keyMasked: maskSecret(token)
+      });
+    }
+    var max = Math.min(20, Math.max(1, Number(p.maxResults) || 5));
+    var maxChars = Math.max(0, Number(p.maxChars) || 1500);
+    var q = mode === "search" ? template(p.query, scope).trim() : "";
+    if (mode === "search" && !q) return fail("\u0627\u0643\u062A\u0628 \u062C\u0645\u0644\u0629 \u0627\u0644\u0628\u062D\u062B \u0627\u0644\u0623\u0648\u0644");
+    var listUrl = BASE + "/messages?maxResults=" + max;
+    if (q) listUrl += "&q=" + encodeURIComponent(q);
+    var listRes = await httpCall(ctx, { url: listUrl, method: "GET", headers: auth, timeoutMs });
+    if (listRes.error) return fail(scrub(listRes.error, secrets));
+    var listBody = parseJson(listRes.text).value;
+    if (!listRes.ok) return apiError(listRes, listBody, secrets, "Gmail");
+    var stubs = listBody && listBody.messages || [];
+    var messages = [];
+    for (var i = 0; i < stubs.length; i++) {
+      var mid = stubs[i] && stubs[i].id;
+      if (!mid) continue;
+      var dres = await httpCall(ctx, {
+        url: BASE + "/messages/" + encodeURIComponent(mid) + "?format=full",
+        method: "GET",
+        headers: auth,
+        timeoutMs
+      });
+      if (dres.error) {
+        messages.push({ id: mid, error: scrub(dres.error, secrets) });
+        continue;
+      }
+      var dbody = parseJson(dres.text).value;
+      if (!dres.ok) {
+        messages.push({ id: mid, error: "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0642\u0631\u0623 \u0627\u0644\u0631\u0633\u0627\u0644\u0629" });
+        continue;
+      }
+      var payload = dbody && dbody.payload || {};
+      var hmap = headerMap(payload);
+      var acc = collectParts(payload, { plain: "", html: "" });
+      var text2 = acc.plain || stripHtml3(acc.html);
+      if (maxChars && text2.length > maxChars) text2 = text2.slice(0, maxChars) + "\u2026";
+      messages.push({
+        id: mid,
+        threadId: dbody && dbody.threadId || stubs[i] && stubs[i].threadId || null,
+        from: hmap.from || "",
+        to: hmap.to || "",
+        subject: hmap.subject || "",
+        date: hmap.date || "",
+        labels: dbody && dbody.labelIds || [],
+        snippet: dbody && dbody.snippet || "",
+        body: text2
+      });
+    }
+    return ok({
+      mode,
+      query: q || null,
+      count: messages.length,
+      resultSizeEstimate: listBody && listBody.resultSizeEstimate || null,
+      messages
+    });
+  }
+};
+var gmail_default = node24;
+
+// automation/nodes/integrations/slack.js
+var API3 = "https://slack.com/api/";
+function slackError(code, secrets) {
+  var map = {
+    invalid_auth: "\u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649 \u2014 \u0631\u0627\u062C\u0639 \u0645\u0641\u062A\u0627\u062D Slack \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629.",
+    not_authed: "\u0645\u0641\u064A\u0634 \u062A\u0648\u0643\u0646 \u2014 \u0636\u064A\u0641 \u0645\u0641\u062A\u0627\u062D Slack \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629.",
+    account_inactive: "\u062D\u0633\u0627\u0628 \u0627\u0644\u0628\u0648\u062A \u0645\u0648\u0642\u0648\u0641.",
+    token_revoked: "\u0627\u0644\u062A\u0648\u0643\u0646 \u0627\u062A\u0644\u063A\u0649 \u2014 \u0627\u0639\u0645\u0644 \u0648\u0627\u062D\u062F \u062C\u062F\u064A\u062F.",
+    missing_scope: "\u0627\u0644\u062A\u0648\u0643\u0646 \u0646\u0627\u0642\u0635\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 \u2014 \u0645\u062D\u062A\u0627\u062C chat:write (\u0648 channels:manage \u0644\u0625\u0646\u0634\u0627\u0621 \u0642\u0646\u0627\u0629).",
+    not_in_channel: "\u0627\u0644\u0628\u0648\u062A \u0645\u0634 \u0639\u0636\u0648 \u0641\u064A \u0627\u0644\u0642\u0646\u0627\u0629 \u2014 \u0636\u064A\u0641\u0647 \u0627\u0644\u0623\u0648\u0644 \u0623\u0648 \u0627\u0633\u062A\u062E\u062F\u0645 \u0648\u064A\u0628 \u0647\u0648\u0643.",
+    channel_not_found: "\u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F\u0629 \u2014 \u0631\u0627\u062C\u0639 \u0627\u0633\u0645 \u0627\u0644\u0642\u0646\u0627\u0629.",
+    is_archived: "\u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0642\u0641\u0648\u0644\u0629 (archived).",
+    name_taken: "\u0641\u064A \u0642\u0646\u0627\u0629 \u0628\u0646\u0641\u0633 \u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0641\u0639\u0644.",
+    invalid_name_specials: "\u0627\u0633\u0645 \u0627\u0644\u0642\u0646\u0627\u0629 \u0641\u064A\u0647 \u062D\u0631\u0648\u0641 \u0645\u0634 \u0645\u0633\u0645\u0648\u062D\u0629.",
+    invalid_name_required: "\u0627\u0633\u0645 \u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0637\u0644\u0648\u0628.",
+    restricted_action: "\u0635\u0644\u0627\u062D\u064A\u0627\u062A \u0627\u0644\u0640 workspace \u0628\u062A\u0645\u0646\u0639 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u062F\u064A."
+  };
+  return map[code] || "Slack: " + code;
+}
+function cleanChannelName(name) {
+  return String(name || "").trim().replace(/^#/, "").toLowerCase().replace(/[^a-z0-9\-_]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+}
+var node25 = {
+  id: "slack-bot",
+  group: "\u062A\u0648\u0627\u0635\u0644",
+  name: "Slack \u2014 \u0631\u0633\u0627\u0644\u0629 \u0648\u0642\u0646\u0627\u0629",
+  icon: "\u{1F4AC}",
+  color: "#4a154b",
+  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0639\u0644\u0649 Slack\u060C \u064A\u0646\u0634\u0626 \u0642\u0646\u0627\u0629\u060C \u0623\u0648 \u064A\u0631\u062F \u062F\u0627\u062E\u0644 thread.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0627\u0644\u0639\u0645\u0644\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "send",
+      options: [
+        { value: "send", label: "\u0625\u0631\u0633\u0627\u0644 \u0631\u0633\u0627\u0644\u0629" },
+        { value: "channel", label: "\u0625\u0646\u0634\u0627\u0621 \u0642\u0646\u0627\u0629" },
+        { value: "reply", label: "\u0631\u062F \u0639\u0644\u0649 thread" }
+      ]
+    },
+    {
+      key: "transport",
+      label: "\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644",
+      type: "select",
+      required: true,
+      default: "webhook",
+      options: [{ value: "webhook", label: "\u0648\u064A\u0628 \u0647\u0648\u0643 (\u0623\u0633\u0647\u0644)" }, { value: "bot", label: "\u062A\u0648\u0643\u0646 \u0628\u0648\u062A + \u0642\u0646\u0627\u0629" }],
+      showIf: { field: "mode", equals: "send" }
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "",
+      help: "\u0648\u064A\u0628 \u0647\u0648\u0643: slackWebhook \xB7 \u0628\u0648\u062A: slackToken. \u0633\u064A\u0628\u0647\u0627 \u0641\u0627\u0636\u064A\u0629 \u0644\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A."
+    },
+    {
+      key: "channel",
+      label: "\u0627\u0644\u0642\u0646\u0627\u0629",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "#general",
+      showIf: { field: "mode", in: ["reply", "channel"] },
+      help: "\u0641\u064A \u0625\u0646\u0634\u0627\u0621 \u0642\u0646\u0627\u0629: \u0627\u0644\u0627\u0633\u0645 \u0645\u0646 \u063A\u064A\u0631 #."
+    },
+    {
+      key: "channelBot",
+      label: "\u0627\u0644\u0642\u0646\u0627\u0629",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "#general",
+      showIf: { field: "mode", equals: "send" },
+      help: "\u0645\u0637\u0644\u0648\u0628\u0629 \u0644\u0648 \u0627\u0644\u0637\u0631\u064A\u0642\u0629 \u062A\u0648\u0643\u0646 \u0628\u0648\u062A."
+    },
+    {
+      key: "text",
+      label: "\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      showIf: { field: "mode", in: ["send", "reply"] },
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    {
+      key: "threadTs",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0640 thread (ts)",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "1712345678.123456",
+      showIf: { field: "mode", equals: "reply" },
+      help: "\u0627\u0644\u0640 ts \u0628\u062A\u0627\u0639 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u0623\u0635\u0644\u064A\u0629."
+    },
+    {
+      key: "isPrivate",
+      label: "\u0642\u0646\u0627\u0629 \u062E\u0627\u0635\u0629",
+      type: "boolean",
+      required: false,
+      default: false,
+      showIf: { field: "mode", equals: "channel" }
+    },
+    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 2e4 }
+  ],
+  subtitle: function(p) {
+    if (!p) return "Slack";
+    if (p.mode === "channel") return "\u0642\u0646\u0627\u0629 " + cleanChannelName(p.channel || "");
+    if (p.mode === "reply") return "\u0631\u062F \u0641\u064A " + (p.channel || "");
+    return p.transport === "bot" ? "\u0628\u0648\u062A " + (p.channelBot || "") : "\u0648\u064A\u0628 \u0647\u0648\u0643";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var mode = p.mode || "send";
+    var timeoutMs = Number(p.timeoutMs) || 2e4;
+    if (mode === "send" && (p.transport || "webhook") === "webhook") {
+      var hook = secrets[p.keyName || "slackWebhook"] || secrets.slackWebhook || "";
+      if (!hook) return fail("\u0648\u064A\u0628 \u0647\u0648\u0643 Slack \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "slackWebhook") + ")");
+      var wtext = template(p.text, scope);
+      if (!String(wtext || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
+      var wres = await httpCall(ctx, {
+        url: hook,
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ text: wtext }),
+        timeoutMs
+      });
+      if (wres.error) return fail(scrub(wres.error, secrets));
+      if (!wres.ok) return fail(scrub("Slack \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + String(wres.text || wres.status).slice(0, 200), secrets), { status: wres.status });
+      return ok({ mode: "send", transport: "webhook", sent: true, channel: null, ts: null, keyMasked: maskSecret(hook) });
+    }
+    var keyName = p.keyName || "slackToken";
+    var token = secrets[keyName] || secrets.slackToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 \u0628\u0648\u062A Slack \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var headers = { "Content-Type": "application/json; charset=utf-8", Authorization: "Bearer " + token };
+    var url, payload, label;
+    if (mode === "channel") {
+      var name = cleanChannelName(template(p.channel, scope));
+      if (!name) return fail("\u0627\u0633\u0645 \u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0637\u0644\u0648\u0628 (\u062D\u0631\u0648\u0641 \u0625\u0646\u062C\u0644\u064A\u0632\u064A \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0648\u0634\u0631\u0637\u0627\u062A)");
+      url = API3 + "conversations.create";
+      payload = { name, is_private: !!p.isPrivate };
+      label = "\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0642\u0646\u0627\u0629";
+    } else if (mode === "reply") {
+      var rchannel = template(p.channel, scope).trim();
+      var rtext = template(p.text, scope);
+      var rts = template(p.threadTs, scope).trim();
+      if (!rchannel) return fail("\u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0637\u0644\u0648\u0628\u0629");
+      if (!rts) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0640 thread \u0645\u0637\u0644\u0648\u0628");
+      if (!String(rtext || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
+      url = API3 + "chat.postMessage";
+      payload = { channel: rchannel, text: rtext, thread_ts: rts };
+      label = "\u0627\u0644\u0631\u062F";
+    } else {
+      var bchannel = template(p.channelBot, scope).trim();
+      var btext = template(p.text, scope);
+      if (!bchannel) return fail("\u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0637\u0644\u0648\u0628\u0629 \u0645\u0639 \u062A\u0648\u0643\u0646 \u0627\u0644\u0628\u0648\u062A");
+      if (!String(btext || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
+      url = API3 + "chat.postMessage";
+      payload = { channel: bchannel, text: btext };
+      label = "\u0627\u0644\u0625\u0631\u0633\u0627\u0644";
+    }
+    var res = await httpCall(ctx, { url, method: "POST", headers, body: JSON.stringify(payload), timeoutMs });
+    if (res.error) {
+      var msg = scrub(res.error, secrets);
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        msg = "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0640 Slack \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D (CORS) \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0628\u0631\u0648\u0643\u0633\u064A \u0627\u0644\u0645\u062D\u0631\u0643.";
+      }
+      return fail(msg);
+    }
+    var body = parseJson(res.text).value;
+    if (!res.ok) return fail(scrub("Slack \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: HTTP " + res.status, secrets), { status: res.status });
+    if (!body || body.ok === false) return fail(slackError(body && body.error || "unknown_error", secrets));
+    if (mode === "channel") {
+      var ch = body.channel || {};
+      return ok({ mode: "channel", created: true, channelId: ch.id || null, name: ch.name || payload.name, private: !!ch.is_private });
+    }
+    return ok({
+      mode,
+      sent: true,
+      channel: body.channel || payload.channel || null,
+      ts: body.ts || null,
+      threadTs: payload.thread_ts || null,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var slack_default = node25;
+
+// automation/nodes/integrations/telegram.js
+function tgError(desc) {
+  var d = String(desc || "");
+  var map = {
+    "Unauthorized": "\u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u062A\u0628\u0637\u0651\u0644 \u2014 \u0631\u0627\u062C\u0639 \u0645\u0641\u062A\u0627\u062D \u062A\u0644\u064A\u062C\u0631\u0627\u0645 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629.",
+    "chat not found": "\u0627\u0644\u0634\u0627\u062A \u0645\u0634 \u0645\u0648\u062C\u0648\u062F \u2014 \u0631\u0627\u062C\u0639 chatId (\u0644\u0644\u0642\u0646\u0627\u0629: @\u0627\u0633\u0645_\u0627\u0644\u0642\u0646\u0627\u0629 \u0628\u0639\u062F \u0645\u0627 \u062A\u0636\u064A\u0641 \u0627\u0644\u0628\u0648\u062A \u0641\u064A\u0647\u0627).",
+    "bot was blocked by the user": "\u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0639\u0627\u0645\u0644 \u0628\u0644\u0648\u0643 \u0644\u0644\u0628\u0648\u062A.",
+    "Forbidden: bot is not a member of the channel chat": "\u0627\u0644\u0628\u0648\u062A \u0645\u0634 \u0639\u0636\u0648 \u0641\u064A \u0627\u0644\u0642\u0646\u0627\u0629 \u2014 \u0636\u064A\u0641\u0647 \u0623\u062F\u0645\u0646 \u0641\u064A\u0647\u0627.",
+    "Forbidden: bot was kicked from the group chat": "\u0627\u0644\u0628\u0648\u062A \u0627\u062A\u0634\u0627\u0644 \u0645\u0646 \u0627\u0644\u062C\u0631\u0648\u0628.",
+    "Bad Request: message text is empty": "\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A.",
+    "Bad Request: chat_id is empty": "chatId \u0645\u0637\u0644\u0648\u0628.",
+    "Bad Request: wrong file identifier/HTTP URL specified": "\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0644\u0641 \u0645\u0634 \u0645\u0642\u0628\u0648\u0644 \u2014 \u0644\u0627\u0632\u0645 \u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631 \u0644\u0644\u062A\u062D\u0645\u064A\u0644.",
+    "Request Entity Too Large": "\u0627\u0644\u0645\u0644\u0641 \u0623\u0643\u0628\u0631 \u0645\u0646 \u062D\u062F \u062A\u0644\u064A\u062C\u0631\u0627\u0645 (50 \u0645\u064A\u062C\u0627 \u0644\u0644\u0628\u0648\u062A)."
+  };
+  if (map[d]) return map[d];
+  if (/too many requests/i.test(d)) return "\u062A\u062C\u0627\u0648\u0632\u062A \u062D\u062F \u062A\u0644\u064A\u062C\u0631\u0627\u0645 \u2014 \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.";
+  return "\u062A\u0644\u064A\u062C\u0631\u0627\u0645 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + d;
+}
+var node26 = {
+  id: "telegram",
+  group: "\u062A\u0648\u0627\u0635\u0644",
+  name: "\u062A\u0644\u064A\u062C\u0631\u0627\u0645",
+  icon: "\u2708\uFE0F",
+  color: "#229ed9",
+  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0623\u0648 \u0645\u0644\u0641 \u0639\u0644\u0649 \u062A\u0644\u064A\u062C\u0631\u0627\u0645 \u0645\u0646 \u0628\u0648\u062A.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0627\u0644\u0639\u0645\u0644\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "message",
+      options: [{ value: "message", label: "\u0625\u0631\u0633\u0627\u0644 \u0631\u0633\u0627\u0644\u0629" }, { value: "file", label: "\u0625\u0631\u0633\u0627\u0644 \u0645\u0644\u0641" }]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "telegramToken",
+      help: "\u062A\u0648\u0643\u0646 \u0627\u0644\u0628\u0648\u062A \u0645\u0646 BotFather."
+    },
+    {
+      key: "chatId",
+      label: "\u0627\u0644\u0634\u0627\u062A",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "@my_channel \u0623\u0648 123456789",
+      help: "\u0627\u0644\u0631\u0642\u0645 \u0623\u0648 @\u0627\u0633\u0645 \u0627\u0644\u0642\u0646\u0627\u0629."
+    },
+    {
+      key: "text",
+      label: "\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      showIf: { field: "mode", equals: "message" },
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    {
+      key: "fileUrl",
+      label: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0644\u0641",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "https://example.com/file.pdf",
+      showIf: { field: "mode", equals: "file" },
+      help: "\u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631 \u2014 \u062A\u0644\u064A\u062C\u0631\u0627\u0645 \u0628\u064A\u062D\u0645\u0651\u0644 \u0627\u0644\u0645\u0644\u0641 \u0628\u0646\u0641\u0633\u0647."
+    },
+    {
+      key: "asPhoto",
+      label: "\u064A\u0628\u0639\u062A\u0647 \u0643\u0635\u0648\u0631\u0629",
+      type: "boolean",
+      required: false,
+      default: false,
+      showIf: { field: "mode", equals: "file" },
+      help: "\u0644\u0648 \u0645\u0642\u0641\u0648\u0644 \u0628\u064A\u062A\u0628\u0639\u062A \u0643\u0645\u0644\u0641 \u0645\u0633\u062A\u0646\u062F."
+    },
+    {
+      key: "caption",
+      label: "\u062A\u0639\u0644\u064A\u0642 \u0639\u0644\u0649 \u0627\u0644\u0645\u0644\u0641",
+      type: "text",
+      required: false,
+      default: "",
+      showIf: { field: "mode", equals: "file" }
+    },
+    {
+      key: "parseMode",
+      label: "\u062A\u0646\u0633\u064A\u0642 \u0627\u0644\u0646\u0635",
+      type: "select",
+      required: false,
+      default: "",
+      options: [{ value: "", label: "\u0646\u0635 \u0639\u0627\u062F\u064A" }, { value: "HTML", label: "HTML" }, { value: "Markdown", label: "Markdown" }],
+      showIf: { field: "mode", equals: "message" }
+    },
+    { key: "silent", label: "\u0628\u062F\u0648\u0646 \u0635\u0648\u062A", type: "boolean", required: false, default: false }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u062A\u0644\u064A\u062C\u0631\u0627\u0645";
+    return (p.mode === "file" ? "\u0645\u0644\u0641 \u2192 " : "\u0631\u0633\u0627\u0644\u0629 \u2192 ") + (p.chatId || "");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "telegramToken";
+    var token = secrets[keyName] || secrets.telegramToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 \u062A\u0644\u064A\u062C\u0631\u0627\u0645 \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var chatId = template(p.chatId, scope).trim();
+    if (!chatId) return fail("\u0627\u0644\u0634\u0627\u062A (chatId) \u0645\u0637\u0644\u0648\u0628");
+    var mode = p.mode || "message";
+    var method, payload;
+    if (mode === "file") {
+      var fileUrl = template(p.fileUrl, scope).trim();
+      if (!fileUrl || !/^https?:\/\//i.test(fileUrl)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0644\u0641 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http");
+      method = p.asPhoto ? "sendPhoto" : "sendDocument";
+      payload = { chat_id: chatId, caption: template(p.caption || "", scope), disable_notification: !!p.silent };
+      payload[p.asPhoto ? "photo" : "document"] = fileUrl;
+    } else {
+      var text2 = template(p.text, scope);
+      if (!String(text2 || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
+      if (String(text2).length > 4096) return fail("\u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0623\u0637\u0648\u0644 \u0645\u0646 4096 \u062D\u0631\u0641 \u2014 \u0642\u0635\u0651\u0631\u0647\u0627 \u0623\u0648 \u0642\u0633\u0651\u0645\u0647\u0627");
+      method = "sendMessage";
+      payload = { chat_id: chatId, text: text2, disable_notification: !!p.silent };
+      if (p.parseMode) payload.parse_mode = p.parseMode;
+    }
+    var res = await httpCall(ctx, {
+      url: "https://api.telegram.org/bot" + token + "/" + method,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      timeoutMs: 3e4
+    });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var body = parseJson(res.text).value;
+    if (!res.ok || !body || body.ok === false) {
+      var desc = body && body.description || "HTTP " + res.status;
+      return fail(scrub(tgError(desc), secrets), { status: res.status });
+    }
+    var r = body.result || {};
+    return ok({
+      mode,
+      sent: true,
+      messageId: r.message_id || null,
+      chatId: r.chat && r.chat.id || chatId,
+      date: r.date || null,
+      fileName: r.document && r.document.file_name || null,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var telegram_default = node26;
+
+// automation/nodes/integrations/discord.js
+var node27 = {
+  id: "discord",
+  group: "\u062A\u0648\u0627\u0635\u0644",
+  name: "\u062F\u064A\u0633\u0643\u0648\u0631\u062F (\u0648\u064A\u0628 \u0647\u0648\u0643)",
+  icon: "\u{1F3AE}",
+  color: "#5865f2",
+  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0639\u0644\u0649 \u0642\u0646\u0627\u0629 \u062F\u064A\u0633\u0643\u0648\u0631\u062F \u0639\u0628\u0631 \u0648\u064A\u0628 \u0647\u0648\u0643.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "discordWebhook",
+      help: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643 \u0628\u064A\u062A\u062D\u0641\u0638 \u0643\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629."
+    },
+    {
+      key: "content",
+      label: "\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    {
+      key: "username",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0639\u0631\u0636",
+      type: "text",
+      required: false,
+      default: "",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0627\u0633\u0645 \u064A\u0638\u0647\u0631 \u0628\u062F\u0644 \u0627\u0633\u0645 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643."
+    },
+    {
+      key: "threadId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0640 thread",
+      type: "text",
+      required: false,
+      default: "",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0644\u0648 \u0639\u0627\u064A\u0632 \u064A\u0631\u062F \u062C\u0648\u0647 thread."
+    },
+    { key: "timeoutMs", label: "\u0627\u0644\u0645\u0647\u0644\u0629 (\u0645\u0644\u0644\u064A \u062B\u0627\u0646\u064A\u0629)", type: "number", required: false, default: 2e4 }
+  ],
+  subtitle: function(p) {
+    return p && p.threadId ? "\u0631\u0633\u0627\u0644\u0629 \u0641\u064A thread" : "\u0631\u0633\u0627\u0644\u0629 \u0639\u0644\u0649 \u062F\u064A\u0633\u0643\u0648\u0631\u062F";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "discordWebhook";
+    var hook = secrets[keyName] || secrets.discordWebhook || "";
+    if (!hook) return fail("\u0648\u064A\u0628 \u0647\u0648\u0643 \u062F\u064A\u0633\u0643\u0648\u0631\u062F \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var url = String(hook).trim();
+    if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//i.test(url)) {
+      return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643 \u0645\u0634 \u0634\u0643\u0644\u0647 \u0635\u062D \u2014 \u0627\u0646\u0633\u062E\u0647 \u0645\u0646 Discord: Server Settings \u2192 Integrations \u2192 Webhooks.");
+    }
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var content = template(p.content, scope);
+    if (!String(content || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
+    if (String(content).length > 2e3) return fail("\u0631\u0633\u0627\u0644\u0629 \u062F\u064A\u0633\u0643\u0648\u0631\u062F \u062D\u062F\u0647\u0627 2000 \u062D\u0631\u0641 \u2014 \u0642\u0635\u0651\u0631\u0647\u0627");
+    var qs = ["wait=true"];
+    var threadId = template(p.threadId || "", scope).trim();
+    if (threadId) qs.push("thread_id=" + encodeURIComponent(threadId));
+    var payload = { content, allowed_mentions: { parse: [] } };
+    var username = template(p.username || "", scope).trim();
+    if (username) payload.username = username;
+    var res = await httpCall(ctx, {
+      url: url + (url.indexOf("?") === -1 ? "?" : "&") + qs.join("&"),
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      timeoutMs: Number(p.timeoutMs) || 2e4
+    });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var body = parseJson(res.text).value;
+    if (!res.ok) {
+      var msg = body && (body.message || body.error) || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+      if (res.status === 404) msg = "\u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F \u2014 \u0645\u0645\u0643\u0646 \u0627\u062A\u0645\u0633\u062D \u0645\u0646 \u0627\u0644\u0633\u064A\u0631\u0641\u0631";
+      if (res.status === 401 || res.status === 403) msg = "\u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643 \u0645\u0634 \u0635\u0627\u0644\u062D \u0623\u0648 \u0627\u062A\u0644\u063A\u0649";
+      return fail(scrub("\u062F\u064A\u0633\u0643\u0648\u0631\u062F \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg, secrets), { status: res.status });
+    }
+    return ok({
+      sent: true,
+      messageId: body && body.id || null,
+      channelId: body && body.channel_id || null,
+      threadId: threadId || null,
+      keyMasked: maskSecret(url)
+    });
+  }
+};
+var discord_default = node27;
+
+// automation/nodes/integrations/notion.js
+var API4 = "https://api.notion.com/v1/pages";
+var VERSION = "2022-06-28";
+function notionError(res, body, secrets) {
+  var msg = body && (body.message || body.error && body.code) || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  if (res.status === 401) msg = "\u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649 \u2014 \u0631\u0627\u062C\u0639 \u0645\u0641\u062A\u0627\u062D Notion \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629";
+  else if (res.status === 404) msg = "\u0627\u0644\u0635\u0641\u062D\u0629 \u0623\u0648 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0634 \u0645\u0648\u062C\u0648\u062F\u0629 \u0623\u0648 \u0645\u0634 \u0645\u062A\u0634\u0627\u0631\u0643\u0629 \u0645\u0639 \u0627\u0644\u062A\u0643\u0627\u0645\u0644 \u2014 \u0627\u0639\u0645\u0644 Share \u0645\u0646 Notion";
+  else if (res.status === 403) msg = "\u0627\u0644\u062A\u0643\u0627\u0645\u0644 \u0645\u0634 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 \u0639\u0644\u0649 \u0627\u0644\u0635\u0641\u062D\u0629 \u062F\u064A";
+  else if (res.status === 400) msg = msg + " \u2014 \u0631\u0627\u062C\u0639 \u0623\u0633\u0645\u0627\u0621 \u0627\u0644\u0623\u0639\u0645\u062F\u0629 \u0648\u0623\u0646\u0648\u0627\u0639\u0647\u0627";
+  return fail(scrub("Notion \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg, secrets), { status: res.status });
+}
+function pairs(v) {
+  var out = [];
+  if (!v) return out;
+  if (Array.isArray(v)) {
+    v.forEach(function(row) {
+      if (row == null) return;
+      if (typeof row === "string") {
+        var i = row.indexOf("=");
+        if (i > 0) out.push({ key: row.slice(0, i).trim(), value: row.slice(i + 1).trim() });
+        return;
+      }
+      if (typeof row === "object") {
+        var k = row.key != null ? row.key : row.name;
+        if (k == null || String(k).trim() === "") return;
+        out.push({ key: String(k).trim(), value: row.value });
+      }
+    });
+    return out;
+  }
+  if (typeof v === "string") {
+    v.split("\n").forEach(function(line) {
+      var i = line.indexOf("=");
+      if (i > 0) out.push({ key: line.slice(0, i).trim(), value: line.slice(i + 1).trim() });
+    });
+    return out;
+  }
+  if (typeof v === "object") {
+    Object.keys(v).forEach(function(k) {
+      out.push({ key: k, value: v[k] });
+    });
+  }
+  return out;
+}
+function richText(s) {
+  var text2 = String(s == null ? "" : s);
+  if (!text2) return [];
+  return text2.split("\n").slice(0, 100).map(function(line) {
+    return { type: "text", text: { content: line.slice(0, 2e3) } };
+  });
+}
+function propValue(value) {
+  var s = value == null ? "" : value;
+  var t = String(s).trim();
+  var m = t.match(/^(title|text|rich_text|number|select|status|date|url|email|phone|phone_number|checkbox|multi_select)\s*:\s*([\s\S]*)$/i);
+  if (m) {
+    var type = m[1].toLowerCase();
+    var v = m[2].trim();
+    if (type === "number") return { number: v === "" ? null : Number(v) };
+    if (type === "select") return { select: v ? { name: v } : null };
+    if (type === "status") return { status: v ? { name: v } : null };
+    if (type === "multi_select") return { multi_select: v ? v.split(",").map(function(x) {
+      return { name: x.trim() };
+    }).filter(function(o) {
+      return o.name;
+    }) : [] };
+    if (type === "date") return { date: v ? { start: v } : null };
+    if (type === "url") return { url: v || null };
+    if (type === "email") return { email: v || null };
+    if (type === "phone" || type === "phone_number") return { phone_number: v || null };
+    if (type === "checkbox") return { checkbox: /^(true|1|yes|نعم)$/i.test(v) };
+    return { rich_text: richText(v) };
+  }
+  if (t === "") return { rich_text: [] };
+  if (/^(true|false|نعم|لا)$/i.test(t)) return { checkbox: /^(true|نعم)$/i.test(t) };
+  if (/^-?\d+(\.\d+)?$/.test(t)) return { number: Number(t) };
+  if (/^https?:\/\//i.test(t)) return { url: t };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return { date: { start: t } };
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { email: t };
+  return { rich_text: [{ type: "text", text: { content: t.slice(0, 2e3) } }] };
+}
+var node28 = {
+  id: "notion",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "\u0646\u0648\u0634\u0646",
+  icon: "\u{1F4D3}",
+  color: "#111827",
+  description: "\u064A\u0646\u0634\u0626 \u0635\u0641\u062D\u0629 \u0641\u064A Notion \u0623\u0648 \u064A\u0636\u064A\u0641 \u0635\u0641 \u0641\u064A \u0642\u0627\u0639\u062F\u0629 \u0628\u064A\u0627\u0646\u0627\u062A.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0627\u0644\u0639\u0645\u0644\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "page",
+      options: [{ value: "page", label: "\u0635\u0641\u062D\u0629 \u062C\u062F\u064A\u062F\u0629" }, { value: "row", label: "\u0635\u0641 \u0641\u064A \u0642\u0627\u0639\u062F\u0629 \u0628\u064A\u0627\u0646\u0627\u062A" }]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "notionToken",
+      help: "\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u062A\u0643\u0627\u0645\u0644 \u0645\u0646 Notion (secret_... \u0623\u0648 ntn_...)."
+    },
+    {
+      key: "parentPageId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0635\u0641\u062D\u0629 \u0627\u0644\u0623\u0628",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "32 \u062D\u0631\u0641 \u0645\u0646 \u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0641\u062D\u0629",
+      showIf: { field: "mode", equals: "page" },
+      help: "\u0622\u062E\u0631 \u062C\u0632\u0621 \u0645\u0646 \u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0641\u062D\u0629. \u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 \u0645\u062A\u0634\u0627\u0631\u0643\u0629 \u0645\u0639 \u0627\u0644\u062A\u0643\u0627\u0645\u0644."
+    },
+    {
+      key: "databaseId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A",
+      type: "text",
+      required: true,
+      default: "",
+      showIf: { field: "mode", equals: "row" },
+      help: "\u0645\u0646 \u0631\u0627\u0628\u0637 \u0627\u0644\u062F\u0627\u062A\u0627\u0628\u064A\u0632 (\u0642\u0628\u0644 ?v=)."
+    },
+    { key: "title", label: "\u0627\u0644\u0639\u0646\u0648\u0627\u0646", type: "text", required: true, default: "", help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}." },
+    {
+      key: "text",
+      label: "\u0645\u062D\u062A\u0648\u0649 \u0627\u0644\u0635\u0641\u062D\u0629",
+      type: "code",
+      required: false,
+      default: "{{input}}",
+      showIf: { field: "mode", equals: "page" },
+      help: "\u0643\u0644 \u0633\u0637\u0631 \u0628\u064A\u0628\u0642\u0649 \u0641\u0642\u0631\u0629."
+    },
+    {
+      key: "titleProp",
+      label: "\u0627\u0633\u0645 \u0639\u0645\u0648\u062F \u0627\u0644\u0639\u0646\u0648\u0627\u0646",
+      type: "text",
+      required: false,
+      default: "Name",
+      showIf: { field: "mode", equals: "row" },
+      help: "\u0627\u0633\u0645 \u0639\u0645\u0648\u062F \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0641\u064A \u0627\u0644\u062C\u062F\u0648\u0644 (\u063A\u0627\u0644\u0628\u064B\u0627 Name \u0623\u0648 \u0627\u0644\u0627\u0633\u0645)."
+    },
+    {
+      key: "props",
+      label: "\u0627\u0644\u0623\u0639\u0645\u062F\u0629 \u0648\u0627\u0644\u0642\u064A\u0645",
+      type: "keyvalue",
+      required: false,
+      default: "",
+      showIf: { field: "mode", equals: "row" },
+      help: "\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u0648\u062F = \u0627\u0644\u0642\u064A\u0645\u0629. \u0644\u0648 \u0627\u0644\u0639\u0645\u0648\u062F \u0646\u0648\u0639\u0647 \u062E\u0627\u0635\u060C \u0627\u0643\u062A\u0628 select:Done \u0623\u0648 number:5 \u0623\u0648 date:2026-01-01."
+    },
+    {
+      key: "icon",
+      label: "\u0623\u064A\u0642\u0648\u0646\u0629 (\u0625\u064A\u0645\u0648\u062C\u064A)",
+      type: "text",
+      required: false,
+      default: "",
+      showIf: { field: "mode", equals: "page" }
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0646\u0648\u0634\u0646";
+    return p.mode === "row" ? "\u0635\u0641 \u0641\u064A \u0642\u0627\u0639\u062F\u0629 \u0628\u064A\u0627\u0646\u0627\u062A" : "\u0635\u0641\u062D\u0629 \u062C\u062F\u064A\u062F\u0629";
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "notionToken";
+    var token = secrets[keyName] || secrets.notionToken || "";
+    if (!token) return fail("\u0645\u0641\u062A\u0627\u062D Notion \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var title = template(p.title, scope).trim();
+    if (!title) return fail("\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0645\u0637\u0644\u0648\u0628");
+    var mode = p.mode || "page";
+    var body;
+    if (mode === "page") {
+      var parentId = template(p.parentPageId, scope).trim();
+      if (!parentId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0635\u0641\u062D\u0629 \u0627\u0644\u0623\u0628 \u0645\u0637\u0644\u0648\u0628");
+      var text2 = template(p.text || "", scope);
+      var blocks = String(text2 || "").split("\n").filter(function(l) {
+        return l.trim() !== "";
+      }).slice(0, 100).map(function(line) {
+        return { object: "block", type: "paragraph", paragraph: { rich_text: richText(line.slice(0, 2e3)) } };
+      });
+      body = {
+        parent: { page_id: parentId },
+        properties: { title: { title: [{ type: "text", text: { content: title.slice(0, 2e3) } }] } }
+      };
+      if (blocks.length) body.children = blocks;
+      var icon = template(p.icon || "", scope).trim();
+      if (icon) body.icon = { type: "emoji", emoji: icon };
+    } else {
+      var dbId = template(p.databaseId, scope).trim();
+      if (!dbId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0637\u0644\u0648\u0628");
+      var props = {};
+      var list = pairs(p.props);
+      for (var i = 0; i < list.length; i++) {
+        props[list[i].key] = propValue(template(String(list[i].value == null ? "" : list[i].value), scope));
+      }
+      var tp = String(p.titleProp || "Name").trim();
+      props[tp] = { title: [{ type: "text", text: { content: title.slice(0, 2e3) } }] };
+      body = { parent: { database_id: dbId }, properties: props };
+    }
+    var res = await httpCall(ctx, {
+      url: API4,
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Notion-Version": VERSION, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      timeoutMs: 3e4
+    });
+    if (res.error) {
+      var err = scrub(res.error, secrets);
+      if (/failed to fetch|networkerror|load failed/i.test(err)) {
+        err = "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0640 Notion \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D (CORS) \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0628\u0631\u0648\u0643\u0633\u064A \u0627\u0644\u0645\u062D\u0631\u0643.";
+      }
+      return fail(err);
+    }
+    var out = parseJson(res.text).value;
+    if (!res.ok) return notionError(res, out, secrets);
+    return ok({
+      mode,
+      created: true,
+      pageId: out && out.id || null,
+      url: out && out.url || null,
+      title,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var notion_default = node28;
+
+// automation/nodes/integrations/airtable.js
+var API5 = "https://api.airtable.com/v0/";
+function airError(res, body, secrets) {
+  var msg = body && (body.error && (body.error.message || body.error.type)) || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  if (res.status === 401) msg = "\u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649 \u2014 \u0631\u0627\u062C\u0639 \u0645\u0641\u062A\u0627\u062D Airtable \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629";
+  else if (res.status === 403) msg = "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 \u0639\u0644\u0649 \u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u062F\u064A";
+  else if (res.status === 404) msg = "\u0627\u0644\u0642\u0627\u0639\u062F\u0629 \u0623\u0648 \u0627\u0644\u062C\u062F\u0648\u0644 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F \u2014 \u0631\u0627\u062C\u0639 baseId \u0648\u0627\u0633\u0645 \u0627\u0644\u062C\u062F\u0648\u0644";
+  else if (res.status === 422) msg = msg + " \u2014 \u0631\u0627\u062C\u0639 \u0623\u0633\u0645\u0627\u0621 \u0627\u0644\u0623\u0639\u0645\u062F\u0629 \u0648\u0642\u064A\u0645\u0647\u0627";
+  return fail(scrub("Airtable \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg, secrets), { status: res.status });
+}
+function pairs2(v) {
+  var out = [];
+  if (!v) return out;
+  if (Array.isArray(v)) {
+    v.forEach(function(row) {
+      if (row == null) return;
+      if (typeof row === "string") {
+        var i = row.indexOf("=");
+        if (i > 0) out.push({ key: row.slice(0, i).trim(), value: row.slice(i + 1).trim() });
+        return;
+      }
+      if (typeof row === "object") {
+        var k = row.key != null ? row.key : row.name;
+        if (k == null || String(k).trim() === "") return;
+        out.push({ key: String(k).trim(), value: row.value });
+      }
+    });
+    return out;
+  }
+  if (typeof v === "string") {
+    v.split("\n").forEach(function(line) {
+      var i = line.indexOf("=");
+      if (i > 0) out.push({ key: line.slice(0, i).trim(), value: line.slice(i + 1).trim() });
+    });
+    return out;
+  }
+  if (typeof v === "object") Object.keys(v).forEach(function(k) {
+    out.push({ key: k, value: v[k] });
+  });
+  return out;
+}
+function coerce(value) {
+  var t = String(value == null ? "" : value).trim();
+  if (t === "") return "";
+  if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t);
+  if (/^(true|false)$/i.test(t)) return /^true$/i.test(t);
+  if (/^\[.*\]$/.test(t) || /^\{.*\}$/.test(t)) {
+    var p = parseJson(t);
+    if (p.ok) return p.value;
+  }
+  return t;
+}
+var node29 = {
+  id: "airtable",
+  group: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  name: "\u0625\u064A\u0631\u062A\u064A\u0628\u0644",
+  icon: "\u{1F5C2}\uFE0F",
+  color: "#f82b60",
+  description: "\u064A\u0642\u0631\u0623 \u0633\u062C\u0644\u0627\u062A \u0645\u0646 Airtable \u0623\u0648 \u064A\u0636\u064A\u0641 \u0633\u062C\u0644 \u062C\u062F\u064A\u062F.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0627\u0644\u0639\u0645\u0644\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "read",
+      options: [{ value: "read", label: "\u0642\u0631\u0627\u0621\u0629 \u0633\u062C\u0644\u0627\u062A" }, { value: "create", label: "\u0625\u0636\u0627\u0641\u0629 \u0633\u062C\u0644" }]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "airtableToken",
+      help: "Personal access token \u0645\u0646 Airtable (\u0628\u064A\u0628\u062F\u0623 \u0628\u0640 pat)."
+    },
+    {
+      key: "baseId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0642\u0627\u0639\u062F\u0629",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "appXXXXXXXXXXXXXX",
+      help: "\u0627\u0644\u062C\u0632\u0621 \u0627\u0644\u0644\u064A \u0628\u064A\u0628\u062F\u0623 \u0628\u0640 app \u0641\u064A \u0631\u0627\u0628\u0637 \u0627\u0644\u0642\u0627\u0639\u062F\u0629."
+    },
+    {
+      key: "table",
+      label: "\u0627\u0644\u062C\u062F\u0648\u0644",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "Table 1 \u0623\u0648 tblXXXX",
+      help: "\u0627\u0633\u0645 \u0627\u0644\u062C\u062F\u0648\u0644 \u0623\u0648 \u0645\u0639\u0631\u0651\u0641\u0647."
+    },
+    {
+      key: "fields",
+      label: "\u0627\u0644\u0623\u0639\u0645\u062F\u0629 \u0648\u0627\u0644\u0642\u064A\u0645",
+      type: "keyvalue",
+      required: true,
+      default: "",
+      showIf: { field: "mode", equals: "create" },
+      help: "\u0627\u0633\u0645 \u0627\u0644\u0639\u0645\u0648\u062F = \u0627\u0644\u0642\u064A\u0645\u0629."
+    },
+    {
+      key: "maxRecords",
+      label: "\u0623\u0642\u0635\u0649 \u0639\u062F\u062F \u0633\u062C\u0644\u0627\u062A",
+      type: "number",
+      required: false,
+      default: 10,
+      showIf: { field: "mode", equals: "read" }
+    },
+    {
+      key: "filterByFormula",
+      label: "\u0641\u0644\u062A\u0631 (\u0635\u064A\u063A\u0629)",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "{Status}='Done'",
+      showIf: { field: "mode", equals: "read" },
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A."
+    },
+    {
+      key: "view",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0639\u0631\u0636",
+      type: "text",
+      required: false,
+      default: "",
+      showIf: { field: "mode", equals: "read" },
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A."
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0625\u064A\u0631\u062A\u064A\u0628\u0644";
+    return (p.mode === "create" ? "\u0633\u062C\u0644 \u062C\u062F\u064A\u062F \u0641\u064A " : "\u0642\u0631\u0627\u0621\u0629 ") + (p.table || "");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "airtableToken";
+    var token = secrets[keyName] || secrets.airtableToken || "";
+    if (!token) return fail("\u0645\u0641\u062A\u0627\u062D Airtable \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var baseId = template(p.baseId, scope).trim();
+    var table = template(p.table, scope).trim();
+    if (!baseId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0642\u0627\u0639\u062F\u0629 (baseId) \u0645\u0637\u0644\u0648\u0628");
+    if (!table) return fail("\u0627\u0633\u0645 \u0627\u0644\u062C\u062F\u0648\u0644 \u0645\u0637\u0644\u0648\u0628");
+    var url = API5 + encodeURIComponent(baseId) + "/" + encodeURIComponent(table);
+    var headers = { Authorization: "Bearer " + token };
+    var mode = p.mode || "read";
+    if (mode === "read") {
+      var qs = [];
+      qs.push("maxRecords=" + Math.min(100, Math.max(1, Number(p.maxRecords) || 10)));
+      var formula = template(p.filterByFormula || "", scope).trim();
+      if (formula) qs.push("filterByFormula=" + encodeURIComponent(formula));
+      var view = template(p.view || "", scope).trim();
+      if (view) qs.push("view=" + encodeURIComponent(view));
+      var res = await httpCall(ctx, { url: url + "?" + qs.join("&"), method: "GET", headers, timeoutMs: 3e4 });
+      if (res.error) return fail(scrub(res.error, secrets));
+      var body = parseJson(res.text).value;
+      if (!res.ok) return airError(res, body, secrets);
+      var records = body && body.records || [];
+      return ok({
+        mode: "read",
+        count: records.length,
+        records: records.map(function(r) {
+          return { id: r.id, createdTime: r.createdTime, fields: r.fields };
+        })
+      });
+    }
+    var list = pairs2(p.fields);
+    if (!list.length) return fail("\u0645\u062D\u062A\u0627\u062C \u0639\u0645\u0648\u062F \u0648\u0642\u064A\u0645\u0629 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
+    var fields = {};
+    for (var i = 0; i < list.length; i++) {
+      fields[list[i].key] = coerce(template(String(list[i].value == null ? "" : list[i].value), scope));
+    }
+    var createRes = await httpCall(ctx, {
+      url,
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ records: [{ fields }], typecast: true }),
+      timeoutMs: 3e4
+    });
+    if (createRes.error) return fail(scrub(createRes.error, secrets));
+    var created = parseJson(createRes.text).value;
+    if (!createRes.ok) return airError(createRes, created, secrets);
+    var rec = created && created.records && created.records[0] || {};
+    return ok({ mode: "create", created: true, id: rec.id || null, fields: rec.fields || fields, keyMasked: maskSecret(token) });
+  }
+};
+var airtable_default = node29;
+
+// automation/nodes/integrations/email.js
+function splitAddress(s) {
+  var str2 = String(s == null ? "" : s).trim();
+  var m = str2.match(/^(.*?)<([^>]+)>$/);
+  if (m) return { name: m[1].trim().replace(/^"|"$/g, ""), email: m[2].trim() };
+  return { name: "", email: str2 };
+}
+function listAddresses(s) {
+  return String(s == null ? "" : s).split(/[,;]/).map(function(x) {
+    return x.trim();
+  }).filter(function(x) {
+    return x !== "";
+  }).map(splitAddress);
+}
+function emailError(res, body, secrets, provider) {
+  var msg = body && (body.message || body.error && (body.error.message || body.error)) || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  if (typeof msg === "object") {
+    try {
+      msg = JSON.stringify(msg);
+    } catch (e) {
+      msg = "\u062E\u0637\u0623";
+    }
+  }
+  if (res.status === 401 || res.status === 403) msg = "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u063A\u0644\u0637 \u0623\u0648 \u0645\u0634 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 \u0625\u0631\u0633\u0627\u0644";
+  else if (res.status === 422 || res.status === 400) msg = msg + " \u2014 \u0631\u0627\u062C\u0639 \u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0645\u0631\u0633\u0644 \u0648\u0627\u0644\u0645\u0633\u062A\u0644\u0645\u064A\u0646 (\u0645\u0645\u0643\u0646 \u0627\u0644\u062F\u0648\u0645\u064A\u0646 \u0645\u0634 \u0645\u062A\u062D\u0642\u0642)";
+  else if (res.status === 429) msg = "\u062A\u062C\u0627\u0648\u0632\u062A \u062D\u062F \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u2014 \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629";
+  return fail(scrub(provider + " \u0631\u0641\u0636 \u0627\u0644\u0625\u0631\u0633\u0627\u0644: " + msg, secrets), { status: res.status });
+}
+function formEncode(obj) {
+  return Object.keys(obj).filter(function(k) {
+    return obj[k] != null && obj[k] !== "";
+  }).map(function(k) {
+    return encodeURIComponent(k) + "=" + encodeURIComponent(obj[k]);
+  }).join("&");
+}
+var node30 = {
+  id: "email",
+  group: "\u062A\u0648\u0627\u0635\u0644",
+  name: "\u0628\u0631\u064A\u062F \u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A",
+  icon: "\u{1F4E7}",
+  color: "#6366f1",
+  description: "\u064A\u0628\u0639\u062A \u0631\u0633\u0627\u0644\u0629 \u0628\u0631\u064A\u062F \u0645\u0646 \u062E\u062F\u0645\u0629 \u0625\u0631\u0633\u0627\u0644 (Brevo / Resend / Mailgun).",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "provider",
+      label: "\u062E\u062F\u0645\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644",
+      type: "select",
+      required: true,
+      default: "brevo",
+      options: [{ value: "brevo", label: "Brevo" }, { value: "resend", label: "Resend" }, { value: "mailgun", label: "Mailgun" }],
+      help: "Brevo \u0648Mailgun \u0628\u064A\u0634\u062A\u063A\u0644\u0648\u0627 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D \u0645\u0628\u0627\u0634\u0631\u0629. Resend \u0645\u062D\u062A\u0627\u062C \u0628\u0631\u0648\u0643\u0633\u064A \u0627\u0644\u0645\u062D\u0631\u0643."
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "emailKey",
+      help: "\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u062E\u062F\u0645\u0629 \u0627\u0644\u0644\u064A \u0627\u062E\u062A\u0631\u062A\u0647\u0627 \u2014 \u0628\u064A\u062A\u062D\u0641\u0638 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629."
+    },
+    {
+      key: "from",
+      label: "\u0627\u0644\u0645\u0631\u0633\u0644",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "\u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641 <me@mydomain.com>",
+      help: "\u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u0646 \u062F\u0648\u0645\u064A\u0646 \u0645\u062A\u062D\u0642\u0642 \u0639\u0646\u062F \u0627\u0644\u062E\u062F\u0645\u0629."
+    },
+    {
+      key: "to",
+      label: "\u0627\u0644\u0645\u0633\u062A\u0644\u0645\u0648\u0646",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "a@example.com, b@example.com"
+    },
+    { key: "cc", label: "\u0646\u0633\u062E\u0629 (CC)", type: "text", required: false, default: "" },
+    { key: "bcc", label: "\u0646\u0633\u062E\u0629 \u0645\u062E\u0641\u064A\u0629 (BCC)", type: "text", required: false, default: "" },
+    { key: "replyTo", label: "\u0627\u0644\u0631\u062F \u064A\u0631\u0648\u062D \u0644\u0640", type: "text", required: false, default: "" },
+    { key: "subject", label: "\u0627\u0644\u0645\u0648\u0636\u0648\u0639", type: "text", required: true, default: "" },
+    { key: "body", label: "\u0627\u0644\u0646\u0635", type: "code", required: true, default: "{{input}}" },
+    {
+      key: "format",
+      label: "\u0635\u064A\u063A\u0629 \u0627\u0644\u0646\u0635",
+      type: "select",
+      required: false,
+      default: "text",
+      options: [{ value: "text", label: "\u0646\u0635 \u0639\u0627\u062F\u064A" }, { value: "html", label: "HTML" }]
+    },
+    {
+      key: "mailgunDomain",
+      label: "\u062F\u0648\u0645\u064A\u0646 Mailgun",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "mg.mydomain.com",
+      showIf: { field: "provider", equals: "mailgun" }
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0628\u0631\u064A\u062F";
+    return (p.provider || "resend") + " \u2192 " + String(p.to || "").slice(0, 30);
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "emailKey";
+    var token = secrets[keyName] || secrets.emailKey || "";
+    if (!token) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0628\u0631\u064A\u062F \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var provider = p.provider || "resend";
+    var from = template(p.from, scope).trim();
+    var to = listAddresses(template(p.to, scope));
+    var cc = listAddresses(template(p.cc || "", scope));
+    var bcc = listAddresses(template(p.bcc || "", scope));
+    var subject = template(p.subject, scope);
+    var text2 = template(p.body, scope);
+    var isHtml = p.format === "html";
+    var replyTo = template(p.replyTo || "", scope).trim();
+    if (!from || from.indexOf("@") === -1) return fail("\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0645\u0631\u0633\u0644 \u0645\u0637\u0644\u0648\u0628");
+    if (!to.length) return fail("\u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0645\u0637\u0644\u0648\u0628");
+    if (!subject) return fail("\u0627\u0644\u0645\u0648\u0636\u0648\u0639 \u0645\u0637\u0644\u0648\u0628");
+    if (!String(text2 || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A");
+    var url, method = "POST", headers = {}, body;
+    if (provider === "resend") {
+      var sender = splitAddress(from);
+      url = "https://api.resend.com/emails";
+      headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
+      body = JSON.stringify({
+        from: sender.name ? sender.name + " <" + sender.email + ">" : sender.email,
+        to: to.map(function(a) {
+          return a.email;
+        }),
+        cc: cc.length ? cc.map(function(a) {
+          return a.email;
+        }) : void 0,
+        bcc: bcc.length ? bcc.map(function(a) {
+          return a.email;
+        }) : void 0,
+        reply_to: replyTo || void 0,
+        subject,
+        text: isHtml ? void 0 : text2,
+        html: isHtml ? text2 : void 0
+      });
+    } else if (provider === "brevo") {
+      var s2 = splitAddress(from);
+      url = "https://api.brevo.com/v3/smtp/email";
+      headers = { "api-key": token, "Content-Type": "application/json", Accept: "application/json" };
+      body = JSON.stringify({
+        sender: { email: s2.email, name: s2.name || void 0 },
+        to: to.map(function(a) {
+          return { email: a.email, name: a.name || void 0 };
+        }),
+        cc: cc.length ? cc.map(function(a) {
+          return { email: a.email };
+        }) : void 0,
+        bcc: bcc.length ? bcc.map(function(a) {
+          return { email: a.email };
+        }) : void 0,
+        replyTo: replyTo ? { email: splitAddress(replyTo).email } : void 0,
+        subject,
+        textContent: isHtml ? void 0 : text2,
+        htmlContent: isHtml ? text2 : void 0
+      });
+    } else if (provider === "mailgun") {
+      var domain = template(p.mailgunDomain || "", scope).trim();
+      if (!domain) return fail("\u062F\u0648\u0645\u064A\u0646 Mailgun \u0645\u0637\u0644\u0648\u0628");
+      url = "https://api.mailgun.net/v3/" + encodeURIComponent(domain) + "/messages";
+      var basic = "api:" + token;
+      headers = {
+        Authorization: "Basic " + (typeof btoa === "function" ? btoa(basic) : Buffer.from(basic, "utf8").toString("base64")),
+        "Content-Type": "application/x-www-form-urlencoded"
+      };
+      body = formEncode({
+        from,
+        to: to.map(function(a) {
+          return a.name ? a.name + " <" + a.email + ">" : a.email;
+        }).join(", "),
+        cc: cc.length ? cc.map(function(a) {
+          return a.email;
+        }).join(", ") : "",
+        bcc: bcc.length ? bcc.map(function(a) {
+          return a.email;
+        }).join(", ") : "",
+        "h:Reply-To": replyTo,
+        subject,
+        text: isHtml ? "" : text2,
+        html: isHtml ? text2 : ""
+      });
+    } else {
+      return fail("\u062E\u062F\u0645\u0629 \u0625\u0631\u0633\u0627\u0644 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629: " + provider);
+    }
+    var res = await httpCall(ctx, { url, method, headers, body, timeoutMs: 3e4 });
+    if (res.error) {
+      var err = scrub(res.error, secrets);
+      if (/failed to fetch|networkerror|load failed/i.test(err)) {
+        err = "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u062E\u062F\u0645\u0629 \u0627\u0644\u0628\u0631\u064A\u062F \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D (CORS) \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0628\u0631\u0648\u0643\u0633\u064A \u0627\u0644\u0645\u062D\u0631\u0643.";
+      }
+      return fail(err);
+    }
+    var out = parseJson(res.text).value;
+    if (!res.ok) return emailError(res, out, secrets, provider === "resend" ? "Resend" : provider === "brevo" ? "Brevo" : "Mailgun");
+    return ok({
+      sent: true,
+      provider,
+      id: out && (out.id || out.messageId) || null,
+      to: to.map(function(a) {
+        return a.email;
+      }),
+      subject,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var email_default = node30;
+
+// automation/nodes/integrations/facebook.js
+var V = "v21.0";
+function fbError(res, body, secrets) {
+  var e = body && body.error || {};
+  var msg = e.message || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  var hint = "";
+  if (e.code === 190) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u0627\u0646\u062A\u0647\u0649 \u0623\u0648 \u0627\u062A\u0644\u063A\u0649\u060C \u0627\u0639\u0645\u0644 \u062A\u0648\u0643\u0646 \u0635\u0641\u062D\u0629 \u062C\u062F\u064A\u062F.";
+  else if (e.code === 200 || e.code === 10) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 pages_manage_posts \u0639\u0644\u0649 \u0627\u0644\u0635\u0641\u062D\u0629 \u062F\u064A.";
+  else if (e.code === 100) hint = " \u2014 \u0631\u0627\u062C\u0639 \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0635\u0641\u062D\u0629 \u0648\u0627\u0644\u062D\u0642\u0648\u0644.";
+  else if (res.status === 401) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649.";
+  return fail(scrub("\u0641\u064A\u0633\u0628\u0648\u0643 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg + hint, secrets), { status: res.status, code: e.code || null });
+}
+var node31 = {
+  id: "facebook",
+  group: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  name: "\u0641\u064A\u0633\u0628\u0648\u0643 \u2014 \u0635\u0641\u062D\u0629",
+  icon: "\u{1F4D8}",
+  color: "#1877f2",
+  description: "\u064A\u0646\u0634\u0631 \u0628\u0648\u0633\u062A \u0639\u0644\u0649 \u0635\u0641\u062D\u0629 \u0641\u064A\u0633\u0628\u0648\u0643: \u0646\u0635\u060C \u0631\u0627\u0628\u0637\u060C \u0623\u0648 \u0635\u0648\u0631\u0629.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u0628\u0648\u0633\u062A",
+      type: "select",
+      required: true,
+      default: "text",
+      options: [
+        { value: "text", label: "\u0646\u0635" },
+        { value: "link", label: "\u0646\u0635 + \u0631\u0627\u0628\u0637" },
+        { value: "image", label: "\u0635\u0648\u0631\u0629 + \u0646\u0635" }
+      ]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "facebookToken",
+      help: "\u062A\u0648\u0643\u0646 \u0627\u0644\u0635\u0641\u062D\u0629 (Page access token) \u0645\u0634 \u062A\u0648\u0643\u0646 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645."
+    },
+    {
+      key: "pageId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0635\u0641\u062D\u0629",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "1234567890",
+      help: "\u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0635\u0641\u062D\u0629 \u2192 About\u060C \u0623\u0648 \u0645\u0646 Graph API Explorer."
+    },
+    {
+      key: "message",
+      label: "\u0646\u0635 \u0627\u0644\u0628\u0648\u0633\u062A",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      help: "\u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    {
+      key: "link",
+      label: "\u0627\u0644\u0631\u0627\u0628\u0637",
+      type: "text",
+      required: true,
+      default: "",
+      showIf: { field: "mode", equals: "link" }
+    },
+    {
+      key: "imageUrl",
+      label: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0648\u0631\u0629",
+      type: "text",
+      required: true,
+      default: "",
+      showIf: { field: "mode", equals: "image" },
+      help: "\u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631 \u0644\u0635\u0648\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0625\u0646\u062A\u0631\u0646\u062A."
+    },
+    {
+      key: "asDraft",
+      label: "\u062D\u0641\u0638 \u0643\u0645\u0633\u0648\u062F\u0629",
+      type: "boolean",
+      required: false,
+      default: false,
+      help: "\u0644\u0648 \u0645\u0642\u0641\u0648\u0644 \u0628\u064A\u0646\u0634\u0631 \u0641\u0648\u0631\u064B\u0627."
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0628\u0648\u0633\u062A \u0641\u064A\u0633\u0628\u0648\u0643";
+    var t = { text: "\u0646\u0635", link: "\u0631\u0627\u0628\u0637", image: "\u0635\u0648\u0631\u0629" };
+    return (t[p.mode] || "\u0628\u0648\u0633\u062A") + " \u2192 \u0635\u0641\u062D\u0629 " + (p.pageId || "");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "facebookToken";
+    var token = secrets[keyName] || secrets.facebookToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 \u0641\u064A\u0633\u0628\u0648\u0643 \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    if (!p.pageId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0635\u0641\u062D\u0629 \u0645\u0637\u0644\u0648\u0628");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var pageId = String(p.pageId).trim();
+    var message = template(p.message, scope);
+    if (!String(message || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0628\u0648\u0633\u062A \u0641\u0627\u0636\u064A");
+    var url, form = { access_token: token, message };
+    if (p.mode === "image") {
+      var imageUrl = template(p.imageUrl, scope).trim();
+      if (!imageUrl) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0637\u0644\u0648\u0628");
+      url = "https://graph.facebook.com/" + V + "/" + encodeURIComponent(pageId) + "/photos";
+      delete form.message;
+      form.url = imageUrl;
+      form.caption = message;
+      if (p.asDraft) form.published = "false";
+    } else {
+      url = "https://graph.facebook.com/" + V + "/" + encodeURIComponent(pageId) + "/feed";
+      var link = template(p.link || "", scope).trim();
+      if (p.mode === "link") {
+        if (!link) return fail("\u0627\u0644\u0631\u0627\u0628\u0637 \u0645\u0637\u0644\u0648\u0628");
+        form.link = link;
+      }
+      if (p.asDraft) form.published = "false";
+    }
+    var res = await httpCall(ctx, {
+      url,
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: Object.keys(form).map(function(k) {
+        return encodeURIComponent(k) + "=" + encodeURIComponent(form[k]);
+      }).join("&"),
+      timeoutMs: 3e4
+    });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var body = parseJson(res.text).value;
+    if (!res.ok || body && body.error) return fbError(res, body, secrets);
+    var id = body && body.id || null;
+    var postId = body && body.post_id || id;
+    return ok({
+      published: !p.asDraft,
+      mode: p.mode || "text",
+      id,
+      postId,
+      pageId,
+      url: postId ? "https://www.facebook.com/" + postId : null,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var facebook_default = node31;
+
+// automation/nodes/integrations/instagram.js
+var V2 = "v21.0";
+function igError(res, body, secrets, stage) {
+  var e = body && body.error || {};
+  var msg = e.message || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  var hint = "";
+  if (e.code === 190) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u0627\u0646\u062A\u0647\u0649\u060C \u062C\u062F\u0651\u062F\u0647.";
+  else if (e.code === 4 || e.code === 17 || e.code === 32) hint = " \u2014 \u062A\u062C\u0627\u0648\u0632\u062A \u062D\u062F \u0627\u0644\u0646\u0634\u0631 \u0641\u064A \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645\u060C \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629.";
+  else if (e.code === 9007) hint = " \u2014 \u0627\u0644\u062D\u0633\u0627\u0628 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 Business \u0623\u0648 Creator \u0648\u0645\u0631\u0628\u0648\u0637 \u0628\u0635\u0641\u062D\u0629 \u0641\u064A\u0633\u0628\u0648\u0643.";
+  else if (/media/i.test(msg) && stage === "publish") hint = " \u2014 \u0627\u0644\u062D\u0627\u0648\u064A\u0629 \u0644\u0633\u0647 \u0628\u062A\u062A\u062C\u0647\u0632\u060C \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629.";
+  return fail(scrub("\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg + hint, secrets), { status: res.status, code: e.code || null, stage });
+}
+function sleep2(ctx, ms) {
+  if (ctx && typeof ctx.sleep === "function") return ctx.sleep(ms);
+  return new Promise(function(r) {
+    setTimeout(r, ms);
+  });
+}
+var node32 = {
+  id: "instagram",
+  group: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  name: "\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645",
+  icon: "\u{1F4F8}",
+  color: "#e1306c",
+  description: "\u064A\u0646\u0634\u0631 \u0635\u0648\u0631\u0629 \u0623\u0648 \u0631\u064A\u0644\u0632 \u0639\u0644\u0649 \u062D\u0633\u0627\u0628 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0644\u0644\u0623\u0639\u0645\u0627\u0644.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "mode",
+      label: "\u0646\u0648\u0639 \u0627\u0644\u0645\u0646\u0634\u0648\u0631",
+      type: "select",
+      required: true,
+      default: "image",
+      options: [{ value: "image", label: "\u0635\u0648\u0631\u0629" }, { value: "reel", label: "\u0631\u064A\u0644\u0632 (\u0641\u064A\u062F\u064A\u0648)" }]
+    },
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "instagramToken",
+      help: "\u0644\u0648 \u0645\u0641\u064A\u0634\u060C \u0628\u064A\u0633\u062A\u062E\u062F\u0645 facebookToken."
+    },
+    {
+      key: "igUserId",
+      label: "\u0645\u0639\u0631\u0651\u0641 \u062D\u0633\u0627\u0628 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645",
+      type: "text",
+      required: true,
+      default: "",
+      help: "IG Business account id (\u0645\u0634 \u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645)."
+    },
+    {
+      key: "imageUrl",
+      label: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0648\u0631\u0629",
+      type: "text",
+      required: true,
+      default: "",
+      showIf: { field: "mode", equals: "image" },
+      help: "JPG \u2014 \u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631."
+    },
+    {
+      key: "videoUrl",
+      label: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648",
+      type: "text",
+      required: true,
+      default: "",
+      showIf: { field: "mode", equals: "reel" },
+      help: "MP4 \u2014 \u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631."
+    },
+    { key: "caption", label: "\u0627\u0644\u0643\u0627\u0628\u0634\u0646", type: "code", required: false, default: "{{input}}" },
+    {
+      key: "shareToFeed",
+      label: "\u064A\u0638\u0647\u0631 \u0641\u064A \u0627\u0644\u0641\u064A\u062F",
+      type: "boolean",
+      required: false,
+      default: true,
+      showIf: { field: "mode", equals: "reel" }
+    },
+    {
+      key: "waitSeconds",
+      label: "\u0623\u0642\u0635\u0649 \u0627\u0646\u062A\u0638\u0627\u0631 \u0644\u0645\u0639\u0627\u0644\u062C\u0629 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 (\u062B\u0627\u0646\u064A\u0629)",
+      type: "number",
+      required: false,
+      default: 60,
+      showIf: { field: "mode", equals: "reel" }
+    }
+  ],
+  subtitle: function(p) {
+    return (p && p.mode === "reel" ? "\u0631\u064A\u0644\u0632" : "\u0635\u0648\u0631\u0629") + " \u2192 " + (p && p.igUserId ? p.igUserId : "\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "instagramToken";
+    var token = secrets[keyName] || secrets.instagramToken || secrets.facebookToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    if (!p.igUserId) return fail("\u0645\u0639\u0631\u0651\u0641 \u062D\u0633\u0627\u0628 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0645\u0637\u0644\u0648\u0628");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var igId = String(p.igUserId).trim();
+    var caption = template(p.caption || "", scope);
+    var base = "https://graph.facebook.com/" + V2 + "/" + encodeURIComponent(igId);
+    var form = { access_token: token };
+    if (p.mode === "reel") {
+      var videoUrl = template(p.videoUrl, scope).trim();
+      if (!videoUrl) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0637\u0644\u0648\u0628");
+      form.media_type = "REELS";
+      form.video_url = videoUrl;
+      form.share_to_feed = p.shareToFeed === false ? "false" : "true";
+    } else {
+      var imageUrl = template(p.imageUrl, scope).trim();
+      if (!imageUrl) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0637\u0644\u0648\u0628");
+      form.image_url = imageUrl;
+    }
+    if (String(caption || "").trim()) form.caption = caption;
+    var createRes = await httpCall(ctx, {
+      url: base + "/media",
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: Object.keys(form).map(function(k) {
+        return encodeURIComponent(k) + "=" + encodeURIComponent(form[k]);
+      }).join("&"),
+      timeoutMs: 6e4
+    });
+    if (createRes.error) return fail(scrub(createRes.error, secrets));
+    var createBody = parseJson(createRes.text).value;
+    if (!createRes.ok || createBody && createBody.error) return igError(createRes, createBody, secrets, "create");
+    var creationId = createBody && createBody.id;
+    if (!creationId) return fail("\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0645\u0627\u0631\u062F\u0651\u0634 \u0628\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062D\u0627\u0648\u064A\u0629 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A");
+    if (p.mode === "reel") {
+      var limit = Math.max(10, Math.min(300, Number(p.waitSeconds) || 60));
+      var waited = 0;
+      var finished = false;
+      while (waited < limit) {
+        await sleep2(ctx, 3e3);
+        waited += 3;
+        var stRes = await httpCall(ctx, { url: "https://graph.facebook.com/" + V2 + "/" + encodeURIComponent(creationId) + "?fields=status_code,status&access_token=" + encodeURIComponent(token), method: "GET", timeoutMs: 2e4 });
+        if (stRes.error) return fail(scrub(stRes.error, secrets));
+        var stBody = parseJson(stRes.text).value || {};
+        var code = stBody.status_code || "";
+        if (code === "FINISHED") {
+          finished = true;
+          break;
+        }
+        if (code === "ERROR") return fail(scrub("\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0645\u0634 \u0642\u0627\u062F\u0631 \u064A\u0639\u0627\u0644\u062C \u0627\u0644\u0641\u064A\u062F\u064A\u0648: " + (stBody.status || "\u062E\u0637\u0623"), secrets));
+      }
+      if (!finished) return fail("\u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0644\u0633\u0647 \u0628\u064A\u062A\u0639\u0627\u0644\u062C \u0639\u0646\u062F \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u2014 \u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A (\u0627\u0644\u062D\u0627\u0648\u064A\u0629: " + creationId + ")");
+    }
+    var pubRes = await httpCall(ctx, {
+      url: base + "/media_publish",
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "creation_id=" + encodeURIComponent(creationId) + "&access_token=" + encodeURIComponent(token),
+      timeoutMs: 6e4
+    });
+    if (pubRes.error) return fail(scrub(pubRes.error, secrets));
+    var pubBody = parseJson(pubRes.text).value;
+    if (!pubRes.ok || pubBody && pubBody.error) return igError(pubRes, pubBody, secrets, "publish");
+    return ok({
+      published: true,
+      mode: p.mode || "image",
+      mediaId: pubBody && pubBody.id || null,
+      creationId,
+      igUserId: igId,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var instagram_default = node32;
+
+// automation/nodes/integrations/x.js
+function xError(res, body, secrets) {
+  var detail = body && (body.detail || body.title) || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  var hint = "";
+  if (res.status === 401) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649.";
+  else if (res.status === 403) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 \u0646\u0634\u0631 (\u0644\u0627\u0632\u0645 user context token \u0628\u0635\u0644\u0627\u062D\u064A\u0629 tweet.write\u060C \u0645\u0634 app-only).";
+  else if (res.status === 429) hint = " \u2014 \u062A\u062C\u0627\u0648\u0632\u062A \u062D\u062F \u0627\u0644\u0646\u0634\u0631\u060C \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629.";
+  else if (res.status === 402) hint = " \u2014 \u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u062D\u062A\u0627\u062C \u0628\u0627\u0642\u0629 API \u0645\u062F\u0641\u0648\u0639\u0629 \u0644\u0644\u0646\u0634\u0631.";
+  return fail(scrub("X \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + detail + hint, secrets), { status: res.status });
+}
+var node33 = {
+  id: "x-post",
+  group: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  name: "X (\u062A\u0648\u064A\u062A\u0631)",
+  icon: "\u{1F426}",
+  color: "#0f1419",
+  description: "\u064A\u0646\u0634\u0631 \u062A\u063A\u0631\u064A\u062F\u0629 \u0639\u0644\u0649 X\u060C \u0623\u0648 \u0631\u062F \u0639\u0644\u0649 \u062A\u063A\u0631\u064A\u062F\u0629.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "xToken",
+      help: "\u062A\u0648\u0643\u0646 OAuth 2.0 \u0628\u0635\u0644\u0627\u062D\u064A\u0629 tweet.write (user context)."
+    },
+    {
+      key: "text",
+      label: "\u0646\u0635 \u0627\u0644\u062A\u063A\u0631\u064A\u062F\u0629",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      help: "\u0627\u0644\u062D\u062F 280 \u062D\u0631\u0641. \u062A\u0642\u062F\u0631 \u062A\u0633\u062A\u062E\u062F\u0645 {{input.field}}."
+    },
+    {
+      key: "replyTo",
+      label: "\u0631\u062F \u0639\u0644\u0649 \u062A\u063A\u0631\u064A\u062F\u0629 (id)",
+      type: "text",
+      required: false,
+      default: "",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062A\u063A\u0631\u064A\u062F\u0629 \u0627\u0644\u0644\u064A \u0639\u0627\u064A\u0632 \u062A\u0631\u062F \u0639\u0644\u064A\u0647\u0627."
+    },
+    {
+      key: "quoteUrl",
+      label: "\u0627\u0642\u062A\u0628\u0627\u0633 \u0631\u0627\u0628\u0637",
+      type: "text",
+      required: false,
+      default: "",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0631\u0627\u0628\u0637 \u0627\u0644\u062A\u063A\u0631\u064A\u062F\u0629 \u0627\u0644\u0644\u064A \u0639\u0627\u064A\u0632 \u062A\u0642\u062A\u0628\u0633\u0647\u0627."
+    }
+  ],
+  subtitle: function(p) {
+    return String(p && p.text || "\u062A\u063A\u0631\u064A\u062F\u0629").slice(0, 40);
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "xToken";
+    var token = secrets[keyName] || secrets.xToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 X \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var text2 = template(p.text, scope);
+    if (!String(text2 || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u062A\u063A\u0631\u064A\u062F\u0629 \u0641\u0627\u0636\u064A");
+    if (String(text2).length > 280) return fail("\u0627\u0644\u062A\u063A\u0631\u064A\u062F\u0629 \u0623\u0637\u0648\u0644 \u0645\u0646 280 \u062D\u0631\u0641 (" + String(text2).length + ") \u2014 \u0642\u0635\u0651\u0631\u0647\u0627");
+    var payload = { text: text2 };
+    var replyTo = template(p.replyTo || "", scope).trim();
+    if (replyTo) payload.reply = { in_reply_to_tweet_id: replyTo };
+    var quoteUrl = template(p.quoteUrl || "", scope).trim();
+    if (quoteUrl) payload.quote_tweet_id = quoteUrl;
+    var res = await httpCall(ctx, {
+      url: "https://api.x.com/2/tweets",
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      timeoutMs: 3e4
+    });
+    if (res.error) {
+      var err = scrub(res.error, secrets);
+      if (/failed to fetch|networkerror|load failed/i.test(err)) {
+        err = "X \u0645\u0634 \u0628\u062A\u0633\u0645\u062D \u0628\u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D (CORS) \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0628\u0631\u0648\u0643\u0633\u064A \u0627\u0644\u0645\u062D\u0631\u0643.";
+      }
+      return fail(err);
+    }
+    var body = parseJson(res.text).value;
+    if (!res.ok) return xError(res, body, secrets);
+    var id = body && body.data && body.data.id || null;
+    return ok({
+      posted: true,
+      id,
+      text: body && body.data && body.data.text || text2,
+      url: id ? "https://x.com/i/web/status/" + id : null,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var x_default = node33;
+
+// automation/nodes/integrations/linkedin.js
+function liError(res, body, secrets) {
+  var msg = body && (body.message || body.error_description) || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  var hint = "";
+  if (res.status === 401) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649\u060C \u062C\u062F\u0651\u062F\u0647.";
+  else if (res.status === 403) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u0646\u0627\u0642\u0635\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 w_member_social (\u0623\u0648 w_organization_social \u0644\u0644\u0635\u0641\u062D\u0627\u062A).";
+  else if (res.status === 422) hint = " \u2014 \u0631\u0627\u062C\u0639 \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u0624\u0644\u0641 \u0648\u0646\u0648\u0639 \u0627\u0644\u0628\u0648\u0633\u062A.";
+  return fail(scrub("\u0644\u064A\u0646\u0643\u062F\u0625\u0646 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg + hint, secrets), { status: res.status });
+}
+var node34 = {
+  id: "linkedin",
+  group: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  name: "\u0644\u064A\u0646\u0643\u062F\u0625\u0646",
+  icon: "\u{1F4BC}",
+  color: "#0a66c2",
+  description: "\u064A\u0646\u0634\u0631 \u0628\u0648\u0633\u062A \u0639\u0644\u0649 \u0628\u0631\u0648\u0641\u0627\u064A\u0644 \u0644\u064A\u0646\u0643\u062F\u0625\u0646 \u0623\u0648 \u0635\u0641\u062D\u0629 \u0634\u0631\u0643\u0629.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    { key: "keyName", label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A", type: "text", required: false, default: "linkedinToken" },
+    {
+      key: "authorType",
+      label: "\u064A\u0646\u0634\u0631 \u0628\u0627\u0633\u0645",
+      type: "select",
+      required: true,
+      default: "person",
+      options: [{ value: "person", label: "\u0628\u0631\u0648\u0641\u0627\u064A\u0644 \u0634\u062E\u0635\u064A" }, { value: "organization", label: "\u0635\u0641\u062D\u0629 \u0634\u0631\u0643\u0629" }]
+    },
+    {
+      key: "authorId",
+      label: "\u0627\u0644\u0645\u0639\u0631\u0651\u0641",
+      type: "text",
+      required: true,
+      default: "",
+      help: "\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0634\u062E\u0635 \u0623\u0648 \u0627\u0644\u0635\u0641\u062D\u0629 (\u0623\u0631\u0642\u0627\u0645 \u0623\u0648 \u0627\u0644\u062D\u0631\u0641 \u0627\u0644\u0644\u064A \u0628\u0639\u062F urn:li:person:)."
+    },
+    {
+      key: "text",
+      label: "\u0646\u0635 \u0627\u0644\u0628\u0648\u0633\u062A",
+      type: "code",
+      required: true,
+      default: "{{input}}",
+      help: "\u0627\u0644\u062D\u062F 3000 \u062D\u0631\u0641."
+    },
+    {
+      key: "link",
+      label: "\u0631\u0627\u0628\u0637 \u0645\u0631\u0641\u0642",
+      type: "text",
+      required: false,
+      default: "",
+      help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0628\u064A\u0638\u0647\u0631 \u0643\u0643\u0627\u0631\u062A \u0631\u0627\u0628\u0637."
+    },
+    {
+      key: "visibility",
+      label: "\u0645\u064A\u0646 \u064A\u0634\u0648\u0641\u0647",
+      type: "select",
+      required: false,
+      default: "PUBLIC",
+      options: [{ value: "PUBLIC", label: "\u0627\u0644\u0643\u0644" }, { value: "CONNECTIONS", label: "\u0627\u0644\u0639\u0644\u0627\u0642\u0627\u062A \u0641\u0642\u0637" }]
+    }
+  ],
+  subtitle: function(p) {
+    if (!p) return "\u0628\u0648\u0633\u062A \u0644\u064A\u0646\u0643\u062F\u0625\u0646";
+    return (p.authorType === "organization" ? "\u0635\u0641\u062D\u0629 " : "\u0628\u0631\u0648\u0641\u0627\u064A\u0644 ") + (p.authorId || "");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "linkedinToken";
+    var token = secrets[keyName] || secrets.linkedinToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 \u0644\u064A\u0646\u0643\u062F\u0625\u0646 \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var authorId = template(p.authorId, scope).trim().replace(/^urn:li:(person|organization):/, "");
+    if (!authorId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u0624\u0644\u0641 \u0645\u0637\u0644\u0648\u0628");
+    var text2 = template(p.text, scope);
+    if (!String(text2 || "").trim()) return fail("\u0646\u0635 \u0627\u0644\u0628\u0648\u0633\u062A \u0641\u0627\u0636\u064A");
+    if (String(text2).length > 3e3) return fail("\u0627\u0644\u0628\u0648\u0633\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 3000 \u062D\u0631\u0641 \u2014 \u0642\u0635\u0651\u0631\u0647");
+    var link = template(p.link || "", scope).trim();
+    var share = {
+      shareCommentary: { text: text2 },
+      shareMediaCategory: link ? "ARTICLE" : "NONE"
+    };
+    if (link) share.media = [{ status: "READY", originalUrl: link }];
+    var payload = {
+      author: "urn:li:" + (p.authorType === "organization" ? "organization" : "person") + ":" + authorId,
+      lifecycleState: "PUBLISHED",
+      specificContent: { "com.linkedin.ugc.ShareContent": share },
+      visibility: { "com.linkedin.ugc.MemberNetworkVisibility": p.visibility || "PUBLIC" }
+    };
+    var res = await httpCall(ctx, {
+      url: "https://api.linkedin.com/v2/ugcPosts",
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0"
+      },
+      body: JSON.stringify(payload),
+      timeoutMs: 3e4
+    });
+    if (res.error) {
+      var err = scrub(res.error, secrets);
+      if (/failed to fetch|networkerror|load failed/i.test(err)) {
+        err = "\u0644\u064A\u0646\u0643\u062F\u0625\u0646 \u0645\u0634 \u0628\u062A\u0633\u0645\u062D \u0628\u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D (CORS) \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0628\u0631\u0648\u0643\u0633\u064A \u0627\u0644\u0645\u062D\u0631\u0643.";
+      }
+      return fail(err);
+    }
+    var body = parseJson(res.text).value;
+    if (!res.ok) return liError(res, body, secrets);
+    var id = body && body.id || null;
+    if (!id && res.headers && typeof res.headers.get === "function") id = res.headers.get("x-restli-id");
+    return ok({
+      posted: true,
+      id,
+      author: payload.author,
+      url: id ? "https://www.linkedin.com/feed/update/" + id : null,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var linkedin_default = node34;
+
+// automation/nodes/integrations/tiktok.js
+function tkError(res, body, secrets) {
+  var e = body && body.error || {};
+  var code = e.code || "";
+  var msg = e.message || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  var hint = "";
+  if (code === "access_token_invalid" || res.status === 401) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649\u060C \u062C\u062F\u0651\u062F\u0647.";
+  else if (code === "scope_not_authorized" || res.status === 403) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u0646\u0627\u0642\u0635\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 video.publish.";
+  else if (code === "url_ownership_unverified") hint = " \u2014 \u0627\u0644\u062F\u0648\u0645\u064A\u0646 \u0628\u062A\u0627\u0639 \u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0634 \u0645\u062A\u062D\u0642\u0642 \u0641\u064A \u062A\u0637\u0628\u064A\u0642 TikTok (URL properties).";
+  else if (code === "rate_limit_exceeded" || res.status === 429) hint = " \u2014 \u062A\u062C\u0627\u0648\u0632\u062A \u062D\u062F \u0627\u0644\u0631\u0641\u0639\u060C \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629.";
+  else if (/spam_risk|unaudited/i.test(code + msg)) hint = " \u2014 \u0627\u0644\u062D\u0633\u0627\u0628 \u0644\u0633\u0647 \u0645\u0634 \u0645\u062A\u062D\u0642\u0642 \u0645\u0646 TikTok\u060C \u0627\u0644\u0646\u0634\u0631 \u0645\u0645\u0643\u0646 \u064A\u0628\u0642\u0649 \u062E\u0627\u0635 \u0644\u062D\u062F \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629.";
+  return fail(scrub("\u062A\u064A\u0643 \u062A\u0648\u0643 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (code ? code + ": " : "") + msg + hint, secrets), { status: res.status, code: code || null });
+}
+var node35 = {
+  id: "tiktok",
+  group: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  name: "\u062A\u064A\u0643 \u062A\u0648\u0643",
+  icon: "\u{1F3B5}",
+  color: "#fe2c55",
+  description: "\u064A\u0631\u0641\u0639 \u0641\u064A\u062F\u064A\u0648 \u0639\u0644\u0649 \u062A\u064A\u0643 \u062A\u0648\u0643 \u0645\u0646 \u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631.",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "tiktokToken",
+      help: "\u062A\u0648\u0643\u0646 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0645\u0646 TikTok Login Kit \u0628\u0635\u0644\u0627\u062D\u064A\u0629 video.publish."
+    },
+    {
+      key: "videoUrl",
+      label: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "https://example.com/video.mp4",
+      help: "MP4 \u0645\u0628\u0627\u0634\u0631. \u0627\u0644\u062F\u0648\u0645\u064A\u0646 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u062A\u062D\u0642\u0642 \u0641\u064A \u062A\u0637\u0628\u064A\u0642 TikTok."
+    },
+    { key: "title", label: "\u0627\u0644\u0643\u0627\u0628\u0634\u0646", type: "code", required: true, default: "{{input}}", help: "\u0627\u0644\u062D\u062F 2200 \u062D\u0631\u0641." },
+    {
+      key: "privacy",
+      label: "\u0627\u0644\u062E\u0635\u0648\u0635\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "SELF_ONLY",
+      options: [
+        { value: "SELF_ONLY", label: "\u0623\u0646\u0627 \u0641\u0642\u0637 (\u0627\u0644\u0623\u0623\u0645\u0646 \u0644\u0644\u062A\u062C\u0631\u0628\u0629)" },
+        { value: "PUBLIC_TO_EVERYONE", label: "\u0627\u0644\u0643\u0644" },
+        { value: "MUTUAL_FOLLOW_FRIENDS", label: "\u0627\u0644\u0645\u062A\u0627\u0628\u0639\u064A\u0646 \u0627\u0644\u0645\u062A\u0628\u0627\u062F\u0644\u064A\u0646" }
+      ]
+    },
+    { key: "disableComment", label: "\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062A\u0639\u0644\u064A\u0642\u0627\u062A", type: "boolean", required: false, default: false },
+    { key: "disableDuet", label: "\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u062F\u0648\u064A\u062A", type: "boolean", required: false, default: false },
+    { key: "disableStitch", label: "\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u0633\u062A\u064A\u062A\u0634", type: "boolean", required: false, default: false }
+  ],
+  subtitle: function(p) {
+    return "\u0641\u064A\u062F\u064A\u0648 \u2192 " + (p && p.privacy ? p.privacy : "\u062A\u064A\u0643 \u062A\u0648\u0643");
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "tiktokToken";
+    var token = secrets[keyName] || secrets.tiktokToken || "";
+    if (!token) return fail("\u062A\u0648\u0643\u0646 \u062A\u064A\u0643 \u062A\u0648\u0643 \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var videoUrl = template(p.videoUrl, scope).trim();
+    if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http");
+    var title = template(p.title || "", scope);
+    if (String(title).length > 2200) return fail("\u0627\u0644\u0643\u0627\u0628\u0634\u0646 \u0623\u0637\u0648\u0644 \u0645\u0646 2200 \u062D\u0631\u0641 \u2014 \u0642\u0635\u0651\u0631\u0647");
+    var payload = {
+      post_info: {
+        title,
+        privacy_level: p.privacy || "SELF_ONLY",
+        disable_comment: !!p.disableComment,
+        disable_duet: !!p.disableDuet,
+        disable_stitch: !!p.disableStitch
+      },
+      source_info: { source: "PULL_FROM_URL", video_url: videoUrl }
+    };
+    var res = await httpCall(ctx, {
+      url: "https://open.tiktokapis.com/v2/post/publish/video/init/",
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify(payload),
+      timeoutMs: 3e4
+    });
+    if (res.error) {
+      var err = scrub(res.error, secrets);
+      if (/failed to fetch|networkerror|load failed/i.test(err)) {
+        err = "\u062A\u064A\u0643 \u062A\u0648\u0643 \u0645\u0634 \u0628\u062A\u0633\u0645\u062D \u0628\u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D (CORS) \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0628\u0631\u0648\u0643\u0633\u064A \u0627\u0644\u0645\u062D\u0631\u0643.";
+      }
+      return fail(err);
+    }
+    var body = parseJson(res.text).value;
+    if (!res.ok || body && body.error && body.error.code && body.error.code !== "ok") return tkError(res, body, secrets);
+    var publishId = body && body.data && body.data.publish_id || null;
+    return ok({
+      uploaded: true,
+      publishId,
+      privacy: payload.post_info.privacy_level,
+      videoUrl,
+      note: "\u062A\u064A\u0643 \u062A\u0648\u0643 \u0628\u064A\u0639\u0627\u0644\u062C \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0628\u0639\u062F \u0627\u0644\u0631\u0641\u0639 \u2014 \u0627\u0644\u062D\u0627\u0644\u0629 \u0628\u062A\u0638\u0647\u0631 \u0641\u064A TikTok inbox.",
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var tiktok_default = node35;
+
+// automation/nodes/integrations/youtube.js
+var INIT_URL = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status";
+function headerOf2(headers, name) {
+  if (!headers) return null;
+  try {
+    if (typeof headers.get === "function") return headers.get(name);
+    var keys = Object.keys(headers);
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i]).toLowerCase() === String(name).toLowerCase()) return headers[keys[i]];
+    }
+  } catch (e) {
+    return null;
+  }
+  return null;
+}
+function ytError(res, body, secrets, stage) {
+  var e = body && body.error || {};
+  var msg = e.message || String(res.text || "").slice(0, 200) || "HTTP " + res.status;
+  var hint = "";
+  var reason = e.errors && e.errors[0] && e.errors[0].reason || "";
+  if (res.status === 401) hint = " \u2014 \u062A\u0648\u0643\u0646 Google \u063A\u0644\u0637 \u0623\u0648 \u0627\u0646\u062A\u0647\u0649\u060C \u062C\u062F\u0651\u062F\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629.";
+  else if (res.status === 403 && /quota/i.test(reason + msg)) hint = " \u2014 \u062E\u0644\u0635\u062A \u062D\u0635\u0629 \u064A\u0648\u062A\u064A\u0648\u0628 \u0627\u0644\u064A\u0648\u0645\u064A\u0629\u060C \u062C\u0631\u0651\u0628 \u0628\u0643\u0631\u0629.";
+  else if (res.status === 403) hint = " \u2014 \u0627\u0644\u062A\u0648\u0643\u0646 \u0646\u0627\u0642\u0635\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 youtube.upload.";
+  else if (/uploadLimitExceeded/i.test(reason)) hint = " \u2014 \u0627\u0644\u062D\u0633\u0627\u0628 \u0648\u0635\u0644 \u062D\u062F \u0627\u0644\u0631\u0641\u0639 \u0627\u0644\u064A\u0648\u0645\u064A.";
+  else if (res.status === 400 && stage === "init") hint = " \u2014 \u0631\u0627\u062C\u0639 \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0648\u0627\u0644\u0648\u0635\u0641 \u0648\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u062E\u0635\u0648\u0635\u064A\u0629.";
+  return fail(scrub("\u064A\u0648\u062A\u064A\u0648\u0628 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + msg + hint, secrets), { status: res.status, stage: stage || null });
+}
+var node36 = {
+  id: "youtube",
+  group: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  name: "\u064A\u0648\u062A\u064A\u0648\u0628",
+  icon: "\u25B6\uFE0F",
+  color: "#ff0000",
+  description: "\u064A\u0631\u0641\u0639 \u0641\u064A\u062F\u064A\u0648 \u0639\u0644\u0649 \u064A\u0648\u062A\u064A\u0648\u0628 \u0645\u0646 \u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631 (Google OAuth).",
+  inputs: 1,
+  outputs: [{ id: "main", label: "\u062A\u0645" }],
+  requiresKey: true,
+  fields: [
+    {
+      key: "keyName",
+      label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "googleToken",
+      help: "\u0646\u0641\u0633 \u062A\u0648\u0643\u0646 Google \u0628\u062A\u0627\u0639 \u0627\u0644\u0634\u064A\u062A \u0648\u0627\u0644\u0640 Gmail \u2014 \u0628\u0633 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u0639\u0627\u0647 \u0635\u0644\u0627\u062D\u064A\u0629 youtube.upload."
+    },
+    {
+      key: "videoUrl",
+      label: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648",
+      type: "text",
+      required: true,
+      default: "",
+      placeholder: "https://example.com/video.mp4",
+      help: "MP4 \u0645\u0628\u0627\u0634\u0631\u060C \u0648\u0627\u0644\u0631\u0627\u0628\u0637 \u0644\u0627\u0632\u0645 \u064A\u0633\u0645\u062D \u0628\u0627\u0644\u062A\u062D\u0645\u064A\u0644 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D."
+    },
+    { key: "title", label: "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0641\u064A\u062F\u064A\u0648", type: "text", required: true, default: "", help: "\u0627\u0644\u062D\u062F 100 \u062D\u0631\u0641." },
+    { key: "description", label: "\u0627\u0644\u0648\u0635\u0641", type: "code", required: false, default: "" },
+    {
+      key: "tags",
+      label: "\u062A\u0627\u062C\u0627\u062A",
+      type: "text",
+      required: false,
+      default: "",
+      placeholder: "\u0628\u0631\u0645\u062C\u0629, \u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+      help: "\u0645\u0641\u0635\u0648\u0644\u0629 \u0628\u0641\u0648\u0627\u0635\u0644."
+    },
+    {
+      key: "privacy",
+      label: "\u0627\u0644\u062E\u0635\u0648\u0635\u064A\u0629",
+      type: "select",
+      required: true,
+      default: "unlisted",
+      options: [{ value: "unlisted", label: "\u063A\u064A\u0631 \u0645\u062F\u0631\u062C (\u0627\u0644\u0623\u0623\u0645\u0646 \u0644\u0644\u062A\u062C\u0631\u0628\u0629)" }, { value: "public", label: "\u0639\u0627\u0645" }, { value: "private", label: "\u062E\u0627\u0635" }]
+    },
+    {
+      key: "categoryId",
+      label: "\u0627\u0644\u062A\u0635\u0646\u064A\u0641",
+      type: "select",
+      required: false,
+      default: "28",
+      options: [
+        { value: "28", label: "\u0639\u0644\u0648\u0645 \u0648\u062A\u0643\u0646\u0648\u0644\u0648\u062C\u064A\u0627" },
+        { value: "27", label: "\u062A\u0639\u0644\u064A\u0645" },
+        { value: "22", label: "\u0623\u0634\u062E\u0627\u0635 \u0648\u0645\u062F\u0648\u0646\u0627\u062A" },
+        { value: "24", label: "\u062A\u0631\u0641\u064A\u0647" },
+        { value: "20", label: "\u0623\u0644\u0639\u0627\u0628" }
+      ]
+    },
+    { key: "madeForKids", label: "\u0645\u062D\u062A\u0648\u0649 \u0644\u0644\u0623\u0637\u0641\u0627\u0644", type: "boolean", required: false, default: false }
+  ],
+  subtitle: function(p) {
+    return String(p && p.title || "\u0631\u0641\u0639 \u0641\u064A\u062F\u064A\u0648").slice(0, 40);
+  },
+  async execute(ctx) {
+    var p = ctx && ctx.params || {};
+    var secrets = ctx.secrets || {};
+    var keyName = p.keyName || "googleToken";
+    var token = secrets[keyName] || secrets.googleToken || "";
+    if (!token) return fail("\u0645\u0641\u062A\u0627\u062D Google \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0648\u062D\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
+    var videoUrl = template(p.videoUrl, scope).trim();
+    if (!videoUrl || !/^https?:\/\//i.test(videoUrl)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http");
+    var title = template(p.title, scope).trim();
+    if (!title) return fail("\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0637\u0644\u0648\u0628");
+    if (title.length > 100) return fail("\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0623\u0637\u0648\u0644 \u0645\u0646 100 \u062D\u0631\u0641 \u2014 \u0642\u0635\u0651\u0631\u0647");
+    var description = template(p.description || "", scope);
+    var tags = template(p.tags || "", scope).split(",").map(function(t) {
+      return t.trim();
+    }).filter(Boolean).slice(0, 30);
+    var doFetch = ctx && typeof ctx.http === "function" ? ctx.http : typeof fetch === "function" ? fetch : null;
+    if (!doFetch) return fail("\u0637\u0644\u0628 \u0627\u0644\u0634\u0628\u0643\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0641\u064A \u0628\u064A\u0626\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644");
+    var meta = {
+      snippet: { title, description, categoryId: p.categoryId || "28" },
+      status: { privacyStatus: p.privacy || "unlisted", selfDeclaredMadeForKids: !!p.madeForKids }
+    };
+    if (tags.length) meta.snippet.tags = tags;
+    var initRes = await httpCall(ctx, {
+      url: INIT_URL,
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Type": "video/*"
+      },
+      body: JSON.stringify(meta),
+      timeoutMs: 3e4
+    });
+    if (initRes.error) return fail(scrub(initRes.error, secrets));
+    var initBody = parseJson(initRes.text).value;
+    if (!initRes.ok) return ytError(initRes, initBody, secrets, "init");
+    var location = headerOf2(initRes.headers, "location");
+    if (!location) return fail("\u064A\u0648\u062A\u064A\u0648\u0628 \u0645\u0627\u0631\u062F\u0651\u0634 \u0628\u0631\u0627\u0628\u0637 \u0627\u0644\u0631\u0641\u0639 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A");
+    var blob;
+    try {
+      var vres = await doFetch(videoUrl);
+      if (!vres.ok) return fail("\u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0641\u0634\u0644: HTTP " + vres.status + " \u2014 \u0631\u0627\u062C\u0639 \u0627\u0644\u0631\u0627\u0628\u0637");
+      blob = await vres.blob();
+    } catch (e) {
+      return fail("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0645\u0651\u0644 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0646 \u0627\u0644\u0631\u0627\u0628\u0637 \u2014 \u0644\u0627\u0632\u0645 \u0631\u0627\u0628\u0637 \u0645\u0628\u0627\u0634\u0631 \u0648\u0628\u064A\u0633\u0645\u062D \u0628\u0627\u0644\u062A\u062D\u0645\u064A\u0644 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D (CORS)");
+    }
+    if (!blob || !blob.size) return fail("\u0627\u0644\u0645\u0644\u0641 \u0641\u0627\u0636\u064A \u0623\u0648 \u0645\u0634 \u0641\u064A\u062F\u064A\u0648");
+    var upRes = await httpCall(ctx, {
+      url: location,
+      method: "PUT",
+      headers: { "Content-Type": blob.type || "video/*" },
+      body: blob,
+      timeoutMs: 9e5
+    });
+    if (upRes.error) return fail(scrub(upRes.error, secrets));
+    var upBody = parseJson(upRes.text).value;
+    if (!upRes.ok) return ytError(upRes, upBody, secrets, "upload");
+    var id = upBody && upBody.id || null;
+    return ok({
+      uploaded: true,
+      videoId: id,
+      title,
+      url: id ? "https://youtu.be/" + id : null,
+      privacy: meta.status.privacyStatus,
+      bytes: blob.size,
+      keyMasked: maskSecret(token)
+    });
+  }
+};
+var youtube_default = node36;
+
+// automation/nodes/integrations/index.js
+var INTEGRATION_NODES = [
   sheets_default,
   gmail_default,
-  webhook_out_default
+  slack_default,
+  telegram_default,
+  discord_default,
+  notion_default,
+  airtable_default,
+  email_default,
+  facebook_default,
+  instagram_default,
+  x_default,
+  linkedin_default,
+  tiktok_default,
+  youtube_default
 ];
-var NODE_MAP = NODES.reduce(function(m, n) {
+var INTEGRATION_MAP = INTEGRATION_NODES.reduce(function(m, n) {
   m[n.id] = n;
   return m;
 }, {});
-function getNode(id) {
-  return NODE_MAP[id] || null;
+function getIntegrationNode(id) {
+  return INTEGRATION_MAP[id] || null;
 }
-function catalog() {
-  return NODES.map(function(n) {
+function integrationCatalog() {
+  return INTEGRATION_NODES.map(function(n) {
     return {
       id: n.id,
       group: n.group,
@@ -4555,6 +7541,173 @@ function catalog() {
     };
   });
 }
+var INTEGRATION_SECRETS = [
+  { key: "googleToken", label: "\u062A\u0648\u0643\u0646 Google", usedBy: ["sheets-rows", "gmail-box", "youtube"], help: "\u062A\u0648\u0643\u0646 OAuth \u0628\u064A\u0628\u062F\u0623 \u0628\u0640 ya29. \u2014 \u0644\u0644\u0634\u064A\u062A \u0648\u0627\u0644\u0640 Gmail\u061B \u0648\u0644\u064A\u0648\u062A\u064A\u0648\u0628 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u0639\u0627\u0647 youtube.upload." },
+  { key: "slackWebhook", label: "\u0648\u064A\u0628 \u0647\u0648\u0643 Slack", usedBy: ["slack-bot"], help: "\u0631\u0627\u0628\u0637 incoming webhook." },
+  { key: "slackToken", label: "\u062A\u0648\u0643\u0646 \u0628\u0648\u062A Slack", usedBy: ["slack-bot"], help: "xoxb-... \u2014 \u0644\u0644\u0625\u0631\u0633\u0627\u0644 \u0628\u0628\u0648\u062A \u0648\u0625\u0646\u0634\u0627\u0621 \u0642\u0646\u0627\u0629 \u0648\u0627\u0644\u0631\u062F \u0641\u064A thread." },
+  { key: "telegramToken", label: "\u062A\u0648\u0643\u0646 \u0628\u0648\u062A \u062A\u0644\u064A\u062C\u0631\u0627\u0645", usedBy: ["telegram"], help: "\u0645\u0646 BotFather." },
+  { key: "discordWebhook", label: "\u0648\u064A\u0628 \u0647\u0648\u0643 \u062F\u064A\u0633\u0643\u0648\u0631\u062F", usedBy: ["discord"], help: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0633\u064A\u0631\u0641\u0631." },
+  { key: "notionToken", label: "\u0645\u0641\u062A\u0627\u062D Notion", usedBy: ["notion"], help: "secret_... \u0623\u0648 ntn_... \u0645\u0646 Notion integrations." },
+  { key: "airtableToken", label: "\u0645\u0641\u062A\u0627\u062D Airtable", usedBy: ["airtable"], help: "Personal access token \u0628\u064A\u0628\u062F\u0623 \u0628\u0640 pat." },
+  { key: "emailKey", label: "\u0645\u0641\u062A\u0627\u062D \u062E\u062F\u0645\u0629 \u0627\u0644\u0628\u0631\u064A\u062F", usedBy: ["email"], help: "Brevo \u0623\u0648 Resend \u0623\u0648 Mailgun \u062D\u0633\u0628 \u0627\u0644\u0644\u064A \u0645\u062E\u062A\u0627\u0631\u0647." },
+  { key: "facebookToken", label: "\u062A\u0648\u0643\u0646 \u0635\u0641\u062D\u0629 \u0641\u064A\u0633\u0628\u0648\u0643", usedBy: ["facebook", "instagram"], help: "Page access token \u0628\u0635\u0644\u0627\u062D\u064A\u0629 pages_manage_posts \u2014 \u0628\u064A\u063A\u0637\u064A \u0641\u064A\u0633\u0628\u0648\u0643 \u0648\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645." },
+  { key: "instagramToken", label: "\u062A\u0648\u0643\u0646 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645", usedBy: ["instagram"], help: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0644\u0648 \u0641\u0627\u0636\u064A \u0628\u064A\u0633\u062A\u062E\u062F\u0645 facebookToken." },
+  { key: "xToken", label: "\u062A\u0648\u0643\u0646 X (\u062A\u0648\u064A\u062A\u0631)", usedBy: ["x-post"], help: "OAuth 2.0 user context \u0628\u0635\u0644\u0627\u062D\u064A\u0629 tweet.write." },
+  { key: "linkedinToken", label: "\u062A\u0648\u0643\u0646 \u0644\u064A\u0646\u0643\u062F\u0625\u0646", usedBy: ["linkedin"], help: "\u0628\u0635\u0644\u0627\u062D\u064A\u0629 w_member_social (\u0648 w_organization_social \u0644\u0644\u0635\u0641\u062D\u0627\u062A)." },
+  { key: "tiktokToken", label: "\u062A\u0648\u0643\u0646 \u062A\u064A\u0643 \u062A\u0648\u0643", usedBy: ["tiktok"], help: "\u062A\u0648\u0643\u0646 \u0645\u0633\u062A\u062E\u062F\u0645 \u0628\u0635\u0644\u0627\u062D\u064A\u0629 video.publish." }
+];
+if (typeof window !== "undefined") {
+  window.AutomationIntegrations = {
+    NODES: INTEGRATION_NODES,
+    MAP: INTEGRATION_MAP,
+    getNode: getIntegrationNode,
+    catalog: integrationCatalog,
+    SECRETS: INTEGRATION_SECRETS
+  };
+}
+
+// automation/nodes/index.js
+var GROUPS = [
+  "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  "\u0628\u0631\u0645\u062C\u0629",
+  "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  "\u062A\u0648\u0627\u0635\u0644",
+  "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  "\u0623\u0633\u0627\u0633\u064A"
+];
+var GROUP_ICONS = {
+  "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A": "\u{1F916}",
+  "\u0628\u0631\u0645\u062C\u0629": "\u{1F9D1}\u200D\u{1F4BB}",
+  "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627": "\u{1F4E3}",
+  "\u062A\u0648\u0627\u0635\u0644": "\u2709\uFE0F",
+  "\u0628\u064A\u0627\u0646\u0627\u062A": "\u{1F5C3}\uFE0F",
+  "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631": "\u{1F500}",
+  "\u0623\u0633\u0627\u0633\u064A": "\u2699\uFE0F"
+};
+var GROUP_OF = {
+  "ai": "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  "anthropic": "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  "ai-embeddings": "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  "ai-agent": "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  "http": "\u0628\u0631\u0645\u062C\u0629",
+  "code": "\u0628\u0631\u0645\u062C\u0629",
+  "set": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "transform": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "filter": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "sort": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "limit": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "aggregate": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "merge": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "split": "\u0628\u064A\u0627\u0646\u0627\u062A",
+  "condition": "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  "switch": "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  "loop": "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  "delay": "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  "trigger": "\u0623\u0633\u0627\u0633\u064A",
+  "error-trigger": "\u0623\u0633\u0627\u0633\u064A",
+  "respond-webhook": "\u0623\u0633\u0627\u0633\u064A",
+  "webhook-out": "\u0623\u0633\u0627\u0633\u064A"
+};
+var GROUP_ALIASES = {
+  ai: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
+  dev: "\u0628\u0631\u0645\u062C\u0629",
+  social: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
+  comms: "\u062A\u0648\u0627\u0635\u0644",
+  data: "\u0628\u064A\u0627\u0646\u0627\u062A",
+  flow: "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  basic: "\u0623\u0633\u0627\u0633\u064A",
+  trigger: "\u0623\u0633\u0627\u0633\u064A",
+  action: "\u0623\u0633\u0627\u0633\u064A",
+  logic: "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
+  core: "\u0623\u0633\u0627\u0633\u064A",
+  integration: "\u062A\u0648\u0627\u0635\u0644"
+};
+var NODES = [
+  trigger_default,
+  http_default,
+  condition_default,
+  code_default,
+  transform_default,
+  ai_default,
+  delay_default,
+  loop_default,
+  merge_default,
+  split_default,
+  webhook_out_default,
+  set_default,
+  filter_default,
+  sort_default,
+  limit_default,
+  aggregate_default,
+  switch_default,
+  respond_webhook_default,
+  error_trigger_default,
+  anthropic_default,
+  ai_embeddings_default,
+  ai_agent_default
+].concat(INTEGRATION_NODES);
+var NODE_MAP = NODES.reduce(function(m, n) {
+  m[n.id] = n;
+  return m;
+}, {});
+function register2(list) {
+  (list || []).forEach(function(n) {
+    if (!n || !n.id) return;
+    if (!NODE_MAP[n.id]) {
+      NODES.push(n);
+      NODE_MAP[n.id] = n;
+    }
+  });
+  return NODES.length;
+}
+function getNode(id) {
+  return NODE_MAP[id] || null;
+}
+function groupOf(node37) {
+  var g = GROUP_OF[node37.id] || GROUP_ALIASES[node37.group] || node37.group || "\u0623\u0633\u0627\u0633\u064A";
+  return GROUPS.indexOf(g) === -1 ? "\u0623\u0633\u0627\u0633\u064A" : g;
+}
+function catalog() {
+  return NODES.map(function(n, i) {
+    var g = groupOf(n);
+    return {
+      id: n.id,
+      group: g,
+      groupLabel: g,
+      groupOrder: GROUPS.indexOf(g),
+      groupIcon: GROUP_ICONS[g] || "",
+      name: n.name,
+      icon: n.icon,
+      color: n.color,
+      description: n.description,
+      inputs: n.inputs,
+      outputs: n.outputs,
+      fields: n.fields,
+      requiresKey: !!n.requiresKey,
+      _i: i
+    };
+  }).sort(function(a, b) {
+    return a.groupOrder - b.groupOrder || a._i - b._i;
+  }).map(function(n) {
+    delete n._i;
+    return n;
+  });
+}
+function sections() {
+  var cat = catalog();
+  return GROUPS.map(function(g) {
+    return { id: g, label: g, icon: GROUP_ICONS[g] || "", nodes: cat.filter(function(n) {
+      return n.group === g;
+    }) };
+  });
+}
+var REQUIRED_SECRETS = INTEGRATION_SECRETS.concat([
+  { key: "aiKey", label: "\u0645\u0641\u062A\u0627\u062D \u0645\u0648\u062F\u064A\u0644 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A", usedBy: ["ai", "ai-agent"], help: "OpenRouter \u0623\u0648 Groq \u0623\u0648 Gemini." },
+  { key: "anthropicKey", label: "\u0645\u0641\u062A\u0627\u062D Anthropic", usedBy: ["anthropic"], help: "console.anthropic.com" },
+  { key: "openaiKey", label: "\u0645\u0641\u062A\u0627\u062D OpenAI", usedBy: ["ai-embeddings"], help: "\u0644\u062A\u062D\u0648\u064A\u0644 \u0627\u0644\u0646\u0635\u0648\u0635 \u0644\u0645\u062A\u062C\u0647\u0627\u062A." },
+  { key: "webhookSecret", label: "\u0633\u0631 \u0627\u0644\u0648\u064A\u0628 \u0647\u0648\u0643 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)", usedBy: ["webhook-out"], help: "\u0627\u0646\u062A \u0627\u0644\u0644\u064A \u062A\u062D\u062F\u062F\u0647 \u0644\u0644\u062A\u0648\u0642\u064A\u0639." }
+]);
 function validate(id, params) {
   var n = getNode(id);
   if (!n) return ["\u0639\u0642\u062F\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629: " + id];
@@ -4578,7 +7731,18 @@ function visible(showIf, params) {
   return true;
 }
 if (typeof window !== "undefined") {
-  window.AutomationNodes = { NODES, NODE_MAP, getNode, catalog, validate };
+  window.AutomationNodes = {
+    NODES,
+    NODE_MAP,
+    getNode,
+    catalog,
+    sections,
+    GROUPS,
+    GROUP_ICONS,
+    REQUIRED_SECRETS,
+    register: register2,
+    validate
+  };
 }
 
 // workers/core/automation-fetch.ts
@@ -4675,14 +7839,14 @@ async function safeRequest(startUrl, init = {}) {
       }
       text2 = new TextDecoder().decode(merged);
     }
-    const headerMap = /* @__PURE__ */ new Map();
-    response.headers.forEach((value, key) => headerMap.set(key.toLowerCase(), value));
+    const headerMap2 = /* @__PURE__ */ new Map();
+    response.headers.forEach((value, key) => headerMap2.set(key.toLowerCase(), value));
     return {
       ok: response.ok,
       status: response.status,
       statusText: response.statusText || "",
       url,
-      headers: { get: (name) => headerMap.get(String(name).toLowerCase()) ?? null },
+      headers: { get: (name) => headerMap2.get(String(name).toLowerCase()) ?? null },
       text: async () => text2,
       json: async () => {
         try {
@@ -4705,19 +7869,20 @@ var MAX_RUN_DOC = 22e4;
 var CAIRO = "Africa/Cairo";
 var REGISTRY = {
   ...CORE_NODES,
-  ...registryFromNodes([trigger_default, http_default, condition_default, transform_default, loop_default, split_default]),
+  /* كل عُقد المكتبة — وctx.http بيتبعت لكل عقدة عشان X/لينكدإن/تيك توك */
+  ...registryFromNodes(NODES),
   ...SERVER_NODES
 };
 function uiTypes() {
-  return catalog().map((node15) => ({
-    type: node15.id,
-    label: node15.name,
-    icon: node15.icon || "",
-    desc: node15.description || "",
-    group: node15.group,
-    color: node15.color,
-    ports: (node15.outputs || []).map((port) => ({ id: port.id, label: port.label })),
-    fields: (node15.fields || []).map((field) => ({
+  return catalog().map((node37) => ({
+    type: node37.id,
+    label: node37.name,
+    icon: node37.icon || "",
+    desc: node37.description || "",
+    group: node37.group,
+    color: node37.color,
+    ports: (node37.outputs || []).map((port) => ({ id: port.id, label: port.label })),
+    fields: (node37.fields || []).map((field) => ({
       key: field.key,
       label: field.label,
       type: field.type,
@@ -4728,8 +7893,8 @@ function uiTypes() {
       help: field.help || "",
       showIf: field.showIf || null
     })),
-    requiresKey: Boolean(node15.requiresKey),
-    server: Object.prototype.hasOwnProperty.call(REGISTRY, node15.id)
+    requiresKey: Boolean(node37.requiresKey),
+    server: Object.prototype.hasOwnProperty.call(REGISTRY, node37.id)
   }));
 }
 function fail2(code, message, status = 400, extra = {}) {
@@ -4737,20 +7902,20 @@ function fail2(code, message, status = 400, extra = {}) {
 }
 function uiRun(run) {
   const nodes = {};
-  for (const node15 of run.nodes || []) {
-    const status = node15.status === "success" ? "ok" : node15.status === "skipped" ? "skipped" : "failed";
-    nodes[node15.node_id] = {
-      node_id: node15.node_id,
-      name: node15.name,
-      type: node15.type,
+  for (const node37 of run.nodes || []) {
+    const status = node37.status === "success" ? "ok" : node37.status === "skipped" ? "skipped" : "failed";
+    nodes[node37.node_id] = {
+      node_id: node37.node_id,
+      name: node37.name,
+      type: node37.type,
       status,
-      output: node15.output === void 0 ? null : node15.output,
-      error: node15.error ? node15.error.message : null,
-      error_code: node15.error ? node15.error.code : null,
-      ms: node15.duration_ms,
-      attempts: node15.attempts,
-      port: node15.port,
-      at: node15.started_at
+      output: node37.output === void 0 ? null : node37.output,
+      error: node37.error ? node37.error.message : null,
+      error_code: node37.error ? node37.error.code : null,
+      ms: node37.duration_ms,
+      attempts: node37.attempts,
+      port: node37.port,
+      at: node37.started_at
     };
   }
   return {
@@ -4796,13 +7961,13 @@ function trimRunForStorage(run) {
   let body = JSON.stringify(run);
   if (body.length <= MAX_RUN_DOC) return run;
   const trimmed = { ...run, output: null, notes: (run.notes || []).slice(0, 40) };
-  trimmed.nodes = (run.nodes || []).map((node15) => ({
-    ...node15,
-    output: node15.output == null ? null : { note: "\u0627\u0644\u0645\u062E\u0631\u062C \u0643\u0628\u064A\u0631 \u2014 \u0627\u062A\u0642\u0635 \u0641\u064A \u0627\u0644\u0633\u062C\u0644. \u0634\u0648\u0641\u0647 \u0641\u064A \u0631\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644." }
+  trimmed.nodes = (run.nodes || []).map((node37) => ({
+    ...node37,
+    output: node37.output == null ? null : { note: "\u0627\u0644\u0645\u062E\u0631\u062C \u0643\u0628\u064A\u0631 \u2014 \u0627\u062A\u0642\u0635 \u0641\u064A \u0627\u0644\u0633\u062C\u0644. \u0634\u0648\u0641\u0647 \u0641\u064A \u0631\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644." }
   }));
   body = JSON.stringify(trimmed);
   if (body.length <= MAX_RUN_DOC) return trimmed;
-  return { ...trimmed, nodes: trimmed.nodes.map((node15) => ({ ...node15, output: null })) };
+  return { ...trimmed, nodes: trimmed.nodes.map((node37) => ({ ...node37, output: null })) };
 }
 function cairoNow(now = /* @__PURE__ */ new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -4858,15 +8023,15 @@ async function executeAndStore(env, uid, workflowId, source, input) {
       duration_ms: run.duration_ms,
       summary: run.summary,
       error: run.error,
-      nodes: (stored.nodes || []).map((node15) => ({
-        node_id: node15.node_id,
-        name: node15.name,
-        type: node15.type,
-        status: node15.status,
-        attempts: node15.attempts,
-        duration_ms: node15.duration_ms,
-        port: node15.port,
-        error: node15.error || null
+      nodes: (stored.nodes || []).map((node37) => ({
+        node_id: node37.node_id,
+        name: node37.name,
+        type: node37.type,
+        status: node37.status,
+        attempts: node37.attempts,
+        duration_ms: node37.duration_ms,
+        port: node37.port,
+        error: node37.error || null
       })),
       notes: stored.notes,
       input: stored.input,
