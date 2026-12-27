@@ -1,0 +1,98 @@
+name: deploy-worker
+
+# رفع الـWorker (core) على Cloudflare من غير wrangler ومن غير أي خطوة يدوية.
+# ١) بناء الباندل من workers/core/index.ts
+# ٢) فحص الباندل: بيتحمّل، كل المسارات موجودة، /automation محمي بالجلسة
+# ٣) الرفع على Cloudflare
+# ٤) إعادة ربط الـcron (الرفع بيقطعه — خطوة إجبارية في workers/core/DEPLOY.md)
+# لو أي خطوة فشلت، الرفع مش بيحصل والـWorker بيفضل على آخر نسخة شغالة.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "workers/**"
+      - "automation/engine/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: الكود
+        uses: actions/checkout@v4
+
+      - name: نود
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: تثبيت أدوات البناء
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: بناء الباندل
+        run: |
+          npx --yes esbuild@0.24.0 workers/core/index.ts --bundle --format=esm \
+            --platform=neutral --target=es2022 --outfile=workers/dist/core.js
+
+      - name: فحص الباندل قبل الرفع
+        run: node workers/core/automation-deploy-check.mjs workers/dist/core.js
+
+      - name: رفع الـWorker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACC: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CF_TOKEN:-}" ]; then
+            echo "::error::سر CLOUDFLARE_API_TOKEN مش موجود — مفيش رفع."
+            exit 1
+          fi
+          RES=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -F 'metadata={"main_module":"core.js","compatibility_date":"2026-12-01","keep_bindings":["secret_text"]};type=application/json' \
+            -F "core.js=@workers/dist/core.js;type=application/javascript+module")
+          echo "$RES" | head -c 2000
+          echo
+          OK=$(printf '%s' "$RES" | grep -o '"success":true' | head -1)
+          if [ -z "$OK" ]; then
+            echo "::error::الرفع فشل — الـWorker لسه على النسخة القديمة."
+            exit 1
+          fi
+
+      - name: إعادة ربط الـcron
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACC: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
+        run: |
+          set -euo pipefail
+          curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core/schedules" \
+            -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data '[]' | head -c 400
+          echo
+          curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core/schedules" \
+            -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data '[{"cron":"* * * * *"}]' | head -c 400
+          echo
+
+      - name: تأكيد إن المسار بقى شغال
+        run: |
+          set -uo pipefail
+          for i in 1 2 3 4 5; do
+            CODE=$(curl -sS -o /tmp/ping.json -w "%{http_code}" --max-time 20 \
+              -X POST -H 'Content-Type: application/json' -d '{"action":"ping"}' \
+              "https://core.yy01035336255.workers.dev/automation" || echo 000)
+            echo "محاولة $i: HTTP $CODE"
+            if [ "$CODE" = "401" ] || [ "$CODE" = "200" ]; then
+              cat /tmp/ping.json | head -c 400; echo; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::المسار /automation مش بيرد زي المتوقع."
+          exit 1
