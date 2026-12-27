@@ -29,8 +29,16 @@ import sys
 import urllib.error
 import urllib.request
 
+import importlib.util
+
 import router
-import rules as rules_book
+
+# ملف القواعد في agent/rules.py — بنحمّله بالمسار عشان «rules» اسم مجلد صفحة اللوحة
+# في الجذر، و«import rules» كان بيلقط المجلد بدل الملف.
+_RULES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent", "rules.py")
+_SPEC = importlib.util.spec_from_file_location("core_rulebook", _RULES_PATH)
+rules_book = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(rules_book)
 
 API = "https://api.github.com"
 MAX_COMMENT = 60000
