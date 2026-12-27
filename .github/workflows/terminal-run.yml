@@ -1,0 +1,45 @@
+name: terminal-run
+
+# ============================================================
+# جسر تنفيذ الطرفية — من غير أي مفتاح
+# ------------------------------------------------------------
+# الصفحة (terminal/) بتفتح رابط جاهز على GitHub: فرع جديد اسمه term-<كود>
+# وفيه ملف term/<كود>.cmd مكتوب فيه الأمر. أول ما تعمل Commit، الـworkflow
+# ده بيشتغل، بيتأكد إن الأمر في القائمة المسموحة، بينفذه في بيئة معزولة،
+# وبيرجّع النتيجة في term/<كود>.out.json على نفس الفرع — والصفحة بتقراها.
+#
+# أمان:
+#  - بيشتغل بس على فروع term-* (مش على main، ومش على أي فرع تاني).
+#  - الأمر بيتنفذ من غير شل (spawnSync) — مفيش أنابيب ولا تحويلات ولا $( ).
+#  - قائمة أوامر مسموحة + منع المسارات المطلقة و .. + مهلة 20 ثانية + سقف مخرجات.
+#  - خطوة التنفيذ من غير أي توكن في البيئة. التوكن بيظهر بس في خطوة الرفع.
+# ============================================================
+
+on:
+  push:
+    branches: ["term-*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terminal-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: الكود
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: نفّذ الأمر (من غير أي توكن في البيئة)
+        run: node .github/scripts/terminal-run.mjs run
+
+      - name: ارفع النتيجة
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/terminal-run.mjs push
