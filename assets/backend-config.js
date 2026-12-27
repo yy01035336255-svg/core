@@ -5,12 +5,13 @@
    مكتوب جوّه أي ملف تاني، عشان تغيير المشروع يبقى من مكان واحد.
 
    backend : "firebase" = Firebase هو الأساس
-   fallback: "supabase" = لو Firebase وقع أو مفيش دخول، نرجع لـ Supabase
+   fallback: null = مفيش رجوع لأي قاعدة تانية — Firebase بس
    ============================================================ */
 (function () {
   var cfg = {
     backend: "firebase",
-    fallback: "supabase",
+    /* مفيش رجوع لسوبابيز: قاعدة واحدة بس — Firebase */
+    fallback: null,
     ownerEmail: "yy01035336255@gmail.com",
     firebase: {
       apiKey: "AIzaSyBJ4mcGtnn1SLZWrbsxbB4KkJ05vHYNR0c",
