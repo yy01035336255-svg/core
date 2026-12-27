@@ -62,7 +62,7 @@
 
   function slideHtml(slide, opts) {
     var settings = opts || {};
-    var layout = slide.layout || "bullets";
+    var layout = LAYOUTS[slide.layout] ? slide.layout : "bullets";
     var title = escapeHtml(slide.title || "");
     var body = escapeHtml(slide.body || "");
     var cls = "sl-slide sl-layout-" + layout + (settings.extraClass ? " " + settings.extraClass : "");
