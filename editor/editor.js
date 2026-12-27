@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0.0";
+  var VERSION = "1.0.1";
   var KEY = "mry.editor.v1";
   var MAX_FILE = 60000;     /* سقف الملف الواحد */
   var MAX_TOTAL = 200000;   /* سقف المشروع كله */
@@ -27,6 +27,12 @@
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function uid(p) { return (p || "x") + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  /* إظهار/إخفاء حتمي: السمة hidden + كلاس is-open (مش معتمدين على سمة لوحدها) */
+  function toggle(el, on) {
+    if (!el) return;
+    el.hidden = !on;
+    if (el.classList) el.classList.toggle("is-open", !!on);
+  }
   function clock() { var d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
   function langOf(name) { var ext = String(name || "").split(".").pop().toLowerCase(); return EXT[ext] || "txt"; }
   function chars(files) { return files.reduce(function (n, f) { return n + f.content.length; }, 0); }
@@ -280,7 +286,7 @@
     if (!p.open) p.open = (p.files[0] || {}).id || null;
     refresh();
     scheduleSave();
-    ui.drawer.hidden = true;
+    toggle(ui.drawer, false);
     run(true);
   }
 
@@ -338,7 +344,7 @@
     state.current = p.id;
     refresh();
     persist();
-    ui.drawer.hidden = true;
+    toggle(ui.drawer, false);
     run(true);
   }
 
@@ -463,7 +469,8 @@
     var token = "t" + Math.random().toString(36).slice(2) + Date.now().toString(36).slice(-4);
     stopFrame("");
     ui.console.textContent = "";
-    ui.empty.hidden = true;
+    toggle(ui.empty, false);
+    toggle(ui.errorBar, false);
 
     frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts");
@@ -494,6 +501,11 @@
     ui.console.appendChild(line);
     while (ui.console.childNodes.length > MAX_LOG) ui.console.removeChild(ui.console.firstChild);
     ui.console.scrollTop = ui.console.scrollHeight;
+    if (kind === "error") {
+      ui.errorTxt.textContent = String(text == null ? "" : text);
+      toggle(ui.errorBar, true);
+      setStatus("فيه خطأ في الكود", true);
+    }
   }
 
   function scheduleRun() {
@@ -642,7 +654,7 @@
       ui.shareHint.textContent = payload.length > MAX_SHARE
         ? "اللينك طويل (" + payload.length + " حرف) — واتساب والمتصفحات بيقصّوه. للحجم ده محتاج سيرفر (Supabase) يخزّن المشروع ويرجّع لينك قصير."
         : "اللينك شايل الكود نفسه جواه (" + payload.length + " حرف) — مفيش سيرفر. أي حد يفتحه يشوف المشروع زي ما هو.";
-      ui.shareModal.hidden = false;
+      toggle(ui.shareModal, true);
       setStatus("اللينك جاهز", false, true);
     }).catch(function (e) {
       setStatus("مش قادر أجهّز اللينك: " + (e && e.message ? e.message : e), true);
@@ -725,13 +737,13 @@
     ui.modalLabel.textContent = label;
     ui.modalInput.value = value || "";
     ui.modalHint.textContent = hint || "";
-    ui.modal.hidden = false;
+    toggle(ui.modal, true);
     ui.modalInput.focus();
     ui.modalInput.select();
     return new Promise(function (resolve) { askResolve = resolve; });
   }
   function closeAsk(value) {
-    ui.modal.hidden = true;
+    toggle(ui.modal, false);
     var r = askResolve;
     askResolve = null;
     if (r) r(value);
@@ -752,6 +764,7 @@
       fileName: $("ed-file-name"), pos: $("ed-pos"), saveState: $("ed-save-state"),
       run: $("ed-run"), autorun: $("ed-autorun"), renameFile: $("ed-rename-file"), deleteFile: $("ed-delete-file"),
       wrap: $("ed-frame-wrap"), empty: $("ed-frame-empty"), console: $("ed-console"),
+      errorBar: $("ed-errorbar"), errorTxt: $("ed-errorbar-txt"), errorX: $("ed-errorbar-x"),
       stop: $("ed-stop"), consoleClear: $("ed-console-clear"),
       status: $("ed-status"), counts: $("ed-counts"), version: $("ed-version"),
       drawer: $("ed-drawer"), drawerClose: $("ed-drawer-close"), projList: $("ed-proj-list"), projNew: $("ed-proj-new"),
@@ -834,6 +847,7 @@
       if (state.autoRun) scheduleRun();
     });
     ui.consoleClear.addEventListener("click", function () { ui.console.textContent = ""; });
+    ui.errorX.addEventListener("click", function () { toggle(ui.errorBar, false); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-device]"), function (b) {
       b.addEventListener("click", function () {
         state.device = b.getAttribute("data-device");
@@ -845,8 +859,8 @@
     });
 
     /* المشاريع */
-    ui.projectsOpen.addEventListener("click", function () { renderProjects(); ui.drawer.hidden = false; });
-    ui.drawerClose.addEventListener("click", function () { ui.drawer.hidden = true; });
+    ui.projectsOpen.addEventListener("click", function () { renderProjects(); toggle(ui.drawer, true); });
+    ui.drawerClose.addEventListener("click", function () { toggle(ui.drawer, false); });
     ui.projNew.addEventListener("click", function () {
       ask("مشروع جديد", "اسم المشروع", "مشروع " + (state.projects.length + 1), "").then(function (v) {
         if (v !== null) newProject(v);
@@ -863,7 +877,7 @@
 
     /* المشاركة */
     ui.shareBtn.addEventListener("click", share);
-    ui.shareClose.addEventListener("click", function () { ui.shareModal.hidden = true; });
+    ui.shareClose.addEventListener("click", function () { toggle(ui.shareModal, false); });
     ui.shareCopy.addEventListener("click", function () {
       copyText(ui.shareOut.value).then(function () { setStatus("اتنسخ ✓", false, true); })
         .catch(function () { ui.shareOut.select(); setStatus("علّم اللينك وانسخه يدوي.", true); });
