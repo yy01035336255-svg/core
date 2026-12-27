@@ -16,6 +16,17 @@
   var el = B.el;
 
   var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  /* الواجهة العامة للفورم بقت على الـworker — دوال سوبابيز اتشالت */
+  var WORKER_HOST = "https://core.yy01035336255.workers.dev";
+
+  /* توكن الجلسة (فايربيز) — الـworker بيعرف صاحب الطلب بيه */
+  function workerAuth() {
+    try {
+      var s = (window.CoreAuth && window.CoreAuth.session && window.CoreAuth.session()) || null;
+      if (!s) s = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      return (s && s.token) ? { "Authorization": "Bearer " + s.token } : {};
+    } catch (e) { return {}; }
+  }
 
   function jobsSession() {
     try {
@@ -46,9 +57,9 @@
   async function dbCall(payload) {
     var session = jobsSession();
     if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الجداول تشتغل.");
-    var response = await fetch(SITE_HOST + "/functions/v1/smalldb", {
+    var response = await fetch(WORKER_HOST + "/smalldb", {
       method: "POST",
-      headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+      headers: Object.assign({ "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" }, workerAuth()),
       body: JSON.stringify(payload)
     });
     var data = await response.json().catch(function () { return null; });
@@ -342,9 +353,9 @@
   async function formCall(payload) {
     var session = jobsSession();
     if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الفورمات تشتغل.");
-    var response = await fetch(SITE_HOST + "/functions/v1/forms", {
+    var response = await fetch(WORKER_HOST + "/forms", {
       method: "POST",
-      headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+      headers: Object.assign({ "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" }, workerAuth()),
       body: JSON.stringify(payload)
     });
     var data = await response.json().catch(function () { return null; });
@@ -370,7 +381,7 @@
   }
 
   function formLink(slug) {
-    return SITE_HOST + "/functions/v1/forms?slug=" + encodeURIComponent(slug);
+    return WORKER_HOST + "/forms?slug=" + encodeURIComponent(slug);
   }
 
   function initFormsPanel() {

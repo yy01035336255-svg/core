@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.78";
+  var APP_VERSION = "3.99.0";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -1913,6 +1913,17 @@
 
 
   var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  /* الواجهة العامة (فورم/API/موقع) بقت على الـworker — دوال سوبابيز اتشالت */
+  var WORKER_HOST = "https://core.yy01035336255.workers.dev";
+
+  /* توكن الجلسة (فايربيز) — الـworker بيعرف صاحب الطلب بيه */
+  function workerAuth() {
+    try {
+      var s = (window.CoreAuth && window.CoreAuth.session && window.CoreAuth.session()) || null;
+      if (!s) s = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      return (s && s.token) ? { "Authorization": "Bearer " + s.token } : {};
+    } catch (e) { return {}; }
+  }
 
   async function publishSite(html, name, makePublic) {
     var session = null;
@@ -1930,13 +1941,13 @@
     });
     if (!response.ok) throw new Error("الحفظ فشل (HTTP " + response.status + ") — جرب تاني.");
     // تسجيل الموقع: مقفول افتراضياً، والعام اختيار صريح
-    var register = await fetch(SITE_HOST + "/functions/v1/site", {
+    var register = await fetch(WORKER_HOST + "/site", {
       method: "POST",
       headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
       body: JSON.stringify({ name: path, is_public: makePublic === true })
     });
     if (!register.ok) throw new Error("اتحفظ بس مش قادر أسجّله — جرب تاني.");
-    return { url: SITE_HOST + "/functions/v1/site?name=" + encodeURIComponent(path), isPublic: makePublic === true, path: path };
+    return { url: WORKER_HOST + "/site?name=" + encodeURIComponent(path), isPublic: makePublic === true, path: path };
   }
 
   function downloadHtml(html, name) {
@@ -2070,7 +2081,7 @@
      بجلسة المستخدم بس. الشغل كله على سوبابيز — مجاني.
   ---------------------------------------------- */
 
-  var MINI_API_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/mini-api";
+  var MINI_API_URL = WORKER_HOST + "/mini-api";
 
   function miniApiSession() {
     try {
@@ -2769,9 +2780,9 @@
     var token = "";
     try { token = String(localStorage.getItem("core.cf.token") || ""); } catch (e) { token = ""; }
     if (!token) throw new Error("محتاج توكن Cloudflare في ⚙️ الأول عشان أولّد الصور.");
-    var response = await fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/functions/v1/cf_publish", {
+    var response = await fetch(WORKER_HOST + "/cf_publish", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: Object.assign({ "Content-Type": "application/json" }, workerAuth()),
       body: JSON.stringify({ token: token, account: "fbef67374209ddafdb601eae75c3da2a", image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: await enrichPrompt(prompt) })
     });
     var data = await response.json().catch(function () { return null; });
@@ -2811,7 +2822,7 @@
   async function formCall(payload) {
     var session = jobsSession();
     if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الفورمات تشتغل.");
-    var response = await fetch(SITE_HOST + "/functions/v1/forms", {
+    var response = await fetch(WORKER_HOST + "/forms", {
       method: "POST",
       headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -2839,7 +2850,7 @@
   }
 
   function formLink(slug) {
-    return SITE_HOST + "/functions/v1/forms?slug=" + encodeURIComponent(slug);
+    return WORKER_HOST + "/forms?slug=" + encodeURIComponent(slug);
   }
 
   function initFormsPanel() {
