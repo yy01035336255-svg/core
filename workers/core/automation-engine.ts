@@ -15,6 +15,8 @@ import triggerNode from "../../automation/nodes/trigger.js";
 import httpNode from "../../automation/nodes/http.js";
 import conditionNode from "../../automation/nodes/condition.js";
 import transformNode from "../../automation/nodes/transform.js";
+import loopNode from "../../automation/nodes/loop.js";
+import splitNode from "../../automation/nodes/split.js";
 import { safeRequest } from "./automation-fetch.ts";
 
 export interface AutoCtx { uid: string; ip: string }
@@ -30,7 +32,7 @@ const CAIRO = "Africa/Cairo";
    عقدة http هي عقدة الكانفاس نفسها، بتشتغل فوق النداء الآمن (منع العناوين الداخلية). */
 const REGISTRY: Record<string, any> = {
   ...CORE_NODES,
-  ...registryFromNodes([triggerNode, httpNode, conditionNode, transformNode]),
+  ...registryFromNodes([triggerNode, httpNode, conditionNode, transformNode, loopNode, splitNode]),
   ...SERVER_NODES,
 };
 
