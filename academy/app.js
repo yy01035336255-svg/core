@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.7";
+  var VERSION = "2.8";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 
@@ -122,6 +122,32 @@
       save();
       if (nameEl) nameEl.textContent = state.name.trim() || "اسم الطالب";
     });
+  }
+
+  /* التطبيق (APK) بيتعرّف عليه من Capacitor أو من بروتوكول الملفات */
+  var IS_APP = !!(window.Capacitor) || location.protocol === "file:" || location.protocol === "capacitor:";
+
+  /* أرقام لاتينية في كل الواجهة (0-9) بدل ٠-٩ */
+  function latinize(root) {
+    if (!root) return;
+    var skip = { PRE: 1, CODE: 1, SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      var el = node.parentNode;
+      while (el && el !== root) { if (skip[el.tagName]) return; el = el.parentNode; }
+      if (/[٠-٩]/.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(/[٠-٩]/g, function (d) {
+          return String(d.charCodeAt(0) - 1632);
+        });
+      }
+    });
+  }
+
+  function renderInto(html) {
+    app.innerHTML = html;
+    latinize(app);
   }
 
   function studentName() {
@@ -307,7 +333,7 @@
     });
     html += "</div>";
 
-    app.innerHTML = html;
+    renderInto(html);
   }
 
   /* ======================== المسار ======================== */
@@ -354,7 +380,7 @@
     }
     html += "</div></div>";
 
-    app.innerHTML = html;
+    renderInto(html);
   }
 
   /* ======================== الدرس ======================== */
@@ -407,7 +433,7 @@
     html += '<p class="done-note" id="saved-note"></p>';
     html += "</article>";
 
-    app.innerHTML = html;
+    renderInto(html);
 
     var codeEl = document.getElementById("code-" + l.id);
     if (codeEl) codeEl.textContent = l.code.text;
@@ -500,7 +526,7 @@
       if (needL > 0) html += "<p>فاضل " + needL + " درس.</p>";
       if (needQ > 0) html += "<p>فاضل " + needQ + " اختبار.</p>";
       html += '<a class="btn" href="#/p/' + esc(p.id) + '">رجوع للمسار</a></div></section>';
-      app.innerHTML = html;
+      renderInto(html);
       bindNameField();
       return;
     }
@@ -529,12 +555,29 @@
     html2 += "</div>";
     html2 += "</section>";
 
-    app.innerHTML = html2;
+    renderInto(html2);
 
     bindNameField();
 
     var printBtn = document.getElementById("print-btn");
-    if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+    if (printBtn) {
+      printBtn.addEventListener("click", function () {
+        var node = document.querySelector(".cert-inner");
+        var hasLibs = typeof window.html2canvas === "function" && window.jspdf && node;
+        if (!hasLibs) { window.print(); return; }
+        printBtn.textContent = "بجهّز الـPDF…";
+        window.html2canvas(node, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+          var img = canvas.toDataURL("image/jpeg", 0.95);
+          var doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+          doc.addImage(img, "JPEG", 0, 0, 210, 297);
+          doc.save("academy-certificate-" + p.id + ".pdf");
+          printBtn.textContent = "اطبع أو احفظ PDF";
+        }).catch(function () {
+          printBtn.textContent = "اطبع أو احفظ PDF";
+          window.print();
+        });
+      });
+    }
   }
 
   /* ======================== الراوتر ======================== */
@@ -603,5 +646,6 @@
   }
 
   /* ======================== البدء ======================== */
+  if (IS_APP) document.documentElement.classList.add("is-app");
   render();
 })();
