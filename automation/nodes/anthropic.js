@@ -5,7 +5,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from './_u
 
 var node = {
   id: 'anthropic',
-  group: 'ai',
+  group: 'ذكاء اصطناعي',
   name: 'Anthropic (Claude)',
   icon: '🧠',
   color: '#d97757',
