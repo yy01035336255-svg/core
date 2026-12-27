@@ -5,7 +5,7 @@ import { ok, fail, get, setPath, isObj, toText, parseJson } from './_util.js';
 
 var node = {
   id: 'transform',
-  group: 'data',
+  group: 'بيانات',
   name: 'تحويل',
   icon: '🔄',
   color: '#14b8a6',
