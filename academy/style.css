@@ -1,10 +1,11 @@
 /* ============================================================
-   أكاديمية مستر يوسف — نفس هوية اللوحة (ألوان، خط، كروت)
+   أكاديمية مستر يوسف — v2.2: أبيض وأسود + لمسة أصفر فاتح (بدون أخضر)
    ============================================================ */
 :root{
-  --bg:#f6f5f2; --card:#ffffff; --ink:#1c1c1e; --muted:#6b6b70;
-  --line:#e6e3dd; --accent:#0f6b5c; --accent-soft:#e7f1ef;
-  --warn:#8a4b00; --warn-soft:#fdf3e3; --err:#a3271f; --err-soft:#fdeceb;
+  --bg:#FDFBF2; --card:#ffffff; --ink:#16150F; --muted:#6E6A61;
+  --line:#E7E1D0; --accent:#111111; --accent-soft:#FBF3D6;
+  --warn:#8A5A00; --warn-soft:#FDF4DF; --err:#A33327; --err-soft:#FBEAE7;
+  --yellow:#FBF3D6;
   --radius:14px;
 }
 *{box-sizing:border-box}
@@ -24,7 +25,7 @@ a{color:var(--accent);text-decoration:none}
 .logo{width:34px;height:34px;border-radius:9px;display:block;flex:0 0 auto}
 .brand-text{font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-side{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.badge{font-size:.74rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.badge{font-size:.74rem;color:var(--ink);background:var(--yellow);border:1px solid #EDE2B8;border-radius:999px;padding:3px 9px}
 .back{font-size:.8rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 .back:hover{background:var(--accent-soft)}
 
@@ -38,19 +39,19 @@ a{color:var(--accent);text-decoration:none}
 .btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:12px;
   background:var(--accent);color:#fff;padding:11px 18px;text-align:center}
 .btn:hover{filter:brightness(.94)}
-.btn.ghost{background:var(--card);color:var(--accent);border:1px solid var(--line)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--ink)}
 .btn.wide{display:block;width:100%;margin-top:14px}
 .btn[disabled]{opacity:.5;cursor:default}
 
 /* ---------- شريط التقدّم ---------- */
-.bar{height:9px;background:#eeebe5;border-radius:999px;overflow:hidden}
+.bar{height:9px;background:#EFE9D9;border-radius:999px;overflow:hidden}
 .bar > i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .35s ease}
 
 /* ---------- كروت المسارات ---------- */
 .cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:16px 0 28px}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   padding:16px;color:var(--ink);box-shadow:0 1px 2px rgba(16,33,29,.04)}
-.card:hover{border-color:#cfc9bf}
+.card:hover{border-color:#CFC7B2}
 .card-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .card-icon{font-size:1.4rem;line-height:1}
 .card-title{font-weight:800;font-size:1.02rem;margin:0}
@@ -86,15 +87,15 @@ a{color:var(--accent);text-decoration:none}
 .code-lang{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .copy{background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--accent);
   font:inherit;font-size:.74rem;font-weight:700;padding:4px 10px;cursor:pointer}
-pre{margin:0;background:#16211d;color:#e9f1ee;border-radius:12px;padding:14px;overflow:auto;
+pre{margin:0;background:#17160F;color:#F6F2E6;border-radius:12px;padding:14px;overflow:auto;
   direction:ltr;text-align:left;font-size:.82rem;line-height:1.65;
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;white-space:pre}
 code{font-family:inherit}
-p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-radius:6px;padding:1px 5px;
+p code,li code,.note code{background:var(--accent-soft);color:#3A382E;border-radius:6px;padding:1px 5px;
   font-size:.85em;direction:ltr;display:inline-block}
 
 /* ---------- التمرين ---------- */
-.exercise{background:var(--warn-soft);border:1px solid #f0dfc2}
+.exercise{background:var(--card);border:1px dashed #DCD3BC}
 .exercise h2{color:var(--warn)}
 
 /* ---------- الاختبار ---------- */
@@ -104,16 +105,16 @@ p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-rad
 .q-text{font-weight:700;font-size:.92rem;margin:0 0 10px}
 .opts{display:grid;gap:8px}
 .opt{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);border-radius:11px;
-  padding:9px 11px;font-size:.88rem;cursor:pointer;background:#fcfbf9}
-.opt:hover{border-color:#cfc9bf}
+  padding:9px 11px;font-size:.88rem;cursor:pointer;background:#FEFCF6}
+.opt:hover{border-color:#CFC7B2}
 .opt input{margin-top:5px;accent-color:var(--accent);flex:0 0 auto}
-.opt.correct{border-color:#1e7d4f;background:#eef7f1}
+.opt.correct{border-color:#111111;background:var(--yellow)}
 .opt.wrong{border-color:var(--err);background:var(--err-soft)}
 .why{margin:10px 0 0;font-size:.84rem;color:var(--muted);display:none}
 .why.show{display:block}
 .quiz-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .score{font-size:.86rem;font-weight:700}
-.score.ok{color:#1e7d4f}
+.score.ok{color:#111111}
 .score.bad{color:var(--err)}
 
 /* ---------- تنقّل الدرس ---------- */
@@ -148,7 +149,7 @@ p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-rad
 /* ---------- بطاقة الشهادة في صفحة المسار ---------- */
 .cert-box{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px dashed var(--line);
   border-radius:var(--radius);padding:16px;margin:0 0 28px}
-.cert-box.open{border-style:solid;border-color:#bfe0cf;background:#f7fbf9}
+.cert-box.open{border-style:solid;border-color:#111111;background:#FFFDF3}
 .cert-box h2{font-size:.98rem;margin:0 0 6px}
 .cert-box p{margin:0 0 10px;font-size:.86rem;color:var(--muted)}
 .cert-icon{font-size:1.8rem;line-height:1}
@@ -159,7 +160,7 @@ p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-rad
 .cert-inner{
   background:var(--card); border:2px solid var(--accent); border-radius:20px;
   padding:28px 22px; text-align:center; box-shadow:0 2px 10px rgba(16,33,29,.06);
-  background-image:radial-gradient(circle at top right,#eef7f1,transparent 60%);
+  background-image:radial-gradient(circle at top right,var(--yellow),transparent 62%);
 }
 .cert-badge{font-size:2.4rem;line-height:1;margin-bottom:6px}
 .cert-kicker{margin:0 0 4px;font-size:.78rem;letter-spacing:.5px;color:var(--muted)}
@@ -178,7 +179,7 @@ p code,li code,.note code{background:var(--accent-soft);color:#0b4f43;border-rad
   .topbar,.foot,.cert-actions,.update-line,.name-field{display:none !important}
   body{background:#fff}
   .wrap{max-width:none;padding:0}
-  .cert-inner{border-color:#0f6b5c;box-shadow:none;page-break-inside:avoid}
+  .cert-inner{border-color:#111111;box-shadow:none;page-break-inside:avoid}
   .cert{padding:0}
 }
 @media (max-width:430px){
