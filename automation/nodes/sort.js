@@ -5,7 +5,7 @@ import { ok, fail, get, toText } from './_util.js';
 
 var node = {
   id: 'sort',
-  group: 'data',
+  group: 'بيانات',
   name: 'ترتيب (Sort)',
   icon: '↕️',
   color: '#7c3aed',
