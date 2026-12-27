@@ -185,7 +185,10 @@
   function enter(session) {
     loginBox.classList.add("hidden");
     who.classList.remove("hidden");
-    who.innerHTML = "داخل بحساب <b>" + (session.email || "") + "</b>";
+    who.textContent = "داخل بحساب ";
+    var em = document.createElement("b");
+    em.textContent = session.email || "";
+    who.appendChild(em);
     loadQueue();
   }
 
