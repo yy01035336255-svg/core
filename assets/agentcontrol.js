@@ -313,7 +313,6 @@
   function cmdAdd(text) {
     var clean = String(text == null ? "" : text).trim();
     if (clean.length < 2) return Promise.reject(new Error("اكتب الأمر الأول"));
-    if (pauseState().paused) return Promise.reject(new Error("الإيجنت موقوف — شغّله الأول من زرار الإيقاف"));
     if (!session()) {
       var list = localList(QUEUE_KEY);
       list.push({ id: "local-" + Date.now(), text: clean, status: "queued", note: "", position: list.length, created_at: new Date().toISOString() });
@@ -438,7 +437,6 @@
       lastPoll = Date.now();
       paintPoll();
       if (queueBusy) return;
-      if (pauseState().paused) return;
       agentSwitch().then(function (sw) {
         if (!sw.enabled || sw.paused) return;
         return cmdLoad().then(function (rows) {
@@ -474,9 +472,6 @@
       var chain = Promise.resolve();
       todo.forEach(function (row) {
         chain = chain.then(function () {
-          if (pauseState().paused) {
-            return cmdPatch(row.id, { status: "queued", note: "اتوقف بزرار الإيقاف" });
-          }
           var before = usageTotals();
           var startedAt = Date.now();
           return cmdPatch(row.id, { status: "running", note: "اتلقّط " + stamp(new Date()) })
@@ -524,173 +519,6 @@
   function isNight() {
     var hour = new Date().getHours();
     return hour >= 0 && hour < 6;
-  }
-
-  /* ---------- زرار الإيقاف + حالة الإيجنت ---------- */
-
-  var PAUSE_KEY = "agent.pause.v1";
-  var pauseTick = null;
-  var pauseHost = null;
-  var accountHost = null;
-
-  function pauseState() {
-    var raw = null;
-    try { raw = JSON.parse(store.get(PAUSE_KEY, "null") || "null"); } catch (e) { raw = null; }
-    var until = raw && raw.until ? Number(raw.until) : 0;
-    return {
-      paused: until > Date.now(),
-      until: until,
-      enabled: raw && raw.enabled === false ? false : true,
-      at: raw && raw.at ? raw.at : ""
-    };
-  }
-
-  function writePause(until, enabled) {
-    var payload = { until: until || 0, enabled: enabled !== false, at: new Date().toISOString() };
-    try { store.set(PAUSE_KEY, JSON.stringify(payload)); } catch (e) {}
-    return payload;
-  }
-
-  function pauseSync(until, enabled) {
-    if (!session()) return Promise.resolve("local");
-    return rest("/agent_switch?on_conflict=id", {
-      method: "POST",
-      prefer: "resolution=merge-duplicates,return=minimal",
-      body: [{ id: "main", enabled: enabled !== false, paused_until: until ? new Date(until).toISOString() : null, updated_at: new Date().toISOString() }]
-    }).then(function () { return "cloud"; }, function () { return "local"; });
-  }
-
-  function agentPause(hours) {
-    var ms = Math.max(1, Number(hours || 24)) * 3600 * 1000;
-    var until = Date.now() + ms;
-    writePause(until, true);
-    running = null;
-    queueBusy = false;
-    try { if (window.CoreAgent && typeof window.CoreAgent.abort === "function") window.CoreAgent.abort(); } catch (e) {}
-    document.dispatchEvent(new CustomEvent("agent:pause", { detail: { paused: true, until: until } }));
-    return pauseSync(until, true).then(function (where) { renderPause(); refreshQueue(); paintStatus(); return where; });
-  }
-
-  function agentResume() {
-    writePause(0, true);
-    document.dispatchEvent(new CustomEvent("agent:pause", { detail: { paused: false, until: 0 } }));
-    return pauseSync(0, true).then(function (where) { renderPause(); refreshQueue(); paintStatus(); return where; });
-  }
-
-  function remainText(until) {
-    var left = Math.max(0, Math.floor((until - Date.now()) / 1000));
-    var h = Math.floor(left / 3600);
-    var m = Math.floor((left % 3600) / 60);
-    var sec = left % 60;
-    return (h > 0 ? h + ":" : "") + ("0" + m).slice(-2) + ":" + ("0" + sec).slice(-2);
-  }
-
-  function renderPause() {
-    if (!pauseHost) return;
-    pauseHost.innerHTML = "";
-    var st = pauseState();
-    var box = groupShell("زرار الإيقاف", "الإيقاف بيقطع أي أمر جاري في الطابور فورًا، وبيمنع أي أمر جديد لغاية ما تشغّله تاني. الحالة محفوظة على جهازك وبتتزامن مع حسابك لما يكون متاح.");
-
-    var host = el("div", "ac-pause");
-
-    var state = el("div", "ac-pause-state" + (st.paused ? " off" : ""));
-    var dot = el("span", "ac-dot" + (st.paused ? " off" : ""));
-    state.appendChild(dot);
-    var label = el("b", null, st.paused ? "الإيجنت موقوف" : "الإيجنت شغال");
-    state.appendChild(label);
-    if (st.paused) {
-      state.appendChild(el("span", "ac-count", "فاضل " + remainText(st.until)));
-    }
-    host.appendChild(state);
-
-    var btns = el("div", "ac-tools");
-    if (st.paused) {
-      var resume = el("button", "solid", "شغّله تاني");
-      resume.type = "button";
-      resume.addEventListener("click", function () {
-        resume.disabled = true;
-        agentResume().then(function () { resume.disabled = false; });
-      });
-      btns.appendChild(resume);
-      var extend = el("button", null, "مدّ الإيقاف ٢٤ ساعة كمان");
-      extend.type = "button";
-      extend.addEventListener("click", function () { agentPause(24); });
-      btns.appendChild(extend);
-    } else {
-      var stop = el("button", "stop", "إيقاف الإيجنت ٢٤ ساعة");
-      stop.type = "button";
-      stop.addEventListener("click", function () {
-        stop.disabled = true;
-        agentPause(24).then(function () { stop.disabled = false; });
-      });
-      btns.appendChild(stop);
-      var shortStop = el("button", null, "إيقاف ساعة");
-      shortStop.type = "button";
-      shortStop.addEventListener("click", function () { agentPause(1); });
-      btns.appendChild(shortStop);
-    }
-    host.appendChild(btns);
-
-    var note = el("div", "ac-note");
-    note.textContent = st.paused
-      ? "أي أمر جديد هيترفض برسالة «الإيجنت موقوف — شغّله الأول». والطابور مش هيلقط حاجة."
-      : "لو دوست إيقاف، أي أمر شغال دلوقتي هيتوقف في ثانيته.";
-    host.appendChild(note);
-
-    box.appendChild(host);
-    pauseHost.appendChild(box);
-
-    if (st.paused && !pauseTick) {
-      pauseTick = setInterval(function () {
-        var now = pauseState();
-        if (!now.paused) {
-          clearInterval(pauseTick);
-          pauseTick = null;
-          renderPause();
-          refreshQueue();
-          return;
-        }
-        var c = pauseHost.querySelector(".ac-count");
-        if (c) c.textContent = "فاضل " + remainText(now.until);
-      }, 1000);
-    }
-    if (!st.paused && pauseTick) {
-      clearInterval(pauseTick);
-      pauseTick = null;
-    }
-  }
-
-  function renderAccount() {
-    if (!accountHost) return;
-    accountHost.innerHTML = "";
-    var box = groupShell("حساب الإيجنت", "الحساب اللي الإيجنت بيشتغل عليه، وحالته دلوقتي في مكان واحد.");
-    var host = el("div", "ac-acct");
-
-    var s = session();
-    var acct = "مفيش حساب متصل";
-    var mode = "على الجهاز بس";
-    try {
-      var raw = JSON.parse(store.get("core.auth.session", "") || "null");
-      if (raw && raw.email) acct = raw.email;
-      if (raw && raw.mode) mode = raw.mode === "supabase" ? "سحابة" : String(raw.mode);
-    } catch (e) {}
-    if (!s) mode = "على الجهاز بس";
-
-    var rows = [
-      ["الحساب", acct],
-      ["نوع الاتصال", mode],
-      ["حالة الإيجنت", pauseState().paused ? "موقوف" : "شغال"],
-      ["في الطابور", String(queueRows.filter(function (r) { return r.status === "queued"; }).length)]
-    ];
-    rows.forEach(function (pair) {
-      var line = el("div", "ac-acct-row");
-      line.appendChild(el("span", "ac-acct-k", pair[0]));
-      line.appendChild(el("span", "ac-acct-v", pair[1]));
-      host.appendChild(line);
-    });
-
-    box.appendChild(host);
-    accountHost.appendChild(box);
   }
 
   /* ---------- مساعدات ---------- */
@@ -845,18 +673,6 @@
       "#sec-agentcontrol .ac-pval{flex:1;min-width:0;color:#5c4747;word-break:break-word}",
       "#sec-agentcontrol .ac-vbox{padding:11px 14px;display:flex;flex-direction:column;gap:8px}",
       "#sec-agentcontrol .ac-say{flex:0 0 auto}",
-      "#sec-agentcontrol .ac-pause{padding:12px 14px;display:flex;flex-direction:column;gap:9px}",
-      "#sec-agentcontrol .ac-pause-state{display:flex;align-items:center;gap:9px;font-size:14.5px;color:var(--ag-ink)}",
-      "#sec-agentcontrol .ac-pause-state.off{color:#b91c1c}",
-      "#sec-agentcontrol .ac-dot{width:11px;height:11px;border-radius:50%;background:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.16)}",
-      "#sec-agentcontrol .ac-dot.off{background:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.16)}",
-      "#sec-agentcontrol .ac-count{font-size:12.5px;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:999px;padding:2px 10px;font-variant-numeric:tabular-nums}",
-      "#sec-agentcontrol .ac-tools button.stop{background:#b91c1c;color:#fff;border-color:#b91c1c}",
-      "#sec-agentcontrol .ac-acct{padding:6px 14px 10px;display:flex;flex-direction:column}",
-      "#sec-agentcontrol .ac-acct-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #f3e4e4;font-size:13px}",
-      "#sec-agentcontrol .ac-acct-row:last-child{border-bottom:0}",
-      "#sec-agentcontrol .ac-acct-k{color:#8a6161}",
-      "#sec-agentcontrol .ac-acct-v{font-weight:700;color:var(--ag-ink);word-break:break-word;text-align:left}",
       "@media (max-width:520px){#sec-agentcontrol .ac-row{padding:10px 11px}#sec-agentcontrol .ac-desc{font-size:12px}}"
     ].join("\n");
     var style = document.createElement("style");
@@ -1110,7 +926,6 @@
     host.appendChild(list);
     box.appendChild(host);
     queueHost.appendChild(box);
-    if (accountHost) renderAccount();
   }
 
   function renderProject(rows) {
@@ -1521,12 +1336,6 @@
     statusEl = el("div", "ac-sum");
     root.appendChild(statusEl);
 
-    pauseHost = el("div");
-    root.appendChild(pauseHost);
-
-    accountHost = el("div");
-    root.appendChild(accountHost);
-
     tasksHost = el("div");
     root.appendChild(tasksHost);
 
@@ -1552,8 +1361,6 @@
     root.appendChild(needsHost);
 
     renderTasks([]);
-    renderPause();
-    renderAccount();
     renderQueue([]);
     renderProject([]);
     renderVoice();
@@ -1569,7 +1376,6 @@
     refreshQueue().then(function () {
       var pending = queueRows.filter(function (row) { return row.status === "queued"; });
       if (!pending.length) return;
-      if (pauseState().paused) return;
       agentSwitch().then(function (sw) { if (sw.enabled && !sw.paused) runQueue(); }, function () {});
     });
     refreshProject();
@@ -1599,13 +1405,6 @@
       return logWrite({ text: text, ok: ok, tool: "", ms: 0 }, source || "main");
     },
     memory: { load: memoryLoad, save: memorySave, remove: memoryDelete }
-  };
-
-  window.CoreAgentPause = {
-    state: pauseState,
-    pause: agentPause,
-    resume: agentResume,
-    isPaused: function () { return pauseState().paused; }
   };
 
   window.CoreAgentQueue = {
