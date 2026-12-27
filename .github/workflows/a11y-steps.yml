@@ -1,6 +1,6 @@
 name: a11y-steps
 
-# أداة: بتحط لقطة step2a.png (نسخة «Downloads») في apps/a11y
+# أداة: بتحط لقطة خطوة 2 (نسخة «Downloads») في apps/a11y باسم جديد
 on:
   workflow_dispatch:
 
@@ -14,16 +14,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: نزّل اللقطة الصح وحطها
         run: |
-          curl -sL -o apps/a11y/step2a.png "https://raw.githubusercontent.com/yy01035336255-svg/core/50f91ed6a7a381ee316ab0e2d275092a68824970/dist/steps-2-unknown.png"
-          ls -l apps/a11y/step2a.png
-          md5sum apps/a11y/step2a.png
-          test "$(md5sum apps/a11y/step2a.png | cut -d' ' -f1)" = "9f7186c48319b2caab94b9755a2e74ac"
+          curl -sL -o apps/a11y/step2-permission.png "https://raw.githubusercontent.com/yy01035336255-svg/core/50f91ed6a7a381ee316ab0e2d275092a68824970/dist/steps-2-unknown.png"
+          ls -l apps/a11y/step2-permission.png
+          md5sum apps/a11y/step2-permission.png
+          test "$(md5sum apps/a11y/step2-permission.png | cut -d' ' -f1)" = "9f7186c48319b2caab94b9755a2e74ac"
       - name: نشر
         run: |
           git config user.name "a11y-bot"
           git config user.email "a11y-bot@users.noreply.github.com"
-          git add -f apps/a11y/step2a.png
-          git commit -m "a11y: صورة السماح بنسخة Downloads" || true
+          git add -f apps/a11y/step2-permission.png
+          git commit -m "a11y: صورة السماح بنسخة Downloads باسم جديد" || true
           for i in 1 2 3; do
             if git push origin HEAD:main; then break; fi
             git pull --rebase origin main || true
