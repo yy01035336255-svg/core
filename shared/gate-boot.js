@@ -1,3 +1,25 @@
+/* الإعداد — نفس قيم assets/backend-config.js، لأن الأقسام مش بتحمّل الباندل */
+if (!window.YC_CONFIG) {
+  window.YC_CONFIG = {
+    backend: "firebase",
+    fallback: null,
+    ownerEmail: "yy01035336255@gmail.com",
+    firebase: {
+      apiKey: "AIzaSyBJ4mcGtnn1SLZWrbsxbB4KkJ05vHYNR0c",
+      authDomain: "youssef-core.firebaseapp.com",
+      projectId: "youssef-core",
+      storageBucket: "youssef-core.firebasestorage.app",
+      messagingSenderId: "534401738647",
+      appId: "1:534401738647:web:ef8ea3303cec770a46c6d2"
+    },
+    supabase: { url: "https://jbmhwoxrvcokvsaerlla.supabase.co", key: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa" },
+    settingsDoc: "owner",
+    legacySettingsPrefix: "user_id_"
+  };
+  window.YC = window.YC || {};
+  window.YC.config = window.YC_CONFIG;
+}
+
 /* ============================================================
    تحميل طبقة Firebase مع كل قسم — قبل أي كود تاني في الصفحة.
    الأقسام بتحمّل الملف ده، فبنضيف الإعداد وطبقة Firestore والتوافق
