@@ -1,0 +1,50 @@
+# جاهز للنقل لـ .github/workflows/desktop.yml بعد موافقة مستر يوسف.
+# بيبني نسخ سطح المكتب التلاتة (mac dmg · win nsis · linux AppImage) من academy/desktop.
+name: desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "academy/**"
+      - "academy/desktop/**"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: academy/desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: تثبيت
+        run: npm install --no-audit --no-fund
+
+      - name: بناء
+        run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: رفع الملفات
+        uses: actions/upload-artifact@v4
+        with:
+          name: academy-desktop-${{ matrix.os }}
+          path: |
+            academy/desktop/release/*.dmg
+            academy/desktop/release/*.exe
+            academy/desktop/release/*.AppImage
+          if-no-files-found: warn

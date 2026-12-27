@@ -1,0 +1,29 @@
+{
+  "name": "academy-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "أكاديمية مستر يوسف — نسخة سطح المكتب (Electron)",
+  "main": "main.js",
+  "scripts": {
+    "web": "node copy-web.cjs",
+    "start": "npm run web && electron .",
+    "dist": "npm run web && electron-builder",
+    "dist:mac": "npm run web && electron-builder --mac",
+    "dist:win": "npm run web && electron-builder --win",
+    "dist:linux": "npm run web && electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^31.3.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.youssef.academy",
+    "productName": "Academy",
+    "artifactName": "academy-${os}-${arch}.${ext}",
+    "files": ["main.js", "web/**/*"],
+    "directories": { "output": "release", "buildResources": "build" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.education" },
+    "win": { "target": ["nsis"] },
+    "linux": { "target": ["AppImage"], "category": "Education" }
+  }
+}
