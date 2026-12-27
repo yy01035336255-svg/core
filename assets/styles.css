@@ -2412,3 +2412,63 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
   .switches-master { background: #0b1220; border-color: #1f2937; }
   .switches-row { border-color: #1f2937; }
 }
+
+/* ============================================================
+   طبقة تناسق شاشات الأدوات (v3.99.x)
+   ------------------------------------------------------------
+   كل شاشة ليها نفس شكل العنوان والوصف والزرار الأساسي، وأهداف
+   لمس مريحة على الموبايل (360)، وحالة فاضية موحّدة، وتفاصيل
+   طويلة بتتطوى بدل ما تزحم الشاشة.
+   ستايل بس — مفيش أي لمس لمنطق أي أداة أو مفاتيح التخزين.
+   ============================================================ */
+
+/* ١) رأس الشاشة: عنوان واضح + وصف سطر واحد */
+.section .auto-head h2,
+.section .card-title { font-size: 17.5px; font-weight: 800; line-height: 1.45; letter-spacing: 0; }
+.section .auto-head .status { flex: 0 0 auto; font-size: 12.5px; }
+.screen-desc {
+  font-size: 13.5px; color: var(--muted); line-height: 1.75;
+  margin: 2px 0 10px; max-width: 62ch;
+}
+.section .hint { line-height: 1.8; }
+
+/* ٢) الزرار الأساسي: باين وواضح، وبارتفاع لمس مريح */
+.section button.primary { min-height: 44px; font-weight: 800; padding: 11px 18px; }
+
+/* ٣) تفاصيل مطوية بدل وصف طويل */
+.more { margin: 2px 0 10px; }
+.more > summary {
+  cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--accent);
+  list-style: none; display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 0; min-height: 32px;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before { content: "＋"; font-size: 12px; }
+.more[open] > summary::before { content: "－"; }
+.more > p {
+  margin: 4px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.85;
+  border-inline-start: 2px solid var(--line); padding-inline-start: 10px;
+}
+
+/* ٤) حالة فاضية موحّدة: بتقول للمستخدم يعمل إيه */
+.empty-state {
+  border: 1px dashed var(--line); border-radius: 12px; background: #fbfaf8;
+  padding: 14px; margin: 10px 0 0; text-align: start;
+}
+.empty-state__title { margin: 0 0 4px; font-size: 14px; font-weight: 800; }
+.empty-state__hint { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.8; }
+
+/* ٥) مفيش سكرول أفقي: جداول وصور بتتقصّر على عرض الشاشة */
+.table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.section table { max-width: 100%; }
+.section img, .section svg, .section pre { max-width: 100%; }
+
+/* ٦) موبايل 360: أهداف لمس أكبر، وزرار أساسي بعرض الشاشة */
+@media (max-width: 480px) {
+  .section button.mini,
+  .section button.ghost.small { min-height: 40px; padding: 9px 13px; font-size: 13px; }
+  .section .actions { gap: 8px; }
+  .section .actions > button.primary { flex: 1 1 100%; }
+  .section .auto-head { flex-wrap: wrap; row-gap: 2px; }
+  .screen-desc, .more > p { max-width: 100%; }
+}
