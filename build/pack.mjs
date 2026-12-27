@@ -129,7 +129,9 @@ for (const site of SITES) {
       { src: "../hub/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
     ]
   }, null, 2) + "\n");
-  writeFileSync(join(target, "sw.js"), SW);
+  /* الأكاديمية عندها عامل خدمة خاص بيها (academy/sw.js) بيحفظ كل الملفات
+     من أول زيارة — مش بنكتب عليه العامل العام. */
+  if (site.dir !== "academy") writeFileSync(join(target, "sw.js"), SW);
   writeFileSync(join(target, "icon.svg"), iconSvg(site));
   inject(join(target, "index.html"), "</head>", '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="../hub/icon-180.png">\n');
   inject(join(target, "index.html"), "</body>", '<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>\n', "last");
