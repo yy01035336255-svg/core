@@ -259,6 +259,10 @@
 
   async function startOAuth(provider, redirectTo) {
     var cfg = config();
+    /* جيت هاب: كان بيفتح صفحة سوبابيز اللي اتشالت — بنقولها بصراحة بدل نافذة فاضية */
+    if (provider === "github" && !(root.YC && typeof root.YC.signInGithub === "function")) {
+      return { ok: false, message: "الدخول بجيت هاب محتاج تسجيل تطبيق OAuth على جيت هاب — استخدم جوجل أو الإيميل والباسورد دلوقتي." };
+    }
     /* Firebase: الدخول بجوجل بقى مباشر — مفيش سوبابيز في النص */
     if (provider === "google" && root.YC && typeof root.YC.signInGoogle === "function") {
       try {
