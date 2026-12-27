@@ -1,14 +1,30 @@
 # عُقد الأتمتة — التعاقد بين الملفات دي والمحرك والكانفاس
 
-كل نوع عقدة في ملف مستقل جوه `automation/nodes/`. الملف الواحد فيه تعريف العقدة **وكود تنفيذها**.
-الملفات ES Modules — بتتحمّل بـ `<script type="module">` أو `import` من `automation/nodes/index.js`.
+كل نوع عقدة في ملف مستقل. عُقد التكاملات في `automation/nodes/integrations/`، والباقي في `automation/nodes/`.
+الملفات ES Modules — بتتحمّل من `automation/nodes/index.js`.
+
+## الأقسام (group)
+
+سبعة أقسام، ودي القيم العربي المعتمدة لحقل `group`، وترتيبها في لوحة الإضافة هو ده بالظبط:
+
+| # | group | الأيقونة |
+| --- | --- | --- |
+| ١ | `ذكاء اصطناعي` | 🤖 |
+| ٢ | `برمجة` | 🧑‍💻 |
+| ٣ | `سوشيال ميديا` | 📣 |
+| ٤ | `تواصل` | ✉️ |
+| ٥ | `بيانات` | 🗃️ |
+| ٦ | `تحكم في المسار` | 🔀 |
+| ٧ | `أساسي` | ⚙️ |
+
+`index.js` بيحوّل أي قيمة قديمة (زي `integration` أو `logic`) للقسم العربي الصح، و`catalog()` بترتّب بالأقسام دي.
 
 ## شكل العقدة
 
 ```js
 export default {
   id: 'http',                 // معرّف ثابت، ما يتغيّرش أبدًا (بيتحفظ في المسارات المحفوظة)
-  group: 'action',            // trigger | action | logic | integration
+  group: 'برمجة',             // واحد من الأقسام السبعة فوق
   name: 'طلب HTTP',           // الاسم العربي اللي يظهر على الكانفاس
   icon: '🌐',                 // أيقونة (إيموجي)
   color: '#3b82f6',           // لون الكارت
@@ -33,8 +49,7 @@ export default {
 - `select` لازم معاه `options: [{value,label}]`.
 - `keyvalue`: صفوف `{key, value}` (أو `"key=value"` لكل سطر).
 - `conditionlist`: صفوف `{left, op, right}` — `op` من `OPERATORS` في `_util.js`.
-- `showIf`: `{field, equals}` أو `{field, in:[...]}` أو `{field, notEquals}` — الحقل يظهر بس لو الشرط اتحقق.
-- `required: true` = لازم يتتحقق قبل التشغيل (`validate()` في `index.js`).
+- `showIf`: `{field, equals}` أو `{field, in:[...]}` أو `{field, notEquals}`.
 
 ## التشغيل
 
@@ -42,9 +57,7 @@ export default {
 execute(ctx) -> Promise<{ ok: boolean, data: any, error: string|null }>
 ```
 
-`ctx`:
-
-| حقل | معناه |
+| حقل ctx | معناه |
 | --- | --- |
 | `ctx.input` | ناتج العقدة اللي قبلها (`data` منها) |
 | `ctx.params` | قيم حقول العقدة دي |
@@ -52,62 +65,64 @@ execute(ctx) -> Promise<{ ok: boolean, data: any, error: string|null }>
 | `ctx.secrets` | مفاتيح المستخدم من الإعدادات — **عمرها ما تتحفظ في المسار ولا تظهر في أي ناتج** |
 | `ctx.request` | للمُشغِّل: `{method, headers, query}` |
 | `ctx.http` | اختياري — لو المحرك وفّره، بيستخدمه بدل `fetch` (بروكسي للـ CORS) |
-| `ctx.runIsolated` | اختياري — لو المحرك وفّره، عقدة الكود بتستخدمه |
+| `ctx.runIsolated` | اختياري — عزل عقدة الكود |
+| `ctx.error` | لمشغّل الأخطاء: `{nodeId, nodeName, message, workflowId}` |
 | `ctx.log` | دالة تسجيل |
 
-**مخرج موحّد:** `{ok, data, error}`. `error` نص عربي مفهوم للمستخدم، أو `null` لو نجح.
+## توجيه الفروع
 
-### توجيه الفروع
-
-- عقدة `condition`: `data.branch` = `'true'` أو `'false'`، والمحرك يكمّل على المخرج اللي بالاسم ده.
+- `condition`: `data.branch` = `'true'` / `'false'`.
+- `switch`: `data.branch` = `'0'` / `'1'` ... أو `'fallback'`.
+- `filter`: `data.items` + `data.branch` = `'main'` أو `'empty'`.
+- `loop`: `data.items` و`data.batches` — المحرك يلف ويشغّل `each` لكل عنصر ثم `done`.
+- `split`: بيرجّع `data.items` (يتحط قبله `loop`).
+- `respond-webhook`: `data.response = {status, headers, body}`.
 - باقي العُقد: مخرج واحد `main`.
 
-## المُشغِّل
-
-`trigger.schedule(params)` بيرجّع:
+## السجل (index.js)
 
 ```js
-{ kind: 'interval', minutes: 60, timezone }          // كل ساعة
-{ kind: 'cron', expr: '0 9 * * *', timezone }        // كل يوم ٩ صباحًا
-null                                                 // مش جدولة (يدوي / ويب هوك)
+import { NODES, NODE_MAP, getNode, catalog, sections, GROUPS, REQUIRED_SECRETS, validate } from './index.js';
 ```
 
-## المفاتيح
+- `catalog()` — كل العُقد بدون الدوال، مرتّبة بالأقسام.
+- `sections()` — `[{id, label, icon, nodes:[...]}]` جاهزة لبناء لوحة الإضافة.
+- `getNode(id)` — تعريف العقدة عشان المحرك ينفّذها.
+- `REQUIRED_SECRETS` — كل المفاتيح المطلوبة من المستخدم (اسم + مين بيستخدمها + شرح).
+- `index.js` بيستورد `integrations/index.js` تلقائيًا، فمفيش تسجيل يدوي.
 
-- عقدة `ai` و`slack` و`sheets` و`gmail` محتاجة مفتاح/توكن من إعدادات المستخدم.
-- المفتاح بيتقرأ من `ctx.secrets[<keyName>]` بس. ممنوع يتكتب في الحقول، وممنوع يظهر في `data` أو `error` (كل العُقد بتعمل `scrub` و`maskSecret`).
-- لو المفتاح ناقص: `ok:false` مع رسالة "ضيفه من إعدادات اللوحة" — مش خطأ تقني.
+## القائمة الحالية (٣٠ نوع)
 
-## الاسم والأيقونة
+**ذكاء اصطناعي:** `ai` · `anthropic` · `ai-embeddings` · `ai-agent`
 
-الأسماء والأيقونات هنا هي المرجع للكانفاس: `catalog()` في `index.js` بيرجّعها جاهزة.
+**برمجة:** `http` · `code`
 
-## القائمة الحالية (١٤ عقدة)
+**سوشيال ميديا:** (من التكاملات)
 
-| id | الاسم | المجموعة | مداخل | مخارج | مفتاح؟ |
-| --- | --- | --- | --- | --- | --- |
-| `trigger` | المُشغِّل | trigger | 0 | main | لا |
-| `http` | طلب HTTP | action | 1 | main | لا |
-| `condition` | شرط (If) | logic | 1 | true / false | لا |
-| `code` | كود JS | logic | 1 | main | لا |
-| `transform` | تحويل | logic | 1 | main | لا |
-| `ai` | وكيل ذكاء اصطناعي | action | 1 | main | نعم — `aiKey` |
-| `delay` | تأخير | logic | 1 | main | لا |
-| `loop` | تكرار | logic | 1 | each / done | لا |
-| `merge` | دمج | logic | 2 | main | لا |
-| `split` | تقسيم | logic | 1 | main | لا |
-| `slack` | Slack | integration | 1 | main | نعم — `slackWebhook` أو `slackToken` |
-| `sheets` | Google Sheets | integration | 1 | main | نعم — `googleToken` |
-| `gmail` | Gmail (إرسال) | integration | 1 | main | نعم — `googleToken` |
-| `webhook-out` | ويب هوك للخارج | integration | 1 | main | اختياري — `webhookSecret` |
+**تواصل:** `slack-bot` · `gmail-box` · `telegram` · `discord` · `email`
 
-## ملاحظات للمحرك
+**بيانات:** `set` · `transform` · `filter` · `sort` · `limit` · `aggregate` · `merge` · `split` · `sheets-rows` · `notion` · `airtable`
 
-- **`loop`**: `data.items` القائمة، `data.batches` لو الوضع دفعات. المحرك يلف على `items` ويشغّل مخرج `each` لكل عنصر، وبعد الخلاص يكمّل من `done`. `data.index` بيتحدد من المحرك لكل لفة.
-- **`split`**: بيرجّع `data.items` برضه — عشان يتحط قبله `loop`.
-- **`merge`**: مدخلين (`inputs: 2`)؛ المصادر بتتحدد بالمسارات في الحقل `sources`.
-- **`delay`**: لو المحرك عنده `ctx.sleep(ms)` بيستخدمه، وإلا `setTimeout`. فيه حد أقصى `maxMs` (افتراضي ٥ دقايق) عشان ما يعلّقش المسار.
-- **`ctx.http`** (اختياري من المحرك) لازم يكون **بنفس توقيع `fetch`**: `ctx.http(url, {method, headers, body, signal})` ويرجّع `Response`. كل العُقد بتستخدمه لو موجود — وده اللي بيحل مشكلة CORS لو المحرك مرّر بروكسي.
-- **`ctx.runIsolated(code, scope, timeoutMs)`** (اختياري): بديل عزل عقدة الكود؛ يرجّع `{result, logs}` أو `{error}`.
-- **`ctx.secrets`**: مفاتيح المستخدم. العُقد بتمسح أي سر من النصوص (`scrub`) وبتقنّعه في الردود (`maskSecret` → `••••آخر٤`).
-- **تكاملات محتاجة توكن Google**: `sheets` و`gmail` بيستخدموا `Authorization: Bearer <googleToken>` على `googleapis.com` (بيدعم CORS من المتصفح). `slack` ويب هوك `hooks.slack.com` بيدعم CORS؛ وضع البوت (`slack.com/api`) غالبًا محتاج بروكسي المحرك.
+**تحكم في المسار:** `condition` · `switch` · `loop` · `delay`
+
+**أساسي:** `trigger` · `error-trigger` · `respond-webhook` · `webhook-out`
+
+## المفاتيح المطلوبة من المستخدم
+
+| المفتاح | العُقد |
+| --- | --- |
+| `aiKey` | `ai` · `ai-agent` |
+| `anthropicKey` | `anthropic` |
+| `openaiKey` | `ai-embeddings` |
+| `googleToken` | `sheets-rows` · `gmail-box` |
+| `slackWebhook` / `slackToken` | `slack-bot` |
+| `telegramToken` | `telegram` |
+| `discordWebhook` | `discord` |
+| `notionToken` | `notion` |
+| `airtableToken` | `airtable` |
+| `webhookSecret` (اختياري) | `webhook-out` |
+
+## CORS
+
+- `ctx.http` لو المحرك وفّره لازم يكون بتوقيع `fetch(url, {method, headers, body, signal})` ويرجّع `Response`؛ كل العُقد بتستخدمه لو موجود، وده الحل لأي موقع بيرفض طلبات المتصفح.
+- مواقع بتدعم CORS من المتصفح: `hooks.slack.com`، `api.telegram.org`، `discord.com/api/webhooks`، `googleapis.com`، `api.notion.com`، `api.airtable.com`، `api.anthropic.com`، `openrouter.ai`.
