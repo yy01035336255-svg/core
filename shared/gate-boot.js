@@ -1,4 +1,22 @@
 /* ============================================================
+   تحميل طبقة Firebase مع كل قسم — قبل أي كود تاني في الصفحة.
+   الأقسام بتحمّل الملف ده، فبنضيف الإعداد وطبقة Firestore والتوافق
+   هنا بترتيبهم، وبكده مفيش صفحة محتاجة تتعدّل.
+   ============================================================ */
+(function () {
+  try {
+    var me = (document.currentScript && document.currentScript.src) || "";
+    var base = me.replace(/shared\/gate-boot\.js.*$/, "");
+    if (!base) return;
+    var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/sb-compat.js"];
+    for (var i = 0; i < srcs.length; i++) {
+      if (document.querySelector('script[data-fb-compat-boot="' + srcs[i] + '"]')) continue;
+      document.write('<script data-fb-compat-boot="' + srcs[i] + '" src="' + base + srcs[i] + '"><\/script>');
+    }
+  } catch (e) {}
+})();
+
+/* ============================================================
    بوابة الدخول الموحّد — مستر يوسف
    ------------------------------------------------------------
    بتشتغل مع shared/auth.js: أول ما أي صفحة تفتح، لو الجهاز
