@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2.1";
+  var VERSION = "2.2";
   var STORE_KEY = "academy.progress.v1";
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
 

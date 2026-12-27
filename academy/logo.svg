@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="أكاديمية مستر يوسف">
+  <rect width="48" height="48" rx="13" fill="#111111"/>
+  <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="12.4" fill="none" stroke="#3A382E" stroke-width="1"/>
+  <path d="M24 9.2 C25.1 17.4 29.2 21.5 37.4 22.6 C29.2 23.7 25.1 27.8 24 36 C22.9 27.8 18.8 23.7 10.6 22.6 C18.8 21.5 22.9 17.4 24 9.2 Z" fill="#FBF3D6"/>
+  <circle cx="24" cy="22.6" r="2.1" fill="#111111"/>
+</svg>
