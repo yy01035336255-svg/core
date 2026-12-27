@@ -9,7 +9,7 @@
 | `automation/engine/nodes-core.js` | العُقد الأساسية + الكتالوج |
 | `automation/engine/bridge.js` | بيحوّل عُقد `automation/nodes/*` (`{ok,data,error}`) لشكل المحرك (`{output,port}`) |
 | `automation/engine/server-nodes.js` | نسخ السيرفر من `http` + رسائل واضحة لـ`code` و`ai` |
-| `automation/engine/test.mjs` | ٩ اختبارات حقيقية (`node automation/engine/test.mjs`) |
+| `automation/engine/test.mjs` | ١٢ اختبار حقيقي (`node automation/engine/test.mjs`) |
 | `workers/core/automation-engine.ts` | الـAPI على الـWorker |
 | `workers/core/automation-fetch.ts` | نداء الشبكة الآمن (منع العناوين الداخلية) |
 
@@ -59,6 +59,19 @@
 - **على السيرفر**: `trigger` · `http` · `condition` · `transform` بس.
   `code` بترجّع "الكود بيتشغّل معزول في المتصفح بس — صفر eval على السيرفر"،
   و`ai` بترجّع "المفتاح في إعداداتك ومش بيوصل للسيرفر".
+
+## اللف (`loop`) والتقسيم (`split`)
+
+- `split` بيرجّع `data.items` — المحرك بيمرّرها زي ما هي.
+- `loop` بيرجّع `data.items` (و`data.batches` في وضع الدفعات)، والكانفاس بيرسم مخرجين: `each` و`done`.
+  المحرك بيلف على العناصر (أو الدفعات) وبينفّذ **جسم اللفة** لكل واحد، وبعدين يكمّل من `done` مرة واحدة
+  والبيانات اللي بتروح لـ`done` فيها `{...items, results:[{index, output, steps}], count, mode, skipped}`.
+- جسم اللفة = كل العُقد اللي بعد مخرج `each` (بترتيب الوصلات)، وبيتنفّذ لكل عنصر لوحده بـ`input` = العنصر.
+- لو عقدة جوه اللفة فشلت، التشغيل بيوقف برسالة فيها رقم اللفة: «العقدة «X» فشلت جوه اللفة رقم ٢: …».
+- السقف ٢٠ عنصر في التشغيل الواحد (`maxLoopItems`)، ووقت التشغيل ٤٥ ثانية.
+
+**مهم:** المُشغِّل بيمرّر بيانات التشغيل جوه `payload`، فمسار عقدة بعد `trigger` بيبدأ بـ`input.payload.…`
+(مثلاً `input.payload.text`)، وبعد أي عقدة تانية المسار بيبدأ من مخرجها هي.
 
 ## إضافة عُقد من `automation/nodes/*`
 

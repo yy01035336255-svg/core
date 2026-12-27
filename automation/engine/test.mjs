@@ -8,9 +8,11 @@ import triggerNode from "../nodes/trigger.js";
 import httpNode from "../nodes/http.js";
 import conditionNode from "../nodes/condition.js";
 import transformNode from "../nodes/transform.js";
+import loopNode from "../nodes/loop.js";
+import splitNode from "../nodes/split.js";
 
 /* نفس السجل اللي الـWorker بيستخدمه */
-const SERVER_REGISTRY = { ...CORE_NODES, ...registryFromNodes([triggerNode, httpNode, conditionNode, transformNode]), ...SERVER_NODES };
+const SERVER_REGISTRY = { ...CORE_NODES, ...registryFromNodes([triggerNode, httpNode, conditionNode, transformNode, loopNode, splitNode]), ...SERVER_NODES };
 
 const results = [];
 const check = async (name, fn) => {
@@ -163,6 +165,79 @@ await check("عقدة الكود على السيرفر بترجّع رسالة �
   }, { registry: SERVER_REGISTRY });
   assert(run.status === "failed", "الحالة: " + run.status);
   assert(/المتصفح|eval/.test(run.error.message), "الرسالة: " + run.error.message);
+  return run.error.message.slice(0, 60);
+});
+
+
+// 10) عقدة loop: اللف على العناصر وتشغيل مخرج each لكل عنصر بعدين done
+await check("loop: each لكل عنصر بعدين done مرة واحدة", async () => {
+  const wf = {
+    name: "loop-test",
+    nodes: [
+      { id: "t", type: "trigger", params: { mode: "manual" } },
+      { id: "sp", type: "split", params: { mode: "lines", path: "input.payload.text" } },
+      { id: "lp", type: "loop", params: { path: "input.items", mode: "each" } },
+      { id: "body", type: "text.template", name: "جسم اللفة", params: { template: "• {{input}}" } },
+      { id: "after", type: "text.template", name: "بعد الخلاص", params: { template: "عدد: {{input.count}}" } },
+    ],
+    edges: [
+      { from: "t", to: "sp", port: "main" },
+      { from: "sp", to: "lp", port: "main" },
+      { from: "lp", to: "body", port: "each" },
+      { from: "lp", to: "after", port: "done" },
+    ],
+  };
+  const run = await runWorkflow(wf, { input: { text: "أ\nب\nج" }, registry: SERVER_REGISTRY });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  const bodyRuns = run.nodes.filter((n) => n.node_id === "body");
+  assert(bodyRuns.length === 3, "جسم اللفة اتنفّذ " + bodyRuns.length + " مرة بدل ٣");
+  assert(bodyRuns.map((n) => n.output.text).join("|") === "• أ|• ب|• ج", "النصوص: " + JSON.stringify(bodyRuns.map((n) => n.output.text)));
+  const after = run.nodes.find((n) => n.node_id === "after");
+  assert(after && after.output.text === "عدد: 3", "بعد الخلاص: " + JSON.stringify(after && after.output));
+  return "٣ لفات + done مرة واحدة";
+});
+
+// 11) split + loop بوضع الدفعات
+await check("loop بوضع الدفعات: ٥ عناصر بحجم ٢ = ٣ لفات", async () => {
+  const wf = {
+    name: "batch-test",
+    nodes: [
+      { id: "t", type: "trigger" },
+      { id: "lp", type: "loop", params: { path: "input.payload.items", mode: "batch", batchSize: 2 } },
+      { id: "body", type: "text.template", name: "دفعة", params: { template: "دفعة" } },
+      { id: "after", type: "log.note", name: "خلص", params: { message: "تم" } },
+    ],
+    edges: [
+      { from: "t", to: "lp", port: "main" },
+      { from: "lp", to: "body", port: "each" },
+      { from: "lp", to: "after", port: "done" },
+    ],
+  };
+  const run = await runWorkflow(wf, { input: { items: [1, 2, 3, 4, 5] }, registry: SERVER_REGISTRY });
+  assert(run.status === "success", "الحالة: " + run.status + " " + JSON.stringify(run.error));
+  const bodyRuns = run.nodes.filter((n) => n.node_id === "body");
+  assert(bodyRuns.length === 3, "الدفعات: " + bodyRuns.length);
+  assert(bodyRuns.every((n) => n.output.text === "دفعة"), "الدفعات: " + JSON.stringify(bodyRuns.map((n) => n.output.text)));
+  return "٣ دفعات (٢+٢+١)";
+});
+
+// 12) فشل جوه اللفة بيوقف التشغيل برسالة فيها رقم اللفة
+await check("فشل جوه اللفة بيقول رقم اللفة", async () => {
+  const wf = {
+    name: "loop-fail",
+    nodes: [
+      { id: "t", type: "trigger" },
+      { id: "lp", type: "loop", params: { path: "input.payload.items", mode: "each" } },
+      { id: "body", type: "http.request", name: "طلب جوه اللفة", params: { url: "http://127.0.0.1/x" } },
+    ],
+    edges: [
+      { from: "t", to: "lp", port: "main" },
+      { from: "lp", to: "body", port: "each" },
+    ],
+  };
+  const run = await runWorkflow(wf, { input: { items: ["a", "b"] }, registry: SERVER_REGISTRY });
+  assert(run.status === "failed", "الحالة: " + run.status);
+  assert(/اللفة رقم 1/.test(run.error.message), "الرسالة: " + run.error.message);
   return run.error.message.slice(0, 60);
 });
 

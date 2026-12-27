@@ -23,6 +23,7 @@ export const DEFAULT_LIMITS = {
   maxOutputChars: 100000, // أقصى حجم لمخرج عقدة واحدة
   maxTotalChars: 400000,  // أقصى حجم لكل المخرجات في التشغيل
   maxRetries: 3,        // أقصى عدد محاولات إضافية للعقدة
+  maxLoopItems: 20,     // أقصى عدد عناصر بتلف عليها عقدة loop في التشغيل الواحد
   maxBackoffMs: 5000,
 };
 
@@ -359,46 +360,28 @@ export async function runWorkflow(workflow, options = {}) {
   let totalChars = 0;
   let finalOutput = run.input;
 
-  while (queue.length) {
-    if (steps >= limits.maxSteps) {
-      run.status = "failed";
-      run.error = { code: "too_many_steps", message: "التشغيل لف أكتر من " + limits.maxSteps + " خطوة — اتوقف عشان ميعملش لف مفتوح." };
-      break;
+  function followEdges(node, port, payload, target) {
+    const sink = target || queue;
+    const outgoing = wf.edges.filter((edge) => edge.from === node.id && samePort(edge.port, port));
+    for (const edge of outgoing) {
+      run.edges_taken.push({ from: edge.from, to: edge.to, port: edge.port });
+      sink.push({ nodeId: edge.to, from: edge.from, port: edge.port, payload });
     }
-    if (Date.now() - startedAt > limits.maxRunMs) {
-      run.status = "failed";
-      run.error = { code: "run_timeout", message: "التشغيل خد أكتر من " + Math.round(limits.maxRunMs / 1000) + " ثانية واتوقف." };
-      break;
-    }
+  }
 
-    const step = queue.shift();
-    steps += 1;
-    const node = nodeIndex.get(step.nodeId);
-    if (!node) continue;
-
-    if (node.disabled) {
-      run.nodes.push({ node_id: node.id, name: node.name, type: node.type, status: "skipped", reason: "متعطّلة", attempts: 0, duration_ms: 0 });
-      continue;
-    }
-    if (ran.has(node.id)) {
-      run.nodes.push({ node_id: node.id, name: node.name, type: node.type, status: "skipped", reason: "اتنفّذت قبل كده في نفس التشغيل", attempts: 0, duration_ms: 0 });
-      continue;
-    }
-    ran.add(node.id);
-
+  /* ينفّذ عقدة واحدة بمحاولاتها ومهلتها، ويسجّل نتيجتها */
+  async function executeNode(node, payload) {
     const nodeStarted = Date.now();
-    const nodeRecord = {
+    const record = {
       node_id: node.id, name: node.name, type: node.type,
       status: "running", attempts: 0, started_at: nowISO(),
       duration_ms: 0, port: "out", output: null, error: null,
     };
-    run.nodes.push(nodeRecord);
+    run.nodes.push(record);
     emit({ type: "node_start", node_id: node.id, name: node.name });
 
     const executor = registry[node.type];
-    const inputPayload = step.payload;
-    const scope = { input: inputPayload, vars, env, run: { id: run.id }, now: nowISO() };
-
+    const scope = { input: payload, vars, env, run: { id: run.id }, now: nowISO() };
     let outcome = null;
     let lastError = null;
 
@@ -410,13 +393,13 @@ export async function runWorkflow(workflow, options = {}) {
     } else {
       const attempts = 1 + node.retry.max;
       for (let attempt = 1; attempt <= attempts; attempt++) {
-        nodeRecord.attempts = attempt;
+        record.attempts = attempt;
         try {
           const ctx = {
             node,
             params: renderDeep(node.params, scope),
             rawParams: node.params,
-            input: inputPayload,
+            input: payload,
             vars,
             env,
             scope,
@@ -448,68 +431,162 @@ export async function runWorkflow(workflow, options = {}) {
       }
     }
 
-    nodeRecord.duration_ms = Date.now() - nodeStarted;
+    record.duration_ms = Date.now() - nodeStarted;
 
     if (lastError) {
-      nodeRecord.status = "failed";
-      nodeRecord.error = { code: lastError.code || "node_error", message: redactText(lastError.message, secrets).slice(0, 800) };
-      emit({ type: "node_failed", node_id: node.id, message: nodeRecord.error.message });
-
-      if (node.onError === "continue" || node.onError === "branch") {
-        nodeRecord.port = node.onError === "branch" ? "error" : "out";
-        const errorPayload = { error: nodeRecord.error, node_id: node.id, input: redactValue(inputPayload, secrets) };
-        const clampedError = clampOutput(errorPayload, limits.maxOutputChars);
-        nodeRecord.output = clampedError.value;
-        totalChars += clampedError.chars;
-        if (node.onError === "continue") nodeRecord.status = "failed_continued";
-        followEdges(node, nodeRecord.port, errorPayload);
-        continue;
-      }
-
-      run.status = "failed";
-      run.error = {
-        code: nodeRecord.error.code,
-        node_id: node.id,
-        node_name: node.name,
-        message: "العقدة «" + node.name + "» فشلت: " + nodeRecord.error.message,
-      };
-      break;
+      record.status = "failed";
+      record.error = { code: lastError.code || "node_error", message: redactText(lastError.message, secrets).slice(0, 800) };
+      emit({ type: "node_failed", node_id: node.id, message: record.error.message });
+      return { ok: false, record, error: record.error };
     }
 
-    /* نجحت */
-    nodeRecord.status = "success";
-    const outputValue = outcome.output === undefined ? inputPayload : outcome.output;
-    nodeRecord.port = String(outcome.port || "out");
+    record.status = "success";
+    const outputValue = outcome.output === undefined ? payload : outcome.output;
+    record.port = String(outcome.port || "out");
     if (outcome.vars && typeof outcome.vars === "object") {
       for (const key of Object.keys(outcome.vars)) vars[key] = outcome.vars[key];
     }
     const clamped = clampOutput(redactValue(outputValue, secrets), limits.maxOutputChars);
-    nodeRecord.output = clamped.value;
-    nodeRecord.truncated = clamped.truncated || undefined;
+    record.output = clamped.value;
+    record.truncated = clamped.truncated || undefined;
     totalChars += clamped.chars;
+    emit({ type: "node_success", node_id: node.id, port: record.port });
+    return { ok: true, record, output: outputValue, port: record.port, stop: outcome.stop === true, reason: outcome.reason };
+  }
+
+  /* جسم اللفة: بينفّذ اللي بعد مخرج each لكل عنصر لوحده */
+  async function runLoopBody(node, item, index) {
+    const entries = wf.edges.filter((edge) => edge.from === node.id && edge.port === "each").map((edge) => edge.to);
+    if (!entries.length) return [];
+    const localQueue = entries.map((id) => ({ nodeId: id, payload: item }));
+    const visited = new Set();
+    const outputs = [];
+    let localSteps = 0;
+    while (localQueue.length && localSteps < limits.maxSteps) {
+      localSteps += 1;
+      const step = localQueue.shift();
+      const target = nodeIndex.get(step.nodeId);
+      if (!target || target.disabled || visited.has(target.id)) continue;
+      visited.add(target.id);
+      const result = await executeNode(target, step.payload);
+      if (!result.ok) {
+        throw new EngineError("العقدة «" + target.name + "» فشلت جوه اللفة رقم " + (index + 1) + ": " + result.error.message, result.error.code);
+      }
+      outputs.push(result.output);
+      if (result.stop) break;
+      followEdges(target, result.port, result.output, localQueue);
+    }
+    return outputs;
+  }
+
+  while (queue.length) {
+    if (steps >= limits.maxSteps) {
+      run.status = "failed";
+      run.error = { code: "too_many_steps", message: "التشغيل لف أكتر من " + limits.maxSteps + " خطوة — اتوقف عشان ميعملش لف مفتوح." };
+      break;
+    }
+    if (Date.now() - startedAt > limits.maxRunMs) {
+      run.status = "failed";
+      run.error = { code: "run_timeout", message: "التشغيل خد أكتر من " + Math.round(limits.maxRunMs / 1000) + " ثانية واتوقف." };
+      break;
+    }
+
+    const step = queue.shift();
+    steps += 1;
+    const node = nodeIndex.get(step.nodeId);
+    if (!node) continue;
+
+    if (node.disabled) {
+      run.nodes.push({ node_id: node.id, name: node.name, type: node.type, status: "skipped", reason: "متعطّلة", attempts: 0, duration_ms: 0 });
+      continue;
+    }
+    if (ran.has(node.id)) {
+      run.nodes.push({ node_id: node.id, name: node.name, type: node.type, status: "skipped", reason: "اتنفّذت قبل كده في نفس التشغيل", attempts: 0, duration_ms: 0 });
+      continue;
+    }
+    ran.add(node.id);
+
+    const result = await executeNode(node, step.payload);
+
+    if (!result.ok) {
+      if (node.onError === "continue" || node.onError === "branch") {
+        result.record.port = node.onError === "branch" ? "error" : "out";
+        const errorPayload = { error: result.error, node_id: node.id, input: redactValue(step.payload, secrets) };
+        const clampedError = clampOutput(errorPayload, limits.maxOutputChars);
+        result.record.output = clampedError.value;
+        totalChars += clampedError.chars;
+        if (node.onError === "continue") result.record.status = "failed_continued";
+        followEdges(node, result.record.port, errorPayload);
+        continue;
+      }
+      run.status = "failed";
+      run.error = {
+        code: result.error.code,
+        node_id: node.id,
+        node_name: node.name,
+        message: "العقدة «" + node.name + "» فشلت: " + result.error.message,
+      };
+      break;
+    }
+
     if (totalChars > limits.maxTotalChars) {
       run.status = "failed";
       run.error = { code: "output_too_big", message: "مخرجات التشغيل كبرت عن الحد المسموح — قلّل حجم البيانات اللي بتتنقل بين العُقد." };
       break;
     }
-    finalOutput = clamped.value;
-    emit({ type: "node_success", node_id: node.id, port: nodeRecord.port });
+    finalOutput = result.record.output;
 
-    if (outcome.stop === true) {
+    if (result.stop === true) {
       run.status = "stopped";
-      run.notes.push({ node_id: node.id, at: nowISO(), message: redactText(String(outcome.reason || "التشغيل اتوقف عند العقدة «" + node.name + "»."), secrets) });
+      run.notes.push({ node_id: node.id, at: nowISO(), message: redactText(String(result.reason || "التشغيل اتوقف عند العقدة «" + node.name + "»."), secrets) });
       break;
     }
 
-    followEdges(node, nodeRecord.port, outputValue);
-  }
-
-  function followEdges(node, port, payload) {
-    const outgoing = wf.edges.filter((edge) => edge.from === node.id && samePort(edge.port, port));
-    for (const edge of outgoing) {
-      run.edges_taken.push({ from: edge.from, to: edge.to, port: edge.port });
-      queue.push({ nodeId: edge.to, from: edge.from, port: edge.port, payload });
+    /* عقدة لفّة: items + مخرج each → نلف على العناصر ونكمّل من done */
+    const loopItems = result.output && typeof result.output === "object" && Array.isArray(result.output.items) ? result.output.items : null;
+    const hasEach = wf.edges.some((edge) => edge.from === node.id && edge.port === "each");
+    if (loopItems && hasEach) {
+      /* وضع الدفعات: بنلف على الدفعات بدل العناصر */
+      const batches = result.output && Array.isArray(result.output.batches) && result.output.batches.length ? result.output.batches : null;
+      const listToWalk = batches || loopItems;
+      const capped = listToWalk.slice(0, limits.maxLoopItems);
+      const results = [];
+      let loopError = null;
+      for (let index = 0; index < capped.length; index++) {
+        if (Date.now() - startedAt > limits.maxRunMs) {
+          loopError = new EngineError("اللفة خدت أكتر من وقت التشغيل المسموح.", "run_timeout");
+          break;
+        }
+        try {
+          const itemResults = await runLoopBody(node, capped[index], index);
+          results.push({ index, output: itemResults.length ? itemResults[itemResults.length - 1] : null, steps: itemResults.length });
+        } catch (error) {
+          loopError = error instanceof EngineError ? error : new EngineError(String((error && error.message) || error), "loop_error");
+          break;
+        }
+      }
+      if (loopError) {
+        run.status = "failed";
+        run.error = { code: loopError.code, node_id: node.id, node_name: node.name, message: loopError.message };
+        break;
+      }
+      const loopOutput = {
+        ...result.output,
+        items: capped,
+        results,
+        count: capped.length,
+        mode: batches ? "batch" : "each",
+        skipped: Math.max(0, listToWalk.length - capped.length),
+      };
+      const clampedLoop = clampOutput(redactValue(loopOutput, secrets), limits.maxOutputChars);
+      result.record.output = clampedLoop.value;
+      totalChars += clampedLoop.chars;
+      finalOutput = clampedLoop.value;
+      followEdges(node, "done", loopOutput);
+      continue;
     }
+
+    followEdges(node, result.port, result.output);
   }
 
   run.status = run.status === "success" && run.error ? "failed" : run.status;
