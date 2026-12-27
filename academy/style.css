@@ -309,3 +309,5 @@ a:focus-visible,button:focus-visible,label.chip:focus-visible,input:focus-visibl
 [tabindex]:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:6px}
 main:focus{outline:none}
 @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+
+.foot-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:700}
