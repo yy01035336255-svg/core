@@ -6,7 +6,7 @@ import { ok, fail, get } from './_util.js';
 
 var node = {
   id: 'loop',
-  group: 'logic',
+  group: 'flow',
   name: 'تكرار',
   icon: '🔁',
   color: '#6366f1',
