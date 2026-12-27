@@ -345,7 +345,7 @@ def main() -> int:
     if related:
         hint = "\n\n_قواعد اتبعتت في الشغل ده: " + " · ".join(
             f"{item.get('id')}) {item.get('text')}" for item in related[:3]) + "_"
-    reply(header + answer + footer + hint)
+    reply(header + answer + footer() + hint)
     return 0
 
 
