@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -64,11 +65,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add dist/a11y-build.log || true
           git commit -m "a11y build log" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk-a11y
       - name: الحجم
         run: ls -lh apk/a11y/app/build/outputs/apk/debug/app-debug.apk
 
@@ -88,11 +85,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add -f dist/app-a11y.apk
           git commit -m "APK: accessibility service build" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk-a11y
       - name: تحديث الحجم في صفحة التطبيقات
         if: success()
         run: |
@@ -101,7 +94,4 @@ jobs:
           python3 apk/update-size.py app-a11y.apk $SIZE
           git add apps/index.html
           git commit -m "apps: تحديث حجم app-a11y.apk" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
+          bash .github/scripts/auto-pr.sh apk-a11y

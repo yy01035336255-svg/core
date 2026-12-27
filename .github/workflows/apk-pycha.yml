@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -62,11 +63,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add dist/pycha-build.log || true
           git commit -m "pycha build log" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk-pycha
       - name: الحجم
         run: ls -lh apk/pycha/app/build/outputs/apk/debug/*.apk
 
@@ -86,11 +83,7 @@ jobs:
           git config user.email "apk-bot@users.noreply.github.com"
           git add -f dist/app-pycha.apk
           git commit -m "APK: kotlin+python build" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
-
+          bash .github/scripts/auto-pr.sh apk-pycha
       - name: تحديث الحجم في صفحة التطبيقات
         if: success()
         run: |
@@ -99,7 +92,4 @@ jobs:
           python3 apk/update-size.py app-pycha.apk $SIZE
           git add apps/index.html
           git commit -m "apps: تحديث حجم app-pycha.apk" || true
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then break; fi
-            git pull --rebase origin main || true
-          done
+          bash .github/scripts/auto-pr.sh apk-pycha

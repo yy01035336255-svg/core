@@ -34,6 +34,7 @@ on:
 permissions:
   contents: write
   actions: write
+  pull-requests: write
 
 concurrency:
   group: studio-${{ inputs.slug }}
@@ -87,18 +88,7 @@ jobs:
             exit 0
           fi
           git commit -m "studio: ${{ inputs.slug }} (${{ inputs.kind }}) [skip ci]"
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then
-              echo "اتدفع"
-              exit 0
-            fi
-            echo "الدفع اترفض — بحاول تاني بعد سحب"
-            git pull --rebase --autostash origin main || true
-            sleep 5
-          done
-          echo "الدفع فشل بعد ٣ محاولات"
-          exit 1
-
+          bash .github/scripts/auto-pr.sh studio-build
       - name: نشر على الموقع
         if: steps.build.outcome == 'success'
         env:
