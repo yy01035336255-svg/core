@@ -3,29 +3,18 @@
    ------------------------------------------------------------
    • المحتوى: ١٠ مسارات في content-*.js (window.ACADEMY_PATHS)
    • التخزين المحلي: localStorage "academy.progress.v1"
-   • المزامنة: صف المستخدم في جدول settings على سوبابيز (نفس
-     اللي المنصة بتستخدمه) تحت المفتاح academy — قراءة ودمج وكتابة
-   • الشهادة: بتفتح لما كل دروس المسار تخلص وكل اختباراته تتحل
+   • الشهادة: بتفتح لما كل دروس المسار تخلص، كل اختباراته تتحل،
+     والنتيجة الكلية ٧٠٪ على الأقل
    ============================================================ */
 (function () {
   "use strict";
 
-  var VERSION = "2.0";
+  var VERSION = "2.1";
   var STORE_KEY = "academy.progress.v1";
-  var SB = {
-    urlKey: "core.sb.url",
-    keyKey: "core.sb.key",
-    sessionKey: "core.sb.session",
-    /* المشروع القديم (Supabase) اتشال — التقدّم على الجهاز، والمزامنة السحابية مقفولة. */
-    defaultUrl: "",
-    publicKey: ""
-  };
-
   var DATA = { paths: (window.ACADEMY_PATHS || []) };
-  var SYNC = { state: "off", message: "على الجهاز", timer: null, busy: false };
 
   /* ======================== التقدّم ======================== */
-  function emptyState() { return { v: 1, lessons: {}, quiz: {}, at: "" }; }
+  function emptyState() { return { v: 1, lessons: {}, quiz: {}, name: "", at: "" }; }
 
   var state = load();
 
@@ -38,6 +27,7 @@
       p.v = 1;
       p.lessons = p.lessons && typeof p.lessons === "object" ? p.lessons : {};
       p.quiz = p.quiz && typeof p.quiz === "object" ? p.quiz : {};
+      if (typeof p.name !== "string") p.name = "";
       return p;
     } catch (e) {
       return emptyState();
@@ -61,7 +51,6 @@
     if (done) state.lessons[id] = { done: true, at: new Date().toISOString() };
     else delete state.lessons[id];
     save();
-    scheduleSync();
   }
 
   function setQuiz(id, score, total) {
@@ -70,241 +59,6 @@
       state.quiz[id] = { score: score, total: total, at: new Date().toISOString() };
     }
     save();
-    scheduleSync();
-  }
-
-  /* ======================== المزامنة ======================== */
-  function sbConfig() {
-    var url = "";
-    var key = "";
-    try {
-      url = window.localStorage.getItem(SB.urlKey) || "";
-      key = window.localStorage.getItem(SB.keyKey) || "";
-    } catch (e) {}
-    return {
-      url: (url || SB.defaultUrl).replace(/\/+$/, ""),
-      key: key || SB.publicKey
-    };
-  }
-
-  function sbSession() {
-    try {
-      var raw = window.localStorage.getItem(SB.sessionKey);
-      if (!raw) return null;
-      var s = JSON.parse(raw);
-      return s && s.access_token ? s : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function saveSession(s) {
-    try { window.localStorage.setItem(SB.sessionKey, JSON.stringify(s)); } catch (e) {}
-  }
-
-  function setSync(stateName, message) {
-    SYNC.state = stateName;
-    SYNC.message = message;
-    var el = document.getElementById("sync-pill");
-    if (el) {
-      el.textContent = message;
-      el.className = "sync-pill " + stateName;
-      el.title = message;
-    }
-  }
-
-  async function sbFetch(path, options) {
-    var cfg = sbConfig();
-    var session = sbSession();
-    var headers = Object.assign({
-      "apikey": cfg.key,
-      "Authorization": "Bearer " + (session ? session.access_token : cfg.key),
-      "Content-Type": "application/json"
-    }, (options && options.headers) || {});
-    var res = await fetch(cfg.url + path, {
-      method: (options && options.method) || "GET",
-      headers: headers,
-      body: options && options.body ? JSON.stringify(options.body) : undefined
-    });
-    var text = "";
-    try { text = await res.text(); } catch (e) {}
-    var data = null;
-    try { data = text ? JSON.parse(text) : null; } catch (e) {}
-    if (!res.ok) {
-      var err = new Error((data && (data.message || data.msg || data.error_description || data.error)) || ("HTTP " + res.status));
-      err.status = res.status;
-      throw err;
-    }
-    return data;
-  }
-
-  async function refreshSession() {
-    var session = sbSession();
-    if (!session || !session.refresh_token) return null;
-    var cfg = sbConfig();
-    var res = await fetch(cfg.url + "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { "apikey": cfg.key, "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: session.refresh_token })
-    });
-    if (!res.ok) return null;
-    var data = await res.json();
-    if (!data || !data.access_token) return null;
-    var next = {
-      access_token: data.access_token,
-      refresh_token: data.refresh_token || session.refresh_token,
-      expires_at: Date.now() + (Number(data.expires_in || 3600) - 60) * 1000,
-      user: data.user || session.user
-    };
-    saveSession(next);
-    return next;
-  }
-
-  async function ensureSession() {
-    var session = sbSession();
-    if (!session) return null;
-    if (session.expires_at && Date.now() > Number(session.expires_at)) {
-      var next = await refreshSession();
-      session = next || session;
-    }
-    // جلسات قديمة ممكن يكون فيها التوكن بس من غير user.id
-    if (!session.user || !session.user.id) {
-      var cfg = sbConfig();
-      var res = await fetch(cfg.url + "/auth/v1/user", {
-        headers: { "apikey": cfg.key, "Authorization": "Bearer " + session.access_token }
-      });
-      if (!res.ok) {
-        if (res.status === 401) {
-          var refreshed = await refreshSession();
-          if (!refreshed) {
-            var err = new Error("الجلسة انتهت");
-            err.status = 401;
-            throw err;
-          }
-          session = refreshed;
-        } else {
-          throw new Error("مش قادر أجيب بيانات الحساب");
-        }
-      } else {
-        var user = await res.json();
-        if (user && user.id) {
-          session.user = { id: user.id, email: user.email || (session.user && session.user.email) || "" };
-          saveSession(session);
-        }
-      }
-    }
-    if (!session.user || !session.user.id) {
-      var e2 = new Error("مفيش معرف حساب");
-      e2.status = 401;
-      throw e2;
-    }
-    return session;
-  }
-
-  function mergeStates(local, remote) {
-    if (!remote || typeof remote !== "object") return local;
-    var cleared = [local.clearedAt || "", remote.clearedAt || ""].sort().pop();
-    var lessons = {};
-    var quiz = {};
-
-    function addLesson(src) {
-      Object.keys(src || {}).forEach(function (id) {
-        var item = src[id];
-        if (!item || !item.done) return;
-        var at = item.at || "";
-        if (cleared && at && at <= cleared) return;
-        var prev = lessons[id];
-        if (!prev || (at || "") > (prev.at || "")) lessons[id] = { done: true, at: at };
-      });
-    }
-
-    function addQuiz(src) {
-      Object.keys(src || {}).forEach(function (id) {
-        var item = src[id];
-        if (!item || typeof item.score !== "number") return;
-        var at = item.at || "";
-        if (cleared && at && at <= cleared) return;
-        var prev = quiz[id];
-        if (!prev || item.score > prev.score || (item.score === prev.score && (at || "") > (prev.at || ""))) {
-          quiz[id] = { score: item.score, total: item.total || 0, at: at };
-        }
-      });
-    }
-
-    addLesson(local.lessons); addLesson(remote.lessons);
-    addQuiz(local.quiz); addQuiz(remote.quiz);
-
-    var out = { v: 1, lessons: lessons, quiz: quiz, at: new Date().toISOString() };
-    if (cleared) out.clearedAt = cleared;
-    return out;
-  }
-
-  async function pullRemote() {
-    var session = await ensureSession();
-    if (!session) return null;
-    var rows = await sbFetch("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(session.user.id));
-    var data = (Array.isArray(rows) && rows[0] && rows[0].data) || {};
-    return data.academy || null;
-  }
-
-  async function pushRemote() {
-    var session = await ensureSession();
-    if (!session) return false;
-    // بنقرا الأول عشان ما نمسحش إعدادات المنصة (provider/model/tab/keys)
-    var rows = await sbFetch("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(session.user.id));
-    var existing = (Array.isArray(rows) && rows[0] && rows[0].data) || {};
-    var merged = Object.assign({}, existing, {
-      academy: { v: 1, lessons: state.lessons, quiz: state.quiz, clearedAt: state.clearedAt || null, at: state.at || new Date().toISOString() }
-    });
-    await sbFetch("/rest/v1/settings?on_conflict=user_id", {
-      method: "POST",
-      headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
-      body: [{ user_id: session.user.id, data: merged, updated_at: new Date().toISOString() }]
-    });
-    return true;
-  }
-
-  function scheduleSync() {
-    if (!sbSession()) { setSync("local", "على الجهاز"); return; }
-    clearTimeout(SYNC.timer);
-    SYNC.timer = setTimeout(function () { syncNow("push"); }, 1200);
-  }
-
-  async function syncNow(mode) {
-    if (SYNC.busy) return;
-    /* مفيش سيرفر متظبّط: نقفل المزامنة ونمسح أي جلسة قديمة من غير ما نبعت حاجة برة. */
-    if (!sbConfig().url) {
-      try { window.localStorage.removeItem(SB.sessionKey); } catch (e) {}
-      setSync("local", "على الجهاز");
-      return;
-    }
-    if (!sbSession()) { setSync("local", "على الجهاز"); return; }
-    SYNC.busy = true;
-    setSync("busy", "بزامن…");
-    try {
-      if (mode === "pull" || mode === "both") {
-        var remote = await pullRemote();
-        if (remote) {
-          state = mergeStates(state, remote);
-          try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
-        }
-      }
-      await pushRemote();
-      setSync("on", "متزامن");
-    } catch (e) {
-      if (e && e.status === 401) {
-        var next = await refreshSession().catch(function () { return null; });
-        if (next) {
-          try { await pushRemote(); setSync("on", "متزامن"); } catch (e2) { setSync("local", "مش متزامن"); }
-        } else {
-          setSync("local", "الجلسة انتهت");
-        }
-      } else {
-        setSync("local", "مش متزامن");
-      }
-    } finally {
-      SYNC.busy = false;
-    }
   }
 
   /* ======================== أدوات ======================== */
@@ -315,6 +69,43 @@
   }
 
   function pct(done, total) { return total ? Math.round((done / total) * 100) : 0; }
+
+  /* ترتيب عشوائي للاختيارات وقت العرض — الإجابة الصح بتفضل مربوطة بنصها */
+  function shuffledIndexes(n) {
+    var a = [];
+    for (var i = 0; i < n; i++) a.push(i);
+    for (var j = a.length - 1; j > 0; j--) {
+      var r = Math.floor(Math.random() * (j + 1));
+      var t = a[j]; a[j] = a[r]; a[r] = t;
+    }
+    return a;
+  }
+
+  function optLabel(box, idx) {
+    var input = box.querySelector('input[value="' + idx + '"]');
+    return input ? input.parentNode : null;
+  }
+
+  /* اسم الطالب: بيتحفظ مع التقدّم في نفس المفتاح */
+  function nameFieldHtml() {
+    return '<div class="name-field no-print"><label for="student-name">اسم الطالب في الشهادة</label>' +
+      '<input id="student-name" type="text" maxlength="40" autocomplete="name" placeholder="اكتب اسمك زي ما تحب يظهر" value="' + esc(state.name || "") + '"></div>';
+  }
+
+  function bindNameField() {
+    var input = document.getElementById("student-name");
+    if (!input) return;
+    var nameEl = document.querySelector(".cert-name");
+    input.addEventListener("input", function () {
+      state.name = input.value.slice(0, 40);
+      save();
+      if (nameEl) nameEl.textContent = state.name.trim() || "اسم الطالب";
+    });
+  }
+
+  function studentName() {
+    return (state.name || "").trim() || "اسم الطالب";
+  }
 
   function flat() {
     var out = [];
@@ -356,9 +147,16 @@
     return { done: done, total: total, certs: certs };
   }
 
-  function certUnlocked(p) {
+  var CERT_MIN = 70;
+
+  function certScore(p) {
     var s = stats(p);
-    return s.done === s.total && s.solved === s.total;
+    return { s: s, pctScore: s.totalQ ? Math.round((s.score / s.totalQ) * 100) : 0 };
+  }
+
+  function certUnlocked(p) {
+    var c = certScore(p);
+    return c.s.done === c.s.total && c.s.solved === c.s.total && c.pctScore >= CERT_MIN;
   }
 
   function certCode(p) {
@@ -391,7 +189,7 @@
 
     html += '<section class="hero">';
     html += "<h1>أكاديمية مستر يوسف</h1>";
-    html += '<p>١٠ مسارات بالعربي في البرمجة والذكاء الاصطناعي: شرح مختصر، مثال كود، تمرين، واختبار قصير في كل درس. تقدّمك بيتحفظ وبيتزامن مع حسابك.</p>';
+    html += '<p>١٠ مسارات بالعربي في البرمجة والذكاء الاصطناعي: شرح مختصر، مثال كود، تمرين، واختبار قصير في كل درس. تقدّمك بيتحفظ على جهازك.</p>';
     html += '<div class="overall">';
     html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
     html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
@@ -420,7 +218,8 @@
 
   /* ======================== المسار ======================== */
   function viewPath(p) {
-    var s = stats(p);
+    var c = certScore(p);
+    var s = c.s;
     var unlocked = certUnlocked(p);
     var html = "";
 
@@ -453,9 +252,10 @@
     } else {
       var needL = s.total - s.done;
       var needQ = s.total - s.solved;
-      html += '<p>بتفتح لما تخلص كل الدروس وتحل كل الاختبارات. ';
+      html += '<p>بتفتح لما تخلص كل الدروس وتحل كل الاختبارات وتجيب ' + CERT_MIN + "٪ على الأقل في مجموع الاختبارات. ";
       html += needL > 0 ? "فاضل " + needL + " درس. " : "";
       html += needQ > 0 ? "فاضل " + needQ + " اختبار. " : "";
+      if (needL <= 0 && needQ <= 0) html += "نتيجتك دلوقتي " + c.pctScore + "٪ — لازم " + CERT_MIN + "٪. ";
       html += "</p>";
     }
     html += "</div></div>";
@@ -490,11 +290,12 @@
 
     html += '<section class="quiz"><h2>🧠 اختبار قصير</h2>';
     l.quiz.forEach(function (q, qi) {
+      var order = shuffledIndexes(q.options.length);
       html += '<div class="q" data-q="' + qi + '">';
       html += '<p class="q-text">' + (qi + 1) + ". " + esc(q.q) + "</p>";
       html += '<div class="opts">';
-      q.options.forEach(function (op, oi) {
-        html += '<label class="opt"><input type="radio" name="q' + qi + '" value="' + oi + '"><span>' + esc(op) + "</span></label>";
+      order.forEach(function (oi) {
+        html += '<label class="opt"><input type="radio" name="q' + qi + '" value="' + oi + '"><span>' + esc(q.options[oi]) + "</span></label>";
       });
       html += "</div>";
       html += '<p class="why">' + esc(q.why) + "</p>";
@@ -539,13 +340,20 @@
           var picked = box.querySelector('input[name="q' + qi + '"]:checked');
           for (var k = 0; k < opts.length; k++) opts[k].classList.remove("correct", "wrong");
           box.querySelector(".why").classList.add("show");
+          var right = optLabel(box, q.answer);
           if (picked) {
             answered++;
             var val = Number(picked.value);
-            if (val === q.answer) { score++; opts[val].classList.add("correct"); }
-            else { opts[val].classList.add("wrong"); opts[q.answer].classList.add("correct"); }
-          } else {
-            opts[q.answer].classList.add("correct");
+            if (val === q.answer) {
+              score++;
+              if (right) right.classList.add("correct");
+            } else {
+              var chosen = optLabel(box, val);
+              if (chosen) chosen.classList.add("wrong");
+              if (right) right.classList.add("correct");
+            }
+          } else if (right) {
+            right.classList.add("correct");
           }
         });
         var total = l.quiz.length;
@@ -581,7 +389,8 @@
 
   /* ======================== الشهادة ======================== */
   function viewCert(p) {
-    var s = stats(p);
+    var c = certScore(p);
+    var s = c.s;
     var unlocked = certUnlocked(p);
 
     if (!unlocked) {
@@ -590,22 +399,26 @@
       var html = '<section class="page-head">';
       html += '<a class="crumb" href="#/p/' + esc(p.id) + '">← ' + esc(p.title) + "</a>";
       html += "<h1>الشهادة لسه مقفولة</h1>";
-      html += "<p>لازم تخلص كل دروس المسار وتحل كل اختباراته.</p>";
+      html += "<p>لازم تخلص كل دروس المسار، تحل كل اختباراته، وتجيب " + CERT_MIN + "٪ على الأقل في مجموع الاختبارات.</p>";
+      html += nameFieldHtml();
       html += '<div class="block"><p>الدروس: ' + s.done + " من " + s.total + "</p><p>الاختبارات: " + s.solved + " من " + s.total + "</p>";
+      html += "<p>النتيجة: " + s.score + " من " + s.totalQ + " (" + c.pctScore + "٪) — المطلوب " + CERT_MIN + "٪</p>";
       if (needL > 0) html += "<p>فاضل " + needL + " درس.</p>";
       if (needQ > 0) html += "<p>فاضل " + needQ + " اختبار.</p>";
       html += '<a class="btn" href="#/p/' + esc(p.id) + '">رجوع للمسار</a></div></section>';
       app.innerHTML = html;
+      bindNameField();
       return;
     }
 
-    var html2 = '<section class="cert">';
+    var html2 = nameFieldHtml();
+    html2 += '<section class="cert">';
     html2 += '<div class="cert-inner">';
     html2 += '<div class="cert-badge">🏅</div>';
     html2 += '<p class="cert-kicker">أكاديمية مستر يوسف</p>';
     html2 += '<h1 class="cert-title">شهادة إتمام</h1>';
     html2 += '<p class="cert-for">تشهد بأن</p>';
-    html2 += '<p class="cert-name">مستر يوسف</p>';
+    html2 += '<p class="cert-name">' + esc(studentName()) + '</p>';
     html2 += '<p class="cert-for">أتمّ مسار</p>';
     html2 += '<p class="cert-path">' + p.icon + " " + esc(p.title) + "</p>";
     html2 += '<p class="cert-detail">' + s.total + " دروس · " + s.totalQ + " سؤال · نتيجة " + s.score + " من " + s.totalQ + "</p>";
@@ -618,6 +431,8 @@
     html2 += "</section>";
 
     app.innerHTML = html2;
+
+    bindNameField();
 
     var printBtn = document.getElementById("print-btn");
     if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
@@ -655,14 +470,8 @@
       state = emptyState();
       state.clearedAt = new Date().toISOString();
       save();
-      scheduleSync();
       render();
     });
-  }
-
-  var syncBtn = document.getElementById("sync-pill");
-  if (syncBtn) {
-    syncBtn.addEventListener("click", function () { syncNow("both").then(render); });
   }
 
   var badge = document.getElementById("ver-badge");
@@ -670,11 +479,4 @@
 
   /* ======================== البدء ======================== */
   render();
-
-  if (sbSession()) {
-    setSync("busy", "بزامن…");
-    syncNow("pull").then(function () { render(); });
-  } else {
-    setSync("local", "على الجهاز");
-  }
 })();
