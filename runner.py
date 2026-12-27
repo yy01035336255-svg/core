@@ -301,10 +301,13 @@ def main() -> int:
     system = router.DEFAULT_SYSTEM + rules_book.block(live_rules)
 
     provider = ""
-    footer = (
-        f"\n\n---\n_الرسائل في الموضوع: {len(history)} · "
-        f"النوع: `{task}` · المزوّد: `{provider or model}` · قواعد: {len(live_rules)}_"
-    )
+
+    def footer() -> str:
+        # بيتحسب بعد الرد، عشان يبان اسم المزوّد اللي رد فعلًا
+        return (
+            f"\n\n---\n_الرسائل في الموضوع: {len(history)} · "
+            f"النوع: `{task}` · المزوّد: `{provider or model}` · قواعد: {len(live_rules)}_"
+        )
 
     try:
         answer, provider = ask_with_fallback(command, task, history, system)
@@ -315,10 +318,10 @@ def main() -> int:
             source="فشل: كل المزوّدين رفضوا",
         )
         detail = "\n".join(f"- {line}" for line in error.tries)
-        reply(f"كل المزوّدين رفضوا الطلب.\n\n{detail}" + footer)
+        reply(f"كل المزوّدين رفضوا الطلب.\n\n{detail}" + footer())
         return 1
     except router.MissingKey as error:
-        reply(str(error) + footer)
+        reply(str(error) + footer())
         return 0
     except router.ModelError as error:
         rules_book.learn(
@@ -326,7 +329,7 @@ def main() -> int:
             why=str(error)[:200],
             source="فشل: موديل رفض الأمر",
         )
-        reply(f"الموديل رفض الطلب.\n\n```\n{error}\n```" + footer)
+        reply(f"الموديل رفض الطلب.\n\n```\n{error}\n```" + footer())
         return 1
     except Exception as error:  # noqa: BLE001 - report anything unexpected in the Issue
         rules_book.learn(
@@ -334,7 +337,7 @@ def main() -> int:
             why=str(error)[:200],
             source="فشل: خطأ مش متوقع",
         )
-        reply(f"حصل خطأ مش متوقع.\n\n```\n{type(error).__name__}: {error}\n```" + footer)
+        reply(f"حصل خطأ مش متوقع.\n\n```\n{type(error).__name__}: {error}\n```" + footer())
         return 1
 
     rules_book.touch(related)
