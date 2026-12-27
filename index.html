@@ -1015,7 +1015,8 @@
     <section class="section" id="sec-delivery" data-section="delivery" hidden>
       <div class="card">
         <h2 class="card-title">🛵 حاسبة التوصيل</h2>
-        <p class="hint">مناطق التوصيل بسعر كل واحدة، وحد أدنى للطلب المجاني — والحساب بيقول التوصيل بكام والإجمالي كام.</p>
+        <p class="hint">مناطق التوصيل بسعر كل واحدة، والحساب يقولك الإجمالي.</p>
+        <details class="more"><summary>في حد أدنى؟</summary><p>تحط حد أدنى للطلب المجاني لو عايز.</p></details>
         <div class="row">
           <input id="dl-zone-name" type="text" placeholder="اسم المنطقة" aria-label="اسم المنطقة">
           <input id="dl-zone-price" type="number" inputmode="decimal" placeholder="سعر التوصيل (ج.م)" aria-label="سعر التوصيل">
@@ -1146,7 +1147,8 @@
     <section class="section" id="sec-invoices" data-section="invoices" hidden>
       <div class="card">
         <h2 class="card-title">🧾 مولّد الفواتير</h2>
-        <p class="hint">اكتب البنود والكمية والسعر، وحط خصم أو ضريبة لو عايز — والإجمالي بيتحسب لوحده، وتقدر تطبعها أو تحفظها PDF من المتصفح.</p>
+        <p class="hint">اكتب البنود والكمية والسعر، والإجمالي بيتحسب لوحده.</p>
+        <details class="more"><summary>وتطبعها إزاي؟</summary><p>حط خصم أو ضريبة لو عايز، وتقدر تطبعها أو تحفظها PDF من المتصفح.</p></details>
         <div class="row">
           <input id="inv-client" type="text" placeholder="اسم العميل" aria-label="اسم العميل">
           <input id="inv-number" type="text" placeholder="رقم الفاتورة" aria-label="رقم الفاتورة">
@@ -1174,7 +1176,8 @@
     <section class="section" id="sec-pricing" data-section="pricing" hidden>
       <div class="card">
         <h2 class="card-title">🧮 حاسبة التكاليف والسعر</h2>
-        <p class="hint">اكتب تكلفة الخام والتغليف وأي مصاريف، وحدد نسبة مكسبك — اللوحة تقولك السعر اللي تبيعه بيه والربح.</p>
+        <p class="hint">اكتب التكلفة ونسبة مكسبك، واللوحة تقولك سعر البيع والربح.</p>
+        <details class="more"><summary>التكلفة فيها إيه؟</summary><p>الخام والتغليف وأي مصاريف تانية.</p></details>
         <div class="row">
           <input id="pr-name" type="text" placeholder="اسم المنتج (مثال: علبة كنافة)" aria-label="اسم المنتج">
         </div>
@@ -1311,7 +1314,8 @@
     <section class="section" id="sec-backuprestore" data-section="backuprestore" hidden>
       <div class="card">
         <h2 class="card-title">💾 نسخة احتياطية</h2>
-        <p class="hint">ملف واحد فيه كل شغلك: المشاريع والمهام، الوقت، الجداول، المستندات، العروض، والذاكرة. نزّله، وخليه عندك — وترجّعه في أي وقت، وتختار اللي ترجّعه بالظبط.</p>
+        <p class="hint">ملف واحد فيه كل شغلك، تنزّله وترجّعه في أي وقت.</p>
+        <details class="more"><summary>فيه إيه بالظبط؟</summary><p>المشاريع والمهام، الوقت، الجداول، المستندات، العروض، والذاكرة — وتختار اللي ترجّعه بالظبط.</p></details>
         <div class="actions bk-actions">
           <button class="primary" id="bk-export" type="button">⬇️ نزّل نسخة</button>
           <input id="bk-file" type="file" accept=".json,application/json" hidden>
