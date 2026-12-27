@@ -168,7 +168,7 @@ def ask_gemini(prompt: str, system: str, history: list[dict]) -> str:
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         raise RuntimeError("مفيش مفتاح Gemini")
-    model = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-2.5-flash"
+    model = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3-flash-preview"
     contents = []
     for item in history or []:
         role = "model" if item.get("role") == "assistant" else "user"
