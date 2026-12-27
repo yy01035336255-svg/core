@@ -16,7 +16,7 @@ var PROVIDERS = [
 
 var node = {
   id: 'ai',
-  group: 'action',
+  group: 'ai',
   name: 'وكيل ذكاء اصطناعي',
   icon: '🤖',
   color: '#a855f7',
