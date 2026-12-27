@@ -5,7 +5,7 @@ import { ok, fail, get, isObj } from './_util.js';
 
 var node = {
   id: 'aggregate',
-  group: 'data',
+  group: 'بيانات',
   name: 'تجميع (Aggregate)',
   icon: '📈',
   color: '#b45309',
