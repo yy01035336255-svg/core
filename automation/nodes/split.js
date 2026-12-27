@@ -5,7 +5,7 @@ import { ok, fail, get, toText, parseJson } from './_util.js';
 
 var node = {
   id: 'split',
-  group: 'logic',
+  group: 'بيانات',
   name: 'تقسيم',
   icon: '✂️',
   color: '#f472b6',
