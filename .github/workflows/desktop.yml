@@ -1,0 +1,68 @@
+name: desktop
+
+# نسخة سطح المكتب (Electron) من أكاديمية مستر يوسف.
+# بيبني ويندوز + لينكس + ماك، وبيحفظ الملفات في dist/desktop على فرع ويفتح PR.
+# الملفات المصدر: academy/desktop/ (Electron + electron-builder).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            pattern: "release/*.exe"
+            out: academy-windows.exe
+          - os: ubuntu-latest
+            target: linux
+            pattern: "release/*.AppImage"
+            out: academy-linux.AppImage
+          - os: macos-latest
+            target: mac
+            pattern: "release/*.dmg"
+            out: academy-mac.dmg
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: academy/desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: تثبيت
+        run: npm install --no-audit --no-fund
+
+      - name: بناء
+        run: npx electron-builder --${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: رفع الملف (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: academy-desktop-${{ matrix.target }}
+          path: academy/desktop/${{ matrix.pattern }}
+          if-no-files-found: error
+
+      - name: نشر الملف في dist/desktop + PR
+        shell: bash
+        run: |
+          set -e
+          mkdir -p ../../dist/desktop
+          cp ${{ matrix.pattern }} "../../dist/desktop/${{ matrix.out }}"
+          ls -lh "../../dist/desktop/${{ matrix.out }}"
+          cd ../..
+          git add dist/desktop
+          git commit -m "desktop: ${{ matrix.out }}" || true
+          bash .github/scripts/auto-pr.sh desktop
