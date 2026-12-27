@@ -455,6 +455,9 @@ name = input("اسمك إيه؟ ")
 print("أهلاً " + name)`
       },
       exercise: "اكتب برنامج يطبع اسمك في سطر، وفي السطر اللي بعده يطبع عمرك.",
+      solution: "بنستخدم print مرتين: كل print بتنزل سطر جديد لوحدها.",
+      solCode: `print("يوسف")
+print(19)`,
       quiz: [
         { q: "وظيفة print في بايثون إيه؟", options: ["بتقرأ من المستخدم", "بتطبع قيمة على الشاشة", "بتحفظ في ملف"], answer: 1, why: "print بتطبع؛ input هي اللي بتقرأ من المستخدم." },
         { q: "input بترجّع القيمة من أي نوع؟", options: ["نص string دايمًا", "رقم دايمًا", "حسب اللي المستخدم كتبه"], answer: 0, why: "input بترجّع نص دايمًا. لو محتاج رقم لازم تحوّله بـ int()." }
@@ -481,6 +484,10 @@ print(f"{name} عنده {age} سنة")   # يوسف عنده 19 سنة
 print(age + 1)                    # 20`
       },
       exercise: "عرّف متغيرين: سعر وكمية، واطبع الإجمالي بصيغة f-string فيها شرح بسيط.",
+      solution: "المتغير اسم مربوط بقيمة، والـf-string بتحط القيمة جوه النص بين قوسين {}.",
+      solCode: `price = 50
+qty = 3
+print(f"الإجمالي: {price * qty} جنيه")`,
       quiz: [
         { q: "type(12.5) بيرجّع إيه؟", options: ["int", "float", "str"], answer: 1, why: "أي رقم فيه فاصلة عشرية نوعه float." },
         { q: "لو كتبت age = \"19\" (بين تنصيص)، ينفع age + 1؟", options: ["أيوه عادي", "لأ، لأن age بقى نص مش رقم", "أيوه بس النتيجة 20.0"], answer: 1, why: "الجمع بين نص ورقم بيطلع TypeError. لازم تحوّل بـ int(age) الأول." }
@@ -513,6 +520,12 @@ if age >= 18 and score >= 50:
     print("مسموح")   # مسموح`
       },
       exercise: "اكتب برنامج ياخد رقم من المستخدم ويقول لو زوجي ولا فردي (استخدم % 2).",
+      solution: "بنحوّل الإدخال لرقم بـint، وبعدين n % 2 — لو الباقي صفر يبقى زوجي.",
+      solCode: `n = int(input("اكتب رقم: "))
+if n % 2 == 0:
+    print("زوجي")
+else:
+    print("فردي")`,
       quiz: [
         { q: "إيه اللي لازم بعد سطر if شرط: في بايثون؟", options: ["أقواس { }", "سطر جديد بمسافة بادئة", "كلمة then"], answer: 1, why: "بايثون بتعتمد على المسافة البادئة بدل الأقواس." },
         { q: "بديل && في بايثون إيه؟", options: ["and", "&&", "plus"], answer: 0, why: "بايثون بتستخدم and و or و not." }
@@ -543,6 +556,9 @@ while count < 3:
 print(count)          # 3`
       },
       exercise: "اكتب حلقة تطبع جدول ضرب 7 من 1 لـ 5.",
+      solution: "range(1, 6) بيدي 1 لحد 5 (النهاية مش داخلة)، وبنضرب 7 في كل رقم.",
+      solCode: `for i in range(1, 6):
+    print(f"7 × {i} = {7 * i}")`,
       quiz: [
         { q: "range(1, 4) بيولّد إيه؟", options: ["1, 2, 3, 4", "1, 2, 3", "0, 1, 2, 3"], answer: 1, why: "النهاية في range مش داخلة." },
         { q: "total += n معناها إيه؟", options: ["total = n", "total = total + n", "total = n - total"], answer: 1, why: "+= بتضيف على القيمة القديمة وتخزن الناتج في نفس المتغير." }
@@ -572,6 +588,15 @@ print(len(scores))         # 4
 print(max(scores))         # 100`
       },
       exercise: "اكتب دالة biggest بتاخد قايمة أرقام وترجّع أكبر رقم فيها من غير ما تستخدم max.",
+      solution: "بنبدأ بأول رقم وبنقارن كل اللي بعده، ولو لقينا أكبر بنحدّث القيمة.",
+      solCode: `def biggest(numbers):
+    top = numbers[0]
+    for n in numbers[1:]:
+        if n > top:
+            top = n
+    return top
+
+print(biggest([4, 9, 2, 7]))   # 9`,
       quiz: [
         { q: "average([80, 90, 70]) بتساوي إيه؟", options: ["80.0", "240", "70"], answer: 0, why: "المجموع 240 على عدد العناصر 3 = 80.0." },
         { q: "scores[-1] بيرجّع إيه؟", options: ["أول عنصر", "آخر عنصر", "خطأ"], answer: 1, why: "الفهرسة السالبة بتعد من الآخر." }
@@ -602,6 +627,15 @@ numbers = [1, 2, 2, 3, 3, 3]
 print(sorted(set(numbers)))    # [1, 2, 3]`
       },
       exercise: "اعمل قاموس لـ 3 منتجات وأسعارها، واطبع أغلى منتج باستخدام حلقة.",
+      solution: "items() بتدينا المفتاح والسعر مع بعض، وبنحتفظ بالأغلى في متغيرين.",
+      solCode: `prices = {"كشكول": 25, "قلم": 10, "شنطة": 120}
+
+top_name, top_price = None, 0
+for name, price in prices.items():
+    if price > top_price:
+        top_name, top_price = name, price
+
+print(f"أغلى منتج: {top_name} بـ {top_price}")`,
       quiz: [
         { q: "user[\"phone\"] لو المفتاح مش موجود بيعمل إيه؟", options: ["بيرجّع None", "بيرمي KeyError", "بيرجّع صفر"], answer: 1, why: "الأقواس المربعة بترمي KeyError؛ استخدم get لو مش متأكد." },
         { q: "set بتفيد إيه؟", options: ["بتحفظ الترتيب", "بتشيل التكرار", "بتحفظ أزواج مفتاح/قيمة"], answer: 1, why: "المجموعة عناصرها فريدة، فأي تكرار بيتشال." }
@@ -639,6 +673,18 @@ except FileNotFoundError:
     print("الملف مش موجود")   # الملف مش موجود`
       },
       exercise: "اكتب دالة بتقرأ رقم من المستخدم وتقسم 100 عليه، وامسك حالتي النص الغلط والقسمة على صفر.",
+      solution: "بنمسك الحالتين كل واحدة لوحدها: ValueError للنص اللي مش رقم، وZeroDivisionError للقسمة على صفر.",
+      solCode: `def divide():
+    text = input("اكتب رقم: ")
+    try:
+        n = float(text)
+        print(100 / n)
+    except ValueError:
+        print("ده مش رقم")
+    except ZeroDivisionError:
+        print("مينفعش نقسم على صفر")
+
+divide()`,
       quiz: [
         { q: "finally بيتنفذ إمتى؟", options: ["لو حصل خطأ بس", "في كل الحالات", "لو مفيش خطأ بس"], answer: 1, why: "finally بيتنفذ دايمًا — مناسب لتنظيف الموارد." },
         { q: "int(\"abc\") بيرمي أي خطأ؟", options: ["ValueError", "TypeError", "KeyError"], answer: 0, why: "القيمة مش قابلة للتحويل لرقم، فالنوع ValueError." }
@@ -675,6 +721,20 @@ with open("products.csv", newline="", encoding="utf-8") as f:
 print(total)          # 3500`
       },
       exercise: "اكتب ملف أسعار فيه 3 صفوف، واقراه واطبع المتوسط.",
+      solution: "بنكتب الملف الأول بـcsv.writer، وبعدين نقراه بـDictReader ونجمع ونقسم على العدد.",
+      solCode: `import csv
+
+rows = [["منتج", "سعر"], ["أ", "10"], ["ب", "20"], ["ج", "30"]]
+with open("prices.csv", "w", newline="", encoding="utf-8") as f:
+    csv.writer(f).writerows(rows)
+
+total, count = 0, 0
+with open("prices.csv", encoding="utf-8") as f:
+    for row in csv.DictReader(f):
+        total += float(row["سعر"])
+        count += 1
+
+print(f"المتوسط: {total / count}")`,
       quiz: [
         { q: "with open(...) بتعمل إيه زيادة؟", options: ["بتقفل الملف تلقائيًا", "بتضغط الملف", "بترفع الملف على النت"], answer: 0, why: "with بتضمن إغلاق الملف حتى لو حصل خطأ." },
         { q: "الوضع \"a\" معناه إيه؟", options: ["يقرا", "يكتب من الأول", "يضيف في الآخر"], answer: 2, why: "append بيضيف في نهاية الملف من غير ما يمسح اللي فيه." }
@@ -707,6 +767,11 @@ print(text)                   # {"name": "يوسف", "skills": ["بايثون"]}
 print(json.loads(text)["name"])  # يوسف`
       },
       exercise: "استورد random واطبع 3 أرقام عشوائية بين 1 و 50.",
+      solution: "random.randint(1, 50) بيرجّع رقم صحيح في المدى، وحلقة range(3) بتكرر 3 مرات.",
+      solCode: `import random
+
+for _ in range(3):
+    print(random.randint(1, 50))`,
       quiz: [
         { q: "json.dumps بتحوّل إيه؟", options: ["نص لقاموس", "قاموس لنص JSON", "ملف لصورة"], answer: 1, why: "dumps = dump string: من كائن بايثون لنص JSON. loads العكس." },
         { q: "ليه نستخدم venv؟", options: ["عشان مكتبات كل مشروع تبقى معزولة", "عشان الكود يبقى أسرع", "عشان ننشر على النت"], answer: 0, why: "البيئة المعزولة بتمنع تعارض إصدارات المكتبات بين المشاريع." }
@@ -747,6 +812,18 @@ print("الإجمالي:", total())            # الإجمالي: 115
 print("أكل:", by_category()["أكل"])    # أكل: 100`
       },
       exercise: "زوّد دالة print_report بتطبع كل مصروف في سطر، وبعدهم الإجمالي، وجرّبها.",
+      solution: "print_report بتلف على كل مصروف وتطبعه، وبنجمع في نفس اللحظة، وفي الآخر نطبع الإجمالي.",
+      solCode: `def print_report(expenses):
+    total = 0
+    for e in expenses:
+        print(f"{e['name']}: {e['amount']}")
+        total += e["amount"]
+    print(f"الإجمالي: {total}")
+
+print_report([
+    {"name": "مواصلات", "amount": 30},
+    {"name": "أكل", "amount": 75},
+])`,
       quiz: [
         { q: "sum(item[\"amount\"] for item in expenses) بيعمل إيه؟", options: ["بيجمع مبالغ كل المصاريف", "بيعدّ المصاريف", "بيرتّب المصاريف"], answer: 0, why: "ده generator expression بيمر على العناصر ويجمع قيم amount." },
         { q: "dict.get(key, 0) هنا فايدتها إيه؟", options: ["بترجع صفر لو التصنيف لسه مش موجود", "بتحذف المفتاح", "بترتّب القاموس"], answer: 0, why: "بتمنع KeyError أول مرة يظهر تصنيف جديد." }
