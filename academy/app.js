@@ -502,6 +502,7 @@
     html2 += '<p class="cert-path">' + p.icon + " " + esc(p.title) + "</p>";
     html2 += '<p class="cert-detail">' + s.total + " دروس · " + s.totalQ + " سؤال · نتيجة " + s.score + " من " + s.totalQ + "</p>";
     html2 += "</div>";
+    html2 += "</div>";
     html2 += '<div class="cert-actions">';
     html2 += '<button class="btn" id="print-btn" type="button">اطبع أو احفظ PDF</button>';
     html2 += '<a class="btn ghost" href="#/p/' + esc(p.id) + '">رجوع للمسار</a>';
