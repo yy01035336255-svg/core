@@ -13,6 +13,7 @@
 
   var MAP = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
   var RE = /[٠-٩]/g;
+  var HAS = /[٠-٩]/; /* اختبار من غير /g — الـ/g بيخلي lastIndex يتحرك */
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, CODE: 1, PRE: 1 };
 
   function fixText(text) {
@@ -23,7 +24,7 @@
     if (!node) return;
     if (node.nodeType === 3) {
       var v = node.nodeValue;
-      if (v && RE.test(v)) node.nodeValue = fixText(v);
+      if (v && HAS.test(v)) node.nodeValue = fixText(v);
       return;
     }
     if (node.nodeType !== 1) return;
@@ -35,7 +36,7 @@
     if (attrs) {
       for (var j = 0; j < attrs.length; j++) {
         var a = attrs[j];
-        if (a && a.value && RE.test(a.value) && /^(placeholder|title|aria-label|alt|value)$/i.test(a.name)) {
+        if (a && a.value && HAS.test(a.value) && /^(placeholder|title|aria-label|alt|value)$/i.test(a.name)) {
           a.value = fixText(a.value);
         }
       }
