@@ -149,6 +149,54 @@
     };
   }
 
+  function voidSale(id) {
+    var safeSaleId = requiredId(id, "الفاتورة");
+    return init().then(function (ready) {
+      var fs = ready.fs;
+      var saleRef = fs.doc(ready.db, COLLECTIONS.sales, safeSaleId);
+      return fs.runTransaction(ready.db, async function (transaction) {
+        var saleSnapshot = await transaction.get(saleRef);
+        if (!saleSnapshot.exists()) throw new Error("الفاتورة مش موجودة.");
+
+        var sale = docData(saleSnapshot);
+        if (sale.voided === true) throw new Error("الفاتورة ملغاة بالفعل.");
+        var lines = Array.isArray(sale.lines) ? sale.lines : [];
+        if (!lines.length) throw new Error("الفاتورة مفيهاش أصناف لإرجاعها.");
+
+        var restoreByItem = new Map();
+        lines.forEach(function (line) {
+          var itemId = requiredId(line && line.itemId, "الصنف");
+          var qty = Number(line && line.qty);
+          if (!Number.isFinite(qty) || qty <= 0) throw new Error("كمية الصنف في الفاتورة غير صالحة.");
+          var combinedQty = (restoreByItem.get(itemId) || 0) + qty;
+          if (!Number.isFinite(combinedQty)) throw new Error("إجمالي كمية الإرجاع غير صالح.");
+          restoreByItem.set(itemId, combinedQty);
+        });
+
+        var itemUpdates = [];
+        for (var entry of restoreByItem) {
+          var itemId = entry[0];
+          var restoreQty = entry[1];
+          var itemRef = fs.doc(ready.db, COLLECTIONS.items, itemId);
+          var itemSnapshot = await transaction.get(itemRef);
+          if (!itemSnapshot.exists()) throw new Error("الصنف المرتبط بالفاتورة مش موجود.");
+          var currentQty = Number((itemSnapshot.data() || {}).qty);
+          if (!Number.isFinite(currentQty)) throw new Error("كمية الصنف في المخزون غير صالحة.");
+          var restoredQty = currentQty + restoreQty;
+          if (!Number.isFinite(restoredQty)) throw new Error("كمية المخزون بعد الإرجاع غير صالحة.");
+          itemUpdates.push({ ref: itemRef, qty: restoredQty });
+        }
+
+        var voidedAt = new Date().toISOString();
+        itemUpdates.forEach(function (update) {
+          transaction.update(update.ref, { qty: update.qty });
+        });
+        transaction.update(saleRef, { voided: true, voidedAt: voidedAt });
+        return Object.assign({}, sale, { voided: true, voidedAt: voidedAt });
+      });
+    });
+  }
+
   var store = {
     init: init,
     listItems: function () { return listCollection(COLLECTIONS.items); },
@@ -183,6 +231,7 @@
       var saleWithId = Object.assign({}, sale, { id: sale.id || newId() });
       return saveRecord(COLLECTIONS.sales, saleWithId);
     },
+    voidSale: voidSale,
     listSales: listSales,
     onItems: onItems
   };
