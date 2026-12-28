@@ -46,6 +46,9 @@ if (existsSync(builtAssets)) {
        + backend-config.js: shared/auth.js بيحمّله قبل الباندل، وصفحة الأتمتة
          مش بتحمّل الباندل فمحتاجاه فعلاً (كان بيتنسخ وبيتمسح هنا = 404) */
     if (name === "sb-compat.js" || name === "fb-rest.js" || name === "data-api.js" || name === "latin-digits.js" || name === "a11y-queue.js" || name === "backend-config.js") continue;
+    /* محرّك المشاريع: شاشة الوكيل بتحمّله عند الطلب بس (مش عايزين الباندل كله
+       على صفحة الوكيل)، فلو اتشال هنا بيبقى 404 والمشاريع مش هتتبني */
+    if (name === "agent-plan.js" || name === "agent-exec.js") continue;
     rmSync(join(builtAssets, name));
   }
 }
