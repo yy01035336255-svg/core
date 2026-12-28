@@ -218,11 +218,20 @@
   function ghToken() { return ghTokenCache ? String(ghTokenCache) : ""; }
 
   function sbSession() {
+    /* الجلستين شكلهم مختلف: core.auth.session فيها uid، وcore.sb.session فيها
+       user.id. كان بياخد user.id من الأولى فبيطلع فاضي، والفلتر يبقى فاضي،
+       وصف المفاتيح ميجيش خالص — فالتوكن يفضل فاضي. */
     var raw = null;
     try { raw = JSON.parse(store.get("core.auth.session") || "null"); } catch (e) { raw = null; }
-    if (raw && raw.token) return { token: raw.token, id: (raw.user && raw.user.id) || "" };
+    if (raw && raw.token) {
+      var aid = raw.uid || (raw.user && raw.user.id) || "";
+      if (aid) return { token: raw.token, id: String(aid) };
+    }
     try { raw = JSON.parse(store.get("core.sb.session") || "null"); } catch (e) { raw = null; }
-    if (raw && raw.access_token) return { token: raw.access_token, id: (raw.user && raw.user.id) || "" };
+    if (raw && raw.access_token) {
+      var bid = (raw.user && raw.user.id) || raw.uid || "";
+      if (bid) return { token: raw.access_token, id: String(bid) };
+    }
     return null;
   }
 
