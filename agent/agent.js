@@ -62,7 +62,7 @@
 
   var PROVIDERS = {
     groq: { label: "Groq", url: "https://api.groq.com/openai/v1/chat/completions", modelsUrl: "https://api.groq.com/openai/v1/models", model: "llama-3.3-70b-versatile", keyField: "groqKey", paid: false },
-    gemini: { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent", modelsUrl: "https://generativelanguage.googleapis.com/v1beta/models", keyField: "geminiKey", paid: false, gemini: true },
+    gemini: { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent", modelsUrl: "https://generativelanguage.googleapis.com/v1beta/models", model: "gemini-flash-lite-latest", keyField: "geminiKey", paid: false, gemini: true },
     openrouter: { label: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", modelsUrl: "https://openrouter.ai/api/v1/models", model: "meta-llama/llama-3.1-8b-instruct:free", keyField: "openrouterKey", paid: false },
     claude: { label: "Claude", url: "https://api.anthropic.com/v1/messages", model: "claude-3-5-haiku-latest", keyField: "claudeKey", paid: true },
     deepseek: { label: "DeepSeek", url: "https://api.deepseek.com/chat/completions", modelsUrl: "https://api.deepseek.com/models", model: "deepseek-chat", keyField: "deepseekKey", paid: true },
@@ -171,8 +171,11 @@
           var alt = await liveModel(info, key);
           if (alt && alt !== body.model) {
             body.model = alt;
+            /* جوجل: اسم الموديل جوه الرابط نفسه — لازم يتغير في الاتنين */
+            var retryUrl = info.url;
+            if (info.gemini) retryUrl = info.url.replace(/models\/[^:]+:generateContent/, "models/" + alt + ":generateContent");
             var again = await Promise.race([
-              root.fetch(info.url, { method: "POST", headers: headers, body: JSON.stringify(body) }),
+              root.fetch(retryUrl, { method: "POST", headers: headers, body: JSON.stringify(body) }),
               new Promise(function (resolve) { setTimeout(function () { resolve({ timeout: true }); }, 25000); })
             ]);
             if (again && !again.timeout && again.ok) {
