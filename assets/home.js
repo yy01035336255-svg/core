@@ -281,11 +281,6 @@
 (function () {
   "use strict";
   var KEY = "core.programs.off";
-  var SW_MAP = {"stock": "page-stock", "money": "page-books", "content": "page-content", "files": "page-files", "code": "page-code", "rules": "page-rules", "syscheck": "page-syscheck", "build": "page-project", "export": "page-export", "api": "page-api", "automation": "page-automation", "progress": "page-progress"};
-  function swId(id) { return SW_MAP[id] || id; }
-  function swOn(id) { var C = window.CoreSwitches; if (C && C.isEnabled) return C.isEnabled(swId(id)); return offList().indexOf(id) === -1; }
-  function migrateOnce() { try { var raw = localStorage.getItem(KEY); if (!raw) return; var old = JSON.parse(raw) || []; if (window.CoreSwitches && window.CoreSwitches.set) old.forEach(function (x) { window.CoreSwitches.set(swId(x), false); }); localStorage.removeItem(KEY); } catch (e) {} }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", migrateOnce); else migrateOnce();
 
   var CSS =
     '#sec-home{display:none!important}' +
@@ -347,9 +342,11 @@
   GROUPS.forEach(function (g) { g.items.forEach(function (it) { ALL.push(it); }); });
 
   function offList() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
-  function isOff(id) { return !swOn(id); }
+  function isOff(id) { return offList().indexOf(id) > -1; }
   function setOff(id, off) {
-    if (window.CoreSwitches && window.CoreSwitches.set) window.CoreSwitches.set(swId(id), !off);
+    var l = offList().filter(function (x) { return x !== id; });
+    if (off) l.push(id);
+    try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
   }
   window.CorePrograms = { isOff: isOff, setOff: setOff, all: ALL, groups: GROUPS, off: offList, parseStockCommand: parseStockCommand, safeCalc: safeCalc, localRun: localRun, searchAll: searchAll, clearPending: function () { PENDING = null; } };
 
