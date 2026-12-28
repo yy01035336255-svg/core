@@ -16,6 +16,12 @@ const NAME_RE = /^site-[a-z0-9-]{2,30}$/;
 const MAX_HTML = 500_000;
 const PER_HOUR = 10;
 
+/* بديل النشر: GitHub Pages — مجلد تحت files/ لأنه اللي بيتنشر فعلًا (build/pack.mjs) */
+const GH_OWNER = "yy01035336255-svg";
+const GH_REPO = "core";
+const GH_BRANCH = "main";
+const PAGES_BASE = "https://yy01035336255-svg.github.io/core/";
+
 export interface CfCtx { uid: string; ip: string }
 
 function cleanName(raw: unknown): string {
@@ -96,6 +102,55 @@ function firstError(data: any): string {
   return "";
 }
 
+/* هل اللينك بيخدم فعلًا؟ كلاودفلير بترجع success واللينك بيطلع 500. */
+async function servesOk(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(8000) });
+    return res.status === 200;
+  } catch { return false; }
+}
+
+function b64utf8(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+/* كتابة ملف في المستودع — GitHub Pages بيبني وينشر لوحده بعد الدفع */
+async function ghCommitFile(token: string, path: string, content: string, message: string): Promise<boolean> {
+  const url = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path;
+  const headers: Record<string, string> = {
+    Authorization: "Bearer " + token,
+    Accept: "application/vnd.github+json",
+    "Content-Type": "application/json",
+    "User-Agent": "core-worker",
+  };
+  let sha = "";
+  try {
+    const head = await fetch(url + "?ref=" + GH_BRANCH, { headers, signal: AbortSignal.timeout(10000) });
+    if (head.ok) {
+      const data: any = await head.json();
+      sha = data && data.sha ? String(data.sha) : "";
+    }
+  } catch { sha = ""; }
+  const body: any = { message, content: b64utf8(content), branch: GH_BRANCH };
+  if (sha) body.sha = sha;
+  try {
+    const res = await fetch(url, { method: "PUT", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+    return res.ok;
+  } catch { return false; }
+}
+
+async function publishToPages(env: any, name: string, html: string): Promise<string> {
+  const token = String(env.GH_TOKEN || "").trim();
+  if (!token) return "";
+  const path = "files/published/" + name + "/index.html";
+  const ok = await ghCommitFile(token, path, html, "نشر موقع من اللوحة: " + name);
+  if (!ok) return "";
+  return PAGES_BASE + "files/published/" + name + "/";
+}
+
 export default async function cfPublish(req: Request, env: any, ctx: CfCtx): Promise<Response> {
   if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -147,9 +202,26 @@ export default async function cfPublish(req: Request, env: any, ctx: CfCtx): Pro
   });
   if (!deployment.ok) {
     if (deployment.status === 401 || deployment.status === 403) return json({ error: "token_rejected", status: deployment.status }, 403);
-    return json({ error: "deploy_failed", detail: firstError(deployment.data) || "HTTP " + deployment.status }, 502);
+    /* كلاودفلير رفضت الرفع — بنجرب GitHub Pages قبل ما نرجع خطأ */
+    const fallbackUrl = await publishToPages(env, name, html);
+    if (fallbackUrl) return json({ ok: true, url: fallbackUrl, name, provider: "github-pages", ready_in_seconds: 60 });
+    return json({ error: "deploy_failed", detail: firstError(deployment.data) || "HTTP " + deployment.status, hint: "النشر على Cloudflare مش متاح دلوقتي — جرّب تاني بعد شوية." }, 502);
   }
 
   const url = String((deployment.data && deployment.data.result && deployment.data.result.url) || ("https://" + name + ".pages.dev"));
-  return json({ ok: true, url, name });
+  /* الـAPI بيقول success واللينك بيطلع 500 — بنتأكد قبل ما نرجع لينك ميت */
+  if (await servesOk(url)) return json({ ok: true, url, name, provider: "cloudflare" });
+
+  const fallbackUrl = await publishToPages(env, name, html);
+  if (fallbackUrl) {
+    return json({
+      ok: true,
+      url: fallbackUrl,
+      name,
+      provider: "github-pages",
+      ready_in_seconds: 60,
+      note: "Cloudflare قبلت الرفع بس اللينك مش بيخدم — اتنشر على GitHub Pages بدلها.",
+    });
+  }
+  return json({ error: "publish_unavailable", hint: "النشر على Cloudflare مش متاح دلوقتي، وجرّبنا GitHub Pages كمان." }, 503);
 }

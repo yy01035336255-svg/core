@@ -1954,7 +1954,7 @@
       var why = (data && (data.hint || data.detail || data.error)) || ("HTTP " + response.status);
       throw new Error("النشر فشل: " + String(why).slice(0, 160));
     }
-    return { url: String(data.url || ""), isPublic: true, name: String(data.name || slug) };
+    return { url: String(data.url || ""), isPublic: true, name: String(data.name || slug), provider: String(data.provider || "cloudflare"), readyInSeconds: Number(data.ready_in_seconds || 0) };
   }
 
   function downloadHtml(html, name) {
@@ -2116,7 +2116,11 @@
         var link = published.url;
         try { store.set("core.site.published", link); } catch (error) {}
         showPublishedLink(link, true);
-        setStatus("اتنشر فعلًا — اللينك تحت جاهز تبعته", "ok");
+        if (published.provider === "github-pages") {
+          setStatus("Cloudflare مش متاح دلوقتي — اتنشر على GitHub Pages، واللينك هيفتح خلال دقيقة", "ok");
+        } else {
+          setStatus("اتنشر فعلًا — اللينك تحت جاهز تبعته", "ok");
+        }
       } catch (error) {
         setStatus(error && error.message ? error.message : "النشر فشل.", "bad");
       } finally {
