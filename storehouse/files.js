@@ -24,7 +24,7 @@ window.STOREHOUSE_FILES = {
       size: "205 كيلو",
       date: "28 ديسمبر 2026",
       desc: "تطبيق ضمان لمحلات صيانة الموبايل: جواز ضمان بكود QR، من غير إنترنت ولا صلاحيات.",
-      href: "./files/daman-1.2%20(3).apk",
+      href: "./files/daman-1.2.apk",
       saveAs: "daman-1.2.apk",
       download: true
     },
