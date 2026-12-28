@@ -84,12 +84,12 @@ var node = {
  var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
  if (p.authMode === 'apikey') {
  var ak = secrets[p.apiKeyName || 'elasticApiKey'] || '';
- if (!ak) return fail('API key بتاع Elasticsearch مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + (p.apiKeyName || 'elasticApiKey') + ')');
+ if (!ak) return fail('API key بتاع Elasticsearch مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + (p.apiKeyName || 'elasticApiKey') + ')');
  headers.Authorization = 'ApiKey ' + ak;
  } else {
  var u = secrets[p.userKey || 'elasticUser'] || '';
  var pw = secrets[p.passKey || 'elasticPassword'] || '';
- if (!u || !pw) return fail('بيانات دخول Elasticsearch ناقصة — ضيف المستخدم وكلمة السر من إعدادات اللوحة (اسم المفتاح: ' + (p.userKey || 'elasticUser') + ' و ' + (p.passKey || 'elasticPassword') + ')');
+ if (!u || !pw) return fail('بيانات دخول Elasticsearch ناقصة — ضيف المستخدم وكلمة السر من إعدادات المنصة (اسم المفتاح: ' + (p.userKey || 'elasticUser') + ' و ' + (p.passKey || 'elasticPassword') + ')');
  headers.Authorization = 'Basic ' + b64(u + ':' + pw);
  }
 
