@@ -435,7 +435,7 @@
     try {
       var arr = JSON.parse(raw);
       if (!Array.isArray(arr)) return [];
-      return arr.filter(function (p) { return p && p.id && typeof p.code === "string"; });
+      return arr.filter(function (p) { return p && p.id && (typeof p.code === "string" || typeof p.desc === "string"); });
     } catch (e) { return []; }
   }
 
@@ -470,6 +470,36 @@
     try { localStorage.setItem(LKEY, project.id); } catch (e) {}
   }
 
+  /* ---------- المسودة: المشروع بيتحفظ قبل البناء ---------- */
+  var draftTimer = null;
+
+  function saveDraft() {
+    var text = String($("desc").value || "").trim();
+    var p = state.current;
+    if (!p) {
+      if (!text) return;
+      p = { id: uid(), name: nameFrom(text), code: "", desc: text, thread: [], created: nowISO(), updated: nowISO() };
+      state.current = p;
+      state.projects.unshift(p);
+      try { localStorage.setItem(LKEY, p.id); } catch (e) {}
+    } else {
+      p.desc = text;
+      if (!p.code) {
+        var nm = nameFrom(text);
+        if (nm) p.name = nm;
+      }
+    }
+    p.updated = nowISO();
+    saveProjects();
+    renderProjectRow();
+    renderProjects();
+  }
+
+  function scheduleDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 800);
+  }
+
   /* ---------- الواجهة ---------- */
 
   function renderThread() {
@@ -495,9 +525,15 @@
     if (!p) { row.hidden = true; return; }
     row.hidden = false;
     $("pname").textContent = p.name;
-    $("desc").placeholder = "مثال: خلي الألوان زرقا، ضيف بحث بالاسم، وضيف زرار طباعة الفاتورة";
-    $("lbl").textContent = "عدّل على البرنامج بالكلام";
-    $("buildBtn").textContent = "عدّل";
+    if (p.code) {
+      $("desc").placeholder = "مثال: خلي الألوان زرقا، ضيف بحث بالاسم، وضيف زرار طباعة الفاتورة";
+      $("lbl").textContent = "عدّل على البرنامج بالكلام";
+      $("buildBtn").textContent = "عدّل";
+    } else {
+      $("desc").placeholder = "مثال: عايز برنامج لمحل حلويات — أصناف وأسعار، فاتورة، وتقرير يومي";
+      $("lbl").textContent = "اوصف البرنامج اللي في دماغك";
+      $("buildBtn").textContent = "ابني البرنامج";
+    }
   }
 
   function renderProjects() {
@@ -516,7 +552,7 @@
       return '<div class="pitem" data-id="' + p.id + '">' +
         '<button class="popen" type="button" data-act="open">' +
         '<span class="pname">' + escapeHtml(p.name) + (active ? " •" : "") + "</span>" +
-        '<span class="pmeta">' + escapeHtml(fmtDate(p.updated)) + "</span>" +
+        '<span class="pmeta">' + escapeHtml(fmtDate(p.updated)) + (p.code ? "" : " · مسودة") + "</span>" +
         "</button>" +
         '<div class="pacts">' +
         '<button class="btn sm icon" type="button" data-act="dl" title="نزّل الملف">⬇</button>' +
@@ -595,9 +631,16 @@
     var project = state.current;
     if (kind === "change" && (!project || !project.code)) kind = "new";
     if (kind === "new") {
-      project = { id: uid(), name: nameFrom(text), code: "", thread: [], created: nowISO(), updated: nowISO() };
-      state.current = project;
+      if (project && !project.code) {
+        /* مسودة محفوظة: بنكمّل عليها بدل ما نعمل مشروع تاني */
+        project.name = nameFrom(text) || project.name;
+        state.current = project;
+      } else {
+        project = { id: uid(), name: nameFrom(text), code: "", thread: [], created: nowISO(), updated: nowISO() };
+        state.current = project;
+      }
     }
+    project.desc = text;
 
     var messages = kind === "new"
       ? [{ role: "system", content: SYSTEM }, { role: "user", content: firstPrompt(text) }]
@@ -648,9 +691,12 @@
       var reason = (err && err.message) ? err.message : "حصلت مشكلة مش معروفة.";
       if (err && err.name === "AbortError") reason = "وقفت الطلب. مفيش حاجة اتغيرت.";
       pushMsg(project, "ai", reason, true);
-      if (!project.code) {
-        // مشروع لسه ما اتبناش: بنشيله من اللستة
+      if (!project.code && !project.desc) {
+        // مشروع لسه ما اتبناش ومفيش فيه كلام: بنشيله من اللستة
         state.projects = state.projects.filter(function (p) { return p.id !== project.id; });
+      } else if (!project.code) {
+        // المسودة بتفضل محفوظة عشان الكلام اللي كتبه مايضيعش
+        saveProjects();
       }
       renderAll();
       toast("ماحصلش — شوف السبب تحت");
@@ -718,6 +764,8 @@
         run(state.current && state.current.code ? "change" : "new");
       }
     });
+
+    $("desc").addEventListener("input", scheduleDraft);
 
     $("stopBtn").addEventListener("click", function () {
       if (state.controller) { try { state.controller.abort(); } catch (e) {} }
@@ -802,6 +850,7 @@
       var act = btn ? btn.getAttribute("data-act") : "open";
       if (act === "open") {
         state.current = project;
+        $("desc").value = project.code ? "" : (project.desc || "");
         state.view = "preview";
         syncSeg();
         try { localStorage.setItem(LKEY, project.id); } catch (err) {}
@@ -884,7 +933,10 @@
 
     syncSeg();
     renderAll();
-    if (state.current) renderProjectRow();
+    if (state.current) {
+      $("desc").value = state.current.desc || "";
+      renderProjectRow();
+    }
     if (state.current && state.current.code && window.innerWidth < 900) {
       var stage = document.querySelector(".stage");
       if (stage) stage.scrollIntoView({ block: "start" });
