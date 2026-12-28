@@ -265,11 +265,80 @@
     }
   }
 
+  /* ---------- خدمة البحث العامة ----------
+     مفتاح واحد على السيرفر (settings/owner.ask_enabled). الصفحة بتقراه
+     وبتقلبه، ومفيش أي مفتاح ولا سر هنا. */
+  var searchOn = null;
+
+  function renderSearch() {
+    var chip = $("search-chip");
+    var button = $("search-toggle");
+    var meta = $("search-meta");
+    if (!chip || !button || !meta) return;
+
+    if (searchOn === null) {
+      /* من غير جلسة: مفيش تحكم، والحالة نفسها مش معروفة */
+      chip.textContent = "لازم تدخل حسابك";
+      chip.className = "chip ghost";
+      button.hidden = true;
+      button.style.display = "none";
+      button.disabled = true;
+      meta.textContent = "";
+      return;
+    }
+
+    chip.textContent = searchOn ? "مفتوحة" : "موقوفة";
+    chip.className = "chip " + (searchOn ? "on" : "off");
+    button.hidden = false;
+    button.style.display = "";
+    button.disabled = false;
+    button.textContent = searchOn ? "وقّف الخدمة" : "شغّل الخدمة";
+    button.className = "btn " + (searchOn ? "danger" : "primary");
+    button.setAttribute("aria-checked", searchOn ? "false" : "true");
+    meta.textContent = searchOn
+      ? "مفتوحة للعالم الخارجي: حد ٢٠ سؤال في الساعة لكل IP، وسقف يومي للمنصة كلها."
+      : "موقوفة: أي نداء بيرجع «الخدمة موقوفة مؤقتًا» من غير أي صرف.";
+  }
+
+  async function loadSearch() {
+    try {
+      var data = await api("/api/ask/status");
+      searchOn = Boolean(data && data.enabled === true);
+    } catch (error) {
+      searchOn = null;
+    }
+    renderSearch();
+  }
+
+  async function doToggleSearch() {
+    var button = $("search-toggle");
+    var next = !searchOn;
+    button.disabled = true;
+    try {
+      var res = await api("/api/ask/switch", { method: "POST", body: JSON.stringify({ enabled: next }) });
+      searchOn = Boolean(res && res.enabled === true);
+      renderSearch();
+      toast(searchOn ? "الخدمة اشتغلت" : "الخدمة اتوقفت");
+    } catch (error) {
+      button.disabled = false;
+      toast(error.message === "no_session" ? "سجّل دخولك من اللوحة الأول" : "مقدرتش أعدّل الحالة: " + error.message);
+    }
+  }
+
+  function toggleSearch() {
+    if (searchOn === null) return;
+    /* الإيقاف بيأثر على الناس اللي بتستخدم الخدمة → تأكيد بضغطة تانية */
+    if (searchOn) { arm($("search-toggle"), "متأكد؟ اضغط تاني", doToggleSearch); return; }
+    doToggleSearch();
+  }
+
   /* ---------- تحميل ---------- */
   async function load() {
     if (!sessionToken()) {
       banner("سجّل دخولك من اللوحة الأول، وبعدين ارجع للصفحة دي.", "err");
       $("agent-toggle").disabled = true;
+      searchOn = null;
+      renderSearch();
       return;
     }
     try {
@@ -278,12 +347,15 @@
       renderAgent();
       renderServices();
       renderGoogle();
+      loadSearch();
     } catch (error) {
       if (error.message === "no_session") {
         banner("الجلسة خلصت. سجّل دخولك من اللوحة وارجع.", "err");
       } else {
         banner("مقدرتش أجيب الحالة من السيرفر: " + error.message, "err");
       }
+      searchOn = null;
+      renderSearch();
     }
   }
 
@@ -300,6 +372,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     $("agent-toggle").addEventListener("click", toggleAgent);
+    $("search-toggle").addEventListener("click", toggleSearch);
     $("google-form").addEventListener("submit", saveGoogle);
     $("copy-uri").addEventListener("click", copyRedirect);
     fromQuery();
