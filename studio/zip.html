@@ -80,7 +80,14 @@
 </header>
 
 <main>
-  <section class="card">
+  <section class="card" id="stopped">
+    <h2>الصفحة دي متوقفة</h2>
+    <p style="margin:0 0 10px;font-weight:700">بناء مشروع من زيب كان بيرفع الملف على تخزين سوبابيز، والتخزين ده اتقفل بعد الانتقال لـFirestore.</p>
+    <p class="note" style="margin:0 0 12px">شيلت زرار «اشتغل» بدل ما تسيبه ظاهر ومش بيعمل حاجة. لو عايز تبني برنامج، استخدم استوديو البناء.</p>
+    <a href="index.html" style="display:inline-block;font:inherit;font-weight:800;border-radius:12px;background:#111111;color:#fff;padding:10px 16px;text-decoration:none">افتح استوديو البناء</a>
+  </section>
+
+  <section class="card" hidden>
     <h2>١) المشروع</h2>
     <label class="drop" id="drop">
       <b>اختار ملف زيب (.zip)</b>
@@ -98,7 +105,7 @@
     </div>
     <p class="hint" id="detect">النوع بيتحدد لوحده من ملفات الزيب — وتقدر تغيّره.</p>
 
-    <button class="go" id="run" type="button" disabled>اشتغل</button>
+    <button class="go" id="run" type="button" disabled hidden>اشتغل</button>
 
     <div class="tok" id="tok">
       <p class="hint" style="margin-top:12px"><b>محتاج مفتاح جيت هاب مرة واحدة</b><br>عشان المشروع يتنشر على حسابك. المفتاح بيتحفظ على جهازك بس.</p>
