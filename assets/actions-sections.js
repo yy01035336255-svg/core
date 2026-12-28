@@ -428,3 +428,198 @@
     }
   });
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* ---------- المخزن · التصدير · الاستوديو · المحرر · الأكاديمية · القواعد ---------- */
+(function (root) {
+  "use strict";
+  var PH = root.PH || {};
+  var A = PH.actions;
+  if (!A || typeof A.register !== "function") return;
+
+  function tenant() {
+    try { return (root.YC && root.YC.data && root.YC.data.tenant && root.YC.data.tenant()) || ""; } catch (e) { return ""; }
+  }
+  function tGet(name, fb) {
+    try {
+      var t = tenant();
+      var raw = t ? root.localStorage.getItem("t:" + t + ":" + name) : null;
+      if (raw == null) raw = root.localStorage.getItem(name);
+      return raw == null ? fb : JSON.parse(raw);
+    } catch (e) { return fb; }
+  }
+  function tSet(name, value) {
+    try {
+      var t = tenant();
+      root.localStorage.setItem(t ? "t:" + t + ":" + name : name, JSON.stringify(value));
+    } catch (e) { return false; }
+    try { if (root.YC && root.YC.data && root.YC.data.kvSet) root.YC.data.kvSet(name, value); } catch (e) {}
+    return true;
+  }
+  function ok(text, data) { return { ok: true, text: text, data: data || null }; }
+  function no(text) { return { ok: false, text: text }; }
+  function clean(v, max) { return String(v == null ? "" : v).trim().slice(0, max || 120); }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function money(n) {
+    var v = Math.round(num(n) * 100) / 100;
+    try { return v.toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }); } catch (e) { return String(v); }
+  }
+  function arr(v) { return Array.isArray(v) ? v : []; }
+
+  /* ---------- المخزن ---------- */
+  A.register({
+    id: "storehouse.state", section: "storehouse", sectionName: "المخزن",
+    title: "إيه اللي مركون وإيه اللي رجع للشغل",
+    desc: "بيقرا حالة المخزن: المشاريع اللي اتشالت من الشغل واللي رجعت.",
+    example: "إيه المركون في المخزن؟",
+    handler: function () {
+      var st = tGet("core.storehouse.v1", {}) || {};
+      var active = st.active || {};
+      var ids = Object.keys(active).filter(function (id) { return active[id]; });
+      var known = (root.STOREHOUSE && Array.isArray(root.STOREHOUSE.projects)) ? root.STOREHOUSE.projects : [];
+      var nameOf = function (id) {
+        var p = known.filter(function (x) { return x && x.id === id; })[0];
+        return p ? (p.name || id) : id;
+      };
+      if (!ids.length) return ok("كل المشاريع مركونة — مفيش حاجة رجعت للشغل.", { active: [] });
+      return ok("رجعت للشغل: " + ids.length + "\n" + ids.map(function (id) { return "• " + nameOf(id); }).join("\n"), { active: ids });
+    }
+  });
+
+  A.register({
+    id: "storehouse.activate", section: "storehouse", sectionName: "المخزن",
+    title: "رجّع مشروع للشغل أو ركّنه",
+    desc: "بيغيّر حالة مشروع في المخزن (مركون ↔ شغال) ويحفظ في نفس مفتاح الشاشة.",
+    params: [{ name: "id", type: "string", required: true }, { name: "active", type: "boolean" }],
+    example: "رجّع مشروع الصيدلية للشغل",
+    impact: "بيغيّر حالة مشروع",
+    handler: function (p) {
+      var id = clean(p.id, 60);
+      if (!id) return no("محتاج معرّف المشروع.");
+      var st = tGet("core.storehouse.v1", {}) || {};
+      st.active = st.active || {};
+      var want = p.active === false ? false : true;
+      if (want) st.active[id] = true; else delete st.active[id];
+      if (!tSet("core.storehouse.v1", st)) return no("مقدرتش أحفظ حالة المخزن.");
+      return ok("المشروع «" + id + "» بقى " + (want ? "شغال" : "مركون") + ".", { id: id, active: want });
+    }
+  });
+
+  /* ---------- التصدير ---------- */
+  A.register({
+    id: "export.list", section: "export", sectionName: "التصدير",
+    title: "اعرض بنود التصدير",
+    desc: "بنود جدول التصدير زي ما هي في الشاشة (الصنف، الكمية، السعر، الإجمالي).",
+    example: "إيه البنود اللي في التصدير؟",
+    handler: function () {
+      var rows = arr(tGet("core.export.items.v1", []));
+      if (!rows.length) return ok("جدول التصدير فاضي.");
+      var total = rows.reduce(function (s, r) { return s + num(r && (r.total != null ? r.total : num(r.price) * num(r.qty))); }, 0);
+      return ok("بنود التصدير: " + rows.length + " · الإجمالي " + money(total) + "\n" + rows.slice(0, 20).map(function (r) {
+        return "• " + clean(r && r.name || "—", 50) + " × " + money(r && r.qty);
+      }).join("\n"), rows);
+    }
+  });
+
+  A.register({
+    id: "export.add", section: "export", sectionName: "التصدير",
+    title: "ضيف بند للتصدير",
+    desc: "بيضيف بند (اسم/كمية/سعر) ويحسب الإجمالي زي الشاشة.",
+    params: [{ name: "name", type: "string", required: true }, { name: "qty", type: "number" }, { name: "price", type: "number" }, { name: "unit", type: "string" }],
+    example: "ضيف بند عسل ١٠ × ٩٠ للتصدير",
+    impact: "بيغيّر جدول التصدير",
+    handler: function (p) {
+      var name = clean(p.name, 80);
+      if (!name) return no("محتاج اسم البند.");
+      var rows = arr(tGet("core.export.items.v1", []));
+      var qty = num(p.qty || 1), price = num(p.price || 0);
+      var row = { name: name, qty: qty, unit: clean(p.unit, 12), price: price, total: Math.round(qty * price * 100) / 100 };
+      rows.push(row);
+      if (!tSet("core.export.items.v1", rows)) return no("مقدرتش أحفظ جدول التصدير.");
+      return ok("اتضاف «" + name + "» بإجمالي " + money(row.total) + ".", row);
+    }
+  });
+
+  /* ---------- الاستوديو ---------- */
+  A.register({
+    id: "studio.projects", section: "studio", sectionName: "الاستوديو",
+    title: "اعرض مشاريع الاستوديو",
+    desc: "مشاريع الاستوديو المحفوظة بالاسم وتاريخ آخر تحديث.",
+    example: "إيه مشاريع الاستوديو؟",
+    handler: function () {
+      var list = arr(tGet("studio.projects.v1", []));
+      if (!list.length) return ok("الاستوديو مفيهوش مشاريع.");
+      return ok("مشاريع الاستوديو: " + list.length + "\n" + list.slice(0, 20).map(function (p) {
+        return "• " + clean(p && p.name || p && p.id || "—", 60) + (p && p.updated ? " — " + String(p.updated).slice(0, 10) : "");
+      }).join("\n"), list.map(function (p) { return { id: p.id, name: p.name, updated: p.updated }; }));
+    }
+  });
+
+  /* ---------- المحرر ---------- */
+  A.register({
+    id: "editor.projects", section: "editor", sectionName: "المحرر",
+    title: "اعرض مشاريع المحرر",
+    desc: "مشاريع المحرر وعدد ملفات كل واحد.",
+    example: "إيه المشاريع اللي في المحرر؟",
+    handler: function () {
+      var data = tGet("mry.editor.v1", null);
+      if (!data || !arr(data.projects).length) return ok("المحرر مفيهوش مشاريع محفوظة.");
+      return ok("مشاريع المحرر: " + data.projects.length + "\n" + data.projects.slice(0, 20).map(function (p) {
+        return "• " + clean(p && p.name || p && p.id || "—", 60) + " — " + arr(p && p.files).length + " ملف";
+      }).join("\n"), data.projects.map(function (p) { return { id: p.id, name: p.name, files: arr(p.files).length }; }));
+    }
+  });
+
+  /* ---------- الأكاديمية ---------- */
+  A.register({
+    id: "academy.progress", section: "academy", sectionName: "الأكاديمية",
+    title: "تقدّم الأكاديمية",
+    desc: "عدد الدروس اللي خلصت والامتحانات اللي عدّت، واسم الطالب.",
+    example: "وصلت فين في الأكاديمية؟",
+    handler: function () {
+      var st = tGet("academy.progress.v1", null);
+      if (!st) return ok("مفيش تقدّم محفوظ في الأكاديمية.");
+      var lessons = Object.keys(st.lessons || {}).filter(function (k) { return st.lessons[k]; });
+      var exams = Object.keys(st.exam || {});
+      var passed = exams.filter(function (k) { return st.exam[k] && st.exam[k].passed; });
+      return ok("الأكاديمية: " + lessons.length + " درس خلص · " + exams.length + " امتحان (" + passed.length + " ناجح)" + (st.name ? "\nالطالب: " + st.name : ""), { lessons: lessons.length, exams: exams.length, passed: passed.length });
+    }
+  });
+
+  /* ---------- القواعد ---------- */
+  A.register({
+    id: "rules.list", section: "rules", sectionName: "القواعد",
+    title: "اعرض قواعد الإيجنت",
+    desc: "القواعد اللي الإيجنت بيتعلمها ويطبّقها، مع سبب كل قاعدة.",
+    params: [{ name: "limit", type: "number" }],
+    example: "إيه القواعد اللي الإيجنت اتعلمها؟",
+    handler: function (p) {
+      var list = arr(tGet("agent.rules.v1", [])).filter(function (r) { return r && !r.disabled; });
+      if (!list.length) return ok("مفيش قواعد محفوظة لسه.");
+      var n = Math.min(Math.max(Number(p.limit) || 20, 1), 50);
+      return ok("قواعد الإيجنت: " + list.length + "\n" + list.slice(-n).map(function (r) {
+        return "• " + clean(r.text, 90) + (r.why ? " (" + clean(r.why, 40) + ")" : "");
+      }).join("\n"), list.slice(-n));
+    }
+  });
+
+  A.register({
+    id: "rules.add", section: "rules", sectionName: "القواعد",
+    title: "ضيف قاعدة للإيجنت",
+    desc: "بيضيف قاعدة جديدة بنفس شكل شاشة القواعد.",
+    params: [{ name: "text", type: "string", required: true }, { name: "why", type: "string" }],
+    example: "اتعلم قاعدة: متبعتش رسالة من غير إذن",
+    impact: "بيغيّر سلوك الإيجنت",
+    handler: function (p) {
+      var text = clean(p.text, 240);
+      if (!text) return no("محتاج نص القاعدة.");
+      var list = arr(tGet("agent.rules.v1", []));
+      if (list.some(function (r) { return r && r.text === text; })) return ok("القاعدة دي موجودة بالفعل.");
+      var id = 1;
+      list.forEach(function (r) { if (r && Number(r.id) >= id) id = Number(r.id) + 1; });
+      var rule = { id: id, text: text, pattern: "", why: clean(p.why, 120), source: "الإيجنت", at: new Date().toISOString(), disabled: false, hits: 0 };
+      list.push(rule);
+      if (!tSet("agent.rules.v1", list)) return no("مقدرتش أحفظ القاعدة.");
+      return ok("اتضافت قاعدة #" + id + ": " + text, rule);
+    }
+  });
+})(typeof window !== "undefined" ? window : globalThis);

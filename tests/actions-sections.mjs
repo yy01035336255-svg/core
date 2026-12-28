@@ -151,5 +151,42 @@ globalThis.localStorage.setItem("t:t1:agent.orch.history.v1", JSON.stringify([{ 
 r3 = await A.run("agent.history", {});
 ok("agent.history lists", r3.ok === true && /2/.test(r3.text), r3.text);
 
+
+/* ---------- المخزن · التصدير · الاستوديو · المحرر · الأكاديمية · القواعد ---------- */
+["storehouse.state","storehouse.activate","export.list","export.add","studio.projects","editor.projects","academy.progress","rules.list","rules.add"]
+  .forEach((id) => { const a = A.get(id); ok("registered " + id, !!a && a.enabled === true, a ? a.reason : "missing"); });
+
+globalThis.localStorage.setItem("t:t1:core.storehouse.v1", JSON.stringify({ active: { pharmacy: true } }));
+let r4 = await A.run("storehouse.state", {});
+ok("storehouse.state reads", r4.ok === true && /pharmacy/.test(r4.text), r4.text);
+r4 = await A.run("storehouse.activate", { id: "noor", active: true });
+ok("storehouse.activate adds", r4.ok === true && /"noor":true/.test(globalThis.localStorage.getItem("t:t1:core.storehouse.v1") || ""), globalThis.localStorage.getItem("t:t1:core.storehouse.v1"));
+
+globalThis.localStorage.setItem("t:t1:core.export.items.v1", JSON.stringify([{ name: "عسل", qty: 2, price: 90, total: 180 }]));
+r4 = await A.run("export.list", {});
+ok("export.list sums", r4.ok === true && /180/.test(r4.text), r4.text);
+r4 = await A.run("export.add", { name: "سكر", qty: 3, price: 10 });
+ok("export.add computes total", r4.ok === true && r4.data.total === 30, JSON.stringify(r4.data));
+
+globalThis.localStorage.setItem("t:t1:studio.projects.v1", JSON.stringify([{ id: "p1", name: "متجر", updated: "2026-12-28" }]));
+r4 = await A.run("studio.projects", {});
+ok("studio.projects lists", r4.ok === true && /متجر/.test(r4.text), r4.text);
+
+globalThis.localStorage.setItem("t:t1:mry.editor.v1", JSON.stringify({ projects: [{ id: "e1", name: "موقع", files: [{}, {}] }] }));
+r4 = await A.run("editor.projects", {});
+ok("editor.projects lists", r4.ok === true && /2 ملف/.test(r4.text), r4.text);
+
+globalThis.localStorage.setItem("t:t1:academy.progress.v1", JSON.stringify({ lessons: { a: true, b: true }, exam: { x: { passed: true }, y: { passed: false } }, name: "يوسف" }));
+r4 = await A.run("academy.progress", {});
+ok("academy.progress counts", r4.ok === true && r4.data.lessons === 2 && r4.data.passed === 1 && /يوسف/.test(r4.text), r4.text);
+
+globalThis.localStorage.setItem("t:t1:agent.rules.v1", JSON.stringify([{ id: 1, text: "اسأل قبل الحذف", why: "خطر" }]));
+r4 = await A.run("rules.list", {});
+ok("rules.list reads", r4.ok === true && /اسأل قبل الحذف/.test(r4.text), r4.text);
+r4 = await A.run("rules.add", { text: "متبعتش من غير إذن", why: "تمثيل" });
+ok("rules.add appends", r4.ok === true && r4.data.id === 2, JSON.stringify(r4.data));
+r4 = await A.run("rules.add", { text: "متبعتش من غير إذن" });
+ok("rules.add dedupes", r4.ok === true && /موجودة/.test(r4.text), r4.text);
+
 console.log(fail ? "\n" + fail + " FAILED" : "\nALL PASS");
 process.exit(fail ? 1 : 0);
