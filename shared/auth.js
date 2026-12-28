@@ -9,9 +9,15 @@
     var me = (document.currentScript && document.currentScript.src) || "";
     var base = me.replace(/shared\/auth\.js.*$/, "");
     if (!base) return;
-    var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/data-api.js?v=1.5.0", "assets/sb-compat.js", "assets/latin-digits.js"];
+    /* رقم الإصدار بياخده من ?v= بتاع auth.js نفسه، عشان data-api.js يتحرك معاه
+       وكل الصفحات تاخد أحدث نسخة. لو مفيش ?v=، بنستخدم المسار العادي (سلوك آمن). */
+    var ver = "";
+    try { var q = String(me).match(/[?&]v=([^&#]*)/); if (q && q[1]) ver = decodeURIComponent(q[1]); } catch (e1) { ver = ""; }
+    var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/data-api.js" + (ver ? "?v=" + ver : ""), "assets/sb-compat.js", "assets/latin-digits.js"];
     for (var i = 0; i < srcs.length; i++) {
       if (document.querySelector('script[data-fb-compat-boot="' + srcs[i] + '"]')) continue;
+      /* لو الصفحة حاطّة data-api.js بنفسها قبلنا، منحطهاش تاني */
+      if (i === 2 && document.querySelector('script[src*="data-api.js"]')) continue;
       document.write('<script data-fb-compat-boot="' + srcs[i] + '" src="' + base + srcs[i] + '"><\/script>');
     }
   } catch (e) {}
