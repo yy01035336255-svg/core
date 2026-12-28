@@ -172,6 +172,9 @@
     if (!S || typeof S.list !== "function") return [];
     return S.list() || [];
   }
+  function hubState() {
+    try { return JSON.parse(root.localStorage.getItem("hub.state") || "{}") || {}; } catch (e) { return {}; }
+  }
   function pushHub() {
     try {
       if (root.YC && root.YC.data && root.YC.data.kvSet) {
@@ -193,7 +196,14 @@
     example: "إيه البرامج اللي في المنصة؟",
     handler: function () {
       var all = sites();
-      if (!all.length) return { ok: false, text: "قايمة البرامج مش متحمّلة على الصفحة دي." };
+      if (!all.length) {
+        /* قايمة الأسماء ساكنة في shared/sites.js — مش محمّلة على كل صفحة.
+           بنقول الحقيقة بدل ما نرجّع فاضي: مين مقفول بس، والأسماء من صفحة المركز. */
+        var st = hubState();
+        var closed = Object.keys((st && st.closed) || {});
+        if (!closed.length) return { ok: true, text: "مفيش برنامج مقفول. قايمة الأسماء الكاملة في صفحة المركز." };
+        return { ok: true, text: "مقفول دلوقتي: " + closed.length + " برنامج\n" + closed.map(function (id) { return "• " + id; }).join("\n") + "\n(الأسماء الكاملة في صفحة المركز)", data: { closed: closed } };
+      }
       var lines = all.map(function (s) {
         var isOpen = open(s.id);
         return "• " + (s.ar || s.id) + " — " + (isOpen === false ? "مقفول" : "مفتوح");
@@ -210,15 +220,25 @@
     example: "اقفل برنامج الصيدلية",
     impact: "بيغيّر وصول المستخدم لبرنامج",
     handler: function (p) {
-      var S = root.CoreSites;
-      if (!S || typeof S.setOpen !== "function") return { ok: false, text: "المركز مش متحمّل على الصفحة دي." };
       var id = String(p.id == null ? "" : p.id).trim();
-      var hit = sites().filter(function (s) { return s.id === id || s.ar === id || s.en === id; })[0];
-      if (!hit) return { ok: false, text: "مفيش برنامج اسمه «" + id + "»." };
+      if (!id) return { ok: false, text: "محتاج معرّف البرنامج." };
+      var S = root.CoreSites;
+      var all = sites();
+      var hit = all.filter(function (s) { return s.id === id || s.ar === id || s.en === id; })[0];
+      if (all.length && !hit) return { ok: false, text: "مفيش برنامج اسمه «" + id + "»." };
+      var target = hit ? hit.id : id;
+      var label = hit ? (hit.ar || hit.id) : id;
       var want = p.open === false ? false : true;
-      S.setOpen(hit.id, want);
+      if (S && typeof S.setOpen === "function" && hit) {
+        S.setOpen(target, want);
+      } else {
+        var st = hubState();
+        st.closed = st.closed || {};
+        if (want) delete st.closed[target]; else st.closed[target] = true;
+        try { root.localStorage.setItem("hub.state", JSON.stringify(st)); } catch (e) { return { ok: false, text: "مقدرتش أحفظ حالة البرنامج." }; }
+      }
       pushHub();
-      return { ok: true, text: "«" + (hit.ar || hit.id) + "» بقى " + (want ? "مفتوح" : "مقفول") + ".", data: { id: hit.id, open: want } };
+      return { ok: true, text: "«" + label + "» بقى " + (want ? "مفتوح" : "مقفول") + ".", data: { id: target, open: want } };
     }
   });
 
