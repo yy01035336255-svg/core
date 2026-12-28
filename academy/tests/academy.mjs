@@ -47,6 +47,40 @@ function boot(seedRaw, opts = {}) {
   files.forEach((f) => w.eval(fs.readFileSync(path.join(dir, f + ".js"), "utf8")));
   return w;
 }
+
+/* نفس boot بس بتحمّل طبقة YC.data مزيّفة، عشان نختبر المزامنة من غير نت.
+   الطبقة المركزية هي اللي بتقرا وبتكتب المفتاح، وبتبلّغ بـcore:sync. */
+function bootSync(opts = {}) {
+  const dom = new JSDOM(html, { url: "https://example.test/academy/", runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.scrollTo = () => {};
+  w.__requests = [];
+  w.fetch = (url) => {
+    const u = String(url).split("?")[0].replace(/^\.?\//, "");
+    w.__requests.push(u);
+    const file = path.join(dir, u);
+    if (!fs.existsSync(file)) return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(file, "utf8"))) });
+  };
+  w.__pushed = [];
+  w.__pulls = 0;
+  w.YC = {
+    data: {
+      kvSet: (k, v, s) => { w.__pushed.push({ k, v, s }); return Promise.resolve({ ok: true }); },
+      kvPull: () => { w.__pulls++; return Promise.resolve({}); },
+      tenant: () => "uid-1"
+    },
+    rest: () => Promise.resolve([])
+  };
+  w.__sync = (state) => w.document.dispatchEvent(new w.CustomEvent("core:sync", { detail: { state: state || "synced" } }));
+  w.__server = (value) => { w.localStorage.setItem("academy.progress.v1", JSON.stringify(value)); w.__sync("synced"); };
+  files.forEach((f) => w.eval(fs.readFileSync(path.join(dir, f + ".js"), "utf8")));
+  if (opts.serverState) setTimeout(() => w.__server(opts.serverState), 0);
+  if (opts.syncFails) setTimeout(() => w.__sync("failed"), 0);
+  if (opts.deferPull) w.__release = () => w.__server(opts.deferPull);
+  return w;
+}
+
 const go = (w, hash) => { w.location.hash = hash; w.dispatchEvent(new w.Event("hashchange")); };
 
 async function main() {
@@ -268,6 +302,35 @@ print(json.dumps(errs, ensure_ascii=False))
     ok("الأوفلاين بيحفظ " + f, sw.indexOf(f) > -1);
   });
   ok("index.html مبقاش بيحمّل المحتوى كله من الأول", !/src="content-[a-e]\.js/.test(fs.readFileSync(path.join(dir, "index.html"), "utf8")));
+
+
+  /* ---------- ١٢) المزامنة مع السيرفر ---------- */
+  const serverProgress = { v: 1, lessons: { "js-1": { done: true, at: "2026-12-01T00:00:00Z" }, "js-2": { done: true, at: "2026-12-01T00:00:00Z" } }, quiz: {}, exam: {}, name: "يوسف", at: "2026-12-01T00:00:00Z" };
+  const wSync = bootSync({ serverState: serverProgress });
+  await tick(20);
+  ok("التقدّم بيرجع من السيرفر قبل أول رسم", /2 من 100/.test(wSync.document.body.textContent));
+  ok("الصفحة مابتقراش السيرفر بنفسها (مفيش قراءة زيادة)", wSync.__pulls === 0, wSync.__pulls);
+  ok("مفيش كتابة على السيرفر من مجرد فتح الصفحة", wSync.__pushed.length === 0, wSync.__pushed.length);
+
+  /* تغيير من المستخدم قبل ما السيرفر يرد: لازم يتدمج مش يتلغي */
+  const wMerge = bootSync({ deferPull: { v: 1, lessons: { "js-1": { done: true, at: "2026-12-01T00:00:00Z" } }, quiz: {}, exam: {}, name: "" } });
+  await tick(10);
+  go(wMerge, "#/l/js-3");
+  await tick(12);
+  const mergeBtn = wMerge.document.getElementById("done-btn");
+  ok("الدرس بيفتح في اختبار المزامنة", !!mergeBtn);
+  if (mergeBtn) mergeBtn.click();
+  ok("مفيش كتابة قبل ما الاسترجاع يخلص", wMerge.__pushed.length === 0, wMerge.__pushed.length);
+  if (wMerge.__release) wMerge.__release();
+  await tick(40);
+  const merged = JSON.parse(wMerge.localStorage.getItem("academy.progress.v1") || "{}");
+  ok("درس السيرفر فضل بعد الدمج", !!(merged.lessons && merged.lessons["js-1"]), Object.keys(merged.lessons || {}));
+  ok("درس المستخدم فضل بعد الدمج", !!(merged.lessons && merged.lessons["js-3"]), Object.keys(merged.lessons || {}));
+
+  const wFailed = bootSync({ syncFails: true });
+  await tick(20);
+  ok("السيرفر مش راضي: الصفحة بتشتغل عادي", wFailed.document.querySelectorAll(".card").length === 10);
+  ok("السيرفر مش راضي: رسالة واضحة للطالب", /مش قادرين نوصل للسيرفر/.test(wFailed.document.getElementById("data-note").textContent));
 
   /* ---------- النتيجة ---------- */
   if (fails.length) {
