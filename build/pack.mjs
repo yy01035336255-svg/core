@@ -183,6 +183,24 @@ for (const file of htmlFiles) {
 }
 console.log("توحيد ?v= — " + currentVersion + ": " + vRewrites + " رابط في " + vTouched + " صفحة");
 
+/* ===== الشريط العائم في كل صفحة =====
+   الإيجنت لازم يكون موجود في أي شاشة يفتحها، مش في اللوحة بس. بنحقن
+   ملف واحد (assets/agentbar.js) في كل صفحة HTML في dist، وبمسار
+   متحسوب من عمق الصفحة. الصفحة الرئيسية بتاخده جوه الباندل أصلًا. */
+let barPages = 0;
+for (const file of htmlFiles) {
+  const rel = file.slice(dist.length + 1).split(/[\\/]/);
+  const depth = rel.length - 1;
+  if (depth === 0 && rel[0] === "index.html") continue;
+  const before = readFileSync(file, "utf8");
+  if (before.indexOf("agentbar.js") !== -1) continue;
+  if (before.indexOf("</body>") === -1) continue;
+  const tag = '<script src="' + "../".repeat(depth) + "assets/agentbar.js?v=" + currentVersion + '" defer></script>';
+  writeFileSync(file, before.replace(/<\/body>(?!\s*$[\s\S]*<\/body>)/, tag + "\n</body>"));
+  barPages += 1;
+}
+console.log("الشريط العائم محقون في " + barPages + " صفحة");
+
 const walk = (dir) => readdirSync(dir).reduce((total, name) => {
   const full = join(dir, name);
   return total + (statSync(full).isDirectory() ? walk(full) : statSync(full).size);
