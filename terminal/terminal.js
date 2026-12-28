@@ -915,6 +915,7 @@
 
   /* لصق: لو النص فيه أكتر من أمر، بناخده كله وندخّله الطابور بدل ما يتلزق سطر واحد */
   function handlePaste(e) {
+    if (e.defaultPrevented) return;   /* الحدث بيعدّي على input ثم form ثم screen — مرة واحدة بس */
     var cd = e.clipboardData || window.clipboardData;
     var text = cd ? cd.getData("text") : "";
     if (!text) return;
