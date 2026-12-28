@@ -3090,9 +3090,10 @@
     var menu = ids.map(function (id) { return id + " = " + TOOLS[id].title; }).join(" · ");
     var prompt = "الطلب من المستخدم: «" + String(text).slice(0, 400) + "»\n" +
       "الأدوات المتاحة: " + menu + "\n" +
-      "اختار أداة واحدة بالمعرّف، أو plan لو الطلب محتاج بناء مشروع متعدد الملفات (أكتر من ملف)، " +
-      "أو none لو مفيش أداة مناسبة.\n" +
-      'رد بـJSON فقط: {"tool":"المعرّف","why":"سطر واحد"}';
+      "حدّد الخطوات المطلوبة بالترتيب: من خطوة واحدة لحد ٤ خطوات. كل خطوة أداة واحدة بالمعرّف.\n" +
+      "لو خطوة محتاجة ناتج اللي قبلها، حط رقم الخطوة السابقة في needsResultFrom (يبدأ من ١).\n" +
+      "لو الطلب محتاج بناء مشروع متعدد الملفات استخدم tool=plan. لو مفيش أداة مناسبة tool=none.\n" +
+      'رد بـJSON فقط: {"tool":"plan أو none أو معرّف أول خطوة","steps":[{"tool":"المعرّف","args":"اللي الأداة تعمله","needsResultFrom":1}],"why":"سطر"}';
     return askModel(prompt, "انت موجّه طلبات دقيق. رد JSON صحيح بس.", 220).then(function (out) {
       var raw = String(out || "");
       var a = raw.indexOf("{"), b = raw.lastIndexOf("}");
@@ -3100,8 +3101,11 @@
       var data = null;
       try { data = JSON.parse(raw.slice(a, b + 1)); } catch (e) { return null; }
       var tool = String((data && data.tool) || "").trim();
+      var steps = Array.isArray(data && data.steps) ? data.steps : [];
+      steps = steps.filter(function (s) { return s && ids.indexOf(String(s.tool || "")) !== -1; }).slice(0, 4);
       if (tool !== "plan" && tool !== "none" && ids.indexOf(tool) === -1) tool = "";
-      return { tool: tool, why: String((data && data.why) || "") };
+      if (!steps.length && tool && tool !== "plan" && tool !== "none") steps = [{ tool: tool, args: "" }];
+      return { tool: tool, steps: steps, why: String((data && data.why) || "") };
     }).catch(function () { return null; });
   }
 
@@ -3159,7 +3163,100 @@
     return routeCached(text).then(function (routed) { return runOneWith(text, routed); });
   }
 
+  function planOnly(text) {
+    var prompt = "المشروع المطلوب: «" + String(text).slice(0, 400) + "»\n" +
+      "حوّل الطلب لقايمة ملفات. لازم من ٥ لـ٨ ملفات: HTML للواجهة + CSS + JS للتخزين + JS للعمليات + JS للتقارير.\n" +
+      'رد JSON فقط: {"title":"اسم المشروع","files":[{"path":"index.html","purpose":"وصف","spec":"المطلوب بالتفصيل"}]}';
+    return askModel(prompt, "انت مهندس مشاريع ويب صغيرة. رد JSON صحيح بس.", 1200).then(function (out) {
+      var raw = String(out || "");
+      var a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+      if (a === -1 || b === -1) return { ok: false, text: "الموديل مرجّعش خطة مفهومة." };
+      var data = null;
+      try { data = JSON.parse(raw.slice(a, b + 1)); } catch (e) { return { ok: false, text: "الخطة مش JSON صالح." }; }
+      var files = (data && Array.isArray(data.files)) ? data.files : [];
+      if (!files.length) return { ok: false, text: "الخطة رجعت فاضية." };
+      var lines = ["خطة «" + String((data && data.title) || text) + "» — " + files.length + " ملف:"];
+      files.forEach(function (f, i) {
+        lines.push((i + 1) + ") " + f.path + " — " + (f.purpose || ""));
+        if (f.spec) lines.push("    " + String(f.spec).slice(0, 160));
+      });
+      lines.push("المنفّذ المتوازي لسه مش متاح، فدي الخطة بس.");
+      return { ok: true, text: lines.join("\n"), plan: files };
+    }).catch(function () { return { ok: false, text: "التخطيط محتاج مفتاح موديل شغال." }; });
+  }
+
+  /* ---------- سلسلة خطوات ----------
+     كل خطوة بتاخد ناتج اللي قبلها. حد أقصى ٤ خطوات.
+     أي خطوة ليها أثر (نشر/رفع/دفع) بتسأل الأول، ولو اتأكد بس بتنفّذ.
+     زرار الإيقاف بيقطع السلسلة في أي لحظة. */
+  var CHAIN_STOP = false;
+  document.addEventListener("agent:pause", function (ev) {
+    if (ev && ev.detail && ev.detail.paused) CHAIN_STOP = true;
+  });
+  document.addEventListener("agent:stop", function () { CHAIN_STOP = true; });
+
+  function chainStopped() {
+    if (CHAIN_STOP) return true;
+    try {
+      var S = window.CoreAgentSettings;
+      if (S && typeof S.isOn === "function" && S.paused && S.paused()) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function runChain(text, steps) {
+    CHAIN_STOP = false;
+    var out = [];
+    var prev = "";
+    var names = [];
+    var stopped = false;
+    var failed = null;
+
+    function stepAt(i) {
+      if (i >= steps.length) return Promise.resolve();
+      if (chainStopped()) { stopped = true; out.push("اتوقفت قبل الخطوة " + (i + 1) + "."); return Promise.resolve(); }
+      var step = steps[i];
+      var id = String(step.tool || "");
+      if (!TOOLS[id]) { failed = "مفيش أداة اسمها «" + id + "»."; return Promise.resolve(); }
+      if (!permOn(id)) { failed = "القدرة «" + TOOLS[id].title + "» مقفولة من لوحة التحكم."; return Promise.resolve(); }
+      var input = text;
+      if (step.needsResultFrom && prev) input = text + "\n\nنتيجة الخطوة السابقة: " + String(prev).slice(0, 1200);
+      else if (step.args) input = String(step.args) + (prev ? "\n\nنتيجة الخطوة السابقة: " + String(prev).slice(0, 1200) : "");
+      var impact = TOOLS[id].impact;
+      if (impact) {
+        var ask = "هينفّذ «" + TOOLS[id].title + "» على: " + String(input).slice(0, 120) + " — " + impact + " موافق؟";
+        var ok = true;
+        try { ok = typeof window.confirm === "function" ? window.confirm(ask) : false; } catch (e) { ok = false; }
+        if (!ok) { stopped = true; out.push("اتوقفت عند الخطوة " + (i + 1) + " («" + TOOLS[id].title + "») — محتاج تأكيدك."); return Promise.resolve(); }
+      }
+      var result;
+      try { result = TOOLS[id].run(input); } catch (error) { result = { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") }; }
+      return Promise.resolve(result).then(function (res) {
+        res = res || { ok: false, text: "مفيش نتيجة" };
+        names.push(id);
+        out.push("(" + (i + 1) + ") " + TOOLS[id].title + ": " + String(res.text || "").slice(0, 500));
+        prev = String(res.text || "");
+        if (res.ok === false) { failed = "الخطوة " + (i + 1) + " («" + TOOLS[id].title + "») فشلت: " + String(res.text || "").slice(0, 200); return; }
+        return stepAt(i + 1);
+      }, function (error) {
+        failed = "الخطوة " + (i + 1) + " («" + TOOLS[id].title + "») وقعت: " + ((error && error.message) || "خطأ");
+      });
+    }
+
+    return stepAt(0).then(function () {
+      var body = out.join("\n");
+      if (failed) body += "\n\nوقفت: " + failed;
+      return { result: { ok: !failed && !stopped, text: body }, name: names.join("+") || "chain" };
+    });
+  }
+
   function runOneWith(text, routed) {
+    if (routed && routed.tool === "plan") {
+      return planOnly(text).then(function (res) { return { result: res, name: "plan" }; });
+    }
+    if (routed && routed.steps && routed.steps.length > 1) {
+      return runChain(text, routed.steps);
+    }
     var name = (routed && routed.tool && routed.tool !== "none" && routed.tool !== "plan" && TOOLS[routed.tool]) ? routed.tool : "";
     if (!name) name = pickTool(text);
     if (!name) return Promise.resolve({ result: null, name: "" }).then(function (base) {
