@@ -34,7 +34,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'linearToken';
  var token = pick(secrets, [keyName, 'linearToken']);
- if (!token) return fail('توكن Linear مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Linear مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var headers = { Authorization: token, 'Content-Type': 'application/json' };
  var mode = p.mode || 'create';
