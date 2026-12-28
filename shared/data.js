@@ -223,6 +223,12 @@
       paid: !!inv.paid,
       source: inv.source || "الحسابات"
     };
+    /* حقول زيادة بتيجي من أدوات تانية (أداة المحل مثلًا): الرقم والعميل
+       والجهاز والعطل والضمان وبنود الفاتورة — بتتحفظ زي ما هي في نفس الصف */
+    ["client", "phone", "device", "fault", "warranty", "rows", "note"].forEach(function (k) {
+      if (inv[k] === undefined || inv[k] === null || inv[k] === "") return;
+      row[k] = inv[k];
+    });
     all.push(row);
     write(KEYS.invoices, all);
     if (inv.fromStock && row.item) {
