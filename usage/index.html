@@ -5,6 +5,7 @@
 <script src="../assets/backend-config.js"></script>
 <script src="../assets/fb-rest.js"></script>
 <script src="../assets/data-api.js?v=1.2.0"></script>
+<script src="../shared/quota.js?v=1.0.6"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>عدّاد التوكنز — اللوحة</title>
@@ -103,13 +104,22 @@
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   function when(ts){ try { return new Date(ts).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}); } catch(e){ return ""; } }
 
+  /* الميزانية المحفوظة: من CoreUsage لو متحمّل، وإلا من الجهاز، وإلا الافتراضي */
+  function budgetValue(){
+    try {
+      if (window.CoreUsage && typeof window.CoreUsage.getBudget === "function") return window.CoreUsage.getBudget();
+      var n = Number(localStorage.getItem("core.usage.budget"));
+      return isFinite(n) && n > 0 ? n : 800000;
+    } catch(e){ return 800000; }
+  }
+
   function stats(){
     if (window.CoreUsage && window.CoreUsage.stats) return window.CoreUsage.stats();
     // fallback: اقرأ المخزن مباشرة لو app.js مش محمّل
     var data = null;
     try { var raw = localStorage.getItem("core.usage.v1"); data = raw ? JSON.parse(raw) : null; if (typeof data === "string") data = JSON.parse(data); } catch(e){}
-    if (!data || !data.days) return { today:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, month:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, all:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, budget:800000, remaining:800000, usedPct:0, calls:[], agents:[] };
-    return { today:null, month:null, all:null, budget:800000, remaining:0, usedPct:0, calls:data.calls||[], agents:[], raw:data };
+    if (!data || !data.days) return { today:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, month:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, all:{providers:{},req:0,tin:0,tout:0,total:0,est:0}, budget:budgetValue(), remaining:budgetValue(), usedPct:0, calls:[], agents:[] };
+    return { today:null, month:null, all:null, budget:budgetValue(), remaining:0, usedPct:0, calls:data.calls||[], agents:[], raw:data };
   }
 
   function sumRaw(days, filter){
@@ -332,14 +342,29 @@
 
   document.getElementById("save-budget").addEventListener("click", function(){
     var v = Number(document.getElementById("budget").value) || 800000;
-    if (window.CoreUsage && window.CoreUsage.setBudget) window.CoreUsage.setBudget(v);
-    else { try { localStorage.setItem("core.usage.budget", String(v)); } catch(e){} }
-    document.getElementById("budget-note").textContent = "اتحفظ: " + fmt(v);
+    var note = document.getElementById("budget-note");
+    if (window.CoreUsage && typeof window.CoreUsage.setBudget === "function") {
+      note.textContent = "بيتحفظ…";
+      window.CoreUsage.setBudget(v).then(function(r){
+        var saved = r && r.value ? r.value : v;
+        note.textContent = (r && r.saved === "server")
+          ? ("اتحفظ على السيرفر: " + fmt(saved) + " — بيرجع زي ما هو بعد أي تحديث للصفحة.")
+          : ("اتحفظ على الجهاز بس (" + fmt(saved) + ") — السيرفر مش متاح دلوقتي، وهيتزامن أول ما يرجع.");
+        render();
+      });
+      return;
+    }
+    try { localStorage.setItem("core.usage.budget", String(v)); } catch(e){}
+    note.textContent = "اتحفظ على الجهاز: " + fmt(v);
     render();
   });
   document.getElementById("refresh").addEventListener("click", function(){ render(); renderAgentLog(); });
   render();
   renderAgentLog();
+  /* الميزانية المحفوظة على السيرفر ترجع تظهر بعد الريفريش */
+  if (window.CoreUsage && typeof window.CoreUsage.syncBudget === "function") {
+    window.CoreUsage.syncBudget().then(function(){ render(); });
+  }
   setInterval(render, 15000);
 </script>
 </body>
