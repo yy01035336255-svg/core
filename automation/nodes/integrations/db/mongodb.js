@@ -73,7 +73,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'mongoApiKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح MongoDB مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح MongoDB مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var endpoint = template(p.endpoint, scope).trim().replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(endpoint)) return fail('رابط الـ Data API غلط — لازم يبدأ بـ https://');
  var db = template(p.database, scope).trim();
