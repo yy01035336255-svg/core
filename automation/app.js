@@ -797,6 +797,7 @@
      الجدولة بتتحفظ على السيرفر، فمحتاجة تسجيل دخول. بنقول الحالة صريحة:
      «محفوظة على السيرفر» بعد ما الـAPI يرد بنجاح بس، ومش بنقول «تم» قبل كده. */
   function openSchedule() {
+    if (!state.wf) return;
     var trigger = state.wf.nodes.filter(function (n) { return n.type === "trigger"; })[0];
     var cfg = (trigger && trigger.config) || {};
     var every = cfg.preset === "weekly" ? "weekly" : (cfg.preset === "hourly" ? "hourly" : "daily");
@@ -833,6 +834,7 @@
   }
 
   async function saveSchedule() {
+    if (!state.wf) return;
     var stateEl = $("au-sched-state");
     var every = $("au-sched-every").value;
     var time = $("au-sched-time").value || "09:00";
@@ -1068,6 +1070,7 @@
   }
 
   function useTemplate(id) {
+    if (!state.wf) return;
     var tpl = TEMPLATES.filter(function (t) { return t.id === id; })[0];
     if (!tpl) return;
     var built = tpl.build();
