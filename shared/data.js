@@ -143,7 +143,7 @@
     var b1 = doc.createElement("button");
     b1.type = "button";
     b1.textContent = "نسخة احتياطية";
-    b1.style.cssText = "border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800;background:#16a34a;color:#fff;cursor:pointer";
+    b1.style.cssText = "border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800;background:#111111;color:#fff;cursor:pointer";
     b1.addEventListener("click", function () { downloadBackup(); });
     var b2 = doc.createElement("button");
     b2.type = "button";
