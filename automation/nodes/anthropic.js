@@ -29,7 +29,7 @@ var node = {
     var p = (ctx && ctx.params) || {};
     var secrets = ctx.secrets || {};
     var key = secrets[p.keyName || 'anthropicKey'] || secrets.anthropicKey || secrets.aiKey || '';
-    if (!key) return fail('مفتاح Anthropic غير مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: anthropicKey)');
+    if (!key) return fail('مفتاح Anthropic غير مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: anthropicKey)');
 
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var body = {
