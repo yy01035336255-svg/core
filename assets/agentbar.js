@@ -736,8 +736,8 @@
 
     if (state.mode === "log") { renderLog(); placePanel(); return; }
 
-    if (titleEl) titleEl.textContent = "الإيجنت";
-    if (chip) chip.hidden = false;
+    if (titleEl) titleEl.hidden = true;
+    if (chip) chip.hidden = true;
     if (footEl) footEl.hidden = false;
     if (composeEl) composeEl.hidden = state.view === "bar";
 
@@ -800,7 +800,7 @@
 
   function renderLog() {
     if (!bodyEl) return;
-    if (titleEl) titleEl.textContent = "آخر 20 حاجة";
+    if (titleEl) { titleEl.hidden = false; titleEl.textContent = "آخر 20 حاجة"; }
     if (chip) chip.hidden = true;
     if (stopBtn) stopBtn.hidden = true;
     if (footEl) footEl.hidden = false;
