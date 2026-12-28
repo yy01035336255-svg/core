@@ -91,10 +91,10 @@
         var copy = document.createElement("button");
         copy.type = "button";
         copy.className = "mini";
-        copy.textContent = "📋 انسخ أرخص الأسعار";
+        copy.textContent = "انسخ أرخص الأسعار";
         copy.addEventListener("click", function () {
           var text = summaryText(load());
-          var done = function () { setStatus("قايمة الأسعار اتنسخت ✓", "ok"); };
+          var done = function () { setStatus("قايمة الأسعار اتنسخت","ok"); };
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
@@ -137,7 +137,7 @@
         name.textContent = row.supplier;
         var meta = document.createElement("span");
         meta.className = "price-meta";
-        meta.textContent = index === 0 ? "الأرخص ✓" : "أغلى بـ " + money(Number(row.price) - Number(group.best.price));
+        meta.textContent = index === 0 ?"الأرخص":"أغلى بـ"+ money(Number(row.price) - Number(group.best.price));
         main.appendChild(name);
         main.appendChild(meta);
         var price = document.createElement("span");
