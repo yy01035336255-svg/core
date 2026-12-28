@@ -118,7 +118,49 @@
 
   /* ---------- النداء ---------- */
 
+  var WORKER_API = "https://core.yy01035336255.workers.dev";
+
+  function sessionToken() {
+    try {
+      var sb = JSON.parse(root.localStorage.getItem("core.sb.session") || "null");
+      if (sb && sb.access_token) return String(sb.access_token);
+    } catch (error) { /* مفيش جلسة */ }
+    try {
+      var au = JSON.parse(root.localStorage.getItem("core.auth.session") || "null");
+      if (au && au.token) return String(au.token);
+    } catch (error) { /* مفيش جلسة */ }
+    return "";
+  }
+
+  /* التخطيط بمفتاح السيرفر: نفس النداء بس من غير ما المفتاح يظهر في المتصفح */
+  function callWorker(model, requestText) {
+    var token = sessionToken();
+    if (!token) {
+      var noSession = new Error("محتاج تسجيل دخول");
+      noSession.status = 401;
+      return Promise.reject(noSession);
+    }
+    return fetch(WORKER_API + "/api/model/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ model: model, prompt: userPrompt(requestText), system: systemPrompt(), maxTokens: 1200 })
+    }).then(function (response) {
+      return response.text().then(function (raw) {
+        var data = null;
+        try { data = raw ? JSON.parse(raw) : null; } catch (error) { data = null; }
+        if (!response.ok) {
+          var failure = new Error("HTTP " + response.status);
+          failure.status = response.status;
+          failure.detail = String((data && (data.message || data.error)) || raw || "").slice(0, 200);
+          throw failure;
+        }
+        return String((data && data.text) || "");
+      });
+    });
+  }
+
   function callGemini(model, key, requestText, timeoutMs) {
+    if (!key) return callWorker(model, requestText);
     var url = API_BASE + model + ":generateContent?key=" + encodeURIComponent(key);
     var body = {
       systemInstruction: { parts: [{ text: systemPrompt() }] },
@@ -323,7 +365,7 @@
     var pharmacy = wantsPharmacy(text);
     var key = findKey(opts);
 
-    if (!key) {
+    if (!key && !sessionToken()) {
       // الطلب اللي فيه صيدلية بيمشي بخطة جاهزة عشان التجربة متقفش
       if (pharmacy) {
         var ready = pharmacyPlan();

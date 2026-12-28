@@ -134,6 +134,50 @@ export default {
 
     if (req.method === "OPTIONS") return preflight();
 
+    /* ---------- /api/model/generate: نداء موديل بمفتاح السيرفر ----------
+       المفتاح في أسرار الـWorker، وعمره ما بيوصل للمتصفح. لازم جلسة، ومفيش أي
+       تخزين للردود — النداء بيروح للموديل ويرجع النص بس. */
+    if (route === "api" && sub === "model" && parts[2] === "generate") {
+      if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+
+      const envAny = env as any;
+      const serverKey = String(
+        envAny.GEMINI_API_KEY || envAny.GOOGLE_API_KEY || envAny.GEMINI_KEY || envAny.GOOGLE_GEMINI_KEY || ""
+      ).trim();
+      if (!serverKey) return routerJson({ error: "no_server_key", hint: "ضيف GEMINI_API_KEY في أسرار الـWorker" }, 503);
+
+      let body: any = null;
+      try { body = await req.json(); } catch { return routerJson({ error: "bad_json" }, 400); }
+
+      const prompt = String((body && (body.prompt || body.text)) || "").trim();
+      if (!prompt || prompt.length > 30000) return routerJson({ error: "prompt_required" }, 400);
+      const system = String((body && body.system) || "").slice(0, 4000);
+      const model = String((body && body.model) || "gemini-flash-lite-latest").replace(/[^A-Za-z0-9._-]/g, "");
+      const maxTokens = Math.max(64, Math.min(8192, Number(body && body.maxTokens) || 2048));
+
+      const payload: any = {
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens }
+      };
+      if (system) payload.systemInstruction = { parts: [{ text: system }] };
+
+      const upstream = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(serverKey),
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+      );
+      const raw = await upstream.text();
+      let data: any = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!upstream.ok) {
+        const msg = (data && data.error && data.error.message) || ("HTTP " + upstream.status);
+        return routerJson({ error: "model_error", status: upstream.status, message: String(msg).slice(0, 200) }, upstream.status === 429 ? 429 : 502);
+      }
+      const cand = data && data.candidates && data.candidates[0];
+      const text = ((cand && cand.content && cand.content.parts) || []).map((part: any) => String(part.text || "")).join("");
+      return routerJson({ ok: true, text, model });
+    }
+
     /* ---------- /api/settings/keys: مفاتيح المزوّدين المشفّرة على السيرفر ----------
        بينقل ويخزّن الـciphertext زي ما هو — مفيش فك تشفير على السيرفر خالص.
        مفتاح التشفير (رمز الخزنة) على جهاز المستخدم بس، فالـWorker مش قادر يقرا المفاتيح.

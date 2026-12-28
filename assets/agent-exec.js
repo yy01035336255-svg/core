@@ -243,7 +243,54 @@
     return "failed";
   }
 
+  /* ---------- نداء الموديل عن طريق الـWorker (مفتاح السيرفر) ---------- */
+  var WORKER_API = "https://core.yy01035336255.workers.dev";
+
+  function sessionToken() {
+    try {
+      var sb = JSON.parse(root.localStorage.getItem("core.sb.session") || "null");
+      if (sb && sb.access_token) return String(sb.access_token);
+    } catch (error) { /* مفيش جلسة */ }
+    try {
+      var au = JSON.parse(root.localStorage.getItem("core.auth.session") || "null");
+      if (au && au.token) return String(au.token);
+    } catch (error) { /* مفيش جلسة */ }
+    return "";
+  }
+
+  async function callWorker(model, prompt) {
+    var token = sessionToken();
+    if (!token) {
+      var noSession = new Error("محتاج تسجيل دخول عشان أستخدم مفتاح السيرفر");
+      noSession.status = 401;
+      throw noSession;
+    }
+    var response;
+    try {
+      response = await fetch(WORKER_API + "/api/model/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ model: model, prompt: prompt, system: SYSTEM, maxTokens: MAX_TOKENS })
+      });
+    } catch (error) {
+      var offline = new Error("الشبكة قطعت");
+      offline.status = 503;
+      throw offline;
+    }
+    var text = "";
+    try { text = await response.text(); } catch (error) { text = ""; }
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (error) { data = null; }
+    if (!response.ok) {
+      var problem = new Error((data && (data.message || data.error)) || ("HTTP " + response.status));
+      problem.status = response.status;
+      throw problem;
+    }
+    return String((data && data.text) || "");
+  }
+
   async function callModel(model, prompt, key) {
+    if (!key) return callWorker(model, prompt);
     var url = ENDPOINT + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
     var options = {
       method: "POST",
@@ -596,7 +643,7 @@
       key = info ? info.key : "";
       source = info ? info.from : "";
     }
-    if (!key) {
+    if (!key && !sessionToken()) {
       return {
         files: [],
         ok: false,
@@ -649,7 +696,7 @@
   }
 
   function hasKey() {
-    return !!keyInfo();
+    return !!keyInfo() || !!sessionToken();
   }
 
   var api = {
