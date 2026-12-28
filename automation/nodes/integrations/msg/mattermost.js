@@ -45,7 +45,7 @@ var node = {
  var base = String(p.baseUrl || '').replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(base)) return fail('عنوان السيرفر مطلوب ولازم يبدأ بـ http(s)');
  var token = secrets.mattermostToken || '';
- if (!token) return fail('توكن Mattermost مش مضبوط — ضيفه من إعدادات اللوحة (mattermostToken)');
+ if (!token) return fail('توكن Mattermost مش مضبوط — ضيفه من إعدادات المنصة (mattermostToken)');
  if (!p.channelId) return fail('معرّف القناة مطلوب');
  secretUsed = token;
  url = base + '/api/v4/posts';
@@ -53,7 +53,7 @@ var node = {
  payload = { channel_id: String(p.channelId), message: text };
  } else {
  var hook = secrets[p.webhookKey || 'mattermostWebhook'] || secrets.mattermostWebhook || '';
- if (!hook) return fail('رابط ويب هوك Mattermost مش مضبوط — ضيفه من إعدادات اللوحة');
+ if (!hook) return fail('رابط ويب هوك Mattermost مش مضبوط — ضيفه من إعدادات المنصة');
  secretUsed = hook;
  url = hook;
  payload = { text: text };
