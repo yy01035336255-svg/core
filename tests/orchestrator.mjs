@@ -179,11 +179,31 @@ function scenarioUi(w) {
   check("شاشة: زرار التشغيل والصندوق موجودين", !!w.document.getElementById("orch-run") && !!w.document.getElementById("orch-cmd"));
 }
 
+async function scenarioNoModel() {
+  const w = makeWindow();
+  const calls = [];
+  w.CoreAgent = {
+    models: () => ({ build: "local", review: "local" }),
+    providers: () => [{ id: "groq", label: "Groq", paid: false, hasKey: false }],
+    hasKey: () => false,
+    askModel: async () => { calls.push(1); return { ok: true, text: "{}" }; }
+  };
+  w.eval(read("agent/orchestrator.js"));
+  w.eval(read("agent/orchestrator-ui.js"));
+  const O = w.Orchestrator;
+  const state = await O.run("اعمل حاجة كبيرة");
+  check("مفيش موديل: بيوقف فورًا بحالة خطأ", state.status === "error", state.status);
+  check("مفيش موديل: الرسالة بتقول محتاج تسجيل دخول", String(state.error).indexOf("تسجيل دخول") !== -1, state.error);
+  check("مفيش موديل: مفيش أي نداء موديل", calls.length === 0, calls.length);
+  check("مفيش موديل: مفيش خطة وهمية", !state.plan, !!state.plan);
+}
+
 const happy = await scenarioHappy();
 scenarioUi(happy.w);
 await scenarioRetryThenReplace();
 await scenarioBadPlan();
 await scenarioCancel();
+await scenarioNoModel();
 
 console.log("");
 console.log(fails.length ? ("فشل " + fails.length + " — نجح " + pass) : ("كله نجح: " + pass));
