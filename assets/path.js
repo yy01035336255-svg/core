@@ -240,6 +240,15 @@
   }
 
   function readSettings(s) {
+    /* عميل الصفحة الأول (YC.rest): fetch خام بالمفتاح العام بيرجع 401 مع الجلسة
+       الحالية، وده كان بيخلي YC.ghToken فاضي وكل وظايف GitHub ميتة. */
+    if (window.YC && typeof YC.rest === "function") {
+      return Promise.resolve(YC.rest("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(s.id)))
+        .then(function (res) {
+          var rows = res && res.body ? res.body : res;
+          return Array.isArray(rows) ? rows : [];
+        }).catch(function () { return []; });
+    }
     return fetch(sbUrl() + "/settings?select=data&user_id=eq." + encodeURIComponent(s.id), { headers: sbHeaders(s) })
       .then(function (r) { return r.ok ? r.json() : []; });
   }
