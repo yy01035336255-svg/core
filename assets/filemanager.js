@@ -220,7 +220,7 @@
 
         var icon = document.createElement("span");
         icon.className = "mf-icon";
-        icon.textContent = isImage(file.name, file.type) ? "🖼" : isText(file.name, file.type) ? "📄" : "📦";
+        icon.textContent = isImage(file.name, file.type) ?"": isText(file.name, file.type) ?"":"";
 
         var main = document.createElement("div");
         main.className = "mf-main";
@@ -281,7 +281,7 @@
         });
       });
       return chain.then(function () {
-        setStatus("اتضاف " + arNum(added) + " ملف ✓", "ok");
+        setStatus("اتضاف"+ arNum(added) +"ملف","ok");
         return refresh();
       }).catch(function () {
         setStatus("مش قادر أضيف الملفات.", "bad");
@@ -305,7 +305,7 @@
           img.alt = file.name;
           img.src = previewUrl;
           previewEl.appendChild(img);
-          setStatus("معاينة صورة ✓", "ok");
+          setStatus("معاينة صورة","ok");
         } catch (error) {
           setStatus("مش قادر أعرض الصورة.", "bad");
         }
@@ -317,7 +317,7 @@
           pre.className = "mf-preview-text";
           pre.textContent = text.slice(0, 20000);
           previewEl.appendChild(pre);
-          setStatus(text.length > 20000 ? "أول ٢٠٠٠٠ حرف بس من الملف الكبير." : "معاينة نص ✓", "ok");
+          setStatus(text.length > 20000 ?"أول ٢٠٠٠٠ حرف بس من الملف الكبير.":"معاينة نص","ok");
         }).catch(function () { setStatus("مش قادر أقرا الملف.", "bad"); });
         return;
       }
@@ -340,7 +340,7 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        setStatus("نزّل " + file.name + " ✓", "ok");
+        setStatus("نزّل"+ file.name +"","ok");
       } catch (error) {
         setStatus("التنزيل اتمنع.", "bad");
       }
@@ -355,7 +355,7 @@
       if (!clean || clean === file.name) return;
       var record = { id: file.id, name: clean, size: file.size, type: file.type, addedAt: file.addedAt, blob: file.blob };
       store.put(record).then(function () {
-        setStatus("الاسم اتغيّر لـ " + clean + " ✓", "ok");
+        setStatus("الاسم اتغيّر لـ"+ clean +"","ok");
         return refresh();
       }).catch(function () { setStatus("مش قادر أغيّر الاسم.", "bad"); });
     }
@@ -365,7 +365,7 @@
       if (!file) return;
       if (!window.confirm("هتمسح «" + file.name + "» من جهازك. متأكد؟")) return;
       store.del(id).then(function () {
-        setStatus("اتمسح ✓", "ok");
+        setStatus("اتمسح","ok");
         clearPreview();
         return refresh();
       }).catch(function () { setStatus("مش قادر أمسح الملف.", "bad"); });
@@ -423,7 +423,7 @@
         if (!window.confirm("هتمسح كل الملفات من المتصفح. متأكد؟")) return;
         store.clearAll().then(function () {
           clearPreview();
-          setStatus("كل الملفات اتمسحت ✓", "ok");
+          setStatus("كل الملفات اتمسحت","ok");
           return refresh();
         }).catch(function () { setStatus("مش قادر أمسح.", "bad"); });
       });
