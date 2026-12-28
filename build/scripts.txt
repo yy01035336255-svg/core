@@ -17,6 +17,7 @@ assets/sheets.js
 assets/slides.js
 assets/video.js
 assets/agent-plan.js
+assets/agent-exec.js
 assets/agent.js
 assets/agentbar.js
 assets/agentcontrol.js
