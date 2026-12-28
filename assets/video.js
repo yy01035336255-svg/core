@@ -268,7 +268,7 @@
 
         btn.disabled = false;
         var mb = (blob.size / (1024 * 1024)).toFixed(1);
-        say("الفيديو جاهز ✓ " + deck.slides.length + " شريحة · " + mb + " ميجا", "ok");
+        say("الفيديو جاهز"+ deck.slides.length +"شريحة ·"+ mb +"ميجا","ok");
       };
 
       btn.disabled = true;
@@ -395,7 +395,7 @@
 
     if (tokenInput) {
       var existing = getToken();
-      if (existing) { tokenInput.value = existing; sayGh("التوكن محفوظ على الجهاز ✓", "ok"); }
+      if (existing) { tokenInput.value = existing; sayGh("التوكن محفوظ على الجهاز","ok"); }
     }
 
     if (saveBtn) {
@@ -403,14 +403,14 @@
         var value = tokenInput ? tokenInput.value.trim() : "";
         if (!value) { sayGh("اكتب التوكن الأول.", "bad"); return; }
         try { store.set(TOKEN_KEY, value); } catch (error) { sayGh("مش قادر أحفظ التوكن على الجهاز.", "bad"); return; }
-        sayGh("اتحفظ على الجهاز بس ✓", "ok");
+        sayGh("اتحفظ على الجهاز بس","ok");
       });
     }
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
         try { store.remove(TOKEN_KEY); } catch (error) {}
         if (tokenInput) tokenInput.value = "";
-        sayGh("اتمسح ✓", "ok");
+        sayGh("اتمسح","ok");
       });
     }
 
@@ -447,7 +447,7 @@
         if (res.status === 404) throw new Error("مش لاقي الـworkflow (404) — اتأكد من صلاحية Actions على المستودع.");
         if (res.status !== 204 && !res.ok) throw new Error("GitHub رفض الطلب (" + res.status + ").");
 
-        say("اتشغّل ✓ بنستنى GitHub يخلص…", "ok");
+        say("اتشغّل بنستنى GitHub يخلص…","ok");
 
         // نلاقي التشغيلة الجديدة
         var run = null;
@@ -474,7 +474,7 @@
         if (run.status !== "completed") throw new Error("التشغيل خد أكتر من ١٠ دقايق — شوفه على GitHub.");
         if (run.conclusion !== "success") throw new Error("التشغيل فشل (" + run.conclusion + ") — التفاصيل في Actions.");
 
-        say("خلص البناء ✓ بننزّل الفيديو…", "ok");
+        say("خلص البناء بننزّل الفيديو…","ok");
         var artRes = await api("/repos/" + REPO + "/actions/runs/" + run.id + "/artifacts", token);
         if (!artRes.ok) throw new Error("مش قادر أجيب الأرتيفاكت (" + artRes.status + ").");
         var artData = await artRes.json();
@@ -488,7 +488,7 @@
         var type = /\.mp4$/i.test(file.name) ? "video/mp4" : "video/webm";
         saveBlob(new Blob([file.bytes], { type: type }), file.name || ("video-" + run.id + ".mp4"));
         var mb = (file.bytes.length / (1024 * 1024)).toFixed(1);
-        say("الفيديو نزل ✓ " + deck.slides.length + " شريحة · " + mb + " ميجا", "ok");
+        say("الفيديو نزل"+ deck.slides.length +"شريحة ·"+ mb +"ميجا","ok");
       } catch (error) {
         say((error && error.message) || "حصل خطأ غير معروف.", "bad");
       } finally {
