@@ -1252,7 +1252,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     } },
     { id: "palette", name: "مولّد ألوان", icon: "🎨", desc: "6 ألوان متناسقة من لون واحد.", make: function () {
       return mkTool("palette", "مولّد ألوان", "🎨", "تدرّج ألوان من لون أساسي.", function () {
-        return '<div class="dv-row"><input class="dv-in" id="dv-pal-in" value="#0f6b57" style="max-width:130px"><button class="dv-btn" type="button" id="dv-pal-go">اعمل تدرّج</button></div><div id="dv-pal-out" class="dv-row"></div>';
+        return '<div class="dv-row"><input class="dv-in" id="dv-pal-in" value="#111111" style="max-width:130px"><button class="dv-btn" type="button" id="dv-pal-go">اعمل تدرّج</button></div><div id="dv-pal-out" class="dv-row"></div>';
       }, function (rootEl) {
         rootEl.querySelector("#dv-pal-go").addEventListener("click", function () {
           var hex = rootEl.querySelector("#dv-pal-in").value.replace("#", "");
@@ -1622,7 +1622,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 
     function render(hits, label) {
       if (!hits.length) {
-        outEl.innerHTML = '<div style="border:1px solid #0f6b57;background:color-mix(in srgb,#0f6b57 10%,transparent);border-radius:10px;padding:10px;font-size:.84rem">✅ مفيش أسرار واضحة' + (label ? " في " + esc(label) : "") + '. لو المفتاح جوه صورة أو مشفّر مش هيبان هنا.</div>';
+        outEl.innerHTML = '<div style="border:1px solid #111111;background:color-mix(in srgb,#111111 10%,transparent);border-radius:10px;padding:10px;font-size:.84rem">✅ مفيش أسرار واضحة' + (label ? " في " + esc(label) : "") + '. لو المفتاح جوه صورة أو مشفّر مش هيبان هنا.</div>';
         return;
       }
       var danger = hits.filter(function (h) { return h.sev === "خطر"; }).length;
@@ -1710,7 +1710,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   function uiHtml() {
     return '<div class="dv-row"><select class="dv-sel" id="dv-ui-kind" style="max-width:200px">' +
       '<option value="landing">لاندنج</option><option value="cards">بطاقات</option><option value="form">فورم</option><option value="table">جدول</option><option value="dashboard">لوحة</option></select>' +
-      '<input class="dv-in" id="dv-ui-color" value="#0f6b57" style="max-width:120px" aria-label="اللون">' +
+      '<input class="dv-in" id="dv-ui-color" value="#111111" style="max-width:120px" aria-label="اللون">' +
       '<select class="dv-sel" id="dv-ui-dir" style="max-width:120px"><option value="rtl">عربي RTL</option><option value="ltr">English LTR</option></select></div>' +
       '<div class="dv-row"><input class="dv-in" id="dv-ui-name" placeholder="اسم المشروع" value="مشروعي"><input class="dv-in" id="dv-ui-hero" placeholder="عنوان الهيرو" value="شغل مرتب من غير تعب"></div>' +
       '<div class="dv-row"><input class="dv-in" id="dv-ui-sub" placeholder="سطر توضيحي" value="كل حاجة في مكان واحد، وسريعة على الموبايل.">' +
@@ -1735,7 +1735,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
         name: (nameEl.value || "مشروعي").trim(),
         hero: (heroEl.value || "").trim(),
         sub: (subEl.value || "").trim(),
-        color: /^#[0-9a-f]{3,8}$/i.test((colorEl.value || "").trim()) ? colorEl.value.trim() : "#0f6b57",
+        color: /^#[0-9a-f]{3,8}$/i.test((colorEl.value || "").trim()) ? colorEl.value.trim() : "#111111",
         dir: dirEl.value === "ltr" ? "ltr" : "rtl"
       };
       var body = (uiLayouts()[kindEl.value] || uiLayouts().landing)(o);
@@ -1915,7 +1915,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
           var h = m.hist && m.hist[u] ? m.hist[u] : { ok: 0, all: 0, last: null, ms: 0, state: "" };
           var chip = h.state === "up" ? "وصل" : (h.state === "down" ? "مش راد" : "لسه");
           return '<tr><td><b dir="ltr" style="font-size:.72rem">' + esc(u.replace(/^https?:\/\//, "")) + '</b></td>' +
-            '<td><span class="dv-chip" style="background:' + (h.state === "up" ? "color-mix(in srgb,#0f6b57 16%,transparent);color:#0f6b57" : (h.state === "down" ? "color-mix(in srgb,#b91c1c 16%,transparent);color:#b91c1c" : "")) + '">' + chip + '</span></td>' +
+            '<td><span class="dv-chip" style="background:' + (h.state === "up" ? "color-mix(in srgb,#111111 16%,transparent);color:#111111" : (h.state === "down" ? "color-mix(in srgb,#b91c1c 16%,transparent);color:#b91c1c" : "")) + '">' + chip + '</span></td>' +
             '<td>' + (h.ms ? money(h.ms) + " مللي" : "—") + '</td><td>' + fmtTime(h.last) + '</td><td>' + money(h.ok) + "/" + money(h.all) + '</td></tr>';
         }).join("") + '</tbody></table></div>';
     }
@@ -1950,7 +1950,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
             try { new Notification("موقع واقع", { body: down.join("\n") }); } catch (e) {}
           }
         } else {
-          alertEl.innerHTML = '<div style="border:1px solid #0f6b57;background:color-mix(in srgb,#0f6b57 10%,transparent);border-radius:10px;padding:10px;font-size:.82rem">✅ كل المواقع ردّت.</div>';
+          alertEl.innerHTML = '<div style="border:1px solid #111111;background:color-mix(in srgb,#111111 10%,transparent);border-radius:10px;padding:10px;font-size:.82rem">✅ كل المواقع ردّت.</div>';
         }
       });
     }
