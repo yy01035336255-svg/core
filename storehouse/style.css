@@ -143,19 +143,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-weight: 700;
   color: var(--ink-2);
   min-height: 32px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: list-item;
+  padding-inline-start: 4px;
 }
 
-.legend summary::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--yellow);
-  flex: 0 0 auto;
-}
+.legend summary::marker { color: var(--ink-3); }
 
 .legend ul {
   margin-top: 6px;
