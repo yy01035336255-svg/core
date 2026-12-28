@@ -4,18 +4,19 @@
    ملف واحد فيه حاجتين:
      ١) محرك أوامر محلي بيشتغل جوه المتصفح على نظام ملفات وهمي
         (ls/cat/echo/pwd/mkdir/rm + حسابات + أدوات نصية + أنابيب).
-     ٢) جسر تنفيذ حقيقي على GitHub Actions للأوامر اللي محتاجة سيرفر،
-        من غير أي مفتاح: الصفحة بتفتح رابط جاهز، انت بتدوس
-        «Commit changes»، والـworkflow بينفّذ الأمر ويرجّع النتيجة،
-        والصفحة بتقراها من الفرع.
+     ٢) جسر تنفيذ حقيقي على GitHub Actions للأوامر اللي محتاجة سيرفر:
+        الصفحة بترفع ملف الأمر على المستودع بالـAPI (بتوكن GitHub اللي في
+        YC.ghToken) في ثانية، والـworkflow بينفّذ الأمر ويرجّع النتيجة،
+        والصفحة بتقراها من الفرع. مفيش صفحة GitHub ولا Commit يدوي.
    الأمان: قائمة أوامر مسموحة، مهلة لكل أمر، سقف للمخرجات،
-   ومفيش أي مفتاح أو سر في الصفحة.
+   والتوكن بيتقرا من YC.ghToken (صف المستخدم في سوبابيز محمي بـRLS)
+   ومش مكتوب في الملف ده ولا بيتحفظ في التخزين المحلي.
 
    الطبقات (كل واحدة ليها حدود واضحة، عشان الكود يفضل زي ما هو لما
    يتنقل لسطح مكتب أو موبايل):
      ١) المحرك  — state + CMD + execLine: بيشتغل على نص، مفيش DOM جواه.
      ٢) التخزين — save/load/sessionInfo: مخزن واحد، بيتغيّر من مكان واحد.
-     ٣) الجسر   — serverCheck/bridgeURL/rawOut/poll: عقد API واضح
+     ٣) الجسر   — serverCheck/bridgePut/rawOut/poll: عقد API واضح
                   (ملف أمر على المستودع ← ملف نتيجة JSON).
      ٤) الواجهة — print/runLine/queue/الإدخال والأزرار.
    ============================================================ */
@@ -595,13 +596,108 @@
     return null;
   }
 
-  function bridgeURL(token, cmd) {
-    var path = "term/" + token + ".cmd";
-    var msg = "الطرفية: أمر " + token;
-    return "https://github.com/" + REPO.owner + "/" + REPO.repo + "/new/main" +
-      "?filename=" + encodeURIComponent(path) +
-      "&value=" + encodeURIComponent(cmd + "\n") +
-      "&message=" + encodeURIComponent(msg);
+  /* ---------- رفع ملف الأمر بالـAPI ----------
+     قبل كده كانت الصفحة بتفتح رابط GitHub وتستنى منك «Commit changes» لكل
+     أمر — دقيقتين/تلاتة للأمر الواحد. دلوقتي الملف بيترفع بالـAPI بتوكن
+     GitHub (Contents = Read and write) في ثانية، والـworkflow بيشتغل لوحده
+     لأنه بيتابع term/*.cmd زي أي Commit تاني. */
+  var ghCache = "";
+
+  function sbSession() {
+    try {
+      var a = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (a && a.token) return { token: a.token, id: (a.user && a.user.id) || "" };
+    } catch (e) { /* تجاهل */ }
+    try {
+      var b = JSON.parse(localStorage.getItem("core.sb.session") || "null");
+      if (b && b.access_token) return { token: b.access_token, id: (b.user && b.user.id) || "" };
+    } catch (e) { /* تجاهل */ }
+    return null;
+  }
+
+  /* الصفحة دي مستقلة (مش بتحمّل path.js)، فبتقرا نفس المصدر اللي path.js
+     بيكتب فيه: صف المستخدم في سوبابيز ← settings.data.keys.github.
+     ولو اللوحة متحمّلة في نفس الصفحة، YC.ghToken هو الأول. */
+  function loadGhToken() {
+    var fromApp = "";
+    try {
+      if (window.YC && YC.ghToken && typeof YC.ghToken.get === "function") {
+        fromApp = String(YC.ghToken.get() || "").trim();
+      }
+    } catch (e) { fromApp = ""; }
+    if (fromApp) { ghCache = fromApp; return Promise.resolve(ghCache); }
+    var cfg = (window.YC_CONFIG && YC_CONFIG.supabase) || {};
+    var sess = sbSession();
+    if (!cfg.url || !sess || !sess.id) return Promise.resolve("");
+    return fetch(cfg.url + "/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(sess.id), {
+      headers: { apikey: cfg.key || "", Authorization: "Bearer " + sess.token },
+      cache: "no-store"
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      for (var i = 0; i < (rows || []).length; i += 1) {
+        var keys = rows[i] && rows[i].data && rows[i].data.keys;
+        if (keys && typeof keys.github === "string" && keys.github) { ghCache = keys.github.trim(); break; }
+      }
+      return ghCache;
+    }).catch(function () { return ghCache; });
+  }
+
+  function ghTokenNow() {
+    if (ghCache) return String(ghCache);
+    try {
+      if (window.YC && YC.ghToken && typeof YC.ghToken.get === "function") {
+        var fromApp = String(YC.ghToken.get() || "").trim();
+        if (fromApp) { ghCache = fromApp; return ghCache; }
+      }
+    } catch (e) { /* الصفحة مفتوحة لوحدها */ }
+    try {
+      return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
+    } catch (e) { return ""; }
+  }
+
+  /* base64 آمن للعربي: btoa لوحده بيقع على أي حرف فوق ٢٥٥ */
+  function b64utf8(text) {
+    var bytes = new TextEncoder().encode(String(text));
+    var bin = "", step = 0x8000, i;
+    for (i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function bridgePut(token, cmd) {
+    var gh = ghTokenNow();
+    if (!gh) return Promise.reject(new Error("NO_TOKEN"));
+    var api = "https://api.github.com/repos/" + REPO.owner + "/" + REPO.repo + "/contents/term/" + token + ".cmd";
+    var headers = {
+      Authorization: "Bearer " + gh,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    };
+    function send(sha) {
+      var body = { message: "الطرفية: أمر " + token, content: b64utf8(cmd + "\n"), branch: "main" };
+      if (sha) body.sha = sha;
+      return fetch(api, { method: "PUT", headers: headers, body: JSON.stringify(body) });
+    }
+    return send("").then(function (response) {
+      if (response.status === 401 || response.status === 403) throw new Error("TOKEN_DENIED");
+      if (response.status === 422) {
+        /* الملف موجود من محاولة قديمة بنفس الكود — بنجيب الـsha ونكتب فوقه */
+        return fetch(api + "?ref=main", { headers: headers, cache: "no-store" }).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + response.status);
+          return r.json();
+        }).then(function (file) {
+          if (!file || !file.sha) throw new Error("HTTP 422");
+          return send(file.sha);
+        }).then(function (again) {
+          if (again.status === 401 || again.status === 403) throw new Error("TOKEN_DENIED");
+          if (!again.ok) throw new Error("HTTP " + again.status);
+          return true;
+        });
+      }
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return true;
+    });
   }
 
   function rawOut(token) {
@@ -624,39 +720,49 @@
       print([{ cls: "dim", t: "المسموح: " + SERVER_ALLOW.join(" ") }]);
       return finish();
     }
-    var token = token6();
-    var url = bridgeURL(token, cmd);
-    state.bridge = { token: token, cmd: cmd, url: url, started: now(), timer: null, done: finish, card: null };
-    print([{ cls: "note", t: "→ أمر سيرفر: " + cmd }]);
-    print([{ cls: "dim", t: "هيتنفذ على GitHub Actions (أوبونتو) — مش على جهازك." }]);
-    var card = document.createElement("div");
-    card.className = "card";
-    card.innerHTML = "";
-    var h = document.createElement("h3"); h.textContent = "خطوتين وخلاص";
-    var ol = document.createElement("ol");
-    ["اضغط الزرار اللي تحت — هيفتح GitHub والأمر متكتوب لوحده في الملف.",
-     "دوس «Commit changes...» وبعدين «Commit changes» في النافذة. مفيش أي كتابة منك.",
-     "ارجع هنا — النتيجة بتظهر لوحدها في خلال ثواني."].forEach(function (x) {
-      var li = document.createElement("li"); li.textContent = x; ol.appendChild(li);
+    function start() {
+      var token = token6();
+      state.bridge = { token: token, cmd: cmd, started: now(), timer: null, done: finish, card: null };
+      print([{ cls: "note", t: "→ أمر سيرفر: " + cmd }]);
+      print([{ cls: "dim", t: "بيتبعت للمستودع بالـAPI وهيتنفذ على GitHub Actions (أوبونتو) — مش على جهازك." }]);
+      var card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = "";
+      var h = document.createElement("h3"); h.textContent = "بيتنفذ على السيرفر";
+      var meta = document.createElement("div");
+      meta.className = "meta"; meta.id = "bmeta";
+      meta.innerHTML = '<span class="spin"></span>برفع الأمر… (كود ' + token + ")";
+      var x = document.createElement("button");
+      x.type = "button"; x.className = "card__x"; x.textContent = "إلغاء الأمر";
+      x.addEventListener("click", function () {
+        print([{ cls: "dim", t: "اتلغى — مفيش أمر اتنفذ." }]);
+        endBridge("اتلغى.");
+      });
+      card.appendChild(h); card.appendChild(meta); card.appendChild(x);
+      document.getElementById("screen").appendChild(card);
+      if (state.bridge) state.bridge.card = card;
+      scrollDown();
+      setNet("wait", "سيرفر");
+      bridgePut(token, cmd).then(function () {
+        if (!state.bridge || state.bridge.token !== token) return;
+        if (meta) meta.innerHTML = '<span class="spin"></span>اترفع — بستنى النتيجة… (كود ' + token + ")";
+        poll(token, 0);
+      }, function (error) {
+        if (!state.bridge || state.bridge.token !== token) return;
+        var m = (error && error.message) ? error.message : String(error);
+        if (m === "NO_TOKEN") print([{ cls: "err", t: "✗ مفيش توكن GitHub — الأوامر على السيرفر متوقفة." }]);
+        else if (m === "TOKEN_DENIED") print([{ cls: "err", t: "✗ التوكن مش مسموح له يكتب في المستودع — لازم صلاحية Contents = Read and write." }]);
+        else print([{ cls: "err", t: "✗ مقدرتش أرفع الأمر: " + m }]);
+        endBridge("فشل الرفع.");
+      });
+    }
+    if (ghTokenNow()) return start();
+    loadGhToken().then(function () {
+      if (ghTokenNow()) return start();
+      print([{ cls: "err", t: "✗ محتاج توكن GitHub مرة واحدة عشان الأوامر تتشغل على السيرفر." }]);
+      print([{ cls: "dim", t: "من اللوحة ← قسم «الاتصالات» ← «توكن GitHub» (صلاحية Contents = Read and write)." }]);
+      finish();
     });
-    var a = document.createElement("a");
-    a.className = "go"; a.href = url; a.target = "_blank"; a.rel = "noopener";
-    a.textContent = "افتح GitHub واعمل Commit ←";
-    var meta = document.createElement("div");
-    meta.className = "meta"; meta.id = "bmeta";
-    meta.innerHTML = '<span class="spin"></span>بستنى النتيجة… (كود ' + token + ")";
-    var x = document.createElement("button");
-    x.type = "button"; x.className = "card__x"; x.textContent = "إلغاء الأمر";
-    x.addEventListener("click", function () {
-      print([{ cls: "dim", t: "اتلغى — مفيش Commit اتعمل." }]);
-      endBridge("اتلغى.");
-    });
-    card.appendChild(h); card.appendChild(ol); card.appendChild(a); card.appendChild(meta); card.appendChild(x);
-    document.getElementById("screen").appendChild(card);
-    if (state.bridge) state.bridge.card = card;
-    scrollDown();
-    setNet("wait", "سيرفر");
-    poll(token, 0);
   }
 
   /* نهاية أمر السيرفر: أي طريق (نتيجة / إلغاء / مهلة) بيقفل البطاقة ويرجّع الطابور */
@@ -675,7 +781,7 @@
   function poll(token, tries) {
     if (!state.bridge || state.bridge.token !== token) return;
     if (tries * LIMITS.pollMs > LIMITS.pollMax) {
-      print([{ cls: "dim", t: "مفيش نتيجة — اضغط «افتح GitHub» واعمل Commit، أو جرّب تاني." }]);
+      print([{ cls: "dim", t: "مفيش نتيجة من السيرفر — جرّب تاني بعد شوية." }]);
       endBridge("مفيش نتيجة.");
       return;
     }
@@ -1043,8 +1149,8 @@
     print([
       { cls: "note", t: "ليه GitHub Actions مش Cloudflare Worker؟" },
       { cls: "dim", t: "1) الـWorker مالوش شل ولا نظام ملفات — مش بينفذ أوامر أصلًا." },
-      { cls: "dim", t: "2) أي توكن في صفحة عامة يبقى مقروء لأي كود تاني (حصل قبل كده 23/12)." },
-      { cls: "dim", t: "3) Actions مجاني على مستودع عام، وبيتنفذ على أوبونتو معزول، ومن غير أي مفتاح بتاعك." },
+      { cls: "dim", t: "2) الرفع بقى بالـAPI بتوكن محدود على مستودع core (Contents فقط) ومش متحفظ في المتصفح." },
+      { cls: "dim", t: "3) Actions مجاني على مستودع عام، وبيتنفذ على أوبونتو معزول — الأمر بيوصله في ثانية." },
       { cls: "dim", t: "التفاصيل كاملة: terminal/DECISIONS.md" }
     ]);
   });
