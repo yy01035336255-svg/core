@@ -7,7 +7,7 @@
   --bg:#faf8f2; --surface:#ffffff; --surface-2:#fffdf4; --sunken:#fdf6dd;
   --ink:#171712; --muted:#6f6a58; --line:#e7e1cd; --line-2:#f0eadb;
   --accent:#f2b705; --accent-soft:#ffe89a; --accent-ink:#3a2c00; --accent-deep:#8a6a00;
-  --danger:#b3261e; --danger-soft:#fdeceb; --ok:#1e7d4f; --warn:#8a6a00;
+  --danger:#b3261e; --danger-soft:#fdeceb; --ok:#5b6b00; --warn:#8a6a00;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
   --ui:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
   --r:14px; --r-sm:10px;
@@ -66,9 +66,11 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .screen{
   flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain;
   padding:12px; font-family:var(--mono); font-size:.8rem; line-height:1.75;
-  scroll-behavior:smooth;
+  scroll-behavior:smooth; direction:ltr;
 }
-.line{white-space:pre-wrap; word-break:break-word; margin:0 0 2px}
+/* كل سطر بيتنسّق بحسب أول حرف فيه: الأمر والمخرجات LTR، والرسالة العربي RTL */
+.line{white-space:pre-wrap; word-break:break-word; margin:0 0 2px;
+  unicode-bidi:plaintext; text-align:start}
 .line--cmd{color:#3a2c00; background:var(--surface-2); border-inline-start:3px solid var(--accent); padding-inline-start:6px; border-radius:3px}
 .line--cmd .ps1{color:var(--accent-deep); user-select:none}
 .line--out{color:#2b2b22}
@@ -135,6 +137,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 
 /* ---------- بطاقة السيرفر ---------- */
 .card{
+  direction:rtl; text-align:right;
   border:1px solid #f0d98a; border-radius:var(--r-sm); background:var(--surface-2);
   padding:10px 12px; margin:8px 0; font-family:var(--ui); font-size:.78rem; line-height:1.7;
 }
@@ -175,6 +178,6 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 }
 @media (min-width:900px){
   .term{margin-inline:auto; width:min(100%,860px)}
-  .bar,.tools,.notice{max-width:900px; margin-inline:auto}
+  .tools,.notice{max-width:900px; margin-inline:auto}
   .notice{margin-top:12px}
 }
