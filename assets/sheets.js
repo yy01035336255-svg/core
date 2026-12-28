@@ -507,7 +507,7 @@
       else state.cells[id] = text;
       refreshValues();
       save();
-      setStatus("اتحفظ ✓", "ok");
+      setStatus("اتحفظ","ok");
     }
 
     gridEl.addEventListener("focusin", function (event) {
@@ -583,7 +583,7 @@
       renderGrid();
       refreshValues();
       save();
-      setStatus("زوّدنا صف ✓", "ok");
+      setStatus("زوّدنا صف","ok");
     }
 
     function addCol() {
@@ -592,7 +592,7 @@
       renderGrid();
       refreshValues();
       save();
-      setStatus("زوّدنا عمود ✓", "ok");
+      setStatus("زوّدنا عمود","ok");
     }
 
     var addRowBtn = $("sh-add-row"), addColBtn = $("sh-add-col");
@@ -607,7 +607,7 @@
         renderGrid();
         refreshValues();
         save();
-        setStatus("الشيت اتفضّى ✓", "ok");
+        setStatus("الشيت اتفضّى","ok");
       });
     }
 
@@ -632,7 +632,7 @@
         var csv = toCsv(state, engine);
         if (!csv.trim()) { setStatus("مفيش بيانات تتصدّر.", "bad"); return; }
         var ok = download(csv, "sheet.csv", "text/csv;charset=utf-8");
-        setStatus(ok ? "نزل ملف CSV ✓" : "التنزيل اتمنع.", ok ? "ok" : "bad");
+        setStatus(ok ?"نزل ملف CSV":"التنزيل اتمنع.", ok ?"ok":"bad");
       });
     }
 
@@ -658,7 +658,7 @@
           renderGrid();
           refreshValues();
           save();
-          setStatus("اتحمّل " + arNum(rows.length) + " صف ✓", "ok");
+          setStatus("اتحمّل"+ arNum(rows.length) +"صف","ok");
         };
         reader.onerror = function () { setStatus("مش قادر أقرا الملف.", "bad"); };
         reader.readAsText(file);
@@ -681,7 +681,7 @@
         renderGrid();
         refreshValues();
         save();
-        setStatus("مثال جاهز ✓ — جرّب تعدّل الأرقام.", "ok");
+        setStatus("مثال جاهز — جرّب تعدّل الأرقام.","ok");
       });
     }
 
