@@ -242,6 +242,35 @@
     return true;
   }
 
+  /* ---------- مفاتيح السيرفر عبر الـWorker (ciphertext بس) ----------
+     الـWorker بينقل ويخزن الحزمة المشفّرة زي ما هي؛ مفيش فك تشفير على السيرفر. */
+  var WORKER_API = "https://core.yy01035336255.workers.dev";
+
+  function workerToken() {
+    try {
+      var sb = JSON.parse(localStorage.getItem("core.sb.session") || "null");
+      if (sb && sb.access_token) return String(sb.access_token);
+    } catch (e) {}
+    try {
+      var au = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (au && au.token) return String(au.token);
+    } catch (e) {}
+    return "";
+  }
+
+  async function workerKeys(method, keys) {
+    var token = workerToken();
+    if (!token) return null;
+    var headers = { "Authorization": "Bearer " + token };
+    var init = { method: method, headers: headers };
+    if (keys) { headers["Content-Type"] = "application/json"; init.body = JSON.stringify({ keys: keys }); }
+    try {
+      var res = await fetch(WORKER_API + "/api/settings/keys", init);
+      if (!res.ok) return null;
+      return await res.json().catch(function () { return null; });
+    } catch (e) { return null; }
+  }
+
   /* المفاتيح على السيرفر بقت مشفّرة برمز الخزنة. الدالة دي بتفكها،
      ولو لقيت النسخة القديمة (نص مكشوف) بترجّعها زي ما هي عشان الترحيل. */
   async function plainSavedKeys(savedKeys) {
@@ -311,14 +340,24 @@
     var fbKeysApplied = false;
     if (window.YC && window.YC.fb && (window.YC_CONFIG || {}).backend === "firebase") {
       try {
-        var fbSettings = await window.YC.fb.getSettings(user.id);
-        var fbKeys = (fbSettings && fbSettings.data && fbSettings.data.keys) || null;
+        /* القراءة من الـWorker الأول، ومفاتيح المستخدم مش بتعدي على أي فك على السيرفر */
+        var keysPack = await workerKeys("GET");
+        var fbKeys = (keysPack && keysPack.keys) || null;
+        if (!fbKeys) {
+          /* رجوع للقراءة القديمة لو الـWorker مش رادّ — مفيش فقدان بيانات */
+          var fbSettings = await window.YC.fb.getSettings(user.id);
+          fbKeys = (fbSettings && fbSettings.data && fbSettings.data.keys) || null;
+        }
         fbKeysApplied = applySavedKeys(await plainSavedKeys(fbKeys));
         /* ترحيل: لو على السيرفر نسخة نص مكشوف، بنستبدلها بالمشفّرة */
         if (fbKeys && !fbKeys.enc && fbKeysApplied && window.CoreVault && window.CoreVault.encryptJSON) {
           try {
-            var encKeys = await window.CoreVault.encryptJSON(await plainSavedKeys(fbKeys));
-            if (encKeys) await window.YC.fb.setSettings({ data: Object.assign({}, fbSettings.data, { keys: encKeys }), updated_at: new Date().toISOString() });
+            var plainKeys = await plainSavedKeys(fbKeys);
+            var encKeys = await window.CoreVault.encryptJSON(plainKeys);
+            var checkKeys = encKeys ? await window.CoreVault.decryptJSON(encKeys) : null;
+            if (encKeys && checkKeys && JSON.stringify(checkKeys) === JSON.stringify(plainKeys)) {
+              await workerKeys("PUT", encKeys);
+            }
           } catch (migError) { /* الترحيل مش حرج — بنكمّل */ }
         }
       } catch (fbError) { /* نرجع لـ Supabase */ }

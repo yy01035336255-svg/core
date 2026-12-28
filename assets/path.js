@@ -244,6 +244,34 @@
       .then(function (r) { return r.ok ? r.json() : []; });
   }
 
+  /* ---------- مفاتيح السيرفر عبر الـWorker (ciphertext بس) ---------- */
+  var WORKER_API = "https://core.yy01035336255.workers.dev";
+
+  function workerToken() {
+    try {
+      var sb = JSON.parse(localStorage.getItem("core.sb.session") || "null");
+      if (sb && sb.access_token) return String(sb.access_token);
+    } catch (e) {}
+    try {
+      var au = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (au && au.token) return String(au.token);
+    } catch (e) {}
+    return "";
+  }
+
+  async function workerKeys(method, keys) {
+    var token = workerToken();
+    if (!token) return null;
+    var headers = { "Authorization": "Bearer " + token };
+    var init = { method: method, headers: headers };
+    if (keys) { headers["Content-Type"] = "application/json"; init.body = JSON.stringify({ keys: keys }); }
+    try {
+      var res = await fetch(WORKER_API + "/api/settings/keys", init);
+      if (!res.ok) return null;
+      return await res.json().catch(function () { return null; });
+    } catch (e) { return null; }
+  }
+
   /* مفاتيح السيرفر بقت مشفّرة برمز الخزنة (settings.data.keys).
      لو الخزنة مقفولة بنرفض نكتب نص مكشوف — الفشل الآمن أحسن من تسريب. */
   async function plainKeysServer(pack) {
@@ -258,23 +286,32 @@
     return Object.assign({}, pack);
   }
 
-  async function saveServerToken(value) {
+  /* قراءة المفاتيح: الـWorker الأول، وسوبابيز (النسخة القديمة) كخطة تانية */
+  async function serverKeys() {
+    var pack = await workerKeys("GET");
+    if (pack && pack.keys) return await plainKeysServer(pack.keys);
     var s = sbSession();
-    if (!s || !s.id || !sbUrl()) return false;
+    if (!s || !s.id || !sbUrl()) return null;
     try {
       var rows = await readSettings(s);
       var data = (rows && rows[0] && rows[0].data) || {};
-      var keys = await plainKeysServer(data.keys);
+      return await plainKeysServer(data.keys);
+    } catch (e) { return null; }
+  }
+
+  async function saveServerToken(value) {
+    try {
+      var current = await serverKeys();
+      var keys = Object.assign({}, current || {});
       if (value) { keys.github = value; } else { delete keys.github; }
       var V = window.CoreVault;
       var pack = (V && V.encryptJSON) ? await V.encryptJSON(keys) : null;
       if (!pack) return false;
-      var r = await fetch(sbUrl() + "/settings?on_conflict=user_id", {
-        method: "POST",
-        headers: Object.assign({ Prefer: "resolution=merge-duplicates,return=minimal" }, sbHeaders(s)),
-        body: JSON.stringify([{ user_id: s.id, data: Object.assign({}, data, { keys: pack }), updated_at: new Date().toISOString() }])
-      });
-      return r.ok;
+      /* نتأكد إننا نقدر نفك اللي كتبناه قبل الكتابة */
+      var check = await V.decryptJSON(pack);
+      if (!check || JSON.stringify(check) !== JSON.stringify(keys)) return false;
+      var saved = await workerKeys("PUT", pack);
+      return !!(saved && saved.ok);
     } catch (e) { return false; }
   }
 
@@ -291,29 +328,17 @@
 
   async function loadGhToken() {
     var legacy = legacyToken();
-    var s = sbSession();
-    if (!s || !s.id || !sbUrl()) {
-      if (legacy) ghTokenCache = legacy;
+    var keys = await serverKeys();
+    var token = (keys && keys.github) || "";
+    if (token) { ghTokenCache = String(token); dropLegacy(); return ghTokenCache; }
+    if (legacy) {
+      ghTokenCache = legacy;
+      var ok = await saveServerToken(legacy);
+      if (ok) dropLegacy();
       return ghTokenCache;
     }
-    try {
-      var rows = await readSettings(s);
-      var data = (rows && rows[0] && rows[0].data) || {};
-      var keys = await plainKeysServer(data.keys);
-      var token = keys.github || "";
-      if (token) { ghTokenCache = String(token); dropLegacy(); return ghTokenCache; }
-      if (legacy) {
-        ghTokenCache = legacy;
-        var ok = await saveServerToken(legacy);
-        if (ok) dropLegacy();
-        return ghTokenCache;
-      }
-      dropLegacy();
-      return "";
-    } catch (e) {
-      if (legacy) ghTokenCache = legacy;
-      return ghTokenCache;
-    }
+    dropLegacy();
+    return "";
   }
 
   function setGhToken(token) {
