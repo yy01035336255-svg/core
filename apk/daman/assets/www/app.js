@@ -25,7 +25,11 @@
     } catch (e) {}
     return { shop: { name: '', phone: '', pin: '', months: 6 }, items: [] };
   }
-  function saveDB() { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {} }
+  var SAVE_FAIL = 'مش قادر أحفظ على الجهاز — التخزين مليان. خد نسخة احتياطية قبل ما تقفل.';
+  function saveDB() {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); return true; }
+    catch (e) { return false; }
+  }
 
   /* ---------------- dates ---------------- */
   function todayISO() { return isoOf(new Date()); }
@@ -280,7 +284,7 @@
     $('btnDelete').onclick = function () {
       if (!confirm('تحذف ضمان ' + it.code + ' نهائيًا؟')) return;
       db.items = db.items.filter(function (x) { return x.id !== it.id; });
-      saveDB(); closeSheet(); renderHome(); renderList(); toast('تم الحذف');
+      var okDel = saveDB(); closeSheet(); renderHome(); renderList(); toast(okDel ? 'تم الحذف' : SAVE_FAIL);
     };
   }
   function row(k, v) { return '<div class="pp-row"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
@@ -419,7 +423,7 @@
     }
     db.shop.pin = newPin;
     db.shop.months = Number($('sMonths').value) || 6;
-    saveDB(); renderHome(); toast('تم الحفظ');
+    var okSet = saveDB(); renderHome(); toast(okSet ? 'تم الحفظ' : SAVE_FAIL);
   }
   function exportData() {
     copy(JSON.stringify(db));
@@ -432,8 +436,8 @@
     try {
       var d = JSON.parse(txt);
       if (!d || !d.shop || !Array.isArray(d.items)) throw 0;
-      db = d; saveDB(); renderHome(); renderList(); fillSettings();
-      toast('تم استرجاع ' + d.items.length + ' ضمان');
+      db = d; var okRes = saveDB(); renderHome(); renderList(); fillSettings();
+      toast(okRes ? ('تم استرجاع ' + d.items.length + ' ضمان') : SAVE_FAIL);
     } catch (e) { toast('البيانات مش صحيحة'); }
   }
 
