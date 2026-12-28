@@ -2,12 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#4338ca">
-<meta name="description" content="محرر أكواد مستقل — ملفات HTML/CSS/JS بمعاينة حية معزولة، حفظ محلي، تصدير ZIP ومشاركة بلينك.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="محرر أكواد مستقل — ملفات HTML/CSS/JS وبايثون، تلوين كامل، معاينة حية معزولة، تشغيل بايثون جوه المتصفح، حفظ محلي، تصدير ZIP ومشاركة بلينك.">
 <title>محرر الأكواد · مستر يوسف</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
-<link rel="stylesheet" href="editor.css?v=1.0.0">
+<link rel="stylesheet" href="editor.css?v=2.0.0">
 </head>
 <body data-view="code">
 
@@ -15,14 +15,14 @@
   <div class="my-shell__brand">
     <img class="my-shell__logo" src="../shared/logo.svg" alt="">
     <h1 class="my-shell__name">محرر الأكواد <span class="my-shell__suffix">· مستر يوسف</span></h1>
-    <span class="ed-badge" id="ed-version">v1.0.1</span>
+    <span class="ed-badge" id="ed-version">v2.0.0</span>
   </div>
   <div class="my-shell__side">
     <button class="ed-btn ed-btn--ghost" id="ed-projects-open" type="button">المشاريع</button>
     <button class="ed-btn ed-btn--ghost" id="ed-import" type="button">استيراد</button>
     <button class="ed-btn ed-btn--ghost" id="ed-export" type="button">تصدير ZIP</button>
     <button class="ed-btn" id="ed-share" type="button">مشاركة</button>
-    <input type="file" id="ed-import-input" accept=".json,application/json" hidden>
+    <input type="file" id="ed-import-input" accept=".json,.html,.htm,.css,.js,.mjs,.txt,.md,.py,.sql,.xml,.svg" multiple hidden>
   </div>
 </header>
 
@@ -71,6 +71,8 @@
         <textarea class="ed-code" id="ed-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" dir="ltr" aria-label="الكود"></textarea>
       </div>
     </div>
+    <div class="ed-cm" id="ed-cm" hidden></div>
+
     <div class="ed-statusline">
       <span id="ed-pos">سطر 1 · عمود 1</span>
       <span id="ed-save-state">—</span>
@@ -80,6 +82,16 @@
   <section class="ed-right">
     <div class="ed-toolbar ed-toolbar--run">
       <span class="ed-file-name">المعاينة المعزولة</span>
+      <label class="ed-lang">
+        <span>التشغيل</span>
+        <select id="ed-engine" aria-label="طريقة التشغيل">
+          <option value="auto">تلقائي</option>
+          <option value="page">صفحة</option>
+          <option value="js">JavaScript</option>
+          <option value="py">بايثون</option>
+        </select>
+      </label>
+      <button class="ed-chip" id="ed-net" type="button" aria-pressed="false">الشبكة مقفولة</button>
       <div class="ed-device" role="group" aria-label="مقاس المعاينة">
         <button class="ed-chip is-on" data-device="full" type="button">كامل</button>
         <button class="ed-chip" data-device="phone" type="button">موبايل</button>
@@ -89,7 +101,7 @@
     </div>
     <div class="ed-errorbar" id="ed-errorbar" hidden>
       <span class="ed-errorbar__txt" id="ed-errorbar-txt"></span>
-      <button class="ed-errorbar__x" id="ed-errorbar-x" type="button" aria-label="قفل التنبيه">✕</button>
+      <button class="ed-errorbar__x" id="ed-errorbar-x" type="button" aria-label="قفل التنبيه">×</button>
     </div>
     <div class="ed-frame-wrap" id="ed-frame-wrap" data-device="full">
       <div class="ed-frame-empty" id="ed-frame-empty">اضغط «شغّل» تشوف النتيجة هنا.</div>
@@ -104,7 +116,7 @@
   <span class="ed-statusbar__side">
     <span id="ed-counts">0 ملف · 0 حرف</span>
     <span class="ed-sep">·</span>
-    <span>الشبكة مقفولة جوه المعاينة · مهلة 5 ثواني</span>
+    <span id="ed-env">محرر بسيط · بدون مكتبات خارجية</span>
   </span>
 </div>
 
@@ -113,7 +125,7 @@
   <div class="ed-drawer__box">
     <div class="ed-drawer__head">
       <h2>المشاريع</h2>
-      <button class="ed-x" id="ed-drawer-close" type="button" aria-label="قفل">✕</button>
+      <button class="ed-x" id="ed-drawer-close" type="button" aria-label="قفل">×</button>
     </div>
     <button class="ed-btn" id="ed-proj-new" type="button">+ مشروع جديد</button>
     <ul class="ed-proj-list" id="ed-proj-list"></ul>
@@ -151,6 +163,6 @@
 </div>
 
 <script src="../assets/latin-digits.js?v=1.0.6"></script>
-<script src="editor.js?v=1.0.0"></script>
+<script src="editor.js?v=2.0.0"></script>
 </body>
 </html>
