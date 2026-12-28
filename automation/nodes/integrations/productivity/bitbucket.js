@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://api.bitbucket.org/2.0/repositories';
-var HINTS = { 401: 'اسم المستخدم أو الـ app password غلط — راجعهم في إعدادات اللوحة.', 403: 'الحساب مش معاه صلاحية على الريبو.', 404: 'الريبو أو الـ issue مش موجود.' };
+var HINTS = { 401: 'اسم المستخدم أو الـ app password غلط — راجعهم في إعدادات المنصة.', 403: 'الحساب مش معاه صلاحية على الريبو.', 404: 'الريبو أو الـ issue مش موجود.' };
 
 var node = {
  id: 'bitbucket',
@@ -36,7 +36,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var user = pick(secrets, [p.userName || 'bitbucketUser', 'bitbucketUser']);
  var pass = pick(secrets, [p.passName || 'bitbucketAppPassword', 'bitbucketAppPassword']);
- if (!user || !pass) return fail('مفاتيح Bitbucket ناقصة — ضيف bitbucketUser وbitbucketAppPassword من إعدادات اللوحة');
+ if (!user || !pass) return fail('مفاتيح Bitbucket ناقصة — ضيف bitbucketUser وbitbucketAppPassword من إعدادات المنصة');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var ws = template(p.workspace, scope).trim();
  var repo = template(p.repo, scope).trim();
