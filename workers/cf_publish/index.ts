@@ -16,6 +16,12 @@ const NAME_RE = /^site-[a-z0-9-]{2,30}$/;
 const MAX_HTML = 500_000;
 const PER_HOUR = 10;
 
+/* محاولة Cloudflare متوقفة دلوقتي: خدمتهم بتقبل الرفع بس اللينك بيطلع 500،
+   وكل محاولة بتخلق مشروع site-* ميت على حساب يوسف. الكود باقي زي ما هو
+   وبيرجع بأمر واحد: خلّي CLOUDFLARE_ENABLED = true أو حط CF_PUBLISH_ENABLED=1
+   في أسرار الـworker. لحد ساعتها النشر بيروح GitHub Pages على طول. */
+const CLOUDFLARE_ENABLED = false;
+
 /* بديل النشر: GitHub Pages — مجلد تحت files/ لأنه اللي بيتنشر فعلًا (build/pack.mjs) */
 const GH_OWNER = "yy01035336255-svg";
 const GH_REPO = "core";
@@ -176,52 +182,60 @@ export default async function cfPublish(req: Request, env: any, ctx: CfCtx): Pro
   if (!NAME_RE.test(name)) return json({ error: "bad_name", rule: "site-* · 2-30 حرف" }, 400);
   if (html.length < 100 || html.length > MAX_HTML || html.indexOf("<") === -1) return json({ error: "bad_html", max: MAX_HTML }, 400);
 
-  /* ١) المشروع موجود؟ نعمله لو مش موجود (بس بالاسم المسموح) */
-  const project = await cf("/accounts/" + account + "/pages/projects", token, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, production_branch: "main" }),
-  });
-  if (!project.ok) {
-    const message = firstError(project.data);
-    const already = /exist|already/i.test(message);
-    if (!already) {
-      if (project.status === 401 || project.status === 403) return json({ error: "token_rejected", status: project.status }, 403);
-      return json({ error: "project_failed", detail: message }, 502);
-    }
-  }
-
-  /* ٢) رفع الملف (manifest + محتوى) */
-  const hash = md5Hex(html);
-  const form = new FormData();
-  form.append(hash, new Blob([html], { type: "text/html" }), "index.html");
-  form.append("manifest", JSON.stringify({ "/index.html": hash }));
-  const deployment = await cf("/accounts/" + account + "/pages/projects/" + name + "/deployments", token, {
-    method: "POST",
-    body: form,
-  });
-  if (!deployment.ok) {
-    if (deployment.status === 401 || deployment.status === 403) return json({ error: "token_rejected", status: deployment.status }, 403);
-    /* كلاودفلير رفضت الرفع — بنجرب GitHub Pages قبل ما نرجع خطأ */
-    const fallbackUrl = await publishToPages(env, name, html);
-    if (fallbackUrl) return json({ ok: true, url: fallbackUrl, name, provider: "github-pages", ready_in_seconds: 60 });
-    return json({ error: "deploy_failed", detail: firstError(deployment.data) || "HTTP " + deployment.status, hint: "النشر على Cloudflare مش متاح دلوقتي — جرّب تاني بعد شوية." }, 502);
-  }
-
-  const url = String((deployment.data && deployment.data.result && deployment.data.result.url) || ("https://" + name + ".pages.dev"));
-  /* الـAPI بيقول success واللينك بيطلع 500 — بنتأكد قبل ما نرجع لينك ميت */
-  if (await servesOk(url)) return json({ ok: true, url, name, provider: "cloudflare" });
-
-  const fallbackUrl = await publishToPages(env, name, html);
-  if (fallbackUrl) {
-    return json({
-      ok: true,
-      url: fallbackUrl,
-      name,
-      provider: "github-pages",
-      ready_in_seconds: 60,
-      note: "Cloudflare قبلت الرفع بس اللينك مش بيخدم — اتنشر على GitHub Pages بدلها.",
+  /* ١) Cloudflare — متوقفة مؤقتًا (شوف CLOUDFLARE_ENABLED فوق) */
+  const cloudflareOn = CLOUDFLARE_ENABLED || String(env.CF_PUBLISH_ENABLED || "") === "1";
+  if (cloudflareOn) {
+    const project = await cf("/accounts/" + account + "/pages/projects", token, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, production_branch: "main" }),
     });
+    if (!project.ok) {
+      const message = firstError(project.data);
+      const already = /exist|already/i.test(message);
+      if (!already) {
+        if (project.status === 401 || project.status === 403) return json({ error: "token_rejected", status: project.status }, 403);
+        return json({ error: "project_failed", detail: message }, 502);
+      }
+    }
+
+    /* ٢) رفع الملف (manifest + محتوى) */
+    const hash = md5Hex(html);
+    const form = new FormData();
+    form.append(hash, new Blob([html], { type: "text/html" }), "index.html");
+    form.append("manifest", JSON.stringify({ "/index.html": hash }));
+    const deployment = await cf("/accounts/" + account + "/pages/projects/" + name + "/deployments", token, {
+      method: "POST",
+      body: form,
+    });
+    if (!deployment.ok) {
+      if (deployment.status === 401 || deployment.status === 403) return json({ error: "token_rejected", status: deployment.status }, 403);
+      /* كلاودفلير رفضت الرفع — بنجرب GitHub Pages قبل ما نرجع خطأ */
+      const fallbackUrl = await publishToPages(env, name, html);
+      if (fallbackUrl) return json({ ok: true, url: fallbackUrl, name, provider: "github-pages", ready_in_seconds: 60 });
+      return json({ error: "deploy_failed", detail: firstError(deployment.data) || "HTTP " + deployment.status, hint: "النشر على Cloudflare مش متاح دلوقتي — جرّب تاني بعد شوية." }, 502);
+    }
+
+    const cfUrl = String((deployment.data && deployment.data.result && deployment.data.result.url) || ("https://" + name + ".pages.dev"));
+    /* الـAPI بيقول success واللينك بيطلع 500 — بنتأكد قبل ما نرجع لينك ميت */
+    if (await servesOk(cfUrl)) return json({ ok: true, url: cfUrl, name, provider: "cloudflare" });
+
+    const fallbackUrl = await publishToPages(env, name, html);
+    if (fallbackUrl) {
+      return json({
+        ok: true,
+        url: fallbackUrl,
+        name,
+        provider: "github-pages",
+        ready_in_seconds: 60,
+        note: "Cloudflare قبلت الرفع بس اللينك مش بيخدم — اتنشر على GitHub Pages بدلها.",
+      });
+    }
+    return json({ error: "publish_unavailable", hint: "النشر على Cloudflare مش متاح دلوقتي، وجرّبنا GitHub Pages كمان." }, 503);
   }
-  return json({ error: "publish_unavailable", hint: "النشر على Cloudflare مش متاح دلوقتي، وجرّبنا GitHub Pages كمان." }, 503);
+
+  /* Cloudflare متوقفة: نشر مباشر على GitHub Pages */
+  const pagesUrl = await publishToPages(env, name, html);
+  if (pagesUrl) return json({ ok: true, url: pagesUrl, name, provider: "github-pages", ready_in_seconds: 60 });
+  return json({ error: "publish_unavailable", hint: "النشر مش متاح دلوقتي — جرّب تاني بعد شوية." }, 503);
 }
