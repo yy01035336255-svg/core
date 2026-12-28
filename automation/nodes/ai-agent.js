@@ -38,7 +38,7 @@ var node = {
     var p = (ctx && ctx.params) || {};
     var secrets = ctx.secrets || {};
     var key = secrets[p.keyName || 'aiKey'] || secrets.aiKey || '';
-    if (!key) return fail('مفتاح الموديل غير مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + (p.keyName || 'aiKey') + ')');
+    if (!key) return fail('مفتاح الموديل غير مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + (p.keyName || 'aiKey') + ')');
 
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var task = template(p.task, scope);
