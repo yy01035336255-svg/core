@@ -17,6 +17,7 @@ assets/sheets.js
 assets/slides.js
 assets/video.js
 assets/agent-plan.js
+assets/agent-exec.js
 assets/agent.js
 assets/agentcontrol.js
 assets/providers-ui.js
@@ -71,4 +72,3 @@ assets/google-auth.js
 assets/a11y-queue.js
 assets/tools-registry.js
 assets/switches.js
-
