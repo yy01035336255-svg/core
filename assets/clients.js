@@ -181,8 +181,7 @@
 
   async function publish(slug, files) {
     var acc = account();
-    if (!token()) throw new Error("حط توكن Cloudflare في الإعدادات الأول.");
-    if (!acc) throw new Error("حط الـAccount ID بتاع Cloudflare في الإعدادات.");
+    /* التوكن بقى في أسرار الـworker (CF_PAGES_TOKEN) ومش بيتطلب من المستخدم. */
     // النشر بقى يمر على السيرفر (Edge Function) لأن Cloudflare مش بتسمح بالطلبات
     // من المتصفح على نطاق تاني (CORS). السيرفر بيرفع ويرجّع اللينك.
     var html = files && (files["index.html"] || files["/index.html"]);
@@ -190,7 +189,7 @@
       var fn = await fetch(WORKER_HOST + "/cf_publish", {
         method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, workerAuth()),
-        body: JSON.stringify({ token: token(), account: acc, name: slug, html: html })
+        body: JSON.stringify({ token: token(), account: acc || "", name: slug, html: html })
       });
       var fd = await fn.json().catch(function () { return null; });
       if (fn.ok && fd && fd.ok && fd.url) return fd.url;
