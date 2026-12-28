@@ -370,10 +370,14 @@
     '.thread{min-width:0;overflow-wrap:anywhere}' +
     '.composer,.composer textarea{min-width:0}' +
     '#sec-panel{min-width:0}' +
+    /* الشاشة على قد اللي فيها: الكومبوزر يتبع آخر رسالة، والفراغ يروح تحت (٢٩/١٢/٢٠٢٦) */
+    '.section-ai{justify-content:flex-start}' +
+    '.section-ai .thread{flex:0 1 auto}' +
+    '.section-ai .thread-empty{max-width:42ch}' +
     '}' +
     /* زرار «اقفل الخزنة» كان قاعد فوق خانة الكتابة وبيغطيها — بيطلع فوقها وبره زرار الإيجنت (٢٩/١٢/٢٠٢٦) */
     '@media (max-width:900px){' +
-    'body.chat-open #core-vault-chip{bottom:calc(var(--composer-h,89px) + 12px + env(safe-area-inset-bottom,0px)) !important;left:76px !important}' +
+    'body.chat-open #core-vault-chip{bottom:calc(var(--composer-lift,101px) + env(safe-area-inset-bottom,0px)) !important;left:76px !important}' +
     'body.chat-open #core-vault-chip:active{transform:scale(.97)}' +
     '}';
 
@@ -860,19 +864,42 @@
   }
 
   /* ارتفاع صندوق الكتابة الفعلي — الأزرار العايمة بتتحرك فوقه مش فوقه */
+  var composerSync = null;
   function trackComposer() {
     var cw = document.querySelector(".composer-wrap");
     if (!cw) return;
     function set() {
       try {
-        var hh = Math.round(cw.getBoundingClientRect().height) || 89;
+        var r = cw.getBoundingClientRect();
+        var hh = Math.round(r.height) || 89;
         document.documentElement.style.setProperty("--composer-h", hh + "px");
+        /* المسافة من تحت الشاشة لحد فوق صندوق الكتابة — الكومبوزر مش دايمًا ملزوق تحت */
+        var lift = Math.max(0, Math.round(window.innerHeight - r.top) + 12);
+        document.documentElement.style.setProperty("--composer-lift", lift + "px");
       } catch (e) {}
     }
     set();
+    composerSync = set;
     try { if (window.ResizeObserver) new ResizeObserver(set).observe(cw); } catch (e) {}
+    /* الخيط بيكبر/يصغر من غير ما صندوق الكتابة يتغير حجمه — بنتابع محتواه كمان */
+    try {
+      var th = document.querySelector(".thread");
+      if (th && window.MutationObserver) new MutationObserver(set).observe(th, { childList: true, subtree: true });
+    } catch (e) {}
     window.addEventListener("resize", set);
     window.addEventListener("orientationchange", function () { setTimeout(set, 250); });
+  }
+
+  /* «محادثة جديدة» مكتوبة مرتين: في الزرار وفي العنوان — العنوان بيختفي وهو لسه فاضي */
+  function dedupeChatTitle() {
+    var t = document.getElementById("chat-title");
+    if (!t) return;
+    var txt = (t.textContent || "").trim();
+    var hide = txt === "محادثة جديدة" || txt === "";
+    if (hide !== (t.getAttribute("data-dupe-hidden") === "1")) {
+      t.setAttribute("data-dupe-hidden", hide ? "1" : "0");
+      t.style.display = hide ? "none" : "";
+    }
   }
 
   /* شاشة المحادثة مفتوحة؟ الأزرار العايمة بتتحرك فوق الكومبوزر بس فيها */
@@ -900,6 +927,7 @@
     if (h) h.hidden = true;
     trackComposer();
     markChatOpen();
+    dedupeChatTitle();
     document.addEventListener("core:section", markChatOpen);
     wire();
     wireLocal();
@@ -908,6 +936,8 @@
       if (hh && !hh.hidden) hh.hidden = true;
       wire();
       wireLocal();
+      dedupeChatTitle();
+      if (composerSync) composerSync();
       refresh();
     }, 700);
   }
