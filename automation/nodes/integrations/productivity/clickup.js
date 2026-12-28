@@ -4,7 +4,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://api.clickup.com/api/v2';
-var HINTS = { 401: 'توكن ClickUp غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على المكان ده.', 404: 'القائمة أو المهمة مش موجودة.' };
+var HINTS = { 401: 'توكن ClickUp غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على المكان ده.', 404: 'القائمة أو المهمة مش موجودة.' };
 
 var node = {
  id: 'clickup',
@@ -36,7 +36,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'clickupToken';
  var token = pick(secrets, [keyName, 'clickupToken']);
- if (!token) return fail('توكن ClickUp مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن ClickUp مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var headers = { Authorization: token, 'Content-Type': 'application/json' };
  var mode = p.mode || 'create';
