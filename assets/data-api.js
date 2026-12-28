@@ -8,8 +8,10 @@
    مفيش أي شاشة محتاجة تتعدّل: CoreData و CoreTenant بينادوا هنا
    لو الطبقة دي متحمّلة، ولو مش متحمّلة بيفضلوا شغالين محليًا زي الأول.
 
-   الجداول في MAP. أي مفتاح تاني (حالة الأدوات) بيتخزن في tool_state
-   كصف لكل مفتاح، فالأداة الجديدة بتاخد المزامنة أوتوماتيك.
+   الجداول في MAP. حالة الأدوات (CoreTenant) بتتخزن في tool_state.
+   والأقسام اللي بتكتب localStorage بمفاتيحها الخاصة مسجّلة في KV،
+   وأي مفتاح فيها بيتزامن لوحده من غير ما تتلمس شاشته.
+   المفاتيح السرية (توكنات/كلمات سر/مفاتيح API) مستثناة نهائيًا.
    ============================================================ */
 (function (root) {
   "use strict";
@@ -27,6 +29,35 @@
     "auto.repeat": "repeats",
     "auto.rules": "rules"
   };
+
+  /* مفاتيح الأقسام اللي بتكتب localStorage مباشرة — كل مفتاح صف لوحده */
+  var KV = [
+    "academy.progress.v1",
+    "automation.v2.workflow",
+    "automation.v2.runs",
+    "automation.v2.selected",
+    "core.storehouse.v1",
+    "shop_inv_no",
+    "core.export.items.v1",
+    "mry.editor.v1",
+    "studio.projects.v1",
+    "studio.last",
+    "core.project.v1",
+    "agent.paid",
+    "agent.models.v1",
+    "agent.rules.v1",
+    "core.usage.v1",
+    "core.usage.budget",
+    "core.usage.provcaps.v1",
+    "agent.log.v1",
+    "syscheck.brand.v1",
+    "syscheck.leads.v1",
+    "syscheck.report.v1"
+  ];
+
+  /* ممنوع تتزامن أبدًا: توكنات وكلمات سر ومفاتيح API وجلسات */
+  var KV_BLOCK = /(token|pass|secret|session|core\.keys|gh\.)/i;
+
   var TOOL_STATE = "tool_state";
   var STATE_KEY = "core.api.state.v1";
   var QUEUE_KEY = "core.api.queue.v1";
@@ -34,7 +65,9 @@
   var TTL_MS = 45000;
   var lastError = "";
   var changed = false;
+  var changedKeys = false;
   var readyPromise = null;
+  var syncing = false;
 
   function ls() { try { return root.localStorage; } catch (e) { return null; } }
   function ss() { try { return root.sessionStorage; } catch (e) { return null; } }
@@ -43,6 +76,13 @@
   }
   function writeJson(store, k, v) {
     try { if (!store) return false; store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+  function readAny(k) {
+    try {
+      var r = ls() && ls().getItem(k);
+      if (r == null) return null;
+      try { return JSON.parse(r); } catch (e) { return r; }
+    } catch (e) { return null; }
   }
   function tenant() {
     try { return (root.CoreTenant && root.CoreTenant.current && root.CoreTenant.current()) || "owner"; } catch (e) { return "owner"; }
@@ -77,13 +117,13 @@
   function newId() { return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function ensureIds(list) {
     if (!Array.isArray(list)) return false;
-    var changed = false;
+    var made = false;
     for (var i = 0; i < list.length; i++) {
       var row = list[i];
       if (!row || typeof row !== "object") continue;
-      if (!row.id) { row.id = newId(); changed = true; }
+      if (!row.id) { row.id = newId(); made = true; }
     }
-    return changed;
+    return made;
   }
 
   /* ---------- الطابور: كتابة حصلت والنت مقطوع ---------- */
@@ -187,50 +227,98 @@
     });
   }
 
-  /* ---------- حالة الأدوات: صف لكل مفتاح لكل مستأجر ---------- */
-  function kvId(name) { return tenant() + "__" + String(name); }
-  function kvSet(name, value) {
+  /* ---------- حالة الأدوات: صف لكل مفتاح ---------- */
+  function kvRowId(name, scope) { return tenant() + "__" + (scope === "g" ? "g__" : "") + String(name); }
+  function kvSet(name, value, scope) {
     var now = new Date().toISOString();
-    var body = { id: kvId(name), tenant: tenant(), key: String(name), value: value, deleted: false, updated_at: now };
-    writeJson(ls(), "core.api.kvstamp." + name, now);
+    var rowKey = (scope === "g" ? "g:" : "") + String(name);
+    var body = { id: kvRowId(name, scope), tenant: tenant(), key: rowKey, value: value, deleted: false, updated_at: now };
+    writeJson(ls(), "core.api.kvstamp." + rowKey, now);
     return rest("/rest/v1/" + TOOL_STATE, { method: "POST", body: [body] }).then(function () {
-      dequeue("kv:" + name);
+      dequeue("kv:" + rowKey);
       return { ok: true };
     }).catch(function (e) {
-      enqueue("kv:" + name);
+      enqueue("kv:" + rowKey);
       lastError = String((e && e.message) || e);
       return { ok: false, error: lastError };
     });
   }
-  function kvDel(name) {
+  function kvDel(name, scope) {
     var now = new Date().toISOString();
-    return rest("/rest/v1/" + TOOL_STATE + "?id=eq." + encodeURIComponent(kvId(name)), {
+    return rest("/rest/v1/" + TOOL_STATE + "?id=eq." + encodeURIComponent(kvRowId(name, scope)), {
       method: "PATCH",
       body: { deleted: true, deleted_at: now, updated_at: now }
     }).catch(function (e) { lastError = String((e && e.message) || e); return null; });
   }
-  var changedKeys = false;
   function kvPull() {
     return rest("/rest/v1/" + TOOL_STATE + "?select=*").then(function (rows) {
       var t = tenant();
-      var changed = 0;
+      var seen = {};
+      var n = 0;
       (rows || []).forEach(function (r) {
         if (!r || r.deleted || r.tenant !== t || !r.key) return;
-        var k = "t:" + t + ":" + String(r.key);
-        var stamp = readJson(ls(), "core.api.kvstamp." + r.key, "");
+        var rowKey = String(r.key);
+        var localKey = rowKey.indexOf("g:") === 0 ? rowKey.slice(2) : ("t:" + t + ":" + rowKey);
+        if (rowKey.indexOf("g:") === 0) seen[localKey] = 1;
+        var stamp = readJson(ls(), "core.api.kvstamp." + rowKey, "");
         var have = false;
-        try { have = ls().getItem(k) != null; } catch (e) { have = false; }
+        try { have = ls().getItem(localKey) != null; } catch (e) { have = false; }
         if (have && stamp && String(stamp) >= String(r.updated_at || "")) return;
-        writeJson(ls(), k, r.value);
-        writeJson(ls(), "core.api.kvstamp." + r.key, r.updated_at || new Date().toISOString());
-        changed += 1;
+        syncing = true;
+        try { writeJson(ls(), localKey, r.value); } finally { syncing = false; }
+        writeJson(ls(), "core.api.kvstamp." + rowKey, r.updated_at || new Date().toISOString());
+        n += 1;
       });
-      if (changed) changedKeys = true;
-      return changed;
+      if (n) changedKeys = true;
+      return seen;
     }).catch(function (e) {
       lastError = String((e && e.message) || e);
-      return 0;
+      return {};
     });
+  }
+
+  /* ---------- رفع مفاتيح الأقسام اللي على الجهاز ولسه مش على السيرفر ---------- */
+  function kvSeed(seen) {
+    var todo = KV.filter(function (k) {
+      if (!kvAllowed(k) || seen[k]) return false;
+      try { return ls().getItem(k) != null; } catch (e) { return false; }
+    });
+    if (!todo.length) return Promise.resolve(0);
+    return todo.reduce(function (p, k) {
+      return p.then(function () { return kvSet(k, readAny(k), "g"); });
+    }, Promise.resolve()).then(function () { return todo.length; });
+  }
+
+  /* ---------- hook على الكتابة: أي مفتاح مسجّل بيتزامن لوحده ---------- */
+  function kvAllowed(k) { return KV.indexOf(String(k)) > -1 && !KV_BLOCK.test(String(k)); }
+  var pending = {};
+  function scheduleKv(k) {
+    if (pending[k]) return;
+    try {
+      pending[k] = setTimeout(function () {
+        delete pending[k];
+        kvSet(k, readAny(k), "g");
+      }, 1500);
+    } catch (e) {}
+  }
+  function hookStorage() {
+    try {
+      var proto = root.Storage && root.Storage.prototype;
+      if (!proto || proto.__ycSyncHooked) return;
+      var origSet = proto.setItem;
+      var origRm = proto.removeItem;
+      proto.setItem = function (k, v) {
+        var out = origSet.apply(this, arguments);
+        try { if (!syncing && kvAllowed(k)) scheduleKv(String(k)); } catch (e) {}
+        return out;
+      };
+      proto.removeItem = function (k) {
+        var out = origRm.apply(this, arguments);
+        try { if (!syncing && kvAllowed(k)) kvDel(String(k), "g"); } catch (e) {}
+        return out;
+      };
+      proto.__ycSyncHooked = true;
+    } catch (e) {}
   }
 
   /* ---------- طابور المعلّق ---------- */
@@ -241,9 +329,11 @@
     return q.reduce(function (p, key) {
       return p.then(function () {
         if (key.indexOf("kv:") === 0) {
-          var name = key.slice(3);
-          var v = readJson(ls(), "t:" + tenant() + ":" + name, null);
-          return kvSet(name, v).then(function (r) { if (r && r.ok) done += 1; });
+          var rowKey = key.slice(3);
+          var isGlobal = rowKey.indexOf("g:") === 0;
+          var name = isGlobal ? rowKey.slice(2) : rowKey;
+          var v = isGlobal ? readAny(name) : readJson(ls(), "t:" + tenant() + ":" + name, null);
+          return kvSet(name, v, isGlobal ? "g" : undefined).then(function (r) { if (r && r.ok) done += 1; });
         }
         return push(key, readJson(ls(), key, [])).then(function (r) { if (r && r.ok) done += 1; });
       });
@@ -260,6 +350,7 @@
     if (!force && fresh()) return Promise.resolve({ ok: !lastError, cached: true, error: lastError });
     readyPromise = Promise.all(Object.keys(MAP).map(function (k) { return pull(k); }))
       .then(function () { return kvPull(); })
+      .then(function (seen) { return kvSeed(seen || {}); })
       .then(function () { return flush(); })
       .then(function () {
         writeJson(ss(), PULLED_KEY, Date.now());
@@ -281,6 +372,7 @@
   }
 
   function boot() {
+    hookStorage();
     try { pullAll(false); } catch (e) {}
     try {
       root.addEventListener("online", function () { pullAll(true); });
@@ -289,12 +381,14 @@
   }
 
   YC.data = {
-    version: "1.0.0",
+    version: "1.1.0",
     map: MAP,
+    kv: KV,
     toolStateCollection: TOOL_STATE,
     tenant: tenant,
     ensureIds: ensureIds,
     canSync: function (key) { return !!MAP[key]; },
+    isKv: kvAllowed,
     push: push,
     pull: pull,
     pullAll: pullAll,
@@ -303,7 +397,7 @@
     kvPull: kvPull,
     flush: flush,
     status: function () {
-      return { ok: !lastError, error: lastError, queued: queue(), state: state(), at: readJson(ss(), PULLED_KEY, 0) };
+      return { ok: !lastError, error: lastError, queued: queue(), state: state(), at: readJson(ss(), PULLED_KEY, 0), kvKeys: KV.length };
     }
   };
 
