@@ -377,7 +377,7 @@
     '}' +
     /* زرار «اقفل الخزنة» كان قاعد فوق خانة الكتابة وبيغطيها — بيطلع فوقها وبره زرار الإيجنت (٢٩/١٢/٢٠٢٦) */
     '@media (max-width:900px){' +
-    'body.chat-open #core-vault-chip{bottom:calc(var(--composer-lift,101px) + env(safe-area-inset-bottom,0px)) !important;left:76px !important}' +
+    'body.chat-open #core-vault-chip{top:var(--vault-chip-top,auto) !important;bottom:auto !important;left:76px !important}' +
     'body.chat-open #core-vault-chip:active{transform:scale(.97)}' +
     '}';
 
@@ -873,9 +873,10 @@
         var r = cw.getBoundingClientRect();
         var hh = Math.round(r.height) || 89;
         document.documentElement.style.setProperty("--composer-h", hh + "px");
-        /* المسافة من تحت الشاشة لحد فوق صندوق الكتابة — الكومبوزر مش دايمًا ملزوق تحت */
-        var lift = Math.max(0, Math.round(window.innerHeight - r.top) + 12);
-        document.documentElement.style.setProperty("--composer-lift", lift + "px");
+        /* الزرار العايم: تحت صندوق الكتابة لو فيه مكان، وفوقه لو الكومبوزر لازق في آخر الشاشة */
+        var room = window.innerHeight - r.bottom;
+        var top = room >= 62 ? r.bottom + 12 : r.top - 56;
+        document.documentElement.style.setProperty("--vault-chip-top", Math.max(8, Math.round(top)) + "px");
       } catch (e) {}
     }
     set();
