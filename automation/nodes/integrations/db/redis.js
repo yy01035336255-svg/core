@@ -5,7 +5,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 function redisHint(status, body) {
  var msg = (body && (body.error || body.message)) || '';
  if (typeof msg === 'object') { try { msg = msg.message || JSON.stringify(msg); } catch (e) { msg = ''; } }
- if (status === 401) return 'توكن Redis غلط أو انتهى — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'توكن Redis غلط أو انتهى — راجع المفتاح في إعدادات المنصة.';
  if (status === 404) return 'رابط Redis غلط — لازم يكون https://<name>.upstash.io.';
  if (status === 429) return 'تجاوزت حد طلبات Upstash — استنى شوية.';
  return msg ? ('Redis: ' + String(msg).slice(0, 200)) : null;
@@ -68,7 +68,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'redisToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن Redis مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Redis مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var base = template(p.url, scope).trim().replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(base)) return fail('رابط Redis غلط — لازم يبدأ بـ https://');
 
