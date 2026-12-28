@@ -61,12 +61,12 @@
   }
 
   var PROVIDERS = {
-    groq: { label: "Groq", url: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile", keyField: "groqKey", paid: false },
-    gemini: { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent", keyField: "geminiKey", paid: false, gemini: true },
-    openrouter: { label: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", model: "meta-llama/llama-3.1-8b-instruct:free", keyField: "openrouterKey", paid: false },
+    groq: { label: "Groq", url: "https://api.groq.com/openai/v1/chat/completions", modelsUrl: "https://api.groq.com/openai/v1/models", model: "llama-3.3-70b-versatile", keyField: "groqKey", paid: false },
+    gemini: { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent", modelsUrl: "https://generativelanguage.googleapis.com/v1beta/models", keyField: "geminiKey", paid: false, gemini: true },
+    openrouter: { label: "OpenRouter", url: "https://openrouter.ai/api/v1/chat/completions", modelsUrl: "https://openrouter.ai/api/v1/models", model: "meta-llama/llama-3.1-8b-instruct:free", keyField: "openrouterKey", paid: false },
     claude: { label: "Claude", url: "https://api.anthropic.com/v1/messages", model: "claude-3-5-haiku-latest", keyField: "claudeKey", paid: true },
-    deepseek: { label: "DeepSeek", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat", keyField: "deepseekKey", paid: true },
-    openai: { label: "OpenAI", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini", keyField: "openaiKey", paid: true },
+    deepseek: { label: "DeepSeek", url: "https://api.deepseek.com/chat/completions", modelsUrl: "https://api.deepseek.com/models", model: "deepseek-chat", keyField: "deepseekKey", paid: true },
+    openai: { label: "OpenAI", url: "https://api.openai.com/v1/chat/completions", modelsUrl: "https://api.openai.com/v1/models", model: "gpt-4o-mini", keyField: "openaiKey", paid: true },
     mistral: { label: "Mistral", url: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest", keyField: "mistralKey", paid: true },
     together: { label: "Together AI", url: "https://api.together.xyz/v1/chat/completions", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo", keyField: "togetherKey", paid: true },
     xai: { label: "xAI (Grok)", url: "https://api.x.ai/v1/chat/completions", model: "grok-2-latest", keyField: "xaiKey", paid: true }
@@ -78,6 +78,21 @@
   function setPaid(on) {
     try { root.localStorage.setItem("agent.paid", on ? "1" : "0"); } catch (e) {}
     return paidEnabled();
+  }
+
+  /* بنجيب اسم موديل شغال من المزوّد نفسه بدل ما نعتمد على اسم قديم في الكود */
+  async function liveModel(info, key) {
+    if (!info || !info.modelsUrl || !root.fetch) return "";
+    try {
+      var r = await root.fetch(info.modelsUrl, { headers: info.gemini ? { "x-goog-api-key": key } : { Authorization: "Bearer " + key } });
+      if (!r.ok) return "";
+      var d = await r.json();
+      var list = ((d.data || d.models || []) || []).map(function (m) { return m.id || m.name || ""; }).filter(Boolean);
+      var good = list.filter(function (id) { return !/embed|whisper|tts|guard|moderation|vision|audio|rerank/i.test(id); });
+      var textish = good.filter(function (id) { return /llama|gpt-oss|mixtral|gemma|qwen|deepseek|flash|instruct|chat/i.test(id); });
+      var pick = (textish[0] || good[0] || "");
+      return String(pick).replace(/^models\//, "");
+    } catch (e) { return ""; }
   }
 
   async function askModel(provider, prompt, system) {
@@ -110,6 +125,31 @@
       if (!response.ok) {
         var detail = await response.json().catch(function () { return {}; });
         var msg = (detail.error && (detail.error.message || detail.error)) || detail.message || ("HTTP " + response.status);
+        var missing = /does not exist|not found|no access|not have access|invalid model|unknown model|HTTP 404/i.test(String(msg) + " HTTP " + response.status);
+        /* اسم الموديل ممكن يكون قديم عند المزوّد — بنسأل عن المتاح ونجرب تاني مرة واحدة */
+        if (missing && info.modelsUrl && body && body.model) {
+          var alt = await liveModel(info, key);
+          if (alt && alt !== body.model) {
+            body.model = alt;
+            var again = await Promise.race([
+              root.fetch(info.url, { method: "POST", headers: headers, body: JSON.stringify(body) }),
+              new Promise(function (resolve) { setTimeout(function () { resolve({ timeout: true }); }, 25000); })
+            ]);
+            if (again && !again.timeout && again.ok) {
+              var d2 = await again.json();
+              var t2 = "";
+              if (info.gemini) {
+                var c2 = (d2.candidates || [])[0] || {};
+                t2 = ((c2.content || {}).parts || []).map(function (part) { return part.text || ""; }).join("");
+              } else if (provider === "claude") {
+                t2 = (d2.content || []).map(function (part) { return part.text || ""; }).join("");
+              } else {
+                t2 = (((d2.choices || [])[0] || {}).message || {}).content || "";
+              }
+              if (t2 && String(t2).trim()) return { ok: true, text: String(t2), provider: provider, model: alt };
+            }
+          }
+        }
         return { ok: false, reason: info.label + ": " + String(msg).slice(0, 120) };
       }
       var data = await response.json();
