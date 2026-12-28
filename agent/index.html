@@ -28,6 +28,27 @@
   .ag-wrap.ag-v-chat .ag-side{display:none}
   .ag-wrap.ag-v-plan .ag-side,.ag-wrap.ag-v-models .ag-side{grid-template-columns:1fr}
 }
+
+/* ---------- الشاشة على قد اللي فيها (موبايل أولًا) ----------
+   العنوان فوق، وبعده شريط التنقّل في صف واحد، والشات بيملا الباقي —
+   مفيش مساحة فاضية تحت ولا تمدد لتحت. */
+body.ag-page{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.ag-page>.my-cover{order:0}
+body.ag-page>.my-shell{order:1}
+body.ag-page>.ag-wrap{order:2;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px}
+.ag-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px 0 6px;margin-bottom:0;position:sticky;top:0;z-index:6;background:var(--my-bg,#f7f7f5);scrollbar-width:none}
+.ag-nav::-webkit-scrollbar{display:none}
+.ag-nav button,.ag-nav>a{flex:0 0 auto;font-size:.74rem;padding:6px 10px;white-space:nowrap;line-height:1.6}
+.ag-chat{flex:1;min-height:0;display:flex;flex-direction:column}
+.ag-msgs{flex:1;min-height:0;max-height:none}
+.ag-hint{margin-top:0}
+@media(max-width:520px){
+  .my-cover{padding:10px 12px;margin:0}
+  .my-cover h1,.my-cover .my-cover__title{font-size:1.05rem;margin:0}
+  .my-cover p{margin:2px 0 0;font-size:.76rem}
+  .ag-compose{padding:8px;gap:6px}
+  .ag-input{font-size:.9rem}
+}
 </style>
 </head>
 <body class="ag-page">

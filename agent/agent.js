@@ -98,17 +98,26 @@
   /* ---------- مفتاح السيرفر: النداء عن طريق الـWorker من غير أي مفتاح في المتصفح ---------- */
   var WORKER_API = "https://core.yy01035336255.workers.dev";
 
-  function sessionToken() {
-    try {
-      var sb = JSON.parse(root.localStorage.getItem("core.sb.session") || "null");
-      if (sb && sb.access_token) return String(sb.access_token);
-    } catch (error) { /* مفيش جلسة */ }
+  /* جلسة السيرفر: core.auth.session هي اللي المنصة بتستخدمها فعليًا.
+     core.sb.session بقت جلسة قديمة والـworker بيرفض توكنها بـ401 —
+     وكانت بتتقدّم عليها، فالرد يقع على القوالب المحلية. */
+  function authToken() {
     try {
       var au = JSON.parse(root.localStorage.getItem("core.auth.session") || "null");
       if (au && au.token) return String(au.token);
     } catch (error) { /* مفيش جلسة */ }
     return "";
   }
+
+  function legacyToken() {
+    try {
+      var sb = JSON.parse(root.localStorage.getItem("core.sb.session") || "null");
+      if (sb && sb.access_token) return String(sb.access_token);
+    } catch (error) { /* مفيش جلسة */ }
+    return "";
+  }
+
+  function sessionToken() { return authToken() || legacyToken(); }
 
   async function askWorker(prompt, system) {
     var token = sessionToken();
@@ -123,6 +132,24 @@
       var text = await response.text();
       var data = null;
       try { data = text ? JSON.parse(text) : null; } catch (error) { data = null; }
+      /* توكن مرفوض؟ جرّب الجلسة التانية مرة واحدة قبل ما نستسلم */
+      if (response.status === 401) {
+        var other = token === authToken() ? legacyToken() : authToken();
+        if (other && other !== token) {
+          var retry = await root.fetch(WORKER_API + "/api/model/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + other },
+            body: JSON.stringify({ model: "gemini-flash-lite-latest", prompt: prompt, system: system || "", maxTokens: 2048 })
+          });
+          var t2 = await retry.text();
+          var d2 = null;
+          try { d2 = t2 ? JSON.parse(t2) : null; } catch (error) { d2 = null; }
+          if (retry.ok && d2 && String(d2.text || "").trim()) {
+            return { ok: true, text: String(d2.text).trim(), provider: "server" };
+          }
+          return { ok: false, reason: (d2 && (d2.message || d2.error)) || ("HTTP " + retry.status) };
+        }
+      }
       if (!response.ok) {
         return { ok: false, reason: (data && (data.message || data.error)) || ("HTTP " + response.status) };
       }
