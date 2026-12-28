@@ -37,7 +37,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'mastodonToken';
  var token = secrets[keyName] || secrets.mastodonToken || '';
- if (!token) return fail('توكن Mastodon مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Mastodon مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var base = String(p.baseUrl || secrets.mastodonBaseUrl || '').replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(base)) return fail('عنوان سيرفر Mastodon مطلوب — مثال: https://mastodon.social');
 
