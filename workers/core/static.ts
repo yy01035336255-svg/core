@@ -80,7 +80,7 @@ const SHARED_MOUNT: Mount = {
 
 /* صفحات المنصة اللي بتتخدم من نفس الأصل — نسخة موازية لـGitHub Pages.
    الصفحة بتتخدم بمجلدها كامل (index.html + ملفاتها + صفحاتها الفرعية). */
-const PAGE_DIRS = ["academy", "studio", "editor", "hub", "front", "permissions", "tokens", "pharmacy", "almostashar"];
+const PAGE_DIRS = ["academy", "studio", "editor", "hub", "front", "permissions", "tokens", "pharmacy", "almostashar", "agent"];
 
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
