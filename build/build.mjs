@@ -35,10 +35,15 @@ const commitCount = () => {
   catch (error) { return 0; }
 };
 const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
-const prevVersion = JSON.parse(read("version.json")).version;
-/* الرقم = major.minor.عدد الكوميتات — بيكبر مع كل كوميت فمستحيل يوقف أو يتكرر */
-const parts = String(prevVersion || "3.99.0").split(".");
-const version = parts[0] + "." + parts[1] + "." + commitCount();
+/* رقم البناء = 4.<سنة-شهر-يوم>.<رقم البناء في اليوم نفسه>
+   الرقم بيقول امتى اتبنت النسخة وكام بناء حصل النهاردة — مش عدد الكوميتات،
+   فكوميت لوحده مايعملش إصدار جديد. */
+const buildDate = todayISO();
+const dayStamp = buildDate.replace(/-/g, "");
+let prevRel = { items: [] };
+try { prevRel = JSON.parse(read("versions.json")) || { items: [] }; } catch (error) { prevRel = { items: [] }; }
+const buildsToday = (prevRel.items || []).filter((it) => String(it.at || "") === buildDate).length;
+const version = "4." + dayStamp + "." + (buildsToday + 1);
 const changelog = JSON.parse(read("assets/changelog.json"));
 const top = (changelog.entries || [])[0];
 if (!check) {
@@ -52,7 +57,8 @@ if (!check) {
   try {
     const rel = JSON.parse(read("versions.json"));
     rel.current = version;
-    rel.items = [{ version: version, at: todayISO(), notes: (top && top.changes) || ["تحديث"] }].concat(rel.items || []);
+    /* آخر ٥ إصدارات فعلية بس — السجل ميفضلش يكبر بلا نهاية */
+    rel.items = [{ version: version, at: todayISO(), notes: (top && top.changes) || ["تحديث"] }].concat(rel.items || []).slice(0, 5);
     write("versions.json", JSON.stringify(rel, null, 2) + "\n");
   } catch (error) { console.error("versions.json: " + error.message); }
 }
