@@ -49,7 +49,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = secrets[keyName] || secrets.googleToken || '';
- if (!token) return fail('توكن Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var text = String(template(p.text, scope) || '');
