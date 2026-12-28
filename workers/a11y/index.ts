@@ -32,8 +32,8 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-const ACTIONS = ["read_screen", "tap", "type", "open_app", "back"];
-const NEEDS_CONFIRM = ["read_screen", "tap", "type"];
+const ACTIONS = ["read_screen", "tap", "type", "open_app", "back", "scroll", "swipe", "screenshot", "wait_for"];
+const NEEDS_CONFIRM = ["read_screen", "tap", "type", "scroll", "swipe", "screenshot"];
 const DEVICE_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 
 async function sha256hex(text: string): Promise<string> {
@@ -166,7 +166,14 @@ export async function poll(req: Request, env: Env): Promise<Response> {
     .filter((row) => String(row.device_id || "") === device.id && ["queued", "pending"].indexOf(String(row.status || "")) !== -1)
     .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
   const picked = rows.find((row) => ACTIONS.indexOf(String(row.action || "")) !== -1 && gated(String(row.action), row.payload || {}, device));
-  if (!picked) return json({ command: null });
+  if (!picked) {
+    /* أوامر واقفة لأن الجهاز مش مسموح له: بنعلّمها مرة واحدة عشان اللوحة تقول السبب بدل ما تفضل ساكتة */
+    const blocked = rows.filter((row) => ACTIONS.indexOf(String(row.action || "")) !== -1 && !gated(String(row.action), row.payload || {}, device));
+    for (const row of blocked.slice(0, 5)) {
+      try { await patch(env, "/a11y_commands/" + encodeURIComponent(row.id), { status: "needs_confirm", blocked_at: new Date().toISOString() }); } catch (e) { }
+    }
+    return json({ command: null, blocked: blocked.length });
+  }
   try {
     await patch(env, "/a11y_commands/" + encodeURIComponent(picked.id), { status: "taken", sent_at: new Date().toISOString() });
   } catch (e) {
