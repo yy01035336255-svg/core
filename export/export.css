@@ -34,3 +34,12 @@ body.ex-page{margin:0;background:var(--ex-bg);color:var(--ex-ink);font-family:va
 .ex-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ex-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:700;background:color-mix(in srgb,var(--ex-accent) 12%,transparent);color:var(--ex-accent)}
 .ex-hint{color:var(--ex-muted);font-size:.85rem;margin:10px 0 0}
+
+/* الموبايل الضيق: الجدول يلف بدل ما عمود «سعر الشراء» يتقطع */
+@media (max-width:430px){
+  .ex-wrap{padding:14px 10px 48px}
+  .ex-table{min-width:0;font-size:.8rem}
+  .ex-table th,.ex-table td{padding:5px 4px;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+  .ex-input{padding:5px 4px}
+  .ex-title{font-size:1.15rem}
+}
