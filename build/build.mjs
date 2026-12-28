@@ -42,6 +42,12 @@ const buildDate = todayISO();
 const dayStamp = buildDate.replace(/-/g, "");
 let prevRel = { items: [] };
 try { prevRel = JSON.parse(read("versions.json")) || { items: [] }; } catch (error) { prevRel = { items: [] }; }
+const commitSha = () => {
+  try { return execSync("git rev-parse HEAD", { cwd: root }).toString().trim(); } catch (error) { return ""; }
+};
+const REPO_SLUG = "yy01035336255-svg/core";
+const sha = commitSha();
+const zipOf = (s) => (s ? "https://github.com/" + REPO_SLUG + "/archive/" + s + ".zip" : "");
 const buildsToday = (prevRel.items || []).filter((it) => String(it.at || "") === buildDate).length;
 const version = "4." + dayStamp + "." + (buildsToday + 1);
 const changelog = JSON.parse(read("assets/changelog.json"));
@@ -58,7 +64,7 @@ if (!check) {
     const rel = JSON.parse(read("versions.json"));
     rel.current = version;
     /* آخر ٥ إصدارات فعلية بس — السجل ميفضلش يكبر بلا نهاية */
-    rel.items = [{ version: version, at: todayISO(), notes: (top && top.changes) || ["تحديث"] }].concat(rel.items || []).slice(0, 5);
+    rel.items = [{ version: version, at: todayISO(), notes: (top && top.changes) || ["تحديث"], commit: sha, zip: zipOf(sha) }].concat(rel.items || []).slice(0, 5);
     write("versions.json", JSON.stringify(rel, null, 2) + "\n");
   } catch (error) { console.error("versions.json: " + error.message); }
 }
@@ -71,7 +77,7 @@ if (!check && top && top.pending === true) {
   try {
     const rel = JSON.parse(read("versions.json"));
     rel.current = version;
-    rel.items = [{ version: version, at: todayISO(), notes: top.changes || [] }].concat(rel.items || []);
+    rel.items = [{ version: version, at: todayISO(), notes: top.changes || [], commit: sha, zip: zipOf(sha) }].concat(rel.items || []).slice(0, 5);
     write("versions.json", JSON.stringify(rel, null, 2) + "\n");
   } catch (error) { console.error("versions.json: " + error.message); }
 }
