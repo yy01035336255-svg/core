@@ -9,6 +9,7 @@
 import { ok, fail, get, toText, parseJson } from '../_util.js';
 import EXTRA_NODES from './extra.js';
 import EXTRA2_NODES from './extra2.js';
+import EXTRA3_NODES from './extra3.js';
 
 var NODES = [];
 
@@ -703,5 +704,5 @@ tool('list-pick', 'اختيار عشوائي', 'بيختار عدد عشوائي
     return ok({ items: out, count: out.length, text: out.join(' · ') });
   });
 
-export const TOOL_NODES = NODES.concat(EXTRA_NODES, EXTRA2_NODES);
+export const TOOL_NODES = NODES.concat(EXTRA_NODES, EXTRA2_NODES, EXTRA3_NODES);
 export default TOOL_NODES;
