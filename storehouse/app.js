@@ -314,6 +314,31 @@
   if (searchEl) searchEl.addEventListener("input", renderFiles);
 
 
+  /* المفتاح ده بيتكتب من كذا صفحة باسم مستأجر مختلف (owner / uid /
+     device-xxx)، فبنقراه بالـid بتاعه مهما كان اللي كتبه — وإلا
+     حالة الرجوع تفضل على السيرفر ومش بترجع بعد الريفريش. */
+  var KV_ROW_ID = "g__" + KEY;
+  var KV_STAMP = "core.api.kvstamp.g:" + KEY;
+
+  function pullKey() {
+    var rest = window.YC && window.YC.rest;
+    if (typeof rest !== "function") return Promise.resolve(null);
+    return rest("/rest/v1/tool_state?id=eq." + encodeURIComponent(KV_ROW_ID) + "&select=*").then(function (rows) {
+      var row = (rows || []).filter(function (r) {
+        return r && !r.deleted && String(r.key || "") === "g:" + KEY;
+      })[0];
+      if (!row || !row.value) return null;
+      var stamp = null;
+      try { stamp = JSON.parse(localStorage.getItem(KV_STAMP) || "null"); } catch (e) { stamp = null; }
+      if (stamp && String(stamp) >= String(row.updated_at || "")) return row.value;
+      try {
+        localStorage.setItem(KEY, JSON.stringify(row.value));
+        localStorage.setItem(KV_STAMP, JSON.stringify(row.updated_at || new Date().toISOString()));
+      } catch (e) {}
+      return row.value;
+    }).catch(function () { return null; });
+  }
+
   /* ---------------- البدء ----------------
      بنجيب حالة الرجوع من السيرفر الأول (لو فيه) وبعدها بنرسم، عشان
      الريفريش يرجّع آخر حاجة محفوظة على السيرفر مش على الجهاز بس.
@@ -344,7 +369,7 @@
 
     var timer = setTimeout(draw, 2500);
     try {
-      api.kvPull().then(function () {
+      pullKey().then(function () {
         clearTimeout(timer);
         afterPull();
       }, function () {
