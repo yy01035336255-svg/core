@@ -149,7 +149,7 @@
         var list = load();
         if (!list.length) { setStatus("مفيش مواعيد تنسخها.", "bad"); return; }
         var text = listText(list);
-        var done = function () { setStatus("المواعيد اتنسخت ✓", "ok"); };
+        var done = function () { setStatus("المواعيد اتنسخت","ok"); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
