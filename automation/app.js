@@ -791,6 +791,19 @@
     return order;
   }
 
+  /* رسالة خطأ مفهومة بالعربي، مع النص التقني الأصلي في الآخر
+     عشان اللي بيفهم يقدر يشوف السبب الحقيقي. */
+  function friendlyError(msg) {
+    var s = String(msg == null ? "" : msg).trim();
+    if (!s) return "العقدة رجّعت فشل من غير رسالة";
+    if (/failed to fetch|networkerror|load failed|network request failed|cors/i.test(s)) {
+      return "مش قادر يوصل للرابط — الدومين غلط أو الطلب مرفوض من السيرفر (" + s + ")";
+    }
+    if (/abort/i.test(s)) return "الطلب أخد وقت أطول من المسموح واتلغى (" + s + ")";
+    if (/timeout/i.test(s)) return "الطلب اتأخر أكتر من المهلة (" + s + ")";
+    return s;
+  }
+
   async function runLocal() {
     var mod = root.AutomationNodes;
     var order = graphOrder();
@@ -822,12 +835,12 @@
           results[node.id] = { status: "ok", output: res.data, ms: ms };
           input = res.data;
         } else {
-          results[node.id] = { status: "error", error: (res && (res.error || res.message)) || "العقدة رجّعت فشل من غير رسالة", ms: ms };
+          results[node.id] = { status: "error", error: friendlyError(res && (res.error || res.message)), ms: ms };
           stopped = results[node.id].error;
           break;
         }
       } catch (error) {
-        var msg = (error && (error.message || error.toString())) || "خطأ مش معروف";
+        var msg = friendlyError(error && (error.message || error.toString()));
         results[node.id] = { status: "error", error: msg, ms: Date.now() - started };
         stopped = msg;
         break;
