@@ -10,8 +10,10 @@ name: deploy
 # ٢٨/١٢/٢٠٢٦: اتشالت بوابة "fresh" اللي كانت بتلغي التشغيل لو فيه push أحدث.
 # السبب: الوكلاء بيدفعوا كل دقيقة، فالبوابة كانت بتلغي النشر كل مرة
 # (٢٩ من ٣٠ تشغيل ملغي) والموقع فضل واقف على نسخة قديمة.
-# البديل: concurrency على مجموعة pages مع cancel-in-progress: true —
-# آخر push بيلغي النشر الأقدم وينشر هو، فالموقع دايمًا على آخر نسخة.
+# البديل: concurrency على مجموعة pages مع cancel-in-progress: false —
+# التشغيل اللي بدأ بيكمّل، والباقي بيتصفّ في الطابور وآخر واحد بينشر آخر نسخة.
+# (جرّبنا cancel-in-progress: true الأول: الوكلاء بيدفعوا كل دقيقة فكل نشر
+#  جديد كان بيلغي اللي شغال، فما كانش بيكمّل برضه.)
 
 on:
   push:
@@ -25,7 +27,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
