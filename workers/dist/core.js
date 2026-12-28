@@ -44701,14 +44701,25 @@ var ASK_LIMITS = {
   maxSourcesFast: 5,
   maxSourcesDeep: 8,
   maxSnippet: 400,
-  maxContext: 6e3,
+  maxContext: 8e3,
+  maxPages: 3,
+  // كام صفحة نجيب نصها بعد البحث
+  pageChars: 4e3,
+  // أقصى نص من صفحة واحدة
+  pageMaxBytes: 2e5,
+  // بنقطع الـHTML قبل التحويل
+  pageTimeoutMs: 3e3,
+  // مهلة الصفحة الواحدة — صفحة بطيئة مش بتعطّل الطلب
   cacheSeconds: 600,
   providers: ["gemini", "groq", "openrouter"],
   maxTokens: 2048
 };
+var SETTINGS_COLL = "settings";
+var SETTINGS_ID = "owner";
+var SWITCH_KEY = "ask_enabled";
 var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36";
 var WIKI_UA = "egypt-one-pro-search/1.0 (+https://core.yy01035336255.workers.dev/)";
-var SYSTEM = "\u0623\u062C\u0628 \u0645\u0646 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u0645\u0631\u0641\u0642\u0629 \u0628\u0633\u060C \u0648\u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0627\u0644\u0645\u0635\u0631\u064A \u0627\u0644\u0648\u0627\u0636\u062D \u0645\u0646 \u063A\u064A\u0631 \u0645\u0642\u062F\u0645\u0627\u062A. \u0643\u0644 \u0645\u0639\u0644\u0648\u0645\u0629 \u062C\u0646\u0628\u0647\u0627 \u0631\u0642\u0645 \u0645\u0635\u062F\u0631\u0647\u0627 \u0628\u0627\u0644\u0634\u0643\u0644 [1] \u0623\u0648 [2]. \u0644\u0648 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0645\u0634 \u0643\u0641\u0627\u064A\u0629\u060C \u0642\u0648\u0644 \u0643\u062F\u0647 \u0641\u064A \u0633\u0637\u0631 \u0648\u0627\u062D\u062F \u0628\u062F\u0644 \u0645\u0627 \u062A\u062E\u0645\u0651\u0646. \u062E\u0644\u064A\u0643 \u0645\u062E\u062A\u0635\u0631 \u0648\u0645\u0631\u062A\u0651\u0628 \u0641\u064A \u0646\u0642\u0627\u0637 \u0644\u0648 \u0627\u0644\u0633\u0624\u0627\u0644 \u0645\u062D\u062A\u0627\u062C \u0643\u062F\u0647.";
+var SYSTEM = "\u0623\u062C\u0628 \u0645\u0646 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u0645\u0631\u0641\u0642\u0629 \u0628\u0633 (\u0641\u064A\u0647\u0627 \u0645\u0642\u062A\u0637\u0641 \u0648\u0646\u0635 \u0627\u0644\u0635\u0641\u062D\u0629)\u060C \u0648\u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0627\u0644\u0645\u0635\u0631\u064A \u0627\u0644\u0648\u0627\u0636\u062D \u0645\u0646 \u063A\u064A\u0631 \u0645\u0642\u062F\u0645\u0627\u062A. \u0643\u0644 \u0645\u0639\u0644\u0648\u0645\u0629 \u062C\u0646\u0628\u0647\u0627 \u0631\u0642\u0645 \u0645\u0635\u062F\u0631\u0647\u0627 \u0628\u0627\u0644\u0634\u0643\u0644 [1] \u0623\u0648 [2]. \u0644\u0648 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0645\u0634 \u0643\u0641\u0627\u064A\u0629\u060C \u0642\u0648\u0644 \u0643\u062F\u0647 \u0641\u064A \u0633\u0637\u0631 \u0648\u0627\u062D\u062F \u0628\u062F\u0644 \u0645\u0627 \u062A\u062E\u0645\u0651\u0646. \u062E\u0644\u064A\u0643 \u0645\u062E\u062A\u0635\u0631 \u0648\u0645\u0631\u062A\u0651\u0628 \u0641\u064A \u0646\u0642\u0627\u0637 \u0644\u0648 \u0627\u0644\u0633\u0624\u0627\u0644 \u0645\u062D\u062A\u0627\u062C \u0643\u062F\u0647.";
 function clean(text2) {
   return String(text2 || "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
@@ -44766,6 +44777,74 @@ async function wiki(query, max, lang) {
     snippet: clean(item.snippet || "")
   }));
 }
+function htmlToText(html3) {
+  return String(html3 || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<noscript[\s\S]*?<\/noscript>/gi, " ").replace(/<nav[\s\S]*?<\/nav>/gi, " ").replace(/<header[\s\S]*?<\/header>/gi, " ").replace(/<footer[\s\S]*?<\/footer>/gi, " ").replace(/<aside[\s\S]*?<\/aside>/gi, " ").replace(/<form[\s\S]*?<\/form>/gi, " ").replace(/<svg[\s\S]*?<\/svg>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+function allowedUrl(raw) {
+  let url;
+  try {
+    url = new URL(String(raw || ""));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const p = host.split(".").map(Number);
+    const priv = p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] === 169 && p[1] === 254 || p[0] === 172 && p[1] >= 16 && p[1] <= 31 || p[0] === 192 && p[1] === 168;
+    if (priv) return null;
+  }
+  return url.toString();
+}
+function wikiSummaryUrl(url) {
+  const host = url.hostname.toLowerCase();
+  const match = host.match(/^([a-z-]+)\.(m\.)?wikipedia\.org$/);
+  if (!match || url.pathname.indexOf("/wiki/") !== 0) return null;
+  return "https://" + match[1] + ".wikipedia.org/api/rest_v1/page/summary/" + url.pathname.slice(6);
+}
+async function pageText(rawUrl) {
+  const url = allowedUrl(rawUrl);
+  if (!url) return "";
+  const summary = wikiSummaryUrl(new URL(url));
+  if (summary) {
+    const controller0 = new AbortController();
+    const timer0 = setTimeout(() => controller0.abort(), ASK_LIMITS.pageTimeoutMs);
+    try {
+      const res = await fetch(summary, {
+        signal: controller0.signal,
+        headers: { "User-Agent": WIKI_UA, Accept: "application/json" }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const extract = String(data && data.extract || "").trim();
+        if (extract.length >= 200) return extract.slice(0, ASK_LIMITS.pageChars);
+      }
+    } catch {
+    } finally {
+      clearTimeout(timer0);
+    }
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ASK_LIMITS.pageTimeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: { "User-Agent": UA, Accept: "text/html,text/plain;q=0.8" }
+    });
+    if (!res.ok) return "";
+    const type = String(res.headers.get("content-type") || "");
+    if (type && type.indexOf("html") === -1 && type.indexOf("text/plain") === -1) return "";
+    const html3 = (await res.text()).slice(0, ASK_LIMITS.pageMaxBytes);
+    const text2 = htmlToText(html3);
+    return text2.length < 200 ? "" : text2.slice(0, ASK_LIMITS.pageChars);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function cacheRead(key) {
   try {
     const store = globalThis.caches;
@@ -44792,6 +44871,42 @@ async function cacheWrite(key, value) {
     );
   } catch {
   }
+}
+async function readSwitch(env) {
+  try {
+    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
+    const row = docToRow(doc) || {};
+    const data = row && row.data || {};
+    return data[SWITCH_KEY] === true;
+  } catch {
+    return false;
+  }
+}
+async function writeSwitch(env, enabled) {
+  let row = {};
+  try {
+    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
+    row = docToRow(doc) || {};
+  } catch {
+    row = {};
+  }
+  const data = Object.assign({}, row && row.data || {}, { [SWITCH_KEY]: enabled });
+  const next = Object.assign({}, row, { data, updated_at: nowISO() });
+  delete next.id;
+  await putDoc(env, SETTINGS_COLL, SETTINGS_ID, next);
+}
+async function switchRoute(req, env, ctx, sub) {
+  const user = ctx && ctx.user;
+  if (!user) return json({ error: "sign_in_required" }, 401);
+  const owner = String(env.OWNER_EMAIL || "").trim().toLowerCase();
+  const email = String(user && user.email || "").trim().toLowerCase();
+  if (!owner || email !== owner) return json({ error: "owner_only" }, 403);
+  if (sub === "status") return json({ ok: true, enabled: await readSwitch(env) });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const body = await readJson(req);
+  const enabled = body.enabled === true;
+  await writeSwitch(env, enabled);
+  return json({ ok: true, enabled });
 }
 async function webSearch(query, max, news = false) {
   const key = "search:" + (news ? "n:" : "w:") + max + ":" + query;
@@ -44977,12 +45092,20 @@ async function askRoute(req, env, ctx, deps) {
       message: "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D \u0645\u0648\u062F\u064A\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u0643\u0644\u0651\u0645 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629."
     }, 503);
   }
+  const pages = await Promise.all(
+    found.results.slice(0, ASK_LIMITS.maxPages).map((item) => pageText(item.url))
+  );
+  let pagesRead = 0;
   let context = "";
   const sources = [];
   found.results.forEach((item, i) => {
-    const block = "[" + (i + 1) + "] " + item.title + "\n" + item.url + "\n" + item.snippet.slice(0, ASK_LIMITS.maxSnippet) + "\n\n";
-    if (context.length + block.length > ASK_LIMITS.maxContext) return;
-    context += block;
+    const page = pages[i] || "";
+    if (page) pagesRead += 1;
+    const body2 = page || item.snippet.slice(0, ASK_LIMITS.maxSnippet);
+    const head = "[" + (i + 1) + "] " + item.title + "\n" + item.url + "\n";
+    const room = ASK_LIMITS.maxContext - context.length - head.length - 2;
+    if (room < 200) return;
+    context += head + body2.slice(0, room) + "\n\n";
     sources.push(item);
   });
   const prompt = "\u0627\u0644\u0645\u0635\u0627\u062F\u0631:\n" + context + "\n\u0627\u0644\u0633\u0624\u0627\u0644: " + question + (deep ? "\n\n\u0627\u0644\u0645\u0637\u0644\u0648\u0628: \u0625\u062C\u0627\u0628\u0629 \u0645\u0641\u0635\u0651\u0644\u0629 \u0641\u064A \u0646\u0642\u0627\u0637\u060C \u0648\u0627\u0630\u0643\u0631 \u0631\u0642\u0645 \u0627\u0644\u0645\u0635\u062F\u0631 \u062C\u0646\u0628 \u0643\u0644 \u0646\u0642\u0637\u0629." : "");
@@ -45023,13 +45146,26 @@ async function askRoute(req, env, ctx, deps) {
     sources: sources.map((s) => ({ title: s.title, url: s.url })),
     engine: found.engine,
     model: answer.model || "",
+    pages_read: pagesRead,
+    context_chars: context.length,
     took_ms: Date.now() - started
   });
 }
 async function ask(req, env, ctx, deps) {
   const url = new URL(req.url);
-  const which = url.pathname.replace(/^\/+/, "").split("/")[1] || "";
+  const parts2 = url.pathname.replace(/^\/+/, "").split("/");
+  const which = parts2[1] || "";
+  const sub = parts2[2] || "";
   if (req.method === "OPTIONS") return preflight();
+  if (which === "ask" && (sub === "status" || sub === "switch")) {
+    return await switchRoute(req, env, ctx, sub);
+  }
+  if (!await readSwitch(env)) {
+    return json({
+      error: "service_off",
+      message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0648\u0642\u0648\u0641\u0629 \u0645\u0624\u0642\u062A\u064B\u0627."
+    }, 503);
+  }
   if (which === "search") return await searchRoute(req, env, ctx, url);
   if (which === "ask") return await askRoute(req, env, ctx, deps);
   return json({ error: "not_found" }, 404);

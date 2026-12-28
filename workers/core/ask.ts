@@ -17,6 +17,8 @@
 
 import { json, preflight, readJson, clientIp } from "../_shared/http.ts";
 import { hit } from "../_shared/ratelimit.ts";
+import { fsJson, docToRow } from "../_shared/firebase.ts";
+import { putDoc, nowISO } from "../_shared/db.ts";
 import type { TokenPick } from "./tokens.ts";
 
 export const ASK_LIMITS = {
@@ -27,18 +29,30 @@ export const ASK_LIMITS = {
   maxSourcesFast: 5,
   maxSourcesDeep: 8,
   maxSnippet: 400,
-  maxContext: 6000,
+  maxContext: 8000,
+  maxPages: 3, // كام صفحة نجيب نصها بعد البحث
+  pageChars: 4000, // أقصى نص من صفحة واحدة
+  pageMaxBytes: 200000, // بنقطع الـHTML قبل التحويل
+  pageTimeoutMs: 3000, // مهلة الصفحة الواحدة — صفحة بطيئة مش بتعطّل الطلب
   cacheSeconds: 600,
   providers: ["gemini", "groq", "openrouter"],
   maxTokens: 2048,
 };
+
+/* ---------------- مفتاح التشغيل ----------------
+   مفتاح واحد في مكان واحد: صف إعدادات المنصة (settings/owner)، الحقل ask_enabled.
+   الافتراضي مقفول: لو الصف مش موجود أو الحقل مش true، الخدمة موقوفة.
+   لو مقدرناش نقرا الصف (فايرستور واقع) بنعتبرها موقوفة كمان — مفيش صرف أعمى. */
+const SETTINGS_COLL = "settings";
+const SETTINGS_ID = "owner";
+const SWITCH_KEY = "ask_enabled";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36";
 const WIKI_UA = "egypt-one-pro-search/1.0 (+https://core.yy01035336255.workers.dev/)";
 
 const SYSTEM =
-  "أجب من المصادر المرفقة بس، وبالعربي المصري الواضح من غير مقدمات. " +
+  "أجب من المصادر المرفقة بس (فيها مقتطف ونص الصفحة)، وبالعربي المصري الواضح من غير مقدمات. " +
   "كل معلومة جنبها رقم مصدرها بالشكل [1] أو [2]. " +
   "لو المصادر مش كفاية، قول كده في سطر واحد بدل ما تخمّن. " +
   "خليك مختصر ومرتّب في نقاط لو السؤال محتاج كده.";
@@ -144,6 +158,113 @@ async function wiki(query: string, max: number, lang: string): Promise<SearchRes
   }));
 }
 
+/* ---------------- قراءة الصفحات ----------------
+   المقتطف لوحده مش كفاية: بيرد «المصادر مش كفاية» لو الإجابة في وسط الصفحة.
+   فبنجيب نص أول كام صفحة. أي صفحة تفشل أو تتأخر عن ٣ ثواني بتتخطى،
+   والطلب بيكمّل بالباقي. لو مفيش ولا صفحة اتقريت، بنرجع للمقتطفات بس. */
+
+function htmlToText(html: string): string {
+  return String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<header[\s\S]*?<\/header>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<aside[\s\S]*?<\/aside>/gi, " ")
+    .replace(/<form[\s\S]*?<\/form>/gi, " ")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/* بنرفض العناوين الداخلية: نتايج البحث بتيجي من برّه، فمينفعش توجّه الـworker
+   على شبكة داخلية أو localhost. */
+function allowedUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(String(raw || ""));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const p = host.split(".").map(Number);
+    const priv =
+      p[0] === 0 || p[0] === 10 || p[0] === 127 ||
+      (p[0] === 169 && p[1] === 254) ||
+      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && p[1] === 168);
+    if (priv) return null;
+  }
+  return url.toString();
+}
+
+export function wikiSummaryUrl(url: URL): string | null {
+  const host = url.hostname.toLowerCase();
+  const match = host.match(/^([a-z-]+)\.(m\.)?wikipedia\.org$/);
+  if (!match || url.pathname.indexOf("/wiki/") !== 0) return null;
+  return "https://" + match[1] + ".wikipedia.org/api/rest_v1/page/summary/" + url.pathname.slice(6);
+}
+
+export async function pageText(rawUrl: string): Promise<string> {
+  const url = allowedUrl(rawUrl);
+  if (!url) return "";
+
+  /* صفحات ويكيبيديا: بنجيب الملخّص الجاهز بدل ما نقرا HTML الصفحة كلها
+     (أسرع وأخف، وويكيبيديا بتحظر قراءة الصفحات الكتير من IP واحد). */
+  const summary = wikiSummaryUrl(new URL(url));
+  if (summary) {
+    const controller0 = new AbortController();
+    const timer0 = setTimeout(() => controller0.abort(), ASK_LIMITS.pageTimeoutMs);
+    try {
+      const res = await fetch(summary, {
+        signal: controller0.signal,
+        headers: { "User-Agent": WIKI_UA, Accept: "application/json" },
+      } as any);
+      if (res.ok) {
+        const data: any = await res.json();
+        const extract = String((data && data.extract) || "").trim();
+        if (extract.length >= 200) return extract.slice(0, ASK_LIMITS.pageChars);
+      }
+    } catch {
+      /* نكمّل على قراءة الصفحة العادية */
+    } finally {
+      clearTimeout(timer0);
+    }
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ASK_LIMITS.pageTimeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: { "User-Agent": UA, Accept: "text/html,text/plain;q=0.8" },
+    } as any);
+    if (!res.ok) return "";
+    const type = String(res.headers.get("content-type") || "");
+    if (type && type.indexOf("html") === -1 && type.indexOf("text/plain") === -1) return "";
+    const html = (await res.text()).slice(0, ASK_LIMITS.pageMaxBytes);
+    const text = htmlToText(html);
+    return text.length < 200 ? "" : text.slice(0, ASK_LIMITS.pageChars);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /* كاش ١٠ دقايق على نتايج البحث — بيقلل النداءات على المحرك */
 async function cacheRead(key: string): Promise<Engine | null> {
   try {
@@ -173,6 +294,50 @@ async function cacheWrite(key: string, value: Engine): Promise<void> {
   } catch {
     /* الكاش مش حاجة حرجة */
   }
+}
+
+async function readSwitch(env: any): Promise<boolean> {
+  try {
+    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
+    const row: any = docToRow(doc) || {};
+    const data = (row && row.data) || {};
+    return data[SWITCH_KEY] === true;
+  } catch {
+    return false;
+  }
+}
+
+async function writeSwitch(env: any, enabled: boolean): Promise<void> {
+  let row: any = {};
+  try {
+    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
+    row = docToRow(doc) || {};
+  } catch {
+    row = {};
+  }
+  const data = Object.assign({}, (row && row.data) || {}, { [SWITCH_KEY]: enabled });
+  const next: Record<string, unknown> = Object.assign({}, row, { data, updated_at: nowISO() });
+  delete next.id;
+  await putDoc(env, SETTINGS_COLL, SETTINGS_ID, next);
+}
+
+/* /api/ask/status و /api/ask/switch — بجلسة صاحب المنصة بس.
+   (ده اللي بيخلّي المفتاح يتفتح ويتقفل من المنصة بدوسة، والمسارات العامة
+   نفسها مالهاش أي صلاحية تفتح أو تقفل.) */
+async function switchRoute(req: Request, env: any, ctx: AskCtx, sub: string): Promise<Response> {
+  const user = ctx && ctx.user;
+  if (!user) return json({ error: "sign_in_required" }, 401);
+  const owner = String(env.OWNER_EMAIL || "").trim().toLowerCase();
+  const email = String((user && user.email) || "").trim().toLowerCase();
+  if (!owner || email !== owner) return json({ error: "owner_only" }, 403);
+
+  if (sub === "status") return json({ ok: true, enabled: await readSwitch(env) });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  const body = await readJson(req);
+  const enabled = body.enabled === true;
+  await writeSwitch(env, enabled);
+  return json({ ok: true, enabled });
 }
 
 /** بحث ويب: DuckDuckGo ← ويكيبيديا (عربي) ← ويكيبيديا (إنجليزي). مفيش أي مفتاح. */
@@ -387,14 +552,22 @@ async function askRoute(req: Request, env: any, ctx: AskCtx, deps: AskDeps): Pro
     }, 503);
   }
 
+  /* نص أول ٣ صفحات — بالتوازي، وكل صفحة مستقلة بمهلتها */
+  const pages = await Promise.all(
+    found.results.slice(0, ASK_LIMITS.maxPages).map((item) => pageText(item.url)),
+  );
+  let pagesRead = 0;
+
   let context = "";
   const sources: SearchResult[] = [];
   found.results.forEach((item, i) => {
-    const block =
-      "[" + (i + 1) + "] " + item.title + "\n" + item.url + "\n" +
-      item.snippet.slice(0, ASK_LIMITS.maxSnippet) + "\n\n";
-    if (context.length + block.length > ASK_LIMITS.maxContext) return;
-    context += block;
+    const page = pages[i] || "";
+    if (page) pagesRead += 1;
+    const body = page || item.snippet.slice(0, ASK_LIMITS.maxSnippet);
+    const head = "[" + (i + 1) + "] " + item.title + "\n" + item.url + "\n";
+    const room = ASK_LIMITS.maxContext - context.length - head.length - 2;
+    if (room < 200) return;
+    context += head + body.slice(0, room) + "\n\n";
     sources.push(item);
   });
 
@@ -444,6 +617,8 @@ async function askRoute(req: Request, env: any, ctx: AskCtx, deps: AskDeps): Pro
     sources: sources.map((s) => ({ title: s.title, url: s.url })),
     engine: found.engine,
     model: answer.model || "",
+    pages_read: pagesRead,
+    context_chars: context.length,
     took_ms: Date.now() - started,
   });
 }
@@ -457,8 +632,24 @@ export default async function ask(
   deps: AskDeps,
 ): Promise<Response> {
   const url = new URL(req.url);
-  const which = url.pathname.replace(/^\/+/, "").split("/")[1] || "";
+  const parts = url.pathname.replace(/^\/+/, "").split("/");
+  const which = parts[1] || "";
+  const sub = parts[2] || "";
   if (req.method === "OPTIONS") return preflight();
+
+  /* التحكم قبل أي حاجة: بجلسة صاحب المنصة بس */
+  if (which === "ask" && (sub === "status" || sub === "switch")) {
+    return await switchRoute(req, env, ctx, sub);
+  }
+
+  /* مفتاح التشغيل قبل أي شغل: مقفول = رد واضح من غير أي صرف */
+  if (!(await readSwitch(env))) {
+    return json({
+      error: "service_off",
+      message: "الخدمة موقوفة مؤقتًا.",
+    }, 503);
+  }
+
   if (which === "search") return await searchRoute(req, env, ctx, url);
   if (which === "ask") return await askRoute(req, env, ctx, deps);
   return json({ error: "not_found" }, 404);

@@ -41,11 +41,21 @@ const DDG_HTML = `
 </div>
 </body></html>`;
 
+const GOLD_HTML = `<html><head><title>الذهب</title><style>.x{color:red}</style>
+<script>var junk = "ده نص مش هيظهر";</script></head><body>
+<nav>قائمة الموقع</nav>
+<h1>سعر الذهب</h1>
+<p>${"نص الصفحة الحقيقي عن الذهب. ".repeat(20)}</p>
+<p>تشيلسي كسب نهائي كأس العالم للأندية ٢٠٢٥ بنتيجة ٣-٠.</p>
+<footer>حقوق</footer></body></html>`;
+
+const BROKEN_HTML = "<html><body>hi</body></html>";
+
 const WIKI_JSON = {
   query: { search: [{ title: "ذهب", snippet: "الذهب عنصر كيميائي رمزه Au." }] },
 };
 
-const state = { ddgFails: false, firestoreDown: false, commits: new Map(), calls: [] };
+const state = { ddgFails: false, firestoreDown: false, slowPages: false, askEnabled: true, commits: new Map(), calls: [], writes: [] };
 
 globalThis.fetch = async (input, init) => {
   const url = String(input && input.url ? input.url : input);
@@ -58,8 +68,41 @@ globalThis.fetch = async (input, init) => {
     if (state.ddgFails) return new Response("blocked", { status: 500 });
     return new Response(DDG_HTML, { status: 200 });
   }
+  if (url.indexOf("example.com/gold") !== -1) {
+    return new Response(GOLD_HTML, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+  if (url.indexOf("example.com/news") !== -1) {
+    return new Response(BROKEN_HTML, { status: 200, headers: { "content-type": "text/html" } });
+  }
+  if (url.indexOf("example.com/direct") !== -1) {
+    if (!state.slowPages) return new Response("nope", { status: 500 });
+    /* صفحة بتبطّأ: بترفض غير لما المهلة تقتلها */
+    return await new Promise((_, reject) => {
+      const signal = init && init.signal;
+      if (signal && typeof signal.addEventListener === "function") {
+        signal.addEventListener("abort", () => reject(new Error("aborted")));
+      }
+    });
+  }
+  if (url.indexOf("rest_v1/page/summary") !== -1) {
+    return new Response(JSON.stringify({ extract: "ملخّص ويكيبيديا: " + "نهائي كأس العالم للأندية ٢٠٢٥ انتهى بفوز تشيلسي ٣-٠ على باريس. ".repeat(6) }), { status: 200 });
+  }
   if (url.indexOf("wikipedia") !== -1) {
     return new Response(JSON.stringify(WIKI_JSON), { status: 200 });
+  }
+  if (url.indexOf("/documents/settings/owner") !== -1) {
+    if (init && init.method === "PATCH") {
+      const body = JSON.parse(String(init.body));
+      state.writes.push(body);
+      const fields = (body.fields && body.fields.data && body.fields.data.mapValue && body.fields.data.mapValue.fields) || {};
+      state.askEnabled = !!(fields.ask_enabled && fields.ask_enabled.booleanValue);
+      return new Response(JSON.stringify({ name: "x" }), { status: 200 });
+    }
+    if (!state.askEnabled) return new Response("not found", { status: 404 });
+    return new Response(JSON.stringify({
+      name: "projects/p/databases/(default)/documents/settings/owner",
+      fields: { data: { mapValue: { fields: { ask_enabled: { booleanValue: true } } } } },
+    }), { status: 200 });
   }
   if (url.indexOf(":commit") !== -1) {
     if (state.firestoreDown) return new Response("boom", { status: 500 });
@@ -77,7 +120,7 @@ globalThis.fetch = async (input, init) => {
 
 const mod = await import(pathToFileURL(out).href + "?v=" + Date.now());
 const ask = mod.default;
-const { ASK_LIMITS } = mod;
+const { ASK_LIMITS, pageText } = mod;
 
 /* ---------------- أدوات الاختبار ---------------- */
 
@@ -216,7 +259,64 @@ async function call(path, opts = {}, env = makeEnv(), deps = makeDeps().deps, ip
   check("ask: DDG فشل → ويكيبيديا بديل", r.status === 200 && r.body.engine === "wikipedia-ar", r.status + " " + String(r.body.engine));
 }
 
-/* ٩) /api/search */
+/* ٩) مفتاح التشغيل */
+{
+  state.askEnabled = false;
+  const { deps, seen } = makeDeps();
+  const off1 = await call("/api/ask", { method: "POST", body: JSON.stringify({ question: "سؤال والخدمة مقفولة" }) }, makeEnv("sw1"), deps, "11.0.0.1");
+  const off2 = await call("/api/search?q=ذهب", { method: "GET" }, makeEnv("sw1"), deps, "11.0.0.2");
+  check("switch: الافتراضي مقفول → ask 503", off1.status === 503 && off1.body.error === "service_off", off1.status + " " + JSON.stringify(off1.body).slice(0, 80));
+  check("switch: رسالة الإيقاف بالعربي", String(off1.body.message || "") === "الخدمة موقوفة مؤقتًا.", String(off1.body.message));
+  check("switch: البحث كمان مقفول", off2.status === 503 && off2.body.error === "service_off", String(off2.status));
+  check("switch: مفيش صرف والموديل مااتنداش", seen.provider === "" && seen.usage === 0);
+
+  const noSession = await call("/api/ask/switch", { method: "POST", body: JSON.stringify({ enabled: true }) }, makeEnv("sw1"), deps, "11.0.0.3");
+  check("switch: من غير جلسة → 401", noSession.status === 401, String(noSession.status));
+
+  const ctxOwner = { user: { uid: "u1", email: "owner@example.com" }, uid: "u1", ip: "11.0.0.4" };
+  const other = await ask(new Request("https://core.yy01035336255.workers.dev/api/ask/switch", { method: "POST", body: JSON.stringify({ enabled: true }) }),
+    makeEnv("sw1"), { user: { uid: "u2", email: "member@example.com" }, uid: "u2", ip: "11.0.0.5" }, deps);
+  check("switch: مش صاحب المنصة → 403", other.status === 403, String(other.status));
+
+  const on = await ask(new Request("https://core.yy01035336255.workers.dev/api/ask/switch", { method: "POST", body: JSON.stringify({ enabled: true }) }),
+    makeEnv("sw1"), ctxOwner, deps);
+  const onBody = await on.json();
+  check("switch: صاحب المنصة فتحه", on.status === 200 && onBody.enabled === true, JSON.stringify(onBody));
+
+  const after = await call("/api/ask", { method: "POST", body: JSON.stringify({ question: "بعد الفتح" }) }, makeEnv("sw1"), deps, "11.0.0.6");
+  check("switch: بعد الفتح الشغل رجع", after.status === 200, String(after.status));
+
+  const status = await ask(new Request("https://core.yy01035336255.workers.dev/api/ask/status"), makeEnv("sw1"), ctxOwner, deps);
+  const stBody = await status.json();
+  check("switch: status بيقول مفعّل", status.status === 200 && stBody.enabled === true, JSON.stringify(stBody));
+
+  state.askEnabled = true;
+}
+
+/* ١٠) صفحة ويكيبيديا بتتقري من REST */
+{
+  const text = await pageText("https://ar.wikipedia.org/wiki/%D9%86%D9%87%D8%A7%D8%A6%D9%8A_2025");
+  check("wiki: الملخّص رجع نص", text.indexOf("تشيلسي") !== -1 && text.length > 200, text.length + " حرف");
+}
+
+/* ١١) قراءة الصفحات */
+{
+  const { deps, seen } = makeDeps();
+  state.slowPages = true;
+  const t0 = Date.now();
+  const r = await call("/api/ask", { method: "POST", body: JSON.stringify({ question: "مين كسب نهائي كأس العالم للأندية؟" }) }, makeEnv("pages1"), deps, "10.0.0.1");
+  const elapsed = Date.now() - t0;
+  state.slowPages = false;
+  check("pages: الطلب نجح رغم صفحة بطيئة", r.status === 200, String(r.status));
+  check("pages: صفحة واحدة اتقريت", r.body.pages_read === 1, "pages_read=" + r.body.pages_read);
+  check("pages: نص الصفحة وصل للموديل", seen.prompt.indexOf("تشيلسي كسب نهائي") !== -1);
+  check("pages: الـscript والـnav اتشالوا", seen.prompt.indexOf("ده نص مش هيظهر") === -1 && seen.prompt.indexOf("قائمة الموقع") === -1);
+  check("pages: الصفحة البطيئة ماعطّلتش (٣ ثواني مهلة)", elapsed < 6000, elapsed + "ms");
+  check("pages: سياق محدود بـ٨٠٠٠", r.body.context_chars <= 8000, String(r.body.context_chars));
+  check("pages: المصادر لسه كاملة", r.body.sources.length === 3, String(r.body.sources.length));
+}
+
+/* ١٠) /api/search */
 {
   const env = makeEnv("s1");
   const r = await call("/api/search?q=" + encodeURIComponent("سعر الذهب"), { method: "GET" }, env, makeDeps().deps, "7.7.7.1");
@@ -232,7 +332,7 @@ async function call(path, opts = {}, env = makeEnv(), deps = makeDeps().deps, ip
   check("search: حد ٣٠/دقيقة", last.status === 429, String(last.status));
 }
 
-/* ١٠) مسار مش بتاعنا */
+/* ١٢) مسار مش بتاعنا */
 {
   const r = await call("/api/nope", { method: "GET" }, makeEnv("x1"));
   check("غير مسارنا → 404", r.status === 404, String(r.status));
