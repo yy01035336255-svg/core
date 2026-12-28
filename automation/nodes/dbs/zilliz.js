@@ -8,11 +8,11 @@ var node = {
   description: 'بحث متجهات في Zilliz Cloud (Milvus).', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'zillizKey' }",
-    "{ key: 'endpoint', label: 'الرابط', type: 'text', required: true, default: 'https://in03-xxx.serverless.aws-eu-central-1.cloud.zilliz.com' }",
-    "{ key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' }",
-    "{ key: 'vector', label: 'المتجه (JSON)', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'limit', label: 'عدد النتائج', type: 'number', required: false, default: 5 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'zillizKey' },
+    { key: 'endpoint', label: 'الرابط', type: 'text', required: true, default: 'https://in03-xxx.serverless.aws-eu-central-1.cloud.zilliz.com' },
+    { key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' },
+    { key: 'vector', label: 'المتجه (JSON)', type: 'code', required: true, default: '{{input}}' },
+    { key: 'limit', label: 'عدد النتائج', type: 'number', required: false, default: 5 }
   ],
   subtitle: function (p) { return 'Zilliz / Milvus'; },
 

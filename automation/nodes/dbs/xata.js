@@ -8,10 +8,10 @@ var node = {
   description: 'استعلام جدول في Xata.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'xataKey' }",
-    "{ key: 'url', label: 'رابط القاعدة', type: 'text', required: true, default: 'https://ws.xata.sh/db/db:main' }",
-    "{ key: 'table', label: 'الجدول', type: 'text', required: true, default: '' }",
-    "{ key: 'filter', label: 'الفلتر (JSON)', type: 'code', required: false, default: '{}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'xataKey' },
+    { key: 'url', label: 'رابط القاعدة', type: 'text', required: true, default: 'https://ws.xata.sh/db/db:main' },
+    { key: 'table', label: 'الجدول', type: 'text', required: true, default: '' },
+    { key: 'filter', label: 'الفلتر (JSON)', type: 'code', required: false, default: '{}' }
   ],
   subtitle: function (p) { return 'Xata'; },
 

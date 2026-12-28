@@ -8,11 +8,11 @@ var node = {
   description: 'يكتب نقطة في InfluxDB.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'influxKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.cloud2.influxdata.com' }",
-    "{ key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' }",
-    "{ key: 'bucket', label: 'الدلو', type: 'text', required: true, default: '' }",
-    "{ key: 'line', label: 'سطر Line Protocol', type: 'code', required: true, default: 'measurement,host=a value=1' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'influxKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.cloud2.influxdata.com' },
+    { key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' },
+    { key: 'bucket', label: 'الدلو', type: 'text', required: true, default: '' },
+    { key: 'line', label: 'سطر Line Protocol', type: 'code', required: true, default: 'measurement,host=a value=1' }
   ],
   subtitle: function (p) { return 'InfluxDB'; },
 

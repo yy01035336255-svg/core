@@ -8,9 +8,9 @@ var node = {
   description: 'ينفّذ SurrealQL.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'surrealKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.surrealdb.net' }",
-    "{ key: 'sql', label: 'SurrealQL', type: 'code', required: true, default: 'SELECT * FROM person LIMIT 10' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'surrealKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.surrealdb.net' },
+    { key: 'sql', label: 'SurrealQL', type: 'code', required: true, default: 'SELECT * FROM person LIMIT 10' }
   ],
   subtitle: function (p) { return 'SurrealDB'; },
 

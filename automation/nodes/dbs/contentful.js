@@ -8,10 +8,10 @@ var node = {
   description: 'يسرد مدخلات في Contentful.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'contentfulKey' }",
-    "{ key: 'space', label: 'معرّف المساحة', type: 'text', required: true, default: '' }",
-    "{ key: 'environment', label: 'البيئة', type: 'text', required: false, default: 'master' }",
-    "{ key: 'contentType', label: 'نوع المحتوى (اختياري)', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'contentfulKey' },
+    { key: 'space', label: 'معرّف المساحة', type: 'text', required: true, default: '' },
+    { key: 'environment', label: 'البيئة', type: 'text', required: false, default: 'master' },
+    { key: 'contentType', label: 'نوع المحتوى (اختياري)', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return 'Contentful'; },
 

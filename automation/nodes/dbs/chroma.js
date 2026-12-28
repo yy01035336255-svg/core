@@ -8,11 +8,11 @@ var node = {
   description: 'استعلام مجموعة في Chroma Cloud.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'chromaKey' }",
-    "{ key: 'tenant', label: 'المستأجر', type: 'text', required: true, default: '' }",
-    "{ key: 'database', label: 'قاعدة البيانات', type: 'text', required: true, default: '' }",
-    "{ key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' }",
-    "{ key: 'queryTexts', label: 'نصوص الاستعلام (JSON)', type: 'code', required: false, default: '[]' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'chromaKey' },
+    { key: 'tenant', label: 'المستأجر', type: 'text', required: true, default: '' },
+    { key: 'database', label: 'قاعدة البيانات', type: 'text', required: true, default: '' },
+    { key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' },
+    { key: 'queryTexts', label: 'نصوص الاستعلام (JSON)', type: 'code', required: false, default: '[]' }
   ],
   subtitle: function (p) { return 'Chroma'; },
 

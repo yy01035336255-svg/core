@@ -8,11 +8,11 @@ var node = {
   description: 'ينفّذ SQL على ClickHouse.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'clickhouseKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.clickhouse.cloud:8443' }",
-    "{ key: 'user', label: 'المستخدم', type: 'text', required: false, default: 'default' }",
-    "{ key: 'sql', label: 'SQL', type: 'code', required: true, default: 'SELECT 1' }",
-    "{ key: 'format', label: 'الصيغة', type: 'text', required: false, default: 'JSONEachRow' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'clickhouseKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.clickhouse.cloud:8443' },
+    { key: 'user', label: 'المستخدم', type: 'text', required: false, default: 'default' },
+    { key: 'sql', label: 'SQL', type: 'code', required: true, default: 'SELECT 1' },
+    { key: 'format', label: 'الصيغة', type: 'text', required: false, default: 'JSONEachRow' }
   ],
   subtitle: function (p) { return 'ClickHouse'; },
 

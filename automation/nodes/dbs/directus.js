@@ -8,10 +8,10 @@ var node = {
   description: 'يسرد عناصر مجموعة في Directus.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'directusKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.directus.app' }",
-    "{ key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' }",
-    "{ key: 'limit', label: 'عدد العناصر', type: 'number', required: false, default: 25 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'directusKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.directus.app' },
+    { key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' },
+    { key: 'limit', label: 'عدد العناصر', type: 'number', required: false, default: 25 }
   ],
   subtitle: function (p) { return 'Directus'; },
 

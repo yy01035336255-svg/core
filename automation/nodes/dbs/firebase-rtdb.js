@@ -8,9 +8,9 @@ var node = {
   description: 'يقرأ مسار من Firebase Realtime Database.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'firebaseDbToken' }",
-    "{ key: 'url', label: 'رابط القاعدة', type: 'text', required: true, default: 'https://xxx.firebaseio.com' }",
-    "{ key: 'path', label: 'المسار', type: 'text', required: true, default: '/' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'firebaseDbToken' },
+    { key: 'url', label: 'رابط القاعدة', type: 'text', required: true, default: 'https://xxx.firebaseio.com' },
+    { key: 'path', label: 'المسار', type: 'text', required: true, default: '/' }
   ],
   subtitle: function (p) { return 'Firebase RTDB'; },
 

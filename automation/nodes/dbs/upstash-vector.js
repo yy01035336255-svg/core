@@ -8,10 +8,10 @@ var node = {
   description: 'بحث متجهات في Upstash Vector.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'upstashVectorKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.upstash.io' }",
-    "{ key: 'vector', label: 'المتجه (JSON)', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'topK', label: 'عدد النتائج', type: 'number', required: false, default: 5 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'upstashVectorKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.upstash.io' },
+    { key: 'vector', label: 'المتجه (JSON)', type: 'code', required: true, default: '{{input}}' },
+    { key: 'topK', label: 'عدد النتائج', type: 'number', required: false, default: 5 }
   ],
   subtitle: function (p) { return 'Upstash Vector'; },
 

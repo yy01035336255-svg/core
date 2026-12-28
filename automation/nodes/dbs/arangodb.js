@@ -8,9 +8,9 @@ var node = {
   description: 'ينفّذ AQL على ArangoDB.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'arangoKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.arangodb.cloud:8529' }",
-    "{ key: 'query', label: 'استعلام AQL', type: 'code', required: true, default: 'FOR d IN collection LIMIT 10 RETURN d' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'arangoKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.arangodb.cloud:8529' },
+    { key: 'query', label: 'استعلام AQL', type: 'code', required: true, default: 'FOR d IN collection LIMIT 10 RETURN d' }
   ],
   subtitle: function (p) { return 'ArangoDB'; },
 

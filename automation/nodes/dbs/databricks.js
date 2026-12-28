@@ -8,10 +8,10 @@ var node = {
   description: 'ينفّذ SQL على Databricks.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'databricksKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.cloud.databricks.com' }",
-    "{ key: 'warehouseId', label: 'معرّف الـwarehouse', type: 'text', required: true, default: '' }",
-    "{ key: 'statement', label: 'SQL', type: 'code', required: true, default: 'select 1' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'databricksKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.cloud.databricks.com' },
+    { key: 'warehouseId', label: 'معرّف الـwarehouse', type: 'text', required: true, default: '' },
+    { key: 'statement', label: 'SQL', type: 'code', required: true, default: 'select 1' }
   ],
   subtitle: function (p) { return 'Databricks'; },
 

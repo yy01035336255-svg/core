@@ -8,10 +8,10 @@ var node = {
   description: 'ينفّذ SQL على Turso (libSQL).', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'tursoKey' }",
-    "{ key: 'url', label: 'رابط قاعدة البيانات', type: 'text', required: true, default: 'https://xxx-org.turso.io' }",
-    "{ key: 'sql', label: 'SQL', type: 'code', required: true, default: 'select 1' }",
-    "{ key: 'args', label: 'المعاملات (JSON)', type: 'code', required: false, default: '[]' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'tursoKey' },
+    { key: 'url', label: 'رابط قاعدة البيانات', type: 'text', required: true, default: 'https://xxx-org.turso.io' },
+    { key: 'sql', label: 'SQL', type: 'code', required: true, default: 'select 1' },
+    { key: 'args', label: 'المعاملات (JSON)', type: 'code', required: false, default: '[]' }
   ],
   subtitle: function (p) { return 'Turso'; },
 

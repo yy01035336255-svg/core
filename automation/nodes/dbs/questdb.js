@@ -8,9 +8,9 @@ var node = {
   description: 'ينفّذ استعلام على QuestDB.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'questdbKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.questdb.io' }",
-    "{ key: 'query', label: 'الاستعلام', type: 'code', required: true, default: 'select 1' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'questdbKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.questdb.io' },
+    { key: 'query', label: 'الاستعلام', type: 'code', required: true, default: 'select 1' }
   ],
   subtitle: function (p) { return 'QuestDB'; },
 

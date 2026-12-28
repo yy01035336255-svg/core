@@ -8,9 +8,9 @@ var node = {
   description: 'ينفّذ GROQ على Sanity.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'sanityKey' }",
-    "{ key: 'projectId', label: 'معرّف المشروع', type: 'text', required: true, default: '' }",
-    "{ key: 'dataset', label: 'الداتاسيت', type: 'text', required: true, default: 'production' }",
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'sanityKey' },
+    { key: 'projectId', label: 'معرّف المشروع', type: 'text', required: true, default: '' },
+    { key: 'dataset', label: 'الداتاسيت', type: 'text', required: true, default: 'production' },
     { key: 'query', label: 'استعلام GROQ', type: 'code', required: true, default: '*' }
   ],
   subtitle: function (p) { return 'Sanity'; },

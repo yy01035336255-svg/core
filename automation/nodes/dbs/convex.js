@@ -8,10 +8,10 @@ var node = {
   description: 'يستدعي دالة استعلام في Convex.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'convexKey' }",
-    "{ key: 'url', label: 'رابط النشر', type: 'text', required: true, default: 'https://xxx.convex.cloud' }",
-    "{ key: 'path', label: 'مسار الدالة', type: 'text', required: true, default: '' }",
-    "{ key: 'args', label: 'المعاملات (JSON)', type: 'code', required: false, default: '{}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'convexKey' },
+    { key: 'url', label: 'رابط النشر', type: 'text', required: true, default: 'https://xxx.convex.cloud' },
+    { key: 'path', label: 'مسار الدالة', type: 'text', required: true, default: '' },
+    { key: 'args', label: 'المعاملات (JSON)', type: 'code', required: false, default: '{}' }
   ],
   subtitle: function (p) { return 'Convex'; },
 

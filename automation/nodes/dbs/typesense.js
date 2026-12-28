@@ -8,10 +8,10 @@ var node = {
   description: 'بحث في Typesense.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'typesenseKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.a1.typesense.net' }",
-    "{ key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' }",
-    "{ key: 'query', label: 'الاستعلام', type: 'text', required: true, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'typesenseKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.a1.typesense.net' },
+    { key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' },
+    { key: 'query', label: 'الاستعلام', type: 'text', required: true, default: '{{input}}' }
   ],
   subtitle: function (p) { return 'Typesense'; },
 

@@ -8,10 +8,10 @@ var node = {
   description: 'بحث في فهرس Algolia.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'algoliaKey' }",
-    "{ key: 'appIdName', label: 'اسم مفتاح التطبيق', type: 'text', required: false, default: 'algoliaAppId' }",
-    "{ key: 'index', label: 'الفهرس', type: 'text', required: true, default: '' }",
-    "{ key: 'query', label: 'الاستعلام', type: 'text', required: true, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'algoliaKey' },
+    { key: 'appIdName', label: 'اسم مفتاح التطبيق', type: 'text', required: false, default: 'algoliaAppId' },
+    { key: 'index', label: 'الفهرس', type: 'text', required: true, default: '' },
+    { key: 'query', label: 'الاستعلام', type: 'text', required: true, default: '{{input}}' }
   ],
   subtitle: function (p) { return 'Algolia'; },
 

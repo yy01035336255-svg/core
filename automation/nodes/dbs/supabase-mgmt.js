@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد مشاريع Supabase عبر Management API.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'supabaseMgmtToken' }",
-    "{ key: 'projectRef', label: 'مرجع المشروع (اختياري)', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'supabaseMgmtToken' },
+    { key: 'projectRef', label: 'مرجع المشروع (اختياري)', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return 'Supabase Management'; },
 

@@ -8,10 +8,10 @@ var node = {
   description: 'ينفّذ Cypher على Neo4j.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'neo4jKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.databases.neo4j.io' }",
-    "{ key: 'database', label: 'قاعدة البيانات', type: 'text', required: false, default: 'neo4j' }",
-    "{ key: 'cypher', label: 'استعلام Cypher', type: 'code', required: true, default: 'MATCH (n) RETURN n LIMIT 10' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'neo4jKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.databases.neo4j.io' },
+    { key: 'database', label: 'قاعدة البيانات', type: 'text', required: false, default: 'neo4j' },
+    { key: 'cypher', label: 'استعلام Cypher', type: 'code', required: true, default: 'MATCH (n) RETURN n LIMIT 10' }
   ],
   subtitle: function (p) { return 'Neo4j'; },
 

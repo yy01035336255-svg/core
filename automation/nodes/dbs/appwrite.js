@@ -8,11 +8,11 @@ var node = {
   description: 'يسرد مستندات مجموعة في Appwrite.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'appwriteKey' }",
-    "{ key: 'projectName', label: 'اسم مفتاح المشروع', type: 'text', required: false, default: 'appwriteProject' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://cloud.appwrite.io/v1' }",
-    "{ key: 'databaseId', label: 'معرّف القاعدة', type: 'text', required: true, default: '' }",
-    "{ key: 'collectionId', label: 'معرّف المجموعة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'appwriteKey' },
+    { key: 'projectName', label: 'اسم مفتاح المشروع', type: 'text', required: false, default: 'appwriteProject' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://cloud.appwrite.io/v1' },
+    { key: 'databaseId', label: 'معرّف القاعدة', type: 'text', required: true, default: '' },
+    { key: 'collectionId', label: 'معرّف المجموعة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Appwrite'; },
 

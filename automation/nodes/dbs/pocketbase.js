@@ -8,10 +8,10 @@ var node = {
   description: 'يسرد سجلات مجموعة في PocketBase.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'pocketbaseToken' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.pockethost.io' }",
-    "{ key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' }",
-    "{ key: 'filter', label: 'الفلتر', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'pocketbaseToken' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.pockethost.io' },
+    { key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' },
+    { key: 'filter', label: 'الفلتر', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return 'PocketBase'; },
 

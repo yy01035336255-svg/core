@@ -8,9 +8,9 @@ var node = {
   description: 'ينفّذ أمر Redis عبر REST في Upstash.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'upstashRedisKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.upstash.io' }",
-    "{ key: 'command', label: 'الأمر (JSON)', type: 'code', required: true, default: '[\"PING\"]' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'upstashRedisKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.upstash.io' },
+    { key: 'command', label: 'الأمر (JSON)', type: 'code', required: true, default: '["PING"]' }
   ],
   subtitle: function (p) { return 'Upstash Redis'; },
 

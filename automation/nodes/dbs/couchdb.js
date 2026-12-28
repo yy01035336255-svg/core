@@ -8,10 +8,10 @@ var node = {
   description: 'استعلام _find في CouchDB.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'couchKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.cloudant.com' }",
-    "{ key: 'database', label: 'قاعدة البيانات', type: 'text', required: true, default: '' }",
-    "{ key: 'selector', label: 'المحدد (JSON)', type: 'code', required: true, default: '{}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'couchKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.cloudant.com' },
+    { key: 'database', label: 'قاعدة البيانات', type: 'text', required: true, default: '' },
+    { key: 'selector', label: 'المحدد (JSON)', type: 'code', required: true, default: '{}' }
   ],
   subtitle: function (p) { return 'CouchDB'; },
 

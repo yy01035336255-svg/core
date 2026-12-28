@@ -8,9 +8,9 @@ var node = {
   description: 'بحث في OpenSearch.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'opensearchKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.aos.amazonaws.com' }",
-    "{ key: 'index', label: 'الفهرس', type: 'text', required: true, default: '_search' }",
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'opensearchKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.aos.amazonaws.com' },
+    { key: 'index', label: 'الفهرس', type: 'text', required: true, default: '_search' },
     { key: 'query', label: 'الاستعلام (JSON)', type: 'code', required: false, default: '{}' }
   ],
   subtitle: function (p) { return 'OpenSearch'; },

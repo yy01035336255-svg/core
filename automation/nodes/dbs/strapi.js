@@ -8,9 +8,9 @@ var node = {
   description: 'يسرد محتوى في Strapi.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'strapiKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.strapiapp.com' }",
-    "{ key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'strapiKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.strapiapp.com' },
+    { key: 'collection', label: 'المجموعة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Strapi'; },
 
