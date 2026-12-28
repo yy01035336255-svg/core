@@ -395,7 +395,9 @@
     var titleEl = document.querySelector("#au-palette-sheet .au-sheet__title");
     if (titleEl) titleEl.textContent = "إضافة عقدة · " + total;
 
-    /* شريط تنقّل بين الأقسام — 130 عقدة محتاجة قفز مباشر بدل تمرير طويل */
+    /* شريط تنقّل بين الأقسام — بيظهر بس لما يكون فيه أكتر من قسم،
+       عشان العدد ميتكررش مرتين (chip + عنوان القسم) وقت الفلترة */
+    if (order.length > 1) {
     var nav = document.createElement("nav");
     nav.className = "au-pal__jump";
     nav.setAttribute("aria-label", "أقسام العُقد");
@@ -418,6 +420,7 @@
       nav.appendChild(chip);
     });
     box.appendChild(nav);
+    }
 
     if (!order.length) {
       var empty = document.createElement("p");
