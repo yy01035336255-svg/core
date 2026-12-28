@@ -127,6 +127,22 @@
     return "groq";
   }
 
+  function canModel() {
+    var A = agent();
+    if (!A || typeof A.askModel !== "function") return false;
+    if (typeof A.providers !== "function" || typeof A.hasKey !== "function") return true;
+    var list = [];
+    try { list = A.providers() || []; } catch (error) { return true; }
+    return list.some(function (p) { return p && A.hasKey(p.id); });
+  }
+
+  var AUTH_RE = /sign_in_required|محتاج تسجيل دخول|\b401\b|Unauthorized/i;
+  function friendlyReason(reason) {
+    var text = String(reason || "");
+    if (AUTH_RE.test(text)) return "محتاج تسجيل دخول عشان أستخدم مفتاح السيرفر (الجلسة مش موجودة في المتصفح ده)";
+    return text;
+  }
+
   async function callModel(prompt, system, opts) {
     opts = opts || {};
     var A = agent();
@@ -149,7 +165,8 @@
       if (res && res.ok && String(res.text || "").trim()) {
         return { ok: true, text: String(res.text).trim(), provider: res.provider || provider, attempts: attempts };
       }
-      last = { ok: false, text: "", reason: (res && (res.reason || res.text)) || "رد فاضي", provider: provider };
+      last = { ok: false, text: "", reason: friendlyReason((res && (res.reason || res.text)) || "رد فاضي"), provider: provider, auth: AUTH_RE.test(String((res && res.reason) || "")) };
+      if (last.auth) break;
       if (/مدفوع|مفيش مزوّد|مالوش مفتاح/i.test(String(last.reason))) break; // مش هينفع نعيد
       if (attempts < 2) await sleep(900);
     }
@@ -554,6 +571,11 @@
       var result = await runAgent(task, ctx, feedback);
       lastResult = result;
       if (cancelled) break;
+      /* مشكلة صلاحية/جلسة: مفيش فايدة من إعادة المحاولة ولا وكيل تاني */
+      if (!result.ok && /تسجيل دخول/.test(String(result.reason || ""))) {
+        lastReview = { ok: false, score: 0, issues: [result.reason], fix: "", source: "auth" };
+        break;
+      }
 
       if (!result.ok) {
         lastReview = { ok: false, score: 0, issues: [result.reason || "الوكيل مرجّعش ناتج"], fix: "ابدأ من جديد بناتج كامل", source: "rules" };
@@ -755,6 +777,16 @@
     emit();
 
     try {
+      if (!canModel()) {
+        state.status = "error";
+        state.error = "محتاج تسجيل دخول عشان الأوركستراتور يشتغل (أو الصق مفتاح موديل في «الموديلات»). من غير مفتاح مفيش خطة ولا وكلاء.";
+        log("error", state.error);
+        running = false;
+        save();
+        emit();
+        return state;
+      }
+
       state.status = "planning";
       emit();
       var plan = await makePlan(text);
