@@ -84,7 +84,7 @@ const PAGE_DIRS = [
   "academy", "academy-admin", "studio", "editor", "hub", "front", "permissions", "tokens",
   "pharmacy", "almostashar", "agent", "apps", "books", "code", "content", "data", "dev",
   "export", "files", "operations", "progress", "project", "rules", "stock", "storehouse",
-  "syscheck", "terminal", "ui", "usage", "versions",
+  "syscheck", "terminal", "ui", "usage", "versions", "commands",
 ];
 
 const TYPES: Record<string, string> = {
