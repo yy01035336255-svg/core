@@ -110,7 +110,7 @@
   }
 
   function reportsMessage(state) {
-    if (!state || state.state === "out") return "التقارير بتظهر لما تسجّل دخولك من ⚙️.";
+    if (!state || state.state === "out") return "التقارير بتظهر لما تسجّل دخولك من الإعدادات.";
     if (state.state === "error") return "مش قادر أجيب التقارير دلوقتي: " + (state.message || "خطأ غير معروف");
     return "مفيش تقارير لسه — أول تقرير يوصلك هيظهر هنا.";
   }
@@ -211,7 +211,7 @@
     if (healthEl) {
       healthEl.innerHTML = "";
       var signedIn = !!session();
-      healthEl.appendChild(healthRow("الحساب", signedIn ? "داخل" : "مش داخل", signedIn ? "ok" : "warn", signedIn ? "" : "سجّل من ⚙️"));
+      healthEl.appendChild(healthRow("الحساب", signedIn ? "داخل" : "مش داخل", signedIn ? "ok" : "warn", signedIn ? "" : "سجّل من الإعدادات"));
       healthEl.appendChild(healthRow("سوبابيز", report.db, report.db === "متصل" ? "ok" : "bad"));
       if (report.health) {
         // المراقبة الذاتية متوقفة مؤقتًا (بطلب المستخدم): مفيش فحص جديد كل نص ساعة.
@@ -255,7 +255,7 @@
         stats.innerHTML = "";
         var note = el("div", "home-stat home-note");
         note.appendChild(el("strong", "", "—"));
-        note.appendChild(el("span", "", "سجّل دخولك من ⚙️ عشان تشوف أرقامك"));
+        note.appendChild(el("span", "", "سجّل دخولك من الإعدادات عشان تشوف أرقامك"));
         stats.appendChild(note);
       }
       return;
@@ -328,7 +328,8 @@
     '.pside__g>b{display:block;font-size:.72rem;font-weight:800;color:var(--my-muted,#6b7280);margin:0 6px 6px}' +
     '.pside__row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:10px}' +
     '.pside__row:hover{background:color-mix(in srgb,var(--my-line,#e5e7eb) 35%,transparent)}' +
-    '.pside__ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;background:color-mix(in srgb,var(--c,#facc15) 14%,transparent);font-size:.9rem}' +
+    '.pside__ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;color:var(--c,#facc15);background:color-mix(in srgb,var(--c,#facc15) 14%,transparent)}' +
+    '.pside__ic svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}' +
     '.pside__row a{color:inherit;text-decoration:none;font-size:.84rem;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.pside__sw{flex:0 0 auto;width:40px;height:22px;border-radius:999px;border:1px solid var(--my-line,#d1d5db);background:#fff;position:relative;cursor:pointer;padding:0}' +
     '.pside__sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#9ca3af;transition:transform .16s ease,background .16s ease}' +
@@ -354,22 +355,22 @@
   /* ١٠ برامج بالظبط — كل سطر برنامج واحد بمفتاح واحد */
   var GROUPS = [
     { g: "التشغيل والمال", items: [
-      { id: "stock", n: "المخزون", ic: "📦", c: "#0f766e", h: "stock/", words: ["مخزون", "صنف", "بضاعة"] },
-      { id: "money", n: "المال والتشغيل", ic: "💰", c: "#1d4ed8", h: "books/", words: ["مصروف", "فاتورة", "حساب", "إيراد", "تشغيل"] }
+      { id: "stock", n: "المخزون", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M21 8l-9-5-9 5v8l9 5 9-5z'/><path d='M3 8l9 5 9-5'/><path d='M12 13v8'/></svg>", c: "#0f766e", h: "stock/", words: ["مخزون", "صنف", "بضاعة"] },
+      { id: "money", n: "المال والتشغيل", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='2' y='5' width='20' height='14' rx='2'/><path d='M2 10h20'/></svg>", c: "#1d4ed8", h: "books/", words: ["مصروف", "فاتورة", "حساب", "إيراد", "تشغيل"] }
     ]},
     { g: "المحتوى والملفات", items: [
-      { id: "content", n: "المحتوى والاستوديو", ic: "✍️", c: "#7c3aed", h: "content/", words: ["محتوى", "بوست", "سكريبت", "استوديو", "صورة"] },
-      { id: "files", n: "الملفات والبيانات", ic: "🗂", c: "#0e7490", h: "files/", words: ["ملف", "بيانات", "نسخة"] }
+      { id: "content", n: "المحتوى والاستوديو", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/></svg>", c: "#7c3aed", h: "content/", words: ["محتوى", "بوست", "سكريبت", "استوديو", "صورة"] },
+      { id: "files", n: "الملفات والبيانات", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg>", c: "#0e7490", h: "files/", words: ["ملف", "بيانات", "نسخة"] }
     ]},
     { g: "البرمجة والتشغيل", items: [
-      { id: "code", n: "البرمجة", ic: "🧱", c: "#4338ca", h: "code/", words: ["كود", "برمجة", "أداة"] },
-      { id: "rules", n: "قواعد التعلم", ic: "📘", c: "#0f766e", h: "rules/", words: ["قاعدة", "قواعد", "غلط", "درس", "تعلم"] },
-      { id: "syscheck", n: "افحص نظامي", ic: "🛡", c: "#b91c1c", h: "syscheck/", words: ["فحص", "أمان", "تقرير", "سكيوريتي", "عميل"] },
-      { id: "build", n: "المشاريع والواجهات", ic: "🧩", c: "#b45309", h: "project/", words: ["مشروع", "واجهة", "تصميم"] },
-      { id: "export", n: "التصدير", ic: "📤", c: "#111111", h: "export/", words: ["تصدير", "PDF", "تحميل"] },
-      { id: "api", n: "واجهات API", ic: "🔌", c: "#1d4ed8", h: "api/", words: ["API", "مفتاح", "مزوّد"] },
-      { id: "automation", n: "الأتمتة والوكيل", ic: "⚙️", c: "#0369a1", h: "automation/", words: ["أتمتة", "وكيل", "مهمة", "مجدولة"] },
-      { id: "progress", n: "المتابعة", ic: "📈", c: "#be123c", h: "progress/", words: ["متابعة", "تقدم", "خطة"] }
+      { id: "code", n: "البرمجة", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M16 18l6-6-6-6'/><path d='M8 6l-6 6 6 6'/></svg>", c: "#4338ca", h: "code/", words: ["كود", "برمجة", "أداة"] },
+      { id: "rules", n: "قواعد التعلم", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z'/><path d='M20 4h-6a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H20z'/></svg>", c: "#0f766e", h: "rules/", words: ["قاعدة", "قواعد", "غلط", "درس", "تعلم"] },
+      { id: "syscheck", n: "افحص نظامي", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z'/></svg>", c: "#b91c1c", h: "syscheck/", words: ["فحص", "أمان", "تقرير", "سكيوريتي", "عميل"] },
+      { id: "build", n: "المشاريع والواجهات", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 3l9 5-9 5-9-5z'/><path d='M3 13l9 5 9-5'/></svg>", c: "#b45309", h: "project/", words: ["مشروع", "واجهة", "تصميم"] },
+      { id: "export", n: "التصدير", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 16V4'/><path d='M7 9l5-5 5 5'/><path d='M4 20h16'/></svg>", c: "#111111", h: "export/", words: ["تصدير", "PDF", "تحميل"] },
+      { id: "api", n: "واجهات API", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M9 15l6-6'/><path d='M10.5 6.5L12 5a4 4 0 0 1 6 6l-1.5 1.5'/><path d='M13.5 17.5L12 19a4 4 0 0 1-6-6l1.5-1.5'/></svg>", c: "#1d4ed8", h: "api/", words: ["API", "مفتاح", "مزوّد"] },
+      { id: "automation", n: "الأتمتة والوكيل", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'/></svg>", c: "#0369a1", h: "automation/", words: ["أتمتة", "وكيل", "مهمة", "مجدولة"] },
+      { id: "progress", n: "المتابعة", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M3 17l6-6 4 4 7-7'/><path d='M14 8h7v7'/></svg>", c: "#be123c", h: "progress/", words: ["متابعة", "تقدم", "خطة"] }
     ]}
   ];
   var ALL = [];
@@ -400,7 +401,7 @@
     var ic = document.createElement("span");
     ic.className = "pside__ic";
     ic.style.setProperty("--c", it.c);
-    ic.textContent = it.ic;
+    ic.innerHTML = it.ic;
     var a = document.createElement("a");
     a.href = it.h;
     a.textContent = it.n;
@@ -425,7 +426,7 @@
     var x = document.createElement("button");
     x.className = "pside__close";
     x.type = "button";
-    x.textContent = "✕";
+    x.textContent = "×";
     head.appendChild(b); head.appendChild(x);
     side.appendChild(head);
     GROUPS.forEach(function (grp) {
@@ -632,9 +633,9 @@
       list.forEach(function (x, i) { if (String(x.name || "").trim() === PENDING.name) idx = i; });
       if (idx < 0) return "الصنف «" + PENDING.name + "» مش موجود خلاص.";
       var removed = list.splice(idx, 1)[0];
-      if (D.write(D.keys.items, list) === false) return "❌ مقدرتش أحفظ — التخزين ممتلئ.";
+      if (D.write(D.keys.items, list) === false) return "مقدرتش أحفظ — التخزين ممتلئ.";
       if (D.trashPush) D.trashPush("stock", removed);
-      return "✅ اتمسح «" + removed.name + "» من المخزون، وراح لسلة المهملات.";
+      return "اتمسح «" + removed.name + "» من المخزون، وراح لسلة المهملات.";
     }
     return null;
   }
@@ -647,34 +648,34 @@
     var has = function (text) { return String(text || "").indexOf(q) > -1; };
     if (D.items) {
       D.items().forEach(function (row) {
-        if (has(row.name)) out.push("📦 مخزون: " + row.name + " — " + (row.qty || 0) + " " + (row.unit || ""));
+        if (has(row.name)) out.push("مخزون: " + row.name + " — " + (row.qty || 0) + " " + (row.unit || ""));
       });
     }
     if (D.customers) {
       D.customers().forEach(function (row) {
-        if (has(row.name)) out.push("👤 عميل: " + row.name + (row.phone ? " — " + row.phone : "") + (row.total ? " · إجمالي " + row.total : ""));
+        if (has(row.name)) out.push("عميل: " + row.name + (row.phone ? " — " + row.phone : "") + (row.total ? " · إجمالي " + row.total : ""));
       });
     }
     if (D.invoices) {
       D.invoices().forEach(function (row) {
         var inRows = (row.rows || []).some(function (line) { return has(line.name); });
-        if (has(row.client) || inRows) out.push("🧾 فاتورة " + (row.number || "") + " — " + (row.client || "من غير اسم") + " · " + (row.total || 0) + " ج.م");
+        if (has(row.client) || inRows) out.push("فاتورة " + (row.number || "") + " — " + (row.client || "من غير اسم") + " · " + (row.total || 0) + " ج.م");
       });
     }
     if (D.expenses) {
       D.expenses().forEach(function (row) {
-        if (has(row.name)) out.push("💸 مصروف: " + row.name + " — " + (row.amount || 0) + " ج.م");
+        if (has(row.name)) out.push("مصروف: " + row.name + " — " + (row.amount || 0) + " ج.م");
       });
     }
     if (D.debts) {
       D.debts().forEach(function (row) {
-        if (has(row.name)) out.push("📕 دين: " + row.name + " — " + (row.amount || 0) + " ج.م");
+        if (has(row.name)) out.push("دين: " + row.name + " — " + (row.amount || 0) + " ج.م");
       });
     }
     var tasks = D.appts ? D.appts() : (D.tasks ? D.tasks() : []);
     if (tasks) {
       tasks.forEach(function (row) {
-        if (has(row.title)) out.push("📌 مهمة: " + row.title + (row.date ? " — " + row.date : ""));
+        if (has(row.title)) out.push("مهمة: " + row.title + (row.date ? " — " + row.date : ""));
       });
     }
     return out.slice(0, 20);
@@ -720,7 +721,7 @@
       var salePaid = !/(آجل|اجل|على الحساب)/.test(t);
       var parsed = parseStockCommand("ضيف " + saleBody);
       if (parsed && parsed.name) {
-        if (!window.CoreSale) return "❌ دالة البيع لسه ما اتحمّلتش — اعمل تحديث للصفحة وحاول تاني.";
+        if (!window.CoreSale) return "دالة البيع لسه ما اتحمّلتش — اعمل تحديث للصفحة وحاول تاني.";
         var stockRow = D.items().filter(function (x) { return String(x.name || "").trim() === parsed.name; })[0];
         var salePrice = parsed.price;
         if (salePrice == null) salePrice = stockRow ? Number(stockRow.price) || 0 : 0;
@@ -729,8 +730,8 @@
           client: saleClient,
           paid: salePaid
         });
-        if (!sold.ok) return "❌ مابعتش: " + (sold.error || "خطأ");
-        var done = "✅ اتنفّذ — فاتورة " + sold.invoice.number + " بإجمالي " + sold.total + " ج.م.";
+        if (!sold.ok) return "مابعتش: " + (sold.error || "خطأ");
+        var done = "اتنفّذ — فاتورة " + sold.invoice.number + " بإجمالي " + sold.total + " ج.م.";
         if (sold.report && sold.report.stock && sold.report.stock.length) {
           done += " المخزون بقى " + sold.report.stock[0].qty + (stockRow && stockRow.unit ? " " + stockRow.unit : "") + ".";
         }
@@ -747,8 +748,8 @@
       var hit = list.filter(function (x) { return String(x.name || "").trim() === p.name; })[0];
       if (hit) { hit.qty = Number(hit.qty || 0) + p.qty; if (p.price != null) hit.price = p.price; }
       else list.push({ name: p.name, qty: p.qty, unit: p.unit, price: p.price == null ? "" : p.price, min: 0 });
-      if (D.write(D.keys.items, list) === false) return "❌ مقدرتش أحفظ في المخزون — التخزين ممتلئ. خد نسخة احتياطية من الزرار تحت.";
-      return "✅ اتنفّذ — المخزون: " + (hit ? "زوّدت " : "ضفت ") + p.name + " " + p.qty + " " + p.unit + (p.price != null ? " بـ" + p.price : "") + ". الرقم اتحدّث في أداة المخزون.";
+      if (D.write(D.keys.items, list) === false) return "مقدرتش أحفظ في المخزون — التخزين ممتلئ. خد نسخة احتياطية من الزرار تحت.";
+      return "اتنفّذ — المخزون: " + (hit ? "زوّدت " : "ضفت ") + p.name + " " + p.qty + " " + p.unit + (p.price != null ? " بـ" + p.price : "") + ". الرقم اتحدّث في أداة المخزون.";
     }
 
     if (/(سجّل|سجل|سجّلت)\s+مصروف/.test(t)) {
@@ -757,8 +758,8 @@
       var nm = cname(b2.replace(/(\d+(?:\.\d+)?)/, "").replace(/جنيه|ج\.م/g, ""));
       if (!amount) return null;
       var row = D.addExpense({ name: nm || "مصروف", amount: amount });
-      if (D.lastSave && D.lastSave().ok === false) return "❌ مقدرتش أحفظ المصروف — التخزين ممتلئ. خد نسخة احتياطية من الزرار تحت.";
-      return "✅ اتنفّذ — الحسابات: سجّلت مصروف " + row.amount + " — " + row.name + ".";
+      if (D.lastSave && D.lastSave().ok === false) return "مقدرتش أحفظ المصروف — التخزين ممتلئ. خد نسخة احتياطية من الزرار تحت.";
+      return "اتنفّذ — الحسابات: سجّلت مصروف " + row.amount + " — " + row.name + ".";
     }
 
     if (/(ضيف|اضف|أضف)\s+(مهمة|موعد)/.test(t)) {
@@ -767,7 +768,7 @@
       if (!title) return null;
       var d = new Date(); var iso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
       D.addTask({ title: title, date: iso, from: "الرئيسية" });
-      return "✅ اتنفّذ — المهام: ضفت «" + title + "» على " + iso + ".";
+      return "اتنفّذ — المهام: ضفت «" + title + "» على " + iso + ".";
     }
 
     // بحث شامل: بيدوّر في كل الأقسام مرة واحدة
@@ -777,7 +778,7 @@
       if (!q) return null;
       var found = searchAll(D, q);
       if (!found.length) return "مفيش نتائج لـ«" + q + "» في أي قسم.";
-      return "🔎 «" + q + "»:\n" + found.join("\n");
+      return "«" + q + "»:\n" + found.join("\n");
     }
 
     if (/(احسب|كم|حسبة)/.test(t) && /\d\s*[\+\-\*\/x×]\s*\d/.test(t)) {
@@ -785,7 +786,7 @@
       var mm2 = ex.match(/[\d\.\+\-\*\/\(\)]+/);
       if (!mm2) return null;
       var val = safeCalc(mm2[0]);
-      if (typeof val === "number" && isFinite(val)) return "✅ اتنفّذ — الحسبة: " + mm2[0] + " = " + val;
+      if (typeof val === "number" && isFinite(val)) return "اتنفّذ — الحسبة: " + mm2[0] + " = " + val;
     }
     return null;
   }
