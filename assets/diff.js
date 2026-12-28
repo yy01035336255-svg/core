@@ -215,7 +215,7 @@
         removed: removed
       };
       buildActions();
-      setStatus(added === 0 && removed === 0 ? "زي بعض ✓" : "تم ✓", "ok");
+      setStatus(added === 0 && removed === 0 ?"زي بعض":"تم","ok");
     }
 
     function buildActions() {
@@ -223,15 +223,15 @@
       actions.hidden = false;
       actions.innerHTML = "";
 
-      var copy = el("button", "mini", "📋 انسخ الفرق");
+      var copy = el("button","mini","انسخ الفرق");
       copy.type = "button";
       copy.addEventListener("click", function () {
-        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ ✓", "ok"); }
+        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ","ok"); }
         catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
       });
       actions.appendChild(copy);
 
-      var download = el("button", "mini primary", "⬇️ نزّل تقرير");
+      var download = el("button","mini primary","نزّل تقرير");
       download.type = "button";
       download.addEventListener("click", function () {
         var head = "المقارنة — +" + last.added + " / −" + last.removed + "\n\n";
@@ -268,7 +268,7 @@
         var chosen = file.files && file.files[0];
         if (!chosen) return;
         var reader = new FileReader();
-        reader.onload = function () { target.value = String(reader.result || ""); setStatus("الملف اتحمّل ✓ — اضغط قارن.", "ok"); };
+        reader.onload = function () { target.value = String(reader.result ||""); setStatus("الملف اتحمّل — اضغط قارن.","ok"); };
         reader.onerror = function () { setStatus("مش قادر أقرا الملف.", "bad"); };
         reader.readAsText(chosen);
       });
