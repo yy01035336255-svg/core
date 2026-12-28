@@ -41,7 +41,6 @@ const APP_MOUNT: Mount = {
     "versions.json",
     "manifest.webmanifest",
     "sw.js",
-    "auth_v5.js",
     "favicon.ico",
     "agent/rules.json",
   ],
@@ -73,7 +72,7 @@ const CANVAS_MOUNT: Mount = {
 
 /* الملفات المشتركة اللي الصفحة بتحمّلها بمسار ../shared و ../assets */
 const SHARED_MOUNT: Mount = {
-  exact: ["favicon.ico", "manifest.webmanifest", "version.json", "versions.json", "sw.js", "auth_v5.js"],
+  exact: ["favicon.ico", "manifest.webmanifest", "version.json", "versions.json", "sw.js"],
   dirs: ["shared/", "assets/", "agent/", "reports/"],
   pattern: [/^icon(-[a-z0-9-]+)?\.(png|svg|webp)$/],
 };
