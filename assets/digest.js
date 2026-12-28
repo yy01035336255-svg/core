@@ -74,22 +74,22 @@
   function lines(data) {
     var out = [];
     if (data.lowStock.length) {
-      out.push("⚠️ مخزون قرب يخلص (" + fmt(data.lowStock.length) + "): " + data.lowStock.map(function (item) { return item.name; }).join("، "));
+      out.push(" مخزون قرب يخلص (" + fmt(data.lowStock.length) + "): " + data.lowStock.map(function (item) { return item.name; }).join("، "));
     } else if (data.stockCount) {
-      out.push("✅ المخزون كله فوق الحد الأدنى (" + fmt(data.stockCount) + " صنف).");
+      out.push(" المخزون كله فوق الحد الأدنى (" + fmt(data.stockCount) + " صنف).");
     } else {
-      out.push("📦 لسه مفيش أصناف في المخزون.");
+      out.push(" لسه مفيش أصناف في المخزون.");
     }
-    out.push(data.customers ? "👥 عندك " + fmt(data.customers) + " عميل في السجل." : "👥 سجل العملاء لسه فاضي.");
+    out.push(data.customers ? " عندك " + fmt(data.customers) + " عميل في السجل." : " سجل العملاء لسه فاضي.");
     if (data.onMe || data.forMe) {
-      out.push("📕 ديون: عليّا " + money(data.onMe) + " · ليّا " + money(data.forMe) + " · الصافي " + (data.forMe - data.onMe >= 0 ? "ليّا " : "عليّا ") + money(Math.abs(data.forMe - data.onMe)));
+      out.push(" ديون: عليّا " + money(data.onMe) + " · ليّا " + money(data.forMe) + " · الصافي " + (data.forMe - data.onMe >= 0 ? "ليّا " : "عليّا ") + money(Math.abs(data.forMe - data.onMe)));
     } else {
-      out.push("📕 الدفتر فاضي — مفيش ديون مسجّلة.");
+      out.push(" الدفتر فاضي — مفيش ديون مسجّلة.");
     }
     if (data.income || data.spent) {
-      out.push("🧮 الميزانية: دخل " + money(data.income) + " · مصروف " + money(data.spent) + " · الباقي " + money(data.left));
+      out.push(" الميزانية: دخل " + money(data.income) + " · مصروف " + money(data.spent) + " · الباقي " + money(data.left));
     } else {
-      out.push("🧮 الميزانية لسه فاضية.");
+      out.push(" الميزانية لسه فاضية.");
     }
     return out;
   }
@@ -126,7 +126,7 @@
       var copy = $("dg-copy");
       if (copy) copy.addEventListener("click", function () {
         var body = text(collect());
-        var done = function () { setStatus("التقرير اتنسخ ✓", "ok"); };
+        var done = function () { setStatus("التقرير اتنسخ ", "ok"); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(body).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });

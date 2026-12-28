@@ -142,7 +142,7 @@
         var t = totals(list);
         var text = "*مصاريفي*\n• النهارده: " + money(t.day) + "\n• الشهر: " + money(t.month) + "\n" +
           list.map(function (item) { return "— " + (item.date || "") + ": " + (item.note || "مصروف") + " " + money(item.amount); }).join("\n");
-        var done = function () { setStatus("قايمة المصاريف اتنسخت ✓", "ok"); };
+        var done = function () { setStatus("قايمة المصاريف اتنسخت ", "ok"); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });

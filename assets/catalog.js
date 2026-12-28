@@ -113,7 +113,7 @@
 
   function copyText(text) {
     if (!text) { setStatus("مفيش منتجات تنسخها.", "bad"); return; }
-    var done = function () { setStatus("الكتالوج اتنسخ ✓ — الصقه في واتساب.", "ok"); };
+    var done = function () { setStatus("الكتالوج اتنسخ  — الصقه في واتساب.", "ok"); };
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ — حدد النص وانسخه بإيدك.", "bad"); });

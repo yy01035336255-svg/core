@@ -283,12 +283,12 @@
       box.appendChild(link);
     }
     var zipBtn = document.createElement("button");
-    zipBtn.type = "button"; zipBtn.className = "mini"; zipBtn.textContent = "⬇️ نزّل ZIP";
+    zipBtn.type = "button"; zipBtn.className = "mini"; zipBtn.textContent = " نزّل ZIP";
     zipBtn.style.marginInlineStart = "8px";
     zipBtn.addEventListener("click", function () { download(zip(files), slug + ".zip"); });
     box.appendChild(zipBtn);
     var guideBtn = document.createElement("button");
-    guideBtn.type = "button"; guideBtn.className = "mini"; guideBtn.textContent = "📄 الدليل";
+    guideBtn.type = "button"; guideBtn.className = "mini"; guideBtn.textContent = " الدليل";
     guideBtn.style.marginInlineStart = "8px";
     guideBtn.addEventListener("click", function () { download(new Blob([files["README.md"]], { type: "text/markdown" }), slug + "-README.md"); });
     box.appendChild(guideBtn);
@@ -337,7 +337,7 @@
       "<label>المواعيد<input id='cl-hours'></label>" +
       "<label>اللون<input id='cl-color' type='color' value='#0f766e'></label>" +
       "<p class='hint' style='font-weight:800'>الخدمات</p><div id='cl-services'></div>" +
-      "<button type='button' class='mini' id='cl-add'>➕ خدمة</button>" +
+      "<button type='button' class='mini' id='cl-add'> خدمة</button>" +
       "<div style='margin-top:10px'><button type='button' class='mini' id='cl-create'>اعمل المشروع</button></div>" +
       "<p id='cl-status' class='status' role='status'></p><div id='cl-result' hidden></div>";
     body.appendChild(section);

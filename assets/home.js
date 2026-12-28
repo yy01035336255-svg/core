@@ -446,7 +446,7 @@
     back.className = "pside__back";
     document.body.appendChild(side);
     document.body.appendChild(back);
-    // على الموبايل القايمة مقفولة افتراضيًا — بتتفتح بس من ☰ أو زرار «البرامج»
+    // على الموبايل القايمة مقفولة افتراضيًا — بتتفتح بس من  أو زرار «البرامج»
     if (window.innerWidth > 640) document.body.classList.add("pside-on");
 
     // البرامج على الشاشة الكبيرة مركونة على اليمين ومش بتغطي حاجة — فمفيش طبقة تعتيم خالص.
@@ -468,7 +468,7 @@
     side.addEventListener("click", function (e) { if (modalSide() && e.target.closest("a")) closeSide(); });
     window.addEventListener("resize", function () { if (!modalSide()) back.classList.remove("show"); });
 
-    /* ☰ بتاعة الصفحة نفسها بتفتح البرامج وتقفلها بدل قايمة قديمة */
+    /*  بتاعة الصفحة نفسها بتفتح البرامج وتقفلها بدل قايمة قديمة */
     var ham = document.getElementById("menu-toggle");
     if (ham) {
       document.body.classList.add("has-menu");

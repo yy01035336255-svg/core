@@ -142,7 +142,7 @@
         var text = planText(plan(amount, down, months, parseFloat((($("inst-rate") || {}).value)) || 0), down);
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function () { setStatus("الخطة اتنسخت ✓", "ok"); }, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
+            navigator.clipboard.writeText(text).then(function () { setStatus("الخطة اتنسخت ", "ok"); }, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
             return;
           }
           var temp = document.createElement("textarea");
@@ -151,7 +151,7 @@
           temp.select();
           document.execCommand("copy");
           document.body.removeChild(temp);
-          setStatus("الخطة اتنسخت ✓", "ok");
+          setStatus("الخطة اتنسخت ", "ok");
         } catch (error) { setStatus("المتصفح مش سامح بالنسخ.", "bad"); }
       });
     }

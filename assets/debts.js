@@ -154,7 +154,7 @@
         var text = summaryText(list);
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function () { setStatus("الملخص اتنسخ ✓", "ok"); }, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
+            navigator.clipboard.writeText(text).then(function () { setStatus("الملخص اتنسخ ", "ok"); }, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
             return;
           }
           var temp = document.createElement("textarea");
@@ -163,7 +163,7 @@
           temp.select();
           document.execCommand("copy");
           document.body.removeChild(temp);
-          setStatus("الملخص اتنسخ ✓", "ok");
+          setStatus("الملخص اتنسخ ", "ok");
         } catch (error) { setStatus("المتصفح مش سامح بالنسخ.", "bad"); }
       });
     }

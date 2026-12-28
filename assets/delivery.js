@@ -118,7 +118,7 @@
     box.innerHTML = "";
     var line = document.createElement("p");
     line.className = "st-low-title";
-    line.textContent = "التوصيل: " + (r.free ? "مجاني 🎉" : money(r.fee)) + " · الإجمالي: " + money(r.total);
+    line.textContent = "التوصيل: " + (r.free ? "مجاني " : money(r.fee)) + " · الإجمالي: " + money(r.total);
     box.appendChild(line);
     var hint = document.createElement("p");
     hint.className = "hint";
@@ -165,7 +165,7 @@
         var text = "*التوصيل*\n" + list.map(function (zone) { return "• " + zone.name + ": " + money(zone.price); }).join("\n");
         var free = (($("dl-free") || {}).value) || "";
         if (free && Number(free) > 0) text += "\n• التوصيل مجاني للطلبات فوق " + money(free);
-        var done = function () { setStatus("أسعار التوصيل اتنسخت ✓", "ok"); };
+        var done = function () { setStatus("أسعار التوصيل اتنسخت ", "ok"); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });

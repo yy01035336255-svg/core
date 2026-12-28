@@ -87,7 +87,7 @@
         if (!isFinite(price) || price <= 0) { setStatus("احسب الأول.", "bad"); return; }
         var r = calc(price, val("dc-mode") === "amount" ? "amount" : "percent", val("dc-value"));
         var text = offerText(r, val("dc-name"));
-        var done = function () { setStatus("نص العرض اتنسخ ✓", "ok"); };
+        var done = function () { setStatus("نص العرض اتنسخ ", "ok"); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });

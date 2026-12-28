@@ -195,7 +195,7 @@
       if (copy) copy.addEventListener("click", function () {
         var all = load();
         if (!all.length) { setStatus("مفيش عملاء تنسخهم لسه.", "bad"); return; }
-        copyText(listText(all), function () { setStatus("قايمة العملاء اتنسخت ✓", "ok"); });
+        copyText(listText(all), function () { setStatus("قايمة العملاء اتنسخت ", "ok"); });
       });
     }
     render();

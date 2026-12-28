@@ -194,7 +194,7 @@
   async function sbRest(path, options) {
     var config = sbConfig();
     var session = sbSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان المهام تشتغل لوحدها.");
+    if (!session) throw new Error("سجّل دخولك من  الأول عشان المهام تشتغل لوحدها.");
     var headers = Object.assign({
       "apikey": config.key,
       "Authorization": "Bearer " + session.access_token,
@@ -223,7 +223,7 @@
 
   async function addTask(job) {
     var user = sbUser();
-    if (!user) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    if (!user) throw new Error("سجّل دخولك من  الأول.");
     var row = {
       user_id: user.id,
       title: job.title,
@@ -276,7 +276,7 @@
   }
 
   function reportsMessage(state) {
-    if (!state || state.state === "out") return "التقارير بتظهر لما تسجّل دخولك من ⚙️.";
+    if (!state || state.state === "out") return "التقارير بتظهر لما تسجّل دخولك من .";
     if (state.state === "error") return "مش قادر أجيب التقارير دلوقتي: " + (state.message || "خطأ غير معروف");
     return "مفيش تقارير لسه — أول تقرير يوصلك هيظهر هنا.";
   }
@@ -351,7 +351,7 @@
 
   async function commit(job) {
     if (!sbUser()) {
-      setStatus("سجّل دخولك من ⚙️ الأول (مرة واحدة) عشان المهام تشتغل لوحدها.", "bad");
+      setStatus("سجّل دخولك من  الأول (مرة واحدة) عشان المهام تشتغل لوحدها.", "bad");
       return;
     }
     setStatus("بحفظ المهمة…");
@@ -360,7 +360,7 @@
       previewEl.innerHTML = "";
       var input = $("task-input");
       if (input) input.value = "";
-      setStatus("اتحفظت ✓ — هتشتغل لوحدها في خلال ٥ دقايق، والتقرير يوصلك هنا.", "ok");
+      setStatus("اتحفظت  — هتشتغل لوحدها في خلال ٥ دقايق، والتقرير يوصلك هنا.", "ok");
       await renderList();
     } catch (error) {
       setStatus(error.message, "bad");
@@ -371,7 +371,7 @@
     if (!listEl) return;
     if (!sbUser()) {
       listEl.innerHTML = "";
-      listEl.appendChild(el("p", "muted", "المهام بتشتغل لوحدها لما تسجّل دخولك من ⚙️ (الحساب اللي عملته). من غير دخول، تقدر تشغّل مهمة على طول من غير جدولة."));
+      listEl.appendChild(el("p", "muted", "المهام بتشتغل لوحدها لما تسجّل دخولك من  (الحساب اللي عملته). من غير دخول، تقدر تشغّل مهمة على طول من غير جدولة."));
       return;
     }
     var tasks = [];
@@ -455,7 +455,7 @@
       var del = el("button", "mini", "امسحها");
       del.type = "button";
       del.addEventListener("click", async function () {
-        try { await deleteTask(task.id); await renderList(); setStatus("اتمسحت ✓", "ok"); }
+        try { await deleteTask(task.id); await renderList(); setStatus("اتمسحت ", "ok"); }
         catch (error) { setStatus(error.message, "bad"); }
       });
       actions.appendChild(del);
@@ -512,7 +512,7 @@
           listEl.insertBefore(holder, listEl.firstChild);
         }
         holder.insertBefore(box, holder.children[1] || null);
-        setStatus("خلصت ✓ — النتيجة فوق.", "ok");
+        setStatus("خلصت  — النتيجة فوق.", "ok");
       } else if (job.id) {
         await updateTask(job.id, { last_run: null });
         setStatus("هتشتغل في خلال ٥ دقايق والتقرير يوصلك هنا.", "ok");
