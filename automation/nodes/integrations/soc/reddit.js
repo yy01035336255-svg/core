@@ -59,7 +59,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'redditToken';
  var token = secrets[keyName] || secrets.redditToken || '';
- if (!token) return fail('توكن Reddit مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Reddit مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var form = new URLSearchParams();
