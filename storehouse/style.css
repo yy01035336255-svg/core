@@ -1,21 +1,23 @@
 /* ============================================================
    المخزن — التنسيق
-   أبيض وأصفر، من اليمين لليسار، أرقام لاتينية
+   أبيض وأصفر: خلفية بيضاء، وأصفر رفيع على الجنب أو خط تحت.
+   من اليمين لليسار، أرقام لاتينية.
    ============================================================ */
 
 :root {
-  --bg: #FFFCF2;
-  --paper: #FFFFFF;
-  --ink: #171614;
+  --bg: #FFFCF5;
+  --paper: #FFFAEB;
+  --paper-2: #FFF6D6;
+  --paper-3: #FFFDF7;
+  --ink: #141414;
   --ink-2: #5C5A54;
   --ink-3: #8A877E;
-  --line: #EBE4D2;
-  --line-2: #DDD3B8;
-  --yellow: #FFC400;
-  --yellow-deep: #D9A400;
+  --line: #F0E7D3;
+  --line-2: #E7DCBE;
+  --yellow: #FACC15;
   --yellow-soft: #FFF6D6;
-  --radius: 16px;
-  --shadow: 0 1px 2px rgba(23, 22, 20, .05), 0 8px 20px rgba(23, 22, 20, .05);
+  --yellow-line: #EBD9A4;
+  --radius: 14px;
   --tap: 48px;
 }
 
@@ -41,6 +43,8 @@ body {
 }
 
 h1, h2, h3, p { margin: 0; }
+
+[hidden] { display: none !important; }
 ul { margin: 0; padding: 0; list-style: none; }
 
 :focus-visible {
@@ -49,13 +53,23 @@ ul { margin: 0; padding: 0; list-style: none; }
   border-radius: 10px;
 }
 
-/* ---------------- الترويسة ---------------- */
+/* ---------------- الترويسة: بيضاء بشريط أصفر رفيع ---------------- */
 .top {
-  background: var(--yellow);
+  position: relative;
+  background: var(--bg);
   color: var(--ink);
-  padding: 14px 14px 16px;
-  border-radius: 0 0 22px 22px;
-  border-bottom: 1px solid var(--yellow-deep);
+  padding: 14px 18px 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.top::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--yellow);
 }
 
 .top .inner {
@@ -68,12 +82,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .logo {
   flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--ink);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--yellow-soft);
+  border: 1px solid var(--yellow-line);
   display: grid;
   place-items: center;
+  color: var(--ink);
 }
 
 .logo svg { display: block; }
@@ -81,7 +97,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .head-text { min-width: 0; }
 
 .top h1 {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: .2px;
 }
@@ -89,7 +105,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .top .sub {
   font-size: 12.5px;
   font-weight: 600;
-  color: #4A3B00;
+  color: var(--ink-3);
   margin-top: 1px;
 }
 
@@ -100,13 +116,16 @@ ul { margin: 0; padding: 0; list-style: none; }
   align-items: center;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 12px;
-  background: var(--ink);
-  color: var(--yellow);
+  border-radius: 11px;
+  background: var(--paper-3);
+  border: 1px solid var(--line-2);
+  color: var(--ink);
   font-size: 13.5px;
   font-weight: 700;
   text-decoration: none;
 }
+
+.back:active { background: var(--yellow-soft); }
 
 /* ---------------- الحاوية ---------------- */
 .wrap {
@@ -117,11 +136,22 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ---------------- الشريط العلوي ---------------- */
 .bar {
+  position: relative;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 14px;
+  padding: 13px 18px 13px 14px;
+}
+
+.bar::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--yellow);
 }
 
 .count {
@@ -135,7 +165,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-size: 16px;
 }
 
-.legend { margin-top: 8px; }
+.legend { margin-top: 6px; }
 
 .legend summary {
   cursor: pointer;
@@ -168,18 +198,27 @@ ul { margin: 0; padding: 0; list-style: none; }
 .sect {
   font-size: 15px;
   font-weight: 800;
-  color: var(--ink-2);
-  margin: 20px 4px 10px;
+  color: var(--ink);
+  margin: 22px 4px 10px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+}
+
+.sect::before {
+  content: "";
+  width: 4px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--yellow);
+  flex: 0 0 auto;
 }
 
 .sect::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--line-2);
+  background: var(--line);
 }
 
 /* ---------------- الشبكة ---------------- */
@@ -197,14 +236,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-
-.card.is-active { border-color: var(--line-2); }
 
 .card-top {
   display: flex;
@@ -214,11 +250,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 .ico {
   flex: 0 0 auto;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
   background: var(--yellow-soft);
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--yellow-line);
   display: grid;
   place-items: center;
   color: var(--ink);
@@ -259,20 +295,20 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 .chip--working {
-  background: var(--yellow);
-  color: var(--ink);
-  border: 1px solid var(--yellow-deep);
+  background: var(--yellow-soft);
+  color: #6B5300;
+  border: 1px solid var(--yellow-line);
 }
 
 .chip--partial {
-  background: #FFFDF5;
-  color: #7A5B00;
+  background: var(--paper-3);
+  color: var(--ink-2);
   border: 1px solid var(--line-2);
 }
 
 .chip--stopped {
-  background: #F2F0EA;
-  color: var(--ink-2);
+  background: #F4F1E8;
+  color: var(--ink-3);
   border: 1px solid var(--line-2);
 }
 
@@ -309,7 +345,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-weight: 800;
   min-height: var(--tap);
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 11px;
   border: 1px solid transparent;
   display: inline-flex;
   align-items: center;
@@ -320,27 +356,29 @@ ul { margin: 0; padding: 0; list-style: none; }
   line-height: 1;
 }
 
+/* الحركة الأساسية: أسود */
 .btn--primary {
   background: var(--ink);
-  color: var(--yellow);
+  color: #FFFFFF;
   border-color: var(--ink);
 }
 
 .btn--primary:active { background: #000; }
 
-/* التأكيد والانتقال: أصفر */
+/* التأكيد والانتقال: أصفر فاتح */
 .btn--confirm,
 .btn--go {
-  background: var(--yellow);
+  background: var(--yellow-soft);
   color: var(--ink);
-  border-color: var(--ink);
+  border-color: var(--yellow);
 }
 
 .btn--confirm:active,
-.btn--go:active { background: var(--yellow-deep); }
+.btn--go:active { background: #FFF3D0; }
 
+/* إلغاء وتراجع: أبيض */
 .btn--ghost {
-  background: var(--paper);
+  background: var(--paper-3);
   color: var(--ink-2);
   border-color: var(--line-2);
 }
@@ -361,9 +399,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ---------------- تأكيد الرجوع ---------------- */
 .confirm {
-  border: 1px solid var(--line-2);
-  background: #FFFDF5;
-  border-radius: 13px;
+  border: 1px solid var(--yellow-line);
+  background: var(--yellow-soft);
+  border-radius: 12px;
   padding: 11px;
   display: grid;
   gap: 9px;
@@ -387,23 +425,30 @@ ul { margin: 0; padding: 0; list-style: none; }
 .done {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 13px;
   font-weight: 800;
   color: var(--ink);
   background: var(--yellow-soft);
-  border: 1px solid var(--yellow-deep);
+  border: 1px solid var(--yellow-line);
   border-radius: 11px;
   padding: 7px 10px;
 }
 
 .done::before {
   content: "";
-  width: 9px;
-  height: 9px;
+  width: 4px;
+  height: 14px;
   border-radius: 2px;
-  background: var(--ink);
+  background: var(--yellow);
   flex: 0 0 auto;
+}
+
+/* ---------------- جسم الكارت بعد الرجوع ---------------- */
+.card-body {
+  display: grid;
+  gap: 9px;
+  margin-top: auto;
 }
 
 /* ---------------- حالات فاضية ---------------- */
@@ -424,14 +469,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   text-align: center;
 }
 
-
-/* ---------------- جسم الكارت بعد الرجوع ---------------- */
-.card-body {
-  display: grid;
-  gap: 9px;
-  margin-top: auto;
-}
-
 /* ---------------- مخفي بصريًا لقارئ الشاشة ---------------- */
 .sr-only {
   position: absolute;
@@ -444,6 +481,75 @@ ul { margin: 0; padding: 0; list-style: none; }
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+
+/* ---------------- الملفات: فلتر وبحث ---------------- */
+.files-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 4px 10px;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fchip {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--paper-3);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.fchip[aria-pressed="true"] {
+  background: var(--paper-2);
+  border-color: var(--yellow);
+  color: var(--ink);
+}
+
+.search {
+  flex: 1 1 170px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line-2);
+  background: var(--paper-3);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.search::placeholder { color: var(--ink-3); }
+
+.search:focus {
+  border-color: var(--yellow);
+  outline: none;
+}
+
+.count-line {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin: 0 4px 8px;
+}
+
+.meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-top: 2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
