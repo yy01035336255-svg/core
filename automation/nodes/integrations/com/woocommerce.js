@@ -20,11 +20,11 @@ function wooHint(status, body) {
  woocommerce_rest_cannot_view: 'المفتاح مش معاه صلاحية القراءة — راجع صلاحيات مفتاح WooCommerce.',
  woocommerce_rest_cannot_create: 'المفتاح مش معاه صلاحية الإنشاء (read/write).',
  woocommerce_rest_product_invalid_id: 'معرّف المنتج مش موجود.',
- woocommerce_rest_authentication_error: 'المفتاح أو السر غلط — راجعهم في إعدادات اللوحة.',
+ woocommerce_rest_authentication_error: 'المفتاح أو السر غلط — راجعهم في إعدادات المنصة.',
  rest_no_route: 'المسار مش موجود — تأكد إن WooCommerce مفعّل والرابط صح.'
  };
  if (code && map[code]) return map[code];
- if (status === 401) return 'مفتاح WooCommerce أو السر غلط — راجعهم في إعدادات اللوحة.';
+ if (status === 401) return 'مفتاح WooCommerce أو السر غلط — راجعهم في إعدادات المنصة.';
  if (status === 403) return 'المفتاح مش معاه صلاحية على العملية دي.';
  if (status === 404) return 'المسار مش موجود — راجع رابط الموقع وإن WooCommerce شغال.';
  if (status === 429) return 'طلبات كتير على المتجر — استنى شوية.';
@@ -92,7 +92,7 @@ var node = {
  var secretName = p.secretName || 'wooSecret';
  var ck = secrets[keyName] || '';
  var cs = secrets[secretName] || '';
- if (!ck || !cs) return fail('مفاتيح WooCommerce ناقصة — ضيف Consumer Key و Secret من إعدادات اللوحة (اسم المفتاح: ' + keyName + ' و ' + secretName + ')');
+ if (!ck || !cs) return fail('مفاتيح WooCommerce ناقصة — ضيف Consumer Key و Secret من إعدادات المنصة (اسم المفتاح: ' + keyName + ' و ' + secretName + ')');
  var base = siteBase(p.site);
  if (!base) return fail('رابط المتجر غلط — اكتبه بالشكل https://mystore.com');
 
