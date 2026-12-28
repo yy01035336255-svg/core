@@ -3,7 +3,7 @@
    ------------------------------------------------------------
    بيجمع: مهام المراقبة، التقارير، مكتبة المعرفة (المستندات + القطع)،
    ومحادثات وذاكرة التطبيق من المتصفح. وبينزّله كملف JSON.
-   مش بيتضمن أي مفتاح ولا توكن — المفاتيح بتتحفظ في ⚙️ ومش بتتصدّر.
+   مش بيتضمن أي مفتاح ولا توكن — المفاتيح بتتحفظ في الإعدادات ومش بتتصدّر.
    ============================================================ */
 
 (function () {
@@ -108,7 +108,7 @@
       var kb = Math.round(size / 1024);
       store.set("core.backup.last", new Date().toISOString());
       if (statusEl) {
-        statusEl.textContent = "اتنزلت ✓ — " + count + " عنصر من السحابة + بيانات المتصفح (" + kb + " كيلوبايت). المفاتيح مش متضمنة.";
+        statusEl.textContent = "اتنزلت —"+ count +"عنصر من السحابة + بيانات المتصفح ("+ kb +"كيلوبايت). المفاتيح مش متضمنة.";
         statusEl.className = "status ok";
       }
       return bundle;
@@ -143,7 +143,7 @@
   async function restore(bundle) {
     if (!bundle || bundle.kind !== "backup") throw new Error("الملف مش نسخة احتياطية من التطبيق.");
     var s = session();
-    if (!s) throw new Error("سجّل دخولك من ⚙️ الأول عشان الاسترجاع يتحفظ في حسابك.");
+    if (!s) throw new Error("سجّل دخولك من الإعدادات الأول عشان الاسترجاع يتحفظ في حسابك.");
     var user = s.user.id;
     var counts = { tasks: 0, reports: 0, docs: 0, chunks: 0, local: 0 };
 
@@ -205,7 +205,7 @@
         var bundle = JSON.parse(text);
         var counts = await restore(bundle);
         if (statusEl) {
-          statusEl.textContent = "رجعت ✓ — " + counts.tasks + " مهمة، " + counts.reports + " تقرير، " + counts.docs + " مستند، " + counts.chunks + " قطعة، " + counts.local + " إعداد محلي.";
+          statusEl.textContent = "رجعت —"+ counts.tasks +"مهمة،"+ counts.reports +"تقرير،"+ counts.docs +"مستند،"+ counts.chunks +"قطعة،"+ counts.local +"إعداد محلي.";
           statusEl.className = "status ok";
         }
       } catch (error) {
