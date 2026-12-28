@@ -1372,7 +1372,8 @@
     } catch (e) {}
     var link = doc.createElement("link");
     link.rel = "stylesheet";
-    link.href = href;
+    // كسر الكاش: الستايل بيتحدث مع كل بناء بدل ما يفضل نسخة قديمة
+    link.href = href + (href.indexOf("?") === -1 ? "?" : "&") + "v=" + Date.now();
     link.addEventListener("load", layout);
     doc.head.appendChild(link);
   }
