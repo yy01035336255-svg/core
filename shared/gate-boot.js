@@ -30,7 +30,7 @@ if (!window.YC_CONFIG) {
     var me = (document.currentScript && document.currentScript.src) || "";
     var base = me.replace(/shared\/gate-boot\.js.*$/, "");
     if (!base) return;
-    var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/data-api.js", "assets/sb-compat.js", "assets/latin-digits.js"];
+    var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/data-api.js?v=1.1.1", "assets/sb-compat.js", "assets/latin-digits.js"];
     for (var i = 0; i < srcs.length; i++) {
       if (document.querySelector('script[data-fb-compat-boot="' + srcs[i] + '"]')) continue;
       document.write('<script data-fb-compat-boot="' + srcs[i] + '" src="' + base + srcs[i] + '"><\/script>');
