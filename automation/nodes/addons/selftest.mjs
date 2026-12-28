@@ -67,6 +67,16 @@ const ROUTES = {
   'GET /incidents': [200, { incidents: [{ id: 'P1', title: 'الداتابيز وقعت', status: 'triggered', urgency: 'high', service: { summary: 'api' }, created_at: '2026-12-28T20:00:00Z' }] }],
   'GET /v2/alerts': [200, { data: [{ id: 'o1', message: 'CPU عالي', status: 'open', priority: 'P1', createdAt: '2026-12-28T20:00:00Z' }] }],
   'GET /api/v2/monitors': [200, { data: [{ id: 'm1', attributes: { pronounceable_name: 'الموقع', url: 'https://x.example', status: 'up', paused: false } }] }],
+  'GET /wp-json/wp/v2/posts': [200, [{ id: 5, title: { rendered: 'أول مقال' }, link: 'https://blog/x', date: '2026-12-28', status: 'publish' }]],
+  'GET /ghost/api/content/posts/': [200, { posts: [{ id: 'g1', title: 'مقال جوست', url: 'https://blog/g1', published_at: '2026-12-28', status: 'published' }] }],
+  'GET /v2/sites': [200, { sites: [{ id: 'w1', displayName: 'موقعي', shortName: 'mysite', lastPublished: '2026-12-28' }] }],
+  'GET /rest/v1/designs': [200, { items: [{ id: 'd1', title: 'بوست', urls: { edit_url: 'https://canva/d1' }, created_at: '2026-12-28' }] }],
+  'GET /search/photos': [200, { results: [{ id: 'u1', alt_description: 'بحر', urls: { small: 'https://u/s', full: 'https://u/f' }, user: { name: 'مصور' } }] }],
+  'GET /v1/search': [200, { photos: [{ id: 1, alt: 'مدينة', src: { medium: 'https://p/m', original: 'https://p/o' }, photographer: 'مصور' }] }],
+  'GET /v2/boards': [200, { data: [{ id: 'b1', name: 'خطة', viewLink: 'https://miro/b1', modifiedAt: '2026-12-28' }] }],
+  'GET /v1/me': [200, { data: { id: 'me1', username: 'youssef', name: 'يوسف', url: 'https://medium/@y' } }],
+  'POST /site-list/v2/sites/query': [200, { sites: [{ id: 'wx1', displayName: 'موقع وِكس', viewUrl: 'https://wix/x', published: true }] }],
+  'GET /1.0/commerce/products': [200, { products: [{ id: 'sq1', name: 'منتج', type: 'PHYSICAL', url: 'https://sq/1' }] }],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -108,7 +118,15 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://searchconsole.googleapis.com', MOCK)
   .replace('https://api.pagerduty.com', MOCK)
   .replace('https://api.opsgenie.com', MOCK)
-  .replace('https://uptime.betterstack.com', MOCK), opts);
+  .replace('https://uptime.betterstack.com', MOCK)
+  .replace('https://api.webflow.com', MOCK)
+  .replace('https://api.canva.com', MOCK)
+  .replace('https://api.unsplash.com', MOCK)
+  .replace('https://api.pexels.com', MOCK)
+  .replace('https://api.miro.com', MOCK)
+  .replace('https://api.medium.com', MOCK)
+  .replace('https://www.wixapis.com', MOCK)
+  .replace('https://api.squarespace.com', MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -409,6 +427,58 @@ await check('betterstack: المونيتورز', async () => {
   const r = await run(byId.betterstack, {}, { betterstackKey: 'bs-12345678' });
   assert(r.ok && r.data.items[0].status === 'up', JSON.stringify(r));
   return 'مونيتور up';
+});
+
+await check('wordpress: المقالات', async () => {
+  const r = await run(byId.wordpress, { url: MOCK, kind: 'posts', perPage: 5 });
+  assert(r.ok && r.data.items[0].title === 'أول مقال', JSON.stringify(r));
+  return 'مقال واحد';
+});
+await check('ghost: المقالات', async () => {
+  const r = await run(byId.ghost, { url: MOCK, limit: 5 }, { ghostKey: 'ghost-content-1234' });
+  assert(r.ok && r.data.items[0].title === 'مقال جوست', JSON.stringify(r));
+  return 'مقال جوست';
+});
+await check('webflow: المواقع', async () => {
+  const r = await run(byId.webflow, {}, { webflowKey: 'wf-12345678' });
+  assert(r.ok && r.data.items[0].name === 'موقعي', JSON.stringify(r));
+  return 'موقع واحد';
+});
+await check('canva: التصميمات', async () => {
+  const r = await run(byId.canva, { limit: 5 }, { canvaKey: 'cnv-12345678' });
+  assert(r.ok && r.data.items[0].title === 'بوست', JSON.stringify(r));
+  return 'تصميم واحد';
+});
+await check('unsplash: صور', async () => {
+  const r = await run(byId.unsplash, { query: 'بحر' }, { unsplashKey: 'un-12345678' });
+  assert(r.ok && r.data.items[0].small === 'https://u/s', JSON.stringify(r));
+  assert(seen.some(s => s.key === 'GET /search/photos' && /^Client-ID /.test(s.auth)), 'Client-ID مش واصل');
+  return 'صورة برابط small';
+});
+await check('pexels: صور', async () => {
+  const r = await run(byId.pexels, { query: 'مدينة', kind: 'photos' }, { pexelsKey: 'px-12345678' });
+  assert(r.ok && r.data.items[0].full === 'https://p/o', JSON.stringify(r));
+  return 'صورة برابط أصلي';
+});
+await check('miro: البوردات', async () => {
+  const r = await run(byId.miro, { limit: 5 }, { miroKey: 'miro-12345678' });
+  assert(r.ok && r.data.items[0].name === 'خطة', JSON.stringify(r));
+  return 'بورد واحد';
+});
+await check('medium: حسابي', async () => {
+  const r = await run(byId.medium, { action: 'me' }, { mediumToken: 'mt-12345678' });
+  assert(r.ok && r.data.username === 'youssef', JSON.stringify(r));
+  return 'المستخدم youssef';
+});
+await check('wix: المواقع', async () => {
+  const r = await run(byId.wix, { limit: 5 }, { wixKey: 'wix-12345678' });
+  assert(r.ok && r.data.items[0].name === 'موقع وِكس', JSON.stringify(r));
+  return 'موقع واحد';
+});
+await check('squarespace: المنتجات', async () => {
+  const r = await run(byId.squarespace, {}, { squarespaceKey: 'sq-12345678' });
+  assert(r.ok && r.data.items[0].name === 'منتج', JSON.stringify(r));
+  return 'منتج واحد';
 });
 
 server.close();

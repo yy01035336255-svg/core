@@ -48,6 +48,16 @@ import prometheus from './prometheus.js';
 import pagerduty from './pagerduty.js';
 import opsgenie from './opsgenie.js';
 import betterstack from './betterstack.js';
+import wordpress from './wordpress.js';
+import ghost from './ghost.js';
+import webflow from './webflow.js';
+import canva from './canva.js';
+import unsplash from './unsplash.js';
+import pexels from './pexels.js';
+import miro from './miro.js';
+import medium from './medium.js';
+import wix from './wix.js';
+import squarespace from './squarespace.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
@@ -56,6 +66,7 @@ export var NODES = [
   mailgun, resend, brevo, dialog360, drift,
   hasura, milvus, cockroach, snowflake, bigquery, astra,
   hubspot, pipedrive, activecampaign, klaviyo, convertkit,
-  ga4, plausible, gsc, prometheus, pagerduty, opsgenie, betterstack
+  ga4, plausible, gsc, prometheus, pagerduty, opsgenie, betterstack,
+  wordpress, ghost, webflow, canva, unsplash, pexels, miro, medium, wix, squarespace
 ];
 export default NODES;
