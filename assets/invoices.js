@@ -181,6 +181,15 @@
       : "مبيعات النهاردة: لسه مفيش فواتير النهاردة.";
   }
 
+  /* الفاتورة ممكن تكون اتعملت من «الحسابات/المخزون» (customer + item) أو من المولّد (client + rows) */
+  function clientOf(item) { return item.client || item.customer || ""; }
+  function linesOf(item) {
+    if (item.rows && item.rows.length) return item.rows;
+    if (!item.item) return [];
+    var qty = Number(item.qty) || 1;
+    return [{ name: item.item, qty: qty, price: Number(item.price) || (Number(item.total) || 0) / qty }];
+  }
+
   function renderList() {
     var box = $("inv-list");
     if (!box) return;
@@ -200,10 +209,10 @@
       main.className = "price-main";
       var name = document.createElement("span");
       name.className = "price-name";
-      name.textContent = "فاتورة " + arNum(item.number) + " — " + (item.client || "من غير اسم");
+      name.textContent = "فاتورة " + arNum(item.number) + " — " + (clientOf(item) || "من غير اسم");
       var meta = document.createElement("span");
       meta.className = "price-meta";
-      meta.textContent = item.date + " · " + (item.rows ? item.rows.length : 0) + " بند";
+      meta.textContent = item.date + " · " + linesOf(item).length + " بند";
       main.appendChild(name);
       main.appendChild(meta);
       var tag = document.createElement("span");
@@ -214,12 +223,12 @@
       open.className = "mini";
       open.textContent = "افتح";
       open.addEventListener("click", function () {
-        if ($("inv-client")) $("inv-client").value = item.client || "";
+        if ($("inv-client")) $("inv-client").value = clientOf(item);
         if ($("inv-discount")) $("inv-discount").value = item.discount || 0;
         if ($("inv-tax")) $("inv-tax").value = item.taxPercent || 0;
         var rowsBox = $("inv-rows");
         if (rowsBox) rowsBox.innerHTML = "";
-        (item.rows || []).forEach(function (line) { addRow(line); });
+        linesOf(item).forEach(function (line) { addRow(line); });
         refreshTotal();
         setStatus("فتحت فاتورة " + arNum(item.number) + ".", "ok");
       });

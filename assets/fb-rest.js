@@ -36,6 +36,8 @@
     var app = apps.length ? apps[0] : m.app.initializeApp(c);
     var auth = m.auth.getAuth(app);
     var db = m.fs.getFirestore(app);
+    /* نستنى استرجاع الجلسة المحفوظة، عشان مانطلعش «401» كدّابة أول التحميل */
+    if (auth.authStateReady) await auth.authStateReady();
     if (!auth.currentUser) {
       try { await m.auth.getRedirectResult(auth); } catch (e) {}
     }
@@ -154,7 +156,8 @@
     var filters = filtersOf(params);
     var ref = fs.collection(c.db, table);
     ref = applyFilters(ref, fs, filters);
-    var snap = await fs.getDocs(ref);
+    /* من السيرفر فعلًا، مش من كاش المكتبة */
+    var snap = await (fs.getDocsFromServer || fs.getDocs)(ref);
     var rows = [];
     snap.forEach(function (d) {
       var data = d.data() || {};

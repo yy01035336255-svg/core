@@ -658,8 +658,9 @@
     }
     if (D.invoices) {
       D.invoices().forEach(function (row) {
-        var inRows = (row.rows || []).some(function (line) { return has(line.name); });
-        if (has(row.client) || inRows) out.push("فاتورة " + (row.number || "") + " — " + (row.client || "من غير اسم") + " · " + (row.total || 0) + " ج.م");
+        var inRows = (row.rows || []).some(function (line) { return has(line.name); }) || has(row.item);
+        var who = row.client || row.customer;
+        if (has(who) || inRows) out.push("فاتورة " + (row.number || "") + " — " + (who || "من غير اسم") + " · " + (row.total || 0) + " ج.م");
       });
     }
     if (D.expenses) {

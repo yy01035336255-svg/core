@@ -304,7 +304,7 @@
       var rows = readList(INV);
       if (!rows.length) return no("مفيش فواتير محفوظة لسه.");
       return ok("الفواتير: " + rows.length + "\n" + rows.slice(0, 20).map(function (it) {
-        return "• فاتورة " + clean(it.number, 20) + " — " + clean(it.client || "من غير اسم", 40) + " — " + money(it.total) + " ج.م" + (it.paid === false ? " (آجل)" : "");
+        return "• فاتورة " + clean(it.number, 20) + " — " + clean(it.client || it.customer || "من غير اسم", 40) + " — " + money(it.total) + " ج.م" + (it.paid === false ? " (آجل)" : "");
       }).join("\n"), rows);
     }
   });

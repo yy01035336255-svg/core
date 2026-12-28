@@ -118,10 +118,95 @@
       return made;
     } catch (e) { return "device-unknown"; }
   }
+  /* ---------- حالة المزامنة الحقيقية: مفيش «متزامن» من غير رد من السيرفر ---------- */
+  var errors = {};      /* مفتاح العملية → رسالة آخر فشل */
+  var needAuth = false; /* السيرفر رفض: 401/403 أو جلسة خلصت */
+  var seq = {};         /* رقم آخر كتابة لكل مفتاح */
+  var inflight = 0;
+  var TIMEOUT_MS = 15000;
+
+  function isAuthError(e) {
+    var s = String((e && e.code) || "") + " " + String((e && e.status) || "") + " " + String((e && e.message) || e);
+    return /permission|unauthenticated|unauthorized|sign_in_required|token-expired|\b40[13]\b/i.test(s);
+  }
   function rest(path, opts) {
     if (!root.YC || typeof root.YC.rest !== "function") return Promise.reject(new Error("طبقة الـAPI مش متحمّلة"));
-    return root.YC.rest(path, opts);
+    return new Promise(function (resolve, reject) {
+      /* Firestore من غير نت مابيرجّعش رد خالص، فلازم مهلة */
+      var timer = setTimeout(function () { reject(new Error("السيرفر ما ردّش")); }, TIMEOUT_MS);
+      root.YC.rest(path, opts).then(function (out) {
+        clearTimeout(timer); needAuth = false; resolve(out);
+      }, function (e) { clearTimeout(timer); reject(e); });
+    });
   }
+  function failed(op, e) {
+    lastError = String((e && e.message) || e);
+    errors[op] = lastError;
+    if (isAuthError(e)) needAuth = true;
+    report();
+  }
+  function succeeded(op) {
+    delete errors[op];
+    var left = Object.keys(errors);
+    lastError = left.length ? errors[left[0]] : "";
+    report();
+  }
+  function syncState() {
+    if (needAuth) return "auth";
+    if (Object.keys(errors).length) return "failed";
+    if (inflight || queue().length) return "pending";
+    return "synced";
+  }
+  function result(extra) {
+    var s = syncState();
+    var out = { ok: s === "synced", sync: s, needsLogin: s === "auth", error: "" };
+    if (s === "auth") out.error = "السيرفر رفض الطلب، سجّل الدخول تاني";
+    else if (s === "failed") out.error = lastError;
+    else if (s === "pending") out.error = "لسه فيه تغييرات ما وصلتش السيرفر";
+    Object.keys(extra || {}).forEach(function (k) { out[k] = extra[k]; });
+    return out;
+  }
+  function askLogin() {
+    try { if (root.YC.signOut) root.YC.signOut().catch(function () {}); } catch (e) {}
+    var A = root.CoreAuth;
+    if (A && A.wall) { A.signOut(); A.wall({}); return; }
+    try { ls().removeItem("core.auth.session"); } catch (e) {}
+    root.location.href = HOME;
+  }
+  function report() {
+    var doc = root.document;
+    if (!doc || !doc.body) return;
+    var s = syncState();
+    try { doc.dispatchEvent(new root.CustomEvent("core:sync", { detail: { state: s } })); } catch (e) {}
+    /* الأكاديمية صفحة للطلبة: مانطلبش منهم دخول صاحب المنصة */
+    if (/\/academy\//.test(String(root.location && root.location.pathname))) return;
+    var box = doc.getElementById("core-sync-fail");
+    if (s !== "auth" && s !== "failed") { if (box) box.remove(); return; }
+    if (box && box.getAttribute("data-state") === s) return;
+    if (box) box.remove();
+    box = doc.createElement("div");
+    box.id = "core-sync-fail";
+    box.setAttribute("role", "alert");
+    box.setAttribute("data-state", s);
+    box.setAttribute("dir", "rtl");
+    box.style.cssText = "position:fixed;top:10px;left:10px;right:10px;z-index:9998;max-width:520px;margin:auto;" +
+      "background:#fff7ed;border:2px solid #dc2626;border-radius:14px;padding:10px 14px;text-align:right;" +
+      "color:#991b1b;font-weight:700;font-size:14px;line-height:1.7";
+    var t = doc.createElement("div");
+    t.textContent = s === "auth"
+      ? "المزامنة فشلت: السيرفر رفض الطلب ومحتاج تسجّل دخول تاني. آخر تغييرات محفوظة على الجهاز ده بس."
+      : "المزامنة فشلت: التغييرات ما وصلتش السيرفر، ومحفوظة على الجهاز ده بس.";
+    var b = doc.createElement("button");
+    b.type = "button";
+    b.textContent = s === "auth" ? "سجّل الدخول" : "حاول تاني";
+    b.style.cssText = "margin-top:6px;border:0;border-radius:10px;padding:8px 14px;font:inherit;background:#111;color:#fff;cursor:pointer";
+    b.addEventListener("click", function () { if (s === "auth") askLogin(); else pullAll(true); });
+    box.appendChild(t); box.appendChild(b);
+    doc.body.appendChild(box);
+  }
+  var HOME = (function () {
+    try { return String(root.document.currentScript.src).replace(/assets\/data-api\.js.*$/, ""); } catch (e) { return "../"; }
+  })();
   function state() { return readJson(ls(), STATE_KEY, {}) || {}; }
   function saveState(col, st) { var s = state(); s[col] = st; writeJson(ls(), STATE_KEY, s); }
 
@@ -198,6 +283,11 @@
     });
     var gone = (st.ids || []).filter(function (id) { return ids.indexOf(id) < 0; });
 
+    /* بنسجّل في الطابور قبل الإرسال: لو الصفحة اتقفلت أو اترفض، التغيير مايضيعش */
+    var mine = seq[key] = (seq[key] || 0) + 1;
+    if (fresh.length || gone.length) enqueue(key);
+    inflight += 1;
+
     var work = Promise.resolve();
     if (fresh.length) {
       work = work.then(function () {
@@ -219,12 +309,14 @@
       st.at = now;
       st.seeded = true;
       saveState(col, st);
-      dequeue(key);
-      lastError = "";
+      inflight -= 1;
+      if (seq[key] === mine) dequeue(key);
+      succeeded(key);
       return { ok: true, pushed: fresh.length, removed: gone.length };
     }).catch(function (e) {
+      inflight -= 1;
       enqueue(key);
-      lastError = String((e && e.message) || e);
+      failed(key, e);
       return { ok: false, error: lastError };
     });
   }
@@ -237,6 +329,7 @@
     return rest("/rest/v1/" + col + "?select=*").then(function (rows) {
       var live = (rows || []).filter(function (r) { return r && !r.deleted; });
       var local = readJson(ls(), key, []);
+      succeeded("pull:" + key);
       if (!live.length) {
         /* السيرفر فاضي والجهاز فيه بيانات: بنرفع اللي على الجهاز مرة واحدة */
         if (Array.isArray(local) && local.length) return push(key, local).then(function () { return local; });
@@ -250,10 +343,10 @@
       rowsOut.forEach(function (r) { if (r && r.id) { st.ids.push(String(r.id)); st.hashes[r.id] = hash(r); } });
       saveState(col, st);
       if (before !== JSON.stringify(rowsOut)) { changed = true; notify(key, "api"); }
-      lastError = "";
+      succeeded("pull:" + key);
       return rowsOut;
     }).catch(function (e) {
-      lastError = String((e && e.message) || e);
+      failed("pull:" + key, e);
       return null;
     });
   }
@@ -269,12 +362,19 @@
     var rowKey = (scope === "g" ? "g:" : "") + String(name);
     var body = { id: kvRowId(name, scope), tenant: tenant(), key: rowKey, value: value, deleted: false, updated_at: now };
     writeJson(ls(), "core.api.kvstamp." + rowKey, now);
+    var op = "kv:" + rowKey;
+    var mine = seq[op] = (seq[op] || 0) + 1;
+    enqueue(op);
+    inflight += 1;
     return rest("/rest/v1/" + TOOL_STATE, { method: "POST", body: [body] }).then(function () {
-      dequeue("kv:" + rowKey);
+      inflight -= 1;
+      if (seq[op] === mine) dequeue(op);
+      succeeded(op);
       return { ok: true };
     }).catch(function (e) {
-      enqueue("kv:" + rowKey);
-      lastError = String((e && e.message) || e);
+      inflight -= 1;
+      enqueue(op);
+      failed(op, e);
       return { ok: false, error: lastError };
     });
   }
@@ -283,7 +383,8 @@
     return rest("/rest/v1/" + TOOL_STATE + "?id=eq." + encodeURIComponent(kvRowId(name, scope)), {
       method: "PATCH",
       body: { deleted: true, deleted_at: now, updated_at: now }
-    }).catch(function (e) { lastError = String((e && e.message) || e); return null; });
+    }).then(function (out) { succeeded("kvdel:" + name); return out; })
+      .catch(function (e) { failed("kvdel:" + name, e); return null; });
   }
   function kvPull() {
     return rest("/rest/v1/" + TOOL_STATE + "?select=*").then(function (rows) {
@@ -318,10 +419,11 @@
         n += 1;
       });
       if (n) changedKeys = true;
+      succeeded("pull:kv");
       return seen;
     }).catch(function (e) {
-      lastError = String((e && e.message) || e);
-      return {};
+      failed("pull:kv", e);
+      return null; /* مانعرفش اللي على السيرفر، فمانرفعش فوقه */
     });
   }
 
@@ -427,14 +529,16 @@
   }
   function pullAll(force) {
     if (readyPromise && !force) return readyPromise;
-    if (!force && fresh()) return Promise.resolve({ ok: !lastError, cached: true, error: lastError });
-    readyPromise = Promise.all(Object.keys(MAP).map(function (k) { return pull(k); }))
+    if (!force && fresh() && !queue().length) return Promise.resolve(result({ cached: true }));
+    /* المعلّق بيترفع الأول، وبعدين بنقرا */
+    readyPromise = flush()
+      .then(function () { return Promise.all(Object.keys(MAP).map(function (k) { return pull(k); })); })
       .then(function () { return kvMigrateLegacy(); })
       .then(function () { return kvPull(); })
-      .then(function (seen) { return kvSeed(seen || {}); })
+      .then(function (seen) { return seen ? kvSeed(seen) : 0; })
       .then(function () { return flush(); })
       .then(function () {
-        writeJson(ss(), PULLED_KEY, Date.now());
+        if (syncState() === "synced") writeJson(ss(), PULLED_KEY, Date.now());
         /* البيانات اتغيّرت من جهاز تاني؟ نعرض الصح على طول مرة واحدة في الجلسة */
         try {
           var flag = ss() && ss().getItem("core.api.reloaded");
@@ -443,11 +547,12 @@
             setTimeout(function () { try { root.location.reload(); } catch (e) {} }, 60);
           }
         } catch (e) {}
-        return { ok: !lastError, error: lastError, changed: !!(changed || changedKeys) };
+        report();
+        return result({ changed: !!(changed || changedKeys) });
       })
       .catch(function (e) {
-        lastError = String((e && e.message) || e);
-        return { ok: false, error: lastError };
+        failed("sync", e);
+        return result();
       });
     return readyPromise;
   }
@@ -457,7 +562,11 @@
     try { pullAll(false); } catch (e) {}
     try {
       root.addEventListener("online", function () { pullAll(true); });
-      root.addEventListener("focus", function () { flush(); });
+      root.addEventListener("focus", function () { if (!needAuth) flush(); });
+      root.document.addEventListener("core:auth-changed", function () {
+        needAuth = false; errors = {}; lastError = ""; report();
+        setTimeout(function () { pullAll(true); }, 300);
+      });
     } catch (e) {}
   }
 
@@ -478,7 +587,7 @@
     kvPull: kvPull,
     flush: flush,
     status: function () {
-      return { ok: !lastError, error: lastError, queued: queue(), state: state(), at: readJson(ss(), PULLED_KEY, 0), kvKeys: KV.length };
+      return result({ sync: syncState(), queued: queue(), state: state(), at: readJson(ss(), PULLED_KEY, 0), kvKeys: KV.length });
     }
   };
 

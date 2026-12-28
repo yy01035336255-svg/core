@@ -78,12 +78,13 @@
     var YC = root.YC;
     if (!YC || !YC.rest) return;
     lastWrite = Date.now();
+    setSync("pending");
     try {
       YC.rest("/rest/v1/settings", {
         method: "POST",
         body: [{ id: "tools", master: st.master, tools: st.tools, updatedAt: st.updatedAt }]
-      }).then(function () { setSync("cloud"); }).catch(function () { setSync("local"); });
-    } catch (e) { setSync("local"); }
+      }).then(function () { setSync("cloud"); }).catch(function () { setSync("failed"); });
+    } catch (e) { setSync("failed"); }
   }
   function cloudRead() {
     var YC = root.YC;
@@ -101,12 +102,19 @@
         return true;
       }
       return false;
-    }).catch(function () { setSync("local"); return false; });
+    }).catch(function () { setSync("failed"); return false; });
   }
+  doc.addEventListener("core:sync", function () { setSync(syncState); });
   function setSync(kind) {
     syncState = kind;
     var el = doc.getElementById("panel-sync");
     if (!el) return;
+    /* لو أي جزء تاني من المزامنة فاشل، مانقولش «متزامن» */
+    var data = root.YC && root.YC.data && root.YC.data.status ? root.YC.data.status() : null;
+    if (data && (data.sync === "auth" || data.sync === "failed")) kind = "failed";
+    else if (data && data.sync === "pending" && kind === "cloud") kind = "pending";
+    if (kind === "failed") { el.textContent = "المزامنة فشلت. الحالة محفوظة على الجهاز ده بس، سجّل الدخول تاني أو جرّب بعد شوية."; el.className = "panel-sync panel-sync--local"; return; }
+    if (kind === "pending") { el.textContent = "بتتزامن… لسه السيرفر ما أكدش."; el.className = "panel-sync panel-sync--local"; return; }
     if (kind === "cloud") { el.textContent = "الحالة محفوظة ومتزامنة على كل أجهزتك."; el.className = "panel-sync"; }
     else { el.textContent = "الحالة محفوظة على الجهاز ده. سجّل الدخول من الإعدادات عشان تتزامن على كل أجهزتك."; el.className = "panel-sync panel-sync--local"; }
   }
