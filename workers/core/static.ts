@@ -86,6 +86,14 @@ const PAGE_DIRS = [
   "syscheck", "terminal", "ui", "usage", "versions", "commands",
 ];
 
+/* أسماء مسارات الـWorker نفسها — ممنوع تتفسّر كملفات جذر.
+   من غير السطر ده، أي مسار من مقطع واحد (زي /cf_publish و/forms و/jobs) كان بيتحول
+   لملف جذر فبيرجع 405 Allow: GET, HEAD من serveStatic قبل ما الـrouter يشوفه. */
+const WORKER_ROUTES = [
+  "a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api",
+  "site", "push", "cf_publish", "automation", "api", "oauth",
+];
+
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
   js: "text/javascript; charset=utf-8",
@@ -297,7 +305,8 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
      الممنوع بس: الدوت فايلز وأي اسم شكله سر. */
   const rootFile = pathname.replace(/^\/+/, "");
   const ROOT_DENY = /^(\.|.*\.(env|pem|key|p12|pfx|kdbx)$|.*(secret|token|password|credential|private).*|id_rsa.*)/i;
-  const isRootFile = rootFile.indexOf("/") === -1 && rootFile !== "" && !ROOT_DENY.test(rootFile);
+  const isRootFile = rootFile.indexOf("/") === -1 && rootFile !== "" && !ROOT_DENY.test(rootFile) &&
+    WORKER_ROUTES.indexOf(rootFile) === -1;
   const isShared = isRootFile || pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0 ||
     pathname.indexOf("/agent/") === 0 || pathname.indexOf("/reports/") === 0;
 
