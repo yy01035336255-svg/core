@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
   <script src="../shared/tool-gate.js?v=1.0.0" data-tool="page-hub" data-name="المركز"></script>
+  <script src="../assets/backend-config.js"></script>
+  <script src="../assets/fb-rest.js"></script>
+  <script src="../assets/data-api.js?v=1.2.0"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fffdf7">
@@ -80,8 +83,35 @@
       '<p class="hb-card__role">' + site.role + "</p></a>";
   }
 
+  /* ---------- hub.state: مين مقفول ومين مفتوح ----------
+     الحالة كانت على الجهاز بس، فالقفل ماكانش بيوصل لجهاز تاني.
+     بنسيب الكتابة المحلية زي ما هي وبنرفع نفس الحالة على الـAPI،
+     والسحب بيرجّعها على أي جهاز. */
   function state() { try { return JSON.parse(localStorage.getItem("hub.state") || "{}") || {}; } catch (e) { return {}; } }
-  function save(st) { try { localStorage.setItem("hub.state", JSON.stringify(st)); } catch (e) {} }
+  function save(st) {
+    try { localStorage.setItem("hub.state", JSON.stringify(st || {})); } catch (e) {}
+    pushState();
+  }
+  var pushTimer = null;
+  function pushState() {
+    if (!window.YC || !YC.data || typeof YC.data.kvSet !== "function") return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () {
+      try { YC.data.kvSet("hub.state", state(), "g"); } catch (e) {}
+    }, 600);
+  }
+  /* أي قفل أو فتح بيعدي من CoreSites.setOpen — بنرفعه على طول */
+  try {
+    if (window.CoreSites && typeof CoreSites.setOpen === "function" && !CoreSites.__hubSynced) {
+      var setOpenOrig = CoreSites.setOpen;
+      CoreSites.setOpen = function (id, open) {
+        var r = setOpenOrig.apply(this, arguments);
+        pushState();
+        return r;
+      };
+      CoreSites.__hubSynced = true;
+    }
+  } catch (e) {}
   function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
 
@@ -228,6 +258,13 @@
 
   render();
   try { window.addEventListener("core:auth-changed", render); window.addEventListener("storage", render); } catch (e) {}
+
+  /* اسحب آخر حالة من السيرفر قبل ما ترسم، عشان القفل يبان على أي جهاز */
+  try {
+    if (window.YC && YC.data && typeof YC.data.pullAll === "function") {
+      YC.data.pullAll(false).then(function () { render(); }, function () {});
+    }
+  } catch (e) {}
 
   if (window.CoreShell) CoreShell.mount({ name: "المركز", logo: "../shared/logo.svg", hub: "../hub/" });
 })();
