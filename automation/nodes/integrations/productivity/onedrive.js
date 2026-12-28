@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { fetchBlob, netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://graph.microsoft.com/v1.0/me/drive';
-var HINTS = { 401: 'توكن مايكروسوفت غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية Files.', 404: 'الملف أو المسار مش موجود.' };
+var HINTS = { 401: 'توكن مايكروسوفت غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية Files.', 404: 'الملف أو المسار مش موجود.' };
 
 var node = {
  id: 'onedrive',
@@ -35,7 +35,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'onedriveToken';
  var token = pick(secrets, [keyName, 'onedriveToken']);
- if (!token) return fail('توكن مايكروسوفت مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن مايكروسوفت مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var auth = { Authorization: 'Bearer ' + token };
  var mode = p.mode || 'search';
