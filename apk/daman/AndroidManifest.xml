@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ضمان — جواز الجهاز
+  تطبيق أندرويد بدون أي صلاحية: كل حاجة محلية، مفيش إنترنت ولا كاميرا ولا تخزين.
+  الحزمة eg.daman.app ولازم تطابق اسم الحزمة في MainActivity.java
+  (غلط هنا = ClassNotFoundException والتطبيق ما بيفتحش).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="eg.daman.app"
+    android:versionCode="20"
+    android:versionName="1.2">
+
+    <application
+        android:label="ضمان"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

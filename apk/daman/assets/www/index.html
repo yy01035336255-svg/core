@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light">
+<title>ضمان — جواز الجهاز</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="logo">ض</div>
+      <div>
+        <div class="brand-name" id="shopNameTop">ضمان</div>
+        <div class="brand-sub">جواز الجهاز</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnScanTop" title="مسح ضمان" aria-label="مسح ضمان">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>
+        <path d="M4 12h16"/>
+      </svg>
+    </button>
+  </header>
+
+  <main id="views">
+
+    <!-- ================= HOME ================= -->
+    <section class="view active" id="view-home">
+      <div id="setupBanner" class="banner hidden">
+        <span>كمّل بيانات المحل عشان الجواز يطلع باسمك</span>
+        <button class="link" data-goto="settings">اضبط</button>
+      </div>
+
+      <div class="hero">
+        <div class="hero-kicker">دفتر الضمانات</div>
+        <div class="hero-title" id="heroShop">محل الصيانة</div>
+        <div class="hero-sub" id="heroSub">اضغط «ضمان جديد» وسلّم العميل كود يقدر يتحقق منه في أي وقت.</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-num" id="statActive">0</div>
+          <div class="stat-lbl">ضمان نشط</div>
+        </div>
+        <div class="stat warn">
+          <div class="stat-num" id="statSoon">0</div>
+          <div class="stat-lbl">بينتهي خلال 7 أيام</div>
+        </div>
+        <div class="stat dim">
+          <div class="stat-num" id="statDone">0</div>
+          <div class="stat-lbl">منتهي</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary big" data-goto="new">ضمان جديد +</button>
+        <button class="btn ghost big" id="btnScanHome">مسح ضمان</button>
+      </div>
+
+      <div class="section-head">
+        <h2>آخر الضمانات</h2>
+        <button class="link" data-goto="list">الكل</button>
+      </div>
+      <div id="homeList" class="list"></div>
+    </section>
+
+    <!-- ================= LIST ================= -->
+    <section class="view" id="view-list">
+      <div class="section-head top">
+        <h2>الضمانات</h2>
+        <span class="count" id="listCount">0</span>
+      </div>
+      <div class="search">
+        <input id="searchInput" type="search" placeholder="ابحث بالاسم أو الموبايل أو الكود">
+      </div>
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-filter="all">الكل</button>
+        <button class="chip" data-filter="active">نشط</button>
+        <button class="chip" data-filter="soon">بينتهي</button>
+        <button class="chip" data-filter="expired">منتهي</button>
+      </div>
+      <div id="fullList" class="list"></div>
+    </section>
+
+    <!-- ================= NEW ================= -->
+    <section class="view" id="view-new">
+      <div class="section-head top"><h2>ضمان جديد</h2></div>
+      <div class="form">
+        <label class="field">
+          <span>نوع الجهاز</span>
+          <div class="chips" id="deviceChips">
+            <button class="chip active" data-dev="phone">موبايل</button>
+            <button class="chip" data-dev="laptop">لابتوب</button>
+            <button class="chip" data-dev="screen">شاشة</button>
+            <button class="chip" data-dev="other">حاجة تانية</button>
+          </div>
+        </label>
+        <div class="row">
+          <label class="field"><span>الماركة</span><input id="fBrand" placeholder="سامسونج / شاومي ..."></label>
+          <label class="field"><span>الموديل</span><input id="fModel" placeholder="A54 / Redmi 12 ..."></label>
+        </div>
+        <div class="row">
+          <label class="field"><span>اسم العميل</span><input id="fCustomer" placeholder="الاسم"></label>
+          <label class="field"><span>موبايل العميل</span><input id="fPhone" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+        </div>
+        <label class="field"><span>الإصلاح اللي اتعمل</span><textarea id="fRepair" rows="2" placeholder="تغيير شاشة أصلية / تغيير بطارية ..."></textarea></label>
+        <label class="field"><span>المبلغ (جنيه)</span><input id="fPrice" inputmode="numeric" placeholder="0"></label>
+        <label class="field"><span>مدة الضمان (شهور)</span>
+          <div class="chips months" id="monthsChips">
+            <button class="chip" data-months="1">1</button>
+            <button class="chip" data-months="3">3</button>
+            <button class="chip active" data-months="6">6</button>
+            <button class="chip" data-months="12">12</button>
+          </div>
+        </label>
+        <button class="btn primary big" id="btnCreate">إصدار الضمان</button>
+        <div class="hint">هيتولّد كود QR فيه بيانات الضمان، وتقدر تبعته للعميل على واتساب.</div>
+      </div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section class="view" id="view-settings">
+      <div class="section-head top"><h2>الإعدادات</h2></div>
+      <div class="form">
+        <label class="field"><span>اسم المحل</span><input id="sName" placeholder="اسم المحل اللي هيظهر على الجواز"></label>
+        <label class="field"><span>موبايل المحل</span><input id="sPhone" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+        <label class="field"><span>رقم سري للتحقق (4 أرقام)</span><input id="sPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label>
+        <label class="field"><span>مدة الضمان الافتراضية (شهر)</span><input id="sMonths" inputmode="numeric" placeholder="6"></label>
+        <button class="btn primary big" id="btnSaveShop">حفظ</button>
+        <div class="divider"></div>
+        <div class="section-head"><h2>نسخة احتياطية</h2></div>
+        <div class="row">
+          <button class="btn ghost" id="btnExport">نسخ البيانات</button>
+          <button class="btn ghost" id="btnImport">استرجاع</button>
+        </div>
+        <div class="hint" id="backupHint">البيانات محفوظة على الموبايل بس. انسخها في مكان آمن من وقت للتاني.</div>
+        <div class="divider"></div>
+        <div class="section-head"><h2>تشخيص</h2></div>
+        <button class="btn ghost" id="btnDiag" style="width:100%">اعرض حالة التطبيق</button>
+        <div id="diagBox" class="diag hidden"></div>
+        <div class="divider"></div>
+        <div class="about">
+          <div><b>ضمان — جواز الجهاز</b> · الإصدار 1.2</div>
+          <div>شغل أوفلاين بالكامل: مفيش سيرفر ومفيش حساب، والكود نفسه هو الضمان.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav id="tabbar">
+    <button class="tab active" data-goto="home" aria-label="الرئيسية">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+      <span>الرئيسية</span>
+    </button>
+    <button class="tab" data-goto="list" aria-label="الضمانات">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+      <span>الضمانات</span>
+    </button>
+    <button class="tab" data-goto="new" aria-label="ضمان جديد">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      <span>جديد</span>
+    </button>
+    <button class="tab" data-goto="settings" aria-label="الإعدادات">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+
+  <!-- ============ DETAIL SHEET ============ -->
+  <div id="sheetWrap" class="sheet-wrap hidden">
+    <div class="sheet" id="sheet">
+      <div class="sheet-grip"></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ SCAN PANEL ============ -->
+  <div id="scanWrap" class="sheet-wrap hidden">
+    <div class="sheet" id="scanSheet">
+      <div class="sheet-grip"></div>
+      <div class="section-head"><h2>مسح ضمان</h2><button class="link" id="btnCloseScan">إغلاق</button></div>
+      <div class="hint">صوّر كود الضمان اللي مع العميل، والتطبيق يقراه ويتحقق إنه صادر من المحل.</div>
+      <button class="btn primary big" id="btnPickPhoto" style="width:100%">افتح الكاميرا أو اختار صورة</button>
+      <div class="divider"></div>
+      <div class="hint">أو دخّل كود الضمان يدوي:</div>
+      <div class="row">
+        <input id="manualCode" placeholder="مثال: A7K2-9F3" class="manual">
+        <button class="btn ghost" id="btnManual">تحقق</button>
+      </div>
+      <div id="scanResult"></div>
+    </div>
+  </div>
+
+  <canvas id="scanCanvas" class="hidden"></canvas>
+  <input type="file" id="fileInput" accept="image/*" capture="environment" class="hidden">
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="vendor/sha256.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
