@@ -402,7 +402,7 @@
     box.style.cssText = [
       "position:fixed", "inset:0", "z-index:2147483000", "display:flex",
       "align-items:center", "justify-content:center", "padding:22px",
-      "background:radial-gradient(1200px 600px at 80% -10%,#12786a 0%,#0b3b33 45%,#07211d 100%)",
+      "background:radial-gradient(1200px 600px at 80% -10%,#111111 0%,#111111 45%,#111111 100%)",
       "font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif", "color:#fff"
     ].join(";");
 
@@ -422,17 +422,17 @@
     box.innerHTML = '<div style="width:100%;max-width:420px;text-align:center">'
       + '<img src="assets/logo.svg" alt="" style="width:76px;height:76px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))">'
       + '<h1 style="margin:0;font-size:27px;font-weight:800;letter-spacing:.2px">مستر يوسف</h1>'
-      + '<p style="margin:6px 0 26px;font-size:15px;color:#bfe3da">لوحة التحكم — الدخول مطلوب</p>'
+      + '<p style="margin:6px 0 26px;font-size:15px;color:#fffaeb">لوحة التحكم — الدخول مطلوب</p>'
       + '<div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 16px">'
       + buttons
       + '<div style="margin-top:16px;text-align:right">'
       + '<input id="core-wall-email" type="email" autocomplete="username" placeholder="الإيميل" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:inherit">'
       + '<input id="core-wall-pass" type="password" autocomplete="current-password" placeholder="الباسورد" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:inherit">'
-      + '<button id="core-wall-go" type="button" style="width:100%;margin-top:10px;padding:14px 18px;border-radius:14px;border:0;background:#17a08a;color:#fff;font:inherit;font-weight:700;cursor:pointer">دخول بالإيميل</button>'
+      + '<button id="core-wall-go" type="button" style="width:100%;margin-top:10px;padding:14px 18px;border-radius:14px;border:0;background:#facc15;color:#fff;font:inherit;font-weight:700;cursor:pointer">دخول بالإيميل</button>'
       + '</div>'
       + '<p id="core-wall-msg" style="margin:14px 0 0;font-size:13px;color:#ffd9d9;min-height:18px"></p>'
       + '</div>'
-      + '<p style="margin:18px 0 0;font-size:12px;color:#8fb7ae">جلسة واحدة تفتح اللوحة وكل أدواتها على جهازك.</p>'
+      + '<p style="margin:18px 0 0;font-size:12px;color:#facc15">جلسة واحدة تفتح اللوحة وكل أدواتها على جهازك.</p>'
       + '</div>';
 
     /* لو فيه بوابة قديمة على الصفحة، اتشال — البوابة الجديدة هي اللي تبان */
