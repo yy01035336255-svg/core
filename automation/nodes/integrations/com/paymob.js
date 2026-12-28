@@ -84,7 +84,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'paymobKey';
  var apiKey = secrets[keyName] || '';
- if (!apiKey) return fail('مفتاح Paymob مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!apiKey) return fail('مفتاح Paymob مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var timeoutMs = Number(p.timeoutMs) || 25000;
  var mode = p.mode || 'checkout';
 
