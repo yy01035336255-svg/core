@@ -19,7 +19,12 @@
    بسيطة من الاستخدام الزايد لكل IP.
    ============================================================ */
 
-const ALLOWED_ORIGIN = "*"; // تقدر تحطها على نطاق صفحتك بدل *
+/* أصل المنصة بس — كان "*" فأي صفحة تقدر تنادي الوكيل. */
+const ALLOWED_ORIGINS = ["https://yy01035336255-svg.github.io", "https://core.yy01035336255.workers.dev"];
+function allowOrigin(request) {
+  const origin = (request && request.headers && request.headers.get("Origin")) || "";
+  return ALLOWED_ORIGINS.indexOf(origin) !== -1 ? origin : ALLOWED_ORIGINS[0];
+}
 const MAX_RESULTS = 8;
 const CACHE_SECONDS = 600;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36";
@@ -41,7 +46,7 @@ function rateLimited(ip) {
 
 function cors(extra) {
   return Object.assign({
-    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+    "Access-Control-Allow-Origin": allowOrigin(request),
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Content-Type": "application/json; charset=utf-8",

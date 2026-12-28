@@ -43,16 +43,21 @@ const ALIASES = {
   review: "analysis",
 };
 
+/* الأصل المسموح: أصل المنصة بس. مفيش "*" افتراضي — أي حد يلاقي رابط الـWorker
+   كان يقدر ينادي عليه ويصرف من رصيد المفتاح. */
+const DEFAULT_ORIGINS = [
+  "https://yy01035336255-svg.github.io",
+  "https://core.yy01035336255.workers.dev",
+];
+
 function corsHeaders(env, request) {
-  const allowed = String(env.ALLOWED_ORIGINS || "*")
+  const configured = String(env.ALLOWED_ORIGINS || "")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
+  const allowed = configured.length ? configured : DEFAULT_ORIGINS;
   const origin = request.headers.get("Origin") || "";
-  let allowOrigin = "*";
-  if (!allowed.includes("*")) {
-    allowOrigin = allowed.includes(origin) ? origin : allowed[0] || "null";
-  }
+  const allowOrigin = allowed.includes(origin) ? origin : allowed[0];
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -162,8 +167,17 @@ export default {
       return reply({ ok: false, error: "POST only" }, 405, headers);
     }
 
+    /* التوكن إجباري: من غيره الـWorker مقفول. قبل كده كان اختياري،
+       ومعناه إن أي حد يلاقي اللينك يصرف من رصيد OpenRouter. */
     const token = (env.GATEWAY_TOKEN || "").trim();
-    if (token && request.headers.get("x-gateway-token") !== token) {
+    if (!token) {
+      return reply(
+        { ok: false, error: "gateway locked: set GATEWAY_TOKEN as a secret before using it" },
+        503,
+        headers,
+      );
+    }
+    if (request.headers.get("x-gateway-token") !== token) {
       return reply({ ok: false, error: "missing or wrong x-gateway-token" }, 401, headers);
     }
 
