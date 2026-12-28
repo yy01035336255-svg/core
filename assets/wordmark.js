@@ -133,7 +133,7 @@
         if (!svg) { setStatus("اكتب اسم الشعار الأول.", "bad"); return; }
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(svg).then(function () { setStatus("كود الشعار اتنسخ ✓", "ok"); }, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
+            navigator.clipboard.writeText(svg).then(function () { setStatus("كود الشعار اتنسخ","ok"); }, function () { setStatus("المتصفح مش سامح بالنسخ.","bad"); });
             return;
           }
           var temp = document.createElement("textarea");
@@ -142,7 +142,7 @@
           temp.select();
           document.execCommand("copy");
           document.body.removeChild(temp);
-          setStatus("كود الشعار اتنسخ ✓", "ok");
+          setStatus("كود الشعار اتنسخ","ok");
         } catch (error) { setStatus("المتصفح مش سامح بالنسخ.", "bad"); }
       });
     }
