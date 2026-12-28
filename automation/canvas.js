@@ -10,7 +10,8 @@
     if (m.length === 3) m = m[0] + m[0] + m[1] + m[1] + m[2] + m[2];
     if (!/^[0-9a-fA-F]{6}$/.test(m)) return "#111111";
     var r = parseInt(m.slice(0, 2), 16), g = parseInt(m.slice(2, 4), 16), b = parseInt(m.slice(4, 6), 16);
-    if (g > r + 18 && g > b + 18) return "#111111";
+    /* أي لون أخضر أو تركواز أو زيتي بيتحوّل لأسود — مفيش أخضر خالص */
+    if (g >= r && g >= b && g > 70) return "#111111";
     return "#" + m.toLowerCase();
   }
 
