@@ -8,8 +8,15 @@ import baserow from './baserow.js';
 import nocodb from './nocodb.js';
 import seatable from './seatable.js';
 import appsscript from './appsscript.js';
+import argocd from './argocd.js';
+import argoworkflows from './argoworkflows.js';
+import rundeck from './rundeck.js';
+import camunda from './camunda.js';
 
-export const NODES = [apify, browserless, smartsheet, coda, baserow, nocodb, seatable, appsscript];
+export const NODES = [
+  apify, browserless, smartsheet, coda, baserow, nocodb, seatable, appsscript,
+  argocd, argoworkflows, rundeck, camunda
+];
 export const MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 export function getNode(id) { return MAP[id] || null; }
 export default NODES;
