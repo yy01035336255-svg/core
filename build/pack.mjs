@@ -52,6 +52,10 @@ if (existsSync(builtAssets)) {
     /* agentbuild.js: agent/build.html بيحمّله في الصفحة · fb.js: assets/a11y-queue.js
        بيحمّله وقت الطلب — الاتنين كانوا بيتمسحوا من dist فالصفحة كانت بتاخد 404 */
     if (name === "agentbuild.js" || name === "fb.js") continue;
+    /* الشريط العائم: الصفحات المستقلة (stock, apps, hub...) بتحمّله كملف
+       مستقل لأنها مش بتحمّل الباندل. لو اتشال من dist بيبقى 404 والإيجنت
+       مايظهرش برّه اللوحة. */
+    if (name === "agentbar.js") continue;
     rmSync(join(builtAssets, name));
   }
 }

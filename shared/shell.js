@@ -104,7 +104,7 @@
       if (doc.getElementById("ph-orb-wrap")) return;
       if (doc.querySelector('script[src*="agentbar.js"]')) return;
       var tag = doc.createElement("script");
-      tag.src = "../assets/agentbar.js?v=1.0.0";
+      tag.src = "../assets/agentbar.js?v=1.0.1";
       tag.defer = true;
       doc.head.appendChild(tag);
     } catch (e) {}
