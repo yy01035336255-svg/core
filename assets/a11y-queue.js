@@ -45,8 +45,25 @@
 
   /* ---------- العمليات على Firestore ---------- */
 
+  /* «أي جهاز» مش جهاز: الـworker بيدوّر على device_id مطابق بالظبط،
+     فصف بـ"any" بيدخل الطابور ومش بيتنفّذ أبدًا. بنختار جهاز حقيقي هنا
+     قبل الكتابة، ولو مش ممكن بنرفض بدل ما نسجّل أمر مش هيتنفّذ. */
+  async function realDevice(deviceId) {
+    var wanted = String(deviceId || "").trim();
+    if (wanted && wanted !== "any") return wanted;
+    var list = [];
+    try { list = await devices(); } catch (e) { list = []; }
+    var ids = (list || []).map(function (d) {
+      return String((d && (d.device_id || d._id)) || "").trim();
+    }).filter(Boolean);
+    if (!ids.length) throw new Error("مفيش جهاز مسجّل — افتح تطبيق مساعد يوسف على التليفون الأول.");
+    if (ids.length > 1) throw new Error("فيه " + ids.length + " أجهزة مسجّلة — اختار الجهاز من القائمة.");
+    return ids[0];
+  }
+
   async function create(action, payload, deviceId) {
     if (!ready()) throw new Error("محتاج تسجيل دخول الأول");
+    var target = await realDevice(deviceId);
     var id = newId();
     var u = null;
     try { u = await fb().user(); } catch (e) {}
@@ -54,7 +71,7 @@
       id: id,
       action: action,
       payload: payload || {},
-      device_id: deviceId || "any",
+      device_id: target,
       status: "pending",
       created_at: new Date().toISOString(),
       created_by: (u && u.uid) || "owner"
@@ -564,9 +581,9 @@
       }
       send.disabled = true;
       msg.textContent = "بيتبعت…";
-      create(a, payload, devSel.value).then(function () {
+      create(a, payload, devSel.value).then(function (row) {
         input.value = "";
-        msg.textContent = "اتسجّل ✓";
+        msg.textContent = "اتسجّل ✓ — رايح لجهاز " + String((row && row.device_id) || "") + " ومستني ينفّذه";
         return reload();
       }).catch(function (e) {
         msg.textContent = "مش عارف يبعت: " + (e && e.message ? e.message : "خطأ");
