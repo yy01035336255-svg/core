@@ -74,7 +74,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'whatsappToken';
  var token = secrets[keyName] || secrets.whatsappToken || '';
- if (!token) return fail('توكن واتساب مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن واتساب مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var phoneId = String(template(p.phoneId, { input: ctx.input, vars: ctx.vars || {}, params: p }) || '').trim()
  || String(secrets.whatsappPhoneId || '').trim();
  if (!phoneId) return fail('معرّف رقم الإرسال (Phone number ID) مطلوب — تلاقيه في إعدادات WhatsApp في Meta');
