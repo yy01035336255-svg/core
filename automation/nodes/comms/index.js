@@ -13,8 +13,13 @@ import postmark from './postmark.js';
 import vonage from './vonage.js';
 import messagebird from './messagebird.js';
 import infobip from './infobip.js';
+import intercom from './intercom.js';
+import mailchimp from './mailchimp.js';
+import onesignal from './onesignal.js';
+import fcm from './fcm.js';
+import ably from './ably.js';
 
-export const NODES = [teams, zoom, meet, webex, matrix, zendesk, freshdesk, outlook, sendgrid, postmark, vonage, messagebird, infobip];
+export const NODES = [teams, zoom, meet, webex, matrix, zendesk, freshdesk, outlook, sendgrid, postmark, vonage, messagebird, infobip, intercom, mailchimp, onesignal, fcm, ably];
 export const MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 export function getNode(id) { return MAP[id] || null; }
 export default NODES;
