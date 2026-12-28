@@ -260,9 +260,25 @@
     return out;
   }
 
+  /* التقارير: قراءة مباشرة من Firestore — مجموعة watch_reports.
+     بنرجّع حالة واضحة بدل ما القسم يفضل فاضي من غير سبب. */
   async function loadReports() {
-    var rows = await sbRest("/rest/v1/watch_reports?select=title,kind,body,created_at&order=created_at.desc&limit=5");
-    return Array.isArray(rows) ? rows : [];
+    if (!window.YC || typeof window.YC.rest !== "function") {
+      return { state: "error", rows: [], message: "طبقة Firestore مش محمّلة." };
+    }
+    try {
+      var rows = await window.YC.rest("/rest/v1/watch_reports?select=title,kind,body,created_at&order=created_at.desc&limit=5");
+      var list = Array.isArray(rows) ? rows : [];
+      return list.length ? { state: "ok", rows: list } : { state: "empty", rows: [] };
+    } catch (error) {
+      return { state: "error", rows: [], message: String((error && error.message) || error) };
+    }
+  }
+
+  function reportsMessage(state) {
+    if (!state || state.state === "out") return "التقارير بتظهر لما تسجّل دخولك من ⚙️.";
+    if (state.state === "error") return "مش قادر أجيب التقارير دلوقتي: " + (state.message || "خطأ غير معروف");
+    return "مفيش تقارير لسه — أول تقرير يوصلك هيظهر هنا.";
   }
 
   // ---------------------------------------------------------- تشغيل فوري في المتصفح
@@ -358,15 +374,16 @@
       listEl.appendChild(el("p", "muted", "المهام بتشتغل لوحدها لما تسجّل دخولك من ⚙️ (الحساب اللي عملته). من غير دخول، تقدر تشغّل مهمة على طول من غير جدولة."));
       return;
     }
-    var tasks = [], reports = [];
+    var tasks = [];
     try {
       tasks = await loadTasks();
-      reports = await loadReports();
     } catch (error) {
       listEl.innerHTML = "";
       listEl.appendChild(el("p", "muted", "مش قادر أجيب المهام دلوقتي: " + error.message));
       return;
     }
+    var reportsState = await loadReports();
+    var reports = reportsState.rows || [];
 
     listEl.innerHTML = "";
     if (reports.length) {
@@ -381,6 +398,10 @@
         reportBox.appendChild(row);
       });
       listEl.appendChild(reportBox);
+    } else {
+      var emptyReports = el("p", "muted", reportsMessage(reportsState));
+      emptyReports.setAttribute("data-reports-empty", "1");
+      listEl.appendChild(emptyReports);
     }
 
     if (!tasks.length) {
@@ -451,6 +472,8 @@
         text.split("\n").forEach(function (line) { if (line.trim()) box.appendChild(el("p", "task-report-line", line)); });
         var holder = listEl.querySelector(".task-reports");
         if (!holder) {
+          var staleEmpty = listEl.querySelector("[data-reports-empty]");
+          if (staleEmpty && staleEmpty.remove) staleEmpty.remove();
           holder = el("div", "task-reports");
           holder.appendChild(el("h3", "", "آخر نتايج المهام"));
           listEl.insertBefore(holder, listEl.firstChild);
@@ -507,3 +530,4 @@
 
   window.CoreTasks = { parse: parseTask, describe: describe, load: loadTasks, add: addTask, update: updateTask, remove: deleteTask, render: renderList };
 })();
+

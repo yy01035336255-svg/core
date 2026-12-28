@@ -79,9 +79,27 @@
     return { all: list, active: active };
   }
 
+  /* التقارير: قراءة مباشرة من Firestore — مجموعة watch_reports.
+     بنرجّع حالة واضحة بدل ما المكان يفضل فاضي من غير سبب:
+     out = مش مسجّل دخول · empty = مفيش تقارير · error = القراءة فشلت. */
   async function loadReports() {
-    var rows = await rest("/rest/v1/watch_reports?select=title,kind,body,created_at&order=created_at.desc&limit=3");
-    return Array.isArray(rows) ? rows : [];
+    if (!session()) return { state: "out", rows: [] };
+    if (!window.YC || typeof window.YC.rest !== "function") {
+      return { state: "error", rows: [], message: "طبقة Firestore مش محمّلة." };
+    }
+    try {
+      var rows = await window.YC.rest("/rest/v1/watch_reports?select=title,kind,body,created_at&order=created_at.desc&limit=3");
+      var list = Array.isArray(rows) ? rows : [];
+      return list.length ? { state: "ok", rows: list } : { state: "empty", rows: [] };
+    } catch (error) {
+      return { state: "error", rows: [], message: String((error && error.message) || error) };
+    }
+  }
+
+  function reportsMessage(state) {
+    if (!state || state.state === "out") return "التقارير بتظهر لما تسجّل دخولك من ⚙️.";
+    if (state.state === "error") return "مش قادر أجيب التقارير دلوقتي: " + (state.message || "خطأ غير معروف");
+    return "مفيش تقارير لسه — أول تقرير يوصلك هيظهر هنا.";
   }
 
   async function loadDocs() {
@@ -136,21 +154,23 @@
     var atEl = $("home-at");
     if (latestEl) {
       latestEl.innerHTML = "";
-      if (report.reports.length) {
-        var latest = report.reports[0];
+      var reportsState = report.reports || { state: "empty", rows: [] };
+      var reports = reportsState.rows || [];
+      if (reports.length) {
+        var latest = reports[0];
         var box = el("div", "home-report");
         box.appendChild(el("div", "home-report-head", (latest.title || "تقرير") + " · " + when(latest.created_at)));
         box.appendChild(el("p", "home-report-body", String(latest.body || "").slice(0, 320)));
         latestEl.appendChild(box);
-        if (report.reports.length > 1) {
+        if (reports.length > 1) {
           var more = el("div", "home-more");
-          report.reports.slice(1).forEach(function (item) {
+          reports.slice(1).forEach(function (item) {
             more.appendChild(el("div", "home-more-row", (item.title || "تقرير") + " · " + when(item.created_at)));
           });
           latestEl.appendChild(more);
         }
       } else {
-        latestEl.appendChild(el("p", "muted", "مفيش تقارير لسه. أول مهمة هتشتغل هتكتب هنا."));
+        latestEl.appendChild(el("p", "muted", reportsMessage(reportsState)));
       }
     }
 
@@ -209,7 +229,7 @@
   }
 
   async function load() {
-    var report = { tasks: { all: [], active: [] }, reports: [], docs: 0, db: "مش متاح", worker: "…", test: null };
+    var report = { tasks: { all: [], active: [] }, reports: { state: "out", rows: [] }, docs: 0, db: "مش متاح", worker: "…", test: null };
     // حالة الموقع وآخر اختبار مش محتاجين تسجيل دخول — بنجيبهم على طول
     try { report.health = await siteHealth(); } catch (error) {}
     try { report.test = await lastTest(); } catch (error) {}
@@ -231,13 +251,14 @@
       report.tasks = await loadTasks();
       report.db = "متصل";
     } catch (error) { report.db = "مش متاح"; }
-    try { report.reports = await loadReports(); } catch (error) {}
+    try { report.reports = await loadReports(); }
+    catch (error) { report.reports = { state: "error", rows: [], message: String((error && error.message) || error) }; }
     try { report.docs = await loadDocs(); } catch (error) {}
     try { report.test = await lastTest(); } catch (error) {}
     try { report.worker = await workerReady(); } catch (error) { report.worker = "error"; }
     try { report.health = await siteHealth(); } catch (error) {}
     render(report);
-    toggleEmpty(!((report.tasks && report.tasks.all && report.tasks.all.length) || (report.reports && report.reports.length)));
+    toggleEmpty(!((report.tasks && report.tasks.all && report.tasks.all.length) || (((report.reports && report.reports.rows) || []).length)));
   }
 
   function toggleEmpty(show) {
@@ -817,3 +838,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
+
