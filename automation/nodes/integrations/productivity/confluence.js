@@ -3,7 +3,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../../_util.js';
 import { escapeHtml, netError, apiError, pick, num } from '../_lib.js';
 
-var HINTS = { 401: 'إيميل أتلاسيان أو التوكن غلط — راجعهم في إعدادات اللوحة.', 403: 'الحساب مش معاه صلاحية على المساحة.', 404: 'الصفحة أو المساحة مش موجودة.' };
+var HINTS = { 401: 'إيميل أتلاسيان أو التوكن غلط — راجعهم في إعدادات المنصة.', 403: 'الحساب مش معاه صلاحية على المساحة.', 404: 'الصفحة أو المساحة مش موجودة.' };
 
 function toStorage(text) {
  return String(text || '').split('\n').map(function (line) {
@@ -42,7 +42,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var email = pick(secrets, [p.emailName || 'atlassianEmail', 'atlassianEmail']);
  var token = pick(secrets, [p.tokenName || 'atlassianToken', 'atlassianToken']);
- if (!email || !token) return fail('مفاتيح أتلاسيان ناقصة — ضيف atlassianEmail وatlassianToken من إعدادات اللوحة');
+ if (!email || !token) return fail('مفاتيح أتلاسيان ناقصة — ضيف atlassianEmail وatlassianToken من إعدادات المنصة');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var site = template(p.site, scope).trim().replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(site)) site = 'https://' + site;
