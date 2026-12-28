@@ -146,15 +146,6 @@ h1, h2, h3, p { margin: 0; }
   margin-bottom: 14px;
 }
 
-.card > h2::before {
-  content: "";
-  width: 4px;
-  height: 18px;
-  border-radius: 3px;
-  background: var(--yellow);
-  flex: 0 0 auto;
-}
-
 /* ---------------- الحقول ---------------- */
 .field { margin-bottom: 14px; }
 .field:last-of-type { margin-bottom: 0; }
@@ -342,13 +333,21 @@ textarea[aria-invalid="true"]:focus {
   outline-offset: 2px;
 }
 
+/* الأساس: إنشاء / تأكيد */
 .btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+/* إخراج: حفظ / مشاركة / تحويل */
+.btn.accent {
   background: var(--yellow);
   border-color: var(--yellow-deep);
   color: var(--ink);
-  box-shadow: 0 4px 12px rgba(217, 164, 0, .25);
 }
 
+/* ثانوي: طباعة / تفريغ */
 .btn.ghost {
   background: #fff;
   border-color: var(--line-2);
@@ -389,16 +388,6 @@ textarea[aria-invalid="true"]:focus {
   padding: 20px 18px 18px;
   overflow: hidden;
   box-shadow: var(--shadow);
-}
-
-.receipt::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 6px;
-  background: var(--yellow);
 }
 
 .r-head {
@@ -578,8 +567,6 @@ textarea[aria-invalid="true"]:focus {
     padding: 0;
     box-shadow: none;
   }
-
-  .receipt::before { display: none; }
 
   .r-total,
   .alert { background: #fff; }
