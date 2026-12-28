@@ -45,7 +45,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'xToken';
  var token = secrets[keyName] || secrets.xToken || '';
- if (!token) return fail('توكن X مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن X مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var list = parts(template(p.text, scope));
