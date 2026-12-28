@@ -347,6 +347,58 @@ function notify(title, body) {
   } catch (error) { /* الإشعار مش حرج */ }
 }
 
+
+/* ---------- إشعارات الخلفية (Web Push) ---------- */
+const VAPID_PUBLIC = "BG1cjf8l2XG1_WKYD5dxWBmUswz5AE3Tmy5gJOrXeomiM5b0rIyhBrpZBQ3nQ8bXFkvcDLHUol1NNibClpNYkHU";
+
+function urlBase64(value) {
+  const padded = String(value).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(padded + "===".slice((padded.length + 3) % 4));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+
+function b64u(bytes) {
+  let binary = "";
+  const view = new Uint8Array(bytes);
+  for (let i = 0; i < view.length; i++) binary += String.fromCharCode(view[i]);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function enablePush() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") {
+    toast("المتصفح ده مابيدعمش إشعارات الخلفية.");
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") { toast("الإشعارات مرفوضة من المتصفح."); return; }
+
+  const registration = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+  await navigator.serviceWorker.ready;
+  let sub = await registration.pushManager.getSubscription();
+  if (!sub) {
+    sub = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64(VAPID_PUBLIC)
+    });
+  }
+  const json = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: { p256dh: b64u(sub.getKey("p256dh")), auth: b64u(sub.getKey("auth")) } };
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(json.endpoint));
+  const id = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, "almostashar_push", id), {
+    user_id: currentUser.uid,
+    email: currentUser.email || "",
+    endpoint: json.endpoint,
+    p256dh: json.keys.p256dh,
+    auth: json.keys.auth,
+    user_agent: String(navigator.userAgent || "").slice(0, 200),
+    at: nowISO()
+  });
+  try { localStorage.setItem("almostashar.push.on", nowISO()); } catch (error) { /* مش حرج */ }
+  toast("إشعارات الخلفية اتفعّلت.");
+}
+
 /* ============================================================
    الحالة والعرض
    ============================================================ */
@@ -751,9 +803,8 @@ function wireApp() {
   });
 
   $("notifyBtn").addEventListener("click", async () => {
-    if (typeof Notification === "undefined") { toast("المتصفح ده مابيدعمش إشعارات."); return; }
-    const permission = await Notification.requestPermission();
-    toast(permission === "granted" ? "الإشعارات اتفعّلت على الجهاز ده." : "الإشعارات مرفوضة من المتصفح.");
+    try { await enablePush(); }
+    catch (error) { toast("تفعيل الإشعارات فشل. جرّب تاني."); }
   });
 }
 
