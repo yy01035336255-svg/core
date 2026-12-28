@@ -147,7 +147,7 @@
     copy.addEventListener("click", async function () {
       try {
         await navigator.clipboard.writeText(text);
-        setStatus("اتنسخ ✓", "ok");
+        setStatus("اتنسخ","ok");
       } catch (error) {
         setStatus("المتصفح رفض النسخ — جرّب تحدد النص وتنسخه بإيدك.", "bad");
       }
@@ -176,7 +176,7 @@
       var buffer = await file.arrayBuffer();
       var files = await unzip(buffer);
       project = { name: file.name, files: files };
-      setStatus("اتفك ✓ — " + files.filter(function (f) { return !f.dir; }).length + " ملف. اضغط على أي ملف تشوفه.", "ok");
+      setStatus("اتفك —"+ files.filter(function (f) { return !f.dir; }).length +"ملف. اضغط على أي ملف تشوفه.","ok");
       renderList();
       if (viewEl) viewEl.innerHTML = "";
       if (nameEl) nameEl.textContent = "";
