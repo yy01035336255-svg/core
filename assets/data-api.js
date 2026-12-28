@@ -615,7 +615,7 @@
     /* المعلّق بيترفع الأول، وبعدين بنقرا */
     readyPromise = flush()
       .then(function () { return Promise.all(Object.keys(MAP).map(function (k) { return pull(k); })); })
-      .then(function () { return kvMigrateGlobalLegacy(); })
+      /* ترحيل الصفوف العامة القديمة (kvMigrateGlobalLegacy) متوقف: بيتشغّل بقرار صاحب المنصة */
       .then(function () { return kvMigrateLegacy(); })
       .then(function () { return kvPull(); })
       .then(function (seen) { return seen ? kvSeed(seen) : 0; })
