@@ -268,7 +268,11 @@
   }
 
   /* الرد بالموديل الحقيقي لو فيه مفتاح — والقوالب المحلية بتبقى احتياطي بس */
+  /* آخر سبب فشل للموديل — عشان الشات يقول الحقيقة بدل قالب */
+  var lastModelError = "";
+
   async function answerWithModel(state, clean) {
+    lastModelError = "";
     var builder = (models() || {}).build || "local";
     /* لو الموديل لسه «محلي» بس فيه مفتاح محفوظ — بنستخدم أول مزوّد عنده مفتاح */
     if (builder === "local") {
@@ -287,18 +291,22 @@
 
     if (builder === "local") {
       /* مفيش موديل مختار: مسار السيرفر هو الافتراضي لو فيه جلسة */
-      if (!sessionToken()) return null;
+      if (!sessionToken()) { lastModelError = "مفيش مفتاح موديل ومفيش تسجيل دخول."; return null; }
       var viaServer = await askWorker(history, sys);
       if (viaServer && viaServer.ok) return { text: viaServer.text, provider: "server" };
+      lastModelError = (viaServer && viaServer.reason) || "السيرفر ماردّش على السؤال.";
       return null;
     }
-    if (!hasKey(builder)) return null;
+    if (!hasKey(builder)) { lastModelError = "مفتاح الموديل المختار («" + builder + "») مش متظبط."; return null; }
     try {
       var res = await askModel(builder, history, sys);
       if (res && res.ok && res.text && String(res.text).trim()) {
         return { text: String(res.text).trim(), provider: res.provider };
       }
-    } catch (error) { /* بنكمّل بالمحلي */ }
+    } catch (error) {
+      lastModelError = "الموديل ماردّش: " + String((error && error.message) || error).slice(0, 120);
+    }
+    if (!lastModelError) lastModelError = "الموديل رجّع رد فاضي.";
     return null;
   }
 
@@ -467,6 +475,13 @@
       return state;
     }
 
+    /* مفيش موديل: السؤال الحر بياخد رد صريح، مش قالب، ومابيتسجّلش كإجابة */
+    if (isQuestion(clean)) {
+      state.messages.push({ role: "agent", text: noModelText() });
+      writeState(state);
+      return state;
+    }
+
     var question = nextQuestion(state);
     if (question) {
       state.answers[question.id] = clean;
@@ -486,6 +501,21 @@
     return state;
   }
 
+  /* سؤال حر ولا إجابة على سؤال الإيجنت؟ */
+  var QUESTION_RE = /(^|\s)(هل|ايه|إيه|أيه|إيش|ليه|ليش|ازاي|إزاي|كام|مين|فين|امتى|إمتى|علشان ايه|what|how|why|who|when|where|which)\b|\?|؟/i;
+  function isQuestion(text) {
+    var t = String(text || "").trim();
+    if (!t) return false;
+    if (/[?؟]\s*$/.test(t)) return true;
+    return QUESTION_RE.test(t);
+  }
+
+  function noModelText() {
+    return "مفيش موديل بيرد عليّ دلوقتي: " + (lastModelError || "مفيش مفتاح متظبط.") + "\n" +
+      "فمش هخترع لك إجابة. اللي بيشتغل من غير موديل: أوامر المنصة (فتح الأقسام، المخزون، الفواتير، التقارير)، بناء مشروع من قالب، وتشغيل الأدوات. " +
+      "عايز إجابات على أسئلة؟ اضبط مفتاح من تاب «⚙️ الموديلات» — أو سجّل دخولك والسيرفر يرد بمفتاحه.";
+  }
+
   function escapeHtml(value) {
     return String(value == null ? "" : value)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -494,9 +524,10 @@
   // بناء حقيقي من قالب — شغال من غير أي موديل
   function buildArtifact(answers) {
     var name = escapeHtml(answers.idea || "المشروع");
-    var who = escapeHtml(answers.who || "");
-    var must = escapeHtml(answers.must || "");
-    var content = escapeHtml(answers.content || "");
+    /* الإجابات الناقصة تظهر «—» بدل ما تطلع خانة فاضية أو نص غريب */
+    var who = escapeHtml(answers.who || "—");
+    var must = escapeHtml(answers.must || "—");
+    var content = escapeHtml(answers.content || "—");
     return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
       "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
       "<title>" + name + "</title><style>body{font-family:Tahoma,sans-serif;background:#f7f7f5;color:#16211d;margin:0;padding:24px;line-height:1.8}" +
@@ -505,7 +536,7 @@
       "<div class='box'><b>لمين:</b> " + who + "</div>" +
       "<div class='box'><b>أهم وظيفة:</b> " + must + "</div>" +
       "<div class='box'><b>المحتوى:</b> " + content + "</div>" +
-      "<p style='color:#6b7772;font-size:.8rem'>نسخة أولى — إيجنت مستر يوسف</p></body></html>";
+      "<p style='color:#6b7772;font-size:.8rem'>بريف المشروع — من إجاباتك. مش برنامج شغّال.</p></body></html>";
   }
 
   function checkArtifact(html) {
