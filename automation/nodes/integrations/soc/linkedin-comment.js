@@ -44,7 +44,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'linkedinToken';
  var token = secrets[keyName] || secrets.linkedinToken || '';
- if (!token) return fail('توكن لينكدإن مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن لينكدإن مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.postUrn) return fail('معرّف البوست (URN) مطلوب');
  if (!p.actorId) return fail('معرّف الشخص أو الصفحة مطلوب');
 
