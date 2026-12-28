@@ -7,7 +7,7 @@ var BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 function gmHint(status, body) {
  var msg = (body && body.error && body.error.message) || '';
  var st = (body && body.error && body.error.status) || '';
- if (status === 400 && /API key/i.test(msg)) return 'مفتاح Gemini غلط أو ناقص — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 400 && /API key/i.test(msg)) return 'مفتاح Gemini غلط أو ناقص — راجع المفتاح في إعدادات المنصة.';
  if (status === 403) return 'المفتاح مش معاه صلاحية على الموديل ده، أو الـ API مش مفعّل في المشروع.';
  if (status === 404) return 'اسم الموديل مش موجود — راجع اسم الموديل.';
  if (status === 429) return 'تجاوزت حد الطلبات (الحصة المجانية) — استنى شوية.';
@@ -57,7 +57,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'geminiKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح Gemini مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح Gemini مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var prompt = template(p.prompt, scope);
  if (!String(prompt || '').trim()) return fail('الرسالة فاضية — اكتب المطلوب أو وصّل عقدة قبلها');
