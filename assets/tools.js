@@ -35,7 +35,7 @@
       free: true, keysUrl: "https://console.groq.com/keys"
     },
     {
-      id: "google", label: "Gemini", shape: "gemini", model: "gemini-2.5-flash",
+      id: "google", label: "Gemini", shape: "gemini", model: "gemini-flash-lite-latest",
       hosts: ["aistudio.google.com", "ai.google.dev", "makersuite.google.com", "generativelanguage.googleapis.com"],
       endpoint: "https://generativelanguage.googleapis.com/v1beta/models/",
       free: true, keysUrl: "https://aistudio.google.com/apikey"
@@ -215,7 +215,7 @@
     if (shape === "gemini") {
       var base = url;
       if (base.indexOf(":generateContent") === -1) {
-        base = base.replace(/\/+$/, "") + "/" + (model || "gemini-2.5-flash") + ":generateContent";
+        base = base.replace(/\/+$/, "") + "/" + (model || "gemini-flash-lite-latest") + ":generateContent";
       }
       var withKey = base + (base.indexOf("?") > -1 ? "&" : "?") + "key=" + encodeURIComponent(key);
       return {

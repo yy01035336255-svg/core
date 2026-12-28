@@ -1233,6 +1233,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   align-items: center;
 }
 .site-live-label { font-weight: 600; }
+.site-live-link {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line, #d8d2c4);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  direction: ltr;
+  text-align: left;
+  background: var(--card, #fffaeb);
+  color: var(--ink, #2b2617);
+}
 
 /* ---------- المشغّل (v3.35.0) ---------- */
 .runner-out {

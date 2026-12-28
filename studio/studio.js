@@ -30,7 +30,7 @@
     google: {
       id: "google", label: "Gemini", free: true, shape: "gemini",
       url: "https://generativelanguage.googleapis.com/v1beta/models/",
-      models: ["gemini-2.5-flash", "gemini-1.5-flash"],
+      models: ["gemini-flash-lite-latest", "gemini-flash-latest"],
       keys: ["core.key.google"]
     },
     openrouter_free: {
