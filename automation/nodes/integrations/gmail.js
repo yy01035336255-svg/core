@@ -7,7 +7,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_
 var BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
 function statusHint(status) {
- if (status === 401) return 'توكن Google مش صالح أو انتهى — جدّده من إعدادات اللوحة.';
+ if (status === 401) return 'توكن Google مش صالح أو انتهى — جدّده من إعدادات المنصة.';
  if (status === 403) return 'التوكن مش معاه صلاحية على Gmail — راجع صلاحيات Google.';
  if (status === 429) return 'تجاوزت حد طلبات Gmail — جرّب بعد شوية.';
  return null;
@@ -99,7 +99,7 @@ var node = {
  { value: 'search', label: 'بحث' }
  ] },
  { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'googleToken',
- help: 'توكن Google اللي بيبدأ بـ ya29. — بيتحفظ في إعدادات اللوحة.' },
+ help: 'توكن Google اللي بيبدأ بـ ya29. — بيتحفظ في إعدادات المنصة.' },
  { key: 'to', label: 'المستلم', type: 'text', required: true, default: '', placeholder: 'name@example.com',
  showIf: { field: 'mode', equals: 'send' } },
  { key: 'cc', label: 'نسخة (CC)', type: 'text', required: false, default: '',
@@ -131,7 +131,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = secrets[keyName] || secrets.googleToken || '';
- if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var auth = { Authorization: 'Bearer ' + token };
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
