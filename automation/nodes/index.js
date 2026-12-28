@@ -26,6 +26,25 @@ import anthropic from './anthropic.js';
 import aiEmbeddings from './ai-embeddings.js';
 import aiAgent from './ai-agent.js';
 import { INTEGRATION_NODES, INTEGRATION_SECRETS } from './integrations/index.js';
+/* استيراد ثابت لمجلدات العُقد — لازم يكون ثابت (مش dynamic import)
+   عشان esbuild يحزمهم جوه باندل الـWorker. الـdynamic import بيتحوّل لنداء
+   وقت التشغيل بمسار متحسوب، والـWorker مالوش نظام ملفات، فبيفشل بهدوء
+   وتفضل العُقد ظاهرة في اللوحة ومش متسجلة في المحرك. */
+import * as toolsNodes from './tools/index.js';
+import * as commsNodes from './comms/index.js';
+import * as queuesNodes from './queues/index.js';
+import * as rpaNodes from './rpa/index.js';
+import * as aiNodes from './ai/index.js';
+import * as dbsNodes from './dbs/index.js';
+import * as srvNodes from './srv/index.js';
+import * as devNodes from './dev/index.js';
+import * as addonsNodes from './addons/index.js';
+import * as msgNodes from './integrations/msg/index.js';
+import * as socNodes from './integrations/soc/index.js';
+import * as comNodes from './integrations/com/index.js';
+import * as dbNodes from './integrations/db/index.js';
+import * as mlNodes from './integrations/ml/index.js';
+import * as productivityNodes from './integrations/productivity/index.js';
 
 /* الأقسام بالترتيب اللي يظهر في لوحة الإضافة */
 export const GROUPS = [
@@ -54,12 +73,32 @@ const GROUP_ALIASES = {
   trigger: 'أساسي', action: 'أساسي', logic: 'تحكم في المسار', core: 'أساسي', integration: 'تواصل'
 };
 
+const listOf = function (mod) {
+  var list = (mod && (mod.default || mod.NODES || mod.nodes)) || [];
+  return Array.isArray(list) ? list : [];
+};
+
 export const NODES = [
   trigger, http, condition, code, transform, ai,
   delay, loop, merge, split, webhookOut,
   setNode, filter, sort, limit, aggregate, switchNode, respondWebhook, errorTrigger,
   anthropic, aiEmbeddings, aiAgent
-].concat(INTEGRATION_NODES);
+].concat(INTEGRATION_NODES)
+  .concat(listOf(toolsNodes))
+  .concat(listOf(commsNodes))
+  .concat(listOf(queuesNodes))
+  .concat(listOf(rpaNodes))
+  .concat(listOf(aiNodes))
+  .concat(listOf(dbsNodes))
+  .concat(listOf(srvNodes))
+  .concat(listOf(devNodes))
+  .concat(listOf(addonsNodes))
+  .concat(listOf(msgNodes))
+  .concat(listOf(socNodes))
+  .concat(listOf(comNodes))
+  .concat(listOf(dbNodes))
+  .concat(listOf(mlNodes))
+  .concat(listOf(productivityNodes));
 
 export const NODE_MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 
@@ -69,24 +108,9 @@ export const NODE_FOLDERS = ['tools', 'comms', 'queues', 'rpa', 'ai', 'dbs', 'sr
 /* مجلدات التكاملات اللي ليها index.js خاص — بتتسحب تلقائيًا (مفيش عقدة تتوه) */
 export const INTEGRATION_FOLDERS = ['msg', 'soc', 'com', 'db', 'ml', 'productivity'];
 
-export const ready = (async function () {
-  for (var f = 0; f < NODE_FOLDERS.length; f++) {
-    try {
-      var own = await import('./' + NODE_FOLDERS[f] + '/index.js');
-      var ownList = own.default || own.NODES || own.nodes || [];
-      register(Array.isArray(ownList) ? ownList : []);
-    } catch (e) { /* المجلد لسه مش موجود */ }
-  }
-  for (var i = 0; i < INTEGRATION_FOLDERS.length; i++) {
-    var folder = INTEGRATION_FOLDERS[i];
-    try {
-      var mod = await import('./integrations/' + folder + '/index.js');
-      var list = mod.default || mod.NODES || mod.nodes || [];
-      register(Array.isArray(list) ? list : []);
-    } catch (e) { /* المجلد لسه مش موجود — عادي */ }
-  }
-  return NODES.length;
-})();
+/* كل العُقد بقت متسجلة وقت الاستيراد (استيراد ثابت) — الـready بيفضل موجود
+   عشان الكانفاس والـWorker بينتظروه، وبيرجع عدد العُقد. */
+export const ready = Promise.resolve(NODES.length);
 
 /* تسجيل عُقد إضافية (لو حبيت تضيف من برّه) */
 export function register(list) {
