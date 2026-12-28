@@ -18,7 +18,9 @@ try {
 }
 if (!worker || typeof worker.fetch !== "function") fail("مفيش export default.fetch");
 
-const rootRes = await worker.fetch(new Request("https://core.example/"), {});
+/* الجذر "/" بيخدم صفحة اللوحة من أصل GitHub Pages، فمش بيرجع JSON أصلاً.
+   قائمة المسارات بتظهر على أي مسار مش معروف — وده اللي بنفحصه. */
+const rootRes = await worker.fetch(new Request("https://core.example/nope/whatever"), {});
 const root = await rootRes.json().catch(() => null);
 if (!root || !Array.isArray(root.routes)) fail("رد الجذر مش متوقع");
 const missing = REQUIRED_ROUTES.filter((route) => root.routes.indexOf(route) === -1);

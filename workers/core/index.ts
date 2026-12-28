@@ -20,6 +20,7 @@ import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/inde
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
 import { tokensRoute, resolveCaller, pickToken, recordUsage, projectForUse } from "./tokens.ts";
+import ask from "./ask.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 
@@ -222,6 +223,14 @@ export default {
        قبل بوابة الجلسة، لأن العضو بيشتغل بتوكن وصول (pk_…) مش بجلسة فايربيس.
        المسار نفسه هو اللي بيتحقق من التوكن جواه. */
     if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
+
+    /* ---------- /api/search و /api/ask: البحث والجواب للسطح العام ----------
+       قبل بوابة الجلسة عن قصد: التطبيق المنشور للناس مالوش مفاتيح، فالمسارين
+       دول عامّين ومحدودين من جوّه (حد لكل IP + سقف يومي للمنصة كلها).
+       مفتاح الموديل بيتجاب من خزنة المنصة هنا، وعمره ما بيوصل للعميل. */
+    if (route === "api" && (sub === "search" || sub === "ask")) {
+      return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
+    }
 
     /* ---------- اقرا لينك ---------- */
     if (route === "readlink") {

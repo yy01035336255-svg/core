@@ -8,3 +8,4 @@ assets/bundle.min.js
 dist/
 workers/core/.static.bundle.mjs
 workers/core/.worker.bundle.mjs
+workers/core/.ask.bundle.mjs
