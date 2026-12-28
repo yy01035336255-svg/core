@@ -18,10 +18,10 @@
   var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
 
   var KINDS = {
-    fetch_page: { label: "اقرا صفحة", icon: "📖" },
-    probe_url: { label: "اختبر رابط", icon: "🔎" },
-    csv_stats: { label: "إحصائيات CSV", icon: "📊" },
-    api_ping: { label: "نداء API", icon: "🔌" }
+    fetch_page: { label:"اقرا صفحة", icon:""},
+    probe_url: { label:"اختبر رابط", icon:""},
+    csv_stats: { label:"إحصائيات CSV", icon:""},
+    api_ping: { label:"نداء API", icon:""}
   };
 
   var EVERY = { daily: "كل يوم", weekly: "كل أسبوع", hourly: "كل ساعة" };
@@ -35,7 +35,7 @@
 
   async function call(payload) {
     var current = session();
-    if (!current) throw new Error("سجّل دخولك من ⚙️ الأول عشان الجدولة تشتغل.");
+    if (!current) throw new Error("سجّل دخولك من الإعدادات الأول عشان الجدولة تشتغل.");
     var response = await fetch(SITE_HOST + "/functions/v1/schedules", {
       method: "POST",
       headers: { "Authorization": "Bearer " + current.access_token, "Content-Type": "application/json" },
@@ -44,7 +44,7 @@
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      if (reason ==="sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
       throw new Error("السيرفر رفض الطلب (" + reason + ")");
     }
     return data || {};
@@ -92,24 +92,24 @@
         box.appendChild(el("div", "job-when", row.enabled ? "الجاي: " + whenLabel(row.next_run) : "متوقفة"));
 
         var tools = el("div", "msg-tools");
-        var toggle = el("button", "mini", row.enabled ? "⏸ وقّفها" : "▶️ شغّلها");
+        var toggle = el("button","mini", row.enabled ?"⏸ وقّفها":"▶ شغّلها");
         toggle.type = "button";
         toggle.addEventListener("click", async function () {
           try {
             await call({ action: "toggle", id: row.id, enabled: !row.enabled, every: row.every, at_time: row.at_time, weekday: row.weekday });
             await load();
-            setStatus(row.enabled ? "وقفتها ✓" : "شغّلتها ✓", "ok");
+            setStatus(row.enabled ?"وقفتها":"شغّلتها","ok");
           } catch (error) { setStatus(error.message, "bad"); }
         });
         tools.appendChild(toggle);
 
-        var del = el("button", "mini", "🗑 امسح");
+        var del = el("button","mini","امسح");
         del.type = "button";
         del.addEventListener("click", async function () {
           try {
             await call({ action: "delete", id: row.id });
             await load();
-            setStatus("اتمسحت ✓", "ok");
+            setStatus("اتمسحت","ok");
           } catch (error) { setStatus(error.message, "bad"); }
         });
         tools.appendChild(del);
@@ -121,7 +121,7 @@
     async function load() {
       if (!session()) {
         listEl.innerHTML = "";
-        listEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف جدولتك."));
+        listEl.appendChild(el("p","hint","سجّل دخولك من الإعدادات عشان تشوف جدولتك."));
         return;
       }
       try {
@@ -146,7 +146,7 @@
           at_time: timeEl && timeEl.value ? timeEl.value : "09:00"
         });
         if (urlEl) urlEl.value = "";
-        setStatus("اتضافت ✓ — هتشتغل لوحدها والنتيجة تظهر في مهام السيرفر.", "ok");
+        setStatus("اتضافت — هتشتغل لوحدها والنتيجة تظهر في مهام السيرفر.","ok");
         await load();
       } catch (error) {
         setStatus(error && error.message ? error.message : "مش قادر أضيف الجدولة.", "bad");
