@@ -32,7 +32,7 @@ var node = {
     { key: 'endpoint', label: 'عنوان الـ API', type: 'text', required: false, default: '',
       placeholder: 'https://api.example.com/v1/chat/completions', showIf: { field: 'provider', equals: 'custom' } },
     { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'aiKey',
-      help: 'المفتاح نفسه مش بيتكتب هنا — بيتحفظ في إعدادات اللوحة.' },
+      help: 'المفتاح نفسه مش بيتكتب هنا — بيتحفظ في إعدادات المنصة.' },
     { key: 'system', label: 'التعليمات (System)', type: 'code', required: false, default: 'انت مساعد مختصر ودقيق، بترد بالعربي.' },
     { key: 'prompt', label: 'الرسالة', type: 'code', required: true, default: '{{input}}',
       help: 'تقدر تستخدم {{input.field}} و {{vars.name}}.' },
@@ -49,7 +49,7 @@ var node = {
     var p = (ctx && ctx.params) || {};
     var provider = p.provider || 'openrouter';
     var key = readKey(ctx, p.keyName || 'aiKey');
-    if (!key) return fail('مفتاح الموديل غير مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + (p.keyName || 'aiKey') + ')');
+    if (!key) return fail('مفتاح الموديل غير مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + (p.keyName || 'aiKey') + ')');
 
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var prompt = template(p.prompt == null ? '{{input}}' : p.prompt, scope);
