@@ -871,5 +871,24 @@ window.MryEditor = {
   run() { run(true); }
 };
 
+/* السحب من السيرفر ممكن يوصل بعد ما الصفحة قامت.
+   من غير السطر ده، حفظ بعد السحب بيرفع نسخة قديمة (فاضية) فوق اللي على السيرفر. */
+document.addEventListener("core:data", (ev) => {
+  const key = ev && ev.detail && ev.detail.key;
+  if (key !== "mry.editor.v1") return;
+  if (saveTimer) return;                       /* فيه تعديل لسه مااتحفظش — مانكسرهوش */
+  const data = store.load();
+  if (!data) return;
+  if (JSON.stringify(data.projects) === JSON.stringify(state.projects)) return;
+  state.projects = data.projects;
+  state.current = data.current;
+  state.prefs = data.prefs;
+  if (!byId(state.current)) state.current = state.projects[0].id;
+  const p = project();
+  if (p && !p.open) p.open = (p.files[0] || {}).id || null;
+  refresh();
+  setStatus("اتحدّث من السيرفر", false, true);
+});
+
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 else start();
