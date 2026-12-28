@@ -42,8 +42,10 @@ if (existsSync(builtAssets)) {
   for (const name of readdirSync(builtAssets)) {
     if (!name.endsWith(".js")) continue;
     if (name === "bundle.min.js") continue;
-    /* طبقة Firebase بتتحمّل كملف مستقل مع كل صفحة (مش جوه الباندل) */
-    if (name === "sb-compat.js" || name === "fb-rest.js" || name === "latin-digits.js" || name === "a11y-queue.js") continue;
+    /* طبقة Firebase بتتحمّل كملف مستقل مع كل صفحة (مش جوه الباندل)
+       + backend-config.js: shared/auth.js بيحمّله قبل الباندل، وصفحة الأتمتة
+         مش بتحمّل الباندل فمحتاجاه فعلاً (كان بيتنسخ وبيتمسح هنا = 404) */
+    if (name === "sb-compat.js" || name === "fb-rest.js" || name === "latin-digits.js" || name === "a11y-queue.js" || name === "backend-config.js") continue;
     rmSync(join(builtAssets, name));
   }
 }
