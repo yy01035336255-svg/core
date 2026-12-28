@@ -24,6 +24,8 @@ const dom = new JSDOM(page, { runScripts: "outside-only", url: "https://yy010353
 const w = dom.window;
 w.fetch = async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => "" });
 w.eval(read("agent/agent.js"));
+/* مفتاح في ذاكرة الصفحة: الأوركستراتور بيمنع نفسه من غير موديل، والاختبار مش عايز شبكة */
+w.CoreAgent.setMemoryKey("groq", "test-key");
 
 const calls = [];
 w.CoreAgent.askModel = async (provider, prompt, system) => {
