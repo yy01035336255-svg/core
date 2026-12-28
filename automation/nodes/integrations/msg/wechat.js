@@ -49,8 +49,8 @@ var node = {
  var secrets = ctx.secrets || {};
  var appId = secrets[p.appIdKey || 'wechatAppId'] || secrets.wechatAppId || '';
  var secret = secrets[p.secretKey || 'wechatSecret'] || secrets.wechatSecret || '';
- if (!appId) return fail('AppID بتاع WeChat مش مضبوط — ضيفه من إعدادات اللوحة');
- if (!secret) return fail('AppSecret بتاع WeChat مش مضبوط — ضيفه من إعدادات اللوحة');
+ if (!appId) return fail('AppID بتاع WeChat مش مضبوط — ضيفه من إعدادات المنصة');
+ if (!secret) return fail('AppSecret بتاع WeChat مش مضبوط — ضيفه من إعدادات المنصة');
  if (!p.openId) return fail('OpenID المستلم مطلوب');
 
  var tokenRes = await httpCall(ctx, {
