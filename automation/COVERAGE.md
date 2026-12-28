@@ -8,56 +8,45 @@
 
 | الحالة | العدد |
 | --- | --- |
-| موجود | 209 |
-| اتضاف | 71 |
-| مالوش API | 85 |
-| ناقص | 135 |
+| موجود | 231 |
+| اتضاف | 72 |
+| مالوش API | 78 |
+| ناقص | 119 |
 
-المجموع: 500 اسم · عُقد المكتبة كلها: 756
+المجموع: 500 اسم · عُقد المكتبة كلها: 777
 
 ## بالأقسام
 
 | القسم | موجود | اتضاف | مالوش API | ناقص |
 | --- | --- | --- | --- | --- |
-| 1) AI (100) | 47 | 1 | 21 | 31 |
+| 1) AI (100) | 58 | 1 | 21 | 20 |
 | 2) DB (30) | 22 | 4 | 0 | 4 |
 | 3) Servers (30) | 13 | 10 | 3 | 4 |
 | 4) Dev tools (30) | 8 | 0 | 5 | 17 |
 | 5) Comms (40) | 32 | 5 | 0 | 3 |
 | 6) Automation (100) | 43 | 15 | 0 | 42 |
-| 7) Content (40) | 3 | 10 | 21 | 6 |
-| 8) Marketing (30) | 9 | 8 | 5 | 8 |
-| 9) Data (30) | 3 | 8 | 10 | 9 |
-| 10) Monitoring (30) | 9 | 4 | 10 | 7 |
+| 7) Content (40) | 4 | 10 | 20 | 6 |
+| 8) Marketing (30) | 14 | 8 | 3 | 5 |
+| 9) Data (30) | 3 | 9 | 10 | 8 |
+| 10) Monitoring (30) | 14 | 4 | 6 | 6 |
 | 11) No-code (20) | 4 | 6 | 10 | 0 |
 | 12) Productivity (20) | 16 | 0 | 0 | 4 |
 
-## لسه ناقصة (135)
+## لسه ناقصة (119)
 
 - Pi — 1) AI (100)
 - Poe — 1) AI (100)
-- You.com — 1) AI (100)
 - Meta AI — 1) AI (100)
 - Phind — 1) AI (100)
 - Ernie — 1) AI (100)
 - Claude Code — 1) AI (100)
-- Devin — 1) AI (100)
 - Adobe Firefly — 1) AI (100)
-- Playground — 1) AI (100)
 - NightCafe — 1) AI (100)
 - Krea — 1) AI (100)
-- Clipdrop — 1) AI (100)
 - Veo — 1) AI (100)
-- Opus Clip — 1) AI (100)
 - InVideo AI — 1) AI (100)
-- Hailuo — 1) AI (100)
 - Otter.ai — 1) AI (100)
-- Jasper — 1) AI (100)
-- Copy.ai — 1) AI (100)
-- Writesonic — 1) AI (100)
 - Grammarly — 1) AI (100)
-- Rytr — 1) AI (100)
-- Wordtune — 1) AI (100)
 - Gamma — 1) AI (100)
 - Humata — 1) AI (100)
 - Elicit — 1) AI (100)
@@ -145,26 +134,21 @@
 - Zoho CRM — 8) Marketing (30)
 - Odoo — 8) Marketing (30)
 - Beehiiv — 8) Marketing (30)
-- GoHighLevel — 8) Marketing (30)
 - Google Tag Manager — 8) Marketing (30)
-- Lemon Squeezy — 8) Marketing (30)
-- Paddle — 8) Marketing (30)
 - Apache Spark — 9) Data (30)
 - Tableau — 9) Data (30)
 - Power BI — 9) Data (30)
 - Looker Studio — 9) Data (30)
 - Redash — 9) Data (30)
 - Octoparse — 9) Data (30)
-- Bright Data — 9) Data (30)
 - Crawl4AI — 9) Data (30)
 - Great Expectations — 9) Data (30)
 - New Relic — 10) Monitoring (30)
-- Uptime Kuma — 10) Monitoring (30)
 - UptimeRobot — 10) Monitoring (30)
 - ELK Stack — 10) Monitoring (30)
 - Travis CI — 10) Monitoring (30)
 - Flux CD — 10) Monitoring (30)
-- 1Password — 10) Monitoring (30)
+- Bitwarden — 10) Monitoring (30)
 - Obsidian — 12) Productivity (20)
 - Basecamp — 12) Productivity (20)
 - Toggl — 12) Productivity (20)
