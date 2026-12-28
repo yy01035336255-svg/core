@@ -54,6 +54,19 @@ async function latestReportAt() {
   }
 }
 
+
+// آخر تشغيل لـdaily-report — عشان ما نعملش طابور تشغيلات فاشلة كل ١٠ دقايق
+async function lastReportRun() {
+  const res = await gh(`/repos/${REPO}/actions/workflows/daily-report.yml/runs?per_page=3`);
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  const runs = (data && data.workflow_runs) || [];
+  if (!runs.length) return null;
+  const newest = runs[0];
+  const at = new Date(newest.created_at).getTime();
+  return { id: newest.id, status: newest.status, conclusion: newest.conclusion, minutesAgo: Math.round((Date.now() - at) / 60000) };
+}
+
 async function main() {
   const now = new Date();
   const today = cairoDate(now);
@@ -74,6 +87,13 @@ async function main() {
   // بين نص الليل و١٢:١٥ سيب الجدولة الأصلية تاخد فرصتها الأول
   if (hour === 0 && now.getUTCMinutes() < 15) {
     console.log('دلوقتي أول ربع ساعة بعد نص الليل — بستنى الجدولة الأصلية.');
+    return;
+  }
+
+  // لو فيه تشغيل حصل في آخر ٦٠ دقيقة — ما نكررش، نستنى الجولة الجاية
+  const last = await lastReportRun();
+  if (last && last.minutesAgo < 60) {
+    console.log(`آخر تشغيل للتقرير كان من ${last.minutesAgo} دقيقة (${last.conclusion || last.status}) — مش هكرر دلوقتي.`);
     return;
   }
 
