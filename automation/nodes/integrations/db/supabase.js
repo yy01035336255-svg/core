@@ -102,7 +102,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'supabaseKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح Supabase مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح Supabase مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var base = template(p.url, scope).trim().replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(base)) return fail('رابط المشروع غلط — لازم يبدأ بـ https://');
 
