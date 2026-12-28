@@ -55,6 +55,18 @@ const ROUTES = {
   'POST /api/v2/statements': [200, { statementHandle: 'h1', resultSetMetaData: { rowType: [{ name: 'V' }] }, data: [['8.30.1']] }],
   'POST /bigquery/v2/projects/proj1/queries': [200, { schema: { fields: [{ name: 'ok' }] }, rows: [{ f: [{ v: '1' }] }], totalRows: '1' }],
   'GET /api/rest/v2/keyspaces': [200, { data: ['shop', 'crm'] }],
+  'GET /crm/v3/objects/contacts': [200, { results: [{ id: '1', properties: { email: 'a@example.com', firstname: 'أحمد' } }] }],
+  'GET /v1/deals': [200, { data: [{ id: 1, title: 'ديل', value: 500, status: 'open', owner_id: 7 }] }],
+  'GET /api/3/contacts': [200, { contacts: [{ id: '1', email: 'a@example.com', firstName: 'أحمد', lastName: 'علي', cdate: '2026-12-01' }] }],
+  'GET /api/lists': [200, { data: [{ id: 'L1', attributes: { name: 'Newsletter', created: '2026-12-01' } }] }],
+  'GET /v3/subscribers': [200, { subscribers: [{ id: 1, email_address: 'a@example.com', state: 'active', created_at: '2026-12-01' }], total_subscribers: 1 }],
+  'POST /v1beta/properties/123456789:runReport': [200, { dimensionHeaders: [{ name: 'date' }], metricHeaders: [{ name: 'activeUsers' }], rows: [{ dimensionValues: [{ value: '20261228' }], metricValues: [{ value: '5' }] }] }],
+  'POST /api/v1/stats/aggregate': [200, { results: { visitors: { value: 10 } } }],
+  'POST /webmasters/v3/sites/https%3A%2F%2Fexample.com%2F/searchAnalytics/query': [200, { rows: [{ keys: ['أتمتة'], clicks: 3, impressions: 40, ctr: 0.075, position: 4.2 }] }],
+  'GET /api/v1/query': [200, { status: 'success', data: { result: [{ metric: { __name__: 'up' }, value: [1798495000, '1'] }] } }],
+  'GET /incidents': [200, { incidents: [{ id: 'P1', title: 'الداتابيز وقعت', status: 'triggered', urgency: 'high', service: { summary: 'api' }, created_at: '2026-12-28T20:00:00Z' }] }],
+  'GET /v2/alerts': [200, { data: [{ id: 'o1', message: 'CPU عالي', status: 'open', priority: 'P1', createdAt: '2026-12-28T20:00:00Z' }] }],
+  'GET /api/v2/monitors': [200, { data: [{ id: 'm1', attributes: { pronounceable_name: 'الموقع', url: 'https://x.example', status: 'up', paused: false } }] }],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -62,7 +74,7 @@ const seen = [];
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const key = req.method + ' ' + url.pathname;
-  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || req.headers['api-key'] || req.headers['x-hasura-admin-secret'] || req.headers['x-cassandra-token'] || req.headers['d360-api-key'] || '' });
+  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || req.headers['api-key'] || req.headers['x-hasura-admin-secret'] || req.headers['x-cassandra-token'] || req.headers['d360-api-key'] || req.headers['x-api-token'] || req.headers['api-token'] || '' });
   const hit = ROUTES[key];
   if (!hit) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ message: 'no route ' + key })); }
   res.writeHead(hit[0], { 'Content-Type': 'application/json' });
@@ -86,7 +98,17 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://driftapi.com', MOCK)
   .replace('https://cockroachlabs.cloud', MOCK)
   .replace('https://bigquery.googleapis.com', MOCK)
-  .replace(/https:\/\/[a-z0-9.-]+\.snowflakecomputing\.com/, MOCK), opts);
+  .replace(/https:\/\/[a-z0-9.-]+\.snowflakecomputing\.com/, MOCK)
+  .replace('https://api.hubapi.com', MOCK)
+  .replace('https://api.pipedrive.com', MOCK)
+  .replace('https://a.klaviyo.com', MOCK)
+  .replace('https://api.convertkit.com', MOCK)
+  .replace('https://analyticsdata.googleapis.com', MOCK)
+  .replace('https://plausible.io', MOCK)
+  .replace('https://searchconsole.googleapis.com', MOCK)
+  .replace('https://api.pagerduty.com', MOCK)
+  .replace('https://api.opsgenie.com', MOCK)
+  .replace('https://uptime.betterstack.com', MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -325,6 +347,68 @@ await check('astra: الكيز سبيسز', async () => {
   const r = await run(byId.astra, { endpoint: MOCK, action: 'keyspaces' }, { astraToken: 'AstraCS:mock123' });
   assert(r.ok && r.data.count === 2, JSON.stringify(r));
   return 'keyspaces: shop, crm';
+});
+
+await check('hubspot: الكونتاكتس', async () => {
+  const r = await run(byId.hubspot, { kind: 'contacts', limit: 10, props: 'email,firstname' }, { hubspotKey: 'pat-na1-123456' });
+  assert(r.ok && r.data.count === 1 && r.data.items[0].email === 'a@example.com', JSON.stringify(r));
+  return 'كونتاكت واحد';
+});
+await check('pipedrive: الديلز', async () => {
+  const r = await run(byId.pipedrive, { kind: 'deals' }, { pipedriveKey: 'pd-12345678' });
+  assert(r.ok && r.data.items[0].value === 500, JSON.stringify(r));
+  assert(seen.some(s => s.key === 'GET /v1/deals' && s.auth === 'pd-12345678'), 'x-api-token مش واصل');
+  return 'ديل بـ٥٠٠';
+});
+await check('activecampaign: الكونتاكتس', async () => {
+  const r = await run(byId.activecampaign, { url: MOCK, kind: 'contacts' }, { activecampaignKey: 'ac-12345678' });
+  assert(r.ok && r.data.items[0].name === 'أحمد علي', JSON.stringify(r));
+  return 'اسم مركّب من الأول والتاني';
+});
+await check('klaviyo: القوايم', async () => {
+  const r = await run(byId.klaviyo, { revision: '2024-10-15' }, { klaviyoKey: 'pk_123456789' });
+  assert(r.ok && r.data.items[0].name === 'Newsletter', JSON.stringify(r));
+  return 'قايمة Newsletter';
+});
+await check('convertkit: المشتركين', async () => {
+  const r = await run(byId.convertkit, {}, { convertkitSecret: 'ck-12345678' });
+  assert(r.ok && r.data.items[0].email === 'a@example.com', JSON.stringify(r));
+  return 'مشترك واحد';
+});
+await check('ga4: تقرير', async () => {
+  const r = await run(byId.ga4, { property: 'properties/123456789', metrics: 'activeUsers', dimensions: 'date', days: 7 }, { gcpToken: 'ya29-mock-123456' });
+  assert(r.ok && r.data.items[0].activeUsers === '5', JSON.stringify(r));
+  return 'activeUsers=5';
+});
+await check('plausible: إحصائيات', async () => {
+  const r = await run(byId.plausible, { site: 'example.com', period: '7d' }, { plausibleKey: 'pl-12345678' });
+  assert(r.ok && r.data.results.visitors.value === 10, JSON.stringify(r));
+  return 'visitors=10';
+});
+await check('gsc: الكلمات', async () => {
+  const r = await run(byId.gsc, { site: 'https://example.com/', dimension: 'query', days: 28 }, { gcpToken: 'ya29-mock-123456' });
+  assert(r.ok && r.data.items[0].key === 'أتمتة' && r.data.items[0].clicks === 3, JSON.stringify(r));
+  return 'كلمة «أتمتة» · ٣ نقرات';
+});
+await check('prometheus: استعلام', async () => {
+  const r = await run(byId.prometheus, { url: MOCK, query: 'up' });
+  assert(r.ok && r.data.items[0].value === '1', JSON.stringify(r));
+  return 'up = 1';
+});
+await check('pagerduty: الحوادث', async () => {
+  const r = await run(byId.pagerduty, { statuses: 'triggered,acknowledged' }, { pagerdutyKey: 'pd-key-123456' });
+  assert(r.ok && r.data.items[0].title === 'الداتابيز وقعت', JSON.stringify(r));
+  return 'حادثة واحدة';
+});
+await check('opsgenie: التنبيهات', async () => {
+  const r = await run(byId.opsgenie, { query: 'status:open' }, { opsgenieKey: 'og-12345678' });
+  assert(r.ok && r.data.items[0].priority === 'P1', JSON.stringify(r));
+  return 'تنبيه P1';
+});
+await check('betterstack: المونيتورز', async () => {
+  const r = await run(byId.betterstack, {}, { betterstackKey: 'bs-12345678' });
+  assert(r.ok && r.data.items[0].status === 'up', JSON.stringify(r));
+  return 'مونيتور up';
 });
 
 server.close();

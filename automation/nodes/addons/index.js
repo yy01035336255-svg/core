@@ -36,12 +36,26 @@ import cockroach from './cockroach.js';
 import snowflake from './snowflake.js';
 import bigquery from './bigquery.js';
 import astra from './astra.js';
+import hubspot from './hubspot.js';
+import pipedrive from './pipedrive.js';
+import activecampaign from './activecampaign.js';
+import klaviyo from './klaviyo.js';
+import convertkit from './convertkit.js';
+import ga4 from './ga4.js';
+import plausible from './plausible.js';
+import gsc from './gsc.js';
+import prometheus from './prometheus.js';
+import pagerduty from './pagerduty.js';
+import opsgenie from './opsgenie.js';
+import betterstack from './betterstack.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
   n8n, airflow, prefect, dagster, kestra, nodeRed, activepieces, budibase,
   rabbitmq, kafka, nats, temporal, webhooksite, mcp,
   mailgun, resend, brevo, dialog360, drift,
-  hasura, milvus, cockroach, snowflake, bigquery, astra
+  hasura, milvus, cockroach, snowflake, bigquery, astra,
+  hubspot, pipedrive, activecampaign, klaviyo, convertkit,
+  ga4, plausible, gsc, prometheus, pagerduty, opsgenie, betterstack
 ];
 export default NODES;
