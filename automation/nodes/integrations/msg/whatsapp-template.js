@@ -60,7 +60,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'whatsappToken';
  var token = secrets[keyName] || secrets.whatsappToken || '';
- if (!token) return fail('توكن واتساب مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن واتساب مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var phoneId = String(p.phoneId || secrets.whatsappPhoneId || '').trim();
  if (!phoneId) return fail('معرّف رقم الإرسال (Phone number ID) مطلوب');
  var to = String(template(p.to, { input: ctx.input, vars: ctx.vars || {}, params: p }) || '').replace(/[^\d]/g, '');
