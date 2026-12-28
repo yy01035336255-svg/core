@@ -66,7 +66,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'facebookToken';
  var token = secrets[keyName] || secrets.facebookToken || secrets.messengerToken || '';
- if (!token) return fail('توكن ماسنجر مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن ماسنجر مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var psid = String(p.psid || '').trim();
  if (!psid) return fail('معرّف المستخدم (PSID) مطلوب');
 
