@@ -274,6 +274,14 @@
         if (hasKey(ids[i])) { builder = ids[i]; break; }
       }
     }
+    /* تاريخ المحادثة + شخصية الإيجنت — قبل أي مسار (السيرفر أو المفتاح المحلي) */
+    var history = state.messages.slice(-8).map(function (m) {
+      return (m.role === "user" ? "المستخدم: " : "الإيجنت: ") + String(m.text || "");
+    }).join("\n");
+    var sys = "أنت إيجنت مستر يوسف. بترد بالعربي المصري، بإيجاز، وبتحل اللي المستخدم بيطلبه فعلًا. " +
+      "لو المستخدم سأل سؤال مباشر (حساب، معلومة، نصيحة) جاوب عليه فورًا من غير أسئلة. " +
+      "ولو طلب بناء برنامج ولسه محتاج تفاصيل، اسأل سؤال واحد بس في آخر الرد.";
+
     if (builder === "local") {
       /* مفيش موديل مختار: مسار السيرفر هو الافتراضي لو فيه جلسة */
       if (!sessionToken()) return null;
@@ -282,12 +290,6 @@
       return null;
     }
     if (!hasKey(builder)) return null;
-    var history = state.messages.slice(-8).map(function (m) {
-      return (m.role === "user" ? "المستخدم: " : "الإيجنت: ") + String(m.text || "");
-    }).join("\n");
-    var sys = "أنت إيجنت مستر يوسف. بترد بالعربي المصري، بإيجاز، وبتحل اللي المستخدم بيطلبه فعلًا. " +
-      "لو المستخدم سأل سؤال مباشر (حساب، معلومة، نصيحة) جاوب عليه فورًا من غير أسئلة. " +
-      "ولو طلب بناء برنامج ولسه محتاج تفاصيل، اسأل سؤال واحد بس في آخر الرد.";
     try {
       var res = await askModel(builder, history, sys);
       if (res && res.ok && res.text && String(res.text).trim()) {
@@ -425,6 +427,19 @@
     var state = readState();
     var clean = String(text || "").trim();
     if (!clean) return state;
+
+    /* أمر فيه أكتر من جزء → الأوركستراتور ياخده: خطة، وكلاء، مراجعة، تسليم.
+       الشغل بيظهر لحظته في تاب «🧠 الأوركستراتور»، والرد هنا بيقول إنه راح هناك.
+       (قبل مسار البناء العادي: البناء الكبير بيتقسّم لوحده.) */
+    if (root.Orchestrator && typeof root.Orchestrator.run === "function" && root.Orchestrator.shouldOrchestrate(clean)) {
+      state.messages.push({ role: "user", text: clean });
+      state.messages.push({ role: "agent", text: "الأمر ده فيه أكتر من جزء — شغّلته على الأوركستراتور (تاب 🧠): هيطلّع خطة، يوزّعها على وكلاء، ويراجع وراهم قبل ما يسلّمك. النتيجة هتظهر هناك." });
+      state.status = "running";
+      writeState(state);
+      try { root.Orchestrator.run(clean); } catch (error) { /* الأوركستراتور هيقول خطأه بنفسه */ }
+      try { if (root.OrchestratorUI && root.OrchestratorUI.view) root.OrchestratorUI.view("orch"); } catch (error) { /* الواجهة مش موجودة */ }
+      return readState();
+    }
 
     /* طلب بناء مشروع → تخطيط ثم توزيع على المنفّذ المتوازي */
     if (isBuildRequest(clean)) {
