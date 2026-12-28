@@ -212,9 +212,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       /* ملفات المشروع */
       var files = [];
       var indexHtml = entries.filter(function (e) { return /(^|\/)index\.html?$/i.test(e.name); })[0];
-      files.push({ name: "site/index.html", text: indexHtml ? indexHtml.text : '<!doctype html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + projectName + '</title><link rel="stylesheet" href="style.css"></head><body><h1>' + projectName + '</h1><script src=\"app.js\"><\/script></body></html>' });
+      files.push({ name: "site/index.html", text: indexHtml ? indexHtml.text : '<!doctype html>\n<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + projectName + '</title><style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;line-height:1.8}h1{font-size:1.4rem}</style></head><body><h1>' + projectName + '</h1><script src=\"app.js\"><\/script></body></html>' });
       entries.forEach(function (e) { if (/\.(css|js)$/i.test(e.name) && e.text) files.push({ name: "site/" + e.name.replace(/^\/+/, ""), text: e.text }); });
-      files.push({ name: "site/style.css", text: "body{font-family:system-ui,sans-serif;margin:0;padding:24px;line-height:1.8}\nh1{font-size:1.4rem}\n" });
+      /* مفيش site/style.css منفصل: الستايل جوّا الصفحة نفسها. اللينك اللي كان هنا
+         (href="style.css") كان بيخلّي المتصفح يطلب /dev/style.css وهو مش موجود. */
       files.push({ name: "api/index.js", text: "// Node 18+ / Vercel / Netlify function\nexport default async function handler(req, res) {\n  res.setHeader('content-type', 'application/json; charset=utf-8');\n  res.status(200).send(JSON.stringify({ ok: true, project: '" + projectName + "', at: new Date().toISOString() }));\n}\n" });
       files.push({ name: "api/main.py", text: "# Python (FastAPI)\nfrom fastapi import FastAPI\nfrom datetime import datetime\n\napp = FastAPI(title='" + projectName + "')\n\n@app.get('/api/health')\ndef health():\n    return {'ok': True, 'project': '" + projectName + "', 'at': datetime.utcnow().isoformat()}\n" });
       files.push({ name: "api/index.php", text: "<?php\nheader('content-type: application/json; charset=utf-8');\necho json_encode(['ok' => true, 'project' => '" + projectName + "', 'at' => date('c')]);\n" });
