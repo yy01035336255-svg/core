@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { formBody, netError, apiError, pick } from '../_lib.js';
 
 var API = 'https://api.trello.com/1';
-var HINTS = { 401: 'مفتاح Trello أو التوكن غلط — راجعهم في إعدادات اللوحة.', 400: 'راجع معرّف القائمة والكارت.', 404: 'القائمة أو الكارت مش موجود.' };
+var HINTS = { 401: 'مفتاح Trello أو التوكن غلط — راجعهم في إعدادات المنصة.', 400: 'راجع معرّف القائمة والكارت.', 404: 'القائمة أو الكارت مش موجود.' };
 
 var node = {
  id: 'trello',
@@ -36,7 +36,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var key = pick(secrets, [p.keyName || 'trelloKey', 'trelloKey']);
  var token = pick(secrets, [p.tokenName || 'trelloToken', 'trelloToken']);
- if (!key || !token) return fail('مفاتيح Trello ناقصة — ضيف trelloKey وtrelloToken من إعدادات اللوحة');
+ if (!key || !token) return fail('مفاتيح Trello ناقصة — ضيف trelloKey وtrelloToken من إعدادات المنصة');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var authQs = 'key=' + encodeURIComponent(key) + '&token=' + encodeURIComponent(token);
  var mode = p.mode || 'card';
