@@ -8,13 +8,13 @@ function oaHint(status, body) {
  var code = (body && body.error && (body.error.code || body.error.type)) || '';
  var msg = (body && body.error && body.error.message) || '';
  var map = {
- invalid_api_key: 'مفتاح OpenAI غلط — راجع المفتاح في إعدادات اللوحة.',
+ invalid_api_key: 'مفتاح OpenAI غلط — راجع المفتاح في إعدادات المنصة.',
  insufficient_quota: 'رصيد OpenAI خلص — اشحن الحساب.',
  rate_limit_exceeded: 'تجاوزت حد الطلبات — استنى شوية.',
  context_length_exceeded: 'النص أطول من مساحة الموديل — قصّره.'
  };
  if (map[code]) return map[code];
- if (status === 401) return 'مفتاح OpenAI مرفوض — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'مفتاح OpenAI مرفوض — راجع المفتاح في إعدادات المنصة.';
  if (status === 429) return 'تجاوزت حد الطلبات أو الرصيد — استنى شوية.';
  return msg ? ('OpenAI: ' + String(msg).slice(0, 240)) : null;
 }
@@ -62,7 +62,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'openaiKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح OpenAI مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح OpenAI مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var raw = template(p.input, scope);
  var parsed = parseJson(String(raw || ''));
