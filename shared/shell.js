@@ -137,7 +137,9 @@
       doc.documentElement.classList.remove("my-pending");
       var who = doc.getElementById("my-who");
       if (!who) return;
-      who.textContent = user && user.email ? user.email : "جهاز موثوق";
+      // الهيدر بيعرض اسم المنصة بس — إيميل الحساب مبيظهرش للمستخدم
+      who.hidden = true;
+      who.textContent = "";
       if (options.onReady) options.onReady(user);
     });
     return ready;
