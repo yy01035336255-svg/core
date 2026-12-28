@@ -187,6 +187,7 @@
   <p class="foot">الفحص سلبي بالكامل: استعلامات DNS عامة + قاعدة البورتات المعروفة + الثغرات المسجلة.<br>مفيش أي محاولة دخول أو تعديل، والبيانات مش بتطلع من جهازك لأي سيرفر بتاعنا.</p>
 </main>
 <iframe id="frame" src="../reports/syscheck/template.html" title="قالب التقرير" aria-hidden="true" tabindex="-1"></iframe>
+<p id="frame-warn" class="foot" hidden>قالب التقرير مش متاح على العنوان ده (بيتحمّل من مجلد <span dir="ltr">reports/</span> اللي موجود على لينك github.io بس). باقي الفحص شغال، بس زرار PDF والطبع محتاجين تفتح الصفحة من <span dir="ltr">yy01035336255-svg.github.io/core/syscheck/</span>.</p>
 <script src="../assets/vendor/html2canvas.min.js"></script>
 <script src="../assets/vendor/jspdf.umd.min.js"></script>
 <script>
@@ -770,6 +771,20 @@
     return "syscheck-" + who + "-" + report.date + ".pdf";
   }
   function frameDoc() { try { return $("frame").contentDocument; } catch (e) { return null; } }
+  /* القالب بيتحمّل نسبيًا: بيشتغل على github.io، وبيفشل على أصل الـworker.
+     بدل ما يفشل بصمت، بنقول للمستخدم إيه اللي حصل ونقفل الأزرار اللي محتاجاه. */
+  function frameFailed() {
+    var warn = $("frame-warn");
+    if (warn) warn.hidden = false;
+    ["pdf", "print"].forEach(function (id) { var b = $(id); if (b) { b.disabled = true; b.title = "قالب التقرير مش متحمّل"; } });
+  }
+  try {
+    $("frame").addEventListener("error", frameFailed);
+    setTimeout(function () {
+      var d = frameDoc();
+      if (!d || !d.querySelector(".page")) frameFailed();
+    }, 4000);
+  } catch (e) {}
   function prepFrame(report) { try { $("frame").contentWindow.renderReport(report); } catch (e) {} }
   function downloadPdf() {
     if (!current) return;
