@@ -60,8 +60,26 @@
     "ph.agentbar.view",
     "sa.pub",
     "sa.chat",
-    "sa.hist"
+    "sa.hist",
+    /* أقسام كانت بتتحفظ على الجهاز بس — بيانات حقيقية لازم توصل السيرفر */
+    "stock.suppliers",
+    "stock.cost",
+    "stock.discount",
+    "pharmacy.v2",
+    "hub.pins.v1",
+    "hub.theme.v1",
+    "files.last",
+    "files.merge",
+    "files.table",
+    "content.pipe",
+    "academyAdmin.draft.v1",
+    "agent.orch.v1",
+    "agent.orch.history.v1",
+    "almostashar.push.on"
   ];
+
+  /* مفاتيح بمقدمة متغيّرة: content.last.<معرّف المشروع> */
+  var KV_PREFIX = ["content.last."];
 
   /* ممنوع تتزامن أبدًا: توكنات وكلمات سر ومفاتيح API وجلسات */
   var KV_BLOCK = /(token|pass|secret|session|core\.keys|gh\.)/i;
@@ -199,7 +217,9 @@
     var t = doc.createElement("div");
     t.textContent = s === "auth"
       ? "المزامنة فشلت: السيرفر رفض الطلب ومحتاج تسجّل دخول تاني. آخر تغييرات محفوظة على الجهاز ده بس."
-      : "المزامنة فشلت: التغييرات ما وصلتش السيرفر، ومحفوظة على الجهاز ده بس.";
+      : (lastError === "too_large"
+        ? "البيانات كبيرة أوي عشان تتزامن (أكبر من ٣٠٠ كيلو للصف الواحد). محفوظة على الجهاز ده بس — قسّمها أو شيل القديم."
+        : "المزامنة فشلت: التغييرات ما وصلتش السيرفر، ومحفوظة على الجهاز ده بس.");
     var b = doc.createElement("button");
     b.type = "button";
     b.textContent = s === "auth" ? "سجّل الدخول" : "حاول تاني";
@@ -406,7 +426,21 @@
     if (scope === "g") return "g__" + tenant() + "__" + String(name);
     return tenant() + "__" + String(name);
   }
+  /* سقف الصف الواحد: مستند Firestore بيقف عند ١ ميجا، وأي قيمة أكبر
+     كانت هتفشل بصمت. بنرفضها بصوت عالي (بانر) بدل ما نضحك على حد. */
+  var MAX_VALUE = 300000;
+  var skipped = [];
+  function tooBig(v) {
+    try { return JSON.stringify(v == null ? "" : v).length > MAX_VALUE; } catch (e) { return false; }
+  }
   function kvSet(name, value, scope) {
+    if (tooBig(value)) {
+      var big = new Error("too_large");
+      big.tooLarge = true;
+      if (skipped.indexOf(String(name)) < 0) skipped.push(String(name));
+      failed("kv:" + String(name), big);
+      return Promise.resolve({ ok: false, error: "too_large" });
+    }
     var now = new Date().toISOString();
     var rowKey = (scope === "g" ? "g:" : "") + String(name);
     var body = { id: kvRowId(name, scope), tenant: tenant(), key: rowKey, value: value, deleted: false, updated_at: now };
@@ -598,7 +632,15 @@
   }
 
   /* ---------- hook على الكتابة: أي مفتاح مسجّل بيتزامن لوحده ---------- */
-  function kvAllowed(k) { return KV.indexOf(String(k)) > -1 && !KV_BLOCK.test(String(k)); }
+  function kvAllowed(k) {
+    var name = String(k);
+    if (KV_BLOCK.test(name)) return false;
+    if (KV.indexOf(name) > -1) return true;
+    for (var i = 0; i < KV_PREFIX.length; i += 1) {
+      if (name.indexOf(KV_PREFIX[i]) === 0) return true;
+    }
+    return false;
+  }
   var pending = {};
   function scheduleKv(k) {
     if (pending[k]) return;
@@ -734,7 +776,7 @@
     kvMigrateGlobalLegacy: kvMigrateGlobalLegacy,
     flush: flush,
     status: function () {
-      return result({ sync: syncState(), queued: queue(), state: state(), at: readJson(ss(), PULLED_KEY, 0), kvKeys: KV.length });
+      return result({ sync: syncState(), queued: queue(), state: state(), at: readJson(ss(), PULLED_KEY, 0), kvKeys: KV.length, kvPrefix: KV_PREFIX.length, skipped: skipped.slice(-20) });
     }
   };
 
