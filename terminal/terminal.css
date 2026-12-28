@@ -1,15 +1,17 @@
 /* ============================================================
    الطرفية — التنسيق
-   ألوان الهوية نفسها (shared/brand.css) بس على خلفية طرفية داكنة.
-   RTL في الواجهة، LTR في الأوامر والمخرجات، وأرقام لاتينية دايمًا.
+   الهوية: أبيض وأصفر. RTL في الواجهة، LTR في الأوامر والمخرجات،
+   وأرقام لاتينية دايمًا. مفيش إيموجي في أي مكان.
    ============================================================ */
 :root{
-  --bg:#0b100e; --surface:#121a16; --surface-2:#16211d;
-  --ink:#e8f1ec; --muted:#8fa39b; --line:#243029;
-  --accent:#39b18f; --accent-2:#0f6b57; --warn:#e0a52b; --danger:#e06c5a;
+  --bg:#faf8f2; --surface:#ffffff; --surface-2:#fffdf4; --sunken:#fdf6dd;
+  --ink:#171712; --muted:#6f6a58; --line:#e7e1cd; --line-2:#f0eadb;
+  --accent:#f2b705; --accent-soft:#ffe89a; --accent-ink:#3a2c00; --accent-deep:#8a6a00;
+  --danger:#b3261e; --danger-soft:#fdeceb; --ok:#1e7d4f; --warn:#8a6a00;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
   --ui:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
   --r:14px; --r-sm:10px;
+  --shadow:0 1px 2px rgba(58,44,0,.05),0 8px 24px rgba(58,44,0,.06);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -23,15 +25,14 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 /* ---------- الشريط العلوي ---------- */
 .bar{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
-  padding:10px 14px; background:var(--surface); border-bottom:1px solid var(--line);
+  padding:10px 14px; background:var(--surface); border-bottom:2px solid var(--accent);
   position:sticky; top:0; z-index:20;
 }
 .brand{display:flex; align-items:center; gap:10px; min-width:0}
 .mark{
   width:38px; height:38px; border-radius:11px; flex:0 0 auto;
-  display:grid; place-items:center; background:linear-gradient(160deg,var(--accent-2),#0a3b30);
-  color:#dff5ec; font-family:var(--mono); font-size:17px; font-weight:700;
-  border:1px solid #1d4a3d;
+  display:grid; place-items:center; background:var(--accent); color:var(--accent-ink);
+  font-family:var(--mono); font-size:17px; font-weight:700; border:1px solid #d9a300;
 }
 .brand__txt{min-width:0}
 .brand h1{margin:0; font-size:1rem; font-weight:800; letter-spacing:-.2px}
@@ -42,25 +43,25 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
   border:1px solid var(--line); color:var(--muted); background:var(--surface-2); white-space:nowrap;
 }
 .chip--live{display:inline-flex; align-items:center; gap:5px; font-family:var(--ui); font-size:.72rem}
-.chip--live i{width:7px; height:7px; border-radius:50%; background:var(--accent); display:block}
+.chip--live i{width:7px; height:7px; border-radius:50%; background:var(--ok); display:block}
 .chip--live.is-off i{background:var(--danger)}
-.chip--live.is-wait i{background:var(--warn)}
+.chip--live.is-wait i{background:var(--accent)}
 
 /* ---------- التنبيه ---------- */
 .notice{
   display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;
   margin:10px 12px 0; padding:9px 11px; border-radius:var(--r-sm);
-  background:#241d0d; border:1px solid #4a3a12; color:#f0dcae; font-size:.76rem; line-height:1.65;
+  background:var(--sunken); border:1px solid #f0d98a; color:#4a3c00; font-size:.76rem; line-height:1.65;
 }
-.notice b{color:#ffd98a}
-.notice button{margin-inline-start:auto; font-size:1.1rem; line-height:1; color:#f0dcae; padding:0 4px}
+.notice b{color:#3a2c00}
+.notice button{margin-inline-start:auto; font-size:1.1rem; line-height:1; color:#6b5a10; padding:0 4px}
 .notice.is-hidden{display:none}
 
 /* ---------- الشاشة ---------- */
 .term{
   flex:1 1 auto; display:flex; flex-direction:column; min-height:0;
   margin:10px 12px 8px; background:var(--surface); border:1px solid var(--line);
-  border-radius:var(--r); overflow:hidden;
+  border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow);
 }
 .screen{
   flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain;
@@ -68,14 +69,14 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
   scroll-behavior:smooth;
 }
 .line{white-space:pre-wrap; word-break:break-word; margin:0 0 2px}
-.line--cmd{color:#bff0dd}
-.line--cmd .ps1{color:var(--accent); user-select:none}
-.line--out{color:#d3e5dd}
+.line--cmd{color:#3a2c00; background:var(--surface-2); border-inline-start:3px solid var(--accent); padding-inline-start:6px; border-radius:3px}
+.line--cmd .ps1{color:var(--accent-deep); user-select:none}
+.line--out{color:#2b2b22}
 .line--dim{color:var(--muted)}
-.line--err{color:#ffb4a6}
-.line--ok{color:#8fe3c4}
-.line--note{color:var(--warn)}
-.line--rule{color:#31443b}
+.line--err{color:var(--danger); background:var(--danger-soft); border-radius:3px; padding-inline:4px}
+.line--ok{color:var(--ok); font-weight:700}
+.line--note{color:#7a5f00; font-weight:700}
+.line--rule{color:#ded5b8}
 
 /* ---------- سطر الأمر ---------- */
 .cmdline{
@@ -83,52 +84,73 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
   border-top:1px solid var(--line); background:var(--surface-2);
 }
 .prompt{
-  font-family:var(--mono); font-size:.78rem; color:var(--accent); white-space:nowrap;
+  font-family:var(--mono); font-size:.78rem; color:var(--accent-deep); white-space:nowrap;
   direction:ltr; user-select:none;
 }
 #cmd{
   flex:1 1 auto; min-width:0; background:transparent; border:0; outline:0;
   color:var(--ink); font-family:var(--mono); font-size:.86rem; direction:ltr;
-  padding:6px 2px; caret-color:var(--accent);
+  padding:6px 2px; caret-color:var(--accent-deep);
 }
-#cmd::placeholder{color:#5d6f68; font-family:var(--ui); font-size:.78rem; direction:rtl}
+#cmd::placeholder{color:#9a927c; font-family:var(--ui); font-size:.78rem; direction:rtl}
 .send{
-  flex:0 0 auto; width:34px; height:34px; border-radius:9px; display:grid; place-items:center;
-  background:var(--accent-2); color:#eafff7; font-size:1rem;
+  flex:0 0 auto; width:36px; height:36px; border-radius:9px; display:grid; place-items:center;
+  background:var(--accent); color:var(--accent-ink); font-size:1rem; font-weight:800;
+  border:1px solid #d9a300;
 }
 .send:active{transform:scale(.96)}
+
+/* ---------- شريط الطابور ---------- */
+.queuebar{
+  display:none; align-items:center; gap:8px; padding:6px 10px;
+  background:var(--accent-soft); border-top:1px solid #f0d98a;
+  font-size:.76rem; color:#4a3c00; font-weight:700;
+}
+.queuebar.is-on{display:flex}
+.queuebar__txt{flex:1 1 auto}
+.queuebar button{
+  padding:5px 12px; border-radius:999px; background:var(--surface);
+  border:1px solid #d9a300; font-weight:800; font-size:.74rem;
+}
 
 /* ---------- أزرار سريعة ---------- */
 .keys{display:flex; gap:6px; padding:0 10px 10px; flex-wrap:wrap}
 .keys button{
-  font-family:var(--mono); font-size:.74rem; padding:5px 10px; border-radius:8px;
-  border:1px solid var(--line); color:var(--muted); background:#0e1512; min-width:36px;
+  font-family:var(--mono); font-size:.74rem; padding:6px 11px; border-radius:8px;
+  border:1px solid var(--line); color:var(--muted); background:var(--surface); min-width:38px;
+  min-height:34px;
 }
-.keys button:active{background:#1b2a24; color:var(--ink)}
+.keys button:active{background:var(--sunken); color:var(--ink)}
 
 /* ---------- شريط الأدوات ---------- */
 .tools{
   display:flex; gap:6px; padding:0 12px 14px; flex-wrap:wrap;
 }
 .tools button{
-  font-size:.75rem; font-weight:700; padding:7px 12px; border-radius:999px;
-  border:1px solid var(--line); background:var(--surface); color:#cfe3da;
+  font-size:.75rem; font-weight:700; padding:8px 13px; border-radius:999px;
+  border:1px solid var(--line); background:var(--surface); color:#3f3a2a; min-height:36px;
 }
-.tools button:active{background:#1b2a24}
+.tools button:first-child{background:var(--accent); border-color:#d9a300; color:var(--accent-ink)}
+.tools button:active{background:var(--sunken)}
 
 /* ---------- بطاقة السيرفر ---------- */
 .card{
-  border:1px solid #2c4a3d; border-radius:var(--r-sm); background:#0f1d18;
+  border:1px solid #f0d98a; border-radius:var(--r-sm); background:var(--surface-2);
   padding:10px 12px; margin:8px 0; font-family:var(--ui); font-size:.78rem; line-height:1.7;
 }
-.card h3{margin:0 0 4px; font-size:.84rem; color:#9ff0d4}
+.card.is-done{opacity:.75}
+.card h3{margin:0 0 4px; font-size:.84rem; color:#6b5300}
 .card ol{margin:4px 18px 8px; padding:0}
 .card a.go{
-  display:inline-block; text-decoration:none; background:var(--accent); color:#04120d;
-  font-weight:800; padding:8px 14px; border-radius:9px; margin-top:2px;
+  display:inline-block; text-decoration:none; background:var(--accent); color:var(--accent-ink);
+  font-weight:800; padding:9px 15px; border-radius:9px; margin-top:2px; border:1px solid #d9a300;
 }
 .card .meta{color:var(--muted); font-size:.72rem; margin-top:6px}
-.card .spin{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--warn); margin-inline-end:6px}
+.card .spin{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--accent-deep); margin-inline-end:6px}
+.card__x{
+  display:block; margin-top:8px; padding:6px 12px; border-radius:999px;
+  border:1px solid var(--line); background:var(--surface); font-size:.74rem; font-weight:700; color:#5a5240;
+}
 
 /* ---------- الموبايل 360 ---------- */
 @media (max-width:430px){
@@ -138,12 +160,18 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
   .brand p{display:none}
   .chip{font-size:.66rem; padding:3px 7px}
   .notice{margin:8px 8px 0; font-size:.72rem; padding:8px 9px}
+  .notice button{font-size:1.2rem; padding:0 6px}
   .term{margin:8px 8px 6px}
   .screen{padding:10px; font-size:.76rem}
   .prompt{font-size:.72rem}
-  #cmd{font-size:.82rem}
-  .tools{padding:0 8px 12px}
-  .tools button{font-size:.72rem; padding:6px 10px}
+  /* 16px عشان iOS ما يعملش zoom لما تكتب */
+  #cmd{font-size:16px}
+  #cmd::placeholder{font-size:.8rem}
+  .send{width:40px; height:40px}
+  .keys{gap:5px; padding:0 8px 10px}
+  .keys button{font-size:.72rem; padding:7px 10px; min-height:36px}
+  .tools{padding:0 8px 12px; gap:5px}
+  .tools button{font-size:.72rem; padding:7px 11px; min-height:36px}
 }
 @media (min-width:900px){
   .term{margin-inline:auto; width:min(100%,860px)}
