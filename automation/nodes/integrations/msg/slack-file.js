@@ -62,7 +62,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'slackToken';
  var token = secrets[keyName] || secrets.slackToken || '';
- if (!token) return fail('توكن Slack مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Slack مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.channel) return fail('القناة مطلوبة');
  var fileName = String(p.fileName || 'file.txt').trim();
  if (!fileName) return fail('اسم الملف مطلوب');
