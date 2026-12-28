@@ -187,6 +187,13 @@
   /* الرد بالموديل الحقيقي لو فيه مفتاح — والقوالب المحلية بتبقى احتياطي بس */
   async function answerWithModel(state, clean) {
     var builder = (models() || {}).build || "local";
+    /* لو الموديل لسه «محلي» بس فيه مفتاح محفوظ — بنستخدم أول مزوّد عنده مفتاح */
+    if (builder === "local") {
+      var ids = Object.keys(PROVIDERS);
+      for (var i = 0; i < ids.length; i += 1) {
+        if (hasKey(ids[i])) { builder = ids[i]; break; }
+      }
+    }
     if (builder === "local") return null;
     if (!hasKey(builder)) return null;
     var history = state.messages.slice(-8).map(function (m) {

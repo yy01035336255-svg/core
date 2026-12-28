@@ -303,6 +303,12 @@
       }
       var saved2 = CoreKeys.save(key, res);
       if (!saved2.ok) { msg.textContent = saved2.reason; return; }
+      /* المفتاح اللي اتعرف عليه يبقى هو موديل الشغل لو لسه محلي */
+      try {
+        var cur = CoreAgent.models();
+        var pid = (saved2.entry && saved2.entry.provider) || res.provider || "";
+        if (cur.build === "local" && pid) { cur.build = pid; CoreAgent.setModels(cur); }
+      } catch (e) {}
       msg.textContent = "المفتاح ده بتاع " + res.label + " — عرفته من شكله على جهازك" + (res.detail ? " (" + res.detail + ")" : "") + ". اتحفظ في ذاكرة الصفحة بس، ومفيش حاجة اتبعتت لأي مزوّد." + (res.routable ? " واتظبط في المسار." : "");
       input.value = "";
       refreshModelOptions();
