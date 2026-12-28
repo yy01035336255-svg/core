@@ -51,7 +51,8 @@
       { id: "export", n: "التصدير", ic: "📤", c: "#111111", h: "export/", words: ["تصدير", "PDF", "تحميل"] },
       { id: "api", n: "واجهات API", ic: "🔌", c: "#1d4ed8", h: "api/", words: ["API", "مفتاح", "مزوّد"] },
       { id: "automation", n: "الأتمتة والوكيل", ic: "⚙️", c: "#0369a1", h: "automation/", words: ["أتمتة", "وكيل", "مهمة", "مجدولة"] },
-      { id: "progress", n: "المتابعة", ic: "📈", c: "#be123c", h: "progress/", words: ["متابعة", "تقدم", "خطة"] }
+      { id: "progress", n: "المتابعة", ic: "📈", c: "#be123c", h: "progress/", words: ["متابعة", "تقدم", "خطة"] },
+      { id: "commands", n: "الأوامر", ic: "📋", c: "#111111", h: "commands/", words: [] }
     ]}
   ];
   var ALL = [];
