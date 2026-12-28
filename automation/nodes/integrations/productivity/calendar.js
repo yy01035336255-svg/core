@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://www.googleapis.com/calendar/v3/calendars/';
-var HINTS = { 401: 'توكن Google مش صالح أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على التقويم.', 404: 'التقويم مش موجود.' };
+var HINTS = { 401: 'توكن Google مش صالح أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على التقويم.', 404: 'التقويم مش موجود.' };
 
 var node = {
  id: 'calendar',
@@ -47,7 +47,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = pick(secrets, [keyName, 'googleToken']);
- if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var cal = encodeURIComponent(template(p.calendarId || 'primary', scope).trim() || 'primary');
  var tz = template(p.timeZone || 'Africa/Cairo', scope).trim() || 'Africa/Cairo';
