@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num, sleep } from '../_lib.js';
 
 var API = 'https://api.dropboxapi.com/2';
-var HINTS = { 401: 'توكن Dropbox غلط أو انتهى — جدّده من إعدادات اللوحة.', 409: 'المسار مش موجود أو فيه تعارض في الاسم.' };
+var HINTS = { 401: 'توكن Dropbox غلط أو انتهى — جدّده من إعدادات المنصة.', 409: 'المسار مش موجود أو فيه تعارض في الاسم.' };
 
 var node = {
  id: 'dropbox',
@@ -35,7 +35,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'dropboxToken';
  var token = pick(secrets, [keyName, 'dropboxToken']);
- if (!token) return fail('توكن Dropbox مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Dropbox مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
  var mode = p.mode || 'search';
