@@ -92,8 +92,31 @@
       try { return JSON.parse(r); } catch (e) { return r; }
     } catch (e) { return null; }
   }
+  /* تحديد المستأجر — ترتيب واحد لكل الصفحات (نفس ترتيب shared/tenancy.js):
+     uid الحساب → معرّف الجهاز → معرّف جهاز جديد ثابت.
+     ممنوع "owner" وممنوع أي اسم تاني، عشان الصفحة اللي مفيهاش CoreTenant
+     ماتكتبش تحت مستأجر مختلف عن اللوحة. */
+  var DEVICE_KEY = "core.tenant.owner";
   function tenant() {
-    try { return (root.CoreTenant && root.CoreTenant.current && root.CoreTenant.current()) || "owner"; } catch (e) { return "owner"; }
+    try {
+      if (root.CoreTenant && root.CoreTenant.current) {
+        var ct = root.CoreTenant.current();
+        if (ct) return String(ct);
+      }
+    } catch (e) {}
+    try {
+      var s = null;
+      try { s = JSON.parse(root.localStorage.getItem("core.auth.session") || "null"); } catch (e) { s = null; }
+      if (s) {
+        var id = s.tenant || s.uid || s.email;
+        if (id) return String(id);
+      }
+      var dev = root.localStorage.getItem(DEVICE_KEY);
+      if (dev) return String(dev);
+      var made = "device-" + Math.random().toString(36).slice(2, 10);
+      root.localStorage.setItem(DEVICE_KEY, made);
+      return made;
+    } catch (e) { return "device-unknown"; }
   }
   function rest(path, opts) {
     if (!root.YC || typeof root.YC.rest !== "function") return Promise.reject(new Error("طبقة الـAPI مش متحمّلة"));
@@ -267,11 +290,24 @@
       var t = tenant();
       var seen = {};
       var n = 0;
+      var best = {};
       (rows || []).forEach(function (r) {
-        if (!r || r.deleted || r.tenant !== t || !r.key) return;
+        if (!r || r.deleted || !r.key) return;
         var rowKey = String(r.key);
-        var localKey = rowKey.indexOf("g:") === 0 ? rowKey.slice(2) : ("t:" + t + ":" + rowKey);
-        if (rowKey.indexOf("g:") === 0) seen[localKey] = 1;
+        var isGlobal = rowKey.indexOf("g:") === 0;
+        /* المفتاح العام بيتقري من أي مستأجر — المستأجر بيفرق في الكتابة
+           والفلترة بين الحسابات، مش في منع القراءة جوه نفس الحساب. */
+        if (!isGlobal && String(r.tenant) !== t) return;
+        var localKey = isGlobal ? rowKey.slice(2) : ("t:" + t + ":" + rowKey);
+        if (isGlobal) seen[localKey] = 1;
+        /* لو المفتاح ليه أكتر من صف (مستأجر قديم + جديد) ناخد الأحدث */
+        var prev = best[localKey];
+        if (prev && String(prev.updated_at || "") > String(r.updated_at || "")) return;
+        best[localKey] = r;
+      });
+      Object.keys(best).forEach(function (localKey) {
+        var r = best[localKey];
+        var rowKey = String(r.key);
         var stamp = readJson(ls(), "core.api.kvstamp." + rowKey, "");
         var have = false;
         try { have = ls().getItem(localKey) != null; } catch (e) { have = false; }
@@ -287,6 +323,38 @@
       lastError = String((e && e.message) || e);
       return {};
     });
+  }
+
+  /* ترحيل مرة واحدة: صفوف قديمة اتكتبت باسم مستأجر غلط ("owner" أو غيره)
+     بتتنقل للمستأجر الصح بنفس القيمة، والصف القديم بيتعلّم deleted.
+     لو النقل فشل، الصف القديم بيفضل زي ما هو (مفيش مسح قبل ما النقل ينجح). */
+  function kvMigrateLegacy() {
+    return rest("/rest/v1/" + TOOL_STATE + "?select=*").then(function (rows) {
+      var t = tenant();
+      var now = new Date().toISOString();
+      var work = Promise.resolve();
+      var moved = 0;
+      (rows || []).forEach(function (r) {
+        if (!r || r.deleted || !r.key) return;
+        var rowKey = String(r.key);
+        var isGlobal = rowKey.indexOf("g:") === 0;
+        if (String(r.tenant) === t) return;
+        /* المفاتيح العامة بتنقرا خلاص من أي مستأجر — بنصلّح بس صفوف المستأجر */
+        if (isGlobal) return;
+        var wantId = t + "__" + rowKey;
+        if (rows.some(function (x) { return x && x.id === wantId && !x.deleted; })) return;
+        var body = { id: wantId, tenant: t, key: rowKey, value: r.value, deleted: false, updated_at: r.updated_at || now };
+        work = work.then(function () { return rest("/rest/v1/" + TOOL_STATE, { method: "POST", body: [body] }); })
+          .then(function () {
+            return rest("/rest/v1/" + TOOL_STATE + "?id=eq." + encodeURIComponent(r.id), {
+              method: "PATCH", body: { deleted: true, deleted_at: now, updated_at: now }
+            });
+          })
+          .then(function () { moved += 1; })
+          .catch(function () {});
+      });
+      return work.then(function () { return moved; });
+    }).catch(function () { return 0; });
   }
 
   /* ---------- رفع مفاتيح الأقسام اللي على الجهاز ولسه مش على السيرفر ---------- */
@@ -361,6 +429,7 @@
     if (readyPromise && !force) return readyPromise;
     if (!force && fresh()) return Promise.resolve({ ok: !lastError, cached: true, error: lastError });
     readyPromise = Promise.all(Object.keys(MAP).map(function (k) { return pull(k); }))
+      .then(function () { return kvMigrateLegacy(); })
       .then(function () { return kvPull(); })
       .then(function (seen) { return kvSeed(seen || {}); })
       .then(function () { return flush(); })
@@ -393,7 +462,7 @@
   }
 
   YC.data = {
-    version: "1.2.0",
+    version: "1.3.0",
     map: MAP,
     kv: KV,
     toolStateCollection: TOOL_STATE,
