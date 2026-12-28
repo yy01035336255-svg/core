@@ -7,19 +7,19 @@
 <title>افحص نظامي · تقرير أمان لموقعك</title>
 <style>
   :root{
-    --bg:#fff;--paper:#fff;--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
-    --line:#e8e1cd;--line2:#d9d0b6;--yellow:#ffd23f;--yellow2:#f2c200;--ysoft:#fff8dc;
+    --bg:#fffcf5;--paper:#fffaeb;--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
+    --line:#efe7d2;--line2:#ddd3b8;--yellow:#facc15;--yellow2:#e6b800;--ysoft:#fff6d6;
     --crit:#a51c1c;--high:#b4440b;--med:#8a6200;--low:#6f6858;--info:#5c5a52;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.75;
     font-family:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif}
-  header{background:var(--paper);border-bottom:3px solid var(--yellow);padding:16px 14px}
+  header{background:var(--bg);border-bottom:4px solid var(--yellow);padding:16px 14px}
   .wrap{max-width:900px;margin:0 auto}
   .hrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
   .brand{display:flex;gap:12px;align-items:center;min-width:0}
-  .mark{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:var(--yellow);
+  .mark{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:var(--ysoft);
     border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center}
   h1{margin:0;font-size:clamp(19px,5.2vw,23px);line-height:1.35}
   .tag{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.6}
@@ -28,7 +28,7 @@
   .card > h2{margin:0 0 12px;font-size:16px;line-height:1.4;font-weight:800}
   label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
   input[type=text],input[type=email],input[type=tel],textarea{width:100%;padding:11px 12px;
-    border:1px solid var(--line2);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}
+    border:1px solid var(--line2);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
   textarea{min-height:66px;resize:vertical}
   input:focus,textarea:focus{outline:3px solid var(--yellow);outline-offset:1px;border-color:var(--ink)}
   button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
@@ -38,9 +38,9 @@
   .check input{width:18px;height:18px;margin:4px 0 0;accent-color:var(--yellow2);flex:0 0 auto}
   .check label{margin:0;font-weight:400;font-size:13.5px}
   button{border:0;border-radius:11px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;line-height:1.4}
-  .primary{background:var(--yellow);color:var(--ink);border:1.5px solid var(--ink)}
-  .ghost{background:var(--paper);color:var(--ink);border:1.5px solid var(--line2)}
-  .dark{background:var(--ink);color:var(--yellow)}
+  .primary{background:var(--ink);color:#fffdf7;border:1.5px solid var(--ink)}
+  .ghost{background:var(--bg);color:var(--ink);border:1.5px solid var(--line2)}
+  .dark{background:var(--ysoft);color:var(--ink);border:1.5px solid var(--ink)}
   button[disabled]{opacity:.55;cursor:default}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .hint{font-size:12.5px;color:var(--muted);margin:9px 0 0}
@@ -50,7 +50,7 @@
   .score{display:flex;align-items:baseline;gap:5px;direction:ltr;font-size:clamp(38px,11vw,52px);font-weight:900;line-height:1}
   .score small{font-size:14px;color:var(--muted);font-weight:700}
   .grade{display:inline-block;font-size:12.5px;font-weight:800;padding:2px 11px;border-radius:999px;
-    background:var(--yellow);border:1px solid var(--ink);margin-top:6px}
+    background:var(--ysoft);border:1px solid var(--ink);margin-top:6px}
   .bars{display:flex;flex-direction:column;gap:6px;min-width:0}
   .bar{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
   .bar .track{flex:1;height:8px;background:#efe9d6;border-radius:99px;overflow:hidden;min-width:60px}
@@ -59,8 +59,8 @@
   .cov{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
   .chip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
     border:1px solid var(--line2);background:var(--paper);white-space:nowrap}
-  .chip.ok{background:#fff;border-color:#181510;color:#181510}
-  .chip.warn{background:#fff8dc;border-color:#f0d49a;color:#7a5600}
+  .chip.ok{background:var(--bg);border-color:#181510;color:#181510}
+  .chip.warn{background:var(--ysoft);border-color:#f0d49a;color:#7a5600}
   .chip.fail{background:#fdeeee;border-color:#f0c2c2;color:#8f1d1d}
   .chip.skip{background:#f4f2ec;border-color:var(--line2);color:var(--muted)}
   .finding{border:1px solid var(--line);border-inline-start:4px solid var(--line2);
