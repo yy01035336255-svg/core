@@ -51,7 +51,7 @@
     <div class="ex-card__body">
       <p class="ex-hint" style="margin:0 0 10px">الملف ده فيه كل حاجة: البرامج العشرة + الهَب + المتابعة + البوابة + المطوّر + shared + assets. نزّله، افكّه، وافتح <span dir="ltr">index.html</span> — بيفتح على طول من غير سيرفر.</p>
       <div class="ex-row">
-        <a class="ex-btn ex-btn--primary" id="ex-zip" href="../platform.zip" download="platform.zip">نزّل ZIP المنصة</a>
+        <a class="ex-btn ex-btn--primary" id="ex-zip" href="https://yy01035336255-svg.github.io/core/platform.zip" download="platform.zip">نزّل ZIP المنصة</a>
       </div>
       <p class="ex-hint" id="ex-zip-note">بيتحضّر مع كل نشر — لو الرابط مش لاقي حاجة، النشر لسه بيخلص.</p>
     </div>
@@ -148,12 +148,15 @@
     // الهوية + الدخول الموحّد: المحتوى مايظهرش قبل ما الدخول ينجح
     if (window.CoreShell) CoreShell.mount({ name: "التصدير", logo: "../shared/logo.svg", hub: "../hub/" });
   
-  /* زيب المنصة: رقم حقيقي من platform.json — بيتحضّر مع كل نشر */
+  /* زيب المنصة: رقم حقيقي من platform.json — بيتحضّر مع كل نشر.
+     الملفين دول مش في المستودع، بيتولّدوا وقت النشر، فبنكلم أصل Pages
+     مباشرة: اللينك النسبي بيشتغل على github.io وبيفشل على أصل الـworker. */
+  var PAGES_ORIGIN = "https://yy01035336255-svg.github.io/core/";
   (function () {
     var meta = document.getElementById("ex-zip-meta");
     var note = document.getElementById("ex-zip-note");
     if (!meta) return;
-    fetch("../platform.json?t=" + Date.now(), { cache: "no-store" })
+    fetch(PAGES_ORIGIN + "platform.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) {
         var mb = (j.bytes / 1048576).toFixed(2);
