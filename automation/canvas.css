@@ -297,3 +297,7 @@
 .au-tpl__head strong { font-size:.95rem; color:var(--my-ink, #111111); }
 .au-tpl__desc { margin:6px 0 10px; font-size:.8rem; line-height:1.6; color:var(--my-muted, #6b6b6b); }
 .au-tpl .au-btn { width:100%; }
+
+/* ---------- فلتر سجل التشغيل ---------- */
+.au-log-filter { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+.au-log-filter .au-btn { min-width:64px; }
