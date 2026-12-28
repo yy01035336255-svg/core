@@ -1,6 +1,6 @@
 /* الأتمتة — عُقد الدفعات الجديدة (automation/nodes/addons/)
    كل ملف عقدة مستقلة، والملف ده بيجمعهم. بيتسحب تلقائيًا من nodes/index.js
-   لما 'addons' تكون في NODE_FOLDERS. */
+   لأن 'addons' في NODE_FOLDERS. */
 import kubernetes from './kubernetes.js';
 import docker from './docker.js';
 import proxmox from './proxmox.js';
@@ -11,6 +11,24 @@ import gcp from './gcp.js';
 import caddy from './caddy.js';
 import traefik from './traefik.js';
 import haproxy from './haproxy.js';
+import n8n from './n8n.js';
+import airflow from './airflow.js';
+import prefect from './prefect.js';
+import dagster from './dagster.js';
+import kestra from './kestra.js';
+import nodeRed from './node-red.js';
+import activepieces from './activepieces.js';
+import budibase from './budibase.js';
+import rabbitmq from './rabbitmq.js';
+import kafka from './kafka.js';
+import nats from './nats.js';
+import temporal from './temporal.js';
+import webhooksite from './webhooksite.js';
+import mcp from './mcp.js';
 
-export var NODES = [kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy];
+export var NODES = [
+  kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
+  n8n, airflow, prefect, dagster, kestra, nodeRed, activepieces, budibase,
+  rabbitmq, kafka, nats, temporal, webhooksite, mcp
+];
 export default NODES;

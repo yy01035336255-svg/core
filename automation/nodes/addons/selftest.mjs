@@ -28,14 +28,30 @@ const ROUTES = {
   'GET /api/version': [200, { Version: 'v3.1.2' }],
   'GET /v2/info': [200, { api: { version: 'v3.0' } }],
   'GET /v2/services/haproxy/configuration/backends': [200, { data: [{ name: 'be1', mode: 'http', balance: { algorithm: 'roundrobin' } }] }],
-  'GET /v2/services/haproxy/stats': [200, [{ name: 'be1', status: 'UP' }]]
+  'GET /v2/services/haproxy/stats': [200, [{ name: 'be1', status: 'UP' }]],
+  'GET /n8n/api/v1/workflows': [200, { data: [{ id: 'wf1', name: 'Daily report', active: true, nodes: [{}, {}, {}], updatedAt: '2026-12-28T10:00:00Z' }] }],
+  'GET /n8n/api/v1/executions': [200, { data: [{ id: 'e1', workflowId: 'wf1', status: 'success', startedAt: '2026-12-28T09:00:00Z' }] }],
+  'GET /af/api/v1/dags': [200, { dags: [{ dag_id: 'etl', is_paused: false, schedule_interval: '@daily', owners: ['ops'] }] }],
+  'GET /api/flows': [200, [{ id: 'f1', name: 'etl', created: '2026-12-28T00:00:00Z', tags: ['prod'] }]],
+  'POST /dg/graphql': [200, { data: { runsOrError: { __typename: 'Runs', results: [{ runId: 'r1', jobName: 'etl', status: 'SUCCESS', startTime: 1, endTime: 2 }] } } }],
+  'GET /kestra/api/v1/flows': [200, { results: [{ id: 'kf1', namespace: 'company', state: { current: 'RUNNING' }, created: '2026-12-28T00:00:00Z' }] }],
+  'GET /nr/flows': [200, [{ id: 't1', type: 'tab', label: 'Main flow' }, { id: 'n1', type: 'inject', z: 't1', name: 'start' }]],
+  'GET /ap/api/v1/flows': [200, { data: [{ id: 'ap1', displayName: 'Sync', status: 'ENABLED', updated: '2026-12-28T00:00:00Z' }] }],
+  'GET /bb/api/applications': [200, [{ _id: 'app1', name: 'Shop admin', updatedAt: '2026-12-28T00:00:00Z' }]],
+  'GET /rmq/api/queues': [200, [{ name: 'orders', vhost: '/', messages: 12, consumers: 2, state: 'running' }]],
+  'GET /kf/topics': [200, [{ topic_name: 'orders', id: 'orders' }]],
+  'GET /nats/varz': [200, { version: '2.10.7', uptime: '12h', connections: 3, subscriptions: 40, in_msgs: 900 }],
+  'GET /tmp/api/v1/namespaces': [200, { namespaces: [{ namespaceInfo: { name: 'default', state: 'REGISTERED' }, config: { workflowExecutionRetentionTtl: '24h' } }] }],
+  'POST /token': [200, { uuid: 'abc-123-def', created_at: '2026-12-28T00:00:00Z' }],
+  'GET /token/abc-123-def/requests': [200, { data: [{ method: 'POST', ip: '1.2.3.4', created_at: '2026-12-28T00:00:00Z', content: '{"hello":1}' }] }],
+  'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
 const seen = [];
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const key = req.method + ' ' + url.pathname;
-  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || '' });
+  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || '' });
   const hit = ROUTES[key];
   if (!hit) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ message: 'no route ' + key })); }
   res.writeHead(hit[0], { 'Content-Type': 'application/json' });
@@ -50,7 +66,8 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://api.tailscale.com', MOCK)
   .replace('https://login.microsoftonline.com', MOCK)
   .replace('https://management.azure.com', MOCK)
-  .replace('https://compute.googleapis.com', MOCK), opts);
+  .replace('https://compute.googleapis.com', MOCK)
+  .replace('https://webhook.site', MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -139,6 +156,95 @@ await check('haproxy: الباك-إندز', async () => {
   assert(r.ok && r.data.count === 1 && r.data.items[0].name === 'be1', JSON.stringify(r));
   assert(seen.some(s => s.key === 'GET /v2/services/haproxy/configuration/backends' && /^Basic /.test(s.auth)), 'Basic auth مش متبعت');
   return 'be1 · Basic auth صح';
+});
+
+await check('n8n: الوركفلوات', async () => {
+  const r = await run(byId.n8n, { url: MOCK + '/n8n', action: 'workflows' }, { n8nKey: 'n8n-api-key-123' });
+  assert(r.ok, r.error);
+  assert(r.data.count === 1 && r.data.items[0].name === 'Daily report' && r.data.items[0].nodes === 3, JSON.stringify(r.data));
+  assert(seen.some(s => s.key === 'GET /n8n/api/v1/workflows' && s.auth === 'n8n-api-key-123'), 'X-N8N-API-KEY مش واصل');
+  return 'وركفلو Daily report بـ٣ عُقد';
+});
+await check('n8n: التشغيلات', async () => {
+  const r = await run(byId.n8n, { url: MOCK + '/n8n', action: 'executions' }, { n8nKey: 'n8n-api-key-123' });
+  assert(r.ok && r.data.items[0].status === 'success', JSON.stringify(r));
+  return 'تشغيل واحد success';
+});
+await check('airflow: الـDAGs', async () => {
+  const r = await run(byId.airflow, { url: MOCK + '/af', username: 'admin', action: 'dags' }, { airflowPassword: 'pass-123456' });
+  assert(r.ok && r.data.items[0].dag === 'etl' && r.data.items[0].paused === false, JSON.stringify(r));
+  assert(seen.some(s => s.key === 'GET /af/api/v1/dags' && /^Basic /.test(s.auth)), 'Basic auth مش واصل');
+  return 'DAG etl · @daily';
+});
+await check('prefect: الـflows', async () => {
+  const r = await run(byId.prefect, { api: MOCK + '/api', action: 'flows' }, { prefectKey: 'pnu-123456789' });
+  assert(r.ok && r.data.items[0].name === 'etl', JSON.stringify(r));
+  return 'flow etl';
+});
+await check('dagster: GraphQL', async () => {
+  const r = await run(byId.dagster, { url: MOCK + '/dg', limit: 5 });
+  assert(r.ok, r.error);
+  assert(r.data.items[0].run === 'r1' && r.data.items[0].status === 'SUCCESS', JSON.stringify(r.data));
+  assert(seen.some(s => s.key === 'POST /dg/graphql'), 'مسألش GraphQL');
+  return 'run r1 · SUCCESS';
+});
+await check('kestra: الـflows', async () => {
+  const r = await run(byId.kestra, { url: MOCK + '/kestra', action: 'flows' }, { kestraToken: 'ks-12345678' });
+  assert(r.ok && r.data.items[0].namespace === 'company', JSON.stringify(r));
+  return 'flow في namespace company';
+});
+await check('node-red: الـtabs', async () => {
+  const r = await run(byId['node-red'], { url: MOCK + '/nr', action: 'flows' }, { nodeRedToken: 'nr-12345678' });
+  assert(r.ok && r.data.count === 1 && r.data.items[0].label === 'Main flow' && r.data.items[0].nodes === 1, JSON.stringify(r.data));
+  return 'tab واحد فيه عقدة';
+});
+await check('activepieces: الـflows', async () => {
+  const r = await run(byId.activepieces, { url: MOCK + '/ap', action: 'flows' }, { activepiecesKey: 'ap-12345678' });
+  assert(r.ok && r.data.items[0].name === 'Sync', JSON.stringify(r));
+  return 'flow Sync';
+});
+await check('budibase: التطبيقات', async () => {
+  const r = await run(byId.budibase, { url: MOCK + '/bb', action: 'applications' }, { budibaseKey: 'bb-12345678' });
+  assert(r.ok && r.data.items[0].name === 'Shop admin', JSON.stringify(r));
+  assert(seen.some(s => s.key === 'GET /bb/api/applications' && s.auth === 'bb-12345678'), 'x-budibase-api-key مش واصل');
+  return 'تطبيق Shop admin';
+});
+await check('rabbitmq: الطوابير', async () => {
+  const r = await run(byId.rabbitmq, { url: MOCK + '/rmq', username: 'guest', action: 'queues' }, { rabbitPassword: 'pass-123456' });
+  assert(r.ok && r.data.items[0].name === 'orders' && r.data.items[0].messages === 12, JSON.stringify(r));
+  return 'طابور orders · ١٢ رسالة';
+});
+await check('kafka: المواضيع', async () => {
+  const r = await run(byId.kafka, { url: MOCK + '/kf', action: 'topics' });
+  assert(r.ok && r.data.items[0].topic === 'orders', JSON.stringify(r));
+  return 'topic orders';
+});
+await check('nats: الحالة', async () => {
+  const r = await run(byId.nats, { url: MOCK + '/nats', action: 'varz' });
+  assert(r.ok && r.data.connections === 3 && r.data.version === '2.10.7', JSON.stringify(r));
+  return 'v2.10.7 · ٣ اتصالات';
+});
+await check('temporal: الـnamespaces', async () => {
+  const r = await run(byId.temporal, { url: MOCK + '/tmp', action: 'namespaces' });
+  assert(r.ok && r.data.items[0].name === 'default', JSON.stringify(r));
+  return 'namespace default';
+});
+await check('webhooksite: توكن جديد (من غير حساب)', async () => {
+  const r = await run(byId.webhooksite, { action: 'create' });
+  assert(r.ok, r.error);
+  assert(r.data.tokenId === 'abc-123-def' && /^https:\/\/webhook\.site\//.test(r.data.url), JSON.stringify(r.data));
+  return 'رابط: ' + r.data.url;
+});
+await check('webhooksite: الطلبات', async () => {
+  const r = await run(byId.webhooksite, { action: 'requests', tokenId: 'abc-123-def' });
+  assert(r.ok && r.data.count === 1 && r.data.items[0].method === 'POST', JSON.stringify(r));
+  return 'طلب واحد POST';
+});
+await check('mcp: قايمة الأدوات', async () => {
+  const r = await run(byId.mcp, { url: MOCK + '/mcp', action: 'tools' });
+  assert(r.ok && r.data.count === 2 && r.data.items[0].name === 'echo', JSON.stringify(r.data));
+  assert(seen.some(s => s.key === 'POST /mcp'), 'مسألش الـMCP server');
+  return 'أداتين: echo, search';
 });
 
 server.close();
