@@ -6,6 +6,12 @@ name: deploy
 #   ٣) فحص الـ٦٣ شاشة (build/verify.mjs) — كل شاشة لازم تفتح.
 #   ٤) تجهيز dist/ ونشره على GitHub Pages.
 # لو أي فحص فشل، مفيش نشر خالص — الموقع بيفضل على آخر نسخة شغالة.
+#
+# ٢٨/١٢/٢٠٢٦: اتشالت بوابة "fresh" اللي كانت بتلغي التشغيل لو فيه push أحدث.
+# السبب: الوكلاء بيدفعوا كل دقيقة، فالبوابة كانت بتلغي النشر كل مرة
+# (٢٩ من ٣٠ تشغيل ملغي) والموقع فضل واقف على نسخة قديمة.
+# البديل: concurrency على مجموعة pages مع cancel-in-progress: true —
+# آخر push بيلغي النشر الأقدم وينشر هو، فالموقع دايمًا على آخر نسخة.
 
 on:
   push:
@@ -19,30 +25,10 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  # بوابة الطابور: لو فيه push أحدث من التشغيل ده، بنتخطاه بدل ما ننشر نسخة قديمة
-  fresh:
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.check.outputs.run }}
-    steps:
-      - name: هل دي آخر نسخة على main؟
-        id: check
-        run: |
-          LATEST=$(git ls-remote https://github.com/${{ github.repository }} refs/heads/main | cut -f1)
-          echo "آخر main: $LATEST — التشغيل ده: ${{ github.sha }}"
-          if [ "$LATEST" = "${{ github.sha }}" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "فيه نسخة أحدث على main — بنتخطى التشغيل ده عشان الطابور ما يطولش"
-          fi
-
   build:
-    needs: fresh
-    if: needs.fresh.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: الكود
