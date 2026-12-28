@@ -175,7 +175,7 @@
     host.setAttribute("aria-modal", "true");
     host.innerHTML =
       '<div class="cv-card">' +
-        "<h2>" + (isSetup ? "🔐 اقفل مفاتيحك" : "🔒 خزنة المفاتيح مقفولة") + "</h2>" +
+"<h2>"+ (isSetup ?"اقفل مفاتيحك":"خزنة المفاتيح مقفولة") +"</h2>"+
         "<p>" + (isSetup
           ? "عندك مفاتيح محفوظة على الجهاز ده، ومكتوبة نص صريح — أي صفحة تانية على نفس الدومين تقدر تقراها. اعمل رمز للخزنة مرة واحدة، وبعدها المفاتيح بتتشفّر على جهازك."
           : "اكتب رمز الخزنة عشان المفاتيح ترجع تشتغل في الصفحة دي.") + "</p>" +
@@ -202,9 +202,9 @@
             if (payload[name] != null) localStorage.setItem(name, payload[name]);
           } catch (e) {}
         });
-        chip("🔓 أأمّن المفاتيح");
+        chip("أأمّن المفاتيح");
       } else {
-        chip("🔒 افتح الخزنة");
+        chip("افتح الخزنة");
       }
     });
 
@@ -228,7 +228,7 @@
           rememberKey(state.key);
           hydrate(check);
           close();
-          chip("🔒 اقفل الخزنة", lock);
+          chip("اقفل الخزنة", lock);
         } catch (e) { say("فشل: " + (e && e.message ? e.message : "خطأ غير متوقع")); }
         return;
       }
@@ -245,7 +245,7 @@
         rememberKey(key);
         hydrate(payload);
         close();
-        chip("🔒 اقفل الخزنة", lock);
+        chip("اقفل الخزنة", lock);
       } catch (e) { say("الرمز غلط."); }
     });
 
@@ -340,7 +340,7 @@
           state.key = key;
           state.salt = pack.salt;
           hydrate(payload);
-          chip("🔒 اقفل الخزنة", lock);
+          chip("اقفل الخزنة", lock);
           return;
         }
       } catch (e) {}
