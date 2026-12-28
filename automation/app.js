@@ -177,15 +177,14 @@
 
   function newWorkflow() {
     var wf = { id: null, name: "أتمتتي", nodes: [], edges: [], updated_at: new Date().toISOString() };
-    var trigger = makeNode("trigger", 620, 140, { mode: "manual" });
-    var http = makeNode("http", 320, 140, { method: "GET", url: "https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m" });
-    var cond = makeNode("condition", 20, 140, { combinator: "and", conditions: [{ left: "input.status", op: "eq", right: "200" }] });
-    var pick = makeNode("transform", -280, 60, { mode: "pick", paths: "status, ok" });
-    wf.nodes = [trigger, http, cond, pick];
+    /* مسار البداية: طلب HTTP بسيط، وبعده شرط — عشان اللي يفتح الصفحة
+       أول مرة يفهم الفكرة من نظرة واحدة. مساحة فاضية حواليها عشان تبان
+       كاملة على شاشة ٣٦٠ من غير تصغير مقرِف. */
+    var http = makeNode("http", 300, 130, { method: "GET", url: "https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m" });
+    var cond = makeNode("condition", 40, 130, { combinator: "and", conditions: [{ left: "input.status", op: "eq", right: "200" }] });
+    wf.nodes = [http, cond];
     wf.edges = [
-      { id: uid("e"), from: trigger.id, fromPort: "main", port: "main", to: http.id },
-      { id: uid("e"), from: http.id, fromPort: "main", port: "main", to: cond.id },
-      { id: uid("e"), from: cond.id, fromPort: "true", port: "true", to: pick.id }
+      { id: uid("e"), from: http.id, fromPort: "main", port: "main", to: cond.id }
     ];
     return wf;
   }
@@ -933,9 +932,10 @@
   /* ---------------- العرض الأول ---------------- */
   function startView() {
     var rect = $("au-canvas").getBoundingClientRect();
-    var first = state.wf.nodes.filter(function (n) { return n.type === "trigger"; })[0] || state.wf.nodes[0];
-    if (rect.width < 640 && first) { canvas.view.scale = 0.82; canvas.centerOn(first); }
-    else canvas.fit();
+    if (!state.wf.nodes.length) return;
+    /* الموبايل والكمبيوتر بنفس القاعدة: المسار كله يبان في النص.
+       fit بتحسب المقاس لوحدها وبتحدد سقف أدنى ٠.٤٥ عشان مايبقاش مقرِف. */
+    canvas.fit();
   }
 
   /* لو مكتبة العُقد ما اتحمّلش وقت الفتح (نشر ناقص أو نت وقع) بنجرب نحمّلها تاني */
