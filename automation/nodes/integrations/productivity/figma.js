@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://api.figma.com/v1';
-var HINTS = { 401: 'توكن Figma غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على الملف.', 404: 'الملف مش موجود — راجع المفتاح.' };
+var HINTS = { 401: 'توكن Figma غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على الملف.', 404: 'الملف مش موجود — راجع المفتاح.' };
 
 var node = {
  id: 'figma',
@@ -37,7 +37,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'figmaToken';
  var token = pick(secrets, [keyName, 'figmaToken']);
- if (!token) return fail('توكن Figma مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Figma مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var key = template(p.fileKey, scope).trim();
  if (!key) return fail('مفتاح الملف مطلوب');
