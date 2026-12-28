@@ -363,7 +363,7 @@
     '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:none}' +
     '.pside__close{display:block}.pside__fab{display:block}body.has-menu .pside__fab{display:none}body.pside-on{padding-right:0}}' +
     /* موبايل: عمود واحد — المحادثة بالعرض الكامل والأدوات من ☰ (٢٩/١٢/٢٠٢٦) */
-    '@media (max-width:759px){' +
+    '@media (max-width:760px){' +
     'main.content{flex-direction:column}' +
     '.section{max-width:100%;width:100%;min-width:0}' +
     '.section-ai{min-width:0}' +
@@ -859,7 +859,7 @@
     build();
     var ai = document.getElementById("sec-ai");
     // موبايل: عمود واحد. المحادثة هي الشاشة الأولى، ومفيش قسم تاني ظاهر جنبها — الباقي من ☰
-    if (ai && window.innerWidth < 760) {
+    if (ai && window.innerWidth <= 760) {
       var allSecs = document.querySelectorAll(".section[data-section]");
       for (var si = 0; si < allSecs.length; si++) { if (allSecs[si] !== ai) allSecs[si].hidden = true; }
       ai.hidden = false;
@@ -883,4 +883,3 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
-
