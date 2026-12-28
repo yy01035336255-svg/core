@@ -153,7 +153,7 @@
 
     var row = el("div", "row");
 
-    var yes = el("button", "btn btn--ok", "أيوه، رجّعه");
+    var yes = el("button", "btn btn--confirm", "أيوه، رجّعه");
     yes.type = "button";
     yes.addEventListener("click", function () { bringBack(p.id); });
 
@@ -192,7 +192,7 @@
 
     var acts = el("div", "acts");
     if (p.href) {
-      var open = el("a", "btn btn--ink", "افتح المشروع");
+      var open = el("a", "btn btn--go", "افتح المشروع");
       open.href = p.href;
       acts.appendChild(open);
     }

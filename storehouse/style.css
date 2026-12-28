@@ -14,8 +14,6 @@
   --yellow: #FFC400;
   --yellow-deep: #D9A400;
   --yellow-soft: #FFF6D6;
-  --ok: #157A45;
-  --ok-soft: #E8F5EC;
   --radius: 16px;
   --shadow: 0 1px 2px rgba(23, 22, 20, .05), 0 8px 20px rgba(23, 22, 20, .05);
   --tap: 48px;
@@ -277,7 +275,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .chip--partial {
   background: #FFFDF5;
   color: #7A5B00;
-  border: 1.5px dashed var(--yellow-deep);
+  border: 1px solid var(--line-2);
 }
 
 .chip--stopped {
@@ -294,8 +292,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .note {
   font-size: 13px;
   color: var(--ink-2);
-  border-inline-start: 3px solid var(--yellow);
-  padding-inline-start: 9px;
 }
 
 .since {
@@ -333,23 +329,23 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 .btn--primary {
-  background: var(--yellow);
-  color: var(--ink);
-  border-color: var(--yellow-deep);
-}
-
-.btn--primary:active { background: var(--yellow-deep); }
-
-.btn--ink {
   background: var(--ink);
   color: var(--yellow);
+  border-color: var(--ink);
 }
 
-/* الأخضر للتأكيد بس */
-.btn--ok {
-  background: var(--ok);
-  color: #fff;
+.btn--primary:active { background: #000; }
+
+/* التأكيد والانتقال: أصفر */
+.btn--confirm,
+.btn--go {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--ink);
 }
+
+.btn--confirm:active,
+.btn--go:active { background: var(--yellow-deep); }
 
 .btn--ghost {
   background: var(--paper);
@@ -402,9 +398,9 @@ ul { margin: 0; padding: 0; list-style: none; }
   gap: 7px;
   font-size: 13px;
   font-weight: 800;
-  color: var(--ok);
-  background: var(--ok-soft);
-  border: 1px solid #BFE3CB;
+  color: var(--ink);
+  background: var(--yellow-soft);
+  border: 1px solid var(--yellow-deep);
   border-radius: 11px;
   padding: 7px 10px;
 }
@@ -413,8 +409,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   content: "";
   width: 9px;
   height: 9px;
-  border-radius: 50%;
-  background: var(--ok);
+  border-radius: 2px;
+  background: var(--ink);
   flex: 0 0 auto;
 }
 
