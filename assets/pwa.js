@@ -130,7 +130,7 @@
             window.location.reload();
           });
         }
-        if (standalone()) hint("التطبيق متثبت على الشاشة ✓");
+        if (standalone()) hint("التطبيق متثبت على الشاشة");
         else if (!installBtn) hint("التطبيق جاهز يتثبت على الشاشة من قائمة المتصفح.");
       }).catch(function (error) {
         hint("العمل من غير نت مش متاح في المتصفح ده (" + (error && error.message ? error.message : "خطأ") + ").");
@@ -158,10 +158,10 @@
   window.addEventListener("appinstalled", function () {
     deferred = null;
     if (installBtn) {
-      installBtn.textContent = "متثبت ✓";
+      installBtn.textContent = "متثبت";
       installBtn.disabled = true;
     }
-    hint("التطبيق اتثبت على الشاشة ✓");
+    hint("التطبيق اتثبت على الشاشة");
   });
 
   if (installBtn) {
@@ -170,7 +170,7 @@
         deferred.prompt();
         try {
           var choice = await deferred.userChoice;
-          if (choice && choice.outcome === "accepted") hint("التطبيق اتثبت ✓");
+          if (choice && choice.outcome ==="accepted") hint("التطبيق اتثبت");
         } catch (e) {}
         deferred = null;
         return;
@@ -180,7 +180,7 @@
     });
   }
 
-  if (standalone()) hint("التطبيق مفتوح كتطبيق مستقل ✓");
+  if (standalone()) hint("التطبيق مفتوح كتطبيق مستقل");
   else if (isIos()) hint("آيفون: المشاركة → «إضافة إلى الشاشة الرئيسية».");
 
   // ٣) حالة الاتصال
