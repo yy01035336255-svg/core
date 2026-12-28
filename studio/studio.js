@@ -92,6 +92,7 @@
   }
 
   /* ---------- الحالة ---------- */
+  var lastSig = "";
 
   var state = {
     projects: [],
@@ -445,6 +446,7 @@
     var text = JSON.stringify(state.projects);
     try {
       localStorage.setItem(PKEY, text);
+      lastSig = projectsSig(state.projects);
       return true;
     } catch (e) {
       // المساحة اتملت: بنشيل الأقدم ونحاول تاني
@@ -947,14 +949,21 @@
     }
   }
 
-  /* السحب من السيرفر ممكن يوصل بعد ما الصفحة قامت.
-     من غير السطر ده، حفظ بعد السحب بيرفع نسخة قديمة (فاضية) فوق اللي على السيرفر. */
-  document.addEventListener("core:data", function (ev) {
-    var key = ev && ev.detail && ev.detail.key;
-    if (key !== PKEY) return;
-    if (draftTimer) return;                    /* فيه مسودة لسه مااتحفظتش — مانكسرهاش */
+  /* المزامنة بتحصل تحت الصفحة: data-api بيقرا ويكتب المخزن المحلي مباشرة.
+     فبدل ما نستنى حدث، بنقارن المخزن باللي في الذاكرة كل شوية: لو السيرفر جاب
+     نسخة أحدث، بنعرضها بدل ما نحفظ نسخة قديمة فوق اللي على السيرفر.
+     مابنعملش أي حاجة طول ما فيه مسودة مستنية الحفظ. */
+  function projectsSig(list) {
+    return JSON.stringify((list || []).map(function (p) { return [p.id, p.updated || ""]; }).sort());
+  }
+
+  setInterval(function () {
+    if (!lastSig) { lastSig = projectsSig(state.projects); return; }
+    if (draftTimer || state.busy) return;
     var fresh = loadProjects();
-    if (JSON.stringify(fresh) === JSON.stringify(state.projects)) return;
+    var sig = projectsSig(fresh);
+    if (sig === lastSig) return;
+    lastSig = sig;
     var keepId = state.current ? state.current.id : "";
     state.projects = fresh;
     state.current = null;
@@ -962,7 +971,8 @@
     if (!state.current) state.current = state.projects[0] || null;
     renderAll();
     if (state.current) { $("desc").value = state.current.desc || ""; renderProjectRow(); }
-  });
+    toast("اتحدّث من السيرفر");
+  }, 6000);
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
