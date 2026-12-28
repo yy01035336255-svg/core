@@ -170,7 +170,7 @@
   function lockText(id) {
     var S = window.CoreAgentSettings;
     var label = (S && S.label) ? S.label(id) : id;
-    return "🔒 «" + label + "» مقفولة منك في «تحكم الإيجنت» — افتحها من هناك وأنا أشغّلها على طول.";
+    return " «" + label + "» مقفولة منك في «تحكم الإيجنت» — افتحها من هناك وأنا أشغّلها على طول.";
   }
 
   function locked(id) {
@@ -1347,7 +1347,7 @@
         if (res) return res;
         return {
           ok: false,
-          text: "مش عارف أكتب الكود ده من غير مفتاح موديل. المتاح محليًا: " + RECIPES.map(function (r) { return r.title; }).join(" · ") + ". حطّ مفتاح في ⚙️ وأنا أكتب أي دالة وأختبرها."
+          text: "مش عارف أكتب الكود ده من غير مفتاح موديل. المتاح محليًا: " + RECIPES.map(function (r) { return r.title; }).join(" · ") + ". حطّ مفتاح في الإعدادات وأنا أكتب أي دالة وأختبرها."
         };
       });
     }
@@ -1846,7 +1846,7 @@
                    (String(text).match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/i) || [])[0] || "";
       if (!target) return { ok: false, text: "اكتب الدومين أو الآيبي أو الهاش اللي أفحصه." };
       return vtLookup(target).then(function (d) {
-        var verdict = d.malicious > 0 ? ("⚠ " + ar(d.malicious) + " محرّك بيقول إنه خطر") : "نضيف — مفيش محرّك رصد خطر";
+        var verdict = d.malicious > 0 ? (" " + ar(d.malicious) + " محرّك بيقول إنه خطر") : "نضيف — مفيش محرّك رصد خطر";
         return { ok: true, text: "VirusTotal لـ" + target + ": " + verdict + " · مشبوه " + ar(d.suspicious) + " · نضيف " + ar(d.harmless) + " · مش مفحوص " + ar(d.undetected) };
       }, function (error) {
         if (error && error.needsKey) {
@@ -1878,7 +1878,7 @@
                   " · للفحص الكامل استخدم إعداد GitHub «Secret scanning»."
           };
         }, function (error) {
-          if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." + keyReason("github") };
+          if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في الإعدادات (توكن GitHub)." + keyReason("github") };
           return { ok: false, text: "GitHub: " + netError(error) };
         });
       }
@@ -1894,7 +1894,7 @@
         }
         return { ok: true, text: txt };
       }, function (error) {
-        if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في ⚙️ (توكن GitHub)." };
+        if (error && error.needsKey) return { ok: false, need: "github", text: "فحص GitHub محتاج توكن — حطّه في الإعدادات (توكن GitHub)." };
         return { ok: false, text: "GitHub: " + netError(error) };
       });
     }
@@ -2156,7 +2156,7 @@
       var live = rulesActive();
       if (live.length !== list.length) lines[0] = "قواعد التعلم (" + live.length + " مفعّلة: " + list.length + " على الجهاز + " + serverRules().length + " على السيرفر):";
       live.forEach(function (r) {
-        lines.push((r.server ? "🌐 " : (r.disabled ? "⏸ " : "✓ ")) + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
+        lines.push((r.server ? " " : (r.disabled ? "⏸ " : "✓ ")) + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
       });
       lines.push("للتحكم: «عطّل قاعدة ٢» · «فعّل قاعدة ٢» · «امسح قاعدة ٢» · «أضف قاعدة: ...». الصفحة: rules/");
       return { ok: true, text: lines.join("\n") };
@@ -2821,7 +2821,7 @@
       return {
         ok: false,
         need: "github",
-        text: "الموقع جاهز ونزّلته كملف. عشان يبقى لينك على النت، محتاج توكن GitHub مرة واحدة من ⚙️ (الصلاحية: Contents = Read and write) — بعدها النشر بياخد ثانية."
+        text: "الموقع جاهز ونزّلته كملف. عشان يبقى لينك على النت، محتاج توكن GitHub مرة واحدة من الإعدادات (الصلاحية: Contents = Read and write) — بعدها النشر بياخد ثانية."
       };
     }
   };
@@ -2942,7 +2942,7 @@
     run: function (text) {
       var prompt = String(text).replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim() || text;
       var token = getKey("core.cf.token");
-      if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في ⚙️ — من غيره مش هينفع." + keyReason("cf") };
+      if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في الإعدادات — من غيره مش هينفع." + keyReason("cf") };
       return fetchJson(SB_URL + "/functions/v1/cf_publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2981,7 +2981,7 @@
         return { ok: true, text: clip(answer, 900) };
       }, function (error) {
         var msg = String((error && error.message) || "");
-        if (/مفتاح/.test(msg)) return { ok: false, need: "model", text: "السؤال المفتوح محتاج مفتاح موديل في ⚙️ — من غيره الأدوات المحلية بس اللي شغالة." + keyReason("") };
+        if (/مفتاح/.test(msg)) return { ok: false, need: "model", text: "السؤال المفتوح محتاج مفتاح موديل في الإعدادات — من غيره الأدوات المحلية بس اللي شغالة." + keyReason("") };
         return { ok: false, text: "الموديل مردّش: " + clip(msg, 120) };
       });
     }
@@ -3151,7 +3151,7 @@
         var hints = rulesMatch(raw);
         if (hints.length) {
           rulesTouch(hints);
-          hintLine = "\n📘 قاعدة متعلقة: " + hints.slice(0, 2).map(function (h) { return h.text; }).join(" · ");
+          hintLine = "\n قاعدة متعلقة: " + hints.slice(0, 2).map(function (h) { return h.text; }).join(" · ");
         }
       } catch (e) {}
       return settle({
@@ -3229,7 +3229,7 @@
 
   /* ============================================================
      سلم الاختبارات — كل مستوى أصعب من اللي قبله
-     النتيجة: نجح ✓ · محتاج مفتاح ⚠ · فشل ✕ (بالسبب)
+     النتيجة: نجح ✓ · محتاج مفتاح  · فشل ✕ (بالسبب)
      ============================================================ */
 
   var EVALS = [
@@ -3445,7 +3445,7 @@
     list.slice().reverse().slice(0, 30).forEach(function (item) {
       var st = item.state || (item.ok ? "ok" : (item.need ? "key" : (/لازم إذن|محتاج إذن/.test(String(item.note || "")) ? "permit" : "fail")));
       var row = el("div", "ag-row" + (st === "fail" ? " ag-row-bad" : ((st === "key" || st === "permit") ? " ag-row-key" : "")));
-      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "✓" : ((st === "key" || st === "permit") ? "⚠" : "✗")));
+      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "✓" : ((st === "key" || st === "permit") ? "" : "✗")));
       row.appendChild(el("span", "ag-time", stamp(item.at)));
       row.appendChild(el("span", "ag-skill", item.skill || "—"));
       if (st === "key") row.appendChild(el("span", "ag-need", "محتاج مفتاح" + (item.need ? ": " + item.need : "")));
@@ -3486,7 +3486,7 @@
     var rowsAll = Array.isArray(report.rows) ? report.rows : [];
     if (!rowsAll.length || !rowsAll[0].level) {
       evalEl.innerHTML = "";
-      evalEl.appendChild(el("p", "hint", "فيه تقرير قديم من نسخة سابقة. دوس «🧪 جرّب الاختبارات» يجيب نتيجة النسخة الجديدة."));
+      evalEl.appendChild(el("p", "hint", "فيه تقرير قديم من نسخة سابقة. دوس « جرّب الاختبارات» يجيب نتيجة النسخة الجديدة."));
       return;
     }
     var passed = report.passed || 0;
@@ -3515,7 +3515,7 @@
       evalEl.appendChild(head);
       rows.forEach(function (row) {
         var line = el("div", "ag-eval-row");
-        var mark = row.status === "pass" ? "✓" : (row.status === "key" ? "⚠" : "✕");
+        var mark = row.status === "pass" ? "✓" : (row.status === "key" ? "" : "✕");
         var markEl = el("span", "ag-eval-mark " + (row.status === "pass" ? "ok" : row.status === "key" ? "key" : "bad"), mark);
         line.appendChild(markEl);
         line.appendChild(el("span", "ag-eval-task", row.task || "(أمر فاضي)"));
@@ -3721,7 +3721,7 @@
     if (!body || $("ag-secbox")) return;
     var box = el("div", "ag-box");
     box.id = "ag-secbox";
-    box.appendChild(el("h4", null, "🛡 مفاتيح الأدوات الأمنية (بتتخزن في متصفحك بس)"));
+    box.appendChild(el("h4", null, " مفاتيح الأدوات الأمنية (بتتخزن في متصفحك بس)"));
     box.appendChild(el("p", null, "NVD و OSV وفحص الآيبي المجاني شغالين من غير مفتاح. Shodan و VirusTotal بيشتغلوا بمفتاح لو حبيت — المفتاح بيفضل على جهازك ومش بيتبعت لأي مكان غيرهم."));
 
     [["shodan", "Shodan", KEY_SHODAN, "https://account.shodan.io/"],
@@ -3738,7 +3738,7 @@
       var badge = el("span", "ag-badge", getKey(spec[2]) ? "محفوظ ✓" : "مستني مفتاح");
       badge.id = "ag-badge-" + spec[0];
       if (getKey(spec[2])) badge.className = "ag-badge on";
-      var save = el("button", "mini", "💾 احفظ");
+      var save = el("button", "mini", " احفظ");
       save.type = "button";
       save.addEventListener("click", function () {
         var value = String(input.value || "").trim();
@@ -3748,7 +3748,7 @@
         badge.textContent = "محفوظ ✓";
         badge.className = "ag-badge on";
       });
-      var clear = el("button", "mini", "🗑 امسح");
+      var clear = el("button", "mini", "امسح");
       clear.type = "button";
       clear.addEventListener("click", function () {
         try { store.set(spec[2], ""); } catch (e) {}
@@ -3761,7 +3761,7 @@
       box.appendChild(row);
     });
 
-    var testBtn = el("button", "mini", "🧪 اختبر الأدوات الستة بنداء حقيقي");
+    var testBtn = el("button", "mini", " اختبر الأدوات الستة بنداء حقيقي");
     testBtn.type = "button";
     testBtn.id = "ag-sec-test";
     testBtn.addEventListener("click", function () { testSecurityTools(testBtn); });
@@ -3820,7 +3820,7 @@
       .then(function () { var r = repoOf(); return ghApi("/repos/" + r.owner + "/" + r.repo); })
       .then(function (info) { setGh("شغال ✓ — " + (info.full_name || "الريبو") + " · آخر تحديث " + String(info.updated_at || "").slice(0, 10), true); },
             function (e) {
-              if (e && e.needsKey) { setGh("محتاج توكن GitHub — حطّه في ⚙️", null); return; }
+              if (e && e.needsKey) { setGh("محتاج توكن GitHub — حطّه في الإعدادات", null); return; }
               setGh("فشل: " + netError(e), false);
             })
       .then(function () { return readPage("example.com"); })

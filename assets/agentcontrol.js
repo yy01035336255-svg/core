@@ -960,10 +960,10 @@
     var cls = "todo";
     if (row.live) { mark = "⏳"; cls = "run"; }
     else if (row.queued) { mark = "…"; cls = "todo"; }
-    else if (row.ok === true) { mark = "✅"; cls = "done"; }
-    else if (row.ok === false) { mark = "❌"; cls = "fail"; }
+    else if (row.ok === true) { mark = "•"; cls = "done"; }
+    else if (row.ok === false) { mark = "•"; cls = "fail"; }
     line.appendChild(el("span", "ac-mark " + cls, mark));
-    if (row.note) line.appendChild(speakButton(row.note, "🔊"));
+    if (row.note) line.appendChild(speakButton(row.note, "اسمع"));
     return line;
   }
 
@@ -999,8 +999,8 @@
     var map = {
       queued: { text: "في الانتظار", cls: "ac-st" },
       running: { text: "بيشتغل ⏳", cls: "ac-st run" },
-      done: { text: "خلص ✅", cls: "ac-st done" },
-      failed: { text: "فشل ❌", cls: "ac-st bad" }
+      done: { text: "خلص", cls: "ac-st done" },
+      failed: { text: "فشل", cls: "ac-st bad" }
     };
     var hit = map[status] || map.queued;
     return el("span", hit.cls, hit.text);
@@ -1051,26 +1051,26 @@
       runQueue().then(function () { runNow.disabled = false; refreshQueue(); refreshLog(); });
     });
     tools.appendChild(runNow);
-    var mic = el("button", null, "🎙️ قول الأمر");
+    var mic = el("button", null, " قول الأمر");
     mic.type = "button";
     mic.addEventListener("click", function () {
-      mic.textContent = "🎙️ بيتكلّم…";
+      mic.textContent = " بيتكلّم…";
       var started = listen(function (text) {
         var clean = queueCommand(text);
-        if (!clean) { mic.textContent = "🎙️ مسمعتش — جرّب تاني"; setTimeout(function () { mic.textContent = "🎙️ قول الأمر"; }, 2200); return; }
+        if (!clean) { mic.textContent = " مسمعتش — جرّب تاني"; setTimeout(function () { mic.textContent = " قول الأمر"; }, 2200); return; }
         area.value = clean;
-        mic.textContent = "🎙️ بضيف…";
+        mic.textContent = " بضيف…";
         cmdAdd(clean).then(function () {
           area.value = "";
-          mic.textContent = "🎙️ اتضاف للطابور";
+          mic.textContent = " اتضاف للطابور";
           refreshQueue();
-          setTimeout(function () { mic.textContent = "🎙️ قول الأمر"; }, 2200);
+          setTimeout(function () { mic.textContent = " قول الأمر"; }, 2200);
         }, function () {
-          mic.textContent = "🎙️ قول الأمر";
+          mic.textContent = " قول الأمر";
           area.focus();
         });
-      }, function () { mic.textContent = "🎙️ قول الأمر"; });
-      if (!started) mic.textContent = "🎙️ مش متاح";
+      }, function () { mic.textContent = " قول الأمر"; });
+      if (!started) mic.textContent = " مش متاح";
     });
     tools.appendChild(mic);
     var clear = el("button", null, "امسح اللي خلص");
@@ -1305,13 +1305,13 @@
   }
 
   function speakButton(text, label) {
-    var btn = el("button", "mini ghost ac-say", label || "🔊 اسمع");
+    var btn = el("button", "mini ghost ac-say", label || "اسمع");
     btn.type = "button";
     btn.style.cssText = "padding:3px 8px;font-size:11px;background:transparent;color:var(--ag);border:1px solid var(--ag-line);border-radius:8px;white-space:nowrap";
     btn.addEventListener("click", function () {
       var mode = say(text);
-      btn.textContent = mode === "google" ? "🔊 (جوجل)" : (mode === "device" ? "🔊 بيتكلم" : "الصوت مش متاح");
-      setTimeout(function () { btn.textContent = label || "🔊 اسمع"; }, 2200);
+      btn.textContent = mode === "google" ? "(جوجل)" : (mode === "device" ? "بيتكلم" : "الصوت مش متاح");
+      setTimeout(function () { btn.textContent = label || "اسمع"; }, 2200);
     });
     return btn;
   }
@@ -1324,14 +1324,14 @@
     var host = el("div", "ac-vbox");
 
     var chips = el("div", "ac-tools");
-    chips.appendChild(el("span", "ac-st" + (support.dictate ? " done" : " bad"), support.dictate ? "بيسجّل صوتك ✅" : "التسجيل مش مدعوم ❌"));
-    chips.appendChild(el("span", "ac-st" + (support.speak ? " done" : " bad"), support.speak ? "بيتكلم ✅" : "الكلام مش مدعوم ❌"));
-    chips.appendChild(el("span", "ac-st" + (support.arabic ? " done" : " run"), support.arabic ? "فيه صوت عربي ✅" : "مفيش صوت عربي — هيشتغل بخطة ب"));
+    chips.appendChild(el("span", "ac-st" + (support.dictate ? " done" : " bad"), support.dictate ? "بيسجّل صوتك " : "التسجيل مش مدعوم "));
+    chips.appendChild(el("span", "ac-st" + (support.speak ? " done" : " bad"), support.speak ? "بيتكلم " : "الكلام مش مدعوم "));
+    chips.appendChild(el("span", "ac-st" + (support.arabic ? " done" : " run"), support.arabic ? "فيه صوت عربي " : "مفيش صوت عربي — هيشتغل بخطة ب"));
     chips.appendChild(el("span", "ac-st done", voicePath().label));
     host.appendChild(chips);
 
     var btns = el("div", "ac-tools");
-    var trySpeak = el("button", "solid", "🔊 اسمع جملة تجربة");
+    var trySpeak = el("button", "solid", "اسمع جملة تجربة");
     trySpeak.type = "button";
     var speakOut = el("span", "ac-note", "");
     trySpeak.addEventListener("click", function () {
@@ -1342,7 +1342,7 @@
     });
     btns.appendChild(trySpeak);
 
-    var tryMic = el("button", null, "🎙️ جرّب الميكروفون");
+    var tryMic = el("button", null, " جرّب الميكروفون");
     tryMic.type = "button";
     tryMic.addEventListener("click", function () {
       speakOut.textContent = "بتكلم… قول أي حاجة";
@@ -1426,7 +1426,7 @@
         row.appendChild(el("span", "ac-tool", item.tool || "—"));
         row.appendChild(el("span", item.ok ? "ac-ok" : "ac-bad", item.ok ? "✓" : "✗"));
         row.appendChild(el("span", "ac-note2", clip(item.note || "", 70)));
-        if (item.note) row.appendChild(speakButton(item.note, "🔊"));
+        if (item.note) row.appendChild(speakButton(item.note, "اسمع"));
         host.appendChild(row);
       });
     }
@@ -1446,7 +1446,7 @@
       row.appendChild(info);
 
       var ready = needReady(need.id);
-      var badge = el("span", "ac-state" + (ready ? "" : " bad"), ready ? "✅ شغال" : (need.optional ? "⚠️ اختياري" : "⚠️ محتاج مفتاح"));
+      var badge = el("span", "ac-state" + (ready ? "" : " bad"), ready ? "شغال" : (need.optional ? "اختياري" : "محتاج مفتاح"));
       row.appendChild(badge);
 
       var keyRow = el("div", "ac-key");
@@ -1468,7 +1468,7 @@
         if (value.length < 5) { badge.textContent = "اكتب المفتاح الأول"; badge.className = "ac-state bad"; return; }
         try { store.set(need.storeKey, value); } catch (e) {}
         input.value = "";
-        badge.textContent = "✅ شغال";
+        badge.textContent = "شغال";
         badge.className = "ac-state";
         renderGroups();
         paintStatus();
@@ -1479,7 +1479,7 @@
       clear.type = "button";
       clear.addEventListener("click", function () {
         try { store.set(need.storeKey, ""); } catch (e) {}
-        badge.textContent = "⚠️ محتاج مفتاح";
+        badge.textContent = "محتاج مفتاح";
         badge.className = "ac-state bad";
         renderGroups();
         paintStatus();

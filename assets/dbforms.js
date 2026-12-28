@@ -56,7 +56,7 @@
 
   async function dbCall(payload) {
     var session = jobsSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الجداول تشتغل.");
+    if (!session) throw new Error("سجّل دخولك من الإعدادات الأول عشان الجداول تشتغل.");
     var response = await fetch(WORKER_HOST + "/smalldb", {
       method: "POST",
       headers: Object.assign({ "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" }, workerAuth()),
@@ -65,7 +65,7 @@
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
       throw new Error("السيرفر رفض الطلب (" + reason + ")");
     }
     return data || {};
@@ -173,7 +173,7 @@
           try {
             await dbCall({ action: "delete_row", id: row.id, table_id: active.id });
             await loadRows();
-            setRowStatus("اتشال ✓", "ok");
+            setRowStatus("اتشال", "ok");
           } catch (error) { setRowStatus(error.message, "bad"); }
         });
         cell.appendChild(del);
@@ -223,7 +223,7 @@
     async function loadTables() {
       if (!jobsSession()) {
         tablesEl.innerHTML = "";
-        tablesEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف جداولك."));
+        tablesEl.appendChild(el("p", "hint", "سجّل دخولك من الإعدادات عشان تشوف جداولك."));
         return;
       }
       try {
@@ -245,7 +245,7 @@
         var data = await dbCall({ action: "create_table", name: name, columns: columns });
         if (nameEl) nameEl.value = "";
         if (colsEl) colsEl.value = "";
-        setStatus("الجدول اتعمل ✓", "ok");
+        setStatus("الجدول اتعمل", "ok");
         await loadTables();
         if (data.table) await openTable(data.table);
       } catch (error) {
@@ -273,7 +273,7 @@
           });
           await loadRows();
           await loadTables();
-          setRowStatus("اتضاف ✓", "ok");
+          setRowStatus("اتضاف", "ok");
         } catch (error) {
           setRowStatus(error && error.message ? error.message : "مش قادر أضيف الصف.", "bad");
         } finally {
@@ -307,7 +307,7 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        setRowStatus("اتنزّل ✓", "ok");
+        setRowStatus("اتنزّل", "ok");
       });
     }
 
@@ -325,7 +325,7 @@
       var columns = parseColumnsSpec(args.columns || "");
       if (!columns.length) throw new Error("اكتب الأعمدة بالشكل «الاسم:نص, المبلغ:رقم».");
       var created = await dbCall({ action: "create_table", name: String(args.name || "جدول"), columns: columns });
-      return "الجدول «" + (created.table && created.table.name ? created.table.name : args.name) + "» اتعمل — تقدر تملاوه من قسم 🗄️ قاعدة بياناتي.";
+      return "الجدول «" + (created.table && created.table.name ? created.table.name : args.name) + "» اتعمل — تقدر تملاوه من قسم  قاعدة بياناتي.";
     }
     if (action === "add_row") {
       var tables = await dbCall({ action: "list_tables" });
@@ -352,7 +352,7 @@
 
   async function formCall(payload) {
     var session = jobsSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان الفورمات تشتغل.");
+    if (!session) throw new Error("سجّل دخولك من الإعدادات الأول عشان الفورمات تشتغل.");
     var response = await fetch(WORKER_HOST + "/forms", {
       method: "POST",
       headers: Object.assign({ "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" }, workerAuth()),
@@ -361,7 +361,7 @@
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
       throw new Error("السيرفر رفض الطلب (" + reason + ")");
     }
     return data || {};
@@ -479,7 +479,7 @@
     async function loadForms() {
       if (!jobsSession()) {
         listEl.innerHTML = "";
-        listEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف فورماتك."));
+        listEl.appendChild(el("p", "hint", "سجّل دخولك من الإعدادات عشان تشوف فورماتك."));
         return;
       }
       try {
@@ -501,7 +501,7 @@
         var data = await formCall({ action: "create_form", name: name, fields: fields });
         if (nameEl) nameEl.value = "";
         if (fieldsEl) fieldsEl.value = "";
-        setStatus("الفورم اتعمل ✓ — مقفول لحد ما تفتحه.", "ok");
+        setStatus("الفورم اتعمل — مقفول لحد ما تفتحه.", "ok");
         await loadForms();
         if (data.form) await openForm(data.form);
       } catch (error) {
@@ -524,7 +524,7 @@
           if (copyBtn) copyBtn.hidden = !active.is_open;
           if (warnEl) warnEl.hidden = !active.is_open;
           await loadForms();
-          setRowStatus(active.is_open ? "اتفتح ✓ — انسخ اللينك وابعته" : "اتقفل ✓ — مش بياخد ردود", "ok");
+          setRowStatus(active.is_open ? "اتفتح — انسخ اللينك وابعته" : "اتقفل — مش بياخد ردود", "ok");
         } catch (error) {
           setRowStatus(error && error.message ? error.message : "مش قادر أغيّر الحالة.", "bad");
         } finally {
@@ -538,7 +538,7 @@
         if (!active) return;
         try {
           navigator.clipboard.writeText(formLink(active.slug));
-          setRowStatus("اللينك اتنسخ ✓", "ok");
+          setRowStatus("اللينك اتنسخ", "ok");
         } catch (error) {
           setRowStatus(formLink(active.slug));
         }
@@ -568,7 +568,7 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        setRowStatus("اتنزّل ✓", "ok");
+        setRowStatus("اتنزّل", "ok");
       });
     }
 
@@ -586,7 +586,7 @@
       var fields = parseFormFields(args.fields || "");
       if (!fields.length) throw new Error("اكتب الحقول بالشكل «الاسم:نص*, الإيميل:إيميل».");
       var created = await formCall({ action: "create_form", name: String(args.name || "فورم"), fields: fields });
-      return "الفورم «" + (created.form && created.form.name ? created.form.name : args.name) + "» اتعمل ومقفول. تفتحه وتاخد اللينك من قسم 📝 فورمات.";
+      return "الفورم «" + (created.form && created.form.name ? created.form.name : args.name) + "» اتعمل ومقفول. تفتحه وتاخد اللينك من قسم  فورمات.";
     }
     var data = await formCall({ action: "list_forms" });
     var list = data.forms || [];
