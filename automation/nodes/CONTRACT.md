@@ -140,3 +140,6 @@ import { NODES, NODE_MAP, getNode, catalog, sections, GROUPS, REQUIRED_SECRETS, 
 
 - `ctx.http` لو المحرك وفّره لازم يكون بتوقيع `fetch(url, {method, headers, body, signal})` ويرجّع `Response`؛ كل العُقد بتستخدمه لو موجود، وده الحل لأي موقع بيرفض طلبات المتصفح.
 - مواقع بتدعم CORS من المتصفح: `hooks.slack.com`، `api.telegram.org`، `discord.com/api/webhooks`، `googleapis.com`، `api.notion.com`، `api.airtable.com`، `api.anthropic.com`، `openrouter.ai`.
+
+---
+_آخر تحديث للسجل: ٢٨ ديسمبر ٢٠٢٦ — الأقسام الثمانية + سحب مجلدات التكاملات._
