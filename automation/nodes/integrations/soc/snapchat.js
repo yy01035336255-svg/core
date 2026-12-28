@@ -51,7 +51,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'snapchatToken';
  var token = secrets[keyName] || secrets.snapchatToken || '';
- if (!token) return fail('توكن Snapchat مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Snapchat مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.adAccountId) return fail('معرّف حساب الإعلانات مطلوب');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
