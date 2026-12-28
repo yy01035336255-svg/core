@@ -58,6 +58,12 @@ const prevSameDay = String((prevRel && prevRel.current) || "").indexOf("4." + da
   ? (parseInt(String(prevRel.current).split(".")[2], 10) || 0)
   : 0;
 const version = "4." + dayStamp + "." + (runNo > 0 ? runNo : Math.max(buildsToday, prevSameDay) + 1);
+/* package.json بياخد نفس رقم البناء — كان واقف على 3.99.3 ومحدش بيحدّثه */
+try {
+  const pkg = read("package.json");
+  const synced = pkg.replace(/("version"\s*:\s*")[0-9][^"]*(")/, "$1" + version + "$2");
+  if (synced !== pkg) write("package.json", synced);
+} catch (error) { console.error("package.json: " + error.message); }
 const changelog = JSON.parse(read("assets/changelog.json"));
 const top = (changelog.entries || [])[0];
 if (!check) {
