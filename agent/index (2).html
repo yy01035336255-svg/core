@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+  <script src="../shared/tool-gate.js?v=1.0.0" data-tool="page-agent"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0f6b57">
+<meta name="theme-color" content="#111111">
 <title>إيجنت مستر يوسف</title>
-<link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+<link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
 <link rel="stylesheet" href="agent.css?v=1.0.4">
 <style>
 /* شاشات: قسم واحد في المرة، وزرار رجوع — من غير أي تغيير في المنطق */
@@ -120,13 +121,11 @@
 </div>
 
 <script src="../shared/auth.js?v=1.0.4"></script>
-<script src="../assets/backend-config.js"></script>
-<script src="../assets/fb-rest.js"></script>
-<script src="../assets/sb-compat.js"></script>
 <script src="../shared/shell.js?v=1.0.4"></script>
 <script src="../shared/tenancy.js?v=1.0.4"></script>
 <script src="../shared/quota.js?v=1.0.4"></script>
 <script src="../shared/keydetect.js?v=1.0.5"></script>
+<script src="../assets/a11y-queue.js?v=1"></script>
 <script src="agent.js?v=1.0.4"></script>
 <script>
   (function () {
@@ -173,9 +172,9 @@
       var input = document.getElementById("ag-input");
       var text = input.value.trim();
       if (!text) return;
-      CoreAgent.answer(text);
       input.value = "";
       render();
+      Promise.resolve(CoreAgent.answer(text)).then(render).catch(function () { render(); });
     });
 
     document.getElementById("ag-run").addEventListener("click", async function () {
@@ -305,6 +304,12 @@
       }
       var saved2 = CoreKeys.save(key, res);
       if (!saved2.ok) { msg.textContent = saved2.reason; return; }
+      /* المفتاح اللي اتعرف عليه يبقى هو موديل الشغل لو لسه محلي */
+      try {
+        var cur = CoreAgent.models();
+        var pid = (saved2.entry && saved2.entry.provider) || res.provider || "";
+        if (cur.build === "local" && pid) { cur.build = pid; CoreAgent.setModels(cur); }
+      } catch (e) {}
       msg.textContent = "المفتاح ده بتاع " + res.label + " — عرفته من شكله على جهازك" + (res.detail ? " (" + res.detail + ")" : "") + ". اتحفظ في ذاكرة الصفحة بس، ومفيش حاجة اتبعتت لأي مزوّد." + (res.routable ? " واتظبط في المسار." : "");
       input.value = "";
       refreshModelOptions();
@@ -442,6 +447,7 @@
 <script>
 /* قواعد التعلم في اللوحة: بتقرا نفس الملف اللي الإيجنت بيقراه قبل كل تشغيل */
 (function () {
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   var count = document.getElementById("ag-rules-count");
   var list = document.getElementById("ag-rules-list");
   var note = document.getElementById("ag-rules-note");
@@ -458,8 +464,8 @@
       }
       list.innerHTML = live.slice(-6).reverse().map(function (rule) {
         var hits = rule.hits ? " · اتطبقت " + rule.hits + " مرة" : "";
-        var why = rule.why ? "<br><span class=\"ag-hint\">" + rule.why + "</span>" : "";
-        return '<li class="ag-step"><span class="ag-step__title">#' + rule.id + " — " + rule.text + hits + why + "</span></li>";
+        var why = rule.why ? "<br><span class=\"ag-hint\">" + esc(rule.why) + "</span>" : "";
+        return '<li class="ag-step"><span class="ag-step__title">#' + rule.id + " — " + esc(rule.text) + hits + why + "</span></li>";
       }).join("");
       note.textContent = "القواعد دي بتتحقن في برومبت كل تشغيل — مش مجرد ملاحظات.";
     })
