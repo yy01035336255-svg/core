@@ -49,7 +49,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'threadsToken';
  var token = secrets[keyName] || secrets.threadsToken || '';
- if (!token) return fail('توكن Threads مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Threads مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.userId) return fail('معرّف حساب Threads مطلوب');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
