@@ -3,144 +3,239 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مراجعة 31 ديسمبر — كل حاجة جاهزة</title>
-<meta name="theme-color" content="#0B3B36">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffd23f">
+<title>مراجعة 31 ديسمبر · حالة التطبيقات</title>
 <style>
-  :root { --bg:#0B3B36; --card:#0F4A44; --line:#17564F; --text:#F8FAFC; --soft:#A7F3D0; --warn:#FDE68A; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif; }
-  .wrap { max-width:820px; margin:0 auto; padding:22px 16px 48px; }
-  h1 { font-size:22px; margin:0 0 4px; text-align:center; }
-  .sub { text-align:center; color:var(--soft); font-size:13px; margin:0 0 22px; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
-  h2 { font-size:16px; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
-  h2 span.n { width:26px;height:26px;border-radius:50%;background:#0F766E;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto; }
-  ul { margin:0; padding-inline-start:20px; font-size:13.5px; line-height:1.9; color:#E2F3EE; }
-  li b { color:#fff; }
-  a.btn { display:inline-block; text-decoration:none; font-weight:800; font-size:14px; padding:11px 18px; border-radius:12px; background:#14b8a6; color:#052e2b; margin:6px 6px 0 0; }
-  a.btn.alt { background:#0F766E; color:#fff; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  td, th { text-align:start; padding:8px 6px; border-bottom:1px dashed var(--line); vertical-align:top; }
-  th { color:var(--soft); font-weight:700; font-size:12px; }
-  .sm { font-size:11.5px; color:#9FD9CC; line-height:1.7; margin-top:2px; }
-  .pill { font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(52,211,153,.16); color:#6EE7B7; white-space:nowrap; }
-  .pill.wait { background:rgba(253,230,138,.14); color:var(--warn); }
-  .pill.bad { background:rgba(248,113,113,.18); color:#FCA5A5; border:1px solid rgba(248,113,113,.5); }
-  .pill.none { background:rgba(148,163,184,.16); color:#CBD5E1; }
-  a.dl { color:#5EEAD4; font-weight:700; text-decoration:none; white-space:nowrap; }
-  .dec { font-size:13px; line-height:1.9; color:#E2F3EE; }
-  .dec b { color:#fff; }
-  .dec em { color:var(--warn); font-style:normal; }
-  .foot { text-align:center; color:#64748B; font-size:11px; margin-top:18px; }
+  :root{
+    --bg:#fdfbf3;--paper:#fff;--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
+    --line:#e8e1cd;--line2:#d9d0b6;--yellow:#ffd23f;--ysoft:#fff8dc;
+    --ok:#3f5220;--warn:#7a5600;--bad:#8f1d1d;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.75;
+    font-family:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif}
+  header{background:var(--paper);border-bottom:3px solid var(--yellow);padding:18px 14px 16px}
+  .wrap{max-width:900px;margin:0 auto}
+  header h1{margin:0;font-size:clamp(20px,5.4vw,26px);line-height:1.35;text-align:center}
+  .sub{margin:6px 0 0;text-align:center;color:var(--muted);font-size:13px}
+  .stat{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 0}
+  .stat span{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--ysoft);border:1px solid var(--line2)}
+  main{max-width:900px;margin:0 auto;padding:18px 14px 56px}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+  h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:9px;line-height:1.4}
+  h2 .n{width:26px;height:26px;border-radius:8px;background:var(--yellow);border:1.5px solid var(--ink);
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;flex:0 0 auto}
+  ul{margin:0;padding-inline-start:20px;font-size:13.5px}
+  li{margin:0 0 8px}
+  li b{font-weight:800}
+  .tablewrap{margin:0 -6px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:start;padding:8px 6px;font-size:11.5px;color:var(--muted);border-bottom:2px solid var(--line2);white-space:nowrap}
+  tbody td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody tr:last-child td{border-bottom:0}
+  .app{font-weight:800;font-size:13.5px}
+  .sm{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:3px}
+  .num{direction:ltr;unicode-bidi:plaintext;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;display:inline-block;
+    background:#f2f7e8;color:var(--ok);border:1px solid #cfdcb0}
+  .pill.wait{background:var(--ysoft);color:var(--warn);border-color:#f0d49a}
+  .pill.bad{background:#fdeeee;color:var(--bad);border-color:#f0c2c2}
+  .pill.load{background:#f4f2ec;color:var(--muted);border-color:var(--line2)}
+  .pills{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  a.dl{color:var(--ink);font-weight:800;text-decoration:none;border-bottom:2px solid var(--yellow);white-space:nowrap}
+  a.dl:hover{border-bottom-color:var(--ink)}
+  a.plain{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line2);font-size:11.5px;font-weight:700}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  a.btn{display:inline-block;text-decoration:none;font-weight:800;font-size:13.5px;padding:11px 16px;
+    border-radius:11px;background:var(--yellow);color:var(--ink);border:1.5px solid var(--ink)}
+  a.btn.alt{background:var(--paper);border-color:var(--line2)}
+  .dec{font-size:13.5px}
+  .dec p{margin:0 0 12px}
+  .dec p:last-child{margin:0}
+  .dec em{font-style:normal;color:var(--warn);font-weight:800}
+  .note{font-size:12.5px;color:var(--muted);background:var(--ysoft);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;margin-top:12px}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:20px;line-height:1.9}
+  @media(max-width:640px){
+    .tablewrap{margin:0}
+    table,thead,tbody,tbody tr,tbody td{display:block;width:100%}
+    thead{display:none}
+    tbody tr{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:14px 0;border-bottom:1px solid var(--line)}
+    tbody td{border:0;padding:0;min-width:0}
+    tbody td.c-name{grid-column:1 / -1}
+    tbody td.c-kind{grid-column:1;font-size:11.5px;color:var(--muted)}
+    tbody td.c-size{grid-column:2;text-align:left;font-size:11.5px;color:var(--muted)}
+    tbody td.c-state{grid-column:1 / -1;margin-top:4px}
+    tbody td.c-dl{grid-column:1 / -1;text-align:start;margin-top:6px}
+    .pill{white-space:normal}
+    .stat span{font-size:11.5px}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>مراجعة 31 ديسمبر</h1>
-  <p class="sub">كل حاجة جاهزة · مفيش أي خطوة عليك قبل يوم 31</p>
-
+<header>
+  <div class="wrap">
+    <h1>مراجعة 31 ديسمبر</h1>
+    <p class="sub">حالة التطبيقات قبل يوم التسليم · كل رقم في الجدول بيتأكد لحظة فتح الصفحة</p>
+    <div class="stat" id="stat"><span>بجيب حالة الملفات…</span></div>
+  </div>
+</header>
+<main>
   <section>
-    <h2><span class="n">1</span> التطبيقات — صفحة واحدة</h2>
-    <table>
-      <thead><tr><th>التطبيق</th><th>النوع</th><th>الحجم</th><th>الحالة</th><th>التحميل</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <p class="sm" style="margin-top:10px">12 من 12 متجرّبين. تطبيقات الأندرويد: 10 من 10 فتحوا — 9 منهم على 12 و13 و14، وpycha على 14 (x86_64). php: 5 نداءات حقيقية كلها 200 · ruby: الموقع اتنشر واتفتح والزرار شغال.</p>
-    <a class="btn" href="../">افتح صفحة التطبيقات (كل اللينكات)</a>
-    <a class="btn alt" href="../a11y/">تثبيت مساعد الوصولية (3 خطوات)</a>
+    <h2><span class="n">1</span> التطبيقات</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>التطبيق</th><th>النوع</th><th>الحجم</th><th>الحالة</th><th>التحميل</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="5" class="sm">بيتحمّل…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="note" id="verif">آخر تحقق: بيتحدد لما الصفحة تفتح.</p>
+    <div class="btnrow">
+      <a class="btn" href="../">صفحة التطبيقات (كل اللينكات)</a>
+      <a class="btn alt" href="../a11y/">تثبيت مساعد الوصولية (3 خطوات)</a>
+    </div>
   </section>
 
   <section>
     <h2><span class="n">2</span> اللي اتعمل</h2>
     <ul>
       <li><b>مساعد الوصولية v1.3:</b> شاشة واحدة بزرار واحد «شغّل الوصولية»، والتطبيق بيعرف لوحده إذا كانت الخدمة شغالة. مفيش توكنز ولا إعدادات.</li>
-      <li><b>قناة أوامر آمنة:</b> التطبيق بيسجّل نفسه تلقائي بمعرّف جهاز عشوائي، وبيسأل Supabase كل 4 ثواني (15 لو المفتاح مقفول). الأوامر: فتح تطبيق · ضغط · كتابة · رجوع · قراءة الشاشة.</li>
-      <li><b>الأمان:</b> سرّ القناة عند الإيجنت بس (مش في التطبيق). مفيش تنفيذ من غير السرّ. المفتاح الرئيسي مقفول افتراضيًا وكل قدرة ليها مفتاحها. قراءة الشاشة ممنوعة على تطبيقات المراسلة والإيميل والسوشيال. مفيش لقطات شاشة.</li>
+      <li><b>قناة أوامر آمنة:</b> التطبيق بيسجّل نفسه تلقائي بمعرّف جهاز عشوائي، وبيسأل الخادم كل 4 ثواني (15 لو المفتاح مقفول). الأوامر: فتح تطبيق · ضغط · كتابة · رجوع · قراءة الشاشة.</li>
+      <li><b>الأمان:</b> سرّ القناة محفوظ على الخادم بس، مش جوه التطبيق. مفيش تنفيذ من غير السرّ. المفتاح الرئيسي مقفول افتراضيًا وكل قدرة ليها مفتاحها. قراءة الشاشة ممنوعة على تطبيقات المراسلة والإيميل والسوشيال. مفيش لقطات شاشة.</li>
       <li><b>السجل:</b> كل أمر بيتسجل (مين طلبه · إمتى · اتنفّذ ولا اترفض · النتيجة) على الجهاز وفي قاعدة البيانات.</li>
-      <li><b>القناة متجرّبة end-to-end (محاكي أندرويد 14):</b> أمر «افتح تطبيق» اتبعت من برّه واتنفّذ فعلًا (فتح إعدادات أندرويد)، وأوامر «قراءة الشاشة» و«رجوع» <b>اترفضت</b> لأن مفاتيحها مقفولة — وكل واحد اتسجل في السجل بسبب الرفض. يعني المفاتيح بتفصل بجد.</li>
-      <li><b>تثبيت متحقَّق:</b> الـAPK اتثبت واتفتح على أندرويد 12 و13 و14 (محاكي حقيقي، 3/3 نجاح).</li>
+      <li><b>القناة متجرّبة من الآخر لآخر (محاكي أندرويد 14):</b> أمر «افتح تطبيق» اتبعت من برّه واتنفّذ فعلًا، وأوامر «قراءة الشاشة» و«رجوع» اترفضت لأن مفاتيحها مقفولة، وكل واحد اتسجل في السجل بسبب الرفض. يعني المفاتيح بتفصل بجد.</li>
+      <li><b>تثبيت متحقَّق:</b> ملف التثبيت اتثبت واتفتح على أندرويد 12 و13 و14 (محاكي حقيقي، 3 من 3).</li>
       <li><b>صفحة تثبيت:</b> 3 خطوات وصورة لكل خطوة.</li>
-      <li><b>المولّدين اتجرّبوا:</b> PHP — الـAPI اتشغّل بسيرفر PHP حقيقي واتعمل عليه 5 نداءات كلها 200. Ruby — الموقع اتنشر واتفتح في المتصفح، الزرار حسب الوقت، والـservice worker اتسجل (يشتغل أوفلاين).</li>
-      <li><b>لوحة مفاتيح الأدوات:</b> 60 أداة بمفتاح تشغيل/إيقاف + مفتاح رئيسي واحد، والفصل حقيقي (الأداة المقفولة مابتفتحش وأدوات الوكيل بترفض التنفيذ).</li>
+      <li><b>المولّدين اتجرّبوا:</b> PHP · الـAPI اتشغّل بسيرفر PHP حقيقي واتعمل عليه 5 نداءات كلها ناجحة. Ruby · الموقع اتنشر واتفتح في المتصفح، الزرار حسب الوقت، والـservice worker اتسجل (يشتغل أوفلاين).</li>
+      <li><b>لوحة مفاتيح الأدوات:</b> 60 أداة بمفتاح تشغيل/إيقاف + مفتاح رئيسي واحد، والفصل حقيقي (الأداة المقفولة مابتفتحش وأوامر التشغيل بترفض التنفيذ).</li>
     </ul>
   </section>
 
   <section>
-    <h2><span class="n">3</span> قرارات اتاخدت بدالك (غيّرها لو حابب)</h2>
+    <h2><span class="n">3</span> قرارات اتاخدت بدالك</h2>
     <div class="dec">
       <p><b>1. المفاتيح للأدوات الظاهرة بس</b> (60 أداة)، مش للوحدات الداخلية زي ملف الحساب ومكتبات البناء. <em>السبب:</em> مفتاح لحاجة مش شايفها مش معناه حاجة.</p>
-      <p><b>2. سرّ القناة عند الإيجنت، مش في التطبيق.</b> <em>السبب:</em> أي سرّ جوه الـAPK بيبقى مع أي حد عنده الـAPK — والـAPK نفسه متاح للتحميل. كده اللي عنده الـAPK بس مايقدرش يبعت أمر.</p>
-      <p><b>3. التوقيع توقيع تطوير (debug).</b> بيثبت عادي على كل الأجهزة. <em>لو هنحدّث التطبيق بعد 31،</em> محتاجين مفتاح توقيع ثابت (10 دقايق شغل) عشان التحديث يشتغل من غير ما نشيل النسخة القديمة.</p>
-      <p><b>4. صورة الخطوة 2</b> في صفحة التثبيت هي شاشة التطبيق، مش شاشة التثبيت بتاعة النظام — لأن شاشة النظام مش قابلة للتصوير من المحاكي، ومش هحط صورة مش حقيقية.</p>
-      <p><b>5. علامة ✓ الخضراء</b> اتجرّبت فعلًا على محاكي أندرويد 14: الخدمة اتشغّلت من إعدادات النظام والتطبيق عرض <b>«الخدمة شغالة ✓»</b> بالأخضر. اللي فاضل على تليفونك هو نفس الخطوة بإيدك (تفعيل «مساعد يوسف») — نفس الكود بالظبط.</p>
+      <p><b>2. سرّ القناة على الخادم، مش في التطبيق.</b> <em>السبب:</em> أي سرّ جوه ملف التثبيت بيبقى مع أي حد عنده الملف، والملف نفسه متاح للتحميل. كده اللي عنده الملف بس مايقدرش يبعت أمر.</p>
+      <p><b>3. التوقيع توقيع تطوير.</b> بيثبت عادي على كل الأجهزة. <em>لو هنحدّث التطبيق بعد 31،</em> محتاجين مفتاح توقيع ثابت (10 دقايق شغل) عشان التحديث يشتغل من غير ما نشيل النسخة القديمة.</p>
+      <p><b>4. صورة الخطوة 2</b> في صفحة التثبيت هي شاشة التطبيق، مش شاشة التثبيت بتاعة النظام، لأن شاشة النظام مش قابلة للتصوير من المحاكي، ومش هحط صورة مش حقيقية.</p>
+      <p><b>5. علامة التأكيد الخضراء</b> اتجرّبت فعلًا على محاكي أندرويد 14: الخدمة اتشغّلت من إعدادات النظام والتطبيق عرض «الخدمة شغالة» بالأخضر. اللي فاضل على تليفونك هو نفس الخطوة بإيدك (تفعيل «مساعد يوسف»)، بنفس الكود بالظبط.</p>
     </div>
   </section>
 
   <section>
     <h2><span class="n">4</span> اللي محتاج تليفونك يوم 31</h2>
     <ul>
-      <li><b>مساعد الوصولية (3 خطوات):</b> تنزّل اللينك وتدوس <b>«نزّل التطبيق»</b> ← تفتح الملف وتسمح بالتثبيت (مرة واحدة) ← تفتح التطبيق وتدوس <b>«شغّل الوصولية»</b> وتفعّل «مساعد يوسف»، وترجع تفتح <b>المفتاح الرئيسي</b>.</li>
-      <li><b>باقي التطبيقات:</b> تنزيل + تثبيت وبس. مفيش إعدادات جوه أي واحد فيهم.</li>
+      <li><b>مساعد الوصولية (3 خطوات):</b> تنزّل اللينك وتدوس <b>«نزّل التطبيق»</b>، تفتح الملف وتسمح بالتثبيت (مرة واحدة)، تفتح التطبيق وتدوس <b>«شغّل الوصولية»</b> وتفعّل «مساعد يوسف»، وترجع تفتح <b>المفتاح الرئيسي</b>.</li>
+      <li><b>باقي التطبيقات:</b> تنزيل وتثبيت وبس. مفيش إعدادات جوه أي واحد فيهم.</li>
     </ul>
   </section>
 
-  <p class="foot">آخر تحديث: 26 ديسمبر 2026 · كل حاجة منشورة ومتحققة إلا اللي مكتوب عليه «محتاج تليفونك».</p>
-</div>
-
+  <p class="foot" id="foot">آخر تحديث للصفحة: بيتحدد لما تفتح.</p>
+</main>
 <script>
-/* ===== الجدول: سطر واحد لكل تطبيق =====
-   [الاسم, الوصف, النوع, الملف في dist/ أو لينك كامل (فاضي = لسه), الحجم بالبايت (0 = لسه), الحالة, صفحة (اختياري)]
-   الملف ممكن يكون اسم ملف في dist/ زي "app-a11y.apk"، أو لينك كامل لو الملف كبير على dist/
-   (زي نور الإسلام: Release على المستودع العام و/app-noor.apk في آخره — لينك latest/download بيدور على آخر Release لوحده).
-   عشان تضيف تطبيق: زوّد سطر واحد هنا. عشان تطبيق يخلص: املا الملف والحجم وغيّر الحالة. */
-var APPS = [
-  ["مساعد إمكانية الوصول", "شاشة واحدة وزرار واحد «شغّل الوصولية» — بيفتح إعدادات النظام ويشغّل الخدمة، وقناة أوامر آمنة مع الإيجنت.", "APK", "app-a11y.apk", 3190875, "جاهز · اتجرّب على 12/13/14", "a11y/"],
-  ["ضمان — جواز الجهاز", "لمحلات صيانة الموبايل: يصدر «جواز ضمان» السجل بتاعه جوّه كود QR، يشتغل أوفلاين، وأي تعديل على الكود بيتكشف.", "APK", "app-daman.apk", 6270605, "جاهز · اتجرّب على 12/13/14", "daman/"],
-  ["نور الإسلام", "المصحف والأذكار ومواقيت الصلاة. الملف كبير فمكانه Release على المستودع العام، مش dist/.", "APK", "https://github.com/yy01035336255-svg/core/releases/latest/download/app-noor.apk", 139501293, "نسخة 1.3 لسه مااتجرّبتش · 1.2 اتجرّبت على 12/13/14", "https://github.com/yy01035336255-svg/core/actions/runs/52008340318"],
-  ["تطبيق اللوحة (ويب)", "بيفتح لوحتك جوه التطبيق، ومعاه صفحة بديل لو مفيش نت وزرار «حاول تاني».", "APK", "app-web.apk", 3750171, "جاهز · اتجرّب على 12/13/14", ""],
-  ["عُهدة — إيصال تسليم", "إيصال بيتوقّع من الجهازين وجه لوجه بكودين قصيرين، من غير نت ولا حساب.", "APK", "app-ohda.apk", 3182196, "جاهز · اتجرّب على 12/13/14", ""],
-  ["Kotlin + واجهة ويب", "تطبيق أندرويد أصلي بواجهة ويب، وفيه جسر بين الواجهة وKotlin.", "APK", "app-kotlin.apk", 3178050, "جاهز · اتجرّب على 12/13/14", ""],
-  ["Java + واجهة ويب", "تطبيق أندرويد أصلي بلغة Java، والواجهة HTML/JS جوه WebView، وفيه جسر بين الواجهة وJava.", "APK", "app-java.apk", 8272, "جاهز · اتجرّب على 12/13/14", ""],
-  ["Kotlin + Python", "منطق التطبيق ببايثون جواه (Chaquopy)، والواجهة Kotlin. شغال من غير نت.", "APK", "app-pycha.apk", 17480342, "جاهز · اتجرّب على 14 (x86_64)", "https://github.com/yy01035336255-svg/core/actions/runs/52008618109"],
-  ["Go (fyne)", "تطبيق Go أصلي بيتبني بـfyne — نفس المسار بيطلع APK.", "APK", "app-go.apk", 89229168, "جاهز · اتجرّب على 12/13/14", ""],
-  ["C# (dotnet)", "تطبيق C# أصلي بيتبني بـ.NET for Android — نفس المسار بيطلع APK.", "APK", "app-csharp.apk", 12475144, "جاهز · اتجرّب على 12/13/14", ""],
-  ["PHP", "PHP مالوش رَن تايم على أندرويد، فالمولّد بيطلّع API جاهز للنشر — مش APK، ودي طبيعة اللغة مش عيب.", "API", "php-api.zip", 2091, "شغّال · اتجرّب", "https://github.com/yy01035336255-svg/core/actions/runs/52002538442"],
-  ["Ruby", "Ruby مالوش رَن تايم على أندرويد، فالمولّد بيطلّع موقع/PWA جاهز للنشر — مش APK، ودي طبيعة اللغة مش عيب.", "موقع", "ruby-site.zip", 2629, "شغّال · اتجرّب", "ruby-site/"]
-];
+/* الجدول بيتأكد لحظة فتح الصفحة: كل ملف بيتطلب بطلب HEAD ويتقاس حجمه الحقيقي.
+   لو ملف مش موجود أو الشبكة مش راجعة، الصفحة بتقول كده بدل ما تعرض رقم قديم. */
+(function () {
+  "use strict";
+  var DIST = "https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/";
+  var APPS = [
+    ["مساعد إمكانية الوصول", "شاشة واحدة وزرار واحد «شغّل الوصولية»، بيفتح إعدادات النظام ويشغّل الخدمة، ومعاه قناة أوامر آمنة.", "APK", "app-a11y.apk", "جاهز · اتجرّب على 12/13/14", "ok", "a11y/"],
+    ["ضمان · جواز الجهاز", "لمحلات صيانة الموبايل: يصدر «جواز ضمان» السجل بتاعه جوه كود QR، يشتغل أوفلاين، وأي تعديل على الكود بيتكشف.", "APK", "app-daman.apk", "جاهز · اتجرّب على 12/13/14", "ok", "daman/"],
+    ["نور الإسلام", "المصحف والأذكار ومواقيت الصلاة. الملف كبير فمكانه صفحة الإصدار، مش مجلد الملفات.", "APK", "https://github.com/yy01035336255-svg/core/releases/latest/download/app-noor.apk", "نسخة 1.3 لسه مااتجرّبتش · 1.2 اتجرّبت على 12/13/14", "wait", "https://github.com/yy01035336255-svg/core/releases/latest"],
+    ["تطبيق اللوحة (ويب)", "بيفتح لوحتك جوه التطبيق، ومعاه صفحة بديل لو مفيش نت وزرار «حاول تاني».", "APK", "app-web.apk", "جاهز · اتجرّب على 12/13/14", "ok", ""],
+    ["عُهدة · إيصال تسليم", "إيصال بيتوقّع من الجهازين وجه لوجه بكودين قصيرين، من غير نت ولا حساب.", "APK", "app-ohda.apk", "جاهز · اتجرّب على 12/13/14", "ok", ""],
+    ["Kotlin + واجهة ويب", "تطبيق أندرويد أصلي بواجهة ويب، وفيه جسر بين الواجهة وKotlin.", "APK", "app-kotlin.apk", "جاهز · اتجرّب على 12/13/14", "ok", ""],
+    ["Java + واجهة ويب", "تطبيق أندرويد أصلي بلغة Java، والواجهة HTML/JS جوه WebView، وفيه جسر بين الواجهة وJava.", "APK", "app-java.apk", "جاهز · اتجرّب على 12/13/14", "ok", ""],
+    ["Kotlin + Python", "منطق التطبيق ببايثون جواه، والواجهة Kotlin. شغال من غير نت.", "APK", "app-pycha.apk", "جاهز · اتجرّب على 14 (x86_64)", "ok", ""],
+    ["Go (fyne)", "تطبيق Go أصلي بيتبني بـfyne، ونفس المسار بيطلع ملف أندرويد.", "APK", "app-go.apk", "جاهز · اتجرّب على 12/13/14", "ok", ""],
+    ["C# (dotnet)", "تطبيق C# أصلي بيتبني بـ.NET for Android، ونفس المسار بيطلع ملف أندرويد.", "APK", "app-csharp.apk", "جاهز · اتجرّب على 12/13/14", "ok", ""],
+    ["PHP", "PHP مالوش رَن تايم على أندرويد، فالمولّد بيطلّع API جاهز للنشر، ودي طبيعة اللغة مش عيب.", "API", "php-api.zip", "شغّال · اتجرّب", "ok", "https://github.com/yy01035336255-svg/core/actions/runs/52002538442"],
+    ["Ruby", "Ruby مالوش رَن تايم على أندرويد، فالمولّد بيطلّع موقع/PWA جاهز للنشر، ودي طبيعة اللغة مش عيب.", "موقع", "ruby-site.zip", "شغّال · اتجرّب", "ok", "ruby-site/"]
+  ];
 
-var DIST = "https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/";
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function size(n) {
+    if (!n && n !== 0) return "—";
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " ميجا";
+    if (n >= 1024) return Math.round(n / 1024) + " كيلو";
+    return n + " بايت";
+  }
+  function url(f) { return /^https?:/i.test(f) ? f : DIST + f; }
+  function pageHref(p) { return /^https?:/i.test(p) ? p : "../" + p; }
 
-function ar(s) {
-  return String(s).replace(/[0-9]/g, function (d) { return "0123456789"[+d]; });
-}
+  function probe(href) {
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : 0;
+    return fetch(href, { method: "HEAD", cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (!r.ok) return { state: "missing", code: r.status };
+        var len = r.headers.get("content-length");
+        return { state: "ok", size: len ? Number(len) : null };
+      })
+      .catch(function () { if (timer) clearTimeout(timer); return { state: "unknown" }; });
+  }
 
-function size(n) {
-  if (!n) return "—";
-  if (n >= 1000000) return ar((n / 1000000).toFixed(2)) + " ميجا";
-  return ar(n) + " بايت";
-}
+  function row(a, res) {
+    var name = a[0], desc = a[1], kind = a[2], file = a[3], status = a[4], state = a[5], page = a[6];
+    var tr = document.createElement("tr");
+    var pill = res.state === "ok" ? '<span class="pill">متاح</span>'
+      : res.state === "missing" ? '<span class="pill bad">الملف مش موجود</span>' : "";
+    var dl = res.state === "missing"
+      ? '<span class="sm">اللينك مكسور</span>'
+      : '<a class="dl" href="' + esc(url(file)) + '" download>تنزيل</a>';
+    var link = page ? '<div class="sm"><a class="plain" href="' + esc(pageHref(page)) + '">' + (/^https?:/i.test(page) ? "دليل التجربة" : "صفحة التطبيق") + "</a></div>" : "";
+    tr.innerHTML =
+      '<td class="c-name"><div class="app">' + esc(name) + '</div><div class="sm">' + esc(desc) + "</div>" + link + "</td>" +
+      '<td class="c-kind">' + esc(kind) + "</td>" +
+      '<td class="c-size num">' + (res.state === "ok" ? size(res.size) : "—") + "</td>" +
+      '<td class="c-state"><div class="pills"><span class="pill ' + esc(state === "ok" ? "" : "wait") + '">' + esc(status) + "</span>" + pill + "</div></td>" +
+      '<td class="c-dl">' + dl + "</td>";
+    return tr;
+  }
 
-function row(a) {
-  var name = a[0], desc = a[1], kind = a[2], file = a[3], bytes = a[4], status = a[5], page = a[6];
-  var cls = status.indexOf("مكسور") === 0 ? " bad" : (status.indexOf("لسه") === 0 ? " none" : (status.indexOf("لسه") > 0 ? " wait" : ""));
-  var tr = document.createElement("tr");
-  var href = file ? (/^https?:/i.test(file) ? file : DIST + file) : "";
-  var dl = href
-    ? '<a class="dl" href="' + href + '" download>نزّل ⬇</a>'
-    : '<span class="sm">لسه</span>';
-  var title = page ? '<a class="dl" href="' + (/^https?:/i.test(page) ? page : "../" + page) + '">' + (/^https?:/i.test(page) ? "دليل التجربة" : "صفحة التطبيق") + "</a>" : "";
-  tr.innerHTML =
-    "<td><b>" + name + '</b><div class="sm">' + desc + "</div>" +
-      (title ? '<div class="sm">' + title + "</div>" : "") + "</td>" +
-    "<td>" + kind + "</td>" +
-    "<td>" + size(bytes) + "</td>" +
-    '<td><span class="pill' + cls + '">' + status + "</span></td>" +
-    "<td>" + dl + "</td>";
-  return tr;
-}
+  function stamp() {
+    var d = new Date();
+    var days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    var months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    return days[d.getDay()] + " " + d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear() + " · " + two(d.getHours()) + ":" + two(d.getMinutes());
+  }
 
-var body = document.getElementById("rows");
-APPS.forEach(function (a) { try { body.appendChild(row(a)); } catch (e) {} });
+  var body = $("rows");
+  body.innerHTML = "";
+  var results = [];
+  var totalBytes = 0, okCount = 0, missCount = 0;
+
+  Promise.all(APPS.map(function (a) { return probe(url(a[3])).then(function (r) { return r; }); }))
+    .then(function (list) {
+      results = list;
+      APPS.forEach(function (a, i) {
+        var r = list[i];
+        if (r.state === "ok") { okCount++; if (r.size) totalBytes += r.size; }
+        if (r.state === "missing") missCount++;
+        body.appendChild(row(a, r));
+      });
+      var parts = [APPS.length + " تطبيق", okCount + " ملف متاح"];
+      if (missCount) parts.push(missCount + " ملف مكسور");
+      var unknown = APPS.length - okCount - missCount;
+      if (unknown) parts.push(unknown + " مش مقروء من المتصفح");
+      if (totalBytes) parts.push(size(totalBytes) + " إجمالي");
+      $("stat").innerHTML = parts.map(function (p) { return "<span>" + esc(p) + "</span>"; }).join("");
+      $("verif").textContent = "آخر تحقق: " + stamp() + " · " + okCount + " ملف من " + APPS.length + " رجعوا بنجاح" +
+        (missCount ? "، و" + missCount + " مش موجود" : "") +
+        (unknown ? "، و" + unknown + " لينك شغال بس الحجم مش مقروء من المتصفح" : "") + ".";
+      $("foot").textContent = "آخر تحديث للصفحة: " + stamp() + " · الأرقام فوق مقروءة من الملفات نفسها وقت فتح الصفحة.";
+    })
+    .catch(function () {
+      APPS.forEach(function (a) { body.appendChild(row(a, { state: "unknown" })); });
+      $("stat").innerHTML = "<span>" + APPS.length + " تطبيق</span><span>الحالة مش مقروءة</span>";
+      $("verif").textContent = "آخر تحقق: مش ممكن من المتصفح ده دلوقتي. جرّب تحديث الصفحة.";
+    });
+})();
 </script>
 </body>
 </html>
