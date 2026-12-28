@@ -2,7 +2,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../../_util.js';
 import { netError, apiError, pick, num } from '../_lib.js';
 
-var HINTS = { 401: 'توكن GitLab غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على المشروع.', 404: 'المشروع أو الـ issue مش موجود.' };
+var HINTS = { 401: 'توكن GitLab غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على المشروع.', 404: 'المشروع أو الـ issue مش موجود.' };
 
 var node = {
  id: 'gitlab',
@@ -34,7 +34,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'gitlabToken';
  var token = pick(secrets, [keyName, 'gitlabToken']);
- if (!token) return fail('توكن GitLab مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن GitLab مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var host = template(p.baseUrl || 'https://gitlab.com', scope).trim().replace(/\/+$/, '');
  var project = template(p.project, scope).trim();
