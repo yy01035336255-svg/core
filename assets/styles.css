@@ -16,8 +16,8 @@
 
 /* ---------- ١) المتغيرات ---------- */
 :root {
-  --bg: #f6f5f2;
-  --card: #ffffff;
+  --bg: #fffdf7;
+  --card: #fffaeb;
   --ink: #1c1c1e;
   --muted: #6b6b70;
   --line: #e6e3dd;
@@ -89,7 +89,7 @@ h3 { font-size: 15px; margin: 0 0 8px; }
   z-index: 30;
   background: rgba(246, 245, 242, .97);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid #facc15;
   padding-top: env(safe-area-inset-top);
 }
 .bar-inner {
