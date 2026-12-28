@@ -68,7 +68,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'zidToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن زد مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن زد مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var mode = p.mode || 'products';
  var size = Math.min(Math.max(Number(p.pageSize) || 20, 1), 50);
