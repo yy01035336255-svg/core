@@ -15,11 +15,15 @@ let session: Session | null = null;
 async function signIn(env: FirebaseEnv): Promise<Session> {
   const now = Date.now();
   if (session && session.expires > now + 60000) return session;
+  /* مفتاح Firebase مقفول على HTTP referrers: أي نداء من غير Referer بيرجع
+     403 «Permission denied on the service». النداء من الـworker مفيش ليه
+     referrer أصلًا، فبنبعته بإيدينا (اتأكد ٢٩/١٢: نفس النداء من غير Referer
+     = 403، ومع Referer = 400 INVALID_LOGIN_CREDENTIALS يعني المفتاح شغال). */
   const res = await fetch(
     "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + env.FIREBASE_API_KEY,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Referer": env.WORKER_REFERER || "https://yy01035336255-svg.github.io/" },
       body: JSON.stringify({ email: env.WORKER_EMAIL, password: env.WORKER_PASSWORD, returnSecureToken: true }),
     },
   );
