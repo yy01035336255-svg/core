@@ -41,7 +41,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'instagramToken';
  var token = secrets[keyName] || secrets.instagramToken || secrets.facebookToken || '';
- if (!token) return fail('توكن إنستجرام مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن إنستجرام مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.objectId) return fail('معرّف المنشور أو التعليق مطلوب');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
