@@ -1192,9 +1192,9 @@
     var critical = doc.createElement("style");
     critical.setAttribute("data-ph-ab", "critical");
     critical.textContent =
-      "#ph-orb-wrap{position:fixed;z-index:42;width:52px;height:52px}" +
-      "#ph-ab{position:fixed;top:var(--ph-ab-top,0px);left:0;right:0;z-index:40}" +
-      "#ph-ab-panel{position:fixed;z-index:41;left:12px;top:12px}";
+      "#ph-orb-wrap{position:fixed;z-index:1400;width:52px;height:52px}" +
+      "#ph-ab{position:fixed;top:var(--ph-ab-top,0px);left:0;right:0;z-index:1390}" +
+      "#ph-ab-panel{position:fixed;z-index:1401;left:12px;top:12px}";
     doc.head.appendChild(critical);
 
     var href = CSS_HREF;

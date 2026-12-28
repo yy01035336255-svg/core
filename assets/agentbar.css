@@ -30,7 +30,7 @@
 
 #ph-orb-wrap {
   position: fixed;
-  z-index: 42;
+  z-index: 1400;
   width: 52px;
   height: 52px;
   touch-action: none;
@@ -121,7 +121,7 @@
 /* فقاعة «الإيجنت متوقف» */
 #ph-ab-toast {
   position: fixed;
-  z-index: 43;
+  z-index: 1402;
   max-width: min(280px, calc(100vw - 24px));
   display: flex;
   align-items: center;
@@ -160,7 +160,7 @@
   top: var(--ph-ab-top);
   right: 0;
   left: 0;
-  z-index: 40;
+  z-index: 1390;
   direction: rtl;
   background: var(--ph-ab-bg);
   border-bottom: 1px solid var(--ph-ab-line);
@@ -298,7 +298,7 @@
 
 #ph-ab-panel {
   position: fixed;
-  z-index: 41;
+  z-index: 1401;
   left: 12px;
   top: 12px;
   width: min(560px, calc(100vw - 24px));
