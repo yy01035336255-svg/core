@@ -91,6 +91,17 @@ const ROUTES = {
   'GET /api:meta/swagger': [200, { swagger: '2.0', info: { title: 'Xano API' } }],
   'POST /api/v2/apps/app1/tables/Orders/Action': [200, [{ ID: 'o1', Status: 'جديد' }]],
   'GET /api/v2/organizations': [200, { data: [{ id: 1, name: 'تنظيمي', subdomain: 'youssef' }] }],
+  'GET /search': [200, { hits: [{ title: 'نتيجة', url: 'https://r.example', snippets: ['مقتطف'] }] }],
+  'POST /text-to-image/v1': [200, { ok: true }],
+  'POST /v1/images/generation': [200, { images: [{ url: 'https://img/1.png' }] }],
+  'POST /v1/text/chatcompletion_v2': [200, { choices: [{ message: { content: 'رد مينيماكس' } }], usage: { total_tokens: 12 } }],
+  'POST /v1/command': [200, { data: 'نص جاسبر' }],
+  'POST /workflow/run': [200, { id: 'run1', output: 'نص كوبي' }],
+  'POST /v2/business/content/chatsonic': [200, { text: 'نص رايتسونيك' }],
+  'POST /v1/ryte': [200, { data: [{ text: 'نص رايتر' }] }],
+  'POST /studio/v1/chat/completions': [200, { choices: [{ message: { content: 'رد AI21' } }] }],
+  'POST /api/clip-projects': [200, { id: 'p1', status: 'queued' }],
+  'POST /v1/sessions': [200, { session_id: 's1', url: 'https://devin/s1', status: 'running' }],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -150,7 +161,18 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://www.kaggle.com', MOCK)
   .replace('https://api.backendless.com', MOCK)
   .replace('https://api.appsheet.com', MOCK)
-  .replace('https://api.retool.com', MOCK), opts);
+  .replace('https://api.retool.com', MOCK)
+  .replace('https://api.ydc-index.io', MOCK)
+  .replace('https://clipdrop-api.co', MOCK)
+  .replace('https://api.playground.com', MOCK)
+  .replace('https://api.minimax.chat', MOCK)
+  .replace('https://api.jasper.ai', MOCK)
+  .replace('https://api.copy.ai', MOCK)
+  .replace('https://api.writesonic.com', MOCK)
+  .replace('https://api.rytr.me', MOCK)
+  .replace('https://api.ai21.com', MOCK)
+  .replace('https://api.opus.pro', MOCK)
+  .replace('https://api.devin.ai', MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -577,6 +599,63 @@ await check('retool: التنظيمات', async () => {
   const r = await run(byId.retool, {}, { retoolKey: 'rt-12345678' });
   assert(r.ok && r.data.items[0].subdomain === 'youssef', JSON.stringify(r));
   return 'تنظيم واحد';
+});
+
+await check('you.com: بحث', async () => {
+  const r = await run(byId['you-com'], { query: 'أتمتة' }, { youcomKey: 'you-12345678' });
+  assert(r.ok && r.data.items[0].title === 'نتيجة', JSON.stringify(r));
+  assert(seen.some(s => s.key === 'GET /search' && s.auth === 'you-12345678'), 'X-API-Key مش واصل');
+  return 'نتيجة واحدة';
+});
+await check('clipdrop: صورة من نص', async () => {
+  const r = await run(byId.clipdrop, { prompt: 'قطة' }, { clipdropKey: 'cd-12345678' });
+  assert(r.ok, r.error);
+  return 'الطلب رجع 200';
+});
+await check('playground: صورة', async () => {
+  const r = await run(byId.playground, { prompt: 'بحر' }, { playgroundKey: 'pg-12345678' });
+  assert(r.ok && r.data.count === 1, JSON.stringify(r));
+  return 'صورة واحدة';
+});
+await check('minimax: محادثة', async () => {
+  const r = await run(byId.minimax, { model: 'abab6.5s-chat', prompt: 'أهلاً' }, { minimaxKey: 'mm-12345678' });
+  assert(r.ok && r.data.text === 'رد مينيماكس', JSON.stringify(r));
+  return 'رد مينيماكس';
+});
+await check('jasper: كتابة', async () => {
+  const r = await run(byId.jasper, { command: 'اكتب بوست' }, { jasperKey: 'js-12345678' });
+  assert(r.ok && r.data.text === 'نص جاسبر', JSON.stringify(r));
+  return 'نص جاسبر';
+});
+await check('copy.ai: وركفلو', async () => {
+  const r = await run(byId.copyai, { workflowId: 'wf1', input: 'موضوع' }, { copyaiKey: 'cp-12345678' });
+  assert(r.ok && r.data.output === 'نص كوبي', JSON.stringify(r));
+  return 'نص كوبي';
+});
+await check('writesonic: كتابة', async () => {
+  const r = await run(byId.writesonic, { prompt: 'اكتب' }, { writesonicKey: 'ws-12345678' });
+  assert(r.ok && r.data.text === 'نص رايتسونيك', JSON.stringify(r));
+  return 'نص رايتسونيك';
+});
+await check('rytr: كتابة', async () => {
+  const r = await run(byId.rytr, { context: 'وصف' }, { rytrKey: 'ry-12345678' });
+  assert(r.ok && r.data.texts[0] === 'نص رايتر', JSON.stringify(r));
+  return 'نص رايتر';
+});
+await check('AI21: محادثة', async () => {
+  const r = await run(byId.ai21, { model: 'jamba-large-1.6', prompt: 'أهلاً' }, { ai21Key: 'ai-12345678' });
+  assert(r.ok && r.data.text === 'رد AI21', JSON.stringify(r));
+  return 'رد AI21';
+});
+await check('OpusClip: مشروع', async () => {
+  const r = await run(byId.opusclip, { videoUrl: 'https://v.example/x.mp4' }, { opusclipKey: 'op-12345678' });
+  assert(r.ok && r.data.projectId === 'p1', JSON.stringify(r));
+  return 'مشروع p1';
+});
+await check('Devin: جلسة', async () => {
+  const r = await run(byId.devin, { prompt: 'صلّح الباج' }, { devinKey: 'dv-12345678' });
+  assert(r.ok && r.data.sessionId === 's1', JSON.stringify(r));
+  return 'جلسة s1';
 });
 
 server.close();

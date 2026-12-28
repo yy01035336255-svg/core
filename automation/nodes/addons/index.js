@@ -72,6 +72,17 @@ import backendless from './backendless.js';
 import xano from './xano.js';
 import appsheet from './appsheet.js';
 import retool from './retool.js';
+import youcom from './youcom.js';
+import clipdrop from './clipdrop.js';
+import playground from './playground.js';
+import minimax from './minimax.js';
+import jasper from './jasper.js';
+import copyai from './copyai.js';
+import writesonic from './writesonic.js';
+import rytr from './rytr.js';
+import ai21 from './ai21.js';
+import opusclip from './opusclip.js';
+import devin from './devin.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
@@ -83,6 +94,7 @@ export var NODES = [
   ga4, plausible, gsc, prometheus, pagerduty, opsgenie, betterstack,
   wordpress, ghost, webflow, canva, unsplash, pexels, miro, medium, wix, squarespace,
   airbyte, fivetran, metabase, superset, dbt, scrapingbee, brightdata, diffbot, kaggle,
-  bubble, backendless, xano, appsheet, retool
+  bubble, backendless, xano, appsheet, retool,
+  youcom, clipdrop, playground, minimax, jasper, copyai, writesonic, rytr, ai21, opusclip, devin
 ];
 export default NODES;
