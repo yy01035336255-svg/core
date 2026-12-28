@@ -93,20 +93,50 @@
     return true;
   }
 
-  /* ميزانية الاستخدام الشهرية — كانت الصفحة بتنادي CoreUsage.setBudget
-     وهو مش موجود، فالكود كان بيموت ويرجع لـlocalStorage لوحده. */
-  function setBudget(n) {
-    var v = Number(n) || 0;
-    try { root.localStorage.setItem("core.usage.budget", String(v)); } catch (e) {}
+  /* ميزانية الاستخدام الشهرية — بتتحفظ على الجهاز وعلى السيرفر (صف في tool_state)،
+     وبترجع تاني بعد الريفريش من غير ما الصفحة تعمل أي حاجة.
+     setBudget بترجّع Promise<{ok, value, saved}> وsaved = "server" أو "local". */
+  var BUDGET_KEY = "core.usage.budget";
+  var BUDGET_DEFAULT = 800000;
+
+  function budgetLocal() {
     try {
-      if (root.YC && root.YC.data && root.YC.data.kvSet) root.YC.data.kvSet("core.usage.budget", v, "g");
-    } catch (e) {}
-    return v;
+      var n = Number(root.localStorage.getItem(BUDGET_KEY));
+      return isFinite(n) && n > 0 ? n : 0;
+    } catch (e) { return 0; }
   }
-  function getBudget() {
-    try { return Number(root.localStorage.getItem("core.usage.budget")) || 800000; } catch (e) { return 800000; }
+
+  function getBudget() { return budgetLocal() || BUDGET_DEFAULT; }
+
+  function setBudget(n) {
+    var v = Math.max(0, Math.round(Number(n) || 0));
+    var stored = v > 0 ? v : BUDGET_DEFAULT;
+    try { root.localStorage.setItem(BUDGET_KEY, String(stored)); } catch (e) {}
+    var api = root.YC && root.YC.data;
+    if (!api || typeof api.kvSet !== "function") {
+      return Promise.resolve({ ok: false, value: stored, saved: "local" });
+    }
+    return Promise.resolve(api.kvSet(BUDGET_KEY, stored, "g")).then(function (r) {
+      return { ok: !!(r && r.ok), value: stored, saved: (r && r.ok) ? "server" : "local" };
+    }, function () {
+      return { ok: false, value: stored, saved: "local" };
+    });
   }
-  root.CoreUsage = { version: "1.0.0", setBudget: setBudget, getBudget: getBudget };
+
+  /* بتجيب المحفوظ على السيرفر وتحدّث الجهاز بيه، وبترجّع القيمة النهائية */
+  function syncBudget() {
+    var api = root.YC && root.YC.data;
+    if (!api || typeof api.kvPull !== "function") return Promise.resolve(getBudget());
+    return Promise.resolve(api.kvPull()).then(function () { return getBudget(); }, function () { return getBudget(); });
+  }
+
+  /* بنضيف على CoreUsage اللي موجود بدل ما نستبدله (app.js بيعرّف نسخة أغنى) */
+  var CU = root.CoreUsage || {};
+  CU.version = CU.version || "1.0.0";
+  CU.setBudget = setBudget;
+  CU.getBudget = getBudget;
+  CU.syncBudget = syncBudget;
+  root.CoreUsage = CU;
 
   root.CoreQuota = {
     version: "1.0.0",
