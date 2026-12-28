@@ -12,8 +12,8 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.9.4";
-  var CONTENT_V = "4.5";
+  var VERSION = "3.9.5";
+  var CONTENT_V = "4.7";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -246,7 +246,7 @@
     state.at = new Date().toISOString();
     try {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
-      pushNow();
+      markSaved();
       return true;
     } catch (e) {
       var full = e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
@@ -279,48 +279,72 @@
     if (note) note.textContent = text;
   }
 
-  /* السيرفر بيكتب المفتاح ده من كذا صفحة، وكل صفحة بتكتبه باسم مستأجر
-     مختلف (owner / uid / device-xxx)، فبنقراه بالـid بتاعه مهما كان
-     المستأجر اللي كتبه — وإلا التقدّم يفضل على السيرفر ومش بيرجع. */
-  var KV_ROW_ID = "g__" + STORE_KEY;
-  var KV_STAMP = "core.api.kvstamp.g:" + STORE_KEY;
+  /* الاسترجاع مابيقراش السيرفر بنفسه. طبقة الـAPI بتحمّل مفتاح التقدّم
+     أصلًا (academy.progress.v1 جوّه قايمة KV بتاعتها) وبتقول لنا لما
+     تخلص بحدث core:sync، فبنقرا من localStorage بعديها.
+     قبل كده كان بيستعلم بنفسه بالـid الثابت g__<key>، وبعد ما الصفوف
+     اتقسمت على المستأجرين (g__<tenant>__<key>) الاستعلام ده مبقاش بيلاقي
+     حاجة — يعني التقدّم كان بيتكتب على السيرفر وعمره ما بيرجع. */
+  var HYDRATED = false;   /* الاسترجاع خلص (نجح أو فشل) */
+  var EARLY_SAVE = false; /* اتكتب تقدّم قبل ما الاسترجاع يخلص */
+  var PENDING = false;    /* فيه تغيير لسه ما اتأكدش على السيرفر */
+  var FLUSHED = false;
 
-  function pullKey() {
-    var rest = window.YC && window.YC.rest;
-    if (typeof rest !== "function") return Promise.resolve(null);
-    return rest("/rest/v1/tool_state?id=eq." + encodeURIComponent(KV_ROW_ID) + "&select=*").then(function (rows) {
-      var row = (rows || []).filter(function (r) {
-        return r && !r.deleted && String(r.key || "") === "g:" + STORE_KEY;
-      })[0];
-      if (!row || !row.value) return null;
-      var stamp = null;
-      try { stamp = JSON.parse(window.localStorage.getItem(KV_STAMP) || "null"); } catch (e) { stamp = null; }
-      if (stamp && String(stamp) >= String(row.updated_at || "")) return row.value;
-      try {
-        window.localStorage.setItem(STORE_KEY, JSON.stringify(row.value));
-        window.localStorage.setItem(KV_STAMP, JSON.stringify(row.updated_at || new Date().toISOString()));
-      } catch (e) {}
-      return row.value;
-    }).catch(function () { return null; });
+  function localState() {
+    try { return JSON.parse(window.localStorage.getItem(STORE_KEY) || "null"); } catch (e) { return null; }
   }
 
-  function pushNow() {
+  /* بنستنى إشارة الطبقة المركزية بدل ما نعمل قراءة زيادة على الحصة */
+  function pullKey() {
+    var d = window.YC && window.YC.data;
+    if (!d || typeof d.kvSet !== "function" || !document.addEventListener) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = null;
+      function finish() {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        document.removeEventListener("core:sync", finish);
+        resolve(localState());
+      }
+      document.addEventListener("core:sync", finish);
+      timer = setTimeout(finish, 6000);   /* لو الطبقة ما قالتش حاجة */
+    });
+  }
+
+  /* رسائل المزامنة من الطبقة المركزية — بس اللي يهم الطالب يعرفه.
+     الرفع نفسه بتعمله الطبقة (بتراقب كتابة localStorage)، فمفيش كتابة
+     مكرّرة من هنا. */
+  function noteFromSync(st) {
+    if (st === "synced") { PENDING = false; syncNote("التقدّم محفوظ على السيرفر ✓"); }
+    else if (st === "pending") syncNote("بيتم الحفظ على السيرفر…");
+    else if (st === "auth") syncNote("التقدّم على الجهاز — السيرفر محتاج تسجيل دخول.");
+    else if (st === "failed") syncNote("مش قادرين نوصل للسيرفر — التقدّم على الجهاز وهيتزامن لوحده لما النت يرجع.");
+  }
+
+  /* بعد كل حفظ على الجهاز: بنقول للمستخدم إن الحفظ على السيرفر لسه شغال */
+  function markSaved() {
     var api = syncApi();
     if (!api) {
-      syncNote("التقدّم محفوظ على الجهاز — السيرفر مش متاح دلوقتي.");
+      /* التطبيق (APK / سطح المكتب) مابيحمّلش طبقة الـAPI من الأساس،
+         فمانقولش «السيرفر مش متاح» كأنه عطل مؤقت. */
+      syncNote(IS_APP ? "التقدّم محفوظ على جهازك." : "التقدّم محفوظ على الجهاز — السيرفر مش متاح دلوقتي.");
       return;
     }
-    var failed = function () {
-      syncNote("مش قادرين نوصل للسيرفر — التقدّم على الجهاز وهيتزامن لوحده لما النت يرجع.");
-    };
-    try {
-      api.kvSet(STORE_KEY, state, "g").then(function (r) {
-        if (r && r.ok) syncNote("التقدّم محفوظ على السيرفر ✓");
-        else failed();
-      }, failed);
-    } catch (e) {
-      failed();
-    }
+    if (!HYDRATED) EARLY_SAVE = true;
+    PENDING = true;
+    FLUSHED = false;   /* تغيير جديد = يحق ليه رفعة عند قفل الصفحة */
+    syncNote("بيتم الحفظ على السيرفر…");
+  }
+
+  /* لو الصفحة اتقفلت قبل ما الطبقة ترفع التغيير، بنرفعه إحنا مرة واحدة */
+  function flushPush() {
+    if (!PENDING || FLUSHED) return;
+    var api = syncApi();
+    if (!api) return;
+    FLUSHED = true;
+    try { api.kvSet(STORE_KEY, state, "g"); } catch (e) {}
   }
 
   function isDone(id) { return !!(state.lessons[id] && state.lessons[id].done); }
@@ -1428,6 +1452,17 @@
     var api = syncApi();
     var drawn = false;
 
+    /* رقم النسخة في الهيدر من مكان واحد (VERSION فوق) */
+    var badge = document.getElementById("ver-badge");
+    if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
+    window.addEventListener("pagehide", flushPush);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") flushPush();
+    });
+    document.addEventListener("core:sync", function (e) {
+      noteFromSync(e && e.detail && e.detail.state);
+    });
+
     function draw() {
       if (drawn) return;
       drawn = true;
@@ -1437,6 +1472,18 @@
     }
 
     function afterPull() {
+      HYDRATED = true;
+      /* المستخدم عمل حاجة قبل ما السيرفر يرد: بندمج بدل ما نرمي أي ناحية.
+         لازم نمسك نسخة الذاكرة قبل ما نقرا من localStorage، لأن سحب السيرفر
+         بيكتب على نفس المفتاح وممكن يمسح اللي المستخدم عمله. */
+      if (EARLY_SAVE) {
+        var server = localState();
+        var mine = state;
+        EARLY_SAVE = false;
+        if (server) { state = mine; mergeProgress({ data: server }); }
+        render();
+        return;
+      }
       if (!drawn) { draw(); return; }
       /* الرسم حصل قبل ما رد السيرفر يوصل: لو الحالة اتغيّرت نعيد الرسم */
       var before = "";
@@ -1447,7 +1494,7 @@
       if (before !== after) { state = fresh; render(); }
     }
 
-    if (!api || typeof api.kvSet !== "function") { draw(); return; }
+    if (!api || typeof api.kvSet !== "function") { HYDRATED = true; draw(); return; }
 
     var timer = setTimeout(draw, 2500);
     try {
