@@ -189,9 +189,9 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   /* ---------- فاتورة بيع → بتروح الحسابات وتنقص من المخزون ---------- */
   function invHtml() {
     var its = (window.CoreData ? CoreData.items() : items()).map(function (i) { return '<option value="' + esc(i.name) + '">' + esc(i.name) + '</option>'; }).join("");
-    return '<div class="st-form"><input class="st-in" id="st-i-cust" placeholder="العميل"><select class="st-in" id="st-i-item">' + (its || '<option value="">مفيش أصناف</option>') + '</select>' +
-      '<input class="st-in" id="st-i-qty" type="number" placeholder="الكمية" value="1"><input class="st-in" id="st-i-price" type="number" placeholder="سعر الوحدة">' +
-      '<button class="st-btn" type="button" id="st-i-add">اعمل فاتورة</button></div><div id="st-i-out"></div>';
+    return '<div class="sk-form"><input class="sk-in" id="st-i-cust" placeholder="العميل"><select class="sk-in" id="st-i-item">' + (its || '<option value="">مفيش أصناف</option>') + '</select>' +
+      '<input class="sk-in" id="st-i-qty" type="number" placeholder="الكمية" value="1"><input class="sk-in" id="st-i-price" type="number" placeholder="سعر الوحدة">' +
+      '<button class="sk-btn" type="button" id="st-i-add">اعمل فاتورة</button></div><div id="st-i-out" class="sk-out"></div>';
   }
   function invWire(rootEl) {
     rootEl.querySelector("#st-i-add").addEventListener("click", function () {
@@ -200,10 +200,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       var item = rootEl.querySelector("#st-i-item").value;
       var qty = Number(rootEl.querySelector("#st-i-qty").value) || 1;
       var price = Number(rootEl.querySelector("#st-i-price").value) || 0;
-      if (!window.CoreData) { out.innerHTML = '<p class="st-hint">طبقة البيانات المشتركة مش متحمّلة.</p>'; return; }
+      if (!window.CoreData) { out.innerHTML = '<p class="sk-hint">طبقة البيانات المشتركة مش متحمّلة.</p>'; return; }
       var row = CoreData.addInvoice({ customer: cust, item: item, qty: qty, price: price, fromStock: true, source: "المخزون" });
-      out.innerHTML = '<p class="st-hint">اتعملت فاتورة رقم ' + esc(row.number) + ' لـ' + esc(row.customer || "عميل") + ' بإجمالي ' + money(row.total) + ' — ظاهرة دلوقتي في الحسابات، والكمية نقصت من المخزون.</p>' +
-        '<p class="st-hint"><a href="../books/">افتح الحسابات →</a></p>';
+      out.innerHTML = '<p class="sk-hint">اتعملت فاتورة رقم ' + esc(row.number) + ' لـ' + esc(row.customer || "عميل") + ' بإجمالي ' + money(row.total) + ' — ظاهرة دلوقتي في الحسابات، والكمية نقصت من المخزون.</p>' +
+        '<p class="sk-hint"><a href="../books/">افتح الحسابات →</a></p>';
     });
   }
 
