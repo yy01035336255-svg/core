@@ -44,9 +44,9 @@ var node = {
  options: [{ value: 'brevo', label: 'Brevo' }, { value: 'resend', label: 'Resend' }, { value: 'mailgun', label: 'Mailgun' }],
  help: 'Brevo وMailgun بيشتغلوا من المتصفح مباشرة. Resend محتاج بروكسي المحرك.' },
  { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'emailKey',
- help: 'مفتاح الخدمة اللي اخترتها — بيتحفظ في إعدادات اللوحة.' },
+ help: 'مفتاح الخدمة اللي اخترتها — بيتحفظ في إعدادات المنصة.' },
  { key: 'from', label: 'المرسل', type: 'text', required: true, default: '',
- placeholder: 'مستر يوسف <me@mydomain.com>', help: 'لازم يكون من دومين متحقق عند الخدمة.' },
+ placeholder: 'you@example.com', help: 'لازم يكون من دومين متحقق عند الخدمة.' },
  { key: 'to', label: 'المستلمون', type: 'text', required: true, default: '',
  placeholder: 'a@example.com, b@example.com' },
  { key: 'cc', label: 'نسخة (CC)', type: 'text', required: false, default: '' },
@@ -70,7 +70,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'emailKey';
  var token = secrets[keyName] || secrets.emailKey || '';
- if (!token) return fail('مفتاح البريد مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح البريد مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var provider = p.provider || 'resend';
