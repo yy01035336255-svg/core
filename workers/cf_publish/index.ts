@@ -1,15 +1,27 @@
-// نشر على Cloudflare Pages — الـworker بيعمل الرفع بدل المتصفح (CORS)،
-// بتوكن صاحب الحساب اللي بييجي في الطلب. التوكن مش بيتحفظ ولا بيرجع في أي رد.
+// نشر على Cloudflare Pages — الـworker بيعمل الرفع بدل المتصفح (CORS).
+// التوكن بقى من أسرار الـworker (CF_PAGES_TOKEN) ومش بيتبعت من المتصفح،
+// ومش بيرجع ولا بيظهر في أي رسالة خطأ.
+//
+// حدود الأمان:
+//   • صاحب الحساب بس اللي ينادي (OWNER_APP_UID) — أي حساب تاني 403.
+//   • ١٠ عمليات نشر في الساعة لكل مستخدم.
+//   • اسم المشروع لازم يبدأ بـ site- وطوله محدود — ممنوع يلمس أي مشروع تاني.
+//   • HTML من ١٠٠ بايت لـ ٥٠٠ كيلو، ولازم يبقى HTML.
 
 import { json, preflight, readJson } from "../_shared/http.ts";
+import { hit, tooMany } from "../_shared/ratelimit.ts";
 
 const API = "https://api.cloudflare.com/client/v4";
+const NAME_RE = /^site-[a-z0-9-]{2,30}$/;
+const MAX_HTML = 500_000;
+const PER_HOUR = 10;
 
 export interface CfCtx { uid: string; ip: string }
 
 function cleanName(raw: unknown): string {
   const name = String(raw || "").toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-  return name.slice(0, 40);
+  const withPrefix = name.indexOf("site-") === 0 ? name : "site-" + name;
+  return withPrefix.slice(0, 35);
 }
 
 async function sha256Hex(text: string): Promise<string> {
@@ -27,34 +39,49 @@ async function cf(path: string, token: string, init: RequestInit = {}): Promise<
   return { ok: response.ok, status: response.status, data };
 }
 
+function firstError(data: any): string {
+  const list = data && data.errors;
+  if (Array.isArray(list) && list[0] && list[0].message) return String(list[0].message).slice(0, 200);
+  return "";
+}
+
 export default async function cfPublish(req: Request, env: any, ctx: CfCtx): Promise<Response> {
   if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
 
+  /* صاحب الحساب بس */
+  const owner = String(env.OWNER_APP_UID || "").trim();
+  if (owner && ctx.uid !== owner) return json({ error: "owner_only" }, 403);
+
+  /* التوكن من أسرار الـworker بس — أي توكن في الطلب بيتم تجاهله */
+  const token = String(env.CF_PAGES_TOKEN || env.CLOUDFLARE_API_TOKEN || "").trim();
+  if (!token) return json({ error: "not_configured", hint: "CF_PAGES_TOKEN مش متظبط في أسرار الـworker" }, 503);
+
+  const limited = await hit(env, { scope: "cf_publish", id: ctx.uid, windowSec: 3600, max: PER_HOUR });
+  if (!limited.allowed) return tooMany(limited.retryAfter);
+
   const body = await readJson(req);
-  const token = String(body.token || "").trim();
-  const account = String(body.account || "").trim();
+  const account = String(env.CF_ACCOUNT_ID || body.account || "").trim();
   const name = cleanName(body.name);
   const html = typeof body.html === "string" ? body.html : "";
 
-  if (!/^[A-Za-z0-9_-]{20,200}$/.test(token)) return json({ error: "bad_token" }, 400);
   if (!/^[a-f0-9]{32}$/.test(account)) return json({ error: "bad_account" }, 400);
-  if (!name || name.length < 2) return json({ error: "bad_name" }, 400);
-  if (html.length < 100 || html.length > 500_000 || html.indexOf("<") === -1) return json({ error: "bad_html", max: 500000 }, 400);
+  if (!NAME_RE.test(name)) return json({ error: "bad_name", rule: "site-* · 2-30 حرف" }, 400);
+  if (html.length < 100 || html.length > MAX_HTML || html.indexOf("<") === -1) return json({ error: "bad_html", max: MAX_HTML }, 400);
 
-  /* ١) المشروع موجود؟ نعمله لو مش موجود */
+  /* ١) المشروع موجود؟ نعمله لو مش موجود (بس بالاسم المسموح) */
   const project = await cf("/accounts/" + account + "/pages/projects", token, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, production_branch: "main" }),
   });
   if (!project.ok) {
-    const message = String((project.data && project.data.errors && project.data.errors[0] && project.data.errors[0].message) || "");
+    const message = firstError(project.data);
     const already = /exist|already/i.test(message);
     if (!already) {
       if (project.status === 401 || project.status === 403) return json({ error: "token_rejected", status: project.status }, 403);
-      return json({ error: "project_failed", detail: message.slice(0, 200) }, 502);
+      return json({ error: "project_failed", detail: message }, 502);
     }
   }
 
@@ -68,9 +95,8 @@ export default async function cfPublish(req: Request, env: any, ctx: CfCtx): Pro
     body: form,
   });
   if (!deployment.ok) {
-    const message = String((deployment.data && deployment.data.errors && deployment.data.errors[0] && deployment.data.errors[0].message) || "HTTP " + deployment.status);
     if (deployment.status === 401 || deployment.status === 403) return json({ error: "token_rejected", status: deployment.status }, 403);
-    return json({ error: "deploy_failed", detail: message.slice(0, 200) }, 502);
+    return json({ error: "deploy_failed", detail: firstError(deployment.data) || "HTTP " + deployment.status }, 502);
   }
 
   const url = String((deployment.data && deployment.data.result && deployment.data.result.url) || ("https://" + name + ".pages.dev"));
