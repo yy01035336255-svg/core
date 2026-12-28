@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffdf7">
+  <title>التوكنات — مستر يوسف</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="../">رجوع للوحة</a>
+    <h1>التوكنات</h1>
+    <p class="sub">كل واحد بتوكنه، والموافقة مرة واحدة دايمة، والاستهلاك على صاحب التوكن.</p>
+  </header>
+
+  <main>
+    <div class="banner" id="banner" hidden></div>
+
+    <section class="card" id="login-box" hidden>
+      <div class="card-head"><h2>ادخل بتوكن الوصول</h2></div>
+      <p class="hint">لو معاك توكن من صاحب المنصة (بيبدأ بـ <code dir="ltr">pk_</code>)، الزقه هنا مرة واحدة. أو ادخل بحسابك من اللوحة والأمر هيشتغل لوحده.</p>
+      <form id="login-form" class="form" autocomplete="off">
+        <label>
+          <span>توكن الوصول</span>
+          <input id="login-value" type="password" dir="ltr" placeholder="pk_…" spellcheck="false">
+        </label>
+        <button class="btn primary" type="submit">دخول</button>
+      </form>
+    </section>
+
+    <section class="card" id="me-card">
+      <div class="card-head">
+        <h2>حسابي</h2>
+        <span class="chip ghost" id="me-chip">…</span>
+      </div>
+      <p class="meta" id="me-line">…</p>
+      <div class="access" id="access-box">
+        <div class="access-head">
+          <span class="label">توكن الوصول</span>
+          <span class="chip" id="access-chip">…</span>
+        </div>
+        <p class="hint">التوكن ده بيخلّي الإيجنت بتاعك يستخدم الموديل من غير أي مفتاح في المتصفح. بيتولّد لوحده بعد أي موافقة دايمة، وبيظهر مرة واحدة بس.</p>
+        <p class="meta" id="access-meta"></p>
+        <div class="row-actions">
+          <button class="btn" id="rotate-btn" type="button" disabled>جدّد توكن الوصول</button>
+        </div>
+      </div>
+      <div class="token-once" id="token-once" hidden>
+        <p class="once-title">التوكن ده هيظهر مرة واحدة — انسخه دلوقتي</p>
+        <div class="copy-line">
+          <code id="token-once-value" dir="ltr"></code>
+          <button class="btn small" id="token-once-copy" type="button">انسخ</button>
+        </div>
+        <p class="meta">اللي هيستخدمه يحطه في المتغير <code dir="ltr">CORE_TOKEN</code> أو في localStorage باسم <code dir="ltr">core.token.personal</code>.</p>
+      </div>
+    </section>
+
+    <section class="card" id="platform-card">
+      <div class="card-head">
+        <h2>مفتاح المنصة</h2>
+        <span class="chip" id="platform-chip">…</span>
+      </div>
+      <p class="hint">مفتاح Gemini اللي على السيرفر. عمره ما بيظهر في الصفحة، والاستهلاك بيتحسب على صاحب المنصة.</p>
+      <div class="row-actions" id="platform-actions"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>توكناتي</h2>
+        <span class="chip ghost" id="mine-count">…</span>
+      </div>
+      <p class="hint">الزق مفتاحك مرة واحدة. بيتخزن مشفّر على السيرفر، والصفحة بتشوف آخر ٤ حروف بس. الاختبار بنداء حقيقي قبل الحفظ.</p>
+      <form id="add-form" class="form" autocomplete="off">
+        <label>
+          <span>المزوّد</span>
+          <select id="add-provider"></select>
+        </label>
+        <label>
+          <span>اسم للتوكن (اختياري)</span>
+          <input id="add-label" type="text" placeholder="مثال: مفتاحي الشخصي">
+        </label>
+        <label>
+          <span>المفتاح</span>
+          <input id="add-value" type="password" dir="ltr" placeholder="AIza…" spellcheck="false">
+        </label>
+        <button class="btn primary" id="add-btn" type="submit">احفظ واختبر</button>
+      </form>
+      <div id="mine" class="list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>طلبات مستنية موافقتك</h2>
+        <span class="chip wait" id="incoming-count">…</span>
+      </div>
+      <p class="hint">حد طالب يستخدم توكن من توكناتك. موافقة واحدة دايمة — بعدها التوكن بيتولّد لصاحبه تلقائي ومش هيتسأل تاني.</p>
+      <div id="incoming" class="list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>طلباتي</h2>
+        <span class="chip ghost" id="outgoing-count">…</span>
+      </div>
+      <p class="hint">الطلبات اللي انت بعتها لحد. لما صاحب التوكن يوافق، التوكن بيوصلك تلقائي في «توكن الوصول».</p>
+      <div id="outgoing" class="list"></div>
+    </section>
+
+    <section class="card" id="vault-card">
+      <div class="card-head">
+        <h2>خزنة الفريق</h2>
+        <span class="chip ghost" id="vault-count">…</span>
+      </div>
+      <p class="hint">كل توكنات الفريق في مكان واحد عندك — من غير أي سرّ، آخر ٤ حروف بس. تقدر تطلب إذن استخدام أي واحد فيهم.</p>
+      <div id="vault" class="list"></div>
+    </section>
+
+    <section class="card" id="projects-card">
+      <div class="card-head">
+        <h2>المشاريع</h2>
+        <span class="chip ghost" id="projects-count">…</span>
+      </div>
+      <p class="hint">تلات مستويات: <b>خاص</b> أعضاء بالاسم بس، <b>داخلي</b> كل الأعضاء، <b>عام</b> أي حد باللينك. المالك بس بيغيّر المستوى — مفيش ترقية تلقائية.</p>
+      <div id="projects" class="list"></div>
+    </section>
+
+    <section class="card" id="members-card">
+      <div class="card-head">
+        <h2>الأعضاء</h2>
+        <span class="chip ghost" id="members-count">…</span>
+      </div>
+      <p class="hint">أي حد بيدخل بحساب على المنصة بيظهر هنا أول ما يفتح الصفحة.</p>
+      <div id="members" class="list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>الاستهلاك</h2>
+        <span class="chip ghost" id="usage-window">…</span>
+      </div>
+      <p class="hint">الاستهلاك بيتحسب على صاحب التوكن مش على المنصة. الأرقام من آخر النداءات المسجلة.</p>
+      <div id="usage" class="list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>الإيجنت بيستخدمه إزاي</h2></div>
+      <p class="hint">النداء واحد: توكن الوصول في الهيدر، ومفيش أي مفتاح في المتصفح.</p>
+      <div class="copy-line">
+        <code dir="ltr">POST https://core.yy01035336255.workers.dev/api/model/generate</code>
+      </div>
+      <div class="copy-line">
+        <code dir="ltr">Authorization: Bearer pk_…</code>
+      </div>
+      <p class="meta">والجسم: <code dir="ltr">{"prompt":"…","provider":"gemini"}</code> — والرد فيه <code dir="ltr">billed_to</code> صاحب التوكن.</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
