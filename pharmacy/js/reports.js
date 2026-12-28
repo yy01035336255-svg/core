@@ -377,7 +377,7 @@
         });
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers, ...rows]), 'المبيعات');
-        XLSX.writeFile(wb, `pharmacy-sales-${localDateString(now)}.xlsx`);
+        XLSX.writeFile(wb, `pharmacy-sales-${localDateString(new Date())}.xlsx`);
         setStatus(`تم تصدير ${quantity(rows.length)} سطر مبيعات لكل الفترات.`, 'success');
       } catch (error) { setStatus(error.message || 'تعذّر تصدير المبيعات.', 'error'); }
     }
