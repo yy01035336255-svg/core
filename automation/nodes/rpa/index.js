@@ -12,10 +12,19 @@ import argocd from './argocd.js';
 import argoworkflows from './argoworkflows.js';
 import rundeck from './rundeck.js';
 import camunda from './camunda.js';
+import tines from './tines.js';
+import stackstorm from './stackstorm.js';
+import dify from './dify.js';
+import flowise from './flowise.js';
+import manychat from './manychat.js';
+import botpress from './botpress.js';
+import voiceflow from './voiceflow.js';
+import langflow from './langflow.js';
 
 export const NODES = [
   apify, browserless, smartsheet, coda, baserow, nocodb, seatable, appsscript,
-  argocd, argoworkflows, rundeck, camunda
+  argocd, argoworkflows, rundeck, camunda,
+  tines, stackstorm, dify, flowise, manychat, botpress, voiceflow, langflow
 ];
 export const MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 export function getNode(id) { return MAP[id] || null; }
