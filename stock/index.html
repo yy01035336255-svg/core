@@ -47,8 +47,29 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     catch (e) { return fallback; }
   }
   function write(name, value) { try { CoreTenant.set(name, value); } catch (e) {} }
-  function items() { return read("stock.items", []); }
-  function setItems(list) { write("stock.items", list); }
+
+  /* الأصناف: مصدر واحد = CoreData (مجموعة items في Firestore).
+     لو CoreData مش متحمّل بنرجع للمفتاح القديم عشان الصفحة ماتقعش. */
+  function items() {
+    try { if (window.CoreData && CoreData.items) return CoreData.items(); } catch (e) {}
+    return read("stock.items", []);
+  }
+  function setItems(list) {
+    try { if (window.CoreData && CoreData.write) { CoreData.write("stock.items.v1", list); return; } } catch (e) {}
+    write("stock.items", list);
+  }
+  /* ترحيل مرة واحدة: المفتاح القديم فيه أصناف والمجموعة فاضية → ننقلهم.
+     بعد كده المفتاح القديم للقراءة بس (مفيش كتابة فيه تاني). */
+  function migrateItems() {
+    try {
+      if (!window.CoreData || !CoreData.write || !CoreData.items) return 0;
+      if (CoreData.items().length) return 0;
+      var old = read("stock.items", []);
+      if (old && old.length) { CoreData.write("stock.items.v1", old); return old.length; }
+    } catch (e) {}
+    return 0;
+  }
+  try { migrateItems(); } catch (e) {}
   function money(n) { return (Number(n) || 0).toLocaleString("ar-EG", { maximumFractionDigits: 2 }); }
   function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   var LIMIT = "مجاني بلا حد · محلي";
