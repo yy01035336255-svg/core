@@ -45,8 +45,8 @@ var node = {
  if (!/^https?:\/\//i.test(base)) return fail('عنوان السيرفر مطلوب ولازم يبدأ بـ http(s)');
  var token = secrets.rocketchatToken || '';
  var userId = secrets.rocketchatUserId || '';
- if (!token) return fail('توكن Rocket.Chat مش مضبوط — ضيفه من إعدادات اللوحة (rocketchatToken)');
- if (!userId) return fail('معرّف المستخدم بتاع Rocket.Chat مش مضبوط — ضيفه من إعدادات اللوحة (rocketchatUserId)');
+ if (!token) return fail('توكن Rocket.Chat مش مضبوط — ضيفه من إعدادات المنصة (rocketchatToken)');
+ if (!userId) return fail('معرّف المستخدم بتاع Rocket.Chat مش مضبوط — ضيفه من إعدادات المنصة (rocketchatUserId)');
  secretUsed = token;
  url = base + '/api/v1/chat.postMessage';
  headers['X-Auth-Token'] = token;
@@ -56,7 +56,7 @@ var node = {
  if (p.username) payload.alias = String(p.username);
  } else {
  var hook = secrets[p.webhookKey || 'rocketchatWebhook'] || secrets.rocketchatWebhook || '';
- if (!hook) return fail('رابط ويب هوك Rocket.Chat مش مضبوط — ضيفه من إعدادات اللوحة');
+ if (!hook) return fail('رابط ويب هوك Rocket.Chat مش مضبوط — ضيفه من إعدادات المنصة');
  secretUsed = hook;
  url = hook;
  payload = { text: text };
