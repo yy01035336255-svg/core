@@ -663,7 +663,7 @@
       if (clearBtn) clearBtn.hidden = !has;
       var note = $("pt-token-state");
       if (note) {
-        note.textContent = has ? "المفتاح محفوظ على جهازك ✓" : "لسه مفيش مفتاح محفوظ.";
+        note.textContent = has ?"المفتاح محفوظ على جهازك":"لسه مفيش مفتاح محفوظ.";
         note.className = "hint" + (has ? " pt-ok" : "");
       }
     }
@@ -760,7 +760,7 @@
           link.click();
           document.body.removeChild(link);
           setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          setStatus("نزّل ملف الموقع ✓ — تقدر تحتفظ بيه.", "ok");
+          setStatus("نزّل ملف الموقع — تقدر تحتفظ بيه.","ok");
         } catch (error) { setStatus("التنزيل اتمنع.", "bad"); }
       });
     }
@@ -778,7 +778,7 @@
           syncWorkspace(project);
           refreshLink();
           showStep(4);
-          setStatus("الموقع جاهز ومحفوظ عندك ✓ — مفيش لينك لحد دلوقتي، وتقدر تعمل لينك في أي وقت.", "ok");
+          setStatus("الموقع جاهز ومحفوظ عندك — مفيش لينك لحد دلوقتي، وتقدر تعمل لينك في أي وقت.","ok");
           return;
         }
         if (!ghToken()) {
@@ -808,8 +808,8 @@
           var ordersBtn = $("pt-see-orders");
           if (ordersBtn) ordersBtn.hidden = !project.formSlug;
           setStatus(project.formSlug
-            ? "الموقع اتنشر ✓ والفورم شغال — أي طلب جديد هيظهر في «فورمات» عندك."
-            : "الموقع اتنشر ✓ — اللينك تحت، وبيبقى شغال خلال دقيقة تقريبًا.", "ok");
+            ?"الموقع اتنشر والفورم شغال — أي طلب جديد هيظهر في «فورمات» عندك."
+            :"الموقع اتنشر — اللينك تحت، وبيبقى شغال خلال دقيقة تقريبًا.","ok");
         }).catch(function (error) {
           setStatus(String((error && error.message) || "النشر فشل — جرّب تاني."), "bad");
         }).then(function () { publishBtn.disabled = false; });
@@ -843,7 +843,7 @@
         if (!project.url) { setStatus("مفيش لينك لسه.", "bad"); return; }
         try {
           navigator.clipboard.writeText(project.url);
-          setStatus("اللينك اتنسخ ✓", "ok");
+          setStatus("اللينك اتنسخ","ok");
         } catch (error) {
           if (linkEl) linkEl.select();
           setStatus("اختار اللينك وانسخه من الإدخال.", "");
@@ -893,7 +893,7 @@
           save();
           refreshLink();
           showStep(3);
-          setStatus("اللينك اتقفل ✓ — الموقع اتشال، وتقدر تنشره تاني في أي وقت.", "ok");
+          setStatus("اللينك اتقفل — الموقع اتشال، وتقدر تنشره تاني في أي وقت.","ok");
         }).catch(function (error) {
           setStatus(String((error && error.message) || "مش قادر أقفل اللينك."), "bad");
         });
@@ -919,7 +919,7 @@
           refreshTokenState();
           showTokenPanel(false);
           tokenMsg("", "");
-          setStatus("المفتاح اتظبط ✓ — دوس انشر تاني.", "ok");
+          setStatus("المفتاح اتظبط — دوس انشر تاني.","ok");
           if (field) field.value = "";
         }).catch(function (error) {
           tokenMsg(String((error && error.message) || "المفتاح مش مقبول."), "bad");
