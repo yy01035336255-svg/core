@@ -46,7 +46,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'linkedinToken';
  var token = secrets[keyName] || secrets.linkedinToken || '';
- if (!token) return fail('توكن لينكدإن مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن لينكدإن مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var authorId = template(p.authorId, scope).trim().replace(/^urn:li:(person|organization):/, '');
