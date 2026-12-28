@@ -45,7 +45,7 @@ if (existsSync(builtAssets)) {
     /* طبقة Firebase بتتحمّل كملف مستقل مع كل صفحة (مش جوه الباندل)
        + backend-config.js: shared/auth.js بيحمّله قبل الباندل، وصفحة الأتمتة
          مش بتحمّل الباندل فمحتاجاه فعلاً (كان بيتنسخ وبيتمسح هنا = 404) */
-    if (name === "sb-compat.js" || name === "fb-rest.js" || name === "latin-digits.js" || name === "a11y-queue.js" || name === "backend-config.js") continue;
+    if (name === "sb-compat.js" || name === "fb-rest.js" || name === "data-api.js" || name === "latin-digits.js" || name === "a11y-queue.js" || name === "backend-config.js") continue;
     rmSync(join(builtAssets, name));
   }
 }
