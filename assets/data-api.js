@@ -70,7 +70,11 @@
   var STATE_KEY = "core.api.state.v1";
   var QUEUE_KEY = "core.api.queue.v1";
   var PULLED_KEY = "core.api.pulled.v1";
-  var TTL_MS = 45000;
+  var TTL_MS = 60000;
+  /* مفتاحين للسحب التدريجي: آخر وقت سحب، والمفاتيح اللي عرفنا إن ليها صف على السيرفر.
+     من غيرهم كل صفحة كانت بتسحب كل صفوف tool_state في كل تحميل. */
+  var KV_SINCE = "core.api.kvsince.";
+  var KV_SEEN = "core.api.kvseen.";
   var lastError = "";
   var changed = false;
   var changedKeys = false;
@@ -431,8 +435,24 @@
     }).then(function (out) { succeeded("kvdel:" + name); return out; })
       .catch(function (e) { failed("kvdel:" + name, e); return null; });
   }
+  /* بنقرا صفوف المستأجر بس، والجديد منها بس (updated_at >= آخر سحب ناقص دقيقة).
+     أول مرة (مفيش آخر سحب أو مفيش لستة مفاتيح معروفة) بنقرا كل حاجة مرة واحدة. */
   function kvPull() {
-    return rest("/rest/v1/" + TOOL_STATE + "?select=*").then(function (rows) {
+    var me = tenant();
+    var since = "";
+    var known = null;
+    try {
+      since = String(ls().getItem(KV_SINCE + me) || "");
+      var raw = ls().getItem(KV_SEEN + me);
+      if (raw) known = JSON.parse(raw);
+    } catch (e) { known = null; }
+    var url = "/rest/v1/" + TOOL_STATE + "?select=id,tenant,key,value,deleted,updated_at&tenant=eq." + encodeURIComponent(me);
+    if (since && known && known.length) {
+      /* ناقص ٥ دقايق: هامش لفروق الساعة بين الأجهزة عشان ما نضيّعش تحديث */
+      var back = new Date(new Date(since).getTime() - 300000);
+      if (!isNaN(back.getTime())) url += "&updated_at=gte." + encodeURIComponent(back.toISOString());
+    }
+    return rest(url).then(function (rows) {
       var t = tenant();
       var seen = {};
       var n = 0;
@@ -465,6 +485,23 @@
         n += 1;
       });
       if (n) changedKeys = true;
+      /* نحفظ آخر وقت ومجموعة المفاتيح المعروفة عشان السحب الجاي يبقى تدريجي */
+      try {
+        var maxAt = since || "";
+        (rows || []).forEach(function (r) {
+          if (r && !r.deleted && r.key && String(r.updated_at || "") > maxAt) maxAt = String(r.updated_at || "");
+        });
+        if (maxAt) ls().setItem(KV_SINCE + t, maxAt);
+        var merged = {};
+        (known || []).forEach(function (k) { merged[k] = 1; });
+        Object.keys(seen).forEach(function (k) { merged[k] = 1; });
+        (rows || []).forEach(function (r) {
+          if (!r || r.deleted || !r.key) return;
+          var rk = String(r.key);
+          merged[rk.indexOf("g:") === 0 ? rk.slice(2) : ("t:" + t + ":" + rk)] = 1;
+        });
+        ls().setItem(KV_SEEN + t, JSON.stringify(Object.keys(merged)));
+      } catch (e) {}
       succeeded("pull:kv");
       return seen;
     }).catch(function (e) {
