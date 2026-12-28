@@ -116,7 +116,8 @@
       enabled: def.enabled !== false,
       reason: def.reason || "",
       handler: typeof def.handler === "function" ? def.handler : null,
-      parse: typeof def.parse === "function" ? def.parse : null
+      parse: typeof def.parse === "function" ? def.parse : null,
+      ready: typeof def.ready === "function" ? def.ready : null
     };
     if (!REG[id].handler && REG[id].enabled) {
       REG[id].enabled = false;
@@ -125,13 +126,23 @@
     return true;
   }
 
+  /* الفعل جاهز؟ لو فيه شرط جاهزية بيتقاس دلوقتي — مش وقت التحميل،
+     عشان الأدوات اللي بتتحمّل بعد الملف ده تبقى متاحة من غير ما نعيد تسجيل. */
+  function isReady(a) {
+    if (!a.enabled) return false;
+    if (!a.ready) return true;
+    try { return !!a.ready(); } catch (error) { return false; }
+  }
+
   function list() {
     return Object.keys(REG).map(function (id) {
       var a = REG[id];
+      var ready = isReady(a);
       return {
         id: a.id, section: a.section, sectionName: SECTIONS[a.section] || a.section,
         title: a.title, desc: a.desc, params: a.params, example: a.example,
-        impact: a.impact, level: a.level, enabled: a.enabled, reason: a.reason
+        impact: a.impact, level: a.level, enabled: ready,
+        reason: ready ? "" : (a.reason || "مش جاهز في الصفحة دي")
       };
     });
   }
@@ -149,7 +160,7 @@
   function run(id, params) {
     var a = get(id);
     if (!a) return Promise.resolve(no("مفيش فعل اسمه «" + id + "» في الجدول."));
-    if (!a.enabled) return Promise.resolve(no("الفعل «" + a.title + "» معطّل: " + (a.reason || "مش جاهز")));
+    if (!isReady(a)) return Promise.resolve(no("الفعل «" + a.title + "» معطّل: " + (a.reason || "مش جاهز")));
     var input = params || {};
     return Promise.resolve()
       .then(function () { return a.handler(input); })
@@ -772,20 +783,24 @@
 
   register({
     id: "files.list", section: "files", title: "اعرض الملفات",
-    desc: "ملفات المنصة المخزّنة على الجهاز.",
+    desc: "ملفات المنصة المخزّنة على الجهاز (مخزن المتصفح).",
     example: "اعرض الملفات",
-    enabled: !!(root.CoreFiles && root.CoreFiles.makeStore),
-    reason: "مخزن الملفات مش متاح في الصفحة دي",
+    ready: function () { return !!(root.CoreFiles && typeof root.CoreFiles.makeStore === "function"); },
+    reason: "مخزن الملفات بيتحمّل مع شاشة الملفات — افتحها مرة واحدة وبعدها يشتغل",
     handler: function () {
       var FS = root.CoreFiles;
-      if (!FS || !FS.makeStore) return no("مخزن الملفات مش متاح.");
-      var fs = FS.makeStore("platform");
-      if (!fs || !fs.list) return no("مخزن الملفات مش متاح.");
-      var rows = fs.list() || [];
-      if (!rows.length) return no("مفيش ملفات محفوظة.");
-      return ok("الملفات: " + rows.length + "\n" + rows.slice(0, 30).map(function (it) {
-        return "• " + clean(it.name, 60) + (it.size ? " — " + FS.formatSize(it.size) : "");
-      }).join("\n"), rows);
+      if (!FS || typeof FS.makeStore !== "function") return no("مخزن الملفات مش متاح في الصفحة دي.");
+      var fs = FS.makeStore();
+      return Promise.resolve(fs.all()).then(function (rows) {
+        rows = Array.isArray(rows) ? rows : [];
+        if (!rows.length) return no("مفيش ملفات محفوظة على الجهاز ده.");
+        var size = typeof FS.formatSize === "function" ? FS.formatSize : function (n) { return money(n) + " بايت"; };
+        return ok("الملفات: " + rows.length + "\n" + rows.slice(0, 30).map(function (it) {
+          var name = clean(it.name || it.id, 60);
+          var bytes = Number(it.size || (it.data && it.data.length) || 0);
+          return "• " + name + (bytes ? " — " + size(bytes) : "");
+        }).join("\n"), rows);
+      });
     }
   });
 
@@ -793,20 +808,103 @@
      الأتمتة — بتشتغل من GitHub Actions
      ============================================================ */
 
+  var WORKER = "https://core.yy01035336255.workers.dev";
+
+  function workerBase() {
+    try {
+      var s = store();
+      var custom = s ? String(s.get("core.worker.url", "") || "").trim() : "";
+      if (custom) return custom.replace(/\/+$/, "");
+    } catch (error) {}
+    return WORKER;
+  }
+
+  /* جلسة المستخدم: التوكن في localStorage بيديرها ملف الدخول.
+     هنا بنقراه بس — مفيش أي تعديل عليه. */
+  function sessionToken() {
+    try {
+      var raw = root.localStorage ? root.localStorage.getItem("core.auth.session") : "";
+      var parsed = JSON.parse(raw || "{}");
+      return String((parsed && parsed.token) || "");
+    } catch (error) { return ""; }
+  }
+
+  function workerAutomation(body) {
+    var token = sessionToken();
+    if (!token) return Promise.resolve(no("الأتمتة على السيرفر ومحتاجة تسجيل دخول على المنصة الأول."));
+    if (typeof root.fetch !== "function") return Promise.resolve(no("مفيش اتصال من الصفحة دي."));
+    return root.fetch(workerBase() + "/automation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { status: res.status, data: data || {} };
+      });
+    }).then(function (out) {
+      var d = out.data || {};
+      if (out.status === 401) return no("الجلسة خلصت — سجّل دخول تاني على المنصة.");
+      if (out.status === 423) return no(d.message || "الوكيل موقوف من صفحة الصلاحيات.");
+      if (out.status === 402) return no(d.message || "الإجراء فيه فلوس ومحتاج موافقة مستر يوسف الأول.");
+      if (out.status >= 400 || d.ok === false) return no(d.message || ("السيرفر رجّع " + out.status));
+      return ok("تم.", d);
+    }).catch(function (error) {
+      return no("مش قادر أوصل للسيرفر: " + ((error && error.message) || "خطأ شبكة"));
+    });
+  }
+
   register({
     id: "automation.status", section: "automation", title: "حالة الأتمتة",
-    desc: "الأتمتة بتشتغل من GitHub Actions مش من المتصفح.",
+    desc: "الووركفلوز المسجلة وآخر التشغيلات — من محرك الأتمتة على السيرفر.",
     example: "الأتمتة شغالة؟",
-    enabled: false,
-    reason: "الأتمتة بتتنفّذ على GitHub Actions — مفيش تنفيذ من المتصفح"
+    ready: function () { return !!sessionToken(); },
+    reason: "محتاجة تسجيل دخول على المنصة",
+    handler: function () {
+      return workerAutomation({ action: "list" }).then(function (res) {
+        if (!res.ok) return res;
+        var flows = (res.data && res.data.workflows) || [];
+        return workerAutomation({ action: "runs", limit: 5 }).then(function (runs) {
+          var list = (runs.ok && runs.data && runs.data.runs) || [];
+          var lines = ["الووركفلوز: " + flows.length];
+          flows.slice(0, 10).forEach(function (f) {
+            lines.push("• " + clean(f.name || f.id, 50) + (f.enabled === false ? " (مقفول)" : ""));
+          });
+          lines.push("آخر التشغيلات: " + list.length);
+          list.slice(0, 5).forEach(function (r) {
+            var when = String(r.started_at || r.at || "").slice(0, 16).replace("T", " ");
+            lines.push("• " + clean(r.workflow_name || r.workflow_id || "تشغيل", 40) + " — " + clean(r.status || "?", 12) + (when ? " · " + when : ""));
+          });
+          return ok(lines.join("\n"), { workflows: flows, runs: list });
+        });
+      });
+    }
   });
 
   register({
-    id: "automation.run", section: "automation", title: "شغّل الأتمتة",
-    desc: "تشغيل مهام الأتمتة.",
-    example: "شغّل الأتمتة",
-    enabled: false,
-    reason: "محتاج صلاحية تشغيل workflow من GitHub — مقفول بقواعد الأمان"
+    id: "automation.run", section: "automation", title: "شغّل أتمتة",
+    desc: "بيشغّل ووركفلو مسجّل بالاسم أو بالمعرّف على محرك الأتمتة في السيرفر.",
+    params: [{ name: "workflow", type: "string", required: true }],
+    example: "شغّل أتمتة التقرير اليومي",
+    impact: "بيشغّل ووركفلو على السيرفر",
+    ready: function () { return !!sessionToken(); },
+    reason: "محتاجة تسجيل دخول على المنصة",
+    handler: function (p) {
+      var wanted = clean(p.workflow || p.id || "", 80);
+      if (!wanted) return no("محتاج اسم الووركفلو أو معرّفه.");
+      return workerAutomation({ action: "list" }).then(function (res) {
+        if (!res.ok) return res;
+        var flows = (res.data && res.data.workflows) || [];
+        var hit = flows.filter(function (f) {
+          return String(f.id) === wanted || clean(f.name, 80) === wanted || clean(f.name, 80).indexOf(wanted) > -1;
+        })[0];
+        if (!hit) return no("مفيش ووركفلو بالاسم «" + wanted + "» — المتاح: " + (flows.slice(0, 6).map(function (f) { return clean(f.name || f.id, 30); }).join(" · ") || "مفيش"));
+        return workerAutomation({ action: "run", id: hit.id }).then(function (run) {
+          if (!run.ok) return run;
+          var r = (run.data && run.data.run) || {};
+          return ok("اتشغّل «" + clean(hit.name || hit.id, 40) + "» — الحالة: " + clean(r.status || "بدأ", 20) + ".", run.data);
+        });
+      });
+    }
   });
 
   /* ============================================================
@@ -984,6 +1082,11 @@
     var cut = body.indexOf(":");
     if (cut > -1) tx = body.slice(cut + 1).trim();
     return need({ project: prj, text: tx }, ["project", "text"]);
+  });
+
+  setParse("automation.run", function (text) {
+    var name = tidy(text, ["شغّل", "شغل", "أتمتة", "اتمتة", "الأتمتة", "الوركفلو", "ووركفلو", "أتمتة", "باسم"]);
+    return need({ workflow: name }, ["workflow"]);
   });
 
   setParse("ui.open", function (text) {
