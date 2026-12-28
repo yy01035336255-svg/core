@@ -71,7 +71,9 @@ function esc(text) {
 }
 
 function linkify(text) {
-  return esc(text).replace(/(https?:\/\/[^\s<]+)/g, (m) => '<a href="' + m + '" target="_blank" rel="noopener noreferrer">' + m + "</a>");
+  return esc(text)
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(https?:\/\/[^\s<]+)/g, (m) => '<a href="' + m + '" target="_blank" rel="noopener noreferrer">' + m + "</a>");
 }
 
 function fmtWhen(iso) {
@@ -796,7 +798,6 @@ async function start() {
     currentUser = user;
     $("gate").hidden = true;
     $("app").hidden = false;
-    $("barWho").textContent = user.email || "مسجل دخول";
     await boot();
   });
 }
