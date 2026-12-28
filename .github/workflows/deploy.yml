@@ -66,6 +66,9 @@ jobs:
       - name: فحص الأكاديمية (٣٠ اختبار)
         run: node academy/tests/academy.mjs
 
+      - name: فحص تطابق مولّد المحتوى (لوحة الأكاديمية)
+        run: node academy-admin/tests/parity.mjs
+
       - name: تجهيز مجلد النشر
         run: node build/pack.mjs
 
