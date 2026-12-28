@@ -5,17 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تقرير «افحص نظامي»</title>
 <style>
-  html,body{margin:0;background:#eef3f2;font-family:"Segoe UI",Tahoma,sans-serif}
+  html,body{margin:0;background:#fff;font-family:"Segoe UI",Tahoma,sans-serif}
   .bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;
-    padding:10px 16px;background:#0b3b36;color:#d7f5ef;font-size:13px}
+    padding:10px 16px;background:#fff;color:#181510;font-size:13px;border-bottom:3px solid #ffd23f}
   .bar b{font-weight:800}
-  .bar button{padding:9px 16px;border:0;border-radius:10px;background:#14b8a6;color:#052e2b;font-weight:800;cursor:pointer;font:inherit}
+  .bar button{padding:9px 16px;border:1.5px solid #d9d0b6;border-radius:10px;background:#fff;color:#181510;font-weight:800;cursor:pointer;font:inherit}
+  .bar button#pdf{background:#181510;border-color:#181510;color:#fff}
+  .bar button#pr{background:#fff}
   .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  .meta input{padding:7px 10px;border:0;border-radius:8px;font:inherit;background:#d7f5ef;color:#052e2b;min-width:120px}
+  .meta input{padding:7px 10px;border:1px solid #d9d0b6;border-radius:8px;font:inherit;background:#fff;color:#181510;min-width:120px}
   .meta input#m-target{min-width:150px;direction:ltr;text-align:left}
-  .meta button{background:#d7f5ef;color:#052e2b}
-  .hintline{color:#9fd8ce;font-size:12px}
-  iframe{border:0;width:100%;height:calc(100vh - 88px);display:block;background:#eef3f2}
+  .meta button{background:#ffd23f;border-color:#181510;color:#181510}
+  .hintline{color:#6f6858;font-size:12px}
+  iframe{border:0;width:100%;height:calc(100vh - 88px);display:block;background:#fff}
   @media print{.bar{display:none} iframe{height:100vh}}
 </style>
 </head>
@@ -59,7 +61,7 @@
     var d = null;
     try { d = JSON.parse(localStorage.getItem('agent.syscheck.report') || 'null'); } catch (e) { d = null; }
     if (!d) {
-      msg.textContent = 'مفيش تقرير محفوظ — اطلب من الإيجنت: «تقرير افحص نظامي لموقعي example.com — عندي إذن»';
+      msg.textContent = 'مفيش تقرير محفوظ · اعمل فحص من صفحة «افحص نظامي» أو افتح لينك التقرير الكامل';
       return;
     }
     try { f.contentWindow.renderReport(d); msg.textContent = 'جاهز: ' + d.target + ' · ' + d.score + '/100'; }
