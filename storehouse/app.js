@@ -314,6 +314,48 @@
   if (searchEl) searchEl.addEventListener("input", renderFiles);
 
 
-  render();
-  renderFiles();
+  /* ---------------- البدء ----------------
+     بنجيب حالة الرجوع من السيرفر الأول (لو فيه) وبعدها بنرسم، عشان
+     الريفريش يرجّع آخر حاجة محفوظة على السيرفر مش على الجهاز بس.
+     لو النت بطيء بنرسم على 2.5 ثانية ونكمّل في الخلفية. */
+  function boot() {
+    var api = window.YC && window.YC.data;
+    var drawn = false;
+
+    function draw() {
+      if (drawn) return;
+      drawn = true;
+      state = readState();
+      render();
+      renderFiles();
+    }
+
+    function afterPull() {
+      if (!drawn) { draw(); return; }
+      var before = "";
+      try { before = JSON.stringify(state); } catch (e) { before = ""; }
+      var fresh = readState();
+      var after = "";
+      try { after = JSON.stringify(fresh); } catch (e) { after = ""; }
+      if (before !== after) { state = fresh; render(); }
+    }
+
+    if (!api || typeof api.kvPull !== "function") { draw(); return; }
+
+    var timer = setTimeout(draw, 2500);
+    try {
+      api.kvPull().then(function () {
+        clearTimeout(timer);
+        afterPull();
+      }, function () {
+        clearTimeout(timer);
+        afterPull();
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      draw();
+    }
+  }
+
+  boot();
 })();
