@@ -16,6 +16,7 @@ import xPost from './x.js';
 import linkedin from './linkedin.js';
 import tiktok from './tiktok.js';
 import youtube from './youtube.js';
+import { PRODUCTIVITY_SECRETS } from './productivity/index.js';
 
 export const INTEGRATION_NODES = [
  sheetsRows, gmailBox, slackBot, telegram, discord, notion, airtable, email,
@@ -52,7 +53,7 @@ export const INTEGRATION_SECRETS = [
  { key: 'xToken', label: 'توكن X (تويتر)', usedBy: ['x-post'], help: 'OAuth 2.0 user context بصلاحية tweet.write.' },
  { key: 'linkedinToken', label: 'توكن لينكدإن', usedBy: ['linkedin'], help: 'بصلاحية w_member_social (و w_organization_social للصفحات).' },
  { key: 'tiktokToken', label: 'توكن تيك توك', usedBy: ['tiktok'], help: 'توكن مستخدم بصلاحية video.publish.' }
-];
+].concat(PRODUCTIVITY_SECRETS);
 
 if (typeof window !== 'undefined') {
  window.AutomationIntegrations = {
