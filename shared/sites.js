@@ -60,6 +60,22 @@
     {
       id: "front", dir: "front", ar: "الباب الواحد", en: "Command Center Mr Youssef",
       role: "تكتب الأمر أو ترفع ملف — وترجع لك النتيجة.", color: "#111827", glyph: "door", live: true
+    },
+    {
+      id: "pharmacy", dir: "pharmacy", ar: "الصيدلية", en: "Pharmacy Mr Youssef",
+      role: "أصناف وصلاحية وموردين وكاشير وتقارير — محفوظة على حسابك.", color: "#15803d", glyph: "box", live: true
+    },
+    {
+      id: "almostashar", dir: "almostashar", ar: "المستشار", en: "Advisor Mr Youssef",
+      role: "مستشار بيرد على أسئلتك ويحفظ اللي اتفقتم عليه.", color: "#7e22ce", glyph: "spark", live: true
+    },
+    {
+      id: "tokens", dir: "tokens", ar: "التوكنات", en: "Access Tokens Mr Youssef",
+      role: "توكن وصول لكل واحد — والاستهلاك على صاحب التوكن.", color: "#c2410c", glyph: "plug", live: true
+    },
+    {
+      id: "commands", dir: "commands", ar: "الأوامر", en: "Commands Mr Youssef",
+      role: "كل الأوامر اللي المنصة بتفهمها في مكان واحد.", color: "#0f172a", glyph: "bolt", live: true
     }
   ];
 
