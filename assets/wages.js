@@ -90,7 +90,7 @@
         var rate = parseFloat(val("wg-rate"));
         if (!isFinite(rate) || rate <= 0) { setStatus("احسب الأول.", "bad"); return; }
         var body = payText(calc(rate, val("wg-hours"), val("wg-extra"), val("wg-deduct")), val("wg-name"));
-        var done = function () { setStatus("كشف الأجر اتنسخ ✓", "ok"); };
+        var done = function () { setStatus("كشف الأجر اتنسخ","ok"); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(body).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
