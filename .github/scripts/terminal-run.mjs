@@ -14,6 +14,15 @@ import { join } from "node:path";
 const ALLOW = ["pwd", "ls", "cat", "head", "tail", "wc", "grep", "find", "du", "df",
   "date", "whoami", "uname", "node", "python3", "git", "echo", "file", "stat",
   "sha256sum", "sort", "uniq", "cut", "tr", "jq"];
+/* فلاجات بتفتح تنفيذ تاني جوه أمر مسموح (find -exec، node -e ...) — ممنوعة */
+const FLAG_GUARDS = {
+  find: ["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprintf", "-fls"],
+  node: ["-e", "--eval", "-p", "--print", "-r", "--require", "--import", "--loader", "--experimental-loader"],
+  python3: ["-c", "-m", "-"],
+  git: ["-c", "--exec-path", "--upload-pack", "--receive-pack"],
+  sort: ["-o", "--output"],
+  date: ["-s", "--set"],
+};
 const MAX_OUT = 8000;
 const MAX_LINES = 200;
 const TIMEOUT_MS = 20000;
@@ -29,10 +38,14 @@ function validate(cmd) {
   if (cmd.length > 300) return "الأمر طويل (الحد 300 حرف)";
   const words = cmd.trim().split(/\s+/);
   if (!ALLOW.includes(words[0])) return "الأمر مش في القائمة المسموحة: " + words[0];
+  const guards = FLAG_GUARDS[words[0]] || [];
   for (const w of words.slice(1)) {
     if (w.includes("..")) return "ممنوع .. في المسارات";
     if (w.startsWith("/")) return "ممنوع المسار المطلق: " + w;
     if (!/^[A-Za-z0-9_.\/:=\-,+@*]+$/.test(w)) return "فيه رموز ممنوعة في: " + w;
+    if (guards.indexOf(w) >= 0 || guards.indexOf(w.split("=")[0]) >= 0) {
+      return "الفلاج ده ممنوع مع " + words[0] + ": " + w;
+    }
   }
   return null;
 }
