@@ -101,8 +101,12 @@ async function sitesBuilt() {
 
 /* ---------- التقرير ---------- */
 
-export function buildText(queue, sites, stageBlock = []) {
+export function buildText(queue, sites, stageBlock = [], authError = "") {
   const lines = [];
+  if (!queue) {
+    lines.push("طابور الأوامر: مش متاح النهاردة — دخول حساب الإيجنت فشل" + (authError ? " (" + authError + ")" : "") + ".");
+    lines.push("باقي التقرير من المستودع مباشرة: المواقع والمراحل.");
+  } else {
   lines.push("أوامر: " + queue.total + " في آخر ٢٤ ساعة — نجح " + queue.done + " · فشل " + queue.failed + " · مستني " + queue.queued + (queue.running ? " · شغال " + queue.running : ""));
   if (queue.last.length) {
     lines.push("آخر الأوامر: " + queue.last.map((row) => row.command + " (" + row.status + ")").join(" · "));
@@ -110,10 +114,12 @@ export function buildText(queue, sites, stageBlock = []) {
     lines.push("مفيش أوامر اتسجلت في آخر ٢٤ ساعة.");
   }
   lines.push(sites.count ? "مواقع اتبنت: " + sites.count + " — " + sites.names.join(" · ") : "مفيش مواقع جديدة اتبنت في آخر ٢٤ ساعة.");
+  }
   const needs = [];
-  if (queue.failed) needs.push(queue.failed + " أمر فشل ومحتاج مراجعة");
-  if (queue.queued > 3) needs.push(queue.queued + " أمر مستني دورهم — الطابور واقف أو بطيء");
-  if (queue.running > 2) needs.push(queue.running + " أمر شغال في نفس الوقت — ممكن يكون في تعليق");
+  if (!queue) needs.push("الدخول لحساب الإيجنت فشل — محتاج تحديث السر");
+  if (queue && queue.failed) needs.push(queue.failed + " أمر فشل ومحتاج مراجعة");
+  if (queue && queue.queued > 3) needs.push(queue.queued + " أمر مستني دورهم — الطابور واقف أو بطيء");
+  if (queue && queue.running > 2) needs.push(queue.running + " أمر شغال في نفس الوقت — ممكن يكون في تعليق");
   if (stageBlock.length) {
     lines.push("");
     lines.push(...stageBlock);
@@ -124,8 +130,16 @@ export function buildText(queue, sites, stageBlock = []) {
 }
 
 async function main() {
-  await signIn();
-  const queue = await queueStats();
+  // لو الدخول فشل، التقرير مايقفش: بنكتب اللي نعرفه ونقول بصراحة إن الطابور مش متاح.
+  let authError = "";
+  let queue = null;
+  try {
+    await signIn();
+    queue = await queueStats();
+  } catch (error) {
+    authError = error && error.message ? error.message : String(error);
+    console.log("تنبيه: " + authError);
+  }
   const sites = await sitesBuilt();
   let stages = { title: "الخطة", stages: [] };
   let stageBlock = [];
@@ -135,7 +149,7 @@ async function main() {
   } catch (error) {
     stageBlock = ["المراحل: مقدرتش أقرا agent/stages.json (" + (error && error.message ? error.message : error) + ")"];
   }
-  const text = buildText(queue, sites, stageBlock);
+  const text = buildText(queue, sites, stageBlock, authError);
   const today = new Date().toISOString().slice(0, 10);
 
   if (TEXT_ONLY) {
@@ -144,12 +158,17 @@ async function main() {
     return;
   }
 
-  const saved = await rest("/watch_reports", {
-    method: "POST",
-    prefer: "return=minimal",
-    body: [{ user_id: OWNER, title: "التقرير اليومي — " + today, kind: "daily", body: text.slice(0, 900) }],
-  });
-  console.log("التقرير: " + (saved.ok ? "اتحفظ في watch_reports" : "فشل الحفظ (" + saved.status + ")"));
+  let saved = { ok: false, status: 0 };
+  if (queue) {
+    saved = await rest("/watch_reports", {
+      method: "POST",
+      prefer: "return=minimal",
+      body: [{ user_id: OWNER, title: "التقرير اليومي — " + today, kind: "daily", body: text.slice(0, 900) }],
+    });
+    console.log("التقرير: " + (saved.ok ? "اتحفظ في watch_reports" : "فشل الحفظ (" + saved.status + ")"));
+  } else {
+    console.log("التقرير: اتحفظ في الملف بس (مفيش إشعار — الدخول فشل)");
+  }
   console.log(text);
 
   const payload = {
@@ -160,15 +179,19 @@ async function main() {
     stages: stages.stages || [],
     text: text,
     saved: saved.ok,
+    auth_error: authError || null,
   };
+  let fileWritten = false;
   try {
     mkdirSync("reports/daily", { recursive: true });
     writeFileSync("reports/daily/latest.json", JSON.stringify(payload, null, 2) + "\n", "utf8");
+    fileWritten = true;
     console.log("reports/daily/latest.json اتكتب");
   } catch (error) {
     console.log("مقدرتش أكتب الملف: " + (error && error.message));
   }
-  if (!saved.ok) process.exit(1);
+  // بنفشل بس لو مفيش لا حفظ ولا ملف — غير كده التقرير وصل للصفحة وده اللي يهم.
+  if (!saved.ok && !fileWritten) process.exit(1);
 }
 
 const invokedDirectly =
