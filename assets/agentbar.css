@@ -337,6 +337,79 @@
 .ph-ab-chip[data-s="done"] { color: #fff; background: var(--ph-ab-ink); border-color: var(--ph-ab-ink); }
 .ph-ab-chip[data-s="fail"] { color: var(--ph-ab-bad); border-color: #f3cfcc; background: #fdeceb; }
 .ph-ab-chip[data-s="stopped"] { color: var(--ph-ab-muted); border-color: var(--ph-ab-line); }
+/* رأس الهوية: صورة + اسم + «AI» + سطر الحالة الحي + مؤشر الصوت */
+.ph-ab-id {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--ph-ab-line);
+  background: var(--ph-ab-bg);
+}
+.ph-ab-avatar {
+  flex: 0 0 auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ph-ab-ink);
+  color: #fffdf7;
+}
+.ph-ab-avatar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ph-ab-id__txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.ph-ab-id__name {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12.5px; font-weight: 800; color: var(--ph-ab-ink);
+  white-space: nowrap;
+}
+.ph-ab-ai {
+  font-size: 9px; font-weight: 800; letter-spacing: .04em;
+  padding: 1px 5px; border-radius: 999px;
+  background: var(--ph-ab-ink); color: #fffdf7;
+}
+.ph-ab-id__state {
+  font-size: 11px; color: var(--ph-ab-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 100%;
+}
+.ph-ab-id[data-s="listen"] .ph-ab-id__state { color: #8a6100; font-weight: 700; }
+.ph-ab-id[data-s="speak"] .ph-ab-id__state { color: #1d4ed8; font-weight: 700; }
+.ph-ab-id[data-s="think"] .ph-ab-id__state { color: var(--ph-ab-ink); font-weight: 700; }
+.ph-ab-id[data-s="warn"] .ph-ab-id__state { color: var(--ph-ab-bad); font-weight: 700; }
+.ph-ab-id[data-s="warn"] .ph-ab-avatar { background: var(--ph-ab-bad); }
+.ph-ab-id[data-s="listen"] .ph-ab-avatar { box-shadow: 0 0 0 3px rgba(250, 204, 21, .55); }
+.ph-ab-id[data-s="speak"] .ph-ab-avatar { box-shadow: 0 0 0 3px rgba(29, 78, 216, .35); }
+
+/* المؤشر: أعمدة بتتحرك مع مستوى الصوت الحقيقي */
+.ph-ab-meter {
+  flex: 0 0 auto;
+  display: flex; align-items: flex-end; gap: 3px;
+  height: 22px; width: 34px;
+  --lvl: 0;
+}
+.ph-ab-meter i {
+  display: block; flex: 1 1 auto;
+  height: 100%;
+  border-radius: 2px;
+  background: #d8d4cc;
+  transform-origin: center bottom;
+  transform: scaleY(calc(.12 + var(--lvl) * .55));
+  transition: background-color .15s linear;
+}
+.ph-ab-meter i:nth-child(2) { transform: scaleY(calc(.14 + var(--lvl) * .78)); }
+.ph-ab-meter i:nth-child(3) { transform: scaleY(calc(.16 + var(--lvl) * 1)); }
+.ph-ab-meter i:nth-child(4) { transform: scaleY(calc(.14 + var(--lvl) * .78)); }
+.ph-ab-meter i:nth-child(5) { transform: scaleY(calc(.12 + var(--lvl) * .55)); }
+.ph-ab-meter[data-speak="user"] i { background: var(--ph-ab-y); }
+.ph-ab-meter[data-speak="agent"] i { background: #1d4ed8; animation: ph-ab-bar 900ms ease-in-out infinite; }
+.ph-ab-meter[data-speak="agent"] i:nth-child(2) { animation-delay: 120ms; }
+.ph-ab-meter[data-speak="agent"] i:nth-child(3) { animation-delay: 240ms; }
+.ph-ab-meter[data-speak="agent"] i:nth-child(4) { animation-delay: 360ms; }
+.ph-ab-meter[data-speak="agent"] i:nth-child(5) { animation-delay: 480ms; }
+@keyframes ph-ab-bar {
+  0%, 100% { transform: scaleY(.18); opacity: .8; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+.ph-ab-mic[data-level="1"] {
+  box-shadow: 0 0 0 4px rgba(250, 204, 21, .5);
+}
 .ph-ab-panel__spacer { flex: 1 1 auto; }
 .ph-ab-left {
   font-size: 11px;
