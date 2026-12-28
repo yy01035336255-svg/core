@@ -29,12 +29,12 @@ import { INTEGRATION_NODES, INTEGRATION_SECRETS } from './integrations/index.js'
 
 /* الأقسام بالترتيب اللي يظهر في لوحة الإضافة */
 export const GROUPS = [
-  'ذكاء اصطناعي', 'برمجة', 'سوشيال ميديا', 'تواصل', 'بيانات', 'تحكم في المسار', 'أساسي'
+  'ذكاء اصطناعي', 'برمجة', 'سوشيال ميديا', 'تواصل', 'بيانات', 'إنتاجية', 'تحكم في المسار', 'أساسي'
 ];
 
 export const GROUP_ICONS = {
   'ذكاء اصطناعي': '🤖', 'برمجة': '🧑‍💻', 'سوشيال ميديا': '📣', 'تواصل': '✉️',
-  'بيانات': '🗃️', 'تحكم في المسار': '🔀', 'أساسي': '⚙️'
+  'بيانات': '🗃️', 'إنتاجية': '📋', 'تحكم في المسار': '🔀', 'أساسي': '⚙️'
 };
 
 /* القسم النهائي لكل عقدة — القيمة العربي هي المعتمدة */
@@ -50,7 +50,7 @@ const GROUP_OF = {
 /* لو حد كتب القيمة القديمة (id إنجليزي) بنحوّلها */
 const GROUP_ALIASES = {
   ai: 'ذكاء اصطناعي', dev: 'برمجة', social: 'سوشيال ميديا', comms: 'تواصل',
-  data: 'بيانات', flow: 'تحكم في المسار', basic: 'أساسي',
+  data: 'بيانات', productivity: 'إنتاجية', office: 'إنتاجية', flow: 'تحكم في المسار', basic: 'أساسي',
   trigger: 'أساسي', action: 'أساسي', logic: 'تحكم في المسار', core: 'أساسي', integration: 'تواصل'
 };
 
@@ -62,6 +62,21 @@ export const NODES = [
 ].concat(INTEGRATION_NODES);
 
 export const NODE_MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
+
+/* مجلدات التكاملات اللي ليها index.js خاص — بتتسحب تلقائيًا (مفيش عقدة تتوه) */
+export const INTEGRATION_FOLDERS = ['msg', 'soc', 'com', 'db', 'ml', 'productivity'];
+
+export const ready = (async function () {
+  for (var i = 0; i < INTEGRATION_FOLDERS.length; i++) {
+    var folder = INTEGRATION_FOLDERS[i];
+    try {
+      var mod = await import('./integrations/' + folder + '/index.js');
+      var list = mod.default || mod.NODES || mod.nodes || [];
+      register(Array.isArray(list) ? list : []);
+    } catch (e) { /* المجلد لسه مش موجود — عادي */ }
+  }
+  return NODES.length;
+})();
 
 /* تسجيل عُقد إضافية (لو حبيت تضيف من برّه) */
 export function register(list) {
@@ -139,6 +154,7 @@ export function visible(showIf, params) {
 if (typeof window !== 'undefined') {
   window.AutomationNodes = {
     NODES: NODES, NODE_MAP: NODE_MAP, getNode: getNode, catalog: catalog, sections: sections,
-    GROUPS: GROUPS, GROUP_ICONS: GROUP_ICONS, REQUIRED_SECRETS: REQUIRED_SECRETS, register: register, validate: validate
+    GROUPS: GROUPS, GROUP_ICONS: GROUP_ICONS, REQUIRED_SECRETS: REQUIRED_SECRETS,
+    register: register, validate: validate, ready: ready
   };
 }
