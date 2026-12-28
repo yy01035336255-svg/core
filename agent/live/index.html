@@ -48,61 +48,15 @@
 <main>
 
   <section class="card">
-    <h2>زرار الإيقاف</h2>
+    <h2>الصفحة دي متوقفة</h2>
+    <p style="margin:0 0 10px;font-weight:700">لوحة الإيجنت القديمة كانت بتقرا من سوبابيز. المنصة بقت على Firestore، فالصفحة دي مابقتش بتقرا ولا بتكتب حاجة.</p>
+    <p class="note" style="margin:0 0 12px">زرار الإيقاف والسجل والطابور اللي كانوا هنا مش شغالين، وشيلتهم بدل ما تسيب أزرار مش بتعمل حاجة. تشغيل الإيجنت ومتابعته بقوا من لوحة المنصة.</p>
     <div class="row">
-      <span id="state-pill" class="pill">…</span>
-      <span id="state-at" class="muted"></span>
+      <a href="../" style="font:inherit;font-weight:800;border-radius:12px;border:1px solid #d5dbd7;background:#111111;color:#fff;padding:10px 16px;text-decoration:none">افتح صفحة الإيجنت</a>
+      <a href="../../hub/" style="font:inherit;font-weight:800;border-radius:12px;border:1px solid #d5dbd7;background:#fff;color:#111111;padding:10px 16px;text-decoration:none">كل الأدوات</a>
     </div>
-
-    <div id="paused-box" hidden>
-      <div>الإيجنت موقوف — فاضل <span id="countdown">--:--:--</span></div>
-      <div class="muted" id="paused-until"></div>
-    </div>
-
-    <div class="row" style="margin-top:10px">
-      <button id="switch-btn" class="danger">⏸️ إيقاف الإيجنت ٢٤ ساعة</button>
-      <span class="muted">ضغطة واحدة توقف كل حاجة ٢٤ ساعة — ويفضل موقوف لو قفلت الصفحة وفتحتها.</span>
-    </div>
-    <div class="note" id="switch-note"></div>
-  </section>
-
-  <section class="card">
-    <h2>ربط الحساب</h2>
-    <div class="bind" id="bind-line"><span class="dot"></span> بيتأكد…</div>
-    <div class="note" id="account-line"></div>
-  </section>
-
-  <section class="card">
-    <h2>آخر ٢٠ أمر بنتيجتهم</h2>
-    <div id="log-wrap" class="muted">بيحمّل…</div>
-    <div class="note">كل صف فيه الأمر، نتيجته، ونتيجة المراجعة قبل الحفظ لو الأمر كان تعديل.</div>
-  </section>
-
-  <section class="card">
-    <h2>ابعت أمر للإيجنت</h2>
-    <div class="row">
-      <input type="text" id="cmd" placeholder="مثال: status · list lib · read pubspec.yaml · build · apk">
-      <button id="send" class="go">شغّل</button>
-    </div>
-    <div class="note">الأوامر بتتنفّذ من المنصة كل دقيقتين (أو فوراً من مشغّل الإيجنت). لو الزرار موقوف، الأمر بيترفض ويتسجل.</div>
-    <div id="queue-wrap" class="muted" style="margin-top:8px"></div>
-  </section>
-
-  <section class="card">
-    <h2>مفتاح المراجعة (اختياري)</h2>
-    <div class="row">
-      <input type="text" id="model-key" placeholder="مفتاح Groq أو Gemini المجاني — بيتحفظ في قاعدة بياناتك بس">
-      <button id="model-save" class="go">احفظ</button>
-    </div>
-    <div class="note" id="model-note">لو المفتاح موجود، خطوة المراجعة بتسأل موديل حقيقي يقرأ التغيير ويقول رأيه. القواعد بتفضل حاجز أمان تحته.</div>
-  </section>
-
-  <section class="card">
-    <h2>حساب الإيجنت</h2>
-    <div class="note" id="account-detail">…</div>
   </section>
 
 </main>
-<script src="live.js?v=4.0.1"></script>
 </body>
 </html>
