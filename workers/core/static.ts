@@ -204,9 +204,17 @@ function extOf(path: string): string {
   return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
 }
 
+/* مسار مجلد (زي /agent/live/ أو /agent/connections/) مالوش امتداد، بس هو
+   صفحة HTML. قبل كده كان بيتخدم application/octet-stream والمتصفح ينزّله
+   بدل ما يفتحه. */
+function isPagePath(path: string): boolean {
+  const name = String(path || "").split("/").pop() || "";
+  return name === "" || name.lastIndexOf(".") === -1;
+}
+
 function cacheControlFor(path: string): string {
   const ext = extOf(path);
-  if (ext === "html" || path === "" || path === "sw.js" || path === "version.json" || path === "versions.json") {
+  if (ext === "html" || isPagePath(path) || path === "sw.js" || path === "version.json" || path === "versions.json") {
     return "no-store";
   }
   if (ext === "png" || ext === "ico" || ext === "svg" || ext === "woff" || ext === "woff2") {
@@ -225,7 +233,7 @@ function redirectTo(location: string): Response {
 /* بيجيب الملف من GitHub Pages (مع كاش) ويرجّعه بهيدرزنا */
 async function deliver(path: string, req: Request, ctx?: any): Promise<Response> {
   const ext = extOf(path);
-  const type = TYPES[ext] || "application/octet-stream";
+  const type = TYPES[ext] || (isPagePath(path) ? TYPES.html : "application/octet-stream");
 
   const cacheKey = new Request("https://core.yy01035336255.workers.dev/__app/" + path, { method: "GET" });
   let cached: Response | null = null;
