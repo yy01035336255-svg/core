@@ -87,9 +87,9 @@
   var TYPES = [
     { id: "trigger", name: "المُشغِّل", icon: "⚡", color: "#f59e0b", description: "يبدأ المسار: يدوي أو بجدولة.", inputs: 0, outputs: [{ id: "main", label: "بداية" }], fields: [] },
     { id: "http", name: "طلب HTTP", icon: "🌐", color: "#3b82f6", description: "يطلب رابط ويرجّع الرد.", inputs: 1, outputs: [{ id: "main", label: "الرد" }], fields: [] },
-    { id: "condition", name: "شرط (If)", icon: "🔀", color: "#8b5cf6", description: "يقارن ويقسّم لفرعين.", inputs: 1, outputs: [{ id: "true", label: "صح", color: "#22c55e" }, { id: "false", label: "خطأ", color: "#ef4444" }], fields: [] },
+    { id: "condition", name: "شرط (If)", icon: "🔀", color: "#8b5cf6", description: "يقارن ويقسّم لفرعين.", inputs: 1, outputs: [{ id: "true", label: "صح", color: "#facc15" }, { id: "false", label: "خطأ", color: "#ef4444" }], fields: [] },
     { id: "code", name: "كود JS", icon: "🧩", color: "#0ea5e9", description: "كود قصير في بيئة معزولة.", inputs: 1, outputs: [{ id: "main", label: "الناتج" }], fields: [] },
-    { id: "transform", name: "تحويل", icon: "🔄", color: "#14b8a6", description: "يختار حقول ويحوّل.", inputs: 1, outputs: [{ id: "main", label: "الناتج" }], fields: [] },
+    { id: "transform", name: "تحويل", icon: "🔄", color: "#facc15", description: "يختار حقول ويحوّل.", inputs: 1, outputs: [{ id: "main", label: "الناتج" }], fields: [] },
     { id: "ai", name: "وكيل ذكاء اصطناعي", icon: "🤖", color: "#a855f7", description: "يبعت للموديل ويرجّع الرد.", inputs: 1, outputs: [{ id: "main", label: "الرد" }], fields: [], requiresKey: true }
   ];
 
