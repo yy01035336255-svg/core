@@ -49,6 +49,9 @@ if (existsSync(builtAssets)) {
     /* محرّك المشاريع: شاشة الوكيل بتحمّله عند الطلب بس (مش عايزين الباندل كله
        على صفحة الوكيل)، فلو اتشال هنا بيبقى 404 والمشاريع مش هتتبني */
     if (name === "agent-plan.js" || name === "agent-exec.js") continue;
+    /* agentbuild.js: agent/build.html بيحمّله في الصفحة · fb.js: assets/a11y-queue.js
+       بيحمّله وقت الطلب — الاتنين كانوا بيتمسحوا من dist فالصفحة كانت بتاخد 404 */
+    if (name === "agentbuild.js" || name === "fb.js") continue;
     rmSync(join(builtAssets, name));
   }
 }
