@@ -1,6 +1,6 @@
 /* أداة المحل — service worker للعمل بدون إنترنت */
-var CACHE = 'shop-tool-v5';
-var ASSETS = ['./', './index.html', './style.css?v=5', './qrcode.js?v=5', './app.js?v=5'];
+var CACHE = 'shop-tool-v6';
+var ASSETS = ['./', './index.html', './style.css?v=5', './qrcode.js?v=5', './app.js?v=7'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
