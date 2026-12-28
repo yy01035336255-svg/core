@@ -1,13 +1,19 @@
 /* القاعدة النهائية: مفيش أخضر خالص — الخلفيات أبيض وأصفر، والأزرار بلون وظيفتها */
 .au-body {
-  --my-bg: #ffffff; --my-surface: #ffffff; --my-ink: #111111; --my-muted: #6b6b6b;
-  --my-line: #e8e8e8;
-  --my-accent: #111111;
-  --my-accent-2: #f5c518;
+  --my-bg: #fffdf7;        /* أبيض دافي — مش ناصع */
+  --my-surface: #fffaeb;   /* كروت وأقسام: أصفر فاتح جدًا */
+  --my-ink: #111111;
+  --my-muted: #6f6a5e;
+  --my-line: #f0e9d8;
+  --my-accent: #111111;    /* أزرار الفعل الأساسي: أسود */
+  --my-accent-2: #facc15;  /* أصفر قوي: خطوط رفيعة وأيقونات بس */
   --my-ok: #1d4ed8;
   --my-danger: #b3261e;
   --my-warn: #a86a00;
 }
+/* لمسة الأصفر القوي: شريط رفيع على جنب الهيدر ورأس اللوحات — مش مساحة */
+.au-shell .my-shell__brand { border-inline-start: 4px solid var(--my-accent-2); padding-inline-start: 10px; }
+.au-sheet__head { border-inline-start: 4px solid var(--my-accent-2); }
 /* ============================================================
    الأتمتة — كانفاس العُقد
    ملف الواجهة بس: الكانفاس، العُقد، الوصلات، اللوحات.
