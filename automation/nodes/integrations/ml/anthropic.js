@@ -8,7 +8,7 @@ function anHint(status, body) {
  var type = (body && body.error && body.error.type) || '';
  var msg = (body && body.error && body.error.message) || '';
  var map = {
- authentication_error: 'مفتاح Anthropic غلط — راجع المفتاح في إعدادات اللوحة.',
+ authentication_error: 'مفتاح Anthropic غلط — راجع المفتاح في إعدادات المنصة.',
  permission_error: 'المفتاح مش معاه صلاحية على الموديل ده.',
  rate_limit_error: 'تجاوزت حد الطلبات — استنى شوية.',
  overloaded_error: 'سيرفرات Anthropic مضغوطة — جرّب تاني بعد شوية.',
@@ -16,7 +16,7 @@ function anHint(status, body) {
  not_found_error: 'الموديل مش موجود — راجع اسم الموديل.'
  };
  if (map[type]) return map[type];
- if (status === 401) return 'مفتاح Anthropic مرفوض — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'مفتاح Anthropic مرفوض — راجع المفتاح في إعدادات المنصة.';
  if (status === 429) return 'تجاوزت حد الطلبات — استنى شوية.';
  if (status === 529) return 'سيرفرات Anthropic مضغوطة — جرّب تاني بعد شوية.';
  return msg ? ('Anthropic: ' + String(msg).slice(0, 240)) : null;
@@ -63,7 +63,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'anthropicKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح Anthropic مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح Anthropic مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var prompt = template(p.prompt, scope);
  if (!String(prompt || '').trim()) return fail('الرسالة فاضية — اكتب المطلوب أو وصّل عقدة قبلها');
