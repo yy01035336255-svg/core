@@ -34,7 +34,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'mondayToken';
  var token = pick(secrets, [keyName, 'mondayToken']);
- if (!token) return fail('توكن Monday مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Monday مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var board = template(p.boardId, scope).trim();
  if (!board) return fail('معرّف البورد مطلوب');
