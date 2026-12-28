@@ -19,27 +19,27 @@
   var KEY_PREFIX = "core.prov.key.";
 
   var LIST = [
-    { id: "gemini", name: "Google Gemini", country: "أمريكا", flag: "🇺🇸", free: "٣٠ طلب/دقيقة · ١٠٠٬٠٠٠ توكن/دقيقة · ٣٠٠ طلب/يوم", src: "ai.google.dev/gemini-api/docs/rate-limits", keys: "https://aistudio.google.com/apikey" },
-    { id: "cloudflare", name: "Cloudflare Workers AI", country: "أمريكا", flag: "🇺🇸", free: "١٠٬٠٠٠ Neuron في اليوم", src: "developers.cloudflare.com/workers-ai/platform/pricing", keys: "https://dash.cloudflare.com/profile/api-tokens" },
-    { id: "cohere", name: "Cohere", country: "أمريكا", flag: "🇺🇸", free: "١٠٠٠ استدعاء/شهر (تجريبي)", src: "docs.cohere.com/docs/rate-limits", keys: "https://dashboard.cohere.com/api-keys" },
-    { id: "openai", name: "OpenAI", country: "أمريكا", flag: "🇺🇸", free: "١٠٠ دولار/شهر — لدول محددة (مش مصر)", src: "platform.openai.com/docs/guides/rate-limits", keys: "https://platform.openai.com/api-keys" },
-    { id: "anthropic", name: "Anthropic (Claude)", country: "أمريكا", flag: "🇺🇸", free: "مفيش حصة مجانية معلنة", src: "docs.anthropic.com/en/api/rate-limits", keys: "https://console.anthropic.com/settings/keys" },
-    { id: "groq", name: "Groq", country: "أمريكا", flag: "🇺🇸", free: "حدود لكل موديل — مفيش رقم عام منشور", src: "console.groq.com/docs/rate-limits", keys: "https://console.groq.com/keys" },
-    { id: "together", name: "Together AI", country: "أمريكا", flag: "🇺🇸", free: "موديلات مجانية (مفيش حصة يومية معلنة)", src: "together.ai/pricing", keys: "https://api.together.ai/settings/api-keys" },
-    { id: "fireworks", name: "Fireworks", country: "أمريكا", flag: "🇺🇸", free: "رصيد مقدمًا + عرض مجاني لحد ٧ يناير", src: "fireworks.ai/pricing", keys: "https://fireworks.ai/settings/api-keys" },
-    { id: "perplexity", name: "Perplexity", country: "أمريكا", flag: "🇺🇸", free: "مفيش حصة مجانية معلنة", src: "docs.perplexity.ai/getting-started/rate-limits", keys: "https://www.perplexity.ai/settings/api" },
-    { id: "xai", name: "xAI (Grok)", country: "أمريكا", flag: "🇺🇸", free: "مفيش حصة مجانية معلنة", src: "docs.x.ai/docs/models", keys: "https://console.x.ai" },
+    { id: "gemini", name: "Google Gemini", country: "أمريكا", flag: "", free: "٣٠ طلب/دقيقة · ١٠٠٬٠٠٠ توكن/دقيقة · ٣٠٠ طلب/يوم", src: "ai.google.dev/gemini-api/docs/rate-limits", keys: "https://aistudio.google.com/apikey" },
+    { id: "cloudflare", name: "Cloudflare Workers AI", country: "أمريكا", flag: "", free: "١٠٬٠٠٠ Neuron في اليوم", src: "developers.cloudflare.com/workers-ai/platform/pricing", keys: "https://dash.cloudflare.com/profile/api-tokens" },
+    { id: "cohere", name: "Cohere", country: "أمريكا", flag: "", free: "١٠٠٠ استدعاء/شهر (تجريبي)", src: "docs.cohere.com/docs/rate-limits", keys: "https://dashboard.cohere.com/api-keys" },
+    { id: "openai", name: "OpenAI", country: "أمريكا", flag: "", free: "١٠٠ دولار/شهر — لدول محددة (مش مصر)", src: "platform.openai.com/docs/guides/rate-limits", keys: "https://platform.openai.com/api-keys" },
+    { id: "anthropic", name: "Anthropic (Claude)", country: "أمريكا", flag: "", free: "مفيش حصة مجانية معلنة", src: "docs.anthropic.com/en/api/rate-limits", keys: "https://console.anthropic.com/settings/keys" },
+    { id: "groq", name: "Groq", country: "أمريكا", flag: "", free: "حدود لكل موديل — مفيش رقم عام منشور", src: "console.groq.com/docs/rate-limits", keys: "https://console.groq.com/keys" },
+    { id: "together", name: "Together AI", country: "أمريكا", flag: "", free: "موديلات مجانية (مفيش حصة يومية معلنة)", src: "together.ai/pricing", keys: "https://api.together.ai/settings/api-keys" },
+    { id: "fireworks", name: "Fireworks", country: "أمريكا", flag: "", free: "رصيد مقدمًا + عرض مجاني لحد ٧ يناير", src: "fireworks.ai/pricing", keys: "https://fireworks.ai/settings/api-keys" },
+    { id: "perplexity", name: "Perplexity", country: "أمريكا", flag: "", free: "مفيش حصة مجانية معلنة", src: "docs.perplexity.ai/getting-started/rate-limits", keys: "https://www.perplexity.ai/settings/api" },
+    { id: "xai", name: "xAI (Grok)", country: "أمريكا", flag: "", free: "مفيش حصة مجانية معلنة", src: "docs.x.ai/docs/models", keys: "https://console.x.ai" },
 
-    { id: "zai", name: "Zhipu / Z.ai (GLM)", country: "الصين", flag: "🇨🇳", free: "GLM-5.4 · 5.3 · Flash مجانية لفترة محدودة", src: "docs.z.ai/guides/overview/pricing", keys: "https://z.ai/manage-apikey/apikey-list" },
-    { id: "deepseek", name: "DeepSeek", country: "الصين", flag: "🇨🇳", free: "مفيش مجاني — تزامن ٢٥٠٠ (flash) / ٥٠٠ (pro)", src: "api-docs.deepseek.com/quick_start/rate_limit", keys: "https://platform.deepseek.com/api_keys" },
-    { id: "moonshot", name: "Moonshot Kimi", country: "الصين", flag: "🇨🇳", free: "ملفات مجانية مؤقتًا · الشات مدفوع", src: "platform.moonshot.ai/docs/pricing/chat", keys: "https://platform.moonshot.ai/console/api-keys" },
-    { id: "alibaba", name: "Alibaba Model Studio", country: "الصين", flag: "🇨🇳", free: "حدود RPM/TPM لكل موديل — مفيش حصة معلنة", src: "help.aliyun.com/en/model-studio/rate-limit", keys: "https://bailian.console.aliyun.com" },
-    { id: "doubao", name: "ByteDance Doubao", country: "الصين", flag: "🇨🇳", free: "توليد صور مجاني: Seedream 5.0-flash و4.0", src: "volcengine.com/docs/82379/1099320", keys: "https://console.volcengine.com/ark" },
-    { id: "siliconflow", name: "SiliconFlow", country: "الصين", flag: "🇨🇳", free: "موديلات مجانية مدرجة في الأسعار", src: "siliconflow.cn/pricing", keys: "https://cloud.siliconflow.cn/account/ak" },
-    { id: "hunyuan", name: "Tencent Hunyuan", country: "الصين", flag: "🇨🇳", free: "١٬٠٠٠٬٠٠٠ توكن مرة واحدة (سنة صلاحية)", src: "cloud.tencent.com/document/product/1729/97731", keys: "https://console.cloud.tencent.com/hunyuan" },
-    { id: "minimax", name: "MiniMax", country: "الصين", flag: "🇨🇳", free: "مفيش حصة مجانية معلنة", src: "platform.minimaxi.com/document/Price", keys: "https://platform.minimaxi.com/user-center/basic-information/interface-key" },
-    { id: "baidu", name: "Baidu Qianfan (Wenxin)", country: "الصين", flag: "🇨🇳", free: "مفيش حصة مجانية معلنة", src: "cloud.baidu.com/doc/WENXINWORKSHOP", keys: "https://console.bce.baidu.com/qianfan" },
-    { id: "yi", name: "01.AI (Yi)", country: "الصين", flag: "🇨🇳", free: "مفيش حصة مجانية معلنة", src: "platform.01.ai/docs", keys: "https://platform.01.ai/apikeys" }
+    { id: "zai", name: "Zhipu / Z.ai (GLM)", country: "الصين", flag: "", free: "GLM-5.4 · 5.3 · Flash مجانية لفترة محدودة", src: "docs.z.ai/guides/overview/pricing", keys: "https://z.ai/manage-apikey/apikey-list" },
+    { id: "deepseek", name: "DeepSeek", country: "الصين", flag: "", free: "مفيش مجاني — تزامن ٢٥٠٠ (flash) / ٥٠٠ (pro)", src: "api-docs.deepseek.com/quick_start/rate_limit", keys: "https://platform.deepseek.com/api_keys" },
+    { id: "moonshot", name: "Moonshot Kimi", country: "الصين", flag: "", free: "ملفات مجانية مؤقتًا · الشات مدفوع", src: "platform.moonshot.ai/docs/pricing/chat", keys: "https://platform.moonshot.ai/console/api-keys" },
+    { id: "alibaba", name: "Alibaba Model Studio", country: "الصين", flag: "", free: "حدود RPM/TPM لكل موديل — مفيش حصة معلنة", src: "help.aliyun.com/en/model-studio/rate-limit", keys: "https://bailian.console.aliyun.com" },
+    { id: "doubao", name: "ByteDance Doubao", country: "الصين", flag: "", free: "توليد صور مجاني: Seedream 5.0-flash و4.0", src: "volcengine.com/docs/82379/1099320", keys: "https://console.volcengine.com/ark" },
+    { id: "siliconflow", name: "SiliconFlow", country: "الصين", flag: "", free: "موديلات مجانية مدرجة في الأسعار", src: "siliconflow.cn/pricing", keys: "https://cloud.siliconflow.cn/account/ak" },
+    { id: "hunyuan", name: "Tencent Hunyuan", country: "الصين", flag: "", free: "١٬٠٠٠٬٠٠٠ توكن مرة واحدة (سنة صلاحية)", src: "cloud.tencent.com/document/product/1729/97731", keys: "https://console.cloud.tencent.com/hunyuan" },
+    { id: "minimax", name: "MiniMax", country: "الصين", flag: "", free: "مفيش حصة مجانية معلنة", src: "platform.minimaxi.com/document/Price", keys: "https://platform.minimaxi.com/user-center/basic-information/interface-key" },
+    { id: "baidu", name: "Baidu Qianfan (Wenxin)", country: "الصين", flag: "", free: "مفيش حصة مجانية معلنة", src: "cloud.baidu.com/doc/WENXINWORKSHOP", keys: "https://console.bce.baidu.com/qianfan" },
+    { id: "yi", name: "01.AI (Yi)", country: "الصين", flag: "", free: "مفيش حصة مجانية معلنة", src: "platform.01.ai/docs", keys: "https://platform.01.ai/apikeys" }
   ];
 
   function arNum(value) {
@@ -84,7 +84,7 @@
     try {
       if (id === "gemini") {
         var g = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key));
-        return { ok: g.ok, status: g.status, note: g.ok ? "المفتاح شغال ✓" : ("جوجل رفضت المفتاح (" + g.status + ")") };
+        return { ok: g.ok, status: g.status, note: g.ok ? "المفتاح شغال " : ("جوجل رفضت المفتاح (" + g.status + ")") };
       }
       if (id === "groq" || id === "together" || id === "openai" || id === "perplexity" || id === "xai" || id === "deepseek") {
         var urls = {
@@ -96,15 +96,15 @@
           deepseek: "https://api.deepseek.com/models"
         };
         var r = await fetch(urls[id], { headers: { Authorization: "Bearer " + key } });
-        return { ok: r.ok, status: r.status, note: r.ok ? "المفتاح شغال ✓" : ("المزوّد رفض المفتاح (" + r.status + ")") };
+        return { ok: r.ok, status: r.status, note: r.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + r.status + ")") };
       }
       if (id === "anthropic") {
         var a = await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
-        return { ok: a.ok, status: a.status, note: a.ok ? "المفتاح شغال ✓" : ("المزوّد رفض المفتاح (" + a.status + ")") };
+        return { ok: a.ok, status: a.status, note: a.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + a.status + ")") };
       }
       if (id === "cohere") {
         var c = await fetch("https://api.cohere.com/v1/models", { headers: { Authorization: "Bearer " + key } });
-        return { ok: c.ok, status: c.status, note: c.ok ? "المفتاح شغال ✓" : ("المزوّد رفض المفتاح (" + c.status + ")") };
+        return { ok: c.ok, status: c.status, note: c.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + c.status + ")") };
       }
       return { ok: false, note: "الاختبار التلقائي لسه مش متاح للمزوّد ده — المفتاح بيتحفظ ويتستخدم عادي." };
     } catch (error) {
@@ -116,7 +116,7 @@
     if (!key) return { text: "مستني مفتاح", cls: "prov-wait" };
     var tested = "";
     try { tested = String(store.get(KEY_PREFIX + id + ".ok", "") || ""); } catch (e) { tested = ""; }
-    if (tested === "1") return { text: "شغال ✓", cls: "prov-ok" };
+    if (tested === "1") return { text: "شغال ", cls: "prov-ok" };
     if (tested === "0") return { text: "محتاج شحن أو المفتاح مرفوض", cls: "prov-bad" };
     return { text: "مفتاح محفوظ", cls: "prov-saved" };
   }
@@ -175,7 +175,7 @@
         var saveBtn = document.createElement("button");
         saveBtn.type = "button";
         saveBtn.className = "mini";
-        saveBtn.textContent = "💾 احفظ";
+        saveBtn.textContent = "احفظ";
         var testBtn = document.createElement("button");
         testBtn.type = "button";
         testBtn.className = "mini";
@@ -196,7 +196,7 @@
 
         saveBtn.addEventListener("click", function () {
           setKey(p.id, input.value.trim());
-          note.textContent = input.value.trim() ? "اتحفظ على جهازك ✓" : "اتمسح ✓";
+          note.textContent = input.value.trim() ? "اتحفظ على جهازك " : "اتمسح ";
           note.className = "prov-note ok";
           render();
         });

@@ -167,7 +167,7 @@
           tr.appendChild(td);
         });
         var cell = document.createElement("td");
-        var del = el("button", "mini", "🗑");
+        var del = el("button", "mini", "×");
         del.type = "button";
         del.addEventListener("click", async function () {
           try {
@@ -212,7 +212,7 @@
 
     async function openTable(table) {
       active = table;
-      if (titleEl) titleEl.textContent = "📋 " + table.name;
+      if (titleEl) titleEl.textContent = table.name;
       if (openEl) openEl.hidden = false;
       renderFields(table);
       setRowStatus("");
@@ -464,7 +464,7 @@
 
     async function openForm(form) {
       active = form;
-      if (titleEl) titleEl.textContent = "📝 " + form.name;
+      if (titleEl) titleEl.textContent = form.name;
       if (openEl) openEl.hidden = false;
       if (toggleBtn) toggleBtn.textContent = form.is_open ? "اقفل الفورم" : "افتح الفورم";
       if (copyBtn) copyBtn.hidden = !form.is_open;
