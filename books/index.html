@@ -63,6 +63,12 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       if (!window.CoreData || !CoreData.write || !CoreData.read) return;
       Object.keys(CORE).forEach(function (oldKey) {
         var ck = CORE[oldKey];
+        /* الترحيل مرة واحدة بس: من غير كده النسخة القديمة بترجّع الصفوف اللي اتمسحت */
+        var flag = "core.legacy.done." + ck;
+        if (localStorage.getItem(flag)) return;
+        localStorage.setItem(flag, "1");
+        var col = ck.replace(".v1", "");
+        if (((JSON.parse(localStorage.getItem("core.api.state.v1") || "{}") || {})[col] || {}).seeded) return;
         var now = CoreData.read(ck, null);
         if (now && now.length) return;
         var old = CoreTenant.get(oldKey, null);

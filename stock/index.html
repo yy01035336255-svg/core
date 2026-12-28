@@ -63,6 +63,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   function migrateItems() {
     try {
       if (!window.CoreData || !CoreData.write || !CoreData.items) return 0;
+      /* الترحيل مرة واحدة بس: من غير كده النسخة القديمة بترجّع الصفوف اللي اتمسحت */
+      if (localStorage.getItem("core.legacy.done.stock.items.v1")) return 0;
+      localStorage.setItem("core.legacy.done.stock.items.v1", "1");
+      if (((JSON.parse(localStorage.getItem("core.api.state.v1") || "{}") || {})["items"] || {}).seeded) return 0;
       if (CoreData.items().length) return 0;
       var old = read("stock.items", []);
       if (old && old.length) { CoreData.write("stock.items.v1", old); return old.length; }

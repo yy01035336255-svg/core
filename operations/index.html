@@ -72,6 +72,10 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   /* ترحيل مرة واحدة: مواعيد قديمة في tool_state والمجموعة فاضية */
   function migrateAppts() {
     try {
+      /* الترحيل مرة واحدة بس: من غير كده النسخة القديمة بترجّع الصفوف اللي اتمسحت */
+      if (localStorage.getItem("core.legacy.done.ops.appts")) return 0;
+      localStorage.setItem("core.legacy.done.ops.appts", "1");
+      if (((JSON.parse(localStorage.getItem("core.api.state.v1") || "{}") || {})["appointments"] || {}).seeded) return 0;
       if (!window.CoreData || !CoreData.appts) return 0;
       if (CoreData.appts().length) return 0;
       var old = CoreTenant.get("ops.appts", []);
