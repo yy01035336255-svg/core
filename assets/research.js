@@ -2,7 +2,7 @@
    وكيل البحث: سؤال بالعربي -> مصادر حقيقية -> ملخص بالمصادر.
    ------------------------------------------------------------
    البحث عبر الوكيل على كلاودفلير (مجاني، من غير مفتاح). التلخيص
-   بمفتاح الموديل اللي هو حاطه في ⚙️ (لو موجود)؛ من غيره بيعرض
+   بمفتاح الموديل اللي هو حاطه في الإعدادات (لو موجود)؛ من غيره بيعرض
    المصادر والمقتطفات زي ما هي — من غير ما يخترع أي حاجة.
    ============================================================ */
 
@@ -122,7 +122,7 @@
 
   async function saveReport(question, summary, list) {
     var s = session();
-    if (!s) throw new Error("سجّل دخولك من ⚙️ عشان التقرير يتحفظ.");
+    if (!s) throw new Error("سجّل دخولك من الإعدادات عشان التقرير يتحفظ.");
     var body = (summary ? summary + "\n\n" : "") + "المصادر:\n" + list.slice(0, 6).map(function (item, index) {
       return "[" + (index + 1) + "] " + (item.title || "") + " — " + item.url;
     }).join("\n");
@@ -163,14 +163,14 @@
         summary.split("\n").forEach(function (line) { if (line.trim()) box.appendChild(el("p", "kb-line", line)); });
         summaryEl.appendChild(box);
       }
-      setStatus("تم ✓ — المصادر تحت الملخص.", "ok");
+      setStatus("تم — المصادر تحت الملخص.","ok");
       try {
         await saveReport(question, summary, lastResults);
-        setStatus("تم ✓ — الملخص اتحفظ في التنبيهات كمان.", "ok");
+        setStatus("تم — الملخص اتحفظ في التنبيهات كمان.","ok");
       } catch (error) { /* الحفظ اختياري */ }
     } catch (error) {
       if (error.message === "no-key") {
-        setStatus("المصادر جاهزة. عشان ألخّصها لي، محتاج مفتاح موديل مجاني في ⚙️ — من غيره بعرض المصادر بس.", "bad");
+        setStatus("المصادر جاهزة. عشان ألخّصها لي، محتاج مفتاح موديل مجاني في الإعدادات — من غيره بعرض المصادر بس.","bad");
       } else {
         setStatus("التلخيص فشل: " + error.message + " — المصادر تحت.", "bad");
       }
