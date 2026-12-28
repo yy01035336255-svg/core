@@ -106,11 +106,16 @@
   }
 
   function set(name, value) {
-    try { root.localStorage.setItem(key(name), JSON.stringify(value)); return true; } catch (e) { return false; }
+    try { root.localStorage.setItem(key(name), JSON.stringify(value)); } catch (e) { return false; }
+    /* نفس القيمة بتمشي على الـAPI في جدول tool_state، فالأداة الجديدة بتاخد المزامنة أوتوماتيك */
+    try { if (root.YC && root.YC.data && root.YC.data.kvSet) root.YC.data.kvSet(name, value); } catch (e) {}
+    return true;
   }
 
   function remove(name) {
-    try { root.localStorage.removeItem(key(name)); return true; } catch (e) { return false; }
+    try { root.localStorage.removeItem(key(name)); } catch (e) { return false; }
+    try { if (root.YC && root.YC.data && root.YC.data.kvDel) root.YC.data.kvDel(name); } catch (e) {}
+    return true;
   }
 
   var PERMS = {
@@ -139,6 +144,12 @@
     get: get,
     set: set,
     remove: remove,
+    syncNow: function () {
+      try {
+        if (root.YC && root.YC.data && root.YC.data.pullAll) return root.YC.data.pullAll(true);
+      } catch (e) {}
+      return Promise.resolve({ ok: false });
+    },
     can: can
   };
 })(typeof window !== "undefined" ? window : globalThis);
