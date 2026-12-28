@@ -5,7 +5,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 function wvHint(status, body) {
  var msg = (body && (body.error && (body.error.message || body.error[0] && body.error[0].message)) || body.message) || '';
  if (typeof msg === 'object') { try { msg = JSON.stringify(msg); } catch (e) { msg = ''; } }
- if (status === 401 || status === 403) return 'مفتاح Weaviate مرفوض — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401 || status === 403) return 'مفتاح Weaviate مرفوض — راجع المفتاح في إعدادات المنصة.';
  if (status === 404) return 'المجموعة (class) أو الكائن مش موجود — راجع الاسم.';
  if (status === 422) return 'Weaviate رفض البيانات: ' + String(msg).slice(0, 200);
  if (status === 429) return 'تجاوزت حد طلبات Weaviate — استنى شوية.';
