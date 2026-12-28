@@ -313,14 +313,12 @@
 
     /* ١) التخطيط الأول — خطوات مرقمة قبل أي تنفيذ */
     var plan = null;
-    try { plan = await root.PH.agentPlan.build(request); } catch (e) { plan = null; }
+    try { plan = await root.PH.agentPlan.build(request, { key: firstKey() }); } catch (e) { plan = null; }
     if (!plan || !Array.isArray(plan.files) || !plan.files.length) {
-      try { plan = root.PH.agentPlan.fallbackPlan ? root.PH.agentPlan.fallbackPlan() : null; } catch (e) { plan = null; }
-    }
-    if (!plan || !Array.isArray(plan.files) || !plan.files.length) {
+      var why = (plan && (plan.message || plan.note || plan.reason || plan.error)) || "";
       state = readState();
-      state.messages.push({ role: "agent", text: "مقدرتش أطلّع خطة ملفات للطلب ده. اكتب المطلوب في سطرين: إيه الصفحة، وإيه أهم وظيفة فيها." });
-      state.status = "asking";
+      state.messages.push({ role: "agent", text: why || "مقدرتش أطلّع خطة ملفات للطلب ده. اكتب المطلوب في سطرين: إيه الصفحة، وإيه أهم وظيفة فيها." });
+      state.status = why ? "paused" : "asking";
       writeState(state);
       return state;
     }
