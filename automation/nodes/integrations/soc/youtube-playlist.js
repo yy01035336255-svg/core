@@ -43,7 +43,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = secrets[keyName] || secrets.googleToken || '';
- if (!token) return fail('توكن Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.playlistId) return fail('معرّف قائمة التشغيل مطلوب');
  if (!p.videoId) return fail('معرّف الفيديو مطلوب');
 
