@@ -33,7 +33,7 @@ var node = {
  var base = String(p.baseUrl || secrets.signalBaseUrl || '').replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(base)) return fail('عنوان سيرفر signal-cli مطلوب — مثال: http://localhost:8080');
  var sender = secrets[p.numberKey || 'signalNumber'] || secrets.signalNumber || '';
- if (!sender) return fail('رقم المرسل بتاع Signal مش مضبوط — ضيفه من إعدادات اللوحة (signalNumber)');
+ if (!sender) return fail('رقم المرسل بتاع Signal مش مضبوط — ضيفه من إعدادات المنصة (signalNumber)');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var message = String(template(p.message, scope) || '');
