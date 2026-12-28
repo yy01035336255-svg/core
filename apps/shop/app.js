@@ -418,6 +418,84 @@
     $('receiptWrap').classList.add('show');
   }
 
+  /* ---------------- تسجيل الفاتورة في المنصة ---------------- */
+
+  function isoToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  // الصف اللي بيتحفظ في مجموعة الفواتير — نفس شكل فواتير المنصة
+  function invoiceRow(d) {
+    var itemName = d.device + (d.fault ? ' — ' + d.fault : '');
+    return {
+      number: d.no,
+      date: isoToday(),
+      client: d.name,
+      customer: d.name,
+      phone: d.phone,
+      device: d.device,
+      fault: d.fault,
+      warranty: d.warranty,
+      item: itemName,
+      qty: 1,
+      price: Number(d.price) || 0,
+      total: Number(d.price) || 0,
+      paid: true,
+      source: 'أداة المحل',
+      rows: [{ name: itemName, qty: 1, price: Number(d.price) || 0 }]
+    };
+  }
+
+  var savedNos = {};   // أرقام اتسجلت في الجلسة دي
+
+  function invoiceExists(no) {
+    if (savedNos[no]) return true;
+    try {
+      if (!window.CoreData || !CoreData.invoices) return false;
+      return CoreData.invoices().some(function (x) { return String(x.number || '') === String(no); });
+    } catch (e) { return false; }
+  }
+
+  // ملاحظة صغيرة تحت الفاتورة: اتحفظت فين، أو ليه لأ
+  function saveNote(msg, ok) {
+    var box = $('invSaved');
+    if (!box) {
+      box = document.createElement('p');
+      box.id = 'invSaved';
+      box.setAttribute('role', 'status');
+      box.setAttribute('aria-live', 'polite');
+      box.className = 'no-print';
+      box.style.cssText = 'max-width:720px;margin:10px auto 0;padding:10px 12px;border-radius:12px;font-weight:800;font-size:14px;line-height:1.7';
+      var wrap = $('receiptWrap');
+      if (wrap && wrap.parentElement) wrap.parentElement.insertBefore(box, wrap.nextSibling);
+    }
+    box.style.background = ok ? '#E8F5E9' : '#FDECEA';
+    box.style.color = ok ? '#1B5E20' : '#B3261E';
+    box.style.border = '1px solid ' + (ok ? '#A5D6A7' : '#F5C2C0');
+    box.textContent = msg;
+  }
+
+  function saveInvoice(d) {
+    if (!window.CoreData || typeof CoreData.addInvoice !== 'function') {
+      saveNote('الفاتورة متطبعش في المنصة: ملف البيانات مش متحمّل. اعمل تحديث للصفحة وجرّب تاني.', false);
+      return null;
+    }
+    if (invoiceExists(d.no)) {
+      saveNote('الفاتورة رقم ' + d.no + ' متسجلة في المنصة قبل كده — مش هتتكرر.', true);
+      return null;
+    }
+    try {
+      var row = CoreData.addInvoice(invoiceRow(d));
+      savedNos[d.no] = true;
+      saveNote('اتحفظت في فواتير المنصة: رقم ' + row.number + ' · ' + money(row.total) + '.', true);
+      return row;
+    } catch (e) {
+      saveNote('مش قادر أسجل الفاتورة في المنصة: ' + ((e && e.message) || 'خطأ في التخزين') + '.', false);
+      return null;
+    }
+  }
+
   $('invForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var d = collect();
@@ -436,21 +514,9 @@
     currentKey = d.key;
     renderReceipt(d);
 
-    /* الفاتورة نفسها بتتحفظ في مجموعة الفواتير (نفس مصدر اللوحة)
+    /* الفاتورة كاملة بتتحفظ في مجموعة الفواتير (نفس مصدر اللوحة)
        — قبل كده كان بيتحفظ رقم الفاتورة بس في العدّاد. */
-    try {
-      if (window.CoreData && CoreData.addInvoice) {
-        CoreData.addInvoice({
-          number: d.no,
-          customer: d.name,
-          item: d.device + (d.fault ? ' — ' + d.fault : ''),
-          qty: 1,
-          price: Number(d.price) || 0,
-          total: Number(d.price) || 0,
-          source: 'أداة المحل'
-        });
-      }
-    } catch (e) {}
+    saveInvoice(d);
 
     $('invAlert').classList.remove('show', 'bad');
     $('invAlert').textContent = '';
@@ -690,6 +756,8 @@
     fmt: fmt,
     makeQR: makeQR,
     buildReceiptCanvas: buildReceiptCanvas,
+    invoiceRow: invoiceRow,
+    saveInvoice: saveInvoice,
     get current() { return current; }
   };
 
