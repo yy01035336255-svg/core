@@ -4,7 +4,7 @@
    بتتكلم وهو بيفهم: يفتح الأقسام، يضيف مهام وملاحظات، يشغّل
    المؤقّت، ويقولك وقته.
    طبقتين فهم: (١) عقل الموديل في modelbrain.js — لو فيه مفتاح
-   محفوظ في ⚙️ بيفهم الكلام الحر؛ (٢) الفهم المحلي هنا — مطابقة
+   محفوظ في الإعدادات بيفهم الكلام الحر؛ (٢) الفهم المحلي هنا — مطابقة
    أوامر على الجهاز، بيشتغل من غير مفتاح ومن غير نت ودايمًا موجود
    كخطة احتياطية. الصوت من المتصفح نفسه.
    ============================================================ */
@@ -261,14 +261,14 @@
   // مين بيفهم دلوقتي: عقل الموديل ولا الفهم المحلي — بنقولها صريحة في نفس القسم
   function brainLine() {
     var brain = window.CoreModelBrain;
-    if (!brain) return "⚙️ فهم محلي على الجهاز: أوامر جاهزة بس — من غير مفتاح ومن غير نت.";
+    if (!brain) return "الإعدادات فهم محلي على الجهاز: أوامر جاهزة بس — من غير مفتاح ومن غير نت.";
     var info = brain.enabled() ? brain.savedKey() : null;
     if (info) {
       var name = String(info.provider || "المزوّد");
       if (name === "openrouter_free") name = "OpenRouter";
-      return "🧠 عقل الموديل شغال على " + name + " — بيفهم أي كلام حر. جملتك بتتبعت للمزوّد صاحب المفتاح بس، ومحليًا مفيش حاجة بتتخزن.";
+      return "عقل الموديل شغال على"+ name +"— بيفهم أي كلام حر. جملتك بتتبعت للمزوّد صاحب المفتاح بس، ومحليًا مفيش حاجة بتتخزن.";
     }
-    return "⚙️ فهم محلي على الجهاز: أوامر جاهزة بس (من غير مفتاح ومن غير نت). عشان يفهم أي كلام حر، حط مفتاح مجاني في ⚙️ الإعدادات.";
+    return "الإعدادات فهم محلي على الجهاز: أوامر جاهزة بس (من غير مفتاح ومن غير نت). عشان يفهم أي كلام حر، حط مفتاح مجاني في الإعدادات.";
   }
 
   var panelInited = false;
@@ -451,7 +451,7 @@
       if (intent === "mute" || intent === "unmute") {
         muted = intent === "mute";
         store.set(KEY, muted ? "1" : "0");
-        if (muteEl) muteEl.textContent = muted ? "🔇 الصوت مقفول" : "🔊 الصوت شغال";
+        if (muteEl) muteEl.textContent = muted ?"الصوت مقفول":"الصوت شغال";
         reply(muted ? "قفلت الصوت — هرد عليك كتابة." : "فتحت الصوت.", { silent: muted });
         return intent;
       }
@@ -666,7 +666,7 @@
         if (window.CoreModelBrain && window.CoreModelBrain.enabled()) {
           helpText += " وفيه عقل موديل شغال: قول أي حاجة عادي — «بعت ٣ كيلو كنافة لعم أحمد وخدت منه ٢٠٠ ولسه عليه ٥٠» — وأنا أفهمها وأنفّذها.";
         } else {
-          helpText += " عشان أفهم كلام حر مش أوامر، حط مفتاح مجاني في ⚙️ الإعدادات — والكلام المحلي شغال زي ما هو.";
+          helpText += "عشان أفهم كلام حر مش أوامر، حط مفتاح مجاني في الإعدادات — والكلام المحلي شغال زي ما هو.";
         }
         reply(helpText);
         return "help";
@@ -730,10 +730,10 @@
             return null;
           }
           var label = tool.name || "الأداة";
-          setStatus("🔌 بسأل " + label + "…", "ok");
+          setStatus("بسأل"+ label +"…","ok");
           return T.call(tool.id, fields.query || original).then(function (out) {
             used.push(tool.id);
-            setStatus("🔌 " + label + " ردّت ✓", "ok");
+            setStatus(""+ label +"ردّت","ok");
             reply((out && out.text) || "الأداة مردّتش بحاجة مفهومة.");
             return out;
           }, function (error) {
@@ -756,21 +756,21 @@
 
       var brain = window.CoreModelBrain;
       if (brain && brain.enabled()) {
-        setStatus("🧠 بيفهم كلامك…", "ok");
+        setStatus("بيفهم كلامك…","ok");
         return brain.understand(text).then(function (plan) {
           var actions = (plan && plan.actions) || [];
           var toolCalls = actions.filter(function (action) { return action && action.intent === "tool-call"; });
           var direct = actions.filter(function (action) { return !action || action.intent !== "tool-call"; });
           if (!actions.length) {
             if (plan && plan.say) {
-              setStatus("🧠 الموديل رد — مش أمر.", "");
+              setStatus("الموديل رد — مش أمر.","");
               reply(plan.say);
               return { engine: "model", outcome: "said" };
             }
             return runLocal(text);
           }
           if (direct.length) {
-            setStatus("🧠 الموديل فهم — نفّذت " + arNum(direct.length) + (direct.length === 1 ? " أمر." : " أوامر."), "ok");
+            setStatus("الموديل فهم — نفّذت " + arNum(direct.length) + (direct.length === 1 ? " أمر." : " أوامر."), "ok");
             direct.forEach(function (action) { execute(action); });
           }
           if (!toolCalls.length) return { engine: "model", outcome: "done", actions: direct };
@@ -783,7 +783,7 @@
         });
       }
 
-      setStatus("⚙️ فهم محلي — من غير مفتاح.", "");
+      setStatus("الإعدادات فهم محلي — من غير مفتاح.","");
       return runLocal(text);
     }
 
@@ -807,12 +807,12 @@
           else setStatus("حصلت مشكلة في الاستماع: " + code, "bad");
           listening = false;
           micEl.classList.remove("va-listening");
-          micEl.textContent = "🎤 اتكلم";
+          micEl.textContent = "اتكلم";
         };
         recognition.onend = function () {
           listening = false;
           micEl.classList.remove("va-listening");
-          micEl.textContent = "🎤 اتكلم";
+          micEl.textContent = "اتكلم";
         };
         recognition.start();
         listening = true;
@@ -830,7 +830,7 @@
       try { if (recognition && recognition.stop) recognition.stop(); } catch (error) { /* مفيش */ }
       listening = false;
       micEl.classList.remove("va-listening");
-      micEl.textContent = "🎤 اتكلم";
+      micEl.textContent = "اتكلم";
     }
 
     micEl.addEventListener("click", function () {
@@ -846,11 +846,11 @@
     }
 
     if (muteEl) {
-      muteEl.textContent = muted ? "🔇 الصوت مقفول" : "🔊 الصوت شغال";
+      muteEl.textContent = muted ?"الصوت مقفول":"الصوت شغال";
       muteEl.addEventListener("click", function () {
         muted = !muted;
         store.set(KEY, muted ? "1" : "0");
-        muteEl.textContent = muted ? "🔇 الصوت مقفول" : "🔊 الصوت شغال";
+        muteEl.textContent = muted ?"الصوت مقفول":"الصوت شغال";
         setStatus(muted ? "الصوت مقفول — ردود كتابة بس." : "الصوت شغال.", "ok");
       });
     }
@@ -858,7 +858,7 @@
     if (clearEl) {
       clearEl.addEventListener("click", function () {
         logEl.innerHTML = "";
-        setStatus("الشات اتمسح ✓", "ok");
+        setStatus("الشات اتمسح","ok");
       });
     }
 
@@ -886,7 +886,7 @@
 
     addLine("bot", window.CoreModelBrain && window.CoreModelBrain.enabled()
       ? "أهلًا — اتكلم عادي، هفهم كلامك. جرّب: «بعت ٣ كيلو كنافة لعم أحمد وخدت منه ٢٠٠ ولسه عليه ٥٠»."
-      : "أهلًا — اتكلم أو اكتب. جرّب: افتح الترجمة، أو ضيف مهمة اكتب المنيو، أو وقتي النهارده. (فهم الكلام الحر محتاج مفتاح مجاني في ⚙️.)");
+      :"أهلًا — اتكلم أو اكتب. جرّب: افتح الترجمة، أو ضيف مهمة اكتب المنيو، أو وقتي النهارده. (فهم الكلام الحر محتاج مفتاح مجاني في الإعدادات.)");
     setStatus(Recognition ? "دوس «اتكلم» وابدأ." : "اكتب أمرك في الصندوق — التعرّف على الكلام مش متاح هنا.", Recognition ? "" : "bad");
   }
 
