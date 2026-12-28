@@ -476,24 +476,48 @@
     box.textContent = msg;
   }
 
+  /* الحفظ بخطوتين: على الجهاز أول (سريع)، وبعدها على فواتير المنصة.
+     مبنقولش «اتحفظت في المنصة» غير لما السيرفر يرد بنجاح — لأن الحفظ
+     المحلي بينجح حتى لو السيرفر رافض أو الحصة خالصة. */
   function saveInvoice(d) {
     if (!window.CoreData || typeof CoreData.addInvoice !== 'function') {
       saveNote('الفاتورة متطبعش في المنصة: ملف البيانات مش متحمّل. اعمل تحديث للصفحة وجرّب تاني.', false);
       return null;
     }
     if (invoiceExists(d.no)) {
-      saveNote('الفاتورة رقم ' + d.no + ' متسجلة في المنصة قبل كده — مش هتتكرر.', true);
+      saveNote('الفاتورة رقم ' + d.no + ' متسجلة في فواتير المنصة قبل كده — مش هتتكرر.', true);
       return null;
     }
+    var row;
     try {
-      var row = CoreData.addInvoice(invoiceRow(d));
-      savedNos[d.no] = true;
-      saveNote('اتحفظت في فواتير المنصة: رقم ' + row.number + ' · ' + money(row.total) + '.', true);
-      return row;
+      row = CoreData.addInvoice(invoiceRow(d));
     } catch (e) {
-      saveNote('مش قادر أسجل الفاتورة في المنصة: ' + ((e && e.message) || 'خطأ في التخزين') + '.', false);
+      saveNote('مش قادر أحفظ الفاتورة على الجهاز: ' + ((e && e.message) || 'خطأ في التخزين') + '.', false);
       return null;
     }
+    savedNos[d.no] = true;
+    var head = 'رقم ' + row.number + ' · ' + money(row.total) + ' — ';
+    var api = window.YC && window.YC.data;
+    if (!api || typeof api.push !== 'function') {
+      saveNote(head + 'اتحفظت على الجهاز بس، ومزامنة المنصة مش متحمّلة على الصفحة دي.', false);
+      return row;
+    }
+    saveNote(head + 'بتتحفظ في فواتير المنصة…', true);
+    api.push('invoices.v1', CoreData.invoices()).then(function (res) {
+      if (res && res.ok) {
+        saveNote(head + 'اتحفظت في فواتير المنصة.', true);
+        return;
+      }
+      var st = (typeof api.status === 'function') ? api.status() : null;
+      if (st && st.needsLogin) {
+        saveNote(head + 'الفاتورة محفوظة على الجهاز، بس مش داخلة فواتير المنصة — محتاج تسجّل دخول (الزرار في الشريط الأحمر فوق).', false);
+        return;
+      }
+      saveNote(head + 'الفاتورة محفوظة على الجهاز، ومش وصلت فواتير المنصة: ' + ((res && res.error) || 'السيرفر ما ردّش') + '. مش هتضيع — بترفع لوحدها أول ما الاتصال يرجع.', false);
+    }).catch(function (e) {
+      saveNote(head + 'الفاتورة محفوظة على الجهاز، ومش وصلت فواتير المنصة: ' + ((e && e.message) || 'خطأ في الشبكة') + '.', false);
+    });
+    return row;
   }
 
   $('invForm').addEventListener('submit', function (e) {
