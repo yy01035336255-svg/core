@@ -207,7 +207,16 @@
     if (!orbWrap) return;
     var v = vp();
     var p = savedPos();
-    if (!p) p = { x: v.w - ORB - 16, y: v.h - ORB - 96 };
+    if (!p) {
+      // لو فيه سايدبار على اليمين (زي البرامج في اللوحة) الدايرة تقف قبله
+      var side = doc.querySelector(".pside") || doc.querySelector("aside.side");
+      var sw = 0;
+      if (side) {
+        var r = side.getBoundingClientRect ? side.getBoundingClientRect() : null;
+        if (r && r.width > 40 && r.width < v.w * 0.5 && r.left > v.w * 0.4) sw = r.width;
+      }
+      p = { x: v.w - sw - ORB - 16, y: v.h - ORB - 96 };
+    }
     moveOrb(p.x, p.y, false);
   }
 
@@ -438,12 +447,21 @@
     for (var i = 0; i < nodes.length; i++) {
       var id = nodes[i].getAttribute("data-open");
       if (!id || seen[id]) continue;
-      var label = String(nodes[i].textContent || "").replace(/\s+/g, " ").trim();
+      var label = sectionTitle(id) || String(nodes[i].textContent || "").replace(/\s+/g, " ").trim();
       if (!label) continue;
       seen[id] = 1;
       list.push({ id: id, label: label, el: nodes[i] });
     }
     return list;
+  }
+
+  // اسم الشاشة الحقيقي من عنوان القسم، مش من نص الزرار
+  function sectionTitle(id) {
+    var sec = doc.querySelector('[data-section="' + id + '"]');
+    if (!sec) return "";
+    var head = sec.querySelector("h1, h2, .card-title, .home-hi");
+    if (!head) return "";
+    return String(head.textContent || "").replace(/\s+/g, " ").trim();
   }
 
   function clickScreen(id) {
