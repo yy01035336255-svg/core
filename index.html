@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.3056">
+  <link rel="stylesheet" href="assets/styles.min.css?v=3.99.3236">
   <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
   <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important} html.core-locked .my-gate--net{visibility:visible !important}</style>
   <!-- الدخول بجوجل بيرجّع نتيجة في عنوان الصفحة، وبنحتفظ بيها هنا قبل أي سكربت يمسح العنوان -->
@@ -47,7 +47,7 @@
       <button class="menu-btn" id="menu-toggle" type="button" aria-label="الأقسام" aria-expanded="false">☰</button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.3056</span>
+        <span class="badge" id="version-badge">الإصدار الثالث · v3.99.3236</span>
       </div>
     </div>
   </header>
@@ -76,6 +76,7 @@
         <button class="tab nav-sec" data-open="group-code" type="button"><span class="tab-icon">🧱</span> برمجة</button>
         <button class="tab nav-sec" data-open="group-content" type="button"><span class="tab-icon">✍️</span> محتوى</button>
         <button class="tab nav-sec" data-open="group-auto" type="button"><span class="tab-icon">⚙️</span> أتمتة</button>
+        <button class="tab nav-sec nav-pin" data-open="panel" type="button">اللوحة</button>
       </nav>
     </aside>
   </div>
@@ -136,6 +137,24 @@
         <div class="auto-head"><h2>حالة كل حاجة</h2></div>
         <div id="home-health"><p class="muted">لحظة…</p></div>
       </div>
+    </section>
+
+    <section class="section" id="sec-panel" data-section="panel" hidden>
+      <div class="panel-head">
+        <div class="panel-head-text">
+          <h1 class="panel-title">الأدوات</h1>
+          <p class="panel-sub">كل برامج المنصة في مكان واحد. المفتاح بيقفل الأداة فعلًا: بتختفي ومحدش يوصلها.</p>
+        </div>
+        <div class="panel-master">
+          <span class="panel-master-label">كل حاجة</span>
+          <label class="sw sw--master" title="المفتاح الرئيسي"><input type="checkbox" id="panel-master"><span class="sw-track"><span class="sw-dot"></span></span></label>
+        </div>
+      </div>
+      <div class="panel-meta">
+        <span class="panel-count" id="panel-count"></span>
+        <span class="panel-sync" id="panel-sync"></span>
+      </div>
+      <div id="panel-groups"></div>
     </section>
 
     <!-- ===== قسم الذكاء الاصطناعي ===== -->
@@ -2349,7 +2368,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=3.99.3056"></script>
+      <script defer src="assets/bundle.min.js?v=3.99.3236"></script>
       <!-- build:scripts:end -->
 
 <script>
