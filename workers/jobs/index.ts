@@ -5,7 +5,7 @@
 import { json, preflight, readJson } from "../_shared/http.ts";
 import { safeUrl, safeFetch, stripHtml } from "../_shared/net.ts";
 import { createDoc, patchDoc } from "../_shared/fsquery.ts";
-import { queryEq, sortBy, nowISO } from "../_shared/db.ts";
+import { queryEq, sortBy, nowISO, putDoc } from "../_shared/db.ts";
 
 const KINDS = ["fetch_page", "probe_url", "csv_stats", "api_ping"];
 
@@ -90,6 +90,52 @@ export async function runQueue(env: any, limit = 3): Promise<Array<{ id: string;
   return done;
 }
 
+/* ---------- جسر التقرير اليومي ----------
+   الـAction اليومي بيولّد التقرير ويحفظه في المستودع (reports/daily/latest.json)،
+   ومش معاه أي مفتاح Firebase. الـworker هو اللي معاه صلاحيات الخدمة، فبيقرا
+   الملف المنشور ويكتب منه صف واحد في watch_reports كل يوم — مرة واحدة بس:
+   لو تقرير نفس اليوم موجود، مفيش كتابة. نص التقرير بيتنقل زي ما هو. */
+const REPORT_URL = "https://yy01035336255-svg.github.io/core/reports/daily/latest.json";
+const OWNER_UID_FALLBACK = "239d4a93-00e1-4363-b561-aac117eab53d";
+
+function cairoDay(value: string): string {
+  const at = new Date(String(value || ""));
+  if (isNaN(at.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+}
+
+export async function syncDailyReport(env: any): Promise<{ written: boolean; note: string }> {
+  let res: Response;
+  try {
+    res = await fetch(REPORT_URL + "?t=" + Date.now(), { headers: { "cache-control": "no-cache" } });
+  } catch (error) {
+    return { written: false, note: "latest.json مش متاح" };
+  }
+  if (!res.ok) return { written: false, note: "latest.json HTTP " + res.status };
+  const data = await res.json().catch(() => null);
+  const text = data && typeof data.text === "string" ? data.text.trim() : "";
+  const at = data && typeof data.at === "string" ? data.at : "";
+  const date = data && typeof data.date === "string" ? data.date : "";
+  if (!text || !at || !date) return { written: false, note: "latest.json تالف أو ناقص" };
+  const day = cairoDay(at) || date;
+  try {
+    const existing = await queryEq(env, "watch_reports", "kind", "daily", { limit: 50 });
+    if (existing.some((row) => cairoDay(String(row.created_at || "")) === day)) {
+      return { written: false, note: "تقرير " + day + " موجود بالفعل" };
+    }
+    await putDoc(env, "watch_reports", "daily-" + date, {
+      user_id: String(env.WORKER_UID || OWNER_UID_FALLBACK),
+      title: "التقرير اليومي — " + date,
+      kind: "daily",
+      body: text.slice(0, 900),
+      created_at: at,
+    });
+    return { written: true, note: "اتكتب تقرير " + date };
+  } catch (error) {
+    return { written: false, note: "كتابة watch_reports فشلت: " + String((error as Error).message || error) };
+  }
+}
+
 export default async function jobs(req: Request, env: any, ctx: JobCtx): Promise<Response> {
   if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -134,3 +180,4 @@ export default async function jobs(req: Request, env: any, ctx: JobCtx): Promise
 
   return json({ error: "unknown_action" }, 400);
 }
+
