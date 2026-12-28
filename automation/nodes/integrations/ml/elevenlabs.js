@@ -7,7 +7,7 @@ var API = 'https://api.elevenlabs.io/v1/';
 function elHint(status, body) {
  var msg = (body && (body.detail && (body.detail.message || body.detail)) || body.message) || '';
  if (typeof msg === 'object') { try { msg = msg.message || JSON.stringify(msg); } catch (e) { msg = ''; } }
- if (status === 401) return 'مفتاح ElevenLabs غلط أو انتهى — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'مفتاح ElevenLabs غلط أو انتهى — راجع المفتاح في إعدادات المنصة.';
  if (status === 402) return 'رصيد ElevenLabs خلص — اشحن الحساب.';
  if (status === 404) return 'الصوت (voice_id) مش موجود — راجع قائمة الأصوات.';
  if (status === 422) return 'ElevenLabs رفض النص: ' + String(msg).slice(0, 200);
@@ -62,7 +62,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'elevenKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح ElevenLabs مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح ElevenLabs مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var doFetch = (ctx && typeof ctx.http === 'function') ? ctx.http : (typeof fetch === 'function' ? fetch : null);
  if (!doFetch) return fail('طلب الشبكة غير متاح في بيئة التشغيل');
