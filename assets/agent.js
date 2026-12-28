@@ -1674,7 +1674,7 @@
         ".agx h3{margin:0 0 12px;font-size:18px}.agx label{display:block;font-size:13px;margin:10px 0 4px;color:#4b5563}" +
         ".agx input,.agx textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}" +
         ".agx button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;cursor:pointer}" +
-        ".agx .msg{margin-top:10px;font-size:13px;color:#047857;min-height:18px}" +
+        ".agx .msg{margin-top:10px;font-size:13px;color:#111111;min-height:18px}" +
         ".agx .bad{border-color:#fca5a5}.agx .msg.err{color:#b91c1c}";
       var js = "var form = document.getElementById('agx-form');\n" +
         "var msg = document.getElementById('agx-msg');\n" +
@@ -3352,13 +3352,13 @@
       "#sec-agent .ag-usagebar-text{flex:1;line-height:1.5}",
       "#sec-agent .ag-usagebar-sub{opacity:.8}",
       "#sec-agent .ag-usagebar-x{border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer;padding:0 4px}",
-      "#sec-agent .ag-usagebar-link{color:#5eead4;text-decoration:none;font-weight:700;white-space:nowrap}",
+      "#sec-agent .ag-usagebar-link{color:#fffaeb;text-decoration:none;font-weight:700;white-space:nowrap}",
 "#sec-agent .ag-lab-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}",
       "#sec-agent .ag-lab-row select,#sec-agent .ag-lab-row input{flex:1;min-width:150px;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;font:inherit}",
       "#sec-agent .ag-lab-out{white-space:pre-wrap;font-size:13px;line-height:1.7;background:rgba(0,0,0,.22);border-radius:10px;padding:10px 12px;margin-top:6px}",
       "#sec-agent .ag-lab-list{margin-top:8px;font-size:12px}",
       "#sec-agent .ag-lab-run{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}",
-      "#sec-agent .ag-lab-mark.ok{color:#5eead4}#sec-agent .ag-lab-mark.bad{color:#fca5a5}",
+      "#sec-agent .ag-lab-mark.ok{color:#fffaeb}#sec-agent .ag-lab-mark.bad{color:#fca5a5}",
       "#sec-agent .ag-lab-agent{min-width:80px;opacity:.85}#sec-agent .ag-lab-task{flex:1;opacity:.75}#sec-agent .ag-lab-tok{white-space:nowrap;opacity:.9}",
       "#sec-agent .ag-chip{background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:5px 11px;font-size:12px;color:#3d4351;cursor:pointer;font-family:inherit}",
       "#sec-agent .ag-chip:hover{border-color:#b91c1c;color:#b91c1c}",
@@ -3369,7 +3369,7 @@
       "#sec-agent .ag-keyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}",
       "#sec-agent .ag-keyrow input{flex:1;min-width:180px}",
       "#sec-agent .ag-badge{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid #e5e7eb;color:#5b6270;background:#fafafa}",
-      "#sec-agent .ag-badge.on{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}",
+      "#sec-agent .ag-badge.on{background:#ecfdf5;border-color:#fffaeb;color:#111111}",
       "#sec-agent .ag-badge.wait{background:#fffbeb;border-color:#fde68a;color:#92400e}",
       "#sec-agent .ag-sec-res{margin-top:8px;display:flex;flex-direction:column;gap:4px}",
       "#sec-agent .ag-sec-line{font-size:12.5px;color:#3d4351;display:flex;gap:8px;align-items:flex-start}",
@@ -3393,7 +3393,7 @@
       "#sec-agent .ag-lv span{font-weight:400;color:#6b7280;font-size:11.5px}",
       "#sec-agent .ag-eval-row{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px solid #f3f4f6}",
       "#sec-agent .ag-eval-mark{width:16px;font-weight:700}",
-      "#sec-agent .ag-eval-mark.ok{color:#047857}#sec-agent .ag-eval-mark.key{color:#b45309}#sec-agent .ag-eval-mark.bad{color:#b91c1c}",
+      "#sec-agent .ag-eval-mark.ok{color:#111111}#sec-agent .ag-eval-mark.key{color:#b45309}#sec-agent .ag-eval-mark.bad{color:#b91c1c}",
       "#sec-agent .ag-eval-task{min-width:170px;font-weight:600;color:#16181d}",
       "#sec-agent .ag-eval-note{color:#5b6270;flex:1;line-height:1.7}",
       "#sec-agent .ag-site{margin:12px 0;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff}",
@@ -3791,7 +3791,7 @@
       out.appendChild(row);
       return function (text, ok) {
         value.textContent = text;
-        value.style.color = ok === true ? "#047857" : ok === false ? "#b91c1c" : "#92400e";
+        value.style.color = ok === true ? "#111111" : ok === false ? "#b91c1c" : "#92400e";
       };
     }
 
