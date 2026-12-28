@@ -1,8 +1,10 @@
 name: daily-report
 
-# التقرير اليومي: بيتولّد لوحده كل يوم الساعة ١٢ بالليل (توقيت القاهرة) = ٢٢:٠٠ UTC
-# من غير ما المستخدم يفتح حاجة. بيحفظ في watch_reports (إشعار + يظهر في
-# التطبيق) وفي reports/daily/latest.json (صفحة المتابعة بتقراه).
+# التقرير اليومي: بيتولّد لوحده كل يوم نص الليل بتوقيت القاهرة (0 22 UTC)
+# من غير ما المستخدم يفتح حاجة. بيحفظ في reports/daily/latest.json
+# (صفحة المتابعة بتقراه، وجسر الـworker بينقله لـwatch_reports).
+# الملف ده بيانات مش كود، فبيتدفع على main مباشرة من غير PR — قرار المستخدم 28/12/2026.
+# مفيش أي سر في الملف ده ولا في الكود: GITHUB_TOKEN بيتوّلد من جيت هاب نفسه.
 
 on:
   schedule:
@@ -10,13 +12,12 @@ on:
   workflow_dispatch:
     inputs:
       preview:
-        description: "تجربة: اطبع التقرير من غير حفظ ولا إشعار"
+        description: "تجربة: اطبع التقرير من غير حفظ ولا دفع"
         type: boolean
         default: false
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: daily-report
@@ -35,11 +36,8 @@ jobs:
 
       - name: ولّد التقرير
         env:
-          AGENT_EMAIL: ${{ secrets.AGENT_EMAIL }}
-          AGENT_PASSWORD: ${{ secrets.AGENT_PASSWORD }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
-          SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
+          CORE_REPO: "yy01035336255-svg/core"
         run: node agent/report.mjs ${{ inputs.preview && '--text-only' || '' }}
 
       - name: احفظ التقرير في المستودع
@@ -53,5 +51,13 @@ jobs:
             exit 0
           fi
           git commit -m "تقرير يومي: $(date -u +%Y-%m-%d) [skip ci]"
-          git pull --rebase --autostash origin main || true
-          bash .github/scripts/auto-pr.sh daily-report
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main || true
+            if git push origin HEAD:main; then
+              echo "اتدفع على main"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "الدفع على main فشل"
+          exit 1
