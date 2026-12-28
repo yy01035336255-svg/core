@@ -64,7 +64,7 @@ export const NODES = [
 export const NODE_MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 
 /* مجلدات عُقدنا (تواصل/طوابير/أتمتة/جداول) — بتتسحب تلقائيًا برضه */
-export const NODE_FOLDERS = ['comms', 'queues', 'rpa', 'tables'];
+export const NODE_FOLDERS = ['comms', 'queues', 'rpa', 'tables', 'ai'];
 
 /* مجلدات التكاملات اللي ليها index.js خاص — بتتسحب تلقائيًا (مفيش عقدة تتوه) */
 export const INTEGRATION_FOLDERS = ['msg', 'soc', 'com', 'db', 'ml', 'productivity'];
