@@ -24,10 +24,10 @@
   ---------------------------------------------- */
 
   var JOBS_KINDS = {
-    fetch_page: { label: "اقرا صفحة", icon: "📖" },
-    probe_url: { label: "اختبر رابط", icon: "🔎" },
-    csv_stats: { label: "إحصائيات CSV", icon: "📊" },
-    api_ping: { label: "نداء API", icon: "🔌" }
+    fetch_page: { label:"اقرا صفحة", icon:""},
+    probe_url: { label:"اختبر رابط", icon:""},
+    csv_stats: { label:"إحصائيات CSV", icon:""},
+    api_ping: { label:"نداء API", icon:""}
   };
 
   function jobsSession() {
@@ -39,7 +39,7 @@
 
   async function jobsCall(payload) {
     var session = jobsSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول عشان المهام تشتغل على السيرفر.");
+    if (!session) throw new Error("سجّل دخولك من الإعدادات الأول عشان المهام تشتغل على السيرفر.");
     var response = await fetch(SITE_HOST + "/functions/v1/jobs", {
       method: "POST",
       headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
@@ -48,7 +48,7 @@
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      if (reason ==="sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
       throw new Error("السيرفر رفض الطلب (" + reason + ")");
     }
     return data || {};
@@ -88,7 +88,7 @@
         var head = el("div", "job-head");
         var meta = JOBS_KINDS[job.kind] || { label: job.kind, icon: "•" };
         head.appendChild(el("span", "job-chip", meta.icon + " " + meta.label));
-        head.appendChild(el("span", "job-state job-" + String(job.status || "queued"), job.status === "done" ? "خلصت ✓" : job.status === "failed" ? "فشلت" : job.status === "running" ? "بتشتغل دلوقتي" : "في الطابور"));
+        head.appendChild(el("span","job-state job-"+ String(job.status ||"queued"), job.status ==="done"?"خلصت": job.status ==="failed"?"فشلت": job.status ==="running"?"بتشتغل دلوقتي":"في الطابور"));
         head.appendChild(el("span", "job-when", jobsAgo(job.created_at)));
         row.appendChild(head);
         row.appendChild(el("div", "job-url", String((job.params && job.params.url) || "")));
@@ -105,7 +105,7 @@
     async function refresh(quiet) {
       if (!jobsSession()) {
         listEl.innerHTML = "";
-        listEl.appendChild(el("p", "hint", "سجّل دخولك من ⚙️ عشان تشوف مهامك على السيرفر."));
+        listEl.appendChild(el("p","hint","سجّل دخولك من الإعدادات عشان تشوف مهامك على السيرفر."));
         return;
       }
       if (!quiet) setStatus("بجيب الحالة…");
@@ -126,7 +126,7 @@
       try {
         await jobsCall({ action: "enqueue", kind: kindEl ? kindEl.value : "fetch_page", params: { url: url } });
         if (urlEl) urlEl.value = "";
-        setStatus("دخلت الطابور ✓ — هتشتغل في خلال دقيقة، وتلاقي النتيجة هنا حتى لو قفلت التطبيق.", "ok");
+        setStatus("دخلت الطابور — هتشتغل في خلال دقيقة، وتلاقي النتيجة هنا حتى لو قفلت التطبيق.","ok");
         await refresh(true);
       } catch (error) {
         setStatus(error && error.message ? error.message : "مش قادر أحط المهمة.", "bad");
