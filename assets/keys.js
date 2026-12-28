@@ -37,11 +37,11 @@
   }
 
   var PROVIDERS = {
-    groq: { label: "Groq", mark: "⚡", free: true, store: "core.key.groq", keysUrl: "https://console.groq.com/keys", keys: ["جروق", "groq", "جروج"] },
-    google: { label: "Gemini", mark: "✨", free: true, store: "core.key.google", keysUrl: "https://aistudio.google.com/apikey", keys: ["جوجل", "gemini", "جيميناي", "جيميني"] },
-    openrouter_free: { label: "OpenRouter", mark: "🧭", free: true, store: "core.key.openrouter_free", keysUrl: "https://openrouter.ai/keys", keys: ["اوبن راوتر", "openrouter", "راوتر"] },
-    deepseek: { label: "DeepSeek", mark: "🐋", free: false, store: "core.key.deepseek", keysUrl: "https://platform.deepseek.com/api_keys", keys: ["ديب سيك", "deepseek"] },
-    anthropic: { label: "Claude", mark: "🎭", free: false, store: "core.key.anthropic", keysUrl: "https://console.anthropic.com/settings/keys", keys: ["كلود", "claude", "انثروبيك", "anthropic"] }
+    groq: { label:"Groq", mark:"", free: true, store:"core.key.groq", keysUrl:"https://console.groq.com/keys", keys: ["جروق","groq","جروج"] },
+    google: { label:"Gemini", mark:"", free: true, store:"core.key.google", keysUrl:"https://aistudio.google.com/apikey", keys: ["جوجل","gemini","جيميناي","جيميني"] },
+    openrouter_free: { label:"OpenRouter", mark:"", free: true, store:"core.key.openrouter_free", keysUrl:"https://openrouter.ai/keys", keys: ["اوبن راوتر","openrouter","راوتر"] },
+    deepseek: { label:"DeepSeek", mark:"", free: false, store:"core.key.deepseek", keysUrl:"https://platform.deepseek.com/api_keys", keys: ["ديب سيك","deepseek"] },
+    anthropic: { label:"Claude", mark:"", free: false, store:"core.key.anthropic", keysUrl:"https://console.anthropic.com/settings/keys", keys: ["كلود","claude","انثروبيك","anthropic"] }
   };
 
   function normalize(text) {
@@ -66,7 +66,7 @@
   function readActive() { return store.get(ACTIVE_KEY, ""); }
   function writeActive(id) { if (id) store.set(ACTIVE_KEY, id); else store.remove(ACTIVE_KEY); }
 
-  function providerOf(id) { return PROVIDERS[id] || { label: id || "مزوّد", mark: "🔑", free: false }; }
+  function providerOf(id) { return PROVIDERS[id] || { label: id ||"مزوّد", mark:"", free: false }; }
 
   function mask(key) {
     var value = String(key || "");
@@ -403,7 +403,7 @@
       copyBtn.className = "mini";
       copyBtn.textContent = "انسخ";
       copyBtn.addEventListener("click", function () {
-        var done = function () { copyBtn.textContent = "اتنسخ ✓"; setTimeout(function () { copyBtn.textContent = "انسخ"; }, 2000); };
+        var done = function () { copyBtn.textContent = "اتنسخ"; setTimeout(function () { copyBtn.textContent = "انسخ"; }, 2000); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(item.key).then(done, function () { copyBtn.textContent = "مش مسموح"; });
@@ -646,7 +646,7 @@
       (status === 400 && /api[_ ]?key|invalid.*key|key.*invalid|API_KEY_INVALID/i.test(msg));
     var unreachable = !result.ok && !status;
     item.bad = rejected;
-    var message = result.message || (result.ok ? "المفتاح شغال ✓" : "المفتاح مش شغال.");
+    var message = result.message || (result.ok ?"المفتاح شغال":"المفتاح مش شغال.");
     if (item.bad) {
       if (readActive() === id) {
         writeActive("");
