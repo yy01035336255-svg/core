@@ -95,6 +95,9 @@ import loki from './loki.js';
 import jaeger from './jaeger.js';
 import onepassword from './onepassword.js';
 import snyk from './snyk.js';
+import awss3 from './awss3.js';
+import dynamodb from './dynamodb.js';
+import vertex from './vertex.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
@@ -109,6 +112,7 @@ export var NODES = [
   bubble, backendless, xano, appsheet, retool,
   youcom, clipdrop, playground, minimax, jasper, copyai, writesonic, rytr, ai21, opusclip, devin,
   gohighlevel, lemonsqueezy, paddle, envato, moz, semrush,
-  uptimekuma, zabbix, loki, jaeger, onepassword, snyk
+  uptimekuma, zabbix, loki, jaeger, onepassword, snyk,
+  awss3, dynamodb, vertex
 ];
 export default NODES;

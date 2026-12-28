@@ -114,6 +114,9 @@ const ROUTES = {
   'GET /api/services': [200, { data: ['frontend', 'backend'] }],
   'GET /v1/vaults': [200, [{ id: 'v1', name: 'Personal', type: 'USER_CREATED' }]],
   'GET /rest/orgs': [200, { data: [{ id: 'o1', attributes: { name: 'تنظيمي', slug: 'mine' } }] }],
+  'GET /': [200, '<?xml version="1.0"?><ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>a.txt</Key></Contents><Contents><Key>b.jpg</Key></Contents></ListBucketResult>'],
+  'POST /': [200, { TableNames: ['users', 'orders'] }],
+  'POST /v1/projects/proj1/locations/us-central1/publishers/google/models/gemini-2.0-flash:generateContent': [200, { candidates: [{ content: { parts: [{ text: 'رد فيرتكس' }] }, finishReason: 'STOP' }] }],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -191,7 +194,10 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://api.envato.com', MOCK)
   .replace('https://lsapi.seomoz.com', MOCK)
   .replace('https://api.semrush.com', MOCK)
-  .replace('https://api.snyk.io', MOCK), opts);
+  .replace('https://api.snyk.io', MOCK)
+  .replace(/https:\/\/[a-z0-9.-]+\.s3\.[a-z0-9-]+\.amazonaws\.com/, MOCK)
+  .replace(/https:\/\/dynamodb\.[a-z0-9-]+\.amazonaws\.com/, MOCK)
+  .replace(/https:\/\/[a-z0-9-]+-aiplatform\.googleapis\.com/, MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -736,6 +742,28 @@ await check('Snyk: التنظيمات', async () => {
   const r = await run(byId.snyk, { version: '2024-01-23' }, { snykToken: 'sn-12345678' });
   assert(r.ok && r.data.items[0].slug === 'mine', JSON.stringify(r));
   return 'تنظيم mine';
+});
+
+await check('aws-s3: سرد الملفات بتوقيع SigV4', async () => {
+  const r = await run(byId['aws-s3'], { accessKeyId: 'AKIAIOSFODNN7EXAMPLE', region: 'us-east-1', bucket: 'my-bucket', prefix: 'img/' }, { awsSecretKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' });
+  assert(r.ok, r.error);
+  assert(r.data.count === 2 && r.data.keys[0] === 'a.txt', JSON.stringify(r.data));
+  const h = seen.filter(s => s.key === 'GET /').pop();
+  assert(h && /^AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE\/\d{8}\/us-east-1\/s3\/aws4_request/.test(h.auth), 'هيدر التوقيع غلط: ' + (h && h.auth).slice(0, 80));
+  assert(/Signature=[0-9a-f]{64}/.test(h.auth), 'التوقيع مش ٦٤ حرف hex');
+  return '٢ مفتاح · SigV4 صحيح الشكل (Credential/scope/Signature 64 hex)';
+});
+await check('dynamodb: الجداول بتوقيع SigV4', async () => {
+  const r = await run(byId.dynamodb, { accessKeyId: 'AKIAIOSFODNN7EXAMPLE', region: 'us-east-1', action: 'ListTables' }, { awsSecretKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' });
+  assert(r.ok && r.data.count === 2 && r.data.tables[0] === 'users', JSON.stringify(r));
+  const h = seen.filter(s => s.key === 'POST /').pop();
+  assert(h && /dynamodb\/aws4_request/.test(h.auth), 'نطاق الخدمة غلط');
+  return 'جدولين · توقيع على خدمة dynamodb';
+});
+await check('vertex: Gemini', async () => {
+  const r = await run(byId.vertex, { project: 'proj1', location: 'us-central1', model: 'gemini-2.0-flash', prompt: 'أهلاً' }, { gcpToken: 'ya29-mock-123456' });
+  assert(r.ok && r.data.text === 'رد فيرتكس', JSON.stringify(r));
+  return 'رد فيرتكس';
 });
 
 server.close();
