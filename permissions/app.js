@@ -86,10 +86,41 @@
       : "أي تشغيل تلقائي أو مجدول بيقف لو الوكيل موقوف.";
   }
 
+  var confirmArmed = null;
+  var confirmTimer = null;
+
+  /* تأكيد على خطوتين بدل نافذة المتصفح: أول ضغطة بتحوّل الزرار، وتاني ضغطة بتنفّذ.
+     لو ماضغطش تاني في ٥ ثواني، الزرار بيرجع زي ما كان. */
+  function arm(button, label, action) {
+    if (confirmArmed === action) {
+      clearTimeout(confirmTimer);
+      confirmArmed = null;
+      action();
+      return;
+    }
+    var original = button.textContent;
+    confirmArmed = action;
+    button.textContent = label;
+    clearTimeout(confirmTimer);
+    confirmTimer = setTimeout(function () {
+      if (confirmArmed === action) {
+        confirmArmed = null;
+        button.textContent = original;
+      }
+    }, 5000);
+  }
+
   async function toggleAgent() {
     var paused = Boolean(state && state.agent && state.agent.paused);
     var next = !paused;
-    if (next && !confirm("متأكد إنك عايز توقف الوكيل؟ مش هينفّذ أي أمر لحد ما ترجّعه.")) return;
+    var button = $("agent-toggle");
+    if (next) { arm(button, "متأكد؟ اضغط تاني", doToggle); return; }
+    doToggle();
+  }
+
+  async function doToggle() {
+    var paused = Boolean(state && state.agent && state.agent.paused);
+    var next = !paused;
     var button = $("agent-toggle");
     button.disabled = true;
     try {
@@ -158,8 +189,11 @@
     });
   }
 
-  async function disconnect(service, button) {
-    if (!confirm("متأكد إنك عايز تفصل " + service.name + "؟ التوكن بتاعها هيتمسح من السيرفر.")) return;
+  function disconnect(service, button) {
+    arm(button, "متأكد؟ اضغط تاني", function () { doDisconnect(service, button); });
+  }
+
+  async function doDisconnect(service, button) {
     button.disabled = true;
     try {
       await api("/api/permissions/disconnect", { method: "POST", body: JSON.stringify({ service: service.id }) });
