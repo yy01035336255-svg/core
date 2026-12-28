@@ -41,7 +41,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'pinterestToken';
  var token = secrets[keyName] || secrets.pinterestToken || '';
- if (!token) return fail('توكن Pinterest مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Pinterest مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.boardId) return fail('معرّف اللوحة مطلوب');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
