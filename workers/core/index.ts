@@ -16,6 +16,7 @@ import site from "../site/index.ts";
 import push, { sendPushes } from "../push/index.ts";
 import cfPublish from "../cf_publish/index.ts";
 import automationEngine, { runDueAutomations } from "./automation-engine.ts";
+import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
@@ -190,6 +191,7 @@ export default {
       try { await tickSchedules(env); } catch { /* دورة فاشلة مش بتوقف اللي بعدها */ }
       try { await runQueue(env, 5); } catch { /* نفس الحكاية */ }
       try { await runDueAutomations(env); } catch { /* الأتمتة المجدولة مش حرجة */ }
+      try { await runAlmostasharChecks(env); } catch { /* فحص المستشار مش حرج */ }
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
       // جسر التقرير اليومي: كل ١٠ دقايق بيحاول، والكتابة نفسها مرة واحدة في اليوم.
       if (minute % 10 === 0) {
@@ -197,6 +199,7 @@ export default {
       }
       if (minute % 5 === 0) {
         try { await sendPushes(env); } catch { /* الإشعارات مش حرجة */ }
+        try { await sendAlmostasharPushes(env); } catch { /* إشعارات المستشار مش حرجة */ }
       }
     };
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
