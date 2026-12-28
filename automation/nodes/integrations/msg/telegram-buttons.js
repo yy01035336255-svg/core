@@ -6,7 +6,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 function tgError(desc) {
  var d = String(desc || '');
  var map = {
- 'Unauthorized': 'التوكن غلط أو اتبطّل — راجع مفتاح تليجرام في إعدادات اللوحة.',
+ 'Unauthorized': 'التوكن غلط أو اتبطّل — راجع مفتاح تليجرام في إعدادات المنصة.',
  'chat not found': 'الشات مش موجود — راجع chatId (للقناة: @اسم_القناة بعد ما تضيف البوت فيها).',
  'bot was blocked by the user': 'المستخدم عامل بلوك للبوت.',
  'Forbidden: bot is not a member of the channel chat': 'البوت مش عضو في القناة — ضيفه أدمن فيها.',
@@ -62,7 +62,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'telegramToken';
  var token = secrets[keyName] || secrets.telegramToken || '';
- if (!token) return fail('توكن تليجرام مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن تليجرام مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var chatId = String(template(p.chatId, scope) || '').trim();
