@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <script src="../shared/tool-gate.js?v=1.0.0" data-tool="page-hub" data-name="المركز"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f6b57">
+  <meta name="theme-color" content="#fffdf7">
   <meta name="description" content="مركز مستر يوسف — عشرة برامج، كل واحد بلينكه وأدواته.">
   <title>المركز Mr Youssef</title>
-  <link rel="stylesheet" href="../shared/brand.css?v=1.0.4">
+  <link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
   <style>
     body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
     .hb-wrap{max-width:960px;margin:0 auto;padding:14px}
@@ -31,6 +32,7 @@
     .hb-cmd button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 16px;background:var(--my-accent);color:#fff;cursor:pointer}
     .hb-out{font-size:.82rem;margin:10px 0 0;line-height:1.9;color:var(--my-ink);white-space:pre-wrap}
   </style>
+<style id='ui-icons'>.ui-ic{width:1.15em;height:1.15em;vertical-align:-0.2em;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}</style>
 </head>
 <body>
 <div class="hb-wrap">
@@ -48,9 +50,6 @@
 <script src="../shared/data.js?v=1.0.0"></script>
 <script src="../shared/sites.js?v=1.0.4"></script>
 <script src="../shared/auth.js?v=1.0.4"></script>
-<script src="../assets/backend-config.js"></script>
-<script src="../assets/fb-rest.js"></script>
-<script src="../assets/sb-compat.js"></script>
 <script src="../shared/gate-boot.js?v=1.0.0"></script>
 <script src="../shared/shell.js?v=1.0.4"></script>
 <script>
@@ -202,7 +201,7 @@
     if (!done.length) return false;
     var out = document.getElementById("hb-cmd-out");
     if (out) {
-      out.innerHTML = "✅ اتنفّذ " + done.length + " خطوة:<br>" + done.map(function (r, i) {
+      out.innerHTML = " اتنفّذ " + done.length + " خطوة:<br>" + done.map(function (r, i) {
         return "<b>" + (i + 1) + ".</b> " + esc(r.app) + " — " + esc(r.what);
       }).join("<br>") + "<br><span style=\"opacity:.75\">البيانات اتحدّثت فعلًا في البرامج دي.</span>";
     }
