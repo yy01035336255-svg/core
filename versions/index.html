@@ -63,10 +63,17 @@
         (it.notes || []).forEach(function (n) { ul.appendChild(el("li", "", n)); });
         row.appendChild(ul);
         var acts = el("div", "acts");
-        var zip = el("a", "dl", "تحميل النسخة (ZIP)");
-        zip.href = it.zip || ("https://github.com/" + REPO + "/archive/" + (it.commit || "main") + ".zip");
-        zip.target = "_blank"; zip.rel = "noopener";
-        acts.appendChild(zip);
+        /* زرار التحميل بيظهر بس لو فيه لينك حقيقي للنسخة دي (zip أو كوميت).
+           قبل كده كل الأزرار كانت بتروح لـarchive/main.zip — وعد مش حقيقي. */
+        if (it.zip || it.commit) {
+          var zip = el("a", "dl", "تحميل النسخة (ZIP)");
+          zip.href = it.zip || ("https://github.com/" + REPO + "/archive/" + it.commit + ".zip");
+          zip.target = "_blank"; zip.rel = "noopener";
+          acts.appendChild(zip);
+        } else {
+          var noZip = el("span", "dl dl--off", "أرشيف النسخة دي مش متاح");
+          acts.appendChild(noZip);
+        }
         if (it.commit) {
           var cm = el("a", "", "الكوميت " + String(it.commit).slice(0, 7));
           cm.href = "https://github.com/" + REPO + "/commit/" + it.commit;
