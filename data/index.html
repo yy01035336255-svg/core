@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
   <script src="../shared/tool-gate.js?v=1.0.0" data-tool="page-data" data-name="البيانات"></script>
+<script src="../assets/backend-config.js"></script>
+<script src="../assets/fb-rest.js"></script>
+<script src="../assets/data-api.js?v=1.2.0"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#475569">
@@ -83,6 +86,46 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   }
 
 
+  /* ---------- الاسترجاع لازم يوصل للسيرفر ----------
+     قبل كده كان بيسترجع على الجهاز بس، وأول سحب بعد الريفريش
+     بيرجّع بيانات السيرفر، فكأنك ما عملت حاجة. دلوقتي بنرفع نفس
+     المفاتيح اللي اترجعت، وبنرفع كمان النسخة الأمان ووقت آخر استرجاع. */
+  function baseKey(k) {
+    var m = String(k).match(/^t:[^:]+:(.+)$/);
+    return m ? m[1] : String(k);
+  }
+  function pushRestore(safety, stamp, keys) {
+    var out = document.getElementById("dt-r-msg");
+    var api = window.YC && window.YC.data;
+    if (!api) {
+      if (out) out.textContent = "اتسترجع على الجهاز. طبقة المزامنة مش متحمّلة، فمفيش رفع للسيرفر.";
+      return;
+    }
+    var work = [];
+    try { work.push(api.kvSet("dt.lastRestore", stamp, "g")); } catch (e) {}
+    if (safety && safety.length < 200000) { try { work.push(api.kvSet("dt.safety", safety, "g")); } catch (e) {} }
+    var seen = {};
+    keys.forEach(function (k) {
+      var base = baseKey(k);
+      if (seen[base]) return;
+      seen[base] = 1;
+      var raw = null;
+      try { raw = JSON.parse(window.localStorage.getItem(k) || "null"); } catch (e) { raw = null; }
+      try {
+        if (api.map && api.map[base]) work.push(api.push(api.map[base], raw || []));
+        else work.push(api.kvSet(base, raw, "g"));
+      } catch (e) {}
+    });
+    Promise.all(work).then(function (res) {
+      var bad = res.filter(function (r) { return r && r.ok === false; }).length;
+      if (out) out.textContent = bad
+        ? "اتسترجع على الجهاز، بس " + money(bad) + " عملية رفع للسيرفر فشلت — جرّب تاني بعد الدخول."
+        : "اتسترجع على السيرفر وعلى الجهاز — هيفضل زي ما هو بعد الريفريش وعلى أي جهاز.";
+    }, function () {
+      if (out) out.textContent = "اتسترجع على الجهاز، والرفع للسيرفر فشل — جرّب تاني بعد الدخول.";
+    });
+  }
+
   function panelBackup() {
     var data = dump();
     var keys = Object.keys(data);
@@ -156,7 +199,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       "• إجمالي الحجم: " + money(total) + " حرف",
       "• البرامج اللي عندها بيانات: " + money(new Set(keys.map(function (k) { var m = k.match(/^t:[^:]+:([a-z]+)\./); return m ? m[1] : k.split(".")[0]; })).size),
       "",
-      "كل البيانات دي محفوظة في المتصفح على جهازك. مفيش سيرفر ومفيش نسخة سحابية لحد دلوقتي — النسخة الاحتياطية هي طوق النجاة."
+      "البيانات بتتزامن مع السيرفر تحت حسابك، ونسخة المتصفح هي الكاش السريع. النسخة الاحتياطية دي زيادة أمان لو حصل حاجة."
     ];
     return '<section class="dt-card"><div class="dt-head"><h2>تقرير</h2><span class="dt-chip">ملخص سريع</span></div><div class="dt-body">' +
       '<div class="dt-out" id="dt-rep">' + esc(lines.join("\n")) + '</div>' +
@@ -189,15 +232,18 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       try { parsed = JSON.parse(raw); } catch (e) { msg.textContent = "النسخة مش JSON سليم."; return; }
       var ls = store();
       if (!ls) { msg.textContent = "المتصفح مش سامح بالحفظ."; return; }
-      try { ls.setItem("dt.safety", JSON.stringify(dump())); } catch (e) {}
+      var safety = JSON.stringify(dump());
+      try { ls.setItem("dt.safety", safety); } catch (e) {}
       var count = 0;
+      var restored = [];
       Object.keys(parsed || {}).forEach(function (k) {
         if (!/^t:|^(agent\.|auto\.|files\.|code\.|stock\.|books\.|ops\.|content\.)/.test(k)) return;
-        try { ls.setItem(k, String(parsed[k])); count += 1; } catch (e) {}
+        try { ls.setItem(k, String(parsed[k])); count += 1; restored.push(k); } catch (e) {}
       });
       var stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
       try { ls.setItem("dt.lastRestore", stamp); } catch (e) {}
-      msg.textContent = "اتسترجع " + money(count) + " مفتاح. النسخة القديمة محفوظة في dt.safety.";
+      msg.textContent = "اتسترجع " + money(count) + " مفتاح — النسخة القديمة في dt.safety. برفع على السيرفر…";
+      pushRestore(safety, stamp, restored);
       render();
     });
     var clean = document.getElementById("dt-c-go");
