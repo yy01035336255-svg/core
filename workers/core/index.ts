@@ -17,6 +17,8 @@ import push, { sendPushes } from "../push/index.ts";
 import cfPublish from "../cf_publish/index.ts";
 import automationEngine, { runDueAutomations } from "./automation-engine.ts";
 import { serveStatic } from "./static.ts";
+import { fsJson, docToRow } from "../_shared/firebase.ts";
+import { putDoc, nowISO } from "../_shared/db.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -33,7 +35,7 @@ export interface Env {
 }
 
 /* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation"];
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
@@ -129,6 +131,43 @@ export default {
     }
 
     if (req.method === "OPTIONS") return preflight();
+
+    /* ---------- /api/settings/keys: مفاتيح المزوّدين المشفّرة على السيرفر ----------
+       بينقل ويخزّن الـciphertext زي ما هو — مفيش فك تشفير على السيرفر خالص.
+       مفتاح التشفير (رمز الخزنة) على جهاز المستخدم بس، فالـWorker مش قادر يقرا المفاتيح.
+       أي كتابة مش مشفّرة بتترفض عشان ما يرجعش نص مكشوف تاني. */
+    if (route === "api" && sub === "settings" && parts[2] === "keys") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+
+      const readSettingsRow = async () => {
+        try {
+          const doc = await fsJson(env as any, "/settings/owner");
+          return doc ? docToRow(doc) : {};
+        } catch { return {}; }
+      };
+
+      if (req.method === "GET") {
+        const row = await readSettingsRow();
+        const data = (row && row.data) || {};
+        return routerJson({ ok: true, keys: (data && data.keys) || null });
+      }
+
+      if (req.method === "PUT" || req.method === "POST") {
+        let body: any = null;
+        try { body = await req.json(); } catch { return routerJson({ error: "bad_json" }, 400); }
+        const keys = body && body.keys;
+        if (!keys || typeof keys !== "object" || Array.isArray(keys)) return routerJson({ error: "keys_required" }, 400);
+        if (!keys.enc || String(keys.v) !== "1") return routerJson({ error: "not_encrypted" }, 400);
+        const row = await readSettingsRow();
+        const data = Object.assign({}, (row && row.data) || {}, { keys });
+        const next: Record<string, unknown> = Object.assign({}, row || {}, { data, updated_at: nowISO() });
+        delete next.id;
+        await putDoc(env as any, "settings", "owner", next);
+        return routerJson({ ok: true });
+      }
+
+      return routerJson({ error: "method_not_allowed" }, 405);
+    }
 
     if (route === "jobs") return await jobs(req, env, ctx);
     if (route === "schedules") return await schedules(req, env, ctx);
