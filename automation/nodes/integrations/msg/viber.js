@@ -45,7 +45,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'viberToken';
  var token = secrets[keyName] || secrets.viberToken || '';
- if (!token) return fail('توكن Viber مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Viber مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var receiver = String(p.receiver || '').trim();
  if (!receiver) return fail('معرّف المستلم مطلوب');
 
