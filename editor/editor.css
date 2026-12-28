@@ -4,32 +4,35 @@
    بيورّث الهيدر والأزرار من shared/brand.css ويستبدل الألوان هنا.
    ============================================================ */
 :root{
-  --my-bg:#ffffff; --my-surface:#ffffff; --my-ink:#1b1a17; --my-muted:#6f6a5f;
-  --my-line:#ece7dc; --my-accent:#f2b705; --my-accent-2:#ffd75e; --my-accent-ink:#7a5b00;
-  --my-soft:#fff8e1; --my-danger:#b3261e; --my-warn:#8a5a00; --my-ok:#1e7d4f;
+  --my-bg:#fffdf7; --my-surface:#fffaeb; --my-ink:#1b1a17; --my-muted:#6f6a5f;
+  --my-line:#ece7dc; --my-accent:#facc15; --my-accent-2:#ffd400; --my-accent-ink:#6b5200;
+  --my-soft:#fffaeb; --my-danger:#b3261e; --my-warn:#8a5a00; --my-ok:#1f4fd8;
   --my-shadow:0 1px 2px rgba(60,48,10,.06),0 8px 24px rgba(60,48,10,.07);
-  --ed-code-bg:#fffdf6;
+  --ed-code-bg:#fffdf7;
 }
 html,body{height:100%}
 [hidden]{display:none!important}
 body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);display:flex;flex-direction:column;overflow:hidden}
+.my-shell__brand{position:relative;padding-inline-start:10px}
+.my-shell__brand::before{content:"";position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);width:4px;height:26px;border-radius:2px;background:var(--my-accent)}
 .ed-badge{font-size:.68rem;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--my-soft);color:var(--my-accent-ink);border:1px solid #f6e3a8;direction:ltr;white-space:nowrap;flex:0 0 auto}
 
 /* ---------- أزرار ---------- */
-.ed-btn{font:inherit;font-size:.8rem;font-weight:800;border:1px solid transparent;border-radius:10px;padding:7px 12px;cursor:pointer;background:var(--my-accent);color:#241d00;white-space:nowrap}
+.ed-btn{font:inherit;font-size:.8rem;font-weight:800;border:1px solid #1b1a17;border-radius:10px;padding:7px 12px;cursor:pointer;background:#1b1a17;color:#fff;white-space:nowrap}
 .ed-btn:hover{filter:brightness(.96)}
 .ed-btn:active{transform:translateY(1px)}
 .ed-btn:disabled{opacity:.55;cursor:default}
-.ed-btn--ghost{background:transparent;color:var(--my-accent-ink);border-color:var(--my-line)}
+.ed-btn--ghost{background:transparent;color:var(--my-ink);border-color:#e6ddc4}
+.ed-btn--accent{background:#1b1a17;border-color:#1b1a17;border-inline-start:4px solid var(--my-accent);color:#fff}
 .ed-btn--ghost:hover{background:var(--my-soft);filter:none}
-.ed-btn--danger{background:transparent;color:var(--my-danger);border-color:var(--my-line)}
+.ed-btn--danger{background:transparent;color:var(--my-danger);border-color:#f3cfcc}
 .ed-btn--danger:hover{background:#fdeceb}
 .ed-btn--sm{padding:5px 9px;font-size:.75rem}
 
 /* ---------- تبديل الأجزاء (موبايل) ---------- */
 .ed-views{display:none;gap:6px;padding:8px 10px 0}
-.ed-view-btn{flex:1;font:inherit;font-size:.78rem;font-weight:800;padding:7px 0;border-radius:10px;border:1px solid var(--my-line);background:var(--my-surface);color:var(--my-muted);cursor:pointer}
-.ed-view-btn.is-on{background:var(--my-accent);color:#241d00;border-color:var(--my-accent)}
+.ed-view-btn{flex:1;font:inherit;font-size:.78rem;font-weight:800;padding:7px 0;border-radius:10px;border:1px solid var(--my-line);background:var(--my-bg);color:var(--my-muted);cursor:pointer}
+.ed-view-btn.is-on{background:var(--my-surface);color:var(--my-ink);border-color:var(--my-line);box-shadow:inset 0 -3px 0 0 var(--my-accent)}
 
 /* ---------- الشبكة ---------- */
 .ed-shell{flex:1;min-height:0;display:grid;grid-template-columns:248px minmax(0,1fr) minmax(0,1.02fr);gap:10px;padding:10px}
@@ -61,14 +64,14 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-check input{accent-color:#d9a400;width:15px;height:15px}
 .ed-device{display:flex;gap:4px}
 .ed-chip{font:inherit;font-size:.72rem;font-weight:800;border:1px solid var(--my-line);background:transparent;color:var(--my-muted);border-radius:999px;padding:4px 10px;cursor:pointer}
-.ed-chip.is-on{background:var(--my-accent);border-color:var(--my-accent);color:#241d00}
+.ed-chip.is-on{background:var(--my-soft);border-color:#f2e0a0;color:var(--my-accent-ink)}
 .ed-chip[aria-pressed="true"]{background:#fdeceb;border-color:#f3cfcc;color:var(--my-danger)}
 
 /* ---------- المحرر ---------- */
 .ed-cm{flex:1;min-height:0;background:var(--ed-code-bg);overflow:hidden;direction:ltr;text-align:left;position:relative}
 .ed-loading{display:grid;place-items:center;height:100%;color:var(--my-muted);font-size:.8rem;direction:rtl}
 .ed-cm.ed-plain{display:flex;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:13px;line-height:1.62}
-.ed-gutter{flex:0 0 auto;padding:10px 8px;text-align:right;color:#a8a196;background:#faf7ee;user-select:none;overflow:hidden;white-space:pre;font:inherit;border-left:1px solid var(--my-line);min-width:34px}
+.ed-gutter{flex:0 0 auto;padding:10px 8px;text-align:right;color:#a8a196;background:#fff6d6;user-select:none;overflow:hidden;white-space:pre;font:inherit;border-left:1px solid var(--my-line);min-width:34px}
 .ed-code-wrap{position:relative;flex:1;min-width:0;overflow:hidden;direction:ltr}
 .ed-hl,.ed-code{position:absolute;inset:0;margin:0;padding:10px 12px;font:inherit;line-height:inherit;white-space:pre;border:0;tab-size:2;-moz-tab-size:2}
 .ed-hl{pointer-events:none;color:var(--my-ink);overflow:hidden}
@@ -78,21 +81,21 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 
 /* ألوان التلوين */
 .t-cm{color:#8a8578;font-style:italic}
-.t-st{color:#0a7d4e}
+.t-st{color:#0b5cd5}
 .t-kw{color:#8b2fa8;font-weight:700}
 .t-nm{color:#b45309}
 .t-fn{color:#1d4ed8}
 .t-tag{color:#b3261e}
-.t-attr{color:#0f6b57}
+.t-attr{color:#7a3ea8}
 .t-at{color:#a86a00}
 .t-sel{color:#0369a1}
 
 /* ---------- Monaco ---------- */
 .ed-cm .monaco-editor{background:var(--ed-code-bg)}
-.ed-cm .monaco-editor .margin{background:#faf7ee}
+.ed-cm .monaco-editor .margin{background:#fff6d6}
 .ed-cm .monaco-editor .line-numbers{color:#a8a196}
-.ed-cm .monaco-editor .current-line{border:0;background:#fff6d6}
-.ed-cm .monaco-editor .selected-text{background:#ffe9a8}
+.ed-cm .monaco-editor .current-line{border:0;background:#fffaeb}
+.ed-cm .monaco-editor .selected-text{background:#fff3c4}
 .ed-cm .monaco-editor .monaco-scrollable-element>.scrollbar>.slider{background:#e6ddc4}
 .ed-cm .monaco-editor .suggest-widget,.ed-cm .monaco-editor .parameter-hints-widget{z-index:20}
 
@@ -111,7 +114,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-errorbar__x{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 4px;font-weight:800}
 
 /* ---------- السجل ---------- */
-.ed-console{flex:0 0 auto;max-height:170px;overflow-y:auto;overflow-x:hidden;border-top:1px solid var(--my-line);background:#fdfbf4;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;padding:6px 10px;min-height:44px}
+.ed-console{flex:0 0 auto;max-height:170px;overflow-y:auto;overflow-x:hidden;border-top:1px solid var(--my-line);background:#fffdf7;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;padding:6px 10px;min-height:44px}
 .ed-log{white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #f3eee1;padding:2px 0}
 .ed-log--error{color:var(--my-danger)}
 .ed-log--warn{color:var(--my-warn)}
