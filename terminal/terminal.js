@@ -75,10 +75,31 @@
         localStorage.setItem(LS, JSON.stringify(snapshot()));
       } catch (e2) { /* التخزين مقفول — الشغل بيكمل عادي */ }
     }
+    pushSoon();
   }
   function saveSoon() {
     if (saveTimer) return;
     saveTimer = setTimeout(function () { saveTimer = null; save(); }, 400);
+  }
+
+  /* ---------- نسخة على السيرفر ----------
+     الجلسة كانت على الجهاز بس: تفتح من جهاز تاني تلقى شاشة فاضية.
+     بنرفع نفس اللقطة على الـAPI تحت حسابك، بعد حجب أي سرّ لو اتلزق
+     في الشاشة بالغلط. المحلي هو الأساس، فلو الشبكة واقفة الشغل بيكمل. */
+  var pushTimer = null;
+  var SECRET_RE = /(sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}|AIza[0-9A-Za-z_-]{10,}|pk_[A-Za-z0-9]{8,}|eyJ[A-Za-z0-9_.-]{16,}|sb_publishable_[A-Za-z0-9_-]+)/g;
+  function scrub(text) { return String(text == null ? "" : text).replace(SECRET_RE, "‹محجوب›"); }
+  function pushSoon() {
+    if (!window.YC || !YC.data || typeof YC.data.kvSet !== "function") return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushNow, 5000);
+  }
+  function pushNow() {
+    try {
+      var body = scrub(JSON.stringify(snapshot()));
+      if (body.length > 180000) return; /* سقف المستند — المحلي بيفضل هو الأساس */
+      YC.data.kvSet(LS, JSON.parse(body), "g");
+    } catch (e) { /* الشبكة أو التخزين وقعوا: الشغل بيكمل محلي */ }
   }
   function load() {
     try {
