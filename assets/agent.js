@@ -3046,7 +3046,14 @@
     }
   };
 
-  (function syncActionTools() {
+  function refreshToolOrder() {
+    if (typeof TOOL_ORDER === "undefined" || !TOOL_ORDER) return;
+    var ids = Object.keys(TOOLS);
+    TOOL_ORDER.length = 0;
+    ids.forEach(function (id) { TOOL_ORDER.push(id); });
+  }
+
+  function syncActionTools() {
     var A = actionsApi();
     if (!A) return;
     A.available().forEach(function (a) {
@@ -3084,7 +3091,16 @@
         }
       };
     });
-  })();
+    refreshToolOrder();
+  }
+
+  syncActionTools();
+
+  /* أدوات الأتمتة المحلية بتوصل بعد تحميل الصفحة — بنزامنها أول ما توصل
+     عشان أي أداة جديدة تبقى أداة للوكيل من غير إعادة تحميل. */
+  if (window.addEventListener) {
+    window.addEventListener("ph:localtools", function () { try { syncActionTools(); } catch (error) {} });
+  }
 
   var TOOL_ORDER = Object.keys(TOOLS);
 

@@ -34,7 +34,8 @@
     automation: "الأتمتة",
     projects: "المشاريع",
     files: "الملفات",
-    ui: "الواجهات"
+    ui: "الواجهات",
+    tools: "أدوات الأتمتة"
   };
 
   /* ---------- التخزين: نفس مفاتيح الشاشات ---------- */
@@ -1088,6 +1089,93 @@
     var name = tidy(text, ["شغّل", "شغل", "أتمتة", "اتمتة", "الأتمتة", "الوركفلو", "ووركفلو", "أتمتة", "باسم"]);
     return need({ workflow: name }, ["workflow"]);
   });
+
+  /* ============================================================
+     جسر أدوات الأتمتة المحلية
+     ------------------------------------------------------------
+     أدوات الأتمتة (automation/nodes/tools) شغالة على الجهاز بنفس
+     منطق أي أداة. هنا بنحمّلها ونعرّضها للوكيل كأفعال «tool.<id>».
+     التحميل بيحصل في الخلفية؛ لو الملفات مش موجودة، مفيش أي عطل.
+     ============================================================ */
+
+  var TOOL_PATHS = [
+    "automation/nodes/tools/index.js",
+    "core/automation/nodes/tools/index.js"
+  ];
+
+  function registerLocalTools(nodes) {
+    (nodes || []).forEach(function (node) {
+      if (!node || !node.id || typeof node.execute !== "function") return;
+      var id = "tool." + node.id;
+      if (REG[id]) return;
+      register({
+        id: id,
+        section: "tools",
+        title: node.name || node.id,
+        desc: node.description || "",
+        params: (node.fields || []).map(function (f) {
+          return { name: f.key, type: f.type || "text", required: !!f.required, label: f.label || f.key };
+        }),
+        example: "",
+        level: 1,
+        handler: function (params) {
+          var input = (params && params.input) || {};
+          var clean = {};
+          (node.fields || []).forEach(function (f) {
+            var v = params ? params[f.key] : undefined;
+            clean[f.key] = v === undefined || v === "" ? f.default : v;
+          });
+          return Promise.resolve(node.execute({ input: input, params: clean, vars: {} })).then(function (res) {
+            if (res && res.ok) {
+              var data = res.data || {};
+              return ok(data.text || toTextOf(data), data);
+            }
+            return no((res && res.error) || "الأداة مرجّعتش نتيجة");
+          });
+        },
+        parse: function (text) {
+          var raw = String(text || "").trim();
+          if (raw.charAt(0) === "{") {
+            try {
+              var parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === "object") return parsed;
+            } catch (error) {}
+          }
+          return { text: raw };
+        }
+      });
+    });
+  }
+
+  function toTextOf(data) {
+    if (data == null) return "";
+    if (typeof data === "string") return data;
+    try { return JSON.stringify(data, null, 2); } catch (error) { return String(data); }
+  }
+
+  function loadLocalTools() {
+    if (!root.document || !root.document.createElement) return;
+    if (root.PH && root.PH.localTools) { registerLocalTools(root.PH.localTools); return; }
+    try {
+      var script = root.document.createElement("script");
+      script.type = "module";
+      script.textContent = "var base = location.pathname.indexOf('/core/') === 0 ? '/core/automation/nodes/tools/index.js' : '/automation/nodes/tools/index.js';" +
+        "import(base).then(function(m){ var list = m.default || m.TOOL_NODES || m.NODES || [];" +
+        " window.PH = window.PH || {}; window.PH.localTools = list;" +
+        " try { window.dispatchEvent(new Event('ph:localtools')); } catch (e) {} }).catch(function(){});";
+      root.document.head.appendChild(script);
+    } catch (error) {}
+  }
+
+  if (root.addEventListener) {
+    root.addEventListener("ph:localtools", function () {
+      registerLocalTools(root.PH && root.PH.localTools);
+    });
+  }
+  try {
+    if (root.requestIdleCallback) root.requestIdleCallback(loadLocalTools, { timeout: 3000 });
+    else setTimeout(loadLocalTools, 1200);
+  } catch (error) {}
 
   setParse("ui.open", function (text) {
     var body = tidy(text, ["افتح", "روح", "وديني", "خدني", "انتقل", "اعرض", "شوف", "قسم"]);
