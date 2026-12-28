@@ -20,11 +20,17 @@ import manychat from './manychat.js';
 import botpress from './botpress.js';
 import voiceflow from './voiceflow.js';
 import langflow from './langflow.js';
+import landbot from './landbot.js';
+import chatfuel from './chatfuel.js';
+import gumloop from './gumloop.js';
+import lindy from './lindy.js';
+import robocorp from './robocorp.js';
 
 export const NODES = [
   apify, browserless, smartsheet, coda, baserow, nocodb, seatable, appsscript,
   argocd, argoworkflows, rundeck, camunda,
-  tines, stackstorm, dify, flowise, manychat, botpress, voiceflow, langflow
+  tines, stackstorm, dify, flowise, manychat, botpress, voiceflow, langflow,
+  landbot, chatfuel, gumloop, lindy, robocorp
 ];
 export const MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 export function getNode(id) { return MAP[id] || null; }
