@@ -73,7 +73,20 @@ const cases = [
   ["/api/model/generate", null],
   ["/api/settings/keys", null],
   ["/api/permissions/keys", null],
-  ["/api", null]
+  /* لكن صفحة "api/" نفسها صفحة زي أي صفحة: /api = 301 و /api/ = 200 */
+  ["/api", 301],
+  ["/api/", 200],
+  ["/api/index.html", null],
+  /* ملفات الجذر كلها تتخدم (مش HTML بس) — platform.zip / platform.json / التقارير */
+  ["/package.json", 200],
+  ["/firestore.rules", 200],
+  ["/README.md", 200],
+  ["/reports/syscheck/template.html", 200],
+  ["/reports/daily/latest.json", 200],
+  ["/platform.json", 404],
+  ["/.gitignore", null],
+  ["/.env", null],
+  ["/secrets.json", null]
 ];
 for (const dir of PAGE_DIRS) {
   cases.push(["/" + dir + "/", 200]);

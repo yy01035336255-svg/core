@@ -74,7 +74,7 @@ const CANVAS_MOUNT: Mount = {
 /* الملفات المشتركة اللي الصفحة بتحمّلها بمسار ../shared و ../assets */
 const SHARED_MOUNT: Mount = {
   exact: ["favicon.ico", "manifest.webmanifest", "version.json", "versions.json", "sw.js", "auth_v5.js"],
-  dirs: ["shared/", "assets/", "agent/"],
+  dirs: ["shared/", "assets/", "agent/", "reports/"],
   pattern: [/^icon(-[a-z0-9-]+)?\.(png|svg|webp)$/],
 };
 
@@ -287,14 +287,20 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
   const seg0 = pathname.replace(/^\/+/, "").split("/")[0];
 
   /* /api/* ملك الـrouter (الخزنة · الموديل · المفاتيح · الصلاحيات) — ممنوع أي مجلد
-     صفحة يمسكها، حتى لو حد ضاف مجلد اسمه api بعدين. الغلطة دي كسرت كل /api/* مرة. */
-  if (seg0 === "api") return null;
-  const isPage = PAGE_DIRS.indexOf(seg0) !== -1 && (pathname === "/" + seg0 || pathname.indexOf("/" + seg0 + "/") === 0);
-  /* ملفات الجذر اللي الصفحة نفسها بتطلبها (manifest · version.json · sw.js · أيقونات) */
+     صفحة يمسكها، حتى لو حد ضاف مجلد اسمه api بعدين. الغلطة دي كسرت كل /api/* مرة.
+     استثناء واحد: الصفحة نفسها على /api أو /api/ بالظبط (مفيش جزء بعدها) —
+     غير كده لينك «APIs» في الهيدر كان بيرجع 401 JSON بدل الصفحة. */
+  const isApiPage = pathname === "/api" || pathname === "/api/";
+  if (seg0 === "api" && !isApiPage) return null;
+  const isPage = (PAGE_DIRS.indexOf(seg0) !== -1 || isApiPage) && (pathname === "/" + seg0 || pathname.indexOf("/" + seg0 + "/") === 0);
+  /* ملفات الجذر: أي ملف في الجذر يتخدم (مش HTML بس). platform.zip و platform.json
+     وصفحة التقرير كانت بتشتغل على GitHub Pages وترجع 404 على أصل الـWorker.
+     الممنوع بس: الدوت فايلز وأي اسم شكله سر. */
   const rootFile = pathname.replace(/^\/+/, "");
-  const isRootFile = rootFile.indexOf("/") === -1 && rootFile !== "" &&
-    (SHARED_MOUNT.exact.indexOf(rootFile) !== -1 || SHARED_MOUNT.pattern.some((re) => re.test(rootFile)));
-  const isShared = isRootFile || pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0 || pathname.indexOf("/agent/") === 0;
+  const ROOT_DENY = /^(\.|.*\.(env|pem|key|p12|pfx|kdbx)$|.*(secret|token|password|credential|private).*|id_rsa.*)/i;
+  const isRootFile = rootFile.indexOf("/") === -1 && rootFile !== "" && !ROOT_DENY.test(rootFile);
+  const isShared = isRootFile || pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0 ||
+    pathname.indexOf("/agent/") === 0 || pathname.indexOf("/reports/") === 0;
 
   if (!isApp && !isCanvas && !isPage && !isShared) return null;
 
@@ -335,7 +341,7 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
     rel = norm;
   }
 
-  if (!allowedIn(mount, rel)) return textResponse("not_found", 404);
+  if (!allowedIn(mount, rel) && !(mount === SHARED_MOUNT && isRootFile)) return textResponse("not_found", 404);
   if (rel === "") rel = "index.html";
 
   /* الملف بيتجاب من مساره في المستودع */
