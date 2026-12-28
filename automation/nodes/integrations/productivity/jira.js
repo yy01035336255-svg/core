@@ -3,7 +3,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../../_util.js';
 import { adf, netError, apiError, pick, num } from '../_lib.js';
 
-var HINTS = { 401: 'إيميل أتلاسيان أو التوكن غلط — راجعهم في إعدادات اللوحة.', 403: 'الحساب مش معاه صلاحية على المشروع.', 404: 'المشروع أو الـ issue مش موجود.' };
+var HINTS = { 401: 'إيميل أتلاسيان أو التوكن غلط — راجعهم في إعدادات المنصة.', 403: 'الحساب مش معاه صلاحية على المشروع.', 404: 'المشروع أو الـ issue مش موجود.' };
 
 function baseUrl(site) {
  var s = String(site || '').trim().replace(/\/+$/, '');
@@ -45,7 +45,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var email = pick(secrets, [p.emailName || 'atlassianEmail', 'atlassianEmail', 'jiraEmail']);
  var token = pick(secrets, [p.tokenName || 'atlassianToken', 'atlassianToken', 'jiraToken']);
- if (!email || !token) return fail('مفاتيح أتلاسيان ناقصة — ضيف atlassianEmail وatlassianToken من إعدادات اللوحة');
+ if (!email || !token) return fail('مفاتيح أتلاسيان ناقصة — ضيف atlassianEmail وatlassianToken من إعدادات المنصة');
  var site = baseUrl(template(p.site, { input: ctx.input, vars: ctx.vars || {}, params: p }));
  if (!/^https:\/\/[^/]+/.test(site)) return fail('موقع Jira مطلوب زي myteam.atlassian.net');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
