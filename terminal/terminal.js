@@ -603,14 +603,22 @@
      لأنه بيتابع term/*.cmd زي أي Commit تاني. */
   var ghCache = "";
 
+  /* الجلستين شكلهم مختلف: core.auth.session فيها uid، وcore.sb.session فيها
+     user.id — لازم ناخد واحدة فيها اتنين (توكن + معرّف)، وإلا الطلب بيطلع من غير فلتر. */
   function sbSession() {
     try {
       var a = JSON.parse(localStorage.getItem("core.auth.session") || "null");
-      if (a && a.token) return { token: a.token, id: (a.user && a.user.id) || "" };
+      if (a && a.token) {
+        var aid = a.uid || (a.user && a.user.id) || "";
+        if (aid) return { token: a.token, id: String(aid) };
+      }
     } catch (e) { /* تجاهل */ }
     try {
       var b = JSON.parse(localStorage.getItem("core.sb.session") || "null");
-      if (b && b.access_token) return { token: b.access_token, id: (b.user && b.user.id) || "" };
+      if (b && b.access_token) {
+        var bid = (b.user && b.user.id) || b.uid || "";
+        if (bid) return { token: b.access_token, id: String(bid) };
+      }
     } catch (e) { /* تجاهل */ }
     return null;
   }
@@ -628,11 +636,23 @@
     if (fromApp) { ghCache = fromApp; return Promise.resolve(ghCache); }
     var cfg = (window.YC_CONFIG && YC_CONFIG.supabase) || {};
     var sess = sbSession();
-    if (!cfg.url || !sess || !sess.id) return Promise.resolve("");
-    return fetch(cfg.url + "/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(sess.id), {
-      headers: { apikey: cfg.key || "", Authorization: "Bearer " + sess.token },
-      cache: "no-store"
-    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+    if (!sess || !sess.id) return Promise.resolve("");
+    var path = "/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(sess.id);
+    /* بنستخدم عميل الصفحة (YC.rest) لأنه بيحط الهيدرز الصح — fetch خام
+       بالمفتاح العام بس بيرجع 401 مع الجلسة دي. */
+    var call;
+    if (window.YC && typeof YC.rest === "function") {
+      try { call = Promise.resolve(YC.rest(path)); } catch (e) { call = null; }
+    }
+    if (!call && cfg.url) {
+      call = fetch(cfg.url + path, {
+        headers: { apikey: cfg.key || "", Authorization: "Bearer " + sess.token },
+        cache: "no-store"
+      }).then(function (r) { return r.ok ? r.json() : []; });
+    }
+    if (!call) return Promise.resolve("");
+    return call.then(function (res) {
+      var rows = res && res.body ? res.body : res;
       for (var i = 0; i < (rows || []).length; i += 1) {
         var keys = rows[i] && rows[i].data && rows[i].data.keys;
         if (keys && typeof keys.github === "string" && keys.github) { ghCache = keys.github.trim(); break; }
