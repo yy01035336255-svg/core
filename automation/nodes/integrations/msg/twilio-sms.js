@@ -55,8 +55,8 @@ var node = {
  var secrets = ctx.secrets || {};
  var sid = secrets[p.sidKey || 'twilioSid'] || secrets.twilioSid || '';
  var token = secrets[p.tokenKey || 'twilioToken'] || secrets.twilioToken || '';
- if (!sid) return fail('Account SID بتاع Twilio مش مضبوط — ضيفه من إعدادات اللوحة');
- if (!token) return fail('Auth Token بتاع Twilio مش مضبوط — ضيفه من إعدادات اللوحة');
+ if (!sid) return fail('Account SID بتاع Twilio مش مضبوط — ضيفه من إعدادات المنصة');
+ if (!token) return fail('Auth Token بتاع Twilio مش مضبوط — ضيفه من إعدادات المنصة');
  var from = String(p.from || secrets.twilioFrom || '').trim();
  if (!from) return fail('رقم المرسل مطلوب (رقم Twilio بتاعك)');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
