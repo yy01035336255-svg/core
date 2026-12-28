@@ -163,6 +163,22 @@ async function callModel(
   }
 }
 
+/* أي مسار بيقع في استثناء كان بيرجّع صفحة خطأ من Cloudflare من غير CORS،
+   فالمتصفح بيقول «Failed to fetch» والمستخدم مش عارف السبب. بنحوّل
+   الاستثناء لرد JSON فيه CORS، فالخطأ يبان باسمه.
+   (اتشاف ٢٩/١٢: /automation بيرمي استثناء في قراءة القوائم.) */
+async function routeGuard<T>(name: string, run: () => Promise<T>): Promise<T | Response> {
+  try {
+    return await run();
+  } catch (error: any) {
+    return routerJson({
+      error: "route_failed",
+      route: name,
+      message: String((error && error.message) || error || "خطأ غير معروف"),
+    }, 500);
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env, exec?: any): Promise<Response> {
     const url = new URL(req.url);
@@ -384,7 +400,7 @@ export default {
     if (route === "site") return await site(req, env, ctx);
     if (route === "push") return await push(req, env, ctx);
     if (route === "cf_publish") return await cfPublish(req, env, ctx);
-    if (route === "automation") return await automationEngine(req, env, ctx);
+    if (route === "automation") return await routeGuard("automation", () => automationEngine(req, env, ctx));
 
     return routerJson({ error: "not_found", route }, 404);
   },
