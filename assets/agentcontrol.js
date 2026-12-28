@@ -671,7 +671,7 @@
     var mode = "على الجهاز بس";
     try {
       var raw = JSON.parse(store.get("core.auth.session", "") || "null");
-      if (raw && raw.email) acct = raw.email;
+      if (raw && raw.email) acct = "حساب المنصة";
       if (raw && raw.mode) mode = raw.mode === "supabase" ? "سحابة" : String(raw.mode);
     } catch (e) {}
     if (!s) mode = "على الجهاز بس";
