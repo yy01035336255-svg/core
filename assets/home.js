@@ -294,11 +294,11 @@
     '.pside__g>b{display:block;font-size:.72rem;font-weight:800;color:var(--my-muted,#6b7280);margin:0 6px 6px}' +
     '.pside__row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:10px}' +
     '.pside__row:hover{background:color-mix(in srgb,var(--my-line,#e5e7eb) 35%,transparent)}' +
-    '.pside__ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;background:color-mix(in srgb,var(--c,#16a34a) 14%,transparent);font-size:.9rem}' +
+    '.pside__ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;background:color-mix(in srgb,var(--c,#facc15) 14%,transparent);font-size:.9rem}' +
     '.pside__row a{color:inherit;text-decoration:none;font-size:.84rem;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.pside__sw{flex:0 0 auto;width:40px;height:22px;border-radius:999px;border:1px solid var(--my-line,#d1d5db);background:#fff;position:relative;cursor:pointer;padding:0}' +
     '.pside__sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#9ca3af;transition:transform .16s ease,background .16s ease}' +
-    '.pside__sw[aria-pressed="true"]{background:#16a34a;border-color:#16a34a}' +
+    '.pside__sw[aria-pressed="true"]{background:#facc15;border-color:#facc15}' +
     '.pside__sw[aria-pressed="true"]::after{background:#fff;transform:translateX(-18px)}' +
     '.pside__note{font-size:.68rem;color:var(--my-muted,#6b7280);margin:6px 6px 0;line-height:1.7}' +
     'body.pside-on{padding-right:248px}' +
@@ -313,7 +313,7 @@
     '.topbar .brand{order:-1;margin:0;display:flex;align-items:center;gap:8px}' +
     '.topbar .bar-inner .menu-btn{flex:0 0 auto}' +
     '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid #f59e0b;font-weight:700}' +
-    '.pside__warn button{margin-top:8px;border:0;border-radius:9px;padding:6px 12px;font:inherit;font-weight:800;background:#16a34a;color:#fff;cursor:pointer}' +
+    '.pside__warn button{margin-top:8px;border:0;border-radius:9px;padding:6px 12px;font:inherit;font-weight:800;background:#facc15;color:#fff;cursor:pointer}' +
     '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:none}' +
     '.pside__close{display:block}.pside__fab{display:block}body.has-menu .pside__fab{display:none}body.pside-on{padding-right:0}}';
 
@@ -332,7 +332,7 @@
       { id: "rules", n: "قواعد التعلم", ic: "📘", c: "#0f766e", h: "rules/", words: ["قاعدة", "قواعد", "غلط", "درس", "تعلم"] },
       { id: "syscheck", n: "افحص نظامي", ic: "🛡", c: "#b91c1c", h: "syscheck/", words: ["فحص", "أمان", "تقرير", "سكيوريتي", "عميل"] },
       { id: "build", n: "المشاريع والواجهات", ic: "🧩", c: "#b45309", h: "project/", words: ["مشروع", "واجهة", "تصميم"] },
-      { id: "export", n: "التصدير", ic: "📤", c: "#15803d", h: "export/", words: ["تصدير", "PDF", "تحميل"] },
+      { id: "export", n: "التصدير", ic: "📤", c: "#111111", h: "export/", words: ["تصدير", "PDF", "تحميل"] },
       { id: "api", n: "واجهات API", ic: "🔌", c: "#1d4ed8", h: "api/", words: ["API", "مفتاح", "مزوّد"] },
       { id: "automation", n: "الأتمتة والوكيل", ic: "⚙️", c: "#0369a1", h: "automation/", words: ["أتمتة", "وكيل", "مهمة", "مجدولة"] },
       { id: "progress", n: "المتابعة", ic: "📈", c: "#be123c", h: "progress/", words: ["متابعة", "تقدم", "خطة"] }
@@ -758,7 +758,7 @@
     var box = document.getElementById("answer");
     if (!box) return;
     var d = document.createElement("div");
-    d.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#16a34a 10%,transparent);border:1px solid #16a34a;font-weight:700";
+    d.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#facc15 10%,transparent);border:1px solid #facc15;font-weight:700";
     d.textContent = text;
     box.innerHTML = "";
     box.appendChild(d);
