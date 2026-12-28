@@ -41,7 +41,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'emailKey';
  var token = pick(secrets, [keyName, 'emailKey']);
- if (!token) return fail('مفتاح البريد مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح البريد مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var from = template(p.from, scope).trim();
  var to = template(p.evernoteEmail, scope).trim();
