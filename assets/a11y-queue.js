@@ -98,11 +98,244 @@
     return c;
   }
 
+
+  /* ---------- المخطط: جملة واحدة → خطوات بالعربي ---------- */
+  var APPS = [
+    { ar: "واتساب", pkg: "com.whatsapp", re: /(واتس|واتساب|whatsapp)/i },
+    { ar: "تليجرام", pkg: "org.telegram.messenger", re: /(تليجرام|telegram)/i },
+    { ar: "فيسبوك", pkg: "com.facebook.katana", re: /(فيسبوك|facebook)/i },
+    { ar: "إنستجرام", pkg: "com.instagram.android", re: /(انستجرام|انستقرام|instagram)/i },
+    { ar: "تيك توك", pkg: "com.zhiliaoapp.musically", re: /(تيك|tiktok)/i }
+  ];
+
+  function norm(t) {
+    return String(t || "").toLowerCase()
+      .replace(/[\u064B-\u0652]/g, "")
+      .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+  }
+  function appFrom(s) {
+    for (var i = 0; i < APPS.length; i++) if (APPS[i].re.test(s)) return APPS[i];
+    return null;
+  }
+  function quoted(raw) {
+    var m = raw.match(/[«"“']([^»"”']{1,300})[»"”']/);
+    if (m) return m[1].trim();
+    var m2 = raw.match(/(?:اكتب|مكتوب فيه|نص)\s+(.{2,300})$/);
+    return m2 ? m2[1].trim() : "";
+  }
+  function whoFrom(raw) {
+    var m = raw.match(/ل\s*([\u0600-\u06FF]{2,20})/);
+    if (!m) return "";
+    var w = m[1];
+    var stop = ["واتس", "واتساب", "تليجرام", "فيسبوك", "انستجرام", "تيك", "علي", "على", "في"];
+    for (var i = 0; i < stop.length; i++) if (w.indexOf(stop[i]) === 0) return "";
+    return w;
+  }
+
+  function planFor(sentence) {
+    var raw = String(sentence || "").trim();
+    var s = norm(raw);
+    if (!s) return { need: "اكتب الأمر الأول." };
+    var app = appFrom(s);
+
+    if (/(اقرا|شوف|اعرض)/.test(s) && /(شاشه)/.test(s)) {
+      return { steps: [{ label: "اقرا اللي على الشاشة", action: "read_screen", payload: {} }] };
+    }
+    if (/(انشر|بوست|نشر)/.test(s)) {
+      if (!app) return { need: "أنشر على أنهي تطبيق؟" };
+      var body = quoted(raw);
+      if (!body) return { need: "أكتب إيه في الكابشن؟" };
+      return { steps: [
+        { label: "افتح " + app.ar, action: "open_app", payload: { app: app.pkg } },
+        { label: "افتح شاشة النشر", action: "tap", payload: { target: "نشر", app: app.pkg } },
+        { label: "اكتب «" + body + "»", action: "type", payload: { text: body, app: app.pkg } },
+        { label: "اضغط نشر", action: "tap", payload: { target: "نشر", app: app.pkg } }
+      ] };
+    }
+    if (/(ابعت|ارسل|بعت)/.test(s) && /(رساله|مسج)/.test(s)) {
+      if (!app) return { need: "أبعت على أنهي تطبيق؟" };
+      var who = whoFrom(raw);
+      if (!who) return { need: "أبعت لمين؟" };
+      var text = quoted(raw);
+      if (!text) return { need: "أكتب إيه في الرسالة؟" };
+      return { steps: [
+        { label: "افتح " + app.ar, action: "open_app", payload: { app: app.pkg } },
+        { label: "افتح البحث", action: "tap", payload: { target: "بحث", app: app.pkg } },
+        { label: "اكتب «" + who + "»", action: "type", payload: { text: who, app: app.pkg } },
+        { label: "افتح محادثة " + who, action: "tap", payload: { target: who, app: app.pkg } },
+        { label: "اكتب «" + text + "»", action: "type", payload: { text: text, app: app.pkg } },
+        { label: "اضغط إرسال", action: "tap", payload: { target: "إرسال", app: app.pkg } }
+      ] };
+    }
+    if (/^(افتح|شغل)/.test(s)) {
+      if (!app) return { need: "أفتح أنهي تطبيق؟" };
+      return { steps: [
+        { label: "افتح " + app.ar, action: "open_app", payload: { app: app.pkg } },
+        { label: "اتأكد إن الشاشة فتحت", action: "read_screen", payload: { app: app.pkg } }
+      ] };
+    }
+    return { need: "مش فاهم الأمر. جرّب: «ابعت رسالة لمحمد على الواتس \"تمام\"» أو «افتح تيك توك»." };
+  }
+
   function mount(host) {
     if (!host) return;
     host.innerHTML = "";
 
     var state = { action: "read_screen", device: "any", rows: [], devs: [], note: "" };
+
+    /* ---------- لوحة الخطة والتنفيذ ---------- */
+    var planBox = el("div");
+    planBox.style.cssText = "background:#FFFDF7;border:1px solid #EEE0B8;border-radius:12px;padding:12px;margin-bottom:12px";
+    var planTitle = el("div", null, "خطّط أمرك بجملة واحدة");
+    planTitle.style.cssText = "font-size:13.5px;font-weight:700;color:#2B2617;margin-bottom:6px";
+    planBox.appendChild(planTitle);
+
+    var sent = el("textarea");
+    sent.rows = 2;
+    sent.placeholder = "مثال: ابعت رسالة لمحمد على الواتس «الاجتماع الساعة 5»";
+    sent.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid #EEE0B8;background:#FFFAEB;color:#2B2617;font-size:13px;resize:vertical";
+    planBox.appendChild(sent);
+
+    var prow = el("div");
+    prow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+    var bPlan = el("button", null, "جهّز الخطة");
+    var bRun = el("button", null, "نفّذ");
+    var bEdit = el("button", null, "عدّل");
+    var bStop = el("button", null, "وقف");
+    bPlan.type = bRun.type = bEdit.type = bStop.type = "button";
+    bPlan.style.cssText = bRun.style.cssText = "padding:8px 14px;border-radius:10px;background:#2B2617;color:#fff;border:0;font-size:12.5px;font-weight:700;cursor:pointer";
+    bEdit.style.cssText = bStop.style.cssText = "padding:8px 14px;border-radius:10px;background:#FFF6D6;color:#2B2617;border:1px solid #EEE0B8;font-size:12.5px;font-weight:700;cursor:pointer";
+    bRun.style.display = "none";
+    bEdit.style.display = "none";
+    bStop.style.display = "none";
+    prow.appendChild(bPlan); prow.appendChild(bRun); prow.appendChild(bEdit); prow.appendChild(bStop);
+    planBox.appendChild(prow);
+
+    var pmsg = el("p", null, "");
+    pmsg.style.cssText = "margin:8px 0 0;font-size:12px;color:#5C6470";
+    planBox.appendChild(pmsg);
+
+    var stepsBox = el("ol");
+    stepsBox.style.cssText = "list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px";
+    planBox.appendChild(stepsBox);
+    host.appendChild(planBox);
+
+    var run = { steps: [], active: false, device: "" };
+    var STEP_STATE = {
+      wait: { t: "مستنية", c: "#5C6470" },
+      running: { t: "بتنفّذ", c: "#A16207" },
+      done: { t: "خلصت", c: "#2B2617" },
+      failed: { t: "فشلت", c: "#B91C1C" },
+      timeout: { t: "الجهاز مردش", c: "#B91C1C" },
+      stopped: { t: "اتوقفت", c: "#5C6470" }
+    };
+
+    function drawSteps() {
+      stepsBox.innerHTML = "";
+      run.steps.forEach(function (st, i) {
+        var li = el("li");
+        li.style.cssText = "display:flex;align-items:center;gap:8px;justify-content:space-between;background:#FFFAEB;border:1px solid #EEE0B8;border-radius:10px;padding:7px 10px";
+        var left = el("div");
+        left.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0";
+        var num = el("span", null, String(i + 1));
+        num.style.cssText = "flex:0 0 auto;width:20px;height:20px;border-radius:6px;background:#2B2617;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center";
+        var lab = el("span", null, st.label);
+        lab.style.cssText = "font-size:12.5px;color:#2B2617";
+        left.appendChild(num); left.appendChild(lab);
+        var chip = el("span", null, (STEP_STATE[st.state || "wait"] || STEP_STATE.wait).t);
+        var sc = (STEP_STATE[st.state || "wait"] || STEP_STATE.wait).c;
+        chip.style.cssText = "font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid " + sc + ";color:" + sc + ";white-space:nowrap";
+        li.appendChild(left); li.appendChild(chip);
+        stepsBox.appendChild(li);
+      });
+    }
+
+    function setStep(i, st) { if (run.steps[i]) { run.steps[i].state = st; drawSteps(); } }
+
+    function pickDevice() {
+      if (state.device && state.device !== "any") return state.device;
+      var d = state.devs[0];
+      return d ? (d.device_id || d.id || d._id || "") : "";
+    }
+
+    function waitFor(id, ms) {
+      return new Promise(function (resolve) {
+        var t0 = Date.now();
+        var iv = setInterval(function () {
+          listRecent(20).then(function (rows) {
+            var r = rows.filter(function (x) { return x.id === id; })[0];
+            if (r && (r.status === "done" || r.status === "error" || r.status === "canceled")) {
+              clearInterval(iv); resolve(r);
+            } else if (Date.now() - t0 > ms) { clearInterval(iv); resolve(null); }
+          }, function () {});
+        }, 2500);
+      });
+    }
+
+    async function runPlan() {
+      if (!run.steps.length) { pmsg.textContent = "جهّز الخطة الأول."; return; }
+      if (!ready()) { pmsg.textContent = "محتاج تسجيل دخول الأول."; return; }
+      var dev = pickDevice();
+      if (!dev) { pmsg.textContent = "مفيش جهاز مسجّل — افتح التطبيق على التليفون الأول."; return; }
+      run.active = true;
+      bRun.disabled = true;
+      for (var i = 0; i < run.steps.length; i++) {
+        if (!run.active) { setStep(i, "stopped"); break; }
+        setStep(i, "running");
+        var st = run.steps[i];
+        var row = await create(st.action, st.payload || {}, dev);
+        var res = await waitFor(row.id, 60000);
+        if (!run.active) { setStep(i, "stopped"); break; }
+        if (!res) { setStep(i, "timeout"); pmsg.textContent = "الجهاز مردش على خطوة «" + st.label + "». اتأكد إن التطبيق شغال ومتصل."; run.active = false; break; }
+        if (res.status === "canceled") { setStep(i, "stopped"); break; }
+        if (res.status === "done" && res.result_ok !== false) { setStep(i, "done"); }
+        else {
+          setStep(i, "failed");
+          var why = res.result_note || res.result_text || "";
+          pmsg.textContent = "الخطوة «" + st.label + "» فشلت" + (why ? ": " + why : "") + " — وقفت، مفيش خطوة بعدها اتنفّذت.";
+          run.active = false;
+          break;
+        }
+      }
+      if (run.active) pmsg.textContent = "خلصت كل الخطوات.";
+      run.active = false;
+      bRun.disabled = false;
+      reload();
+    }
+
+    async function stopAll() {
+      run.active = false;
+      var rows = [];
+      try { rows = await listRecent(40); } catch (e) { }
+      var dev = pickDevice();
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if ((r.status === "pending" || r.status === "queued") && (!dev || r.device_id === dev)) {
+          try { await cancel(r.id); } catch (e) { }
+        }
+      }
+      pmsg.textContent = "وقفت. الطابور اتفضّى.";
+      run.steps.forEach(function (st) { if (st.state === "running") st.state = "stopped"; });
+      drawSteps();
+      reload();
+    }
+
+    bPlan.addEventListener("click", function () {
+      var out = planFor(sent.value);
+      if (out.need) {
+        run.steps = []; drawSteps();
+        pmsg.textContent = out.need;
+        bRun.style.display = bEdit.style.display = bStop.style.display = "none";
+        return;
+      }
+      run.steps = out.steps.map(function (st) { return { label: st.label, action: st.action, payload: st.payload, state: "wait" }; });
+      drawSteps();
+      pmsg.textContent = run.steps.length + " خطوات. راجعهم وبعدين اضغط «نفّذ» أو «عدّل».";
+      bRun.style.display = bEdit.style.display = bStop.style.display = "";
+    });
+    bRun.addEventListener("click", runPlan);
+    bEdit.addEventListener("click", function () { sent.focus(); pmsg.textContent = "عدّل الجملة وبعدين اضغط «جهّز الخطة» تاني."; });
+    bStop.addEventListener("click", stopAll);
 
     var form = el("div");
     form.style.cssText = "display:grid;gap:8px";
@@ -158,6 +391,7 @@
     form.appendChild(row2);
 
     host.appendChild(form);
+
 
     var hint = el("p", null, "السر بيتحفظ على التابلت بس. المتصفح مبيشوفوش ولا بيبعته — الـWorker هو اللي بيتحقق منه.");
     hint.style.cssText = "font-size:11.5px;color:#5C6470;margin:8px 0 0";
