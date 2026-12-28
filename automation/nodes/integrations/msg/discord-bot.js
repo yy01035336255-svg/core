@@ -57,7 +57,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'discordBotToken';
  var token = secrets[keyName] || secrets.discordBotToken || '';
- if (!token) return fail('توكن بوت ديسكورد مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن بوت ديسكورد مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var channelId = String(p.channelId || '').trim();
  if (!channelId) return fail('معرّف القناة مطلوب');
 
