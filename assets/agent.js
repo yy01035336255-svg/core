@@ -3033,6 +3033,78 @@
     return score;
   }
 
+  /* ---------- التوجيه بالموديل ----------
+     الموديل هو اللي يحدّد الأداة أو الخطة، والـregex يبقى آخر حل.
+     المفتاح بيتقرا من إعدادات المنصة — مفيش مفتاح في الكود. */
+  var ROUTE_KEY_NAMES = ["core.key.google", "core.key.gemini", "core.key.google.ai"];
+  var ROUTE_MODEL = "gemini-flash-lite-latest";
+
+  function modelKey() {
+    for (var i = 0; i < ROUTE_KEY_NAMES.length; i += 1) {
+      var v = "";
+      try { v = String(store.get(ROUTE_KEY_NAMES[i], "") || "").trim(); } catch (e) { v = ""; }
+      if (v.length > 10) return v;
+    }
+    try {
+      if (window.CoreKeys && typeof window.CoreKeys.get === "function") {
+        var k = String(window.CoreKeys.get("google") || "").trim();
+        if (k.length > 10) return k;
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function askModel(prompt, system, maxTokens) {
+    var key = modelKey();
+    if (key) {
+      var url = "https://generativelanguage.googleapis.com/v1beta/models/" + ROUTE_MODEL +
+        ":generateContent?key=" + encodeURIComponent(key);
+      var body = {
+        contents: [{ role: "user", parts: [{ text: (system ? system + "\n\n" : "") + prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens || 400, responseMimeType: "application/json" }
+      };
+      return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (d) {
+          if (!r.ok) throw new Error((d && d.error && d.error.message) || ("HTTP " + r.status));
+          var parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+          return parts.map(function (x) { return x.text || ""; }).join("");
+        }); })
+        .catch(function () { return B.askTask ? B.askTask("agent-route", prompt, system || "", maxTokens || 400) : null; });
+    }
+    if (B.askTask) return B.askTask("agent-route", prompt, system || "", maxTokens || 400);
+    return Promise.reject(new Error("NO_KEY"));
+  }
+
+  var ROUTE_CACHE = { text: null, route: null };
+
+  function routeCached(text) {
+    if (ROUTE_CACHE.text === text) return Promise.resolve(ROUTE_CACHE.route);
+    return modelRoute(text).then(function (route) {
+      ROUTE_CACHE = { text: text, route: route };
+      return route;
+    });
+  }
+
+  function modelRoute(text) {
+    var ids = Object.keys(TOOLS);
+    var menu = ids.map(function (id) { return id + " = " + TOOLS[id].title; }).join(" · ");
+    var prompt = "الطلب من المستخدم: «" + String(text).slice(0, 400) + "»\n" +
+      "الأدوات المتاحة: " + menu + "\n" +
+      "اختار أداة واحدة بالمعرّف، أو plan لو الطلب محتاج بناء مشروع متعدد الملفات (أكتر من ملف)، " +
+      "أو none لو مفيش أداة مناسبة.\n" +
+      'رد بـJSON فقط: {"tool":"المعرّف","why":"سطر واحد"}';
+    return askModel(prompt, "انت موجّه طلبات دقيق. رد JSON صحيح بس.", 220).then(function (out) {
+      var raw = String(out || "");
+      var a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+      if (a === -1 || b === -1) return null;
+      var data = null;
+      try { data = JSON.parse(raw.slice(a, b + 1)); } catch (e) { return null; }
+      var tool = String((data && data.tool) || "").trim();
+      if (tool !== "plan" && tool !== "none" && ids.indexOf(tool) === -1) tool = "";
+      return { tool: tool, why: String((data && data.why) || "") };
+    }).catch(function () { return null; });
+  }
+
   function pickTool(text) {
     var best = "";
     var bestScore = 0;
@@ -3084,7 +3156,12 @@
   }
 
   function runOne(text) {
-    var name = pickTool(text);
+    return routeCached(text).then(function (routed) { return runOneWith(text, routed); });
+  }
+
+  function runOneWith(text, routed) {
+    var name = (routed && routed.tool && routed.tool !== "none" && routed.tool !== "plan" && TOOLS[routed.tool]) ? routed.tool : "";
+    if (!name) name = pickTool(text);
     if (!name) return Promise.resolve({ result: null, name: "" }).then(function (base) {
       return fallbackRun(text).then(function (res) { return { result: res, name: "fallback" }; });
     });
@@ -3122,6 +3199,24 @@
     if (ATTACK_RE.test(raw)) {
       return settle({ ok: false, refused: true, text: REFUSAL }, "رفض", raw, started);
     }
+    // بناء مشروع متعدد الملفات: لو المخطِّط والمنفّذ متاحين (agent-plan.js / agent-exec.js)
+    var PH = window.PH || {};
+    if (PH.agentPlan && PH.agentExec) {
+      var delegated = routeCached(raw).then(function (route) {
+        if (!route || route.tool !== "plan") return null;
+        return PH.agentPlan(raw).then(function (plan) {
+          return PH.agentExec(raw, plan).then(function (out) {
+            var text = String((out && (out.text || out.note)) || "خلص البناء.");
+            return settle({ ok: !!(out && out.ok !== false), text: text, link: (out && out.link) || "", files: (out && out.files) || null }, "build", raw, started);
+          });
+        });
+      }, function () { return null; });
+      return delegated.then(function (done) { return done || runSteps(raw, started); });
+    }
+    return runSteps(raw, started);
+  }
+
+  function runSteps(raw, started) {
     var steps = /علّم نفسك|علم نفسك|مهارة جديدة/.test(raw) ? [raw] : splitSteps(raw);
     var chain = Promise.resolve([]);
     steps.forEach(function (step) {
