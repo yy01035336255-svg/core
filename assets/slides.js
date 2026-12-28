@@ -188,10 +188,10 @@
       if (!el) return;
       el.addEventListener("input", function () {
         commitField();
-        setStatus("اتحفظ ✓", "ok");
+        setStatus("اتحفظ","ok");
       });
     });
-    if (layoutEl) layoutEl.addEventListener("change", function () { commitField(); setStatus("الشكل اتغيّر ✓", "ok"); });
+    if (layoutEl) layoutEl.addEventListener("change", function () { commitField(); setStatus("الشكل اتغيّر","ok"); });
 
     listEl.addEventListener("click", function (event) {
       var btn = event.target.closest ? event.target.closest("[data-index]") : null;
@@ -208,7 +208,7 @@
         renderList();
         renderEditor();
         save();
-        setStatus("زوّدنا شريحة ✓", "ok");
+        setStatus("زوّدنا شريحة","ok");
       });
     }
 
@@ -223,7 +223,7 @@
         renderList();
         renderEditor();
         save();
-        setStatus("اتعملت نسخة ✓", "ok");
+        setStatus("اتعملت نسخة","ok");
       });
     }
 
@@ -236,7 +236,7 @@
         renderList();
         renderEditor();
         save();
-        setStatus("اتمسحت ✓", "ok");
+        setStatus("اتمسحت","ok");
       });
     }
 
@@ -249,7 +249,7 @@
       renderList();
       renderEditor();
       save();
-      setStatus("اتنقلت ✓", "ok");
+      setStatus("اتنقلت","ok");
     }
 
     var upBtn = $("sl-up"), downBtn = $("sl-down");
@@ -300,7 +300,7 @@
         try { document.exitFullscreen(); } catch (error) { /* مفيش */ }
       }
       select(presentIndex);
-      setStatus("خرجت من العرض ✓", "ok");
+      setStatus("خرجت من العرض","ok");
     }
 
     var presentBtn = $("sl-present");
@@ -385,7 +385,7 @@
     if (saveBtn) {
       saveBtn.addEventListener("click", function () {
         var ok = download(JSON.stringify(deck, null, 2), "presentation.json", "application/json;charset=utf-8");
-        setStatus(ok ? "نزل ملف العرض ✓ — تقدر ترجعه بأي وقت." : "التنزيل اتمنع.", ok ? "ok" : "bad");
+        setStatus(ok ?"نزل ملف العرض — تقدر ترجعه بأي وقت.":"التنزيل اتمنع.", ok ?"ok":"bad");
       });
     }
 
@@ -406,7 +406,7 @@
             renderList();
             renderEditor();
             save();
-            setStatus("اتحمّل العرض: " + arNum(deck.slides.length) + " شريحة ✓", "ok");
+            setStatus("اتحمّل العرض:"+ arNum(deck.slides.length) +"شريحة","ok");
           } catch (error) { setStatus("مش قادر أقرا الملف.", "bad"); }
         };
         reader.onerror = function () { setStatus("مش قادر أقرا الملف.", "bad"); };
@@ -423,7 +423,7 @@
         renderList();
         renderEditor();
         save();
-        setStatus("عرض جديد ✓", "ok");
+        setStatus("عرض جديد","ok");
       });
     }
 
