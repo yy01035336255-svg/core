@@ -947,6 +947,23 @@
     }
   }
 
+  /* السحب من السيرفر ممكن يوصل بعد ما الصفحة قامت.
+     من غير السطر ده، حفظ بعد السحب بيرفع نسخة قديمة (فاضية) فوق اللي على السيرفر. */
+  document.addEventListener("core:data", function (ev) {
+    var key = ev && ev.detail && ev.detail.key;
+    if (key !== PKEY) return;
+    if (draftTimer) return;                    /* فيه مسودة لسه مااتحفظتش — مانكسرهاش */
+    var fresh = loadProjects();
+    if (JSON.stringify(fresh) === JSON.stringify(state.projects)) return;
+    var keepId = state.current ? state.current.id : "";
+    state.projects = fresh;
+    state.current = null;
+    state.projects.forEach(function (p) { if (p.id === keepId) state.current = p; });
+    if (!state.current) state.current = state.projects[0] || null;
+    renderAll();
+    if (state.current) { $("desc").value = state.current.desc || ""; renderProjectRow(); }
+  });
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
