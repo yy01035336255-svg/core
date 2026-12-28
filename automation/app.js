@@ -70,7 +70,7 @@
   /* ---------------- الحالة ---------------- */
   var state = {
     wf: null, nodes: [], map: {}, selection: null,
-    busy: false, dirty: false, runs: []
+    busy: false, dirty: false, runs: [], logFilter: "all"
   };
   var canvas = null;
 
@@ -691,20 +691,30 @@
 
   function renderLog() {
     var body = $("au-log-body");
-    var runs = state.runs || [];
-    var html = "";
+    var all = state.runs || [];
+    var filter = state.logFilter || "all";
+    var runs = all.filter(function (run) {
+      if (filter === "all") return true;
+      var okRun = run.status === "done" || run.status === "ok" || run.status === "success";
+      return filter === "ok" ? okRun : !okRun;
+    });
+    var html = '<div class="au-log-filter">' +
+      ["all", "ok", "fail"].map(function (key) {
+        var label = key === "all" ? "الكل" : (key === "ok" ? "نجح" : "فشل");
+        return '<button class="au-btn au-btn--sm' + (filter === key ? " au-btn--primary" : "") + '" type="button" data-logfilter="' + key + '">' + label + "</button>";
+      }).join("") + "</div>";
     if (!runs.length) {
-      html += '<p class="au-empty">مفيش تشغيلات لسه.<br>دوس «تشغيل» فوق، ونتايج كل عقدة هتظهر هنا وفي الكانفاس.</p>';
+      html += '<p class="au-empty">' + (all.length ? "مفيش تشغيلات بالحالة دي." : "مفيش تشغيلات لسه.<br>دوس «تشغيل» فوق، ونتايج كل عقدة هتظهر هنا وفي الكانفاس.") + "</p>";
     } else {
       runs.forEach(function (run) {
         var nodes = run.nodes || {};
         var ids = Object.keys(nodes);
         var okCount = ids.filter(function (id) { return normResult(nodes[id]).status === "ok"; }).length;
         html += '<article class="au-run">' +
-          '<div class="au-run__head"><span>' + runChip(run) + (run.local ? ' <span class="au-chip au-chip--warn">على جهازك</span>' : "") + " " + esc(run.workflow_name || state.wf.name || "أتمتة") + "</span>" +
+          '<div class="au-run__head"><span>' + runChip(run) + " " + (run.local ? '<span class="au-chip au-chip--warn">على جهازك</span>' : '<span class="au-chip">على السيرفر</span>') + " " + esc(run.workflow_name || state.wf.name || "أتمتة") + "</span>" +
           '<span class="au-run__time">' + esc(clock(run.started_at || run.at)) + "</span></div>" +
           '<div style="font-size:.74rem;color:var(--my-muted);margin-top:4px">' + okCount + " من " + ids.length + " عقدة نجحت" +
-          (run.ms ? " · " + run.ms + " مللي" : "") + "</div>" +
+          (runDuration(run) ? " · " + runDuration(run) + " مللي" : "") + "</div>" +
           '<ul class="au-run__nodes">' + ids.map(function (id) {
             var item = normResult(nodes[id]);
             var node = nodeById(id);
@@ -734,9 +744,27 @@
     if (!API.signedIn()) { renderLog(); return; }
     try {
       var body = await API.runs(state.wf.id, 20);
-      if (body && Array.isArray(body.runs)) { state.runs = body.runs; saveRuns(); }
+      if (body && Array.isArray(body.runs)) { mergeRuns(body.runs); saveRuns(); }
     } catch (e) { /* السجل المحلي يكفي */ }
     renderLog();
+  }
+
+  /* دمج تشغيلات السيرفر مع تشغيلات الجهاز — من غير ما نمسح تاريخ حد فيهم. */
+  function mergeRuns(serverRuns) {
+    var byId = {};
+    (state.runs || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+    (serverRuns || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+    state.runs = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) {
+      return new Date(b.started_at || b.at || 0) - new Date(a.started_at || a.at || 0);
+    }).slice(0, 20);
+  }
+
+  /* مدة التشغيل: من بدايته لنهايته، ولو مش متسجلة بنجمع مدد العُقد. */
+  function runDuration(run) {
+    var a = run && (run.started_at || run.at), b = run && run.finished_at;
+    if (a && b) { var d = new Date(b) - new Date(a); if (isFinite(d) && d >= 0) return d; }
+    var nodes = (run && run.nodes) || {};
+    return Object.keys(nodes).reduce(function (sum, id) { return sum + (normResult(nodes[id]).ms || 0); }, 0);
   }
 
   /* ---------------- التشغيل ---------------- */
@@ -763,6 +791,88 @@
       } catch (e) { /* عقدة غريبة ما توقفش التشغيل كله */ }
     });
     return problems;
+  }
+
+  /* ---------------- الجدولة ----------------
+     الجدولة بتتحفظ على السيرفر، فمحتاجة تسجيل دخول. بنقول الحالة صريحة:
+     «محفوظة على السيرفر» بعد ما الـAPI يرد بنجاح بس، ومش بنقول «تم» قبل كده. */
+  function openSchedule() {
+    var trigger = state.wf.nodes.filter(function (n) { return n.type === "trigger"; })[0];
+    var cfg = (trigger && trigger.config) || {};
+    var every = cfg.preset === "weekly" ? "weekly" : (cfg.preset === "hourly" ? "hourly" : "daily");
+    $("au-sched-every").value = every;
+    if (cfg.time) $("au-sched-time").value = cfg.time;
+    if (cfg.weekday != null) $("au-sched-weekday").value = String(cfg.weekday);
+    syncScheduleRows();
+    var stateEl = $("au-sched-state");
+    if (trigger && cfg.mode === "schedule") {
+      stateEl.textContent = "الجدولة المحفوظة في المسار: " + describeSchedule(cfg) + ". أي تعديل بيتحفظ على السيرفر لما تدوس الحفظ.";
+    } else {
+      stateEl.textContent = "مفيش جدولة على المسار ده. اختار التكرار ودوس حفظ.";
+    }
+    openSheet("au-sched-sheet");
+  }
+
+  function describeSchedule(cfg) {
+    if (!cfg || cfg.mode !== "schedule") return "مفيش";
+    if (cfg.preset === "hourly") return "كل ساعة";
+    if (cfg.preset === "weekly") return "كل أسبوع · يوم " + weekdayLabel(cfg.weekday) + " · " + (cfg.time || "09:00");
+    return "كل يوم · " + (cfg.time || "09:00");
+  }
+
+  function weekdayLabel(v) {
+    var names = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    var i = Number(v);
+    return names[isFinite(i) && names[i] ? i : 0];
+  }
+
+  function syncScheduleRows() {
+    var every = $("au-sched-every").value;
+    $("au-sched-time-row").hidden = every === "hourly";
+    $("au-sched-weekday-row").hidden = every !== "weekly";
+  }
+
+  async function saveSchedule() {
+    var stateEl = $("au-sched-state");
+    var every = $("au-sched-every").value;
+    var time = $("au-sched-time").value || "09:00";
+    var weekday = $("au-sched-weekday").value;
+    var trigger = state.wf.nodes.filter(function (n) { return n.type === "trigger"; })[0];
+    if (!trigger) {
+      trigger = makeNode("trigger", 620, 140, { mode: "schedule" });
+      state.wf.nodes.push(trigger);
+    }
+    var cfg = trigger.config || {};
+    cfg.mode = "schedule";
+    cfg.preset = every;
+    cfg.time = time;
+    cfg.weekday = weekday;
+    cfg.timezone = cfg.timezone || "Africa/Cairo";
+    trigger.config = cfg;
+    markDirty();
+    canvas.setWorkflow(state.wf);
+    canvas.fit();
+
+    if (!API.signedIn()) {
+      stateEl.textContent = "مش قادر أحفظ — محتاج تسجيل دخول. الجدولة اتسجلت في المسار على جهازك بس، ومش على السيرفر.";
+      showLoginNote();
+      return;
+    }
+    stateEl.textContent = "بيتحفظ على السيرفر…";
+    try {
+      if (!state.wf.id) await saveWorkflow(true);
+      if (!state.wf.id) throw new Error("المسار ماتحفظش على السيرفر");
+      await API.schedule(state.wf.id, {
+        enabled: true,
+        every: every,
+        at_time: time,
+        weekday: weekday,
+        timezone: cfg.timezone
+      });
+      stateEl.textContent = "محفوظة على السيرفر: " + describeSchedule(cfg) + ".";
+    } catch (error) {
+      stateEl.textContent = "مش قادر أحفظ: " + ((error && (error.message || error.code)) || "خطأ مش معروف");
+    }
   }
 
   /* ---------------- التشغيل المحلي (في المتصفح) ----------------
@@ -1225,6 +1335,13 @@
   function wire() {
     $("au-add").addEventListener("click", function () { openSheet("au-palette-sheet"); });
     $("au-tpl-open").addEventListener("click", function () { renderTemplates(); openSheet("au-tpl-sheet"); });
+    $("au-sched-open").addEventListener("click", openSchedule);
+    $("au-sched-save").addEventListener("click", saveSchedule);
+    $("au-sched-every").addEventListener("change", syncScheduleRows);
+    document.addEventListener("click", function (ev) {
+      var f = ev.target && ev.target.closest ? ev.target.closest("[data-logfilter]") : null;
+      if (f) { state.logFilter = f.getAttribute("data-logfilter"); renderLog(); }
+    });
     document.addEventListener("click", function (ev) {
       var btn = ev.target && ev.target.closest ? ev.target.closest("[data-tpl]") : null;
       if (btn) useTemplate(btn.getAttribute("data-tpl"));
