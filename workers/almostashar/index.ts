@@ -13,49 +13,16 @@
 import { listDocs, createDoc, patchDoc } from "../_shared/fsquery.ts";
 import { nowISO } from "../_shared/db.ts";
 import { sendOne } from "../push/index.ts";
+import { safeFetch, stripHtml } from "../_shared/net.ts";
 
 const EVERY_HOURS = 6;
-const MAX_BYTES = 900_000;
-const FETCH_TIMEOUT_MS = 15000;
 const MAX_PER_RUN = 4;
 
-function stripHtml(html: string): string {
-  return String(html || "")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 async function readPage(url: string): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      redirect: "follow",
-      headers: {
-        "User-Agent": "almostashar-monitor/1.0 (+dashboard)",
-        "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
-        "Accept-Language": "ar,en;q=0.8",
-      },
-    });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const length = Number(response.headers.get("content-length") || 0);
-    if (length > MAX_BYTES) throw new Error("too_big");
-    const raw = (await response.text()).slice(0, MAX_BYTES);
-    return stripHtml(raw);
-  } finally {
-    clearTimeout(timer);
-  }
+  const result = await safeFetch(url);
+  if (!result.response.ok) throw new Error("HTTP " + result.response.status);
+  if (!result.text) throw new Error("empty_or_too_large");
+  return stripHtml(result.text);
 }
 
 function scopedText(text: string, words: string[]): string {
