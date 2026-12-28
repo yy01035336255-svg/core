@@ -21,6 +21,14 @@
   /* الجداول العريضة تتزحلق جوه الكارت نفسه — الصفحة نفسها ماتتزحلقش أفقي على الموبايل */
   #providers,#freelimits,#agents,#agentlog,#calls{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   #providers table,#freelimits table,#agents table,#agentlog table,#calls table{min-width:max-content}
+  /* الموبايل الضيق: الأعمدة تلف بدل ما تتقطع من الشمال */
+  @media (max-width:430px){
+    main{padding:12px 10px 48px}
+    #providers table,#freelimits table,#agents table,#agentlog table,#calls table{min-width:0;font-size:11px}
+    th,td{padding:5px 4px;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+    th{font-size:10.5px}
+    .big{font-size:22px}
+  }
   .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:14px}
   .card{background:#fffaeb;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
   .card h2{margin:0 0 8px;font-size:14px;color:var(--brand)}
