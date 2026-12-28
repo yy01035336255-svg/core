@@ -82,7 +82,7 @@ const SHARED_MOUNT: Mount = {
    الصفحة بتتخدم بمجلدها كامل (index.html + ملفاتها + صفحاتها الفرعية). */
 const PAGE_DIRS = [
   "academy", "academy-admin", "studio", "editor", "hub", "front", "permissions", "tokens",
-  "pharmacy", "almostashar", "agent", "api", "apps", "books", "code", "content", "data", "dev",
+  "pharmacy", "almostashar", "agent", "apps", "books", "code", "content", "data", "dev",
   "export", "files", "operations", "progress", "project", "rules", "stock", "storehouse",
   "syscheck", "terminal", "ui", "usage", "versions",
 ];
@@ -277,6 +277,10 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
   const isApp = isRoot || pathname === "/app" || pathname.indexOf("/app/") === 0;
   const isCanvas = pathname === "/automation" || pathname.indexOf("/automation/") === 0;
   const seg0 = pathname.replace(/^\/+/, "").split("/")[0];
+
+  /* /api/* ملك الـrouter (الخزنة · الموديل · المفاتيح · الصلاحيات) — ممنوع أي مجلد
+     صفحة يمسكها، حتى لو حد ضاف مجلد اسمه api بعدين. الغلطة دي كسرت كل /api/* مرة. */
+  if (seg0 === "api") return null;
   const isPage = PAGE_DIRS.indexOf(seg0) !== -1 && (pathname === "/" + seg0 || pathname.indexOf("/" + seg0 + "/") === 0);
   /* ملفات الجذر اللي الصفحة نفسها بتطلبها (manifest · version.json · sw.js · أيقونات) */
   const rootFile = pathname.replace(/^\/+/, "");

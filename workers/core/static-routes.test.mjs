@@ -48,7 +48,7 @@ const { serveStatic } = mod;
 /* كل مجلدات الصفحات في المستودع — أي واحدة ليها index.html لازم تتخدم من أصل الـWorker */
 const PAGE_DIRS = [
   "academy", "academy-admin", "studio", "editor", "hub", "front", "permissions", "tokens",
-  "pharmacy", "almostashar", "agent", "api", "apps", "books", "code", "content", "data", "dev",
+  "pharmacy", "almostashar", "agent", "apps", "books", "code", "content", "data", "dev",
   "export", "files", "operations", "progress", "project", "rules", "stock", "storehouse",
   "syscheck", "terminal", "ui", "usage", "versions"
 ];
@@ -67,7 +67,13 @@ const cases = [
   ["/agent/index.html", 200],
   ["/nope/", null],
   ["/agentx/", null],
-  ["/agent//orchestrator.js", 200]
+  ["/agent//orchestrator.js", 200],
+  /* /api/* ملك الـrouter — serveStatic ممنوع يمسكها (كسرت كل /api/* مرة) */
+  ["/api/tokens", null],
+  ["/api/model/generate", null],
+  ["/api/settings/keys", null],
+  ["/api/permissions/keys", null],
+  ["/api", null]
 ];
 for (const dir of PAGE_DIRS) {
   cases.push(["/" + dir + "/", 200]);
@@ -87,4 +93,45 @@ for (const [path, want] of cases) {
 
 console.log("");
 console.log(fails.length ? ("فشل " + fails.length + " — نجح " + pass) : ("كله نجح: " + pass));
-process.exit(fails.length ? 1 : 0);
+if (fails.length) process.exit(1);
+
+/* ============================================================
+   فحص الباندل الكامل: /api/* لازم توصل للـrouter وترجّع 401 JSON
+   (الغلطة اللي كسرت الخزنة: مجلد "api" في PAGE_DIRS كان بياخدها قبل الـrouter)
+   ============================================================ */
+const workerOut = join(here, ".worker.bundle.mjs");
+await esbuild.build({
+  entryPoints: [join(here, "index.ts")],
+  bundle: true, format: "esm", platform: "neutral", target: "es2022",
+  outfile: workerOut, logLevel: "error"
+});
+const worker = (await import(pathToFileURL(workerOut).href + "?v=" + Date.now())).default;
+
+const kv = {
+  get: async () => null, put: async () => {}, delete: async () => {},
+  list: async () => ({ keys: [] })
+};
+const env = {
+  FIREBASE_PROJECT_ID: "demo-project", OWNER_EMAIL: "owner@example.com", WORKER_UID: "uid-1",
+  KV: kv, LIMITS: kv, RATE: kv, CACHE: kv, SESSIONS: kv, TOKENS: kv, RATE_LIMIT: kv
+};
+
+const apiCases = [
+  ["GET", "/api/tokens"],
+  ["POST", "/api/model/generate"],
+  ["GET", "/api/settings/keys"],
+  ["GET", "/api/permissions/keys"]
+];
+let apiFails = 0;
+for (const [method, path] of apiCases) {
+  let status = 0, ct = "", body = "";
+  try {
+    const res = await worker.fetch(new Request("https://core.yy01035336255.workers.dev" + path, { method, body: method === "POST" ? "{}" : undefined, headers: { "content-type": "application/json" } }), env, { waitUntil: () => {} });
+    status = res.status; ct = res.headers.get("content-type") || ""; body = (await res.text()).slice(0, 60);
+  } catch (error) { body = "THROW " + String(error).slice(0, 60); }
+  const ok = status === 401 && ct.indexOf("json") !== -1;
+  if (!ok) apiFails += 1;
+  console.log((ok ? "OK  " : "BAD ") + method + " " + path + " → " + status + " · " + ct.split(";")[0] + " · " + body);
+}
+console.log(apiFails ? ("فشل فحص /api: " + apiFails) : "كل مسارات /api رجعت 401 JSON");
+if (apiFails) process.exit(1);
