@@ -32,7 +32,7 @@ var node = {
     var p = (ctx && ctx.params) || {};
     var secrets = ctx.secrets || {};
     var key = secrets[p.keyName || 'openaiKey'] || secrets.openaiKey || secrets.aiKey || '';
-    if (!key) return fail('مفتاح الموديل غير مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + (p.keyName || 'openaiKey') + ')');
+    if (!key) return fail('مفتاح الموديل غير مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + (p.keyName || 'openaiKey') + ')');
 
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var text = template(p.text, scope);
