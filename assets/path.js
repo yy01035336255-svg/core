@@ -36,7 +36,7 @@
     dark: {
       label: "داكن",
       hint: "أسود وفيروزي — شكله حديث",
-      bg: "#0f1419", ink: "#f2f5f7", muted: "#9fb0b8", accent: "#4fd1b5",
+      bg: "#0f1419", ink: "#f2f5f7", muted: "#9fb0b8", accent: "#facc15",
       accent2: "#16232a", card: "#172029", line: "#233039"
     },
     warm: {
