@@ -111,7 +111,7 @@
       <div class="ag-body" id="ag-quota-body"></div>
     </section>
     <section class="ag-card" id="ag-artifact-card" hidden>
-      <div class="ag-card__head"><h2 class="ag-card__title">الناتج</h2><button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" id="ag-download">نزّل</button></div>
+      <div class="ag-card__head"><h2 class="ag-card__title">الناتج</h2><button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" id="ag-open">افتح في تاب ↗</button> <button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" id="ag-download">نزّل</button></div>
       <div class="ag-body">
         <iframe class="ag-frame" id="ag-frame" sandbox="allow-same-origin" title="معاينة الناتج"></iframe>
       </div>
@@ -163,6 +163,9 @@
       if (s.artifact) { card.hidden = false; frame.srcdoc = s.artifact; }
     }
 
+    // تحديث حي أثناء توزيع الملفات (التخطيط → الكتابة → النتيجة)
+    if (window.CoreAgent) CoreAgent.onChange = function () { render(); };
+
     function statusLabel(status) {
       return ({ pending: "منتظر", running: "شغال", done: "خلص", failed: "فشل", blocked: "موقوف", asking: "بتسأل", ready: "جاهز", paused: "وقفت", finished: "خلصت" })[status] || status;
     }
@@ -190,6 +193,13 @@
       CoreAgent.start();
       card.hidden = true;
       render();
+    });
+
+    document.getElementById("ag-open").addEventListener("click", function () {
+      var s = CoreAgent.state();
+      if (!s.artifact) return;
+      var url = s.link || URL.createObjectURL(new Blob([s.artifact], { type: "text/html;charset=utf-8" }));
+      window.open(url, "_blank", "noopener");
     });
 
     document.getElementById("ag-download").addEventListener("click", function () {

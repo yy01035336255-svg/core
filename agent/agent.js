@@ -251,10 +251,148 @@
     return null;
   }
 
+  /* ============================================================
+     المشاريع متعددة الملفات: تخطيط → توزيع على PH.agentExec → لينك بيفتح
+     المحرّكين (agent-plan.js / agent-exec.js) بيتحمّلوا عند أول طلب بناء،
+     ومش بيتحمّلوا خالص لو المستخدم بيسأل سؤال عادي.
+     ============================================================ */
+  var ENGINES = { plan: "../assets/agent-plan.js", exec: "../assets/agent-exec.js", loading: null };
+
+  function enginesReady() {
+    return !!(root.PH && root.PH.agentPlan && root.PH.agentExec);
+  }
+
+  function loadEngines() {
+    if (enginesReady()) return Promise.resolve(true);
+    if (ENGINES.loading) return ENGINES.loading;
+    ENGINES.loading = new Promise(function (resolve) {
+      var left = 2;
+      function done() { left -= 1; if (left <= 0) resolve(enginesReady()); }
+      [ENGINES.plan, ENGINES.exec].forEach(function (src) {
+        var tag = document.createElement("script");
+        tag.src = src + "?v=" + Date.now();
+        tag.onload = done;
+        tag.onerror = done;
+        document.head.appendChild(tag);
+      });
+    });
+    return ENGINES.loading;
+  }
+
+  /* طلب بناء مشروع؟ (مش سؤال عادي) */
+  var BUILD_RE = /(?:اعمل|اعملي|اعمللي|ابني|ابنيلي|ابنِ|سوي|سوّي|صمم|صممي|انشئ|أنشئ|عايز|محتاج|اعملى)[\s\S]{0,40}(?:تطبيق|برنامج|موقع|صفحة|صفحه|مشروع|لعبة|لعبه|لوحة|حاسبة|سيستم|system|app)|(?:تطبيق|برنامج|موقع|مشروع|لعبة|لوحة|حاسبة)[\s\S]{0,30}(?:مصاريف|مصروف|حساب|فواتير|قائمة|مهام|مخزن|طلاب|درجات|ميزانية|todo)/i;
+
+  function isBuildRequest(text) { return BUILD_RE.test(String(text || "")); }
+
+  function firstKey() {
+    var ids = Object.keys(PROVIDERS);
+    for (var i = 0; i < ids.length; i += 1) {
+      if (MEM_KEYS[ids[i]]) return String(MEM_KEYS[ids[i]]);
+    }
+    return "";
+  }
+
+  function notify() {
+    try { if (root.CoreAgent && typeof root.CoreAgent.onChange === "function") root.CoreAgent.onChange(); } catch (e) {}
+  }
+
+  async function buildProject(request) {
+    var state = readState();
+    state.messages.push({ role: "user", text: request });
+    state.status = "running";
+    writeState(state);
+
+    var ok = await loadEngines();
+    if (!ok || !enginesReady()) {
+      state = readState();
+      state.messages.push({ role: "agent", text: "محرّك المشاريع مش اتحمّل (agent-plan/agent-exec). الصفحة محتاجة تحديث." });
+      state.status = "paused";
+      writeState(state);
+      return state;
+    }
+
+    /* ١) التخطيط الأول — خطوات مرقمة قبل أي تنفيذ */
+    var plan = null;
+    try { plan = await root.PH.agentPlan.build(request); } catch (e) { plan = null; }
+    if (!plan || !Array.isArray(plan.files) || !plan.files.length) {
+      try { plan = root.PH.agentPlan.fallbackPlan ? root.PH.agentPlan.fallbackPlan() : null; } catch (e) { plan = null; }
+    }
+    if (!plan || !Array.isArray(plan.files) || !plan.files.length) {
+      state = readState();
+      state.messages.push({ role: "agent", text: "مقدرتش أطلّع خطة ملفات للطلب ده. اكتب المطلوب في سطرين: إيه الصفحة، وإيه أهم وظيفة فيها." });
+      state.status = "asking";
+      writeState(state);
+      return state;
+    }
+
+    state = readState();
+    state.plan = [{ id: "plan", title: "التخطيط: " + (plan.title || "مشروع"), status: "done", evidence: plan.files.length + " ملف" }]
+      .concat(plan.files.map(function (f) {
+        return { id: f.path, title: "ملف: " + f.path, status: "pending", evidence: f.purpose || "" };
+      }));
+    state.messages.push({
+      role: "agent",
+      text: "الخطة (" + plan.files.length + " ملف) — هوزّعها على المنفّذ المتوازي:\n" +
+        plan.files.map(function (f, i) { return (i + 1) + ") " + f.path + " — " + (f.purpose || "ملف"); }).join("\n")
+    });
+    writeState(state);
+    notify();
+
+    /* ٢) التوزيع */
+    function step(path, status, evidence) {
+      var s = readState();
+      (s.plan || []).forEach(function (row) { if (row.id === path) { row.status = status; row.evidence = evidence || row.evidence; } });
+      writeState(s);
+      notify();
+    }
+
+    var out = await root.PH.agentExec.run(plan, {
+      apiKey: firstKey(),
+      concurrency: 4,
+      onFileStart: function (path) { step(path, "running", "بيكتب…"); },
+      onFileDone: function (path, ms) { step(path, "done", "خلص في " + Math.round(ms / 1000) + " ث"); },
+      onFileError: function (path, message) { step(path, "failed", message); }
+    });
+
+    /* ٣) النتيجة: ملفات حقيقية + مستند واحد بيفتح ويشتغل */
+    state = readState();
+    if (out && out.ok) {
+      var inlined = "";
+      try { inlined = root.PH.agentExec._inlineHtml ? root.PH.agentExec._inlineHtml(out.files) : ""; } catch (e) { inlined = ""; }
+      state.artifact = inlined || (out.files.filter(function (f) { return /index\.html$/i.test(f.path); })[0] || {}).content || "";
+      state.builtBy = "agent-exec";
+      state.projectFiles = out.files.map(function (f) { return { path: f.path, size: String(f.content || "").length }; });
+      state.messages.push({ role: "agent", text: (out.text || "خلص البناء.") + (out.link ? "\nافتح المعاينة من الزرار تحت." : "") });
+      state.status = "finished";
+    } else {
+      var reason = (out && out.errors && out.errors.length)
+        ? out.errors.map(function (e) { return (e.path ? e.path + ": " : "") + e.message; }).join(" · ")
+        : "المنفّذ مرجّعش ملفات.";
+      state.messages.push({ role: "agent", text: reason });
+      state.status = "paused";
+    }
+    state.link = (out && out.link) || "";
+    writeState(state);
+    notify();
+    return state;
+  }
+
   async function answer(text) {
     var state = readState();
     var clean = String(text || "").trim();
     if (!clean) return state;
+
+    /* طلب بناء مشروع → تخطيط ثم توزيع على المنفّذ المتوازي */
+    if (isBuildRequest(clean)) {
+      try { return await buildProject(clean); } catch (error) {
+        var failed = readState();
+        failed.messages.push({ role: "agent", text: "البناء وقف: " + (error && error.message ? error.message : error) });
+        failed.status = "paused";
+        writeState(failed);
+        return failed;
+      }
+    }
+
     state.messages.push({ role: "user", text: clean });
     writeState(state);
 
@@ -430,6 +568,10 @@
     hasKey: hasKey,
     checkArtifact: checkArtifact,
     buildArtifact: buildArtifact,
+    buildProject: buildProject,
+    isBuildRequest: isBuildRequest,
+    loadEngines: loadEngines,
+    onChange: null,
     providerInfo: PROVIDERS,
     askModel: askModel,
     paidEnabled: paidEnabled,
