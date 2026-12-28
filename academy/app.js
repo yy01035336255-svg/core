@@ -12,7 +12,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.9.3";
+  var VERSION = "3.9.4";
   var CONTENT_V = "4.5";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
@@ -277,6 +277,31 @@
   function syncNote(text) {
     var note = document.getElementById("data-note");
     if (note) note.textContent = text;
+  }
+
+  /* السيرفر بيكتب المفتاح ده من كذا صفحة، وكل صفحة بتكتبه باسم مستأجر
+     مختلف (owner / uid / device-xxx)، فبنقراه بالـid بتاعه مهما كان
+     المستأجر اللي كتبه — وإلا التقدّم يفضل على السيرفر ومش بيرجع. */
+  var KV_ROW_ID = "g__" + STORE_KEY;
+  var KV_STAMP = "core.api.kvstamp.g:" + STORE_KEY;
+
+  function pullKey() {
+    var rest = window.YC && window.YC.rest;
+    if (typeof rest !== "function") return Promise.resolve(null);
+    return rest("/rest/v1/tool_state?id=eq." + encodeURIComponent(KV_ROW_ID) + "&select=*").then(function (rows) {
+      var row = (rows || []).filter(function (r) {
+        return r && !r.deleted && String(r.key || "") === "g:" + STORE_KEY;
+      })[0];
+      if (!row || !row.value) return null;
+      var stamp = null;
+      try { stamp = JSON.parse(window.localStorage.getItem(KV_STAMP) || "null"); } catch (e) { stamp = null; }
+      if (stamp && String(stamp) >= String(row.updated_at || "")) return row.value;
+      try {
+        window.localStorage.setItem(STORE_KEY, JSON.stringify(row.value));
+        window.localStorage.setItem(KV_STAMP, JSON.stringify(row.updated_at || new Date().toISOString()));
+      } catch (e) {}
+      return row.value;
+    }).catch(function () { return null; });
   }
 
   function pushNow() {
@@ -1422,11 +1447,11 @@
       if (before !== after) { state = fresh; render(); }
     }
 
-    if (!api || typeof api.kvPull !== "function") { draw(); return; }
+    if (!api || typeof api.kvSet !== "function") { draw(); return; }
 
     var timer = setTimeout(draw, 2500);
     try {
-      api.kvPull().then(function () {
+      pullKey().then(function () {
         clearTimeout(timer);
         afterPull();
       }, function () {
