@@ -108,6 +108,7 @@
     REG[id] = {
       id: id,
       section: def.section || String(id).split(".")[0],
+      sectionName: def.sectionName || "",
       title: def.title,
       desc: def.desc || "",
       params: Array.isArray(def.params) ? def.params : [],
@@ -140,7 +141,7 @@
       var a = REG[id];
       var ready = isReady(a);
       return {
-        id: a.id, section: a.section, sectionName: SECTIONS[a.section] || a.section,
+        id: a.id, section: a.section, sectionName: a.sectionName || SECTIONS[a.section] || a.section,
         title: a.title, desc: a.desc, params: a.params, example: a.example,
         impact: a.impact, level: a.level, enabled: ready,
         reason: ready ? "" : (a.reason || "مش جاهز في الصفحة دي")
