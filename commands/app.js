@@ -77,6 +77,7 @@
         var d = subs[j].data || {};
         var text = [d.text, d.more, d.more2, d.more3].filter(Boolean).join("");
         if (!text) continue;
+        if (String(d.command_id).indexOf("x_") === 0) { await applyReport(rows, d.command_id, d.task_id, text, label, subs[j].created_at); continue; }
         if (d.command_id && d.task_id) { results.push({ command_id: d.command_id, task_id: d.task_id, output: text, by: label, at: subs[j].created_at }); continue; }
         var id = "c_" + subs[j].id;
         if (known[id]) continue;
@@ -94,13 +95,14 @@
     var cfg = rows.filter(function (c) { return c.id === "cfg_roles"; })[0];
     if (cfg && cfg.roles) roles = cfg.roles;
     await loadProviders();
+    ext = rows.filter(function (c) { return !c.deleted && c.id.indexOf("x_") === 0; }).sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
     commands = rows.filter(function (c) { return !c.deleted && c.id.indexOf("c_") === 0; })
       .sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); })
       .map(function (x) {
         x.submissions = results.filter(function (r) { return r.command_id === x.id; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
         return current && x.id === current.id ? Object.assign(current, x) : x;
       });
-    say(extError); draw(); drawKeys(); drawRoles();
+    say(extError); draw(); drawKeys(); drawRoles(); drawExt();
   }
 
   /* كل تغيير من المالك: بنقرا النسخة اللي على السيرفر الأول وبعدين نكتب */
@@ -251,6 +253,165 @@
     await put({ id: "cfg_roles", roles: next, created_at: now() });
     roles = next; rolesDirty = false; rolesSig = ""; down = {};
     $("saved").textContent = "اتحفظ"; drawRoles();
+  }
+
+  /* ---------- أوامر لموديل خارجي: نص جاهز للنسخ + قفل على الملفات + تقرير راجع ---------- */
+  var ext = [], drafts = {}, extSig = "";
+  var XLABEL = { ready: "جاهز للنسخ", sent: "اتبعت", working: "شغال", reported: "رجع بتقرير", done: "خلص", cancelled: "اتلغى" };
+  var XCHIP = { ready: "pending", sent: "running", working: "running", reported: "review", done: "done", cancelled: "failed" };
+  function isOpen(x) { return !x.deleted && x.status !== "done" && x.status !== "cancelled"; }
+  function cleanPaths(text) {
+    var seen = {};
+    return String(text || "").split(/[\n,،]+/).map(function (p) { return p.trim().replace(/[`"']/g, "").replace(/^https?:\/\/github\.com\/[^/]+\/[^/]+\/(blob|tree)\/[^/]+\//, "").replace(/^(\.?\/)+/, "").replace(/\/{2,}/g, "/"); })
+      .filter(function (p) { var k = p.toLowerCase(); if (!p || seen[k]) return false; return (seen[k] = true); });
+  }
+  /* مجلد (آخره /) أو * بيغطي كل اللي جواه */
+  function overlaps(a, b) {
+    a = a.toLowerCase().replace(/\*+$/, ""); b = b.toLowerCase().replace(/\*+$/, "");
+    if (a === "" || b === "" || a === b) return true;
+    return b.indexOf(a.replace(/\/$/, "") + "/") === 0 || a.indexOf(b.replace(/\/$/, "") + "/") === 0;
+  }
+  function clashes(files, list, self) {
+    var out = [];
+    list.forEach(function (x) {
+      if (x.id === self || !isOpen(x)) return;
+      var hit = files.filter(function (f) { return (x.files || []).some(function (g) { return overlaps(f, g); }); });
+      if (hit.length) out.push({ x: x, files: hit });
+    });
+    return out;
+  }
+  function commandText(x, list) {
+    var others = [];
+    list.forEach(function (y) { if (y.id !== x.id && isOpen(y)) others = others.concat(y.files || []); });
+    return [
+      "أنت (" + x.model + ") بتشتغل على مستودع GitHub: yy01035336255-svg/core، فرع main. معاك وكلاء تانيين على نفس المشروع.",
+      "رقم الأمر: " + x.id,
+      "",
+      "المطلوب:",
+      x.desc,
+      "",
+      "ملفات مسؤوليتك (عدّل دول بس):",
+      x.files.map(function (f) { return "- " + f; }).join("\n"),
+      others.length ? "\nملفات محجوزة لأوامر تانية، ممنوع تلمسها:\n" + others.map(function (f) { return "- " + f; }).join("\n") : "",
+      "",
+      "قواعد:",
+      "- اقرا آخر نسخة من كل ملف قبل ما تعدّله، وماتستبدلوش بنسخة قديمة.",
+      "- لو محتاج ملف برّه القايمة، وقف وقول في التقرير، ماتعدّلوش.",
+      "- ماتمسحش شغل موجود، وماتحطش أي مفتاح أو سر في الكود.",
+      "- جرّب اللي عملته قبل ما تقول نجح.",
+      "",
+      "لما تخلص رد بالشكل ده بالظبط:",
+      "النتيجة: نجح أو فشل",
+      "اللي اتعمل: ...",
+      "الملفات اللي اتغيّرت: مسار، مسار",
+      "",
+      "(لو معاك طريقة الإرسال المباشر: command_id=" + x.id + " و task_id=result)"
+    ].join("\n");
+  }
+  function parseReport(text) {
+    var verdict = /النتيجة\s*[:：]\s*(.*)/.exec(text), files = /الملفات[^:：\n]*[:：]\s*([\s\S]*)/.exec(text);
+    var v = verdict ? verdict[1] : "";
+    return { ok: /فشل|مانجحش|ما نجحش/.test(v) ? false : /نجح/.test(v) ? true : null,
+      files: files ? cleanPaths(files[1].split(/\n\s*\n/)[0].replace(/^\s*[-•*]\s*/gm, "")) : [] };
+  }
+  function setReport(x, text, ok, who) {
+    var p = parseReport(text);
+    x.report = { text: String(text).slice(0, 8000), ok: ok === null ? p.ok : ok, files: p.files, at: now(), by: who };
+    x.status = "reported";
+    note(x, who, "رجّع تقرير: " + (x.report.ok === true ? "نجح" : x.report.ok === false ? "فشل" : "من غير نتيجة واضحة"));
+  }
+  async function applyReport(rows, id, kind, text, who, at) {
+    var x = rows.filter(function (r) { return r.id === id; })[0];
+    if (!x || !isOpen(x) || String(at) <= String(x.external_at || "")) return;
+    x.external_at = at;
+    if (kind === "start") { x.status = "working"; note(x, who, "بدأ الشغل"); }
+    else setReport(x, text, null, who);
+    await put(x);
+  }
+  async function createExt() {
+    var desc = $("xdesc").value.trim(), files = cleanPaths($("xfiles").value), model = $("xmodel").value.trim() || "ChatGPT";
+    var warn = $("xwarn"); warn.hidden = true;
+    var stop = function (m) { warn.textContent = m; warn.hidden = false; };
+    if (!desc) return stop("اكتب وصف المطلوب.");
+    if (!files.length) return stop("اكتب ملفات المسؤولية، من غيرها مفيش حماية من التعارض.");
+    var fresh = (await readRows("select=*")).filter(function (r) { return !r.deleted && r.id.indexOf("x_") === 0; });
+    var bad = clashes(files, fresh, "");
+    if (bad.length) return stop("ماتعملش: تعارض على نفس الملف. " + bad.map(function (b) { return b.files.join("، ") + " محجوز لأمر «" + b.x.desc.slice(0, 50) + "» (" + XLABEL[b.x.status] + ")"; }).join(" · ") + ". اقفل الأمر ده الأول أو غيّر الملفات.");
+    var x = { id: newId("x_"), desc: desc.slice(0, 4000), files: files, model: model.slice(0, 40), status: "ready", created_at: now(), events: [] };
+    note(x, me(), "جهّز الأمر");
+    await put(x);
+    /* لو اتنين اتعملوا في نفس اللحظة، الأقدم هو اللي يفضل */
+    var after = (await readRows("select=*")).filter(function (r) { return !r.deleted && r.id.indexOf("x_") === 0 && (r.created_at < x.created_at || (r.created_at === x.created_at && r.id < x.id)); });
+    var late = clashes(files, after, x.id);
+    if (late.length) { x.deleted = true; await put(x); await load(); return stop("ماتعملش: أمر تاني اتحجز على " + late[0].files.join("، ") + " في نفس اللحظة."); }
+    $("xdesc").value = ""; $("xfiles").value = "";
+    await load();
+  }
+  async function actExt(id, change) {
+    try {
+      var x = await readOne(id);
+      if (!x || x.deleted || change(x) === false) throw fail("حالة الأمر اتغيّرت، حدّث الصفحة.");
+      await put(x); await load();
+    } catch (e) { say("ماتمّش: " + e.message); }
+  }
+  function drawExt() {
+    var sig = JSON.stringify(ext);
+    if (sig === extSig) return;
+    extSig = sig;
+    var list = $("xlist"); list.textContent = "";
+    if (!ext.length) { list.appendChild(el("p", "muted", "مفيش أوامر لموديل خارجي لسه.")); return; }
+    ext.forEach(function (x) {
+      var card = el("div", "card xcard");
+      var head = el("div", "head");
+      head.appendChild(el("div", "text", x.desc));
+      head.appendChild(el("span", "chip " + XCHIP[x.status], XLABEL[x.status] || x.status));
+      card.appendChild(head);
+      card.appendChild(el("div", "muted", x.model + " · " + fmt(x.created_at)));
+      var files = el("div", "files", "ملفات المسؤولية: " + x.files.join("  |  ")); files.dir = "auto"; card.appendChild(files);
+      var clash = isOpen(x) ? clashes(x.files, ext, x.id) : [];
+      if (clash.length) card.appendChild(el("div", "warn", "تعارض: نفس الملف في أمر تاني مفتوح (" + clash.map(function (b) { return b.files.join("، "); }).join(" · ") + "). اقفل واحد منهم."));
+      if (x.report) {
+        var r = x.report;
+        card.appendChild(el("div", r.ok === false ? "warn" : "muted", "تقرير " + r.by + ": " + (r.ok === true ? "نجح" : r.ok === false ? "فشل" : "من غير نتيجة واضحة") + (r.files.length ? " · اتغيّر: " + r.files.join("، ") : " · ماذكرش ملفات")));
+        var outside = r.files.filter(function (f) { return !x.files.some(function (g) { return overlaps(f, g); }); });
+        if (outside.length) card.appendChild(el("div", "warn", "عدّل ملفات برّه مسؤوليته: " + outside.join("، ")));
+        card.appendChild(fold(x.id + "r", "نص التقرير", el("pre", "", r.text)));
+      }
+      var text = commandText(x, ext);
+      card.appendChild(fold(x.id + "t", "نص الأمر", el("pre", "", text)));
+      var row = el("div", "row");
+      if (isOpen(x)) {
+        row.appendChild(button("انسخ الأمر", "ok", async function () {
+          var copied = true;
+          try { await navigator.clipboard.writeText(text); } catch (e) { copied = false; open[x.id + "t"] = true; extSig = ""; drawExt(); say("المتصفح منع النسخ. النص مفتوح تحت، انسخه بإيدك."); }
+          if (copied && x.status === "ready") return actExt(x.id, function (y) { if (y.status !== "ready") return false; y.status = "sent"; note(y, me(), "نسخ الأمر وبعته"); });
+        }));
+        if (x.status === "ready" || x.status === "sent") row.appendChild(button("بدأ يشتغل", "", function () { return actExt(x.id, function (y) { if (!isOpen(y)) return false; y.status = "working"; note(y, me(), "علّم إنه شغال"); }); }));
+        card.appendChild(row);
+        var reply = el("textarea"); reply.placeholder = "الزق رد الموديل هنا"; reply.value = drafts[x.id] || "";
+        reply.addEventListener("input", function () { drafts[x.id] = reply.value; });
+        card.appendChild(reply);
+        var send = el("div", "row"), verdict = el("select");
+        [["", "النتيجة من الرد"], ["1", "نجح"], ["0", "فشل"]].forEach(function (o) { var n = el("option", "", o[1]); n.value = o[0]; verdict.appendChild(n); });
+        send.appendChild(verdict);
+        send.appendChild(button("سجّل التقرير", "", function () {
+          var body = reply.value.trim();
+          if (!body) return say("الزق الرد الأول.");
+          drafts[x.id] = "";
+          return actExt(x.id, function (y) { if (!isOpen(y)) return false; setReport(y, body, verdict.value === "" ? null : verdict.value === "1", y.model); });
+        }));
+        card.appendChild(send);
+        var close = el("div", "row");
+        if (x.status === "reported") close.appendChild(button("اعتمد وافتح الملفات", "primary", function () { return actExt(x.id, function (y) { if (y.status !== "reported") return false; y.status = "done"; note(y, me(), "اعتمد وفتح الملفات"); }); }));
+        close.appendChild(button("الغي الأمر", "", function () { if (confirm("تلغي الأمر وتفتح ملفاته؟")) return actExt(x.id, function (y) { y.status = "cancelled"; note(y, me(), "لغى الأمر"); }); }));
+        card.appendChild(close);
+      } else {
+        row.appendChild(button("امسح", "", function () { if (confirm("تمسح الأمر؟")) return actExt(x.id, function (y) { y.deleted = true; }); }));
+        card.appendChild(row);
+      }
+      card.appendChild(fold(x.id + "log", "السجل", el("pre", "", (x.events || []).map(function (e) { return fmt(e.at) + " — " + e.who + ": " + e.text; }).join("\n"))));
+      list.appendChild(card);
+    });
   }
 
   function button(text, cls, fn) {
@@ -572,6 +733,7 @@
   $("kcopy").addEventListener("click", function () {
     navigator.clipboard.writeText($("ktext").textContent).then(function () { $("kcopy").textContent = "اتنسخ"; });
   });
+  $("xmake").addEventListener("click", function () { $("xmake").disabled = true; createExt().catch(function (e) { say("ماتعملش: " + e.message); }).finally(function () { $("xmake").disabled = false; }); });
   $("roles").addEventListener("input", function () { rolesDirty = true; $("saved").textContent = ""; });
   $("rsave").addEventListener("click", function () { saveRoles().catch(function (e) { say("ماتحفظش: " + e.message); }); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
