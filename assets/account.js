@@ -527,7 +527,7 @@
         if (!url || !key) { setStatus("محتاج الرابط والمفتاح الاتنين.", "bad"); return; }
         store.set(SB_STORE.url, url);
         store.set(SB_STORE.key, key);
-        setStatus("اتحفظوا ✓", "ok");
+        setStatus("اتحفظوا","ok");
         refresh();
       });
     }
@@ -544,7 +544,7 @@
             setStatus("اتبعتلك رسالة تأكيد على " + email + ". أكّد الحساب وبعدين دوس «دخول».", "ok");
             return;
           }
-          setStatus("اتعمل الحساب ودخلت ✓", "ok");
+          setStatus("اتعمل الحساب ودخلت","ok");
           document.dispatchEvent(new CustomEvent("core:auth-changed"));
           await sbPullAll();
         }, "بعمل حساب");
@@ -560,10 +560,10 @@
         run(async function () {
           await sbSignIn(email, password);
           passEl.value = "";
-          setStatus("دخلت ✓ — بجيب بياناتك…", "ok");
+          setStatus("دخلت — بجيب بياناتك…","ok");
           document.dispatchEvent(new CustomEvent("core:auth-changed"));
           var result = await sbPullAll();
-          setStatus("دخلت ✓ — " + (result.threads || 0) + " محادثة وذاكرتك اتنزلوا.", "ok");
+          setStatus("دخلت —"+ (result.threads || 0) +"محادثة وذاكرتك اتنزلوا.","ok");
         }, "بدخل");
       });
     }
@@ -610,9 +610,9 @@
         refresh();
         if (passBtn) passBtn.hidden = false;
         if (fromLink.type === "recovery") {
-          setStatus("لينك استعادة كلمة السر شغّال ✓ — اكتب كلمة السر الجديدة فوق واضغط «احفظ كلمة السر الجديدة».", "ok");
+          setStatus("لينك استعادة كلمة السر شغّال — اكتب كلمة السر الجديدة فوق واضغط «احفظ كلمة السر الجديدة».","ok");
         } else {
-          setStatus("دخلت من لينك سوبابيز ✓ — لو عايز تحدد كلمة سر، اكتبها فوق واحفظها.", "ok");
+          setStatus("دخلت من لينك سوبابيز — لو عايز تحدد كلمة سر، اكتبها فوق واحفظها.","ok");
         }
       }).catch(function () {
         refresh();
@@ -630,7 +630,7 @@
           await sbSignOut();
           if (passBtn) passBtn.hidden = true;
         }, "بحفظ كلمة السر").then(function (ok) {
-          if (ok) setStatus("كلمة السر اتغيرت ✓ — سجّل دخولك بالإيميل وكلمة السر الجديدة.", "ok");
+          if (ok) setStatus("كلمة السر اتغيرت — سجّل دخولك بالإيميل وكلمة السر الجديدة.","ok");
         });
       });
     }
