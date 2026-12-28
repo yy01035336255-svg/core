@@ -27,7 +27,7 @@
 
   async function readLink(url) {
     var current = session();
-    if (!current) throw new Error("سجّل دخولك من ⚙️ الأول عشان أقدر أجيب الصفحة.");
+    if (!current) throw new Error("سجّل دخولك من الإعدادات الأول عشان أقدر أجيب الصفحة.");
     var response = await fetch(SITE_HOST + "/functions/v1/readlink", {
       method: "POST",
       headers: { "Authorization": "Bearer " + current.access_token, "Content-Type": "application/json" },
@@ -36,7 +36,7 @@
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      if (reason ==="sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
       if (reason === "not_text") throw new Error("اللينك ده مش صفحة نص — مش قادر ألخّصه.");
       throw new Error("مش قادر أجيب الصفحة (" + reason + ")");
     }
@@ -107,7 +107,7 @@
 
     out.appendChild(el("p", "hint", mode === "ai"
       ? "ملخص بالذكاء الاصطناعي من نص الصفحة."
-      : "ملخص سريع بالكلمات المتكررة — حط مفتاح موديل في ⚙️ وهو يلخّص بالـAI."));
+      :"ملخص سريع بالكلمات المتكررة — حط مفتاح موديل في الإعدادات وهو يلخّص بالـAI."));
   }
 
   function initLinkSumPanel() {
@@ -127,22 +127,22 @@
       actions.hidden = false;
       actions.innerHTML = "";
 
-      var copy = el("button", "mini", "📋 انسخ الملخص");
+      var copy = el("button","mini","انسخ الملخص");
       copy.type = "button";
       copy.addEventListener("click", function () {
-        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ ✓", "ok"); }
+        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ","ok"); }
         catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
       });
       actions.appendChild(copy);
 
-      var save = el("button", "mini primary", "💾 احفظه في مكتبتك");
+      var save = el("button","mini primary","احفظه في مكتبتك");
       save.type = "button";
       save.addEventListener("click", async function () {
-        if (!window.CoreKB) { setStatus("المكتبة مش متاحة — سجّل دخولك من ⚙️.", "bad"); return; }
+        if (!window.CoreKB) { setStatus("المكتبة مش متاحة — سجّل دخولك من الإعدادات.","bad"); return; }
         try {
           await window.CoreKB.save("ملخص: " + (last.title || "لينك").slice(0, 40), last.text, "content");
           try { await window.CoreKB.index(); } catch (error) {}
-          setStatus("اتحفظ في مكتبتك ✓", "ok");
+          setStatus("اتحفظ في مكتبتك","ok");
         } catch (error) { setStatus("مش قادر أحفظ.", "bad"); }
       });
       actions.appendChild(save);
@@ -188,7 +188,7 @@
         };
         render(data, summary, mode);
         buildActions();
-        setStatus("تم ✓", "ok");
+        setStatus("تم","ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة.", "bad");
       } finally {
