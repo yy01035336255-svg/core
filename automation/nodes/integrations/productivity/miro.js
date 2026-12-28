@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://api.miro.com/v2';
-var HINTS = { 401: 'توكن Miro غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على البورد.', 404: 'البورد مش موجود.' };
+var HINTS = { 401: 'توكن Miro غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على البورد.', 404: 'البورد مش موجود.' };
 
 var node = {
  id: 'miro',
@@ -36,7 +36,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'miroToken';
  var token = pick(secrets, [keyName, 'miroToken']);
- if (!token) return fail('توكن Miro مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Miro مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json' };
  var mode = p.mode || 'sticky';
