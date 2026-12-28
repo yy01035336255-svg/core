@@ -130,3 +130,12 @@ service cloud.firestore {
 2. **نقل اللوحة على Cloudflare Pages**: بياخد ١٠ دقايق من حسابه، وبيدي أصل منفصل + headers حقيقية. من غيره، توكن الجلسة يفضل مكشوف لأي صفحة على نفس الدومين.
 3. **تشفير المفاتيح على السيرفر** (`settings.data.keys`) بنفس رمز الخزنة: بيقفل أثر سرقة التوكن، بس معناه إن أي جهاز جديد محتاج الرمز عشان يجيب المفاتيح.
 4. **قواعد Firestore**: **متأجلة** (قرار ٢٨ ديسمبر). مش قادرين ننشرها بالاعتماد الحالي، والـuid اللي في القاعدة مجهول، والخطر نظري. التفاصيل والخيارات في القسم ٤.
+
+## ٧) تحديث ٢٨ ديسمبر ٢٠٢٦ — بند (٣) خلص: كل الصفحات على أصل الـworker
+
+- **الحالة: خلص.** الصفحات دي بتتخدم من `core.yy01035336255.workers.dev` بنفس المسارات: `academy/` · `studio/` · `editor/` · `hub/` · `front/` · `permissions/` · `pharmacy/` · `almostashar/`، ومعاهم `automation/` و`app/` اللي كانوا قبل كده. المسار من غير سلاش بيرجع 301 للمسار بسلاش، وأي مسار مش في القايمة 404 نضيف.
+- **الهيدرز بتتطبق فعليًا** على أصل الـworker (اتقاس على الرد الحي): CSP فيها `frame-ancestors 'none'` و`base-uri 'none'` و`object-src 'none'`، و`X-Frame-Options: DENY`، و`X-Content-Type-Options: nosniff`، و`Referrer-Policy: strict-origin-when-cross-origin`، و`Permissions-Policy`، وHSTS سنة.
+- **GitHub Pages ما اتلمسش** — لسه شغال زي ما هو (كل الصفحات 200)، ولسه هو مصدر الملفات اللي الـworker بيقرا منها. اللي على الـworker **نسخة موازية**، مش نقل، والـPages لسه الاحتياطي.
+- **اللي لسه مفتوح قبل أي نقل:** مفتاح Firebase اللي في `assets/backend-config.js` مقفول على HTTP referrers بتاع `yy01035336255-svg.github.io`. أي نداء من أصل الـworker بيرجع `403 Permission denied on the service` (اتقاس على `accounts:signInWithPassword`). يعني **الدخول من صفحات أصل الـworker مش شغال** لحد ما يوسف يضيف `https://core.yy01035336255.workers.dev/*` في قايمة الـreferrers بتاع المفتاح في Google Cloud.
+- **المكسب الأمني:** أصل مختلف = `localStorage` مختلف، فتوكن الجلسة على أصل الـworker مش مقروء من أي صفحة على github.io (وده البند (أ) في القسم ٣). مايتحسبش مكسب كامل غير بعد ما الصفحات تتنقل فعليًا.
+- **قرار النقل:** ليوسف. مفيش أي إعداد في حسابه اتغير في الشغل ده.
