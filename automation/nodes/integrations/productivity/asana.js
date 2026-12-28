@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://app.asana.com/api/1.0';
-var HINTS = { 401: 'توكن Asana غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على المشروع.', 404: 'المشروع أو المهمة مش موجودة.' };
+var HINTS = { 401: 'توكن Asana غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على المشروع.', 404: 'المشروع أو المهمة مش موجودة.' };
 
 var node = {
  id: 'asana',
@@ -37,7 +37,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'asanaToken';
  var token = pick(secrets, [keyName, 'asanaToken']);
- if (!token) return fail('توكن Asana مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Asana مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
  var mode = p.mode || 'create';
