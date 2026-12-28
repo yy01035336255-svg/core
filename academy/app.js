@@ -12,7 +12,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.9.2";
+  var VERSION = "3.9.3";
   var CONTENT_V = "4.5";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
@@ -246,6 +246,7 @@
     state.at = new Date().toISOString();
     try {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      pushNow();
       return true;
     } catch (e) {
       var full = e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
@@ -262,6 +263,39 @@
     if (!el || !STORE_ISSUE) return;
     el.textContent = STORE_ISSUE;
     el.hidden = false;
+  }
+
+  /* ======================== المزامنة مع السيرفر ========================
+     التقدّم بيتكتب على الجهاز الأول (عشان الأوفلاين)، وبعدها بيتزامن
+     مع الـAPI من خلال YC.data اللي بيتحمّل في الصفحة. لو السيرفر مش
+     راضي، بنقول للمستخدم بصراحة بدل ما يفتكر إنه اتحفظ. */
+  function syncApi() {
+    var api = window.YC && window.YC.data;
+    return api && typeof api.kvSet === "function" ? api : null;
+  }
+
+  function syncNote(text) {
+    var note = document.getElementById("data-note");
+    if (note) note.textContent = text;
+  }
+
+  function pushNow() {
+    var api = syncApi();
+    if (!api) {
+      syncNote("التقدّم محفوظ على الجهاز — السيرفر مش متاح دلوقتي.");
+      return;
+    }
+    var failed = function () {
+      syncNote("مش قادرين نوصل للسيرفر — التقدّم على الجهاز وهيتزامن لوحده لما النت يرجع.");
+    };
+    try {
+      api.kvSet(STORE_KEY, state, "g").then(function (r) {
+        if (r && r.ok) syncNote("التقدّم محفوظ على السيرفر ✓");
+        else failed();
+      }, failed);
+    } catch (e) {
+      failed();
+    }
   }
 
   function isDone(id) { return !!(state.lessons[id] && state.lessons[id].done); }
@@ -1361,10 +1395,53 @@
     });
   }
 
-  /* ======================== البدء ======================== */
+  /* ======================== البدء ========================
+     بنجيب التقدّم من السيرفر الأول (لو فيه) وبعدها بنرسم، عشان الريفريش
+     يرجّع آخر حاجة محفوظة على السيرفر مش آخر حاجة على الجهاز بس.
+     لو النت بطيء بنرسم على 2.5 ثانية ونكمّل في الخلفية. */
+  function boot() {
+    var api = syncApi();
+    var drawn = false;
+
+    function draw() {
+      if (drawn) return;
+      drawn = true;
+      state = load();
+      showStoreIssue();
+      render();
+    }
+
+    function afterPull() {
+      if (!drawn) { draw(); return; }
+      /* الرسم حصل قبل ما رد السيرفر يوصل: لو الحالة اتغيّرت نعيد الرسم */
+      var before = "";
+      try { before = JSON.stringify(state); } catch (e) { before = ""; }
+      var fresh = load();
+      var after = "";
+      try { after = JSON.stringify(fresh); } catch (e) { after = ""; }
+      if (before !== after) { state = fresh; render(); }
+    }
+
+    if (!api || typeof api.kvPull !== "function") { draw(); return; }
+
+    var timer = setTimeout(draw, 2500);
+    try {
+      api.kvPull().then(function () {
+        clearTimeout(timer);
+        afterPull();
+      }, function () {
+        clearTimeout(timer);
+        afterPull();
+      });
+    } catch (e) {
+      clearTimeout(timer);
+      draw();
+    }
+  }
+
   if (IS_APP) {
     document.documentElement.classList.add("is-app");
     bindAndroidBack();
   }
-  render();
+  boot();
 })();
