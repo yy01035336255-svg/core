@@ -300,8 +300,8 @@
     return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
       "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
       "<title>" + name + "</title><style>body{font-family:Tahoma,sans-serif;background:#f7f7f5;color:#16211d;margin:0;padding:24px;line-height:1.8}" +
-      "h1{color:#0f6b57;font-size:1.5rem}.box{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:16px;margin:14px 0}" +
-      "b{color:#0f6b57}</style></head><body><h1>" + name + "</h1>" +
+      "h1{color:#111111;font-size:1.5rem}.box{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:16px;margin:14px 0}" +
+      "b{color:#111111}</style></head><body><h1>" + name + "</h1>" +
       "<div class='box'><b>لمين:</b> " + who + "</div>" +
       "<div class='box'><b>أهم وظيفة:</b> " + must + "</div>" +
       "<div class='box'><b>المحتوى:</b> " + content + "</div>" +
