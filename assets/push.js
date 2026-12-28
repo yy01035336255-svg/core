@@ -134,9 +134,9 @@
         applicationServerKey: keyBytes(VAPID_PUBLIC)
       });
       await saveSubscription(sub);
-      setStatus("إشعارات التليفون شغالة ✓ — هتوصلك حتى لو التطبيق مقفول.", "ok");
+      setStatus("إشعارات التليفون شغالة — هتوصلك حتى لو التطبيق مقفول.","ok");
       var btn = $("push-enable");
-      if (btn) { btn.textContent = "الإشعارات شغالة ✓"; btn.disabled = true; }
+      if (btn) { btn.textContent = "الإشعارات شغالة"; btn.disabled = true; }
     } catch (error) {
       setStatus("مش قادر أفعّل الإشعارات: " + (error && error.message ? error.message : "خطأ"), "bad");
     }
@@ -174,7 +174,7 @@
     if (!onBtn) return;
 
     if (store.get("core.push.on", "")) {
-      onBtn.textContent = "الإشعارات شغالة ✓";
+      onBtn.textContent = "الإشعارات شغالة";
       onBtn.disabled = true;
       if (statusEl) statusEl.textContent = "مفعّلة — هتوصلك حتى لو التطبيق مقفول.";
     }
