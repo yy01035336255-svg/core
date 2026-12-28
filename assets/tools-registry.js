@@ -91,6 +91,7 @@
     { id: "page-api", name: "APIs", desc: "كل الـAPIs اللي عملتها في مكان واحد.", group: "صفحات", path: "api/" },
     { id: "page-books", name: "الحسابات", desc: "دفاتر الحسابات والقيود.", group: "صفحات", path: "books/" },
     { id: "page-code", name: "البرمجة", desc: "بناء أكواد ومشاريع من صفحة واحدة.", group: "صفحات", path: "code/" },
+  { id: "page-commands", name: "الأوامر", desc: "أوامر المنصة وتنفيذها", group: "صفحات", path: "commands/" },
     { id: "page-content", name: "المحتوى", desc: "استوديو المحتوى: كتابة وتوليد.", group: "صفحات", path: "content/" },
     { id: "page-data", name: "البيانات", desc: "البيانات والنسخ الاحتياطي.", group: "صفحات", path: "data/" },
     { id: "page-dev", name: "المطوّر", desc: "استوديو المطوّر: مشاريع وأكواد.", group: "صفحات", path: "dev/" },
