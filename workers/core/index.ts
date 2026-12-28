@@ -18,6 +18,7 @@ import cfPublish from "../cf_publish/index.ts";
 import automationEngine, { runDueAutomations } from "./automation-engine.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
+import { permissionsRoute, oauthRoute } from "./permissions.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 
@@ -36,7 +37,7 @@ export interface Env {
 }
 
 /* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api"];
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
@@ -49,7 +50,7 @@ const LIMITS = {
 const LIMITED_A11Y = ["poll", "report"];
 
 /* المسارات اللي بتتقري/بتتكتب من غير جلسة (لينك الفورم، الموقع المنشور، API عامة) */
-const PUBLIC_ROUTES = ["forms", "site", "mini-api", "push"];
+const PUBLIC_ROUTES = ["forms", "site", "mini-api", "push", "oauth"];
 
 function routerJson(body: unknown, status = 200): Response {
   return sharedJson(body, status);
@@ -169,6 +170,18 @@ export default {
 
       return routerJson({ error: "method_not_allowed" }, 405);
     }
+
+    /* ---------- /api/permissions: صفحة الصلاحيات (جلسة صاحبها بس) ----------
+       الصفحة بتاخد الحالة، بتوصل وتفصل، وبتوقف الوكيل. التوكنز بتتخزن
+       مشفّرة على السيرفر ومابترجعش في أي رد. */
+    if (route === "api" && sub === "permissions") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+      return await permissionsRoute(req, env, ctx);
+    }
+
+    /* ---------- /oauth/google/callback: رجوع جوجل من غير جلسة ----------
+       بيتحقق من الـstate اللي اتخزن على السيرفر، وبيحوّل الكود لتوكنز. */
+    if (route === "oauth") return await oauthRoute(req, env, url);
 
     if (route === "jobs") return await jobs(req, env, ctx);
     if (route === "schedules") return await schedules(req, env, ctx);

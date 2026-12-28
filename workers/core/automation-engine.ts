@@ -13,6 +13,7 @@ import { registryFromNodes } from "../../automation/engine/bridge.js";
 import { SERVER_NODES } from "../../automation/engine/server-nodes.js";
 import { NODES, catalog } from "../../automation/nodes/index.js";
 import { safeRequest } from "./automation-fetch.ts";
+import { agentPaused, moneyLockHit } from "./permissions.ts";
 
 export interface AutoCtx { uid: string; ip: string }
 
@@ -265,6 +266,8 @@ async function executeAndStore(env: any, uid: string, workflowId: string, source
 
 /** بينده من الـcron كل دقيقة: بيشغّل الووركفلوهات اللي ميعادها جه (اتنين كتير في الدقيقة). */
 export async function runDueAutomations(env: any): Promise<number> {
+  /* الوكيل موقوف من صفحة الصلاحيات؟ مفيش تشغيل مجدول خالص. */
+  if (await agentPaused(env)) return 0;
   const now = Date.now();
   let rows: Record<string, any>[] = [];
   try { rows = await listDocs(env, WORKFLOWS, { limit: 400 }); } catch { return 0; }
@@ -384,6 +387,10 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
 
   /* ---------- تشغيل ---------- */
   if (action === "run") {
+    /* زرار الإيقاف الكلي: حالة على السيرفر، مش إعداد في المتصفح. */
+    if (await agentPaused(env)) {
+      return fail("agent_paused", "الوكيل موقوف من صفحة الصلاحيات — شغّله الأول.", 423);
+    }
     let source: any = null;
     let workflowId = "";
     if (body.workflow && typeof body.workflow === "object") {
@@ -403,6 +410,12 @@ export default async function automationEngine(req: Request, env: any, ctx: Auto
 
     const input = body.input && typeof body.input === "object" ? body.input : {};
     if (JSON.stringify(input).length > 50_000) return fail("input_too_big", "بيانات الدخل أكبر من ٥٠ كيلو.", 413);
+
+    /* القفل المالي: ثابت في الكود — أي إجراء فيه دفع أو استلام فلوس بيقف هنا. */
+    const money = moneyLockHit(source, input);
+    if (money) {
+      return fail("money_approval_required", "الإجراء ده فيه فلوس، فلازم موافقة مستر يوسف قبل التنفيذ. القفل ده ثابت مش إعداد.", 402, { lock: "fixed", reason: money });
+    }
 
     const { run, runDocId } = await executeAndStore(env, ctx.uid, workflowId, source, input);
     return json({ ok: run.status !== "failed", run: uiRun(run), run_id: runDocId || run.id, saved: Boolean(runDocId) });
