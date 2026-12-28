@@ -25,10 +25,23 @@ import nats from './nats.js';
 import temporal from './temporal.js';
 import webhooksite from './webhooksite.js';
 import mcp from './mcp.js';
+import mailgun from './mailgun.js';
+import resend from './resend.js';
+import brevo from './brevo.js';
+import dialog360 from './dialog360.js';
+import drift from './drift.js';
+import hasura from './hasura.js';
+import milvus from './milvus.js';
+import cockroach from './cockroach.js';
+import snowflake from './snowflake.js';
+import bigquery from './bigquery.js';
+import astra from './astra.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
   n8n, airflow, prefect, dagster, kestra, nodeRed, activepieces, budibase,
-  rabbitmq, kafka, nats, temporal, webhooksite, mcp
+  rabbitmq, kafka, nats, temporal, webhooksite, mcp,
+  mailgun, resend, brevo, dialog360, drift,
+  hasura, milvus, cockroach, snowflake, bigquery, astra
 ];
 export default NODES;

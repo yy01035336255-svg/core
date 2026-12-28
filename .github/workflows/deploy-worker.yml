@@ -14,6 +14,10 @@ on:
     paths:
       - "workers/**"
       - "automation/engine/**"
+      # عُقد الأتمتة بتتحمّل جوه الباندل (workers/core/automation-engine.ts بيستورد
+      # automation/nodes/index.js)، فأي عقدة جديدة لازم تعيد بناء الـworker
+      # وإلا اللوحة هتعرضها والمحرك يقول «نوع العقدة مش معروف».
+      - "automation/nodes/**"
 
 permissions:
   contents: read

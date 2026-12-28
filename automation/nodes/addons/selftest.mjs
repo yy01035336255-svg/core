@@ -44,6 +44,17 @@ const ROUTES = {
   'GET /tmp/api/v1/namespaces': [200, { namespaces: [{ namespaceInfo: { name: 'default', state: 'REGISTERED' }, config: { workflowExecutionRetentionTtl: '24h' } }] }],
   'POST /token': [200, { uuid: 'abc-123-def', created_at: '2026-12-28T00:00:00Z' }],
   'GET /token/abc-123-def/requests': [200, { data: [{ method: 'POST', ip: '1.2.3.4', created_at: '2026-12-28T00:00:00Z', content: '{"hello":1}' }] }],
+  'POST /v3/mg.example.com/messages': [200, { id: '<2026@mg.example.com>', message: 'Queued. Thank you.' }],
+  'POST /emails': [200, { id: 're_123456' }],
+  'POST /v3/smtp/email': [201, { messageId: '<2026@smtp-relay.brevo.com>' }],
+  'POST /messages': [200, { messages: [{ id: 'wamid.TEST123' }] }],
+  'GET /contacts': [200, { data: [{ id: 1, attributes: { email: 'a@example.com', name: 'عميل' }, createdAt: 1700000000 }] }],
+  'POST /v1/graphql': [200, { data: { users: [{ id: 1 }, { id: 2 }] } }],
+  'POST /v2/vectordb/collections/list': [200, { code: 0, data: ['docs', 'faq'] }],
+  'GET /api/v1/clusters': [200, { clusters: [{ id: 'c1', name: 'shop', state: 'CREATED', plan: 'SERVERLESS', regions: [{ name: 'eu-central-1' }] }] }],
+  'POST /api/v2/statements': [200, { statementHandle: 'h1', resultSetMetaData: { rowType: [{ name: 'V' }] }, data: [['8.30.1']] }],
+  'POST /bigquery/v2/projects/proj1/queries': [200, { schema: { fields: [{ name: 'ok' }] }, rows: [{ f: [{ v: '1' }] }], totalRows: '1' }],
+  'GET /api/rest/v2/keyspaces': [200, { data: ['shop', 'crm'] }],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -51,7 +62,7 @@ const seen = [];
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const key = req.method + ' ' + url.pathname;
-  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || '' });
+  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || req.headers['api-key'] || req.headers['x-hasura-admin-secret'] || req.headers['x-cassandra-token'] || req.headers['d360-api-key'] || '' });
   const hit = ROUTES[key];
   if (!hit) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ message: 'no route ' + key })); }
   res.writeHead(hit[0], { 'Content-Type': 'application/json' });
@@ -67,7 +78,15 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://login.microsoftonline.com', MOCK)
   .replace('https://management.azure.com', MOCK)
   .replace('https://compute.googleapis.com', MOCK)
-  .replace('https://webhook.site', MOCK), opts);
+  .replace('https://webhook.site', MOCK)
+  .replace('https://api.mailgun.net', MOCK)
+  .replace('https://api.resend.com', MOCK)
+  .replace('https://api.brevo.com', MOCK)
+  .replace('https://waba-v2.360dialog.io', MOCK)
+  .replace('https://driftapi.com', MOCK)
+  .replace('https://cockroachlabs.cloud', MOCK)
+  .replace('https://bigquery.googleapis.com', MOCK)
+  .replace(/https:\/\/[a-z0-9.-]+\.snowflakecomputing\.com/, MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -245,6 +264,67 @@ await check('mcp: قايمة الأدوات', async () => {
   assert(r.ok && r.data.count === 2 && r.data.items[0].name === 'echo', JSON.stringify(r.data));
   assert(seen.some(s => s.key === 'POST /mcp'), 'مسألش الـMCP server');
   return 'أداتين: echo, search';
+});
+
+await check('mailgun: إرسال', async () => {
+  const r = await run(byId.mailgun, { domain: 'mg.example.com', from: 'me@example.com', to: 'a@example.com', subject: 'hi', text: 'نص' }, { mailgunKey: 'key-123456789' });
+  assert(r.ok, r.error);
+  assert(/2026@mg/.test(r.data.id), JSON.stringify(r.data));
+  assert(seen.some(s => s.key === 'POST /v3/mg.example.com/messages' && /^Basic /.test(s.auth)), 'Basic auth مش واصل');
+  return 'id: ' + r.data.id;
+});
+await check('resend: إرسال', async () => {
+  const r = await run(byId.resend, { from: 'a@example.com', to: 'b@example.com', subject: 'hi', html: '<p>x</p>' }, { resendKey: 're_123456789' });
+  assert(r.ok && r.data.id === 're_123456', JSON.stringify(r));
+  return 'id: re_123456';
+});
+await check('brevo: إرسال', async () => {
+  const r = await run(byId.brevo, { from: 'a@example.com', to: 'b@example.com', subject: 'hi', html: '<p>x</p>' }, { brevoKey: 'xkeysib-123456' });
+  assert(r.ok && /smtp-relay/.test(r.data.messageId), JSON.stringify(r));
+  assert(seen.some(s => s.key === 'POST /v3/smtp/email' && s.auth === 'xkeysib-123456'), 'api-key مش واصل');
+  return 'messageId: ' + r.data.messageId;
+});
+await check('360dialog: رسالة واتساب', async () => {
+  const r = await run(byId.dialog360, { to: '+20 101 234 5678', text: 'أهلاً' }, { dialog360Key: 'd360-123456' });
+  assert(r.ok && r.data.messageId === 'wamid.TEST123', JSON.stringify(r));
+  assert(r.data.to === '201012345678', 'تنضيف الرقم غلط: ' + r.data.to);
+  return 'wamid + الرقم اتنضّف لـ' + r.data.to;
+});
+await check('drift: جهات الاتصال', async () => {
+  const r = await run(byId.drift, { limit: 10 }, { driftToken: 'drift-123456' });
+  assert(r.ok && r.data.count === 1 && r.data.items[0].email === 'a@example.com', JSON.stringify(r));
+  return 'جهة اتصال واحدة';
+});
+await check('hasura: GraphQL', async () => {
+  const r = await run(byId.hasura, { url: MOCK, query: 'query { users { id } }' }, { hasuraSecret: 'hasura-123456' });
+  assert(r.ok && r.data.data.users.length === 2, JSON.stringify(r));
+  assert(seen.some(s => s.key === 'POST /v1/graphql' && s.auth === 'hasura-123456'), 'x-hasura-admin-secret مش واصل');
+  return '٢ مستخدم';
+});
+await check('milvus: المجموعات', async () => {
+  const r = await run(byId.milvus, { url: MOCK, db: 'default' }, { milvusToken: 'milvus-123456' });
+  assert(r.ok && r.data.count === 2, JSON.stringify(r));
+  return 'مجموعتين: docs, faq';
+});
+await check('cockroach: الكلاسترز', async () => {
+  const r = await run(byId.cockroach, {}, { cockroachKey: 'cc-12345678' });
+  assert(r.ok && r.data.items[0].name === 'shop', JSON.stringify(r));
+  return 'كلاستر shop';
+});
+await check('snowflake: استعلام', async () => {
+  const r = await run(byId.snowflake, { account: 'ab12345.eu-central-1', sql: 'select current_version()' }, { snowflakeToken: 'pat-12345678' });
+  assert(r.ok && r.data.rows === 1 && r.data.columns[0] === 'V', JSON.stringify(r));
+  return 'صف واحد · عمود V';
+});
+await check('bigquery: استعلام', async () => {
+  const r = await run(byId.bigquery, { project: 'proj1', sql: 'select 1 as ok' }, { gcpToken: 'ya29-mock-123456' });
+  assert(r.ok && r.data.items[0].ok === '1', JSON.stringify(r));
+  return 'ok=1';
+});
+await check('astra: الكيز سبيسز', async () => {
+  const r = await run(byId.astra, { endpoint: MOCK, action: 'keyspaces' }, { astraToken: 'AstraCS:mock123' });
+  assert(r.ok && r.data.count === 2, JSON.stringify(r));
+  return 'keyspaces: shop, crm';
 });
 
 server.close();
