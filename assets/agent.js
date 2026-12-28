@@ -3386,6 +3386,10 @@
     if (!raw) {
       return settle({ ok: false, text: "اكتب أمر الأول." }, "", raw, started);
     }
+    /* المفتاح الرئيسي: لو الإيجنت متوقف، مفيش تنفيذ من أي واجهة. */
+    if (window.PH && window.PH.agentPaused) {
+      return settle({ ok: false, text: "الإيجنت متوقف — شغّله من المفتاح في الشريط العائم." }, "stopped", raw, started);
+    }
     if (ATTACK_RE.test(raw)) {
       return settle({ ok: false, refused: true, text: REFUSAL }, "رفض", raw, started);
     }
@@ -4243,6 +4247,36 @@
     rules: { list: rulesLoad, add: ruleAdd, match: rulesMatch, learn: ruleLearn, KEY: RULES_KEY },
     kb: { index: kbIndex, ask: kbAsk, list: kbLoad, KEY: KB_KEY },
     skills: TOOL_ORDER
+  };
+
+  /* ============================================================
+     عقد واحد بين الإيجنت وباقي المنصة: PH.agent.run(text, opts)
+     ------------------------------------------------------------
+     الشريط العائم وأي أداة بتنادي الإيجنت من هنا. قبل كده PH.agent
+     ماكانش موجود خالص، فاللي بينادي عليه كان بيلاقي PH.agentExec
+     (بيبني مشاريع) ويرجع فاضي. الشكل اللي بيرجع: {ok, text, steps}.
+     ============================================================ */
+  window.PH = window.PH || {};
+  window.PH.agent = window.PH.agent || {};
+  window.PH.agent.run = function (text, opts) {
+    var o = opts || {};
+    if (o.signal && o.signal.aborted) return Promise.reject(new Error("aborted"));
+    return Promise.resolve().then(function () {
+      return window.CoreAgent.run(text);
+    }).then(function (res) {
+      if (o.signal && o.signal.aborted) throw new Error("aborted");
+      var entry = (res && res.entry) || {};
+      var note = String(entry.note || entry.text || "").trim();
+      return {
+        ok: entry.ok !== false,
+        text: note || (entry.ok === false ? "مش تمام" : "خلص"),
+        need: entry.need || "",
+        link: entry.link || "",
+        steps: [],
+        entry: entry,
+        log: (res && res.log) || []
+      };
+    });
   };
 
   if (document.readyState === "loading") {

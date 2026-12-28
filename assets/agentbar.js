@@ -1175,8 +1175,22 @@
     if (PH.agent && typeof PH.agent.run === "function") {
       return function (text, opts) { return PH.agent.run(text, opts); };
     }
-    if (typeof PH.agentExec === "function") {
-      return function (text) { return PH.agentExec(text); };
+    /* المحرّك الحقيقي اللي بينفّذ أوامر المنصة هو window.CoreAgent.run.
+       قبل كده الشريط كان بيقع على PH.agentExec (اللي بيبني مشاريع من خطة)،
+       فأي أمر مش تنقّل كان بيرجع {} فاضي واللوحة تقول مفيش نتيجة. */
+    if (root.CoreAgent && typeof root.CoreAgent.run === "function") {
+      return function (text) {
+        return Promise.resolve().then(function () { return root.CoreAgent.run(text); }).then(function (res) {
+          var entry = (res && res.entry) || {};
+          return {
+            ok: entry.ok !== false,
+            text: String(entry.note || entry.text || ""),
+            need: entry.need || "",
+            link: entry.link || "",
+            steps: []
+          };
+        });
+      };
     }
     return null;
   }
@@ -1226,7 +1240,21 @@
   function start(text) {
     text = String(text == null ? "" : text).trim();
     if (!text) return;
-    if (!state.on) setOn(true);
+    /* المفتاح الرئيسي بيحكم: لو الإيجنت متوقف، الأمر مبيتنفّذش —
+       كان قبل كده بيشغّل نفسه من تاني لوحده، فالإيقاف ماكانش إيقاف. */
+    if (!state.on) {
+      state.request = text;
+      state.steps = [];
+      state.result = "";
+      state.note = "الإيجنت متوقف — دوس مفتاح التشغيل فوق.";
+      state.running = false;
+      state.mode = "task";
+      setStatus("stopped");
+      showPanel("task");
+      renderPanel();
+      pushLog({ text: text, status: "stopped", note: "الإيجنت متوقف" });
+      return;
+    }
     if (!state.session.active) startSession();
     if (state.running) stop("replace", true);
 
@@ -1245,11 +1273,8 @@
     // ١) تنقّل محلي فوري: «افتح المخزون» / «اقفل اللوحة»
     var local = tryLocal(text);
     if (local) {
-      if (local.screen) {
-        state.steps.push({ id: "", title: "فتحت شاشة " + local.screen.label, status: "done", detail: "" });
-      } else if (local.close) {
-        state.steps.push({ id: "", title: "قفلت اللوحة", status: "done", detail: "" });
-      }
+      /* النتيجة نفسها بتظهر في سطر الرد، فمفيش خطوة منفصلة بنفس النص
+         (كانت بتطلع مرتين ورا بعض). */
       finish(token, "done", local.text, "", []);
       return;
     }
@@ -1397,6 +1422,12 @@
     buildBar();
     setupMic();
     watchSpeech();
+    /* المفتاح محفوظ من آخر مرة: لازم المحرّك يعرف إنه متوقف من أول تحميل،
+       مش بعد ما حد يدوس المفتاح. */
+    root.PH = root.PH || {};
+    root.PH.agentPaused = !state.on;
+    if (orb) orb.setAttribute("data-on", state.on ? "1" : "0");
+    if (bar) bar.setAttribute("data-on", state.on ? "1" : "0");
     setStatus("idle");
     setView(state.view);
     renderPanel();
