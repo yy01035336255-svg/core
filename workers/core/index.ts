@@ -6,7 +6,7 @@ import { appUserId } from "../_shared/owner.ts";
 import { clientIp, json as sharedJson, preflight } from "../_shared/http.ts";
 import readlink from "../readlink/index.ts";
 import * as a11y from "../a11y/index.ts";
-import jobs, { runQueue } from "../jobs/index.ts";
+import jobs, { runQueue, syncDailyReport } from "../jobs/index.ts";
 import schedules, { tickSchedules } from "../schedules/index.ts";
 import board from "../board/index.ts";
 import forms from "../forms/index.ts";
@@ -191,6 +191,10 @@ export default {
       try { await runQueue(env, 5); } catch { /* نفس الحكاية */ }
       try { await runDueAutomations(env); } catch { /* الأتمتة المجدولة مش حرجة */ }
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
+      // جسر التقرير اليومي: كل ١٠ دقايق بيحاول، والكتابة نفسها مرة واحدة في اليوم.
+      if (minute % 10 === 0) {
+        try { await syncDailyReport(env); } catch { /* الجسر مش حرج */ }
+      }
       if (minute % 5 === 0) {
         try { await sendPushes(env); } catch { /* الإشعارات مش حرجة */ }
       }
