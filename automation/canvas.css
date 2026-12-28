@@ -301,3 +301,6 @@
 /* ---------- فلتر سجل التشغيل ---------- */
 .au-log-filter { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
 .au-log-filter .au-btn { min-width:64px; }
+
+/* الحقول اللي بتتخفي بـhidden — .au-field عندها display فبتتغلّب على hidden */
+.au-field[hidden] { display: none; }
