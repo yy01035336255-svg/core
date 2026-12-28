@@ -370,10 +370,6 @@
     '.thread{min-width:0;overflow-wrap:anywhere}' +
     '.composer,.composer textarea{min-width:0}' +
     '#sec-panel{min-width:0}' +
-    /* الشاشة على قد اللي فيها: الكومبوزر يتبع آخر رسالة، والفراغ يروح تحت (٢٩/١٢/٢٠٢٦) */
-    '.section-ai{justify-content:flex-start}' +
-    '.section-ai .thread{flex:0 1 auto}' +
-    '.section-ai .thread-empty{max-width:42ch}' +
     '}' +
     /* زرار «اقفل الخزنة» كان قاعد فوق خانة الكتابة وبيغطيها — بيطلع فوقها وبره زرار الإيجنت (٢٩/١٢/٢٠٢٦) */
     '@media (max-width:900px){' +
