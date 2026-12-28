@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://api.github.com';
-var HINTS = { 401: 'توكن GitHub غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على الريبو.', 404: 'الريبو أو الـ issue مش موجود.', 422: 'راجع البيانات (ممكن عنوان مكرر أو فرع مش موجود).' };
+var HINTS = { 401: 'توكن GitHub غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على الريبو.', 404: 'الريبو أو الـ issue مش موجود.', 422: 'راجع البيانات (ممكن عنوان مكرر أو فرع مش موجود).' };
 
 var node = {
  id: 'github',
@@ -20,7 +20,7 @@ var node = {
  options: [{ value: 'issue', label: 'issue جديد' }, { value: 'comment', label: 'تعليق' },
  { value: 'pr', label: 'Pull Request' }, { value: 'list', label: 'قراءة issues' }] },
  { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'githubToken' },
- { key: 'owner', label: 'المالك', type: 'text', required: true, default: '', placeholder: 'yy01035336255-svg' },
+ { key: 'owner', label: 'المالك', type: 'text', required: true, default: '', placeholder: 'your-username' },
  { key: 'repo', label: 'الريبو', type: 'text', required: true, default: '', placeholder: 'core' },
  { key: 'title', label: 'العنوان', type: 'text', required: true, default: '', showIf: { field: 'mode', in: ['issue', 'pr'] } },
  { key: 'body', label: 'النص', type: 'code', required: false, default: '{{input}}', showIf: { field: 'mode', in: ['issue', 'pr', 'comment'] } },
@@ -41,7 +41,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'githubToken';
  var token = pick(secrets, [keyName, 'githubToken']);
- if (!token) return fail('توكن GitHub مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن GitHub مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var owner = template(p.owner, scope).trim();
  var repo = template(p.repo, scope).trim();
