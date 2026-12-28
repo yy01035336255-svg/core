@@ -106,6 +106,9 @@
     var ok = true;
     Object.keys(dump.data).forEach(function (k) {
       if (!rawSet(k, dump.data[k])) ok = false;
+      try {
+        if (root.YC && root.YC.data && root.YC.data.canSync && root.YC.data.canSync(k)) root.YC.data.push(k, dump.data[k]);
+      } catch (e) {}
     });
     return ok;
   }
@@ -161,8 +164,12 @@
   }
 
   function write(name, value) {
+    /* معرّفات الصفوف بتتولد هنا قبل الحفظ، عشان الـAPI يمسك نفس الصف */
+    try { if (root.YC && root.YC.data && root.YC.data.ensureIds) root.YC.data.ensureIds(value); } catch (e) {}
     var ok = rawSet(name, value);
     if (!ok) { fail(name, "التخزين في المتصفح ممتلئ"); return false; }
+    /* الكتابة بتمشي على الـAPI كمان — من غير ما الشاشة تستنى */
+    try { if (root.YC && root.YC.data && root.YC.data.canSync && root.YC.data.canSync(name)) root.YC.data.push(name, value); } catch (e) {}
     LAST = { ok: true, key: name, at: new Date().toISOString(), reason: "" };
     try { root.document.dispatchEvent(new CustomEvent("core:data", { detail: { key: name } })); } catch (e) {}
     return true;
@@ -348,10 +355,26 @@
   try { migrateOnce(); } catch (e) {}
   try { repairStockNames(); } catch (e) {}
 
+  /* المزامنة مع الـAPI: نفس البيانات اللي في الكاش، من غير ما الشاشة تتغيّر */
+  function syncNow() {
+    try {
+      if (root.YC && root.YC.data && root.YC.data.pullAll) return root.YC.data.pullAll(true);
+    } catch (e) {}
+    return Promise.resolve({ ok: false, error: "طبقة المزامنة مش متحمّلة" });
+  }
+  function apiStatus() {
+    try {
+      if (root.YC && root.YC.data && root.YC.data.status) return root.YC.data.status();
+    } catch (e) {}
+    return { ok: false, error: "طبقة المزامنة مش متحمّلة" };
+  }
+
   root.CoreData = {
     keys: KEYS,
     read: read,
     write: write,
+    syncNow: syncNow,
+    apiStatus: apiStatus,
     lastSave: function () { return LAST; },
     dumpAll: dumpAll,
     restoreAll: restoreAll,
