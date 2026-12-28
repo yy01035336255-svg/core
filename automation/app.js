@@ -833,7 +833,11 @@
         var ms = Date.now() - started;
         if (res && res.ok) {
           results[node.id] = { status: "ok", output: res.data, ms: ms };
-          input = res.data;
+          /* بنمرّر بيانات العقدة اللي قبلها معاها، عشان اللي بعد «شرط» يقدر
+             يقرا الرد الأصلي (input.json / input.text) مش بس نتيجة الشرط. */
+          input = (res.data && typeof res.data === "object" && !Array.isArray(res.data) && input && typeof input === "object" && !Array.isArray(input))
+            ? Object.assign({}, input, res.data)
+            : res.data;
         } else {
           results[node.id] = { status: "error", error: friendlyError(res && (res.error || res.message)), ms: ms };
           stopped = results[node.id].error;
@@ -864,6 +868,107 @@
       setStatus("تمام", "ok");
       toast("خلص على جهازك — " + okCount + " عقدة نجحت");
     }
+  }
+
+  /* ---------------- القوالب الجاهزة ----------------
+     كل قالب مخطط كامل (٢–٤ عُقد) بيشتغل في المتصفح من غير تسجيل دخول،
+     وكل الروابط اللي فيه بتسمح بالطلب من المتصفح (CORS). */
+  var TEMPLATES = [
+    {
+      id: "watch",
+      name: "مراقبة موقع",
+      desc: "يقرا رد الموقع ويتأكد إن فيه كلمة معيّنة، ولو لقاها يجهّز تنبيه.",
+      build: function () {
+        var http = makeNode("http", 620, 140, { method: "GET", url: "https://api.github.com/repos/yy01035336255-svg/core", timeoutMs: 15000 });
+        var cond = makeNode("condition", 320, 140, { combinator: "and", conditions: [{ left: "input.json.full_name", op: "contains", right: "core" }] });
+        var set = makeNode("set", 20, 140, { values: [{ key: "alert", value: "الكلمة موجودة في الرد" }, { key: "status", value: "{{input.status}}" }] });
+        return { nodes: [http, cond, set], edges: [edge(http, cond), edge(cond, set)] };
+      }
+    },
+    {
+      id: "price",
+      name: "سعر منتج",
+      desc: "يجيب السعر الحالي من API، ولو نزل تحت رقم معيّن يجهّز تنبيه بالسعر.",
+      build: function () {
+        var http = makeNode("http", 620, 140, { method: "GET", url: "https://api.coinbase.com/v2/prices/BTC-USD/spot", timeoutMs: 15000 });
+        var cond = makeNode("condition", 320, 140, { combinator: "and", conditions: [{ left: "input.json.data.amount", op: "lt", right: "200000" }] });
+        var set = makeNode("set", 20, 140, { values: [{ key: "alert", value: "السعر نزل تحت الحد" }, { key: "price", value: "{{input.json.data.amount}}" }] });
+        return { nodes: [http, cond, set], edges: [edge(http, cond), edge(cond, set)] };
+      }
+    },
+    {
+      id: "daily",
+      name: "ملخص يومي",
+      desc: "يجيب قايمة من API، يفلترها بشرط، ويعدّ اللي فاضل.",
+      build: function () {
+        var http = makeNode("http", 620, 140, { method: "GET", url: "https://api.github.com/repos/yy01035336255-svg/core/commits?per_page=10", timeoutMs: 15000 });
+        var filter = makeNode("filter", 320, 140, { path: "input.json", combinator: "and", conditions: [{ left: "item.commit.author.date", op: "contains", right: "2026" }] });
+        var agg = makeNode("aggregate", 20, 140, { path: "input.items", operation: "count" });
+        return { nodes: [http, filter, agg], edges: [edge(http, filter), edge(filter, agg)] };
+      }
+    },
+    {
+      id: "text",
+      name: "تحويل نص",
+      desc: "يجيب نص من API، يستخرج منه حقل، ويتأكد إنه مش فاضي.",
+      build: function () {
+        var http = makeNode("http", 620, 140, { method: "GET", url: "https://catfact.ninja/fact", timeoutMs: 15000 });
+        var set = makeNode("set", 320, 140, { values: [{ key: "quote", value: "{{input.json.fact}}" }] });
+        var cond = makeNode("condition", 20, 140, { combinator: "and", conditions: [{ left: "input.quote", op: "not_empty", right: "" }] });
+        return { nodes: [http, set, cond], edges: [edge(http, set), edge(set, cond)] };
+      }
+    },
+    {
+      id: "scheduled",
+      name: "تشغيل مجدول",
+      desc: "مُشغّل بجدولة يومية الساعة ٩، بيقرا بيانات الجو كل يوم.",
+      build: function () {
+        var trigger = makeNode("trigger", 620, 140, { mode: "schedule", preset: "daily", time: "09:00", timezone: "Africa/Cairo" });
+        var http = makeNode("http", 320, 140, { method: "GET", url: "https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m", timeoutMs: 15000 });
+        return { nodes: [trigger, http], edges: [edge(trigger, http)] };
+      }
+    },
+    {
+      id: "failalert",
+      name: "إشعار فشل",
+      desc: "يطلب رابط، ولو الحالة مش 200 يجهّز تنبيه بالحالة.",
+      build: function () {
+        var http = makeNode("http", 620, 140, { method: "GET", url: "https://api.github.com/repos/yy01035336255-svg/nope-xyz-404", timeoutMs: 15000, failOnError: false });
+        var cond = makeNode("condition", 320, 140, { combinator: "and", conditions: [{ left: "input.status", op: "neq", right: "200" }] });
+        var set = makeNode("set", 20, 140, { values: [{ key: "alert", value: "الطلب فشل" }, { key: "status", value: "{{input.status}}" }] });
+        return { nodes: [http, cond, set], edges: [edge(http, cond), edge(cond, set)] };
+      }
+    }
+  ];
+
+  function edge(from, to) {
+    return { id: uid("e"), from: from.id, fromPort: "main", port: "main", to: to.id };
+  }
+
+  function renderTemplates() {
+    var box = $("au-tpl-list");
+    if (!box) return;
+    box.innerHTML = TEMPLATES.map(function (tpl) {
+      return '<article class="au-tpl">' +
+        '<div class="au-tpl__head"><strong>' + esc(tpl.name) + "</strong></div>" +
+        '<p class="au-tpl__desc">' + esc(tpl.desc) + "</p>" +
+        '<button class="au-btn au-btn--sm" type="button" data-tpl="' + esc(tpl.id) + '">افتح القالب</button>' +
+        "</article>";
+    }).join("");
+  }
+
+  function useTemplate(id) {
+    var tpl = TEMPLATES.filter(function (t) { return t.id === id; })[0];
+    if (!tpl) return;
+    var built = tpl.build();
+    state.wf = { id: null, name: tpl.name, nodes: built.nodes, edges: built.edges, updated_at: new Date().toISOString() };
+    state.selection = null;
+    state.dirty = true;
+    store.set(KEY_WF, state.wf);
+    canvas.setWorkflow(state.wf);
+    canvas.fit();
+    closeSheets();
+    toast("اتفتح قالب: " + tpl.name + " — دوس «تشغيل»");
   }
 
   async function runWorkflow() {
@@ -1119,6 +1224,11 @@
   /* ---------------- الأزرار ---------------- */
   function wire() {
     $("au-add").addEventListener("click", function () { openSheet("au-palette-sheet"); });
+    $("au-tpl-open").addEventListener("click", function () { renderTemplates(); openSheet("au-tpl-sheet"); });
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("[data-tpl]") : null;
+      if (btn) useTemplate(btn.getAttribute("data-tpl"));
+    });
     $("au-run").addEventListener("click", runWorkflow);
     $("au-save").addEventListener("click", function () { saveWorkflow(false); });
     $("au-log-open").addEventListener("click", function () { openSheet("au-log-sheet"); loadRuns(); });
