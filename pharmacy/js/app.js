@@ -387,6 +387,14 @@
     });
   }
 
+  /* ---------- مهلة: مفيش شاشة تحميل أبدية ---------- */
+  var LOAD_TIMEOUT = 12000;
+  function withTimeout(promise, ms, label) {
+    return Promise.race([promise, new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error(label || 'السيرفر ما ردّش في الوقت')); }, ms || LOAD_TIMEOUT);
+    })]);
+  }
+
   /* ---------- التوجيه ---------- */
   var ROUTES = ['items', 'pos', 'inventory', 'suppliers', 'reports'];
   function route() {
@@ -403,7 +411,7 @@
     document.getElementById('sidebar').classList.remove('open');
     view.innerHTML = '<div class="loading">جارٍ التحميل...</div>';
 
-    loadAll().then(function () {
+    withTimeout(loadAll(), LOAD_TIMEOUT, 'تحميل بيانات الصيدلية').then(function () {
       refreshBadge();
       if (r === 'items') renderItems(view);
       else if (r === 'inventory') renderInventory(view);
@@ -416,7 +424,13 @@
         else { view.innerHTML = '<div class="page-head"><div class="grow"><h1>التقارير</h1></div></div><div class="note warn">شاشة التقارير (js/reports.js) لم تُسلَّم بعد — تُعرض هنا فور وصول الملف.</div>'; }
       }
     }).catch(function (err) {
-      view.innerHTML = '<div class="note danger">تعذر تحميل البيانات: ' + esc(err && err.message || err) + '</div>';
+      var cached = (cache.items && cache.items.length)
+        ? '<p class="note">عندك ' + cache.items.length + ' صنف من آخر مرة — بس السيرفر ما ردّش دلوقتي.</p>'
+        : '<p class="note">مفيش نسخة محلية محفوظة لسه.</p>';
+      view.innerHTML = '<div class="note danger">تعذر تحميل البيانات: ' + esc(err && err.message || err) + '</div>' +
+        cached + '<div class="row-actions"><button class="btn primary" type="button" id="retry-load">جرّب تاني</button></div>';
+      var again = document.getElementById('retry-load');
+      if (again) again.addEventListener('click', render);
     });
   }
 
@@ -455,7 +469,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
     window.addEventListener('hashchange', render);
     clock(); setInterval(clock, 30000);
-    call(storeFn('init')).then(function () {
+    withTimeout(call(storeFn('init')), LOAD_TIMEOUT, 'تشغيل قاعدة الصيدلية').then(function () {
       if (typeof PH.store.onItems === 'function') {
         try { PH.store.onItems(function () { loadAll().then(refreshBadge); }); } catch (e) {}
       }
