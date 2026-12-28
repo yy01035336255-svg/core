@@ -888,7 +888,7 @@
     });
     statusEl.appendChild(el("span", "ac-pill", "شغال " + ar(on) + " من " + ar(total)));
     if (on < total) statusEl.appendChild(el("span", "ac-pill off", "مقفول " + ar(total - on)));
-    statusEl.appendChild(el("span", "ac-pill" + (source === "cloud" ? "" : " wait"), source === "cloud" ? "محفوظ في حسابك ✓" : "محفوظ على الجهاز"));
+    statusEl.appendChild(el("span", "ac-pill" + (source === "cloud" ? "" : " wait"), source === "cloud" ? "محفوظ في حسابك" : "محفوظ على الجهاز"));
     if (syncNote) statusEl.appendChild(el("span", "ac-pill wait", syncNote));
   }
 
@@ -1424,7 +1424,7 @@
         var row = el("div", "ac-logrow");
         row.appendChild(el("span", "ac-t", stamp(item.created_at)));
         row.appendChild(el("span", "ac-tool", item.tool || "—"));
-        row.appendChild(el("span", item.ok ? "ac-ok" : "ac-bad", item.ok ? "✓" : "✗"));
+        row.appendChild(el("span", item.ok ? "ac-ok" : "ac-bad", item.ok ? "نجح" : "فشل"));
         row.appendChild(el("span", "ac-note2", clip(item.note || "", 70)));
         if (item.note) row.appendChild(speakButton(item.note, "اسمع"));
         host.appendChild(row);

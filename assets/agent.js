@@ -1325,7 +1325,7 @@
         lines.push(code);
         lines.push("نتايج الاختبار:");
         results.forEach(function (r) {
-          lines.push("  " + (r.pass ? "✓" : "✕") + " " + r.expr + " = " + JSON.stringify(r.got) + (r.pass ? "" : " (المتوقع " + JSON.stringify(r.expect) + ")"));
+          lines.push("  " + (r.pass ? "نجح" : "فشل") + " " + r.expr + " = " + JSON.stringify(r.got) + (r.pass ? "" : " (المتوقع " + JSON.stringify(r.expect) + ")"));
         });
         if (passed < results.length) lines.push("في " + ar(results.length - passed) + " حالة فشلت — محتاج مراجعة.");
         return { ok: passed === results.length, text: lines.join("\n"), code: code, tests: results };
@@ -1430,7 +1430,7 @@
         results.forEach(function (row) {
           if (row.error) { report.push("  " + row.dep.name + ": " + row.error); return; }
           total += row.res.count;
-          if (!row.res.count) { report.push("  " + row.dep.name + "@" + (row.dep.version || "?") + ": مفيش ثغرات معروفة ✓"); return; }
+          if (!row.res.count) { report.push("  " + row.dep.name + "@" + (row.dep.version || "?") + ": مفيش ثغرات معروفة"); return; }
           var highs = row.res.items.filter(function (v) { return /HIGH|CRITICAL/i.test(v.severity || ""); });
           report.push("  " + row.dep.name + "@" + (row.dep.version || "?") + ": " + ar(row.res.count) + " تحذير" + (highs.length ? " (" + ar(highs.length) + " خطر عالي)" : "") + " — " + row.res.items.slice(0, 2).map(function (v) { return v.id + (v.fixed ? " (اصلح في " + v.fixed + ")" : ""); }).join(", "));
         });
@@ -1649,8 +1649,8 @@
           var lines = ["تقرير سطح هجوم — " + target + " (" + ip + ")"];
           lines.push("آيبيات: " + (ips.length ? ips.join(", ") : ip));
           lines.push("بورتات مفتوحة: " + (ports.length ? ports.join(", ") : "مفيش"));
-          lines.push("بورتات حساسة: " + (risky.length ? risky.join(", ") + " ← اقفلها أو حصرها على IPs معروفة" : "مفيش ✓"));
-          lines.push("ثغرات معروفة على الآيبي: " + ((scan.vulns || []).length ? scan.vulns.slice(0, 6).join(", ") : "مفيش ✓"));
+          lines.push("بورتات حساسة: " + (risky.length ? risky.join(", ") + " ← اقفلها أو حصرها على IPs معروفة" : "مفيش"));
+          lines.push("ثغرات معروفة على الآيبي: " + ((scan.vulns || []).length ? scan.vulns.slice(0, 6).join(", ") : "مفيش"));
           if ((scan.hostnames || []).length) lines.push("أسماء مربوطة: " + scan.hostnames.slice(0, 4).join(", "));
           lines.push("تقييم المخاطر: " + Math.max(0, score) + "/100 · " + (score >= 85 ? "سطح صغير" : score >= 60 ? "محتاج ضبط" : "سطح هجوم واسع — اقفل البورتات الغير لازمة وحدّث الخدمات"));
           lines.push("الخطوة الجاية: اقفل كل بورت مش مستخدم، حدّث الخدمات اللي عليها ثغرات، وراجع الإعدادات شهريًا.");
@@ -1795,7 +1795,7 @@
       if (!name) return { ok: false, text: "اكتب اسم المكتبة ونسختها: «افحص مكتبة lodash نسخة 4.17.20»." };
       var eco = ecosystemOf(text);
       return osvQuery(name, version, eco).then(function (data) {
-        if (!data.count) return { ok: true, text: "OSV: " + name + (version ? "@" + version : "") + " (" + eco + ") — مفيش تحذيرات معروفة ✓" };
+        if (!data.count) return { ok: true, text: "OSV: " + name + (version ? "@" + version : "") + " (" + eco + ") — مفيش تحذيرات معروفة" };
         var highs = data.items.filter(function (v) { return /HIGH|CRITICAL/i.test(v.severity || ""); });
         var first = data.items[0];
         return {
@@ -2156,7 +2156,7 @@
       var live = rulesActive();
       if (live.length !== list.length) lines[0] = "قواعد التعلم (" + live.length + " مفعّلة: " + list.length + " على الجهاز + " + serverRules().length + " على السيرفر):";
       live.forEach(function (r) {
-        lines.push((r.server ? " " : (r.disabled ? "⏸ " : "✓ ")) + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
+        lines.push((r.server ? " " : (r.disabled ? "" : "")) + r.id + ") " + r.text + (r.hits ? " · اتطبقت " + r.hits + " مرة" : ""));
       });
       lines.push("للتحكم: «عطّل قاعدة ٢» · «فعّل قاعدة ٢» · «امسح قاعدة ٢» · «أضف قاعدة: ...». الصفحة: rules/");
       return { ok: true, text: lines.join("\n") };
@@ -2312,7 +2312,7 @@
     var test = "";
     try {
       new Function(after);
-      test = "الملف عدّى فحص الصيغة ✓";
+      test = "الملف عدّى فحص الصيغة";
     } catch (e) {
       test = "الصيغة فيها خطأ بعد التغيير: " + clip(e.message, 80);
       return { ok: false, text: "مش هطبّق التغيير ده لأنه بيكسر الملف — " + test };
@@ -2800,7 +2800,7 @@
       var slug = site.slug || slugOf(site.topic);
       if (window.CorePath && window.CorePath.publish && window.CorePath.ghToken && window.CorePath.ghToken()) {
         return window.CorePath.publish(site.html, slug).then(function (out) {
-          return { ok: true, text: "اتنشر ✓ — اللينك تحت.", link: out && out.url ? out.url : "" };
+          return { ok: true, text: "اتنشر — اللينك تحت.", link: out && out.url ? out.url : "" };
         }, function (error) {
           return { ok: false, text: "النشر على GitHub فشل: " + clip((error && error.message) || "خطأ", 140) };
         });
@@ -2814,7 +2814,7 @@
         }, 30000).then(function (res) {
           var d = res.body || {};
           if (!d.ok) return { ok: false, text: "النشر فشل: " + clip(d.errors || d.error || "خطأ", 140) };
-          return { ok: true, text: "اتنشر على Cloudflare ✓ — اللينك تحت.", link: d.url || "" };
+          return { ok: true, text: "اتنشر على Cloudflare — اللينك تحت.", link: d.url || "" };
         }, function (error) { return { ok: false, text: "النشر فشل: " + netError(error) }; });
       }
       downloadText("site-" + slug + ".html", site.html, "text/html");
@@ -2951,7 +2951,7 @@
         var d = res.body || {};
         if (!d.ok) return { ok: false, text: "توليد الصورة فشل: " + clip(d.errors || d.error || "خطأ", 120) };
         var data = "data:" + (d.type || "image/jpeg") + ";base64," + d.b64;
-        return { ok: true, text: "الصورة اتولدت ✓ — تحت.", image: data };
+        return { ok: true, text: "الصورة اتولدت — تحت.", image: data };
       }, function (error) { return { ok: false, text: "توليد الصورة فشل: " + netError(error) }; });
     }
   };
@@ -3229,7 +3229,7 @@
 
   /* ============================================================
      سلم الاختبارات — كل مستوى أصعب من اللي قبله
-     النتيجة: نجح ✓ · محتاج مفتاح  · فشل ✕ (بالسبب)
+     النتيجة: نجح · محتاج مفتاح · فشل (بالسبب)
      ============================================================ */
 
   var EVALS = [
@@ -3280,7 +3280,7 @@
     { id: "project-new", level: 3, task: "مشروع جديد اسمه متجر — تعليمات: واجهة عربية بسيطة", tool: "project", check: function (e) { return e.ok && /المشروع/.test(e.note); } },
     { id: "project-file", level: 3, task: "ملف المشروع اسمه cart.js | function add(a,b){return a+b}", tool: "project", check: function (e) { return e.ok && /cart\.js/.test(e.note); } },
     { id: "project-active", level: 3, task: "المشروع الحالي", tool: "project", check: function (e) { return e.ok && /متجر/.test(e.note) && /cart\.js/.test(e.note); } },
-    { id: "codebuild", level: 5, task: "اكتب دالة تحسب الضريبة واختبرها", tool: "codebuild", check: function (e) { return e.ok && /نجح/.test(e.note) && /✓/.test(e.note); } },
+    { id: "codebuild", level: 5, task: "اكتب دالة تحسب الضريبة واختبرها", tool: "codebuild", check: function (e) { return e.ok && /نجح/.test(e.note); } },
     { id: "site", level: 5, task: "اعمل موقع للمخبز", tool: "site", check: function (e) { return e.ok && /بنيت موقع/.test(e.note); } },
     { id: "compound", level: 5, task: "اعمل موقع للمخبز وانشره", tool: "", check: function (e) { return /\+/.test(e.skill) && /بنيت موقع/.test(e.note); } },
     { id: "patch-diff", level: 5, task: "باتش cart.js | function add(a,b){return a+b} | function add(a,b){return a+b+0}", tool: "patch", check: function (e) { return e.ok && /\+\+\+ b\/cart\.js/.test(e.note) && /\+١ سطر/.test(e.note) && /@@ -1 \+1 @@/.test(e.note); } },
@@ -3445,7 +3445,7 @@
     list.slice().reverse().slice(0, 30).forEach(function (item) {
       var st = item.state || (item.ok ? "ok" : (item.need ? "key" : (/لازم إذن|محتاج إذن/.test(String(item.note || "")) ? "permit" : "fail")));
       var row = el("div", "ag-row" + (st === "fail" ? " ag-row-bad" : ((st === "key" || st === "permit") ? " ag-row-key" : "")));
-      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "✓" : ((st === "key" || st === "permit") ? "" : "✗")));
+      row.appendChild(el("span", "ag-mark ag-mark-" + (st === "ok" ? "ok" : (st === "key" ? "key" : "bad")), st === "ok" ? "نجح" : ((st === "key" || st === "permit") ? "" : "فشل")));
       row.appendChild(el("span", "ag-time", stamp(item.at)));
       row.appendChild(el("span", "ag-skill", item.skill || "—"));
       if (st === "key") row.appendChild(el("span", "ag-need", "محتاج مفتاح" + (item.need ? ": " + item.need : "")));
@@ -3515,7 +3515,7 @@
       evalEl.appendChild(head);
       rows.forEach(function (row) {
         var line = el("div", "ag-eval-row");
-        var mark = row.status === "pass" ? "✓" : (row.status === "key" ? "" : "✕");
+        var mark = row.status === "pass" ? "نجح" : (row.status === "key" ? "" : "فشل");
         var markEl = el("span", "ag-eval-mark " + (row.status === "pass" ? "ok" : row.status === "key" ? "key" : "bad"), mark);
         line.appendChild(markEl);
         line.appendChild(el("span", "ag-eval-task", row.task || "(أمر فاضي)"));
@@ -3654,7 +3654,7 @@
       list.innerHTML = "";
       calls.forEach(function (c) {
         var line = el("div", "ag-lab-run");
-        line.appendChild(el("span", "ag-lab-mark " + (c.ok === false ? "bad" : "ok"), c.ok === false ? "✕" : "✓"));
+        line.appendChild(el("span", "ag-lab-mark " + (c.ok === false ? "bad" : "ok"), c.ok === false ? "فشل" : "نجح"));
         line.appendChild(el("span", "ag-lab-agent", c.agent || "—"));
         line.appendChild(el("span", "ag-lab-task", String(c.task || "").slice(0, 60)));
         line.appendChild(el("span", "ag-lab-tok", (c.tin + c.tout) + " توكن" + (c.est ? " (تقديري)" : "")));
@@ -3735,7 +3735,7 @@
       input.autocomplete = "off";
       input.spellcheck = false;
       input.placeholder = "الصق مفتاح " + spec[1] + " هنا";
-      var badge = el("span", "ag-badge", getKey(spec[2]) ? "محفوظ ✓" : "مستني مفتاح");
+      var badge = el("span", "ag-badge", getKey(spec[2]) ? "محفوظ" : "مستني مفتاح");
       badge.id = "ag-badge-" + spec[0];
       if (getKey(spec[2])) badge.className = "ag-badge on";
       var save = el("button", "mini", " احفظ");
@@ -3745,7 +3745,7 @@
         if (!value) { badge.textContent = "اكتب المفتاح الأول"; badge.className = "ag-badge wait"; return; }
         try { store.set(spec[2], value); } catch (e) {}
         input.value = "";
-        badge.textContent = "محفوظ ✓";
+        badge.textContent = "محفوظ";
         badge.className = "ag-badge on";
       });
       var clear = el("button", "mini", "امسح");
@@ -3803,28 +3803,28 @@
     var setBrowse = line("قارئ الصفحات");
 
     return nvdSearch("lodash")
-      .then(function (d) { setNvd("شغال ✓ — " + num(d.total) + " ثغرة لـ lodash · أخطرها " + (d.items[0] ? d.items[0].id + " (" + d.items[0].score + ")" : "—"), true); },
+      .then(function (d) { setNvd("شغال — " + num(d.total) + " ثغرة لـ lodash · أخطرها " + (d.items[0] ? d.items[0].id + " (" + d.items[0].score + ")" : "—"), true); },
             function (e) { setNvd("فشل: " + netError(e), false); })
       .then(function () { return osvQuery("lodash", "4.17.20", "npm"); })
-      .then(function (d) { setOsv("شغال ✓ — " + num(d.count) + " تحذير لـ lodash@4.17.20", true); },
+      .then(function (d) { setOsv("شغال — " + num(d.count) + " تحذير لـ lodash@4.17.20", true); },
             function (e) { setOsv("فشل: " + netError(e), false); })
       .then(function () { return shodanLookup("example.com"); })
-      .then(function (d) { setShodan("شغال ✓ — " + (d.mode === "key" ? "بمفتاحك" : "الخدمة المجانية") + " · بورتات: " + (d.ports.join(", ") || "—"), true); },
+      .then(function (d) { setShodan("شغال — " + (d.mode === "key" ? "بمفتاحك" : "الخدمة المجانية") + " · بورتات: " + (d.ports.join(", ") || "—"), true); },
             function (e) { setShodan("فشل: " + netError(e), false); })
       .then(function () { return vtLookup("example.com"); })
-      .then(function (d) { setVt("شغال ✓ — " + num(d.malicious) + " محرّك رصد خطر", true); },
+      .then(function (d) { setVt("شغال — " + num(d.malicious) + " محرّك رصد خطر", true); },
             function (e) {
               if (e && e.needsKey) { setVt("محتاج مفتاح — حطّه فوق", null); return; }
               setVt("فشل: " + netError(e), false);
             })
       .then(function () { var r = repoOf(); return ghApi("/repos/" + r.owner + "/" + r.repo); })
-      .then(function (info) { setGh("شغال ✓ — " + (info.full_name || "الريبو") + " · آخر تحديث " + String(info.updated_at || "").slice(0, 10), true); },
+      .then(function (info) { setGh("شغال — " + (info.full_name || "الريبو") + " · آخر تحديث " + String(info.updated_at || "").slice(0, 10), true); },
             function (e) {
               if (e && e.needsKey) { setGh("محتاج توكن GitHub — حطّه في الإعدادات", null); return; }
               setGh("فشل: " + netError(e), false);
             })
       .then(function () { return readPage("example.com"); })
-      .then(function (page) { setBrowse("شغال ✓ — قرأت " + num(page.chars) + " حرف", true); },
+      .then(function (page) { setBrowse("شغال — قرأت " + num(page.chars) + " حرف", true); },
             function (e) { setBrowse("فشل: " + netError(e), false); })
       .then(function () { if (btn) btn.disabled = false; });
   }
@@ -3900,7 +3900,7 @@
       return Promise.resolve(res).then(function (done) {
         renderLog(done.log);
         var entry = done.entry;
-        say(entry.ok ? "تم ✓" : (entry.need ? "محتاج مفتاح" : "مش تمام"), entry.ok ? "ok" : "bad");
+        say(entry.ok ? "تم" : (entry.need ? "محتاج مفتاح" : "مش تمام"), entry.ok ? "ok" : "bad");
         return done;
       });
     }
@@ -3913,7 +3913,7 @@
       clearBtn.addEventListener("click", function () {
         saveLog([]);
         renderLog([]);
-        say("السجل اتمسح ✓", "ok");
+        say("السجل اتمسح", "ok");
       });
     }
 
