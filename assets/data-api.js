@@ -228,7 +228,11 @@
   }
 
   /* ---------- حالة الأدوات: صف لكل مفتاح ---------- */
-  function kvRowId(name, scope) { return tenant() + "__" + (scope === "g" ? "g__" : "") + String(name); }
+  function kvRowId(name, scope) {
+    /* المفتاح العام معرّفه ثابت مهما كان المستأجر، عشان مايتكررش صفّين لنفس المفتاح */
+    if (scope === "g") return "g__" + String(name);
+    return tenant() + "__" + String(name);
+  }
   function kvSet(name, value, scope) {
     var now = new Date().toISOString();
     var rowKey = (scope === "g" ? "g:" : "") + String(name);
@@ -381,7 +385,7 @@
   }
 
   YC.data = {
-    version: "1.1.0",
+    version: "1.1.1",
     map: MAP,
     kv: KV,
     toolStateCollection: TOOL_STATE,
