@@ -66,6 +66,7 @@
     .tok button { margin-top: 8px; font: inherit; font-size: 12.5px; font-weight: 800; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 14px; cursor: pointer; }
     .empty { font-size: 12.5px; color: var(--muted); }
   </style>
+<style id='ui-icons'>.ui-ic{width:1.15em;height:1.15em;vertical-align:-0.2em;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}</style>
 </head>
 <body>
 
@@ -234,7 +235,7 @@
     var li = stepEls[key];
     if (!li) return;
     li.className = bad ? "bad" : "ok";
-    li.querySelector(".i").textContent = bad ? "✕" : "✓";
+    li.querySelector(".i").textContent = bad ? "" : "";
     if (note) li.querySelector("small").textContent = note;
   }
   function say(text, tone) {
@@ -324,7 +325,7 @@
       body: bytes
     }).then(function (response) {
       if (response.status === 401 || response.status === 403) {
-        throw new Error("الحساب مش مسموح له يرفع — سجّل دخولك من ⚙️ في اللوحة وجرّب تاني.");
+        throw new Error("الحساب مش مسموح له يرفع — سجّل دخولك من في اللوحة وجرّب تاني.");
       }
       if (!response.ok) throw new Error("رفع الزيب فشل (HTTP " + response.status + ") — جرّب تاني.");
       return path;
@@ -453,7 +454,7 @@
       state.running = false;
       $("run").disabled = false;
       $("run").textContent = "اشتغل";
-      say("<b>محتاج تدخل بحسابك الأول</b>الزبيب بيتحفظ في تخزين خاص على حسابك، فافتح اللوحة وسجّل دخولك من ⚙️ → الحساب والمزامنة، وبعدها ارجع هنا.", "bad");
+      say("<b>محتاج تدخل بحسابك الأول</b>الزبيب بيتحفظ في تخزين خاص على حسابك، فافتح اللوحة وسجّل دخولك من  → الحساب والمزامنة، وبعدها ارجع هنا.", "bad");
       return;
     }
 
