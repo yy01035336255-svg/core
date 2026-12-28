@@ -40,7 +40,7 @@ function stripeHint(status, body) {
  rate_limit: 'طلبات كتير على Stripe — استنى شوية.'
  };
  if (map[code]) return map[code];
- if (status === 401) return 'مفتاح Stripe غلط أو انتهى — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'مفتاح Stripe غلط أو انتهى — راجع المفتاح في إعدادات المنصة.';
  if (status === 403) return 'المفتاح مش معاه صلاحية على العملية دي — راجع صلاحيات المفتاح.';
  if (status === 429) return 'تجاوزت حد طلبات Stripe — جرّب بعد شوية.';
  return e.message ? ('Stripe: ' + e.message) : null;
@@ -75,7 +75,7 @@ var node = {
  { value: 'refund', label: 'استرجاع' }
  ] },
  { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'stripeKey',
- help: 'المفتاح السري sk_live_ أو sk_test_ — بيتحفظ في إعدادات اللوحة.' },
+ help: 'المفتاح السري sk_live_ أو sk_test_ — بيتحفظ في إعدادات المنصة.' },
  { key: 'email', label: 'بريد العميل', type: 'text', required: false, default: '',
  placeholder: 'customer@mail.com', showIf: { field: 'mode', in: ['customer', 'customer-list'] } },
  { key: 'name', label: 'اسم العميل', type: 'text', required: false, default: '',
@@ -116,7 +116,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'stripeKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح Stripe مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح Stripe مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var mode = p.mode || 'customer';
  var method = 'POST';
