@@ -8,10 +8,10 @@ var node = {
   description: 'يبعت حدث لـMixpanel.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'mixpanelToken' }",
-    "{ key: 'event', label: 'اسم الحدث', type: 'text', required: true, default: 'automation_event' }",
-    "{ key: 'distinctId', label: 'معرّف المستخدم', type: 'text', required: true, default: '' }",
-    "{ key: 'properties', label: 'الخصائص (JSON)', type: 'code', required: false, default: '{}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'mixpanelToken' },
+    { key: 'event', label: 'اسم الحدث', type: 'text', required: true, default: 'automation_event' },
+    { key: 'distinctId', label: 'معرّف المستخدم', type: 'text', required: true, default: '' },
+    { key: 'properties', label: 'الخصائص (JSON)', type: 'code', required: false, default: '{}' }
   ],
   subtitle: function (p) { return 'Mixpanel'; },
 

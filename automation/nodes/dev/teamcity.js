@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد مشاريع TeamCity.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'teamcityKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://teamcity.example.com' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'teamcityKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://teamcity.example.com' }
   ],
   subtitle: function (p) { return 'TeamCity'; },
 

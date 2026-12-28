@@ -8,7 +8,7 @@ var node = {
   description: 'يجيب حساب CircleCI.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'circleciKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'circleciKey' }
   ],
   subtitle: function (p) { return 'CircleCI'; },
 

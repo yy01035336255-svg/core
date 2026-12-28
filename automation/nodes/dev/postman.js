@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد مجموعات Postman.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'postmanKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'postmanKey' }
   ],
   subtitle: function (p) { return 'Postman'; },
 

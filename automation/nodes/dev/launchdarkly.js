@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد feature flags.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'launchdarklyKey' }",
-    "{ key: 'project', label: 'المشروع', type: 'text', required: true, default: 'default' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'launchdarklyKey' },
+    { key: 'project', label: 'المشروع', type: 'text', required: true, default: 'default' }
   ],
   subtitle: function (p) { return 'LaunchDarkly'; },
 

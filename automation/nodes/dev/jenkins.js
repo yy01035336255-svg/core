@@ -8,9 +8,9 @@ var node = {
   description: 'يجيب معلومات Jenkins.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'jenkinsKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://jenkins.example.com' }",
-    "{ key: 'path', label: 'المسار', type: 'text', required: false, default: 'api/json' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'jenkinsKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://jenkins.example.com' },
+    { key: 'path', label: 'المسار', type: 'text', required: false, default: 'api/json' }
   ],
   subtitle: function (p) { return 'Jenkins'; },
 

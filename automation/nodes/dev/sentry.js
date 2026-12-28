@@ -8,9 +8,9 @@ var node = {
   description: 'يسرد أخطاء مشروع في Sentry.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'sentryKey' }",
-    "{ key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' }",
-    "{ key: 'project', label: 'المشروع (اختياري)', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'sentryKey' },
+    { key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' },
+    { key: 'project', label: 'المشروع (اختياري)', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return 'Sentry'; },
 

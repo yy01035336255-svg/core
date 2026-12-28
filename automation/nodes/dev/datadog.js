@@ -8,10 +8,10 @@ var node = {
   description: 'يبعت حدث لـDatadog.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'datadogKey' }",
-    "{ key: 'appKeyName', label: 'اسم مفتاح التطبيق', type: 'text', required: false, default: 'datadogAppKey' }",
-    "{ key: 'title', label: 'العنوان', type: 'text', required: true, default: 'automation' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: false, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'datadogKey' },
+    { key: 'appKeyName', label: 'اسم مفتاح التطبيق', type: 'text', required: false, default: 'datadogAppKey' },
+    { key: 'title', label: 'العنوان', type: 'text', required: true, default: 'automation' },
+    { key: 'text', label: 'النص', type: 'code', required: false, default: '{{input}}' }
   ],
   subtitle: function (p) { return 'Datadog'; },
 

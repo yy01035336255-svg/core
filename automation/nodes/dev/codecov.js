@@ -8,9 +8,9 @@ var node = {
   description: 'إحصاءات تغطية مشروع في Codecov.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'codecovKey' }",
-    "{ key: 'owner', label: 'المالك', type: 'text', required: true, default: '' }",
-    "{ key: 'repo', label: 'المستودع', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'codecovKey' },
+    { key: 'owner', label: 'المالك', type: 'text', required: true, default: '' },
+    { key: 'repo', label: 'المستودع', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Codecov'; },
 

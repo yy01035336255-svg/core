@@ -8,9 +8,9 @@ var node = {
   description: 'يفحص gate في Statsig.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'statsigKey' }",
-    "{ key: 'gate', label: 'اسم الـgate', type: 'text', required: true, default: '' }",
-    "{ key: 'user', label: 'معرّف المستخدم', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'statsigKey' },
+    { key: 'gate', label: 'اسم الـgate', type: 'text', required: true, default: '' },
+    { key: 'user', label: 'معرّف المستخدم', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Statsig'; },
 

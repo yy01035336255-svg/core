@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد pipelines في Codefresh.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'codefreshKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'codefreshKey' }
   ],
   subtitle: function (p) { return 'Codefresh'; },
 

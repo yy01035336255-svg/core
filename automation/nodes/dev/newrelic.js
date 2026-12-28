@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد تطبيقات New Relic.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'newrelicKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'newrelicKey' }
   ],
   subtitle: function (p) { return 'New Relic'; },
 

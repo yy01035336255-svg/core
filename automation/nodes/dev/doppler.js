@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد إعدادات مشروع في Doppler.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'dopplerKey' }",
-    "{ key: 'project', label: 'المشروع', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'dopplerKey' },
+    { key: 'project', label: 'المشروع', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Doppler'; },
 

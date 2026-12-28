@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد مشاريع Unleash.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'unleashKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://unleash.example.com' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'unleashKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://unleash.example.com' }
   ],
   subtitle: function (p) { return 'Unleash'; },
 

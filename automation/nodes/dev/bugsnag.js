@@ -8,8 +8,8 @@ var node = {
   description: 'يبعت خطأ لـBugsnag.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'bugsnagKey' }",
-    "{ key: 'message', label: 'الرسالة', type: 'code', required: false, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'bugsnagKey' },
+    { key: 'message', label: 'الرسالة', type: 'code', required: false, default: '{{input}}' }
   ],
   subtitle: function (p) { return 'Bugsnag'; },
 

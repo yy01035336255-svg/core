@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد مستودعات Artifactory.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'artifactoryKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.jfrog.io' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'artifactoryKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://xxx.jfrog.io' }
   ],
   subtitle: function (p) { return 'JFrog Artifactory'; },
 

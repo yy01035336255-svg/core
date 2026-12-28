@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد pipelines في Buildkite.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'buildkiteKey' }",
-    "{ key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'buildkiteKey' },
+    { key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Buildkite'; },
 

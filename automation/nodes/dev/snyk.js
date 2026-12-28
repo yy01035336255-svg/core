@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد مشاريع منظمة في Snyk.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'snykKey' }",
-    "{ key: 'org', label: 'معرّف المنظمة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'snykKey' },
+    { key: 'org', label: 'معرّف المنظمة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Snyk'; },
 

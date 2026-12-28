@@ -8,8 +8,8 @@ var node = {
   description: 'يجيب بيانات حزمة من npm.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'npmKey' }",
-    "{ key: 'packageName', label: 'اسم الحزمة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'npmKey' },
+    { key: 'packageName', label: 'اسم الحزمة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'npm Registry'; },
 

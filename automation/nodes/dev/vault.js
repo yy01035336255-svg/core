@@ -8,9 +8,9 @@ var node = {
   description: 'يقرأ سرًا من Vault.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'vaultKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://vault.example.com' }",
-    "{ key: 'path', label: 'المسار', type: 'text', required: true, default: 'secret/data/app' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'vaultKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://vault.example.com' },
+    { key: 'path', label: 'المسار', type: 'text', required: true, default: 'secret/data/app' }
   ],
   subtitle: function (p) { return 'HashiCorp Vault'; },
 

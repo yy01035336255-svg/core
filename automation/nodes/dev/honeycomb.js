@@ -8,9 +8,9 @@ var node = {
   description: 'يبعت حدث لـHoneycomb.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'honeycombKey' }",
-    "{ key: 'dataset', label: 'الداتاسيت', type: 'text', required: true, default: '' }",
-    "{ key: 'data', label: 'البيانات (JSON)', type: 'code', required: false, default: '{}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'honeycombKey' },
+    { key: 'dataset', label: 'الداتاسيت', type: 'text', required: true, default: '' },
+    { key: 'data', label: 'البيانات (JSON)', type: 'code', required: false, default: '{}' }
   ],
   subtitle: function (p) { return 'Honeycomb'; },
 
