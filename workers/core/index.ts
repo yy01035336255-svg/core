@@ -78,7 +78,7 @@ export default {
 
     /* ---------- قناة التليفون: تحقق السر + حدود ---------- */
     if (route === "a11y") {
-      if (req.method === "OPTIONS") return routerJson({}, 204);
+      if (req.method === "OPTIONS") return preflight();
 
       const deviceId = String(req.headers.get("x-device-id") || "").trim();
 
