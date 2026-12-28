@@ -34,6 +34,9 @@ select{font:inherit;padding:8px;border:1px solid var(--my-line);border-radius:10
 .role input{flex:1;min-width:130px;width:auto;padding:8px}
 .warn{background:#fef3c7;border-radius:10px;padding:10px;margin-top:8px;font-weight:800}
 .btnlink{display:inline-block;background:#111;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;text-decoration:none}
+.files{font-size:.82rem;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+#xfiles{min-height:64px}
+.xcard textarea{min-height:70px;margin-top:8px}
 iframe{width:100%;height:320px;border:1px solid var(--my-line);border-radius:10px;background:#fff}
 #msg{display:none;background:#fee2e2;border-radius:10px;padding:10px;margin-bottom:12px}
 </style>
@@ -60,6 +63,16 @@ iframe{width:100%;height:320px;border:1px solid var(--my-line);border-radius:10p
     </details>
   </section>
   <section class="card">
+    <h2>أوامر لموديل خارجي</h2>
+    <p class="muted">اكتب المطلوب والملفات، والصفحة تجهّز نص الأمر. الملف المحجوز لأمر مفتوح ماينفعش يتحط في أمر تاني لحد ما الأول يتقفل.</p>
+    <textarea id="xdesc" maxlength="4000" placeholder="وصف المطلوب"></textarea>
+    <textarea id="xfiles" dir="ltr" placeholder="books/app.js&#10;shared/brand.css" style="margin-top:8px" aria-label="ملفات المسؤولية"></textarea>
+    <div class="muted">ملفات المسؤولية: مسار في كل سطر. مجلد كامل يتكتب كده: books/</div>
+    <div class="row"><input id="xmodel" maxlength="40" value="ChatGPT" style="flex:1;min-width:120px" aria-label="اسم الموديل"><button class="primary" id="xmake" type="button">جهّز الأمر</button></div>
+    <div class="warn" id="xwarn" role="alert" hidden></div>
+    <div id="xlist"></div>
+  </section>
+  <section class="card">
     <h2>الأوامر</h2>
     <p class="muted">التنفيذ بيشتغل والصفحة دي مفتوحة. لو قفلتها، بيكمل أول ما تفتحها تاني.</p>
     <p class="muted" id="live"></p>
@@ -81,6 +94,6 @@ iframe{width:100%;height:320px;border:1px solid var(--my-line);border-radius:10p
 <script src="../assets/a11y-queue.js?v=1"></script>
 <script src="../agent/agent.js?v=1.0.4"></script>
 <script src="../agent/orchestrator.js?v=1.0.0"></script>
-<script src="app.js?v=1.1.0"></script>
+<script src="app.js?v=1.2.0"></script>
 </body>
 </html>
