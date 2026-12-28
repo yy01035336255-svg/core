@@ -7,8 +7,8 @@ var API = 'https://slack.com/api/';
 
 function slackError(code, secrets) {
  var map = {
- invalid_auth: 'التوكن غلط أو انتهى — راجع مفتاح Slack في إعدادات اللوحة.',
- not_authed: 'مفيش توكن — ضيف مفتاح Slack من إعدادات اللوحة.',
+ invalid_auth: 'التوكن غلط أو انتهى — راجع مفتاح Slack في إعدادات المنصة.',
+ not_authed: 'مفيش توكن — ضيف مفتاح Slack من إعدادات المنصة.',
  account_inactive: 'حساب البوت موقوف.',
  token_revoked: 'التوكن اتلغى — اعمل واحد جديد.',
  missing_scope: 'التوكن ناقصه صلاحية — محتاج chat:write (و channels:manage لإنشاء قناة).',
@@ -81,7 +81,7 @@ var node = {
 
  if (mode === 'send' && (p.transport || 'webhook') === 'webhook') {
  var hook = secrets[p.keyName || 'slackWebhook'] || secrets.slackWebhook || '';
- if (!hook) return fail('ويب هوك Slack مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + (p.keyName || 'slackWebhook') + ')');
+ if (!hook) return fail('ويب هوك Slack مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + (p.keyName || 'slackWebhook') + ')');
  var wtext = template(p.text, scope);
  if (!String(wtext || '').trim()) return fail('نص الرسالة فاضي');
  var wres = await httpCall(ctx, { url: hook, method: 'POST',
@@ -94,7 +94,7 @@ var node = {
 
  var keyName = p.keyName || 'slackToken';
  var token = secrets[keyName] || secrets.slackToken || '';
- if (!token) return fail('توكن بوت Slack مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن بوت Slack مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var headers = { 'Content-Type': 'application/json; charset=utf-8', Authorization: 'Bearer ' + token };
  var url, payload, label;
