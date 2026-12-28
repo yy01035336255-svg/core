@@ -96,6 +96,19 @@
     }
   }
 
+  /* ملخص مقروء: بنشيل سطور الأوامر والملفات، ونسيب الكلام المفهوم. */
+  function reportPreview(body) {
+    var keep = String(body || "").split("\n").map(function (line) { return String(line || "").trim(); })
+      .filter(function (line) {
+        if (!line) return false;
+        if (line.indexOf("آخر الأوامر") === 0) return false;
+        if (/[A-Za-z0-9+/]{16,}={0,2}/.test(line)) return false;
+        if (/\.(js|mjs|json|ts|html|css)\b/.test(line)) return false;
+        return true;
+      });
+    return keep.slice(0, 3).join(" · ").slice(0, 220);
+  }
+
   function reportsMessage(state) {
     if (!state || state.state === "out") return "التقارير بتظهر لما تسجّل دخولك من ⚙️.";
     if (state.state === "error") return "مش قادر أجيب التقارير دلوقتي: " + (state.message || "خطأ غير معروف");
@@ -160,7 +173,7 @@
         var latest = reports[0];
         var box = el("div", "home-report");
         box.appendChild(el("div", "home-report-head", (latest.title || "تقرير") + " · " + when(latest.created_at)));
-        box.appendChild(el("p", "home-report-body", String(latest.body || "").slice(0, 320)));
+        box.appendChild(el("p", "home-report-body", reportPreview(latest.body)));
         latestEl.appendChild(box);
         if (reports.length > 1) {
           var more = el("div", "home-more");

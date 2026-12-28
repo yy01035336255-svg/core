@@ -392,9 +392,21 @@
       reports.slice(0, 3).forEach(function (report) {
         var row = el("div", "task-report");
         row.appendChild(el("div", "task-report-head", report.title + " · " + cairoDate(report.created_at)));
-        String(report.body || "").split("\n").forEach(function (line) {
-          if (line.trim()) row.appendChild(el("p", "task-report-line", line));
+        var parts = splitReport(report.body);
+        parts.main.forEach(function (line) {
+          row.appendChild(el("p", "task-report-line", line));
         });
+        if (parts.details.length) {
+          var more = document.createElement("details");
+          more.className = "task-report-more";
+          var summary = document.createElement("summary");
+          summary.textContent = "التفاصيل";
+          more.appendChild(summary);
+          parts.details.forEach(function (line) {
+            more.appendChild(el("p", "task-report-line task-report-tech", line));
+          });
+          row.appendChild(more);
+        }
         reportBox.appendChild(row);
       });
       listEl.appendChild(reportBox);
@@ -451,6 +463,27 @@
       row.appendChild(actions);
       listEl.appendChild(row);
     });
+  }
+
+  /* التقرير بييجي فيه سطور مفهومة وسطور تقنية (أوامر وملفات وأكواد).
+     بنعرض المفهومة بس، والتقنية تتنقل ورا «التفاصيل» عشان الكلام يبقى مقروء. */
+  function splitReport(body) {
+    var main = [], details = [];
+    String(body || "").split("\n").forEach(function (line) {
+      var value = String(line || "").trim();
+      if (!value) return;
+      if (isTechLine(value)) details.push(value);
+      else main.push(value);
+    });
+    return { main: main, details: details };
+  }
+
+  function isTechLine(line) {
+    if (line.indexOf("آخر الأوامر") === 0) return true;
+    if (/[A-Za-z0-9+/]{16,}={0,2}/.test(line)) return true;
+    if (/(^|\s)(patch|read|list|status|node|git)\s+[a-z0-9_.\/-]/i.test(line)) return true;
+    if (/\.(js|mjs|json|ts|html|css)\b/.test(line)) return true;
+    return false;
   }
 
   function cairoDate(iso) {
