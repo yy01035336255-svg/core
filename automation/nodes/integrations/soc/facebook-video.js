@@ -46,7 +46,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'facebookToken';
  var token = secrets[keyName] || secrets.facebookToken || '';
- if (!token) return fail('توكن فيسبوك مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن فيسبوك مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.pageId) return fail('معرّف الصفحة مطلوب');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
