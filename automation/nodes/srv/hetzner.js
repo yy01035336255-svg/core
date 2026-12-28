@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد سيرفرات Hetzner.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'hetznerKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'hetznerKey' }
   ],
   subtitle: function (p) { return 'Hetzner Cloud'; },
 

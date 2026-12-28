@@ -8,8 +8,8 @@ var node = {
   description: 'ينفّذ GraphQL على Fly.io.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'flyKey' }",
-    "{ key: 'query', label: 'استعلام GraphQL', type: 'code', required: true, default: 'query { apps { nodes { name } } }' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'flyKey' },
+    { key: 'query', label: 'استعلام GraphQL', type: 'code', required: true, default: 'query { apps { nodes { name } } }' }
   ],
   subtitle: function (p) { return 'Fly.io'; },
 

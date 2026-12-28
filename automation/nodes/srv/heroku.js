@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد تطبيقات Heroku.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'herokuKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'herokuKey' }
   ],
   subtitle: function (p) { return 'Heroku'; },
 

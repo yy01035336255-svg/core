@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد سيرفرات Scaleway.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'scalewayKey' }",
-    "{ key: 'zone', label: 'المنطقة', type: 'text', required: false, default: 'fr-par-1' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'scalewayKey' },
+    { key: 'zone', label: 'المنطقة', type: 'text', required: false, default: 'fr-par-1' }
   ],
   subtitle: function (p) { return 'Scaleway'; },
 

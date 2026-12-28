@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد تطبيقات Koyeb.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'koyebKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'koyebKey' }
   ],
   subtitle: function (p) { return 'Koyeb'; },
 

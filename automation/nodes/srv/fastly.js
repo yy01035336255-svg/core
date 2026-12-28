@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد خدمات Fastly.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'fastlyKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'fastlyKey' }
   ],
   subtitle: function (p) { return 'Fastly'; },
 

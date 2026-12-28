@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد workspaces في Terraform Cloud.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'tfcKey' }",
-    "{ key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'tfcKey' },
+    { key: 'org', label: 'المنظمة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Terraform Cloud'; },
 

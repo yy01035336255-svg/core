@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد مشاريع Deno Deploy.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'denoKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'denoKey' }
   ],
   subtitle: function (p) { return 'Deno Deploy'; },
 

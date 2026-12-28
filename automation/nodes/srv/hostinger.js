@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد سيرفرات VPS في Hostinger.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'hostingerKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'hostingerKey' }
   ],
   subtitle: function (p) { return 'Hostinger'; },
 

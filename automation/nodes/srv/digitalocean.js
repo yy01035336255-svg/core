@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد Droplets.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'doKey' }",
-    "{ key: 'path', label: 'المسار', type: 'text', required: false, default: 'droplets' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'doKey' },
+    { key: 'path', label: 'المسار', type: 'text', required: false, default: 'droplets' }
   ],
   subtitle: function (p) { return 'DigitalOcean'; },
 

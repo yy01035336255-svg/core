@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد سيرفرات Vultr.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'vultrKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'vultrKey' }
   ],
   subtitle: function (p) { return 'Vultr'; },
 

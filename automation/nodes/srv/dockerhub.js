@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد مستودعات Docker Hub.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'dockerhubKey' }",
-    "{ key: 'namespace', label: 'الحساب', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'dockerhubKey' },
+    { key: 'namespace', label: 'الحساب', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Docker Hub'; },
 

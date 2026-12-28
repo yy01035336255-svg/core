@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد بيئات Portainer.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'portainerKey' }",
-    "{ key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://portainer.example.com' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'portainerKey' },
+    { key: 'url', label: 'الرابط', type: 'text', required: true, default: 'https://portainer.example.com' }
   ],
   subtitle: function (p) { return 'Portainer'; },
 

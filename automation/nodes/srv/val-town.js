@@ -8,7 +8,7 @@ var node = {
   description: 'يجيب حساب Val Town.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'valtownKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'valtownKey' }
   ],
   subtitle: function (p) { return 'Val Town'; },
 

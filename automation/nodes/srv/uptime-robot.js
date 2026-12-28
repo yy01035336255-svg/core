@@ -8,7 +8,7 @@ var node = {
   description: 'يسرد المراقبات في UptimeRobot.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'uptimeRobotKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'uptimeRobotKey' }
   ],
   subtitle: function (p) { return 'UptimeRobot'; },
 

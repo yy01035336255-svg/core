@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد خدمات Render.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'renderKey' }",
-    "{ key: 'limit', label: 'الحد', type: 'number', required: false, default: 20 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'renderKey' },
+    { key: 'limit', label: 'الحد', type: 'number', required: false, default: 20 }
   ],
   subtitle: function (p) { return 'Render'; },
 

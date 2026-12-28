@@ -8,8 +8,8 @@ var node = {
   description: 'ينفّذ استعلام GraphQL على Railway.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'railwayKey' }",
-    "{ key: 'query', label: 'استعلام GraphQL', type: 'code', required: true, default: 'query { me { name } }' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'railwayKey' },
+    { key: 'query', label: 'استعلام GraphQL', type: 'code', required: true, default: 'query { me { name } }' }
   ],
   subtitle: function (p) { return 'Railway'; },
 

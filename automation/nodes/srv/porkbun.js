@@ -8,12 +8,12 @@ var node = {
   description: 'ينشئ سجل DNS في Porkbun.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'porkbunKey' }",
-    "{ key: 'secretName', label: 'اسم المفتاح السري', type: 'text', required: false, default: 'porkbunSecret' }",
-    "{ key: 'domain', label: 'الدومين', type: 'text', required: true, default: '' }",
-    "{ key: 'type', label: 'النوع', type: 'text', required: true, default: 'A' }",
-    "{ key: 'name', label: 'الاسم', type: 'text', required: false, default: '' }",
-    "{ key: 'content', label: 'القيمة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'porkbunKey' },
+    { key: 'secretName', label: 'اسم المفتاح السري', type: 'text', required: false, default: 'porkbunSecret' },
+    { key: 'domain', label: 'الدومين', type: 'text', required: true, default: '' },
+    { key: 'type', label: 'النوع', type: 'text', required: true, default: 'A' },
+    { key: 'name', label: 'الاسم', type: 'text', required: false, default: '' },
+    { key: 'content', label: 'القيمة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return 'Porkbun'; },
 

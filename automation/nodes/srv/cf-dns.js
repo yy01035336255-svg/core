@@ -8,12 +8,12 @@ var node = {
   description: 'ينشئ سجل DNS في Cloudflare.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'cfDnsKey' }",
-    "{ key: 'zoneId', label: 'معرّف المنطقة', type: 'text', required: true, default: '' }",
-    "{ key: 'type', label: 'النوع', type: 'text', required: true, default: 'A' }",
-    "{ key: 'name', label: 'الاسم', type: 'text', required: true, default: '' }",
-    "{ key: 'content', label: 'القيمة', type: 'text', required: true, default: '' }",
-    "{ key: 'ttl', label: 'TTL', type: 'number', required: false, default: 1 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'cfDnsKey' },
+    { key: 'zoneId', label: 'معرّف المنطقة', type: 'text', required: true, default: '' },
+    { key: 'type', label: 'النوع', type: 'text', required: true, default: 'A' },
+    { key: 'name', label: 'الاسم', type: 'text', required: true, default: '' },
+    { key: 'content', label: 'القيمة', type: 'text', required: true, default: '' },
+    { key: 'ttl', label: 'TTL', type: 'number', required: false, default: 1 }
   ],
   subtitle: function (p) { return 'Cloudflare DNS'; },
 

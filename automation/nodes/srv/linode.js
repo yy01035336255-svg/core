@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد سيرفرات Linode.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'linodeKey' }",
-    "{ key: 'pageSize', label: 'حجم الصفحة', type: 'number', required: false, default: 25 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'linodeKey' },
+    { key: 'pageSize', label: 'حجم الصفحة', type: 'number', required: false, default: 25 }
   ],
   subtitle: function (p) { return 'Linode / Akamai'; },
 

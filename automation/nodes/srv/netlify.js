@@ -8,8 +8,8 @@ var node = {
   description: 'يسرد مواقع Netlify.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'netlifyKey' }",
-    "{ key: 'siteId', label: 'معرّف الموقع (اختياري)', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'netlifyKey' },
+    { key: 'siteId', label: 'معرّف الموقع (اختياري)', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return 'Netlify'; },
 

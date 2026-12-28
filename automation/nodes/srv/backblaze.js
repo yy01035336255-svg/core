@@ -8,8 +8,8 @@ var node = {
   description: 'يصدّر مفتاح صلاحية في Backblaze B2.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'b2Key' }",
-    "{ key: 'secretName', label: 'اسم المفتاح السري', type: 'text', required: false, default: 'b2AppKey' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'b2Key' },
+    { key: 'secretName', label: 'اسم المفتاح السري', type: 'text', required: false, default: 'b2AppKey' }
   ],
   subtitle: function (p) { return 'Backblaze B2'; },
 
