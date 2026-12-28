@@ -39,7 +39,7 @@ body.ex-page{margin:0;background:var(--ex-bg);color:var(--ex-ink);font-family:va
 @media (max-width:430px){
   .ex-wrap{padding:14px 10px 48px}
   .ex-table{min-width:0;font-size:.8rem}
-  .ex-table th,.ex-table td{padding:5px 4px;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
+  .ex-table th,.ex-table td{padding:5px 4px;white-space:normal;word-break:normal;overflow-wrap:normal}
   .ex-input{padding:5px 4px}
   .ex-title{font-size:1.15rem}
 }
