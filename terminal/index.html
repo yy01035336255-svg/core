@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>الطرفية — مستر يوسف</title>
 <meta name="description" content="طرفية مستقلة: محرك أوامر آمن في المتصفح + تنفيذ حقيقي على GitHub Actions من غير أي مفتاح.">
-<meta name="theme-color" content="#0f1512">
-<link rel="stylesheet" href="terminal.css?v=1">
+<meta name="theme-color" content="#faf8f2">
+<link rel="stylesheet" href="terminal.css?v=2">
 </head>
 <body>
 
@@ -26,7 +26,7 @@
 
 <div class="notice" id="notice" role="note">
   <b>دي مش شل حقيقي على جهازك.</b>
-  <span>الأوامر المحلية بتشتغل جوه المتصفح على نظام ملفات وهمي. أوامر السيرفر بتتنفذ على GitHub Actions (أوبونتو) بقائمة مسموحة، مهلة 20 ثانية، وسقف للمخرجات — ومن غير أي مفتاح بتاعك.</span>
+  <span>الأوامر المحلية بتشتغل جوه المتصفح على نظام ملفات وهمي، والجلسة بتتحفظ لوحدها. أوامر السيرفر بتتنفذ على GitHub Actions (أوبونتو) بقائمة مسموحة، مهلة 20 ثانية، وسقف للمخرجات، ومن غير أي مفتاح بتاعك. الصق كذا أمر مرة واحدة وبيتنفذوا واحد ورا التاني.</span>
   <button type="button" id="notice-x" aria-label="إخفاء التنبيه">×</button>
 </div>
 
@@ -36,7 +36,7 @@
   <form class="cmdline" id="cmdline" autocomplete="off">
     <label class="prompt" for="cmd" id="prompt">~/core$</label>
     <input id="cmd" name="cmd" type="text" dir="ltr" spellcheck="false" autocapitalize="off"
-           autocorrect="off" enterkeyhint="send" aria-label="اكتب الأمر" placeholder="اكتب help وشوف الأوامر">
+           autocorrect="off" enterkeyhint="send" aria-label="اكتب الأمر" placeholder="اكتب أمر أو الصق كذا أمر">
     <button class="send" type="submit" aria-label="نفّذ">↵</button>
   </form>
 
@@ -56,6 +56,6 @@
   <button type="button" id="t-dec">ليه GitHub Actions؟</button>
 </footer>
 
-<script src="terminal.js?v=1"></script>
+<script src="terminal.js?v=2"></script>
 </body>
 </html>
