@@ -16,7 +16,7 @@ import site from "../site/index.ts";
 import push, { sendPushes } from "../push/index.ts";
 import cfPublish from "../cf_publish/index.ts";
 import automationEngine, { runDueAutomations } from "./automation-engine.ts";
-import { serveApp } from "./static.ts";
+import { serveStatic } from "./static.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -64,10 +64,12 @@ export default {
     const sub = parts[1] || "";
     if (!route) return routerJson({ ok: true, worker: "core", routes: ROUTES });
 
-    /* ---------- اللوحة على أصل الـWorker: /app/ ----------
-       صفحة اللوحة بس، من غير جلسة ولا حدود إرسال (ملفات ثابتة).
-       أصل منفصل عن GitHub Pages، فتوكن الجلسة معزول. */
-    if (route === "app") return await serveApp(req, exec);
+    /* ---------- ملفات من أصل الـWorker: /app/ و /automation/ ----------
+       صفحة اللوحة وصفحة الأتمتة، من غير جلسة ولا حدود إرسال (ملفات ثابتة).
+       أصل منفصل عن GitHub Pages، فتوكن الجلسة معزول.
+       POST /automation بيرجع null ويروح لمحرّك الأتمتة زي ما هو. */
+    const staticRes = await serveStatic(req, exec);
+    if (staticRes) return staticRes;
 
     const limiterEnv = env as any;
     const ip = clientIpOf(req);

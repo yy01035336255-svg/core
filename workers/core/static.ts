@@ -1,44 +1,82 @@
 /* ============================================================
-   خدمة اللوحة من أصل الـWorker — /app/
+   خدمة ملفات اللوحة وصفحة الأتمتة من أصل الـWorker
    ------------------------------------------------------------
    ليه؟ اللوحة والأكاديمية والمواقع المنشورة كلهم على نفس الأصل
    (yy01035336255-svg.github.io)، وتوكن الجلسة محفوظ في localStorage.
    أي صفحة على الأصل ده تقدر تقرا التوكن، وGitHub Pages مابيديش
-   headers ولا frame-ancestors. فاللوحة بتتخدم هنا من أصل الـWorker
-   نفسه (core.yy01035336255.workers.dev) — أصل منفصل تمامًا،
-   والتوكن بتاعه مابقاش مقروء من الأكاديمية ولا من المواقع المنشورة.
+   headers ولا frame-ancestors. فالملفات بتتخدم هنا من أصل الـWorker
+   نفسه (core.yy01035336255.workers.dev) — أصل منفصل تمامًا.
 
-   إزاي؟ الـWorker بيجيب ملفات اللوحة من نفس مصدرها الحالي (GitHub Pages)
-   مسار مسار، من قائمة مسموحة صريحة، ويرجّعها من أصل الـWorker مع
+   إزاي؟ الـWorker بيجيب الملفات من نفس مصدرها الحالي (GitHub Pages)
+   مسار مسار، من قوائم مسموحة صريحة، ويرجّعها من أصل الـWorker مع
    headers حقيقية. مفيش تمرير عشوائي: academy/ و sites/ و أي مسار
-   تاني مش في القائمة بيرجع 404، فمفيش حاجة تتنشر على الأصل الجديد.
+   تاني مش في القوائم بيرجع 404، فمفيش حاجة تتنشر على الأصل الجديد.
 
-   ملاحظة: الصفحة نفسها فيها meta CSP؛ الهيدر هنا بيضيف اللي الـmeta
-   مابيوصلهوش (frame-ancestors) وبيقفل base-uri/object-src.
+   المسارات:
+   • /app/         → اللوحة (index.html + assets/ + shared/ + أيقونات …)
+   • /automation/  → صفحة الأتمتة (index.html + canvas/app/api/css)
+   • /shared/  و  /assets/ على الجذر → الملفات اللي صفحة الأتمتة
+     بتحمّلها من فوق مستوى مجلدها (brand.css, auth.js, logo.svg …)
+   ملاحظة: POST /automation بيفضل رايح لمحرّك الأتمتة زي ما هو.
    ============================================================ */
 
-/* مصدر ملفات اللوحة الحالي (نفس الملفات اللي GitHub Pages بيخدمها) */
+/* مصدر الملفات الحالي (نفس الملفات اللي GitHub Pages بيخدمها) */
 const PAGES_BASE = "https://yy01035336255-svg.github.io/core/";
 
-/* ملفات اللوحة بس — بالاسم أو بالمجرد بادئة مجلد */
-const ALLOW_EXACT = [
-  "",                    // /app/ → index.html
-  "index.html",
-  "version.json",
-  "versions.json",
-  "manifest.webmanifest",
-  "sw.js",
-  "auth_v5.js",
-  "favicon.ico",
-  "agent/rules.json",
-  /* بيانات تاب الأتمتة اللي التطبيق بيقراها بمسار نسبي */
-  "automation/brief.json",
-  "automation/inbox.json",
-  "automation/jobs.json",
-  "automation/latest.json",
-];
-const ALLOW_PREFIX = ["assets/", "shared/"];
-const ALLOW_PATTERN = [/^icon-\d+\.png$/, /^icon-maskable-\d+\.png$/];
+interface Mount {
+  /* ملفات بالاسم بالظبط ("" = الصفحة الرئيسية للمسار) */
+  exact: string[];
+  /* مجلدات كاملة */
+  dirs: string[];
+  /* أنماط بسيطة */
+  pattern: RegExp[];
+}
+
+/* اللوحة تحت /app/ */
+const APP_MOUNT: Mount = {
+  exact: [
+    "",
+    "index.html",
+    "version.json",
+    "versions.json",
+    "manifest.webmanifest",
+    "sw.js",
+    "auth_v5.js",
+    "favicon.ico",
+    "agent/rules.json",
+  ],
+  dirs: ["assets/", "shared/"],
+  pattern: [/^icon-\d+\.png$/, /^icon-maskable-\d+\.png$/],
+};
+
+/* صفحة الأتمتة تحت /automation/ */
+const CANVAS_MOUNT: Mount = {
+  exact: [
+    "",
+    "index.html",
+    "canvas.css",
+    "canvas.js",
+    "app.js",
+    "api.js",
+    "manifest.webmanifest",
+    /* بيانات التاب اللي الصفحة بتقراها */
+    "brief.json",
+    "inbox.json",
+    "jobs.json",
+    "latest.json",
+  ],
+  /* سجل العُقد: app.js بيستورد ./nodes/index.js اللي بيستورد باقي الموديولات */
+  dirs: ["nodes/"],
+  /* أيقونات الصفحة (manifest + favicon) */
+  pattern: [/^icon(-[a-z0-9-]+)?\.(svg|png|webp)$/],
+};
+
+/* الملفات المشتركة اللي الصفحة بتحمّلها بمسار ../shared و ../assets */
+const SHARED_MOUNT: Mount = {
+  exact: ["favicon.ico", "manifest.webmanifest"],
+  dirs: ["shared/", "assets/"],
+  pattern: [],
+};
 
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -81,7 +119,7 @@ const CSP = [
   "manifest-src 'self'",
 ].join("; ");
 
-/* الميكروفون والكاميرا والموقع مسموحين للوحة نفسها بس (فيها إدخال صوتي)،
+/* الميكروفون والكاميرا والموقع مسموحين للصفحة نفسها بس (فيها إدخال صوتي)،
    والباقي مقفول. */
 const PERMISSIONS = [
   "accelerometer=()",
@@ -111,7 +149,7 @@ function baseHeaders(): Headers {
      جوجل/فايربيز كتير منها مقيّد بالـreferrer — no-referrer كان هيقطعها. */
   h.set("Referrer-Policy", "strict-origin-when-cross-origin");
   h.set("Permissions-Policy", PERMISSIONS);
-  /* CORP: محدش يقدر يضمّ ملفات اللوحة في صفحة تانية. مفيش COOP عشان
+  /* CORP: محدش يقدر يضمّ ملفاتنا في صفحة تانية. مفيش COOP عشان
      مسار دخول جوجل (popup) مايتكسرش. */
   h.set("Cross-Origin-Resource-Policy", "same-origin");
   h.set("Strict-Transport-Security", "max-age=31536000");
@@ -144,10 +182,10 @@ function normalizePath(raw: string): string | null {
   return out.join("/");
 }
 
-function isAllowed(path: string): boolean {
-  if (ALLOW_EXACT.indexOf(path) !== -1) return true;
-  for (const prefix of ALLOW_PREFIX) if (path.indexOf(prefix) === 0) return true;
-  for (const re of ALLOW_PATTERN) if (re.test(path)) return true;
+function allowedIn(mount: Mount, path: string): boolean {
+  if (mount.exact.indexOf(path) !== -1) return true;
+  for (const dir of mount.dirs) if (path.indexOf(dir) === 0) return true;
+  for (const re of mount.pattern) if (re.test(path)) return true;
   return false;
 }
 
@@ -168,40 +206,18 @@ function cacheControlFor(path: string): string {
   return "public, max-age=300";
 }
 
-/* ============================================================
-   الطلب: /app/<مسار> → ملف اللوحة
-   ============================================================ */
-export async function serveApp(req: Request, ctx?: any): Promise<Response> {
-  const url = new URL(req.url);
+function redirectTo(location: string): Response {
+  const h = baseHeaders();
+  h.set("Location", location);
+  h.set("Cache-Control", "no-store");
+  return new Response(null, { status: 301, headers: h });
+}
 
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    return textResponse("method_not_allowed", 405, { Allow: "GET, HEAD" });
-  }
-
-  /* /app من غير سلاش → /app/ */
-  if (url.pathname === "/app") {
-    const h = baseHeaders();
-    h.set("Location", "/app/" + (url.search || ""));
-    h.set("Cache-Control", "no-store");
-    return new Response(null, { status: 301, headers: h });
-  }
-
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(url.pathname.replace(/^\/app\/?/, ""));
-  } catch {
-    return textResponse("bad_path", 400);
-  }
-
-  const norm = normalizePath(decoded);
-  if (norm === null) return textResponse("bad_path", 400);
-  if (!isAllowed(norm)) return textResponse("not_found", 404);
-
-  const path = norm === "" ? "index.html" : norm;
+/* بيجيب الملف من GitHub Pages (مع كاش) ويرجّعه بهيدرزنا */
+async function deliver(path: string, req: Request, ctx?: any): Promise<Response> {
   const ext = extOf(path);
   const type = TYPES[ext] || "application/octet-stream";
 
-  /* كاش الـWorker: بنجيب من GitHub Pages مرة ونخدم من الكاش بعدها */
   const cacheKey = new Request("https://core.yy01035336255.workers.dev/__app/" + path, { method: "GET" });
   let cached: Response | null = null;
   try {
@@ -236,11 +252,65 @@ export async function serveApp(req: Request, ctx?: any): Promise<Response> {
   const headers = baseHeaders();
   headers.set("Content-Type", type);
   headers.set("Cache-Control", cacheControlFor(path));
-  headers.set("X-Content-Type-Options", "nosniff");
-
   const body = req.method === "HEAD" ? null : upstream.body;
   return new Response(body, { status: 200, headers });
 }
 
-/* بيتنده من غير طلب — للفحص المحلي */
-export const __test = { normalizePath, isAllowed, CSP, PERMISSIONS, baseHeaders };
+/* ============================================================
+   نقطة الدخول: بترجع Response لو المسار بتاعنا، أو null
+   (null معناها: كمّل على مسارات الـWorker العادية)
+   ============================================================ */
+export async function serveStatic(req: Request, ctx?: any): Promise<Response | null> {
+  const url = new URL(req.url);
+  const pathname = url.pathname;
+
+  const isApp = pathname === "/app" || pathname.indexOf("/app/") === 0;
+  const isCanvas = pathname === "/automation" || pathname.indexOf("/automation/") === 0;
+  const isShared = pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0;
+
+  if (!isApp && !isCanvas && !isShared) return null;
+
+  /* POST /automation بيفضل رايح لمحرّك الأتمتة */
+  if (isCanvas && req.method !== "GET" && req.method !== "HEAD") return null;
+
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return textResponse("method_not_allowed", 405, { Allow: "GET, HEAD" });
+  }
+
+  /* من غير سلاش → بالسلاش (بس للـGET عشان محرّك الأتمتة مايتأثرش) */
+  if (pathname === "/app") return redirectTo("/app/" + (url.search || ""));
+  if (pathname === "/automation") return redirectTo("/automation/" + (url.search || ""));
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return textResponse("bad_path", 400);
+  }
+
+  const norm = normalizePath(decoded);
+  if (norm === null) return textResponse("bad_path", 400);
+
+  let mount: Mount;
+  let rel: string;
+  if (isApp) {
+    mount = APP_MOUNT;
+    rel = norm.replace(/^app\/?/, "");
+  } else if (isCanvas) {
+    mount = CANVAS_MOUNT;
+    rel = norm.replace(/^automation\/?/, "");
+  } else {
+    mount = SHARED_MOUNT;
+    rel = norm;
+  }
+
+  if (!allowedIn(mount, rel)) return textResponse("not_found", 404);
+  if (rel === "") rel = "index.html";
+
+  /* الملف بيتجاب من مساره في المستودع */
+  const source = isApp ? rel : isCanvas ? "automation/" + rel : rel;
+  return await deliver(source, req, ctx);
+}
+
+/* للفحص المحلي */
+export const __test = { normalizePath, allowedIn, CSP, PERMISSIONS, baseHeaders, APP_MOUNT, CANVAS_MOUNT, SHARED_MOUNT };
