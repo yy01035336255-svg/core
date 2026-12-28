@@ -91,7 +91,7 @@
     el.innerHTML = "";
     var head = document.createElement("div");
     head.style.cssText = "display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:4px";
-    head.textContent = "☀️ لوحة النهاردة";
+    head.textContent = "لوحة النهاردة";
     el.appendChild(head);
 
     function line(text, tone) {
@@ -104,8 +104,8 @@
     line("مبيعات: " + money(s.sales) + " ج.م في " + money(s.salesCount) + " فاتورة" + (s.deferred ? " (كاش " + money(s.cash) + " · آجل " + money(s.deferred) + ")" : ""));
     line("مصاريف: " + money(s.spend) + " ج.م");
     line("الصافي: " + money(s.net) + " ج.م", s.net < 0 ? "var(--my-danger,#dc2626)" : "var(--my-accent,#facc15)");
-    if (s.lowCount) line("⚠️ قرب يخلص: " + s.lowNames.join("، ") + (s.lowCount > s.lowNames.length ? " وكمان " + money(s.lowCount - s.lowNames.length) : ""), "var(--my-danger,#dc2626)");
-    if (s.tasksCount) line("📌 مهام النهاردة: " + s.tasks.join("، "));
+    if (s.lowCount) line("قرب يخلص:"+ s.lowNames.join("،") + (s.lowCount > s.lowNames.length ?"وكمان"+ money(s.lowCount - s.lowNames.length) :""),"var(--my-danger,#dc2626)");
+    if (s.tasksCount) line("مهام النهاردة:"+ s.tasks.join("،"));
     if (!s.salesCount && !s.spend && !s.lowCount && !s.tasksCount) line("لسه مفيش حركة النهاردة — أول فاتورة أو مصروف هيظهروا هنا.");
     return s;
   }
