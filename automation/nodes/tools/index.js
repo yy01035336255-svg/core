@@ -7,6 +7,7 @@
    عشان تتضاف للجدول أوتوماتيك، الملف ده بيتقرا من nodes/index.js.
    ============================================================ */
 import { ok, fail, get, toText, parseJson } from '../_util.js';
+import EXTRA_NODES from './extra.js';
 
 var NODES = [];
 
@@ -701,5 +702,5 @@ tool('list-pick', 'اختيار عشوائي', 'بيختار عدد عشوائي
     return ok({ items: out, count: out.length, text: out.join(' · ') });
   });
 
-export const TOOL_NODES = NODES;
-export default NODES;
+export const TOOL_NODES = NODES.concat(EXTRA_NODES);
+export default TOOL_NODES;
