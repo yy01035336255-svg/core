@@ -50,7 +50,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'tiktokToken';
  var token = secrets[keyName] || secrets.tiktokToken || '';
- if (!token) return fail('توكن تيك توك مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن تيك توك مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var videoUrl = template(p.videoUrl, scope).trim();
