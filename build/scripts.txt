@@ -18,6 +18,7 @@ assets/slides.js
 assets/video.js
 assets/agent-plan.js
 assets/agent-exec.js
+assets/agent-ui.js
 assets/agent.js
 assets/agentcontrol.js
 assets/providers-ui.js
