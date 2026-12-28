@@ -52,8 +52,8 @@ var node = {
  var secrets = ctx.secrets || {};
  var clientId = secrets[p.clientIdKey || 'twitchClientId'] || secrets.twitchClientId || '';
  var token = secrets[p.tokenKey || 'twitchToken'] || secrets.twitchToken || '';
- if (!clientId) return fail('Client ID بتاع Twitch مش مضبوط — ضيفه من إعدادات اللوحة (twitchClientId)');
- if (!token) return fail('توكن Twitch مش مضبوط — ضيفه من إعدادات اللوحة (twitchToken)');
+ if (!clientId) return fail('Client ID بتاع Twitch مش مضبوط — ضيفه من إعدادات المنصة (twitchClientId)');
+ if (!token) return fail('توكن Twitch مش مضبوط — ضيفه من إعدادات المنصة (twitchToken)');
 
  var headers = { Authorization: 'Bearer ' + token, 'Client-Id': clientId, 'Content-Type': 'application/json' };
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
