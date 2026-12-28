@@ -114,7 +114,7 @@
     copy.textContent = "📋 انسخ";
     copy.addEventListener("click", function () {
       var done = function (ok) {
-        copy.textContent = ok ? "اتنسخ ✓" : "مش قادر أنسخ";
+        copy.textContent = ok ? "اتنسخ" : "مش قادر أنسخ";
         setTimeout(function () { copy.textContent = "📋 انسخ"; }, 1800);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1657,7 +1657,7 @@
         try { data = await response.json(); } catch (error) { data = null; }
         var models = (provider.parseModels && data) ? provider.parseModels(data) : [];
         var first = (models && models[0] && models[0].id) || (provider.models[0] && provider.models[0].id) || "";
-        return { ok: true, model: first, message: "المفتاح شغال ✓" + (first ? " — أول موديل متاح: " + first : "") };
+        return { ok: true, model: first, message: "المفتاح شغال" + (first ? " — أول موديل متاح: " + first : "") };
       }
       var detail = "";
       try { detail = await response.text(); } catch (error) {}
@@ -1667,7 +1667,7 @@
     try {
       var model = (provider.models[0] && provider.models[0].id) || "";
       var result = await provider.call(key, model, [{ role: "user", content: "قول: تمام" }], 16, "");
-      return { ok: true, model: model, message: "المفتاح شغال ✓ — رد: «" + String((result && result.text) || "").slice(0, 40) + "»" };
+      return { ok: true, model: model, message: "المفتاح شغال — رد: «" + String((result && result.text) || "").slice(0, 40) + "»" };
     } catch (error) {
       return { ok: false, message: String((error && error.message) || label + " رفض الطلب.") };
     }
@@ -1879,7 +1879,7 @@
         outEl.appendChild(el("div", "content-text", text));
         if (window.CoreVoice && window.CoreVoice.actionsFor) outEl.appendChild(window.CoreVoice.actionsFor(text));
         var saved = await saveToLibrary("رسالة: " + topic.slice(0, 40), text);
-        setStatus(saved ? "تم ✓ واتحفظ في مكتبتك" : "تم ✓ (مش قادر أحفظ — سجّل دخولك من ⚙️)", saved ? "ok" : "bad");
+        setStatus(saved ? "تم واتحفظ في مكتبتك" : "تم (مش قادر أحفظ — سجّل دخولك من ⚙️)", saved ? "ok" : "bad");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
       } finally {
@@ -2025,7 +2025,7 @@
         show(html);
         store.set("core.site.last", html);
         var saved = await saveToLibrary("موقع: " + brief.slice(0, 45), html, "site");
-        setStatus(saved ? "جاهز ✓ واتحفظ في مكتبتك" : "جاهز ✓ (مش قادر أحفظ في المكتبة)", saved ? "ok" : "bad");
+        setStatus(saved ? "جاهز واتحفظ في مكتبتك" : "جاهز (مش قادر أحفظ في المكتبة)", saved ? "ok" : "bad");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
       } finally {
@@ -2065,7 +2065,7 @@
             liveEl.appendChild(openLive);
           }
         }
-        setStatus(published.isPublic ? "اتنشر للعام ✓" : "اتحفظ مقفول ✓", "ok");
+        setStatus(published.isPublic ? "اتنشر للعام" : "اتحفظ مقفول", "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "النشر فشل.", "bad");
       } finally {
@@ -2202,7 +2202,7 @@
             var text = apiEndpoint(item.slug);
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(text).then(function () {
-                copy.textContent = "اتنسخ ✓";
+                copy.textContent = "اتنسخ";
                 setTimeout(function () { copy.textContent = "📋 انسخ اللينك"; }, 1800);
               }, function () {});
             }
@@ -2235,13 +2235,13 @@
           });
           var rpcData = await rpcRes.json().catch(function () { return null; });
           if (!rpcRes.ok || !rpcData || !rpcData.ok) throw new Error((rpcData && rpcData.error) || ("فشل إنشاء الـ API (HTTP " + rpcRes.status + ")"));
-          setStatus(statusEl, "اتعملت ✓ — اللينك: " + rpcData.url, "ok");
+          setStatus(statusEl, "اتعملت — اللينك: " + rpcData.url, "ok");
           titleEl.value = "";
           slugEl.value = "";
           return;
         }
         await miniApiCall("POST", "", { action: "create", title: title, slug: slug });
-        setStatus(statusEl, "اتعملت ✓ — اللينك: " + apiEndpoint(slug), "ok");
+        setStatus(statusEl, "اتعملت — اللينك: " + apiEndpoint(slug), "ok");
         titleEl.value = "";
         slugEl.value = "";
         loadList();
@@ -2262,7 +2262,7 @@
       setStatus(rowStatus, "بضيف…");
       try {
         await miniApiCall("POST", "", { slug: selected, payload: payload });
-        setStatus(rowStatus, "اتضاف ✓", "ok");
+        setStatus(rowStatus, "اتضاف", "ok");
         rowEl.value = "";
         loadList();
       } catch (error) {
@@ -2370,7 +2370,7 @@
       try {
         var result = await runInSandbox(code);
         outEl.textContent = result.output || "(مفيش مخرجات)";
-        setStatus(result.note ? result.note : "خلص ✓", result.note ? "bad" : "ok");
+        setStatus(result.note ? result.note : "خلص", result.note ? "bad" : "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "مش راضي يشغّل.", "bad");
       } finally {
@@ -2468,7 +2468,7 @@
         }
         CoreMemory.add("review", "مراجعة كود: " + codeText.slice(0, 40), answer);
         var saved = await saveToLibrary("مراجعة كود: " + codeText.slice(0, 40), answer, "review");
-        setStatus(saved ? "تم ✓ واتحفظت في مكتبتك" : "تم ✓", "ok");
+        setStatus(saved ? "تم واتحفظت في مكتبتك" : "تم", "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
       } finally {
@@ -2720,7 +2720,7 @@
       saveBtn.addEventListener("click", async function () {
         if (!state) return;
         var saved = await saveToLibrary("خطة: " + String(state.title || "").slice(0, 40), planToText(state), "plan");
-        setStatus(saved ? "اتحفظت في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
+        setStatus(saved ? "اتحفظت في مكتبتك" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
       });
     }
 
@@ -2791,7 +2791,7 @@
       throw new Error("توليد الصورة فشل: " + String(why).slice(0, 160));
     }
     window.__coreLastImage = "data:" + (data.type || "image/jpeg") + ";base64," + data.b64;
-    return "الصورة اتولدت ✓ — ظاهرة تحت في المحادثة. الوصف: " + prompt;
+    return "الصورة اتولدت — ظاهرة تحت في المحادثة. الوصف: " + prompt;
   }
 
   async function toolMakePlan(args) {
@@ -2970,7 +2970,7 @@
         var data = await formCall({ action: "create_form", name: name, fields: fields });
         if (nameEl) nameEl.value = "";
         if (fieldsEl) fieldsEl.value = "";
-        setStatus("الفورم اتعمل ✓ — مقفول لحد ما تفتحه.", "ok");
+        setStatus("الفورم اتعمل — مقفول لحد ما تفتحه.", "ok");
         await loadForms();
         if (data.form) await openForm(data.form);
       } catch (error) {
@@ -2993,7 +2993,7 @@
           if (copyBtn) copyBtn.hidden = !active.is_open;
           if (warnEl) warnEl.hidden = !active.is_open;
           await loadForms();
-          setRowStatus(active.is_open ? "اتفتح ✓ — انسخ اللينك وابعته" : "اتقفل ✓ — مش بياخد ردود", "ok");
+          setRowStatus(active.is_open ? "اتفتح — انسخ اللينك وابعته" : "اتقفل — مش بياخد ردود", "ok");
         } catch (error) {
           setRowStatus(error && error.message ? error.message : "مش قادر أغيّر الحالة.", "bad");
         } finally {
@@ -3007,7 +3007,7 @@
         if (!active) return;
         try {
           navigator.clipboard.writeText(formLink(active.slug));
-          setRowStatus("اللينك اتنسخ ✓", "ok");
+          setRowStatus("اللينك اتنسخ", "ok");
         } catch (error) {
           setRowStatus(formLink(active.slug));
         }
@@ -3037,7 +3037,7 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        setRowStatus("اتنزّل ✓", "ok");
+        setRowStatus("اتنزّل", "ok");
       });
     }
 
@@ -3416,7 +3416,7 @@
         var copy = el("button", "mini", "📋 انسخ النص");
         copy.type = "button";
         copy.addEventListener("click", function () {
-          try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ ✓", "ok"); }
+          try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ", "ok"); }
           catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
         });
         actions.appendChild(copy);
@@ -3425,7 +3425,7 @@
         save.type = "button";
         save.addEventListener("click", async function () {
           var saved = await saveToLibrary("ملف: " + last.name.slice(0, 45), last.text, "content");
-          setStatus(saved ? "اتحفظ في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
+          setStatus(saved ? "اتحفظ في مكتبتك" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
         });
         actions.appendChild(save);
       }
@@ -3434,7 +3434,7 @@
         var csvCopy = el("button", "mini", "📋 انسخ CSV");
         csvCopy.type = "button";
         csvCopy.addEventListener("click", function () {
-          try { navigator.clipboard.writeText(last.csv); setStatus("اتنسخ ✓", "ok"); }
+          try { navigator.clipboard.writeText(last.csv); setStatus("اتنسخ", "ok"); }
           catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
         });
         actions.appendChild(csvCopy);
@@ -3523,7 +3523,7 @@
 
         if (summaryEl) summaryEl.textContent = summary.join(" · ");
         showActions();
-        setStatus("تم ✓ — الملف اتقرا جوه جهازك.", "ok");
+        setStatus("تم — الملف اتقرا جوه جهازك.", "ok");
       } catch (error) {
         if (summaryEl) summaryEl.hidden = true;
         setStatus(error && error.message ? error.message : "مش قادر أقرا الملف ده.", "bad");
@@ -3683,7 +3683,7 @@
           var copy = el("button", "mini", "📋 انسخ");
           copy.type = "button";
           copy.addEventListener("click", function () {
-            try { navigator.clipboard.writeText(item.body); setStatus("اتنسخ ✓", "ok"); }
+            try { navigator.clipboard.writeText(item.body); setStatus("اتنسخ", "ok"); }
             catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
           });
           tools.appendChild(copy);
@@ -3861,7 +3861,7 @@
         "<p class='sub'>سطر بيشرح المنتج وفايدته في جملة.</p>" +
         "<p class='big' style='font-size:22px'>١٤٩ جنيه</p>" +
         "<button class='btn' type='button' onclick=\"this.nextElementSibling.style.display='block'\">اطلبه دلوقتي</button>" +
-        "<p class='ok'>وصل الطلب ✓ — هنتواصل معاك على واتساب.</p></div>" +
+        "<p class='ok'>وصل الطلب — هنتواصل معاك على واتساب.</p></div>" +
         "<div class='card'><h2>التفاصيل</h2><div class='row'><span>التوصيل</span><b>٢–٤ أيام</b></div>" +
         "<div class='row'><span>الدفع</span><b>عند الاستلام</b></div></div>");
     }
@@ -3882,7 +3882,7 @@
       "<label for='a'>الإيميل</label><input id='a' type='email' placeholder='name@example.com' required>" +
       "<label for='b'>الباسورد</label><input id='b' type='password' placeholder='••••••••' required>" +
       "<button class='btn' type='submit'>دخول</button>" +
-      "<p class='ok'>تم ✓ — النسخة دي للعرض بس، مفيش سيرفر.</p>" +
+      "<p class='ok'>تم — النسخة دي للعرض بس، مفيش سيرفر.</p>" +
       "</form><a class='link' href='#' onclick='return false'>نسيت الباسورد؟</a></div>");
   }
 
@@ -3927,7 +3927,7 @@
       save.type = "button";
       save.addEventListener("click", async function () {
         var saved = await saveToLibrary("واجهة: " + (briefEl.value.trim().slice(0, 40) || "شاشة"), html, "ui");
-        setStatus(saved ? "اتحفظت في مكتبتك ✓" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
+        setStatus(saved ? "اتحفظت في مكتبتك" : "مش قادر أحفظ — سجّل دخولك من ⚙️", saved ? "ok" : "bad");
       });
       actions.appendChild(save);
 
@@ -4033,7 +4033,7 @@
       id: "contact",
       title: "فورم تواصل",
       desc: "اسم وإيميل ورسالة",
-      html: shell("تواصل", "<h1>كلّمني</h1><p>ابعت رسالتك وهرد عليك في أقرب وقت.</p><div class='card'><form onsubmit=\"event.preventDefault();this.nextElementSibling.hidden=false\"><label>الاسم</label><input required><label>الإيميل</label><input type='email' required><label>رسالتك</label><textarea rows='4' required></textarea><p style='margin-top:12px'><button class='btn'>ابعت</button></p></form><p hidden>وصلت ✓ — هرد عليك قريب.</p></div>")
+      html: shell("تواصل", "<h1>كلّمني</h1><p>ابعت رسالتك وهرد عليك في أقرب وقت.</p><div class='card'><form onsubmit=\"event.preventDefault();this.nextElementSibling.hidden=false\"><label>الاسم</label><input required><label>الإيميل</label><input type='email' required><label>رسالتك</label><textarea rows='4' required></textarea><p style='margin-top:12px'><button class='btn'>ابعت</button></p></form><p hidden>وصلت — هرد عليك قريب.</p></div>")
     },
     {
       id: "thanks",
@@ -4198,7 +4198,7 @@
         if (!text) throw new Error("مفيش نص رجع — جرب تاني.");
         render(text, kind, topic);
         var saved = await saveToLibrary(topic.slice(0, 50), text);
-        setStatus(saved ? "تم ✓ واتحفظ في مكتبتك" : "تم ✓ (مش قادر أحفظ في المكتبة — سجّل دخولك من ⚙️)", saved ? "ok" : "bad");
+        setStatus(saved ? "تم واتحفظ في مكتبتك" : "تم (مش قادر أحفظ في المكتبة — سجّل دخولك من ⚙️)", saved ? "ok" : "bad");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
       } finally {
@@ -4213,7 +4213,7 @@
     read_file: { label: "قراءة ملف", icon: "📄", run: toolReadFile, arg: function (args) { return String(args.name || args.file || ""); } },
     save_note: { label: "حفظ ملاحظة", icon: "📝", run: toolSaveNote, arg: function (args) { return String(args.title || args.name || args.text || "").slice(0, 60); } },
     list_notes: { label: "عرض الملاحظات", icon: "🗒", run: toolListNotes, arg: function () { return ""; } },
-    create_task: { label: "إنشاء مهمة", icon: "✅", run: toolCreateTask, arg: function (args) { return String(args.title || args.task || args.text || "").slice(0, 60); } },
+    create_task: { label: "إنشاء مهمة", icon: "", run: toolCreateTask, arg: function (args) { return String(args.title || args.task || args.text || "").slice(0, 60); } },
     list_tasks: { label: "عرض المهام", icon: "📋", run: toolListTasks, arg: function () { return ""; } },
     remember: { label: "حفظ في الذاكرة", icon: "🧠", run: toolRemember, arg: function (args) { return String(args.text || args.fact || "").slice(0, 60); } },
     list_memory: { label: "قراءة الذاكرة", icon: "🧠", run: toolListMemory, arg: function () { return ""; } },
@@ -4917,7 +4917,7 @@
       button.addEventListener("click", async function () {
         try {
           await navigator.clipboard.writeText(text || "");
-          button.textContent = "اتنسخ ✓";
+          button.textContent = "اتنسخ";
         } catch (e) {
           button.textContent = "مش قادر أنسخ";
         }
@@ -5642,7 +5642,7 @@
         return;
       }
       if (Notification.permission === "granted") {
-        notifyBtn.textContent = "إشعارات المتصفح شغالة ✓";
+        notifyBtn.textContent = "إشعارات المتصفح شغالة";
         notifyBtn.disabled = true;
         if (notifyStatus) notifyStatus.textContent = "هيوصلك إشعار هنا لما ييجي تنبيه جديد، والصفحة مفتوحة.";
       } else if (Notification.permission === "denied") {
@@ -5656,7 +5656,7 @@
         try {
           var permission = await Notification.requestPermission();
           refreshNotifyButton();
-          if (permission === "granted" && notifyStatus) notifyStatus.textContent = "اتفتحت ✓";
+          if (permission === "granted" && notifyStatus) notifyStatus.textContent = "اتفتحت";
         } catch (e) {
           if (notifyStatus) notifyStatus.textContent = "مش قادر أطلب إذن الإشعارات من المتصفح ده.";
         }
@@ -6124,7 +6124,7 @@
         var outcome = await runToolCall({ tool: "search", args: { query: "مصر" } });
         if (testStatus) {
           testStatus.textContent = outcome.entry.ok
-            ? "البحث شغال ✓ — " + (outcome.entry.note || "رجع نتايج")
+            ? "البحث شغال — " + (outcome.entry.note || "رجع نتايج")
             : "البحث رجع فاضي — جرّب تاني، ممكن الشبكة تكون قطعت.";
           testStatus.className = outcome.entry.ok ? "status ok" : "status bad";
         }
@@ -6198,7 +6198,7 @@
         }
         var fact = addMemory(text, kindSelect ? kindSelect.value : "fact", "يدوي");
         if (input) input.value = "";
-        if (statusEl) statusEl.textContent = fact ? "اتحفظت ✓" : "مش قادر أحفظها.";
+        if (statusEl) statusEl.textContent = fact ? "اتحفظت" : "مش قادر أحفظها.";
         render();
       });
     }
@@ -6217,7 +6217,7 @@
         var payload = JSON.stringify(loadMemory(), null, 2);
         try {
           await navigator.clipboard.writeText(payload);
-          if (statusEl) statusEl.textContent = "اتنسخت نسخة من الذاكرة ✓ — احتفظ بيها أو الصقها في جهاز تاني.";
+          if (statusEl) statusEl.textContent = "اتنسخت نسخة من الذاكرة — احتفظ بيها أو الصقها في جهاز تاني.";
         } catch (e) {
           if (importBox) {
             importBox.hidden = false;
@@ -6265,7 +6265,7 @@
         });
         saveMemory(memory);
         importBox.hidden = true;
-        if (statusEl) statusEl.textContent = added ? "اتضاف " + added + " حاجة ✓" : "مفيش حاجة جديدة.";
+        if (statusEl) statusEl.textContent = added ? "اتضاف " + added + " حاجة" : "مفيش حاجة جديدة.";
         render();
       });
     }
