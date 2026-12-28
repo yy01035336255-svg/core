@@ -1019,10 +1019,13 @@
     paintId();
   }
 
+  var manualSpeak = 0;   // إشارة يدوية من التطبيق (سارية 8 ثواني)
+
   function watchSpeech() {
     var ss = root.speechSynthesis;
     if (!ss) return;
     var sync = function () {
+      if (Date.now() < manualSpeak) return;
       var speaking = !!(ss.speaking || ss.pending);
       if (speaking !== au.agent) { au.agent = speaking; paintId(); }
     };
@@ -1032,6 +1035,7 @@
     root.setInterval(sync, 200);
     doc.addEventListener("ph:agent-speak", function (event) {
       au.agent = !!(event && event.detail && event.detail.on);
+      manualSpeak = Date.now() + 8000;
       paintId();
     });
   }
