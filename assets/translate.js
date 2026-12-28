@@ -68,7 +68,7 @@
       var translated = data && data.responseData && data.responseData.translatedText;
       if (!translated) throw new Error("خدمة الترجمة المجانية رجّعت رد غير متوقع.");
       if (/MYMEMORY WARNING/i.test(String(translated))) {
-        throw new Error("الحد اليومي للترجمة المجانية خلص — جرّب بعد شوية أو حط مفتاح موديل في ⚙️.");
+        throw new Error("الحد اليومي للترجمة المجانية خلص — جرّب بعد شوية أو حط مفتاح موديل في الإعدادات.");
       }
       out.push(String(translated).trim());
     }
@@ -124,15 +124,15 @@
       actions.hidden = false;
       actions.innerHTML = "";
 
-      var copy = el("button", "mini", "📋 انسخ الترجمة");
+      var copy = el("button","mini","انسخ الترجمة");
       copy.type = "button";
       copy.addEventListener("click", function () {
-        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخت ✓", "ok"); }
+        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخت","ok"); }
         catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
       });
       actions.appendChild(copy);
 
-      var download = el("button", "mini", "⬇️ نزّل ملف");
+      var download = el("button","mini","نزّل ملف");
       download.type = "button";
       download.addEventListener("click", function () {
         var blob = new Blob([last.text], { type: "text/plain;charset=utf-8" });
@@ -147,14 +147,14 @@
       });
       actions.appendChild(download);
 
-      var save = el("button", "mini primary", "💾 احفظها في مكتبتك");
+      var save = el("button","mini primary","احفظها في مكتبتك");
       save.type = "button";
       save.addEventListener("click", async function () {
-        if (!window.CoreKB) { setStatus("المكتبة مش متاحة — سجّل دخولك من ⚙️.", "bad"); return; }
+        if (!window.CoreKB) { setStatus("المكتبة مش متاحة — سجّل دخولك من الإعدادات.","bad"); return; }
         try {
           await window.CoreKB.save("ترجمة: " + String(inputEl.value).slice(0, 40), last.text, "content");
           try { await window.CoreKB.index(); } catch (error) {}
-          setStatus("اتحفظت في مكتبتك ✓", "ok");
+          setStatus("اتحفظت في مكتبتك","ok");
         } catch (error) { setStatus("مش قادر أحفظ.", "bad"); }
       });
       actions.appendChild(save);
@@ -186,7 +186,7 @@
         last = { text: result, mode: mode };
         if (outEl) { outEl.value = result; outEl.hidden = false; }
         buildActions();
-        setStatus(mode === "ai" ? "تم ✓ — ترجمة بالموديل" : "تم ✓ — ترجمة آلية مجانية (محدودة يومياً)", "ok");
+        setStatus(mode ==="ai"?"تم — ترجمة بالموديل":"تم — ترجمة آلية مجانية (محدودة يومياً)","ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "الترجمة فشلت.", "bad");
       } finally {
@@ -201,7 +201,7 @@
         var file = fileEl.files && fileEl.files[0];
         if (!file) return;
         var reader = new FileReader();
-        reader.onload = function () { inputEl.value = String(reader.result || ""); setStatus("الملف اتحمّل ✓", "ok"); };
+        reader.onload = function () { inputEl.value = String(reader.result ||""); setStatus("الملف اتحمّل","ok"); };
         reader.onerror = function () { setStatus("مش قادر أقرا الملف.", "bad"); };
         reader.readAsText(file);
       });
