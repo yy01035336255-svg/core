@@ -22,7 +22,7 @@ function ytError(res, body, secrets, stage) {
  var msg = e.message || String(res.text || '').slice(0, 200) || ('HTTP ' + res.status);
  var hint = '';
  var reason = (e.errors && e.errors[0] && e.errors[0].reason) || '';
- if (res.status === 401) hint = ' — توكن Google غلط أو انتهى، جدّده من إعدادات اللوحة.';
+ if (res.status === 401) hint = ' — توكن Google غلط أو انتهى، جدّده من إعدادات المنصة.';
  else if (res.status === 403 && /quota/i.test(reason + msg)) hint = ' — خلصت حصة يوتيوب اليومية، جرّب بكرة.';
  else if (res.status === 403) hint = ' — التوكن ناقصه صلاحية youtube.upload.';
  else if (/uploadLimitExceeded/i.test(reason)) hint = ' — الحساب وصل حد الرفع اليومي.';
@@ -69,7 +69,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = secrets[keyName] || secrets.googleToken || '';
- if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var videoUrl = template(p.videoUrl, scope).trim();
