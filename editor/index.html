@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="محرر أكواد مستقل — ملفات HTML/CSS/JS وبايثون، تلوين كامل، معاينة حية معزولة، تشغيل بايثون جوه المتصفح، حفظ محلي، تصدير ZIP ومشاركة بلينك.">
+<meta name="description" content="محرر أكواد مستقل — محرر Monaco، ملفات HTML/CSS/JS وبايثون، معاينة حية معزولة، تشغيل بايثون جوه المتصفح، حفظ محلي، تصدير ZIP ومشاركة بلينك.">
 <title>محرر الأكواد · مستر يوسف</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
-<link rel="stylesheet" href="editor.css?v=2.0.0">
+<link rel="stylesheet" href="editor.css?v=2.1.1">
 </head>
 <body data-view="code">
 
@@ -15,7 +15,7 @@
   <div class="my-shell__brand">
     <img class="my-shell__logo" src="../shared/logo.svg" alt="">
     <h1 class="my-shell__name">محرر الأكواد <span class="my-shell__suffix">· مستر يوسف</span></h1>
-    <span class="ed-badge" id="ed-version">v2.0.0</span>
+    <span class="ed-badge" id="ed-version">v2.1.1</span>
   </div>
   <div class="my-shell__side">
     <button class="ed-btn ed-btn--ghost" id="ed-projects-open" type="button">المشاريع</button>
@@ -64,14 +64,7 @@
       <button class="ed-btn ed-btn--sm" id="ed-run" type="button">شغّل</button>
     </div>
 
-    <div class="ed-editor" id="ed-editor">
-      <div class="ed-gutter" id="ed-gutter" aria-hidden="true">1</div>
-      <div class="ed-code-wrap">
-        <pre class="ed-hl" id="ed-hl" aria-hidden="true"></pre>
-        <textarea class="ed-code" id="ed-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" dir="ltr" aria-label="الكود"></textarea>
-      </div>
-    </div>
-    <div class="ed-cm" id="ed-cm" hidden></div>
+    <div class="ed-cm" id="ed-cm"><div class="ed-loading">بيفتح المحرر…</div></div>
 
     <div class="ed-statusline">
       <span id="ed-pos">سطر 1 · عمود 1</span>
@@ -89,6 +82,7 @@
           <option value="page">صفحة</option>
           <option value="js">JavaScript</option>
           <option value="py">بايثون</option>
+          <option value="api">API (لغات تانية)</option>
         </select>
       </label>
       <button class="ed-chip" id="ed-net" type="button" aria-pressed="false">الشبكة مقفولة</button>
@@ -163,6 +157,6 @@
 </div>
 
 <script src="../assets/latin-digits.js?v=1.0.6"></script>
-<script src="editor.js?v=2.0.0"></script>
+<script type="module" src="js/app.js?v=2.1.1"></script>
 </body>
 </html>
