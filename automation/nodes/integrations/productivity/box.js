@@ -4,7 +4,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { fetchBlob, netError, apiError, pick, num, doFetchOf } from '../_lib.js';
 
 var API = 'https://api.box.com/2.0';
-var HINTS = { 401: 'توكن Box غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية.', 404: 'الملف أو المجلد مش موجود.' };
+var HINTS = { 401: 'توكن Box غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية.', 404: 'الملف أو المجلد مش موجود.' };
 
 var node = {
  id: 'box',
@@ -35,7 +35,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'boxToken';
  var token = pick(secrets, [keyName, 'boxToken']);
- if (!token) return fail('توكن Box مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Box مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var mode = p.mode || 'search';
 
