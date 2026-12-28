@@ -92,15 +92,25 @@
     return "";
   }
 
-  function loadGhToken() {
+  function loadGhToken(tries) {
+    tries = tries || 0;
     if (ghTokenNow()) return Promise.resolve(ghTokenNow());
     var uid = ghUserId();
-    if (!uid || !window.YC || typeof YC.rest !== "function") return Promise.resolve("");
+    if (!uid) return Promise.resolve("");
+    /* عميل الصفحة ممكن ميكونش جاهز لحظة التحميل — بنستنى ونعيد المحاولة
+       بدل ما نرجع فاضي ونقول «مفيش توكن» غلط. */
+    if (!window.YC || typeof YC.rest !== "function") {
+      if (tries >= 12) return Promise.resolve("");
+      return new Promise(function (ok) { setTimeout(ok, 250); }).then(function () { return loadGhToken(tries + 1); });
+    }
     return Promise.resolve(YC.rest("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(uid))).then(function (res) {
       var rows = res && res.body ? res.body : res;
       for (var i = 0; i < (rows || []).length; i += 1) {
         var keys = rows[i] && rows[i].data && rows[i].data.keys;
         if (keys && typeof keys.github === "string" && keys.github) { ghCache = keys.github.trim(); break; }
+      }
+      if (!ghCache && tries < 8) {
+        return new Promise(function (ok) { setTimeout(ok, 300); }).then(function () { return loadGhToken(tries + 1); });
       }
       return ghCache;
     }).catch(function () { return ghCache; });
