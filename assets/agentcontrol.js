@@ -537,8 +537,12 @@
     var raw = null;
     try { raw = JSON.parse(store.get(PAUSE_KEY, "null") || "null"); } catch (e) { raw = null; }
     var until = raw && raw.until ? Number(raw.until) : 0;
+    /* مفتاح واحد للمنصة: الشريط العائم بيقفل من مكانه، وزرار الإيقاف هنا.
+       الاتنين لازم يقولوا نفس الكلام، وإلا واحد يقول موقوف والتاني شغال. */
+    var barOff = false;
+    try { barOff = !!(window.PH && window.PH.agentPaused); } catch (e) { barOff = false; }
     return {
-      paused: until > Date.now(),
+      paused: until > Date.now() || barOff,
       until: until,
       enabled: raw && raw.enabled === false ? false : true,
       at: raw && raw.at ? raw.at : ""
@@ -568,11 +572,20 @@
     queueBusy = false;
     try { if (window.CoreAgent && typeof window.CoreAgent.abort === "function") window.CoreAgent.abort(); } catch (e) {}
     document.dispatchEvent(new CustomEvent("agent:pause", { detail: { paused: true, until: until } }));
+    /* نفس المفتاح اللي في الشريط العائم */
+    try {
+      if (window.PH && window.PH.agentBar && typeof window.PH.agentBar.setOn === "function") window.PH.agentBar.setOn(false);
+      else if (window.PH) window.PH.agentPaused = true;
+    } catch (e) {}
     return pauseSync(until, true).then(function (where) { renderPause(); refreshQueue(); paintStatus(); return where; });
   }
 
   function agentResume() {
     writePause(0, true);
+    try {
+      if (window.PH && window.PH.agentBar && typeof window.PH.agentBar.setOn === "function") window.PH.agentBar.setOn(true);
+      else if (window.PH) window.PH.agentPaused = false;
+    } catch (e) {}
     document.dispatchEvent(new CustomEvent("agent:pause", { detail: { paused: false, until: 0 } }));
     return pauseSync(0, true).then(function (where) { renderPause(); refreshQueue(); paintStatus(); return where; });
   }
@@ -1554,6 +1567,15 @@
 
     needsHost = el("div");
     root.appendChild(needsHost);
+
+    /* إيقاف محفوظ من مرة فاتت: لازم الشريط العائم والمحرّك يعرفوا من أول تحميل،
+       وإلا الإيجنت يبان شغال وينفّذ وهو المفروض موقوف. */
+    try {
+      if (pauseState().paused && window.PH) {
+        window.PH.agentPaused = true;
+        if (window.PH.agentBar && typeof window.PH.agentBar.setOn === "function") window.PH.agentBar.setOn(false);
+      }
+    } catch (e) {}
 
     renderTasks([]);
     renderPause();
