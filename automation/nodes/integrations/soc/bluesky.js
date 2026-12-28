@@ -35,8 +35,8 @@ var node = {
  var secrets = ctx.secrets || {};
  var handle = secrets[p.handleKey || 'blueskyHandle'] || secrets.blueskyHandle || '';
  var password = secrets[p.passKey || 'blueskyPassword'] || secrets.blueskyPassword || '';
- if (!handle) return fail('حساب Bluesky مش مضبوط — ضيفه من إعدادات اللوحة (blueskyHandle)');
- if (!password) return fail('كلمة سر تطبيق Bluesky مش مضبوطة — ضيفها من إعدادات اللوحة (blueskyPassword)');
+ if (!handle) return fail('حساب Bluesky مش مضبوط — ضيفه من إعدادات المنصة (blueskyHandle)');
+ if (!password) return fail('كلمة سر تطبيق Bluesky مش مضبوطة — ضيفها من إعدادات المنصة (blueskyPassword)');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var text = String(template(p.text, scope) || '');
