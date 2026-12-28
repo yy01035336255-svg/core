@@ -33,6 +33,7 @@
   var PULLED_KEY = "core.api.pulled.v1";
   var TTL_MS = 45000;
   var lastError = "";
+  var changed = false;
   var readyPromise = null;
 
   function ls() { try { return root.localStorage; } catch (e) { return null; } }
@@ -177,7 +178,7 @@
       var st = { ids: [], at: new Date().toISOString(), seeded: true, hashes: {} };
       rowsOut.forEach(function (r) { if (r && r.id) { st.ids.push(String(r.id)); st.hashes[r.id] = hash(r); } });
       saveState(col, st);
-      if (before !== JSON.stringify(rowsOut)) notify(key, "api");
+      if (before !== JSON.stringify(rowsOut)) { changed = true; notify(key, "api"); }
       lastError = "";
       return rowsOut;
     }).catch(function (e) {
@@ -208,6 +209,7 @@
       body: { deleted: true, deleted_at: now, updated_at: now }
     }).catch(function (e) { lastError = String((e && e.message) || e); return null; });
   }
+  var changedKeys = false;
   function kvPull() {
     return rest("/rest/v1/" + TOOL_STATE + "?select=*").then(function (rows) {
       var t = tenant();
@@ -223,6 +225,7 @@
         writeJson(ls(), "core.api.kvstamp." + r.key, r.updated_at || new Date().toISOString());
         changed += 1;
       });
+      if (changed) changedKeys = true;
       return changed;
     }).catch(function (e) {
       lastError = String((e && e.message) || e);
@@ -260,7 +263,15 @@
       .then(function () { return flush(); })
       .then(function () {
         writeJson(ss(), PULLED_KEY, Date.now());
-        return { ok: !lastError, error: lastError };
+        /* البيانات اتغيّرت من جهاز تاني؟ نعرض الصح على طول مرة واحدة في الجلسة */
+        try {
+          var flag = ss() && ss().getItem("core.api.reloaded");
+          if ((changed || changedKeys) && !flag) {
+            ss().setItem("core.api.reloaded", "1");
+            setTimeout(function () { try { root.location.reload(); } catch (e) {} }, 60);
+          }
+        } catch (e) {}
+        return { ok: !lastError, error: lastError, changed: !!(changed || changedKeys) };
       })
       .catch(function (e) {
         lastError = String((e && e.message) || e);
