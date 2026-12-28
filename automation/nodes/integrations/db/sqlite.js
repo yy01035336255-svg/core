@@ -5,7 +5,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 function litHint(status, body) {
  var msg = (body && (body.message || body.error)) || '';
  if (typeof msg === 'object') { try { msg = msg.message || JSON.stringify(msg); } catch (e) { msg = ''; } }
- if (status === 401) return 'توكن libSQL غلط أو انتهى — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'توكن libSQL غلط أو انتهى — راجع المفتاح في إعدادات المنصة.';
  if (status === 403) return 'التوكن مش معاه صلاحية على القاعدة دي.';
  if (status === 404) return 'رابط القاعدة غلط — لازم يكون https://<db>-<org>.turso.io.';
  if (status === 429) return 'طلبات كتير على القاعدة — استنى شوية.';
@@ -95,7 +95,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'tursoToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن libSQL مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن libSQL مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var base = template(p.dbUrl, scope).trim().replace(/\/+$/, '');
  if (!/^https?:\/\//i.test(base)) return fail('رابط القاعدة غلط — لازم يبدأ بـ https://');
 
