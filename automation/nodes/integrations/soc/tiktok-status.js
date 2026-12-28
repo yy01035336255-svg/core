@@ -36,7 +36,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'tiktokToken';
  var token = secrets[keyName] || secrets.tiktokToken || '';
- if (!token) return fail('توكن تيك توك مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن تيك توك مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var publishId = String(template(p.publishId, { input: ctx.input, vars: ctx.vars || {}, params: p }) || '').trim();
  if (!publishId) return fail('معرّف النشر (publish_id) مطلوب');
 
