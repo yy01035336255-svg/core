@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Agents">
-  <rect width="48" height="48" rx="9" fill="#fff"/>
-  <rect x="11" y="16" width="26" height="20" rx="5" fill="none" stroke="#B0602A" stroke-width="2.6"/>
-  <path d="M24 16v-5" stroke="#B0602A" stroke-width="2.6" stroke-linecap="round"/>
-  <circle cx="24" cy="9.5" r="2.2" fill="#B0602A"/>
-  <circle cx="18.5" cy="25" r="2.6" fill="#B0602A"/>
-  <circle cx="29.5" cy="25" r="2.6" fill="#B0602A"/>
-  <path d="M19 31h10" stroke="#B0602A" stroke-width="2.4" stroke-linecap="round"/>
-</svg>

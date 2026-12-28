@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Database">
-  <rect width="48" height="48" rx="9" fill="#fff"/>
-  <g fill="none" stroke="#4E5766" stroke-width="2.6">
-    <ellipse cx="24" cy="13" rx="11" ry="4.4"/>
-    <path d="M13 13v22c0 2.4 4.9 4.4 11 4.4s11-2 11-4.4V13"/>
-    <path d="M13 24c0 2.4 4.9 4.4 11 4.4s11-2 11-4.4" stroke-width="2.2"/>
-  </g>
-</svg>
