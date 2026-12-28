@@ -92,7 +92,7 @@ var node = {
  var merchant = secrets[mKey] || '';
  var security = secrets[sKey] || '';
  if (!merchant || !security) {
- return fail('مفاتيح فوري ناقصة — ضيف رقم التاجر ومفتاح الأمان من إعدادات اللوحة (اسم المفتاح: ' + mKey + ' و ' + sKey + ')');
+ return fail('مفاتيح فوري ناقصة — ضيف رقم التاجر ومفتاح الأمان من إعدادات المنصة (اسم المفتاح: ' + mKey + ' و ' + sKey + ')');
  }
  var timeoutMs = Number(p.timeoutMs) || 25000;
  var base = p.sandbox ? TEST : PROD;
