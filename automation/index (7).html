@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <script src="../shared/tool-gate.js?v=1.0.0" data-tool="page-automation"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="كانفاس أتمتة: عُقد بتتوصّل ببعضها وبتتنفّذ على السيرفر بترتيب، والنتيجة بتظهر على كل عقدة وفي السجل.">
+<title>الأتمتة · مستر يوسف</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.0.6">
+<link rel="stylesheet" href="canvas.css?v=1.0.0">
+<style>
+  /* البوابة القديمة في brand.css بتخفي أي بوابة مش .my-gate — بنصلّحها هنا للصفحة دي بس */
+  html.my-pending #core-wall { visibility: visible !important; }
+</style>
+</head>
+<body class="au-body">
+
+<header class="my-shell au-shell">
+  <div class="my-shell__brand">
+    <img class="my-shell__logo" src="../shared/logo.svg" alt="">
+    <h1 class="my-shell__name">الأتمتة <span class="my-shell__suffix au-hide-xs">· مستر يوسف</span></h1>
+    <span class="au-badge" id="au-version">كانفاس v1.0.0</span>
+  </div>
+  <div class="my-shell__side">
+    <span class="au-status" id="au-status">جارٍ التحميل</span>
+    <button class="au-btn au-btn--primary au-btn--sm" id="au-run" type="button">تشغيل</button>
+    <button class="au-btn au-btn--sm" id="au-save" type="button">حفظ</button>
+    <button class="au-btn au-btn--sm" id="au-add" type="button">+ عقدة</button>
+    <button class="au-btn au-btn--sm" id="au-tpl-open" type="button">قوالب</button>
+    <button class="au-btn au-btn--sm" id="au-log-open" type="button">السجل</button>
+  </div>
+</header>
+
+<div class="au-note" id="au-note"></div>
+
+<main class="au-stage">
+  <div class="au-canvas" id="au-canvas">
+    <svg class="au-edges" id="au-edges" aria-hidden="true">
+      <g id="au-edges-g"></g>
+    </svg>
+    <div class="au-nodes" id="au-nodes"></div>
+  </div>
+
+  <div class="au-zoom">
+    <button type="button" id="au-zoom-in" aria-label="تكبير">+</button>
+    <button type="button" id="au-zoom-out" aria-label="تصغير">−</button>
+    <span class="au-zoom__val" id="au-zoom-val">100%</span>
+    <button type="button" id="au-fit" class="au-zoom__fit" aria-label="ملاءمة الشاشة">ملاءمة</button>
+  </div>
+
+  <!-- لوحة إضافة عقدة -->
+  <section class="au-sheet" id="au-palette-sheet" aria-label="إضافة عقدة">
+    <div class="au-grip"></div>
+    <div class="au-sheet__head">
+      <h2 class="au-sheet__title">إضافة عقدة</h2>
+      <button class="au-btn au-btn--sm" type="button" data-close="au-palette-sheet">إغلاق</button>
+    </div>
+    <div class="au-sheet__body">
+      <div class="au-palette" id="au-palette"></div>
+      <p class="au-hint">العقدة بتتحط في نص الشاشة. اسحبها من مكانها، ووصّلها من النقطة اللي على طرفها.</p>
+    </div>
+  </section>
+
+  <!-- لوحة إعدادات العقدة -->
+  <section class="au-sheet" id="au-node-sheet" aria-label="إعدادات العقدة">
+    <div class="au-grip"></div>
+    <div class="au-sheet__head">
+      <h2 class="au-sheet__title" id="au-node-title">العقدة</h2>
+      <button class="au-btn au-btn--sm" type="button" data-close="au-node-sheet">إغلاق</button>
+    </div>
+    <div class="au-sheet__body">
+      <div id="au-node-fields"></div>
+      <div class="au-row">
+        <button class="au-btn au-btn--sm" type="button" id="au-node-run">جرّب العقدة</button>
+        <button class="au-btn au-btn--sm" type="button" id="au-node-schedule">جدولة</button>
+        <button class="au-btn au-btn--danger au-btn--sm" type="button" id="au-node-del">حذف</button>
+      </div>
+      <p class="au-hint" id="au-node-note"></p>
+    </div>
+  </section>
+
+  <!-- القوالب الجاهزة -->
+  <section class="au-sheet" id="au-tpl-sheet" aria-label="قوالب جاهزة">
+    <div class="au-grip"></div>
+    <div class="au-sheet__head">
+      <h2 class="au-sheet__title">قوالب جاهزة</h2>
+      <button class="au-btn au-btn--sm" type="button" data-close="au-tpl-sheet">إغلاق</button>
+    </div>
+    <div class="au-sheet__body">
+      <div id="au-tpl-list"></div>
+      <p class="au-hint">القالب بيتحمّل على الكانفاس وبيحل محل اللي عليه. بيشتغل من غير تسجيل دخول.</p>
+    </div>
+  </section>
+
+  <!-- السجل -->
+  <section class="au-sheet" id="au-log-sheet" aria-label="سجل التشغيل">
+    <div class="au-grip"></div>
+    <div class="au-sheet__head">
+      <h2 class="au-sheet__title">سجل التشغيل</h2>
+      <div style="display:flex;gap:6px">
+        <button class="au-btn au-btn--sm" type="button" id="au-log-refresh">تحديث</button>
+        <button class="au-btn au-btn--sm" type="button" data-close="au-log-sheet">إغلاق</button>
+      </div>
+    </div>
+    <div class="au-sheet__body" id="au-log-body"></div>
+  </section>
+
+  <div class="au-toast" id="au-toast" role="status" aria-live="polite"></div>
+</main>
+
+<script src="../shared/sites.js?v=3.99.2705"></script>
+<script src="../shared/auth.js?v=3.99.2705"></script>
+<script src="../shared/tenancy.js?v=3.99.2705"></script>
+<script src="api.js?v=1.0.0"></script>
+<script src="canvas.js?v=1.0.0"></script>
+<script type="module">
+  /* مكتبة العُقد — الملف نفسه بيسجّل window.AutomationNodes (NODES / catalog / sections / validate).
+     لو الملف مش موجود، الواجهة بتكمل بكتالوج احتياطي. */
+  import * as nodes from "./nodes/index.js";
+  /* عُقد التكاملات بتتسجّل ديناميكيًا من مجلدات nodes/integrations/ —
+     بنستنى ready عشان العدد الكامل (130) يكون جاهز قبل ما الواجهة تقرا الكتالوج */
+  try { if (nodes.ready) await nodes.ready; } catch (e) { /* بنكمل باللي اتسجّل */ }
+  var reg = window.AutomationNodes || {};
+  document.dispatchEvent(new CustomEvent("automation:nodes-ready", {
+    detail: { count: (reg.NODES || []).length, groups: (reg.GROUPS || []).length }
+  }));
+</script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
