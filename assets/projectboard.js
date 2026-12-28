@@ -26,7 +26,7 @@
 
   async function callBoard() {
     var current = session();
-    if (!current) throw new Error("سجّل دخولك من ⚙️ الأول عشان تشوف أرقامك.");
+    if (!current) throw new Error("سجّل دخولك من الإعدادات الأول عشان تشوف أرقامك.");
     var response = await fetch(SITE_HOST + "/functions/v1/board", {
       method: "POST",
       headers: { "Authorization": "Bearer " + current.access_token, "Content-Type": "application/json" },
@@ -35,7 +35,7 @@
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason === "sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+      if (reason ==="sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
       throw new Error("السيرفر رفض الطلب (" + reason + ")");
     }
     return data || {};
@@ -77,10 +77,10 @@
     var grid = $("board-grid");
     if (!grid) return;
     var kinds = [
-      { key: "site", name: "مولّد مواقع", icon: "🌐" },
-      { key: "ui", name: "المصمّم", icon: "🎨" },
-      { key: "plan", name: "المخطّط", icon: "🗂️" },
-      { key: "review", name: "مراجع الكود", icon: "🔍" }
+      { key:"site", name:"مولّد مواقع", icon:""},
+      { key:"ui", name:"المصمّم", icon:""},
+      { key:"plan", name:"المخطّط", icon:""},
+      { key:"review", name:"مراجع الكود", icon:""}
     ];
     kinds.forEach(function (kind) {
       var count = counts[kind.key] || 0;
@@ -153,14 +153,14 @@
         renderLocal(localCounts());
         if (attentionEl) attentionEl.hidden = true;
         if (whenEl) whenEl.hidden = true;
-        setStatus("سجّل دخولك من ⚙️ عشان أرقام السيرفر تظهر — اللي فوق من جهازك.", "bad");
+        setStatus("سجّل دخولك من الإعدادات عشان أرقام السيرفر تظهر — اللي فوق من جهازك.","bad");
         return;
       }
       setStatus("بجيب الأرقام…");
       try {
         var data = await callBoard();
         render(data);
-        setStatus("تم ✓", "ok");
+        setStatus("تم","ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "مش قادر أجيب الأرقام.", "bad");
       }
