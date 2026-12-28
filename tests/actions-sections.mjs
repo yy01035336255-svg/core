@@ -91,5 +91,39 @@ nextRows = [{ id: "s", name: "شركة الدواء", phone: "0100" }];
 r = await A.run("pharmacy.suppliers", {});
 ok("suppliers", r.ok === true && /شركة الدواء/.test(r.text), r.text);
 
+
+/* ---------- المركز وعدّاد الاستخدام ---------- */
+globalThis.CoreSites = {
+  list: () => [{ id: "pharmacy", ar: "الصيدلية" }, { id: "hub", ar: "المركز" }],
+  isOpen: (id) => { const st = JSON.parse(globalThis.localStorage.getItem("hub.state") || "{}"); return !(st.closed && st.closed[id]); },
+  setOpen: (id, open) => {
+    const st = JSON.parse(globalThis.localStorage.getItem("hub.state") || "{}");
+    st.closed = st.closed || {};
+    if (open) delete st.closed[id]; else st.closed[id] = true;
+    globalThis.localStorage.setItem("hub.state", JSON.stringify(st));
+    return true;
+  }
+};
+let r2 = await A.run("hub.programs", {});
+ok("hub.programs lists", r2.ok === true && /الصيدلية/.test(r2.text), r2.text);
+r2 = await A.run("hub.toggle", { id: "الصيدلية", open: false });
+ok("hub.toggle closes", r2.ok === true && r2.data.open === false, r2.text);
+ok("hub.state persisted", /"pharmacy":true/.test(globalThis.localStorage.getItem("hub.state") || ""), globalThis.localStorage.getItem("hub.state"));
+r2 = await A.run("hub.toggle", { id: "الصيدلية", open: true });
+ok("hub.toggle opens", r2.ok === true && r2.data.open === true, r2.text);
+r2 = await A.run("hub.toggle", { id: "مفيش", open: true });
+ok("hub.toggle unknown", r2.ok === false, r2.text);
+
+const d = new Date();
+const day = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+globalThis.localStorage.setItem("core.usage.v1", JSON.stringify({ days: { [day]: { gemini: { req: 4, total: 900 }, groq: { req: 1, total: 100 } } } }));
+r2 = await A.run("usage.today", {});
+ok("usage.today sums", r2.ok === true && r2.data.req === 5 && r2.data.total === 1000, r2.text);
+globalThis.localStorage.setItem("core.usage.budget", "500");
+r2 = await A.run("usage.budget", {});
+ok("usage.budget reads", r2.ok === true && r2.data.budget === 500, r2.text);
+r2 = await A.run("usage.budget", { amount: 1200 });
+ok("usage.budget writes", r2.ok === true && globalThis.localStorage.getItem("core.usage.budget") === "1200", r2.text);
+
 console.log(fail ? "\n" + fail + " FAILED" : "\nALL PASS");
 process.exit(fail ? 1 : 0);

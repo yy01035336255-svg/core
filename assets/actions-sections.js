@@ -159,3 +159,115 @@
     }
   });
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* ---------- المركز (hub) ---------- */
+(function (root) {
+  "use strict";
+  var PH = root.PH || {};
+  var A = PH.actions;
+  if (!A || typeof A.register !== "function") return;
+
+  function sites() {
+    var S = root.CoreSites;
+    if (!S || typeof S.list !== "function") return [];
+    return S.list() || [];
+  }
+  function pushHub() {
+    try {
+      if (root.YC && root.YC.data && root.YC.data.kvSet) {
+        var raw = root.localStorage.getItem("hub.state");
+        root.YC.data.kvSet("hub.state", raw ? JSON.parse(raw) : {}, "g");
+      }
+    } catch (e) {}
+  }
+  function open(id) {
+    var S = root.CoreSites;
+    if (!S) return null;
+    try { return S.isOpen(id); } catch (e) { return null; }
+  }
+
+  A.register({
+    id: "hub.programs", section: "hub", sectionName: "المركز",
+    title: "اعرض برامج المنصة وحالتها",
+    desc: "كل برامج المنصة ومعاها مفتوح ولا مقفول.",
+    example: "إيه البرامج اللي في المنصة؟",
+    handler: function () {
+      var all = sites();
+      if (!all.length) return { ok: false, text: "قايمة البرامج مش متحمّلة على الصفحة دي." };
+      var lines = all.map(function (s) {
+        var isOpen = open(s.id);
+        return "• " + (s.ar || s.id) + " — " + (isOpen === false ? "مقفول" : "مفتوح");
+      });
+      return { ok: true, text: "برامج المنصة: " + all.length + "\n" + lines.join("\n"), data: all.map(function (s) { return { id: s.id, name: s.ar || s.id, open: open(s.id) !== false }; }) };
+    }
+  });
+
+  A.register({
+    id: "hub.toggle", section: "hub", sectionName: "المركز",
+    title: "افتح أو اقفل برنامج",
+    desc: "بيقفل برنامج من المركز (مفيش وصول له من لينك مباشر) أو يفتحه تاني، ويرفع الحالة على السيرفر.",
+    params: [{ name: "id", type: "string", required: true }, { name: "open", type: "boolean" }],
+    example: "اقفل برنامج الصيدلية",
+    impact: "بيغيّر وصول المستخدم لبرنامج",
+    handler: function (p) {
+      var S = root.CoreSites;
+      if (!S || typeof S.setOpen !== "function") return { ok: false, text: "المركز مش متحمّل على الصفحة دي." };
+      var id = String(p.id == null ? "" : p.id).trim();
+      var hit = sites().filter(function (s) { return s.id === id || s.ar === id || s.en === id; })[0];
+      if (!hit) return { ok: false, text: "مفيش برنامج اسمه «" + id + "»." };
+      var want = p.open === false ? false : true;
+      S.setOpen(hit.id, want);
+      pushHub();
+      return { ok: true, text: "«" + (hit.ar || hit.id) + "» بقى " + (want ? "مفتوح" : "مقفول") + ".", data: { id: hit.id, open: want } };
+    }
+  });
+
+  /* ---------- عدّاد الاستخدام ---------- */
+  function usage() {
+    try { return JSON.parse(root.localStorage.getItem("core.usage.v1") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function budget() {
+    try { return Number(root.localStorage.getItem("core.usage.budget") || 0) || 0; } catch (e) { return 0; }
+  }
+  function dayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+
+  A.register({
+    id: "usage.today", section: "usage", sectionName: "عدّاد الاستخدام",
+    title: "استخدام النهاردة",
+    desc: "عدد الطلبات والتوكنز والتكلفة التقديرية النهاردة، لكل مزوّد.",
+    example: "صرفت كام توكن النهاردة؟",
+    handler: function () {
+      var raw = usage();
+      var day = (raw.days || {})[dayKey()] || {};
+      var providers = Object.keys(day);
+      if (!providers.length) return { ok: true, text: "مفيش استخدام مسجّل النهاردة. الميزانية: " + budget() };
+      var total = 0, req = 0;
+      var lines = providers.map(function (name) {
+        var b = day[name] || {};
+        total += Number(b.total || b.est || 0) || 0;
+        req += Number(b.req || 0) || 0;
+        return "• " + name + ": " + (b.req || 0) + " طلب · " + (b.total || 0) + " توكن";
+      });
+      return { ok: true, text: "النهاردة: " + req + " طلب · " + total + " توكن\n" + lines.join("\n"), data: { req: req, total: total, providers: providers } };
+    }
+  });
+
+  A.register({
+    id: "usage.budget", section: "usage", sectionName: "عدّاد الاستخدام",
+    title: "اعرض أو ظبّط ميزانية الاستخدام",
+    desc: "من غير رقم بيرجّع الميزانية الحالية. برقم بيحطها.",
+    params: [{ name: "amount", type: "number" }],
+    example: "خلي ميزانية الاستخدام 1000",
+    impact: "بيغيّر حد الصرف",
+    handler: function (p) {
+      if (p.amount == null) return { ok: true, text: "الميزانية الحالية: " + budget(), data: { budget: budget() } };
+      var v = Number(p.amount);
+      if (!isFinite(v) || v < 0) return { ok: false, text: "الميزانية لازم تكون رقم موجب." };
+      try { root.localStorage.setItem("core.usage.budget", String(v)); } catch (e) { return { ok: false, text: "مقدرتش أحفظ الميزانية." }; }
+      return { ok: true, text: "الميزانية بقت " + v + ".", data: { budget: v } };
+    }
+  });
+})(typeof window !== "undefined" ? window : globalThis);
