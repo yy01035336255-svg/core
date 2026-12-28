@@ -701,7 +701,7 @@
         var ids = Object.keys(nodes);
         var okCount = ids.filter(function (id) { return normResult(nodes[id]).status === "ok"; }).length;
         html += '<article class="au-run">' +
-          '<div class="au-run__head"><span>' + runChip(run) + " " + esc(run.workflow_name || state.wf.name || "أتمتة") + "</span>" +
+          '<div class="au-run__head"><span>' + runChip(run) + (run.local ? ' <span class="au-chip au-chip--warn">على جهازك</span>' : "") + " " + esc(run.workflow_name || state.wf.name || "أتمتة") + "</span>" +
           '<span class="au-run__time">' + esc(clock(run.started_at || run.at)) + "</span></div>" +
           '<div style="font-size:.74rem;color:var(--my-muted);margin-top:4px">' + okCount + " من " + ids.length + " عقدة نجحت" +
           (run.ms ? " · " + run.ms + " مللي" : "") + "</div>" +
@@ -765,6 +765,94 @@
     return problems;
   }
 
+  /* ---------------- التشغيل المحلي (في المتصفح) ----------------
+     من غير تسجيل دخول، بنشغّل نفس كود المحرك (AutomationNodes) هنا في المتصفح.
+     نفس الشكل اللي بيرجع من السيرفر: {status, output, error, ms} لكل عقدة،
+     فالسجل والكانفاس بيترسموا بنفس الكود. أي تشغيل محلي بيتعلّم بشارة «على جهازك». */
+  function graphOrder() {
+    var nodes = state.wf.nodes.slice();
+    var edges = state.wf.edges || [];
+    var hasIn = {};
+    edges.forEach(function (e) { hasIn[e.to] = true; });
+    var roots = nodes.filter(function (n) { return !hasIn[n.id]; });
+    var order = [], seen = {};
+    var queue = (roots.length ? roots : nodes.slice(0, 1)).slice();
+    while (queue.length) {
+      var n = queue.shift();
+      if (!n || seen[n.id]) continue;
+      seen[n.id] = true;
+      order.push(n);
+      edges.filter(function (e) { return e.from === n.id; }).forEach(function (e) {
+        var next = nodeById(e.to);
+        if (next && !seen[next.id]) queue.push(next);
+      });
+    }
+    nodes.forEach(function (n) { if (!seen[n.id]) order.push(n); });
+    return order;
+  }
+
+  async function runLocal() {
+    var mod = root.AutomationNodes;
+    var order = graphOrder();
+    var results = {};
+    var input = null;
+    var run = {
+      id: "local-" + Date.now(),
+      local: true,
+      status: "done",
+      started_at: new Date().toISOString(),
+      workflow_name: state.wf.name || "أتمتة",
+      nodes: results
+    };
+    var stopped = null;
+    for (var i = 0; i < order.length; i++) {
+      var node = order[i];
+      var started = Date.now();
+      canvas.markRunning(node.id);
+      var def = (mod && typeof mod.getNode === "function") ? mod.getNode(node.type) : null;
+      if (!def || typeof def.execute !== "function") {
+        results[node.id] = { status: "error", error: "النوع ده مش بيتشغّل في المتصفح (" + node.type + "). سجّل دخولك عشان يشتغل على السيرفر.", ms: 0 };
+        stopped = results[node.id].error;
+        break;
+      }
+      try {
+        var res = await def.execute({ params: node.config || {}, input: input, vars: {} });
+        var ms = Date.now() - started;
+        if (res && res.ok) {
+          results[node.id] = { status: "ok", output: res.data, ms: ms };
+          input = res.data;
+        } else {
+          results[node.id] = { status: "error", error: (res && (res.error || res.message)) || "العقدة رجّعت فشل من غير رسالة", ms: ms };
+          stopped = results[node.id].error;
+          break;
+        }
+      } catch (error) {
+        var msg = (error && (error.message || error.toString())) || "خطأ مش معروف";
+        results[node.id] = { status: "error", error: msg, ms: Date.now() - started };
+        stopped = msg;
+        break;
+      }
+    }
+    canvas.clearRunning();
+    run.status = stopped ? "error" : "done";
+    run.finished_at = new Date().toISOString();
+    applyRun(run);
+    state.runs.unshift(run);
+    state.runs = state.runs.slice(0, 20);
+    saveRuns();
+    renderLog();
+    openSheet("au-log-sheet");
+    var ids = Object.keys(results);
+    var okCount = ids.filter(function (id) { return results[id].status === "ok"; }).length;
+    if (stopped) {
+      setStatus("فشل", "bad");
+      toast("وقف: " + String(stopped).slice(0, 90));
+    } else {
+      setStatus("تمام", "ok");
+      toast("خلص على جهازك — " + okCount + " عقدة نجحت");
+    }
+  }
+
   async function runWorkflow() {
     try {
       if (state.busy) { toast("في تشغيل شغال دلوقتي…"); return; }
@@ -775,7 +863,7 @@
         if (problems[0].node) canvas.select("node", problems[0].node.id);
         return;
       }
-      if (!API.signedIn()) { toast("التشغيل بيحصل على السيرفر — محتاج تسجيل دخول"); showLoginNote(); return; }
+      if (!API.signedIn()) { await runLocal(); return; }
     } catch (early) {
       toast("مش قادر أبدأ التشغيل: " + ((early && early.message) || early));
       return;
@@ -919,7 +1007,7 @@
   function showLoginNote() {
     var note = $("au-note");
     note.classList.add("is-on");
-    note.innerHTML = '<span>التشغيل والحفظ على السيرفر محتاجين تسجيل دخول. الشغل اللي على الشاشة دي محفوظ على جهازك.</span>' +
+    note.innerHTML = '<span>مش مسجل: «تشغيل» بيشتغل هنا في المتصفح على جهازك. الحفظ والجدولة على السيرفر محتاجين دخول.</span>' +
       '<a href="../">سجّل دخولك من اللوحة</a>';
   }
   function hideLoginNote() { $("au-note").classList.remove("is-on"); }
