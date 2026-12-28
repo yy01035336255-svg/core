@@ -3,6 +3,16 @@
   "entries": [
     {
       "version": "pending",
+      "date": "2026-12-29",
+      "title": "زرار «انشر» بينشر فعلًا على Cloudflare",
+      "changes": [
+        "النشر بقى على Cloudflare Pages عن طريق الـworker بدل تخزين سوبابيز — اللينك بيفتح لأي حد.",
+        "من غير علامة «عام» الموقع بيتنزّل ملف على جهازك، مفيش لينك عام."
+      ],
+      "pending": true
+    },
+    {
+      "version": "pending",
       "date": "2026-12-28",
       "title": "الرئيسية على الموبايل",
       "changes": [

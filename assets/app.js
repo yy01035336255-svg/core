@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.3499";
+  var APP_VERSION = "4.20261229.1";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -1928,29 +1928,33 @@
     } catch (e) { return {}; }
   }
 
+  /* النشر الحقيقي: Cloudflare Pages عن طريق الـworker.
+     قبل كده كان بيرفع على تخزين سوبابيز ويرجّع لينك بيفتح بجلسته — يعني
+     «انشر» ماكانتش بتنشر حاجة للعالم. دلوقتي الرفع والنشر على كلاودفلير،
+     والتوكن في أسرار الـworker بس (مش بيتبعت من المتصفح ولا بيرجع). */
+  var SITE_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
+
   async function publishSite(html, name, makePublic) {
-    var session = null;
-    try { session = JSON.parse(store.get("core.sb.session", "")); } catch (error) { session = null; }
-    if (!session || !session.access_token || !session.user) throw new Error("سجّل دخولك من ⚙️ الأول عشان تنشر وتاخد لينك.");
-    var path = session.user.id + "/" + (name || ("site-" + Date.now())) + ".html";
-    var response = await fetch(SITE_HOST + "/storage/v1/object/sites/" + path, {
+    var slug = String(name || "");
+    if (!slug) { try { slug = String(store.get("core.site.slug", "") || ""); } catch (error) { slug = ""; } }
+    if (!slug) {
+      slug = "site-" + Date.now().toString(36);
+      try { store.set("core.site.slug", slug); } catch (error) {}
+    }
+    var response = await fetch(WORKER_HOST + "/cf_publish", {
       method: "POST",
-      headers: {
-        "Authorization": "Bearer " + session.access_token,
-        "Content-Type": "text/html; charset=utf-8",
-        "x-upsert": "true"
-      },
-      body: html
+      headers: Object.assign({ "Content-Type": "application/json" }, workerAuth()),
+      body: JSON.stringify({ name: slug, html: html, account: SITE_ACCOUNT })
     });
-    if (!response.ok) throw new Error("الحفظ فشل (HTTP " + response.status + ") — جرب تاني.");
-    // تسجيل الموقع: مقفول افتراضياً، والعام اختيار صريح
-    var register = await fetch(WORKER_HOST + "/site", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
-      body: JSON.stringify({ name: path, is_public: makePublic === true })
-    });
-    if (!register.ok) throw new Error("اتحفظ بس مش قادر أسجّله — جرب تاني.");
-    return { url: WORKER_HOST + "/site?name=" + encodeURIComponent(path), isPublic: makePublic === true, path: path };
+    var data = await response.json().catch(function () { return null; });
+    if (response.status === 401) throw new Error("سجّل دخولك من ⚙️ الأول عشان تنشر.");
+    if (response.status === 403) throw new Error("النشر متاح لحساب صاحب المنصة بس.");
+    if (response.status === 429) throw new Error("نشرت كتير في الساعة — استنى شوية وجرب.");
+    if (!response.ok || !data || !data.ok) {
+      var why = (data && (data.hint || data.detail || data.error)) || ("HTTP " + response.status);
+      throw new Error("النشر فشل: " + String(why).slice(0, 160));
+    }
+    return { url: String(data.url || ""), isPublic: true, name: String(data.name || slug) };
   }
 
   function downloadHtml(html, name) {
@@ -2100,13 +2104,19 @@
       if (!lastHtml) return;
       publishBtn.disabled = true;
       var makePublic = !!(publicEl && publicEl.checked);
-      setStatus(makePublic ? "بنشر للعام…" : "بحفظ نسخة مقفولة…");
+      if (!makePublic) {
+        /* من غير «عام» مفيش لينك عام: بننزّله ملف على جهازه — فعل حقيقي مش زرار فاضي */
+        var saved = downloadHtml(lastHtml, "site");
+        setStatus(saved ? "اتنزّل عندك كملف. علّم «عام» لو عايز لينك ينشر للكل." : "مش قادر أنزّل الملف — جرّب من متصفح تاني.", saved ? "ok" : "bad");
+        return;
+      }
+      setStatus("بنشر على Cloudflare…");
       try {
-        var published = await publishSite(lastHtml, null, makePublic);
+        var published = await publishSite(lastHtml, null, true);
         var link = published.url;
         try { store.set("core.site.published", link); } catch (error) {}
-        showPublishedLink(link, published.isPublic);
-        setStatus(published.isPublic ? "اتنشر — اللينك تحت جاهز تبعته" : "اتحفظ مقفول — اللينك تحت بيفتح معاك انت بس", "ok");
+        showPublishedLink(link, true);
+        setStatus("اتنشر فعلًا — اللينك تحت جاهز تبعته", "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "النشر فشل.", "bad");
       } finally {
