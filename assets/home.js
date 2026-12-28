@@ -115,6 +115,20 @@
     return "مفيش تقارير لسه — أول تقرير يوصلك هيظهر هنا.";
   }
 
+  /* التوكن: من اللوحة (YC.ghToken) الأول، وبعدها التخزين المحلي كاحتياط مؤقت.
+     path.js بقى بيمسح النسخ المحلية، فالاعتماد على localStorage لوحده كان بيقتل الوظيفة. */
+  function ghTokenNow() {
+    try {
+      if (window.YC && YC.ghToken && typeof YC.ghToken.get === "function") {
+        var t = String(YC.ghToken.get() || "").trim();
+        if (t) return t;
+      }
+    } catch (e) { /* تجاهل */ }
+    try {
+      return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
+    } catch (e) { return ""; }
+  }
+
   async function loadDocs() {
     var rows = await rest("/rest/v1/kb_docs?select=id&limit=500");
     return Array.isArray(rows) ? rows.length : 0;
@@ -122,10 +136,7 @@
 
   async function lastTest() {
     // من غير توكن مفيش طلب — الطلب المجاني بيرجع ٤٠٣ وبيوسّخ الكونسول
-    var token = "";
-    try {
-      token = String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
-    } catch (e) { token = ""; }
+    var token = ghTokenNow();
     if (!token) return null;
     try {
       var response = await fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/guard.yml/runs?per_page=1", {

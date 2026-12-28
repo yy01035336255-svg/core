@@ -62,10 +62,51 @@
   var serverSha = "";
   var dirty = false;
 
-  function token() {
-    try { return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim(); }
-    catch (e) { return ""; }
+  /* التوكن: من اللوحة (YC.ghToken) الأول، وبعدها صف المستخدم في سوبابيز
+     (نفس المصدر اللي path.js بيكتب فيه)، والتخزين المحلي احتياط مؤقت بس.
+     path.js بقى بيمسح النسخ المحلية، فالاعتماد على localStorage لوحده كان بيقتل الوظيفة. */
+  var ghCache = "";
+
+  function ghTokenNow() {
+    try {
+      if (window.YC && YC.ghToken && typeof YC.ghToken.get === "function") {
+        var t = String(YC.ghToken.get() || "").trim();
+        if (t) return t;
+      }
+    } catch (e) { /* تجاهل */ }
+    if (ghCache) return ghCache;
+    try {
+      return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
+    } catch (e) { return ""; }
   }
+
+  function ghUserId() {
+    try {
+      var a = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (a && a.uid) return String(a.uid);
+    } catch (e) { /* تجاهل */ }
+    try {
+      var b = JSON.parse(localStorage.getItem("core.sb.session") || "null");
+      if (b && b.user && b.user.id) return String(b.user.id);
+    } catch (e) { /* تجاهل */ }
+    return "";
+  }
+
+  function loadGhToken() {
+    if (ghTokenNow()) return Promise.resolve(ghTokenNow());
+    var uid = ghUserId();
+    if (!uid || !window.YC || typeof YC.rest !== "function") return Promise.resolve("");
+    return Promise.resolve(YC.rest("/rest/v1/settings?select=data&user_id=eq." + encodeURIComponent(uid))).then(function (res) {
+      var rows = res && res.body ? res.body : res;
+      for (var i = 0; i < (rows || []).length; i += 1) {
+        var keys = rows[i] && rows[i].data && rows[i].data.keys;
+        if (keys && typeof keys.github === "string" && keys.github) { ghCache = keys.github.trim(); break; }
+      }
+      return ghCache;
+    }).catch(function () { return ghCache; });
+  }
+
+  function token() { return ghTokenNow(); }
   function load() {
     var raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { return []; }
@@ -230,7 +271,8 @@
   });
 
   document.getElementById("refresh").addEventListener("click", function () {
-    loadServer().then(function () { return loadSha(); }).then(render);
+    /* التوكن بيوصل من صف المستخدم — بنجيبه مرة عند الفتح قبل أول رندر */
+  loadGhToken().then(function () { return loadServer(); }).then(function () { return loadSha(); }).then(render);
   });
 
   loadServer().then(function () { return loadSha(); }).then(render);

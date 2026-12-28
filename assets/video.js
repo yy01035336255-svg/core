@@ -388,6 +388,14 @@
       ghStatus.className = "status" + (kind ? " " + kind : "");
     }
     function getToken() {
+      /* التوكن من اللوحة (YC.ghToken) الأول — هو المكان الرسمي بعد ما بقى
+         محفوظ في صف المستخدم، وبعدها التخزين المحلي القديم كاحتياط. */
+      try {
+        if (window.YC && YC.ghToken && typeof YC.ghToken.get === "function") {
+          var fromApp = String(YC.ghToken.get() || "").trim();
+          if (fromApp) return fromApp;
+        }
+      } catch (error) { /* تجاهل */ }
       var t = "";
       try { t = store.get(TOKEN_KEY, "") || ""; } catch (error) { t = ""; }
       return String(t).trim();
@@ -402,13 +410,21 @@
       saveBtn.addEventListener("click", function () {
         var value = tokenInput ? tokenInput.value.trim() : "";
         if (!value) { sayGh("اكتب التوكن الأول.", "bad"); return; }
-        try { store.set(TOKEN_KEY, value); } catch (error) { sayGh("مش قادر أحفظ التوكن على الجهاز.", "bad"); return; }
-        sayGh("اتحفظ على الجهاز بس","ok");
+        /* الحفظ بقى في مكان واحد: YC.ghToken (صف المستخدم) — والمحلي احتياط بس */
+        var saved = false;
+        try {
+          if (window.YC && YC.ghToken && typeof YC.ghToken.set === "function") saved = !!YC.ghToken.set(value);
+        } catch (error) { saved = false; }
+        if (!saved) {
+          try { store.set(TOKEN_KEY, value); } catch (error) { sayGh("مش قادر أحفظ التوكن.", "bad"); return; }
+        }
+        sayGh(saved ? "اتحفظ في حسابك" : "اتحفظ على الجهاز بس", "ok");
       });
     }
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
         try { store.remove(TOKEN_KEY); } catch (error) {}
+        try { if (window.YC && YC.ghToken && typeof YC.ghToken.clear === "function") YC.ghToken.clear(); } catch (error) {}
         if (tokenInput) tokenInput.value = "";
         sayGh("اتمسح","ok");
       });

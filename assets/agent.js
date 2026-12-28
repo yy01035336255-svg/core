@@ -127,11 +127,21 @@
     try { return String(store.get(name, "") || "").trim(); } catch (e) { return ""; }
   }
 
-  function ghToken() {
+  /* التوكن: من اللوحة (YC.ghToken) الأول، وبعدها التخزين المحلي كاحتياط مؤقت.
+     path.js بقى بيمسح النسخ المحلية، فالاعتماد على localStorage لوحده كان بيقتل الوظيفة. */
+  function ghTokenNow() {
+    try {
+      if (window.YC && YC.ghToken && typeof YC.ghToken.get === "function") {
+        var t = String(YC.ghToken.get() || "").trim();
+        if (t) return t;
+      }
+    } catch (e) { /* تجاهل */ }
     try {
       return String(localStorage.getItem("path.gh.token") || localStorage.getItem("core.gh.videoToken") || "").trim();
     } catch (e) { return ""; }
   }
+
+  function ghToken() { return ghTokenNow(); }
 
   function openSection(name) {
     var el2 = document.querySelector('.section-item[data-open="' + name + '"]') ||
