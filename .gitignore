@@ -3,3 +3,8 @@ node_modules/
 
 # الباندل بيتولّد وقت البناء (build/build.mjs) وبيتنشر من dist — مش محتاج يتحفظ في المستودع
 assets/bundle.min.js
+
+# مخرجات البناء والاختبارات: مش بتتحفظ في المستودع
+dist/
+workers/core/.static.bundle.mjs
+workers/core/.worker.bundle.mjs
