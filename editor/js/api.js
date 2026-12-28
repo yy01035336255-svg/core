@@ -39,7 +39,7 @@ export const EDITOR_API = "mry.editor/1";
 export const RUNNER_API = "mry.runner/1";
 export const STORE_API = "mry.store/1";
 
-export const VERSION = "2.1.1";
+export const VERSION = "2.1.2";
 
 export function assertApi(obj, name, expected) {
   if (!obj || obj.api !== expected) {
