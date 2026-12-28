@@ -64,7 +64,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'vimeoToken';
  var token = secrets[keyName] || secrets.vimeoToken || '';
- if (!token) return fail('توكن Vimeo مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Vimeo مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var headers = {
