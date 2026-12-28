@@ -94,7 +94,7 @@ function fromB64(text: string): Uint8Array {
   return out;
 }
 
-async function seal(env: any, value: unknown): Promise<{ iv: string; ct: string } | null> {
+export async function seal(env: any, value: unknown): Promise<{ iv: string; ct: string } | null> {
   const key = await secretKey(env);
   if (!key) return null;
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -103,7 +103,7 @@ async function seal(env: any, value: unknown): Promise<{ iv: string; ct: string 
   return { iv: toB64(iv), ct: toB64(new Uint8Array(enc)) };
 }
 
-async function unseal(env: any, box: any): Promise<any | null> {
+export async function unseal(env: any, box: any): Promise<any | null> {
   const key = await secretKey(env);
   if (!key || !box || !box.iv || !box.ct) return null;
   try {

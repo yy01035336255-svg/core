@@ -1,0 +1,920 @@
+/* ============================================================
+   خزنة التوكنات — كل عضو بتوكنه، والإذن دايم، والاستهلاك على صاحبه
+   ------------------------------------------------------------
+   اللي بيعمله الملف ده:
+   ١) خزنة على السيرفر: كل توكن متخزن مشفّر (AES-GCM بمفتاح الـWorker)
+      ومربوط بصاحبه. الصفحة بتشوف آخر ٤ حروف بس — ولا أي مفتاح كامل.
+   ٢) إذن متبادل: صاحب التوكن يشوف مين طالب إيه، ويوافق مرة واحدة دايمة.
+   ٣) بعد الموافقة بيتولّد توكن وصول (pk_…) تلقائي، والقديم بيتلغي.
+      التوكن بيتعرض مرة واحدة وقت التوليد، والسيرفر بيحفظ هاش بس.
+   ٤) كل نداء موديل بيتسجل على صاحب التوكن (bill_to) مش على المنصة.
+   ٥) عضو مش صاحب المنصة بيشتغل بتوكن الوصول ده من غير جلسة فايربيس.
+
+   قواعد ثابتة:
+   • أي سرّ بيتخزن مشفّر ومابيرجعش في أي رد ولا أي صفحة.
+   • توكن الوصول بيتحفظ هاش بس (SHA-256) — مفيش نسخة صالحة على السيرفر.
+   • الموافقة على إذن مش بتتاخد من العضو نفسه: صاحب التوكن بس هو اللي يوافق.
+   • الإلغاء فوري: أي توكن أو إذن ملغي بيترفض في النداء اللي بعده.
+   ============================================================ */
+
+import { fsJson, docToRow } from "../_shared/firebase.ts";
+import { putDoc, queryEq, nowISO, docIdOf } from "../_shared/db.ts";
+import { json, preflight, readJson } from "../_shared/http.ts";
+import { verifyFirebaseIdToken } from "../_shared/auth.ts";
+import { seal, unseal } from "./permissions.ts";
+import {
+  PROVIDERS,
+  providerOf,
+  newAccessToken,
+  tokenHint,
+  isAccessTokenShape,
+  summarize,
+  nameFromEmail,
+} from "./token-core.ts";
+
+const MEMBERS = "tv_members";
+const TOKENS = "tv_tokens";
+const GRANTS = "tv_grants";
+const ACCESS = "tv_access";
+const USAGE = "tv_usage";
+const PROJECTS = "tv_projects";
+
+/* التوكن اللي على السيرفر نفسه (مش في الخزنة) بيتسجل باسم صاحب المنصة */
+export const PLATFORM_TOKEN = "platform:gemini";
+
+export interface Caller {
+  uid: string;
+  email: string;
+  name: string;
+  /* member = جلسة فايربيس، access = توكن وصول pk_… */
+  kind: "member" | "access";
+  accessId?: string;
+}
+
+function ownerEmail(env: any): string {
+  return String((env && env.OWNER_EMAIL) || "").toLowerCase();
+}
+
+/* ------------------------------------------------------------------ */
+/* أدوات صغيرة                                                        */
+/* ------------------------------------------------------------------ */
+
+function randomId(prefix: string): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(9));
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+  return prefix + out;
+}
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const bytes = new Uint8Array(buf);
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+  return out;
+}
+
+async function readDoc(env: any, coll: string, id: string): Promise<any | null> {
+  try {
+    const doc = await fsJson(env, "/" + coll + "/" + docIdOf(id));
+    return doc ? docToRow(doc) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function listAll(env: any, coll: string): Promise<any[]> {
+  try {
+    const body = await fsJson(env, "/" + coll + "?pageSize=300");
+    const docs = (body && body.documents) || [];
+    return docs.map((doc: any) => docToRow(doc));
+  } catch {
+    return [];
+  }
+}
+
+async function writeDoc(env: any, coll: string, id: string, row: Record<string, unknown>): Promise<void> {
+  const next: Record<string, unknown> = Object.assign({}, row);
+  delete next.id;
+  await putDoc(env, coll, docIdOf(id), next);
+}
+
+function bearerOf(req: Request): string {
+  return (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* مين اللي بينده؟                                                    */
+/* ------------------------------------------------------------------ */
+
+export async function resolveCaller(req: Request, env: any): Promise<Caller | null> {
+  const bearer = bearerOf(req);
+  if (!bearer) return null;
+
+  if (isAccessTokenShape(bearer)) {
+    const hash = await sha256(bearer);
+    let rows: any[] = [];
+    try {
+      rows = await queryEq(env, ACCESS, "hash", hash, { limit: 5 });
+    } catch {
+      return null;
+    }
+    const row = rows.find((item) => item && item.status === "active");
+    if (!row || !row.uid) return null;
+    return {
+      uid: String(row.uid),
+      email: String(row.email || ""),
+      name: String(row.name || nameFromEmail(row.email)),
+      kind: "access",
+      accessId: String(row.id || ""),
+    };
+  }
+
+  try {
+    const user = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
+    return { uid: user.uid, email: user.email, name: nameFromEmail(user.email), kind: "member" };
+  } catch {
+    return null;
+  }
+}
+
+async function ensureMember(env: any, caller: Caller): Promise<any> {
+  const id = docIdOf(caller.uid);
+  const row = await readDoc(env, MEMBERS, caller.uid);
+  const now = nowISO();
+  const isOwner = Boolean(caller.email) && caller.email === ownerEmail(env);
+
+  if (!row) {
+    const fresh: Record<string, unknown> = {
+      uid: caller.uid,
+      email: caller.email,
+      name: caller.name || nameFromEmail(caller.email),
+      role: isOwner ? "owner" : "member",
+      created_at: now,
+      last_seen_at: now,
+    };
+    await writeDoc(env, MEMBERS, id, fresh);
+    return Object.assign({ id }, fresh);
+  }
+
+  const patch: Record<string, unknown> = {};
+  if (!row.email && caller.email) patch.email = caller.email;
+  if (!row.name && caller.name) patch.name = caller.name;
+  if (isOwner && row.role !== "owner") patch.role = "owner";
+  /* آخر ظهور مرة كل ١٠ دقايق بس — مش كتابة على كل نداء */
+  const last = Date.parse(String(row.last_seen_at || "")) || 0;
+  if (Date.now() - last > 10 * 60 * 1000) patch.last_seen_at = now;
+  if (Object.keys(patch).length) {
+    await writeDoc(env, MEMBERS, id, Object.assign({}, row, patch));
+    return Object.assign({}, row, patch);
+  }
+  return row;
+}
+
+async function isOwnerCaller(env: any, caller: Caller): Promise<boolean> {
+  if (caller.email && caller.email === ownerEmail(env)) return true;
+  const row = await readDoc(env, MEMBERS, caller.uid);
+  return Boolean(row && row.role === "owner");
+}
+
+/* ------------------------------------------------------------------ */
+/* توكن الوصول                                                        */
+/* ------------------------------------------------------------------ */
+
+async function issueAccess(env: any, person: { uid: string; email: string; name?: string }, reason: string): Promise<string> {
+  /* القديم بيتلغي الأول — عضو واحد، توكن شغال واحد */
+  const previous = await queryEq(env, ACCESS, "uid", person.uid, { limit: 20 });
+  for (const row of previous) {
+    if (!row || row.status !== "active") continue;
+    await writeDoc(env, ACCESS, String(row.id), Object.assign({}, row, { status: "revoked", revoked_at: nowISO(), revoked_reason: reason }));
+  }
+
+  const token = newAccessToken();
+  const hash = await sha256(token);
+  const id = randomId("ak");
+  await writeDoc(env, ACCESS, id, {
+    uid: person.uid,
+    email: person.email || "",
+    name: person.name || nameFromEmail(person.email),
+    hash,
+    prefix: token.slice(0, 9),
+    status: "active",
+    reason,
+    created_at: nowISO(),
+    uses: 0,
+    last_used_at: "",
+  });
+  return token;
+}
+
+/* ------------------------------------------------------------------ */
+/* اختبار المفتاح قبل ما يتخزن — نداء حقيقي                        */
+/* ------------------------------------------------------------------ */
+
+async function testKey(provider: string, secret: string): Promise<{ ok: boolean; account?: string; error?: string }> {
+  const meta = providerOf(provider);
+  if (!meta) return { ok: false, error: "مزوّد مش معروف" };
+  if (!secret || secret.length < 8) return { ok: false, error: "المفتاح قصير أو فاضي" };
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    let res: Response;
+    if (provider === "gemini") {
+      res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(secret), { signal: ctrl.signal });
+    } else if (provider === "anthropic") {
+      res = await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": secret, "anthropic-version": "2023-06-01" }, signal: ctrl.signal });
+    } else if (provider === "openai") {
+      res = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: "Bearer " + secret }, signal: ctrl.signal });
+    } else if (provider === "openrouter") {
+      res = await fetch("https://openrouter.ai/api/v1/key", { headers: { Authorization: "Bearer " + secret }, signal: ctrl.signal });
+    } else if (provider === "groq") {
+      res = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: "Bearer " + secret }, signal: ctrl.signal });
+    } else if (provider === "github") {
+      res = await fetch("https://api.github.com/user", { headers: { Authorization: "Bearer " + secret, "User-Agent": "core-tokens", Accept: "application/vnd.github+json" }, signal: ctrl.signal });
+    } else {
+      res = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", { headers: { Authorization: "Bearer " + secret }, signal: ctrl.signal });
+    }
+
+    if (res.status === 401 || res.status === 403) return { ok: false, error: "المفتاح مرفوض (" + res.status + ")" };
+    if (!res.ok) return { ok: false, error: "الخدمة ردّت " + res.status };
+    let account = "";
+    try {
+      const body: any = await res.json();
+      account = String((body && (body.login || (body.data && body.data.label) || (body.result && body.result.status))) || "");
+    } catch {
+      account = "";
+    }
+    return { ok: true, account };
+  } catch {
+    return { ok: false, error: "مفيش اتصال بالخدمة — جرّب تاني" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* اختيار التوكن لنداء موديل                                          */
+/* ------------------------------------------------------------------ */
+
+export interface TokenPick {
+  kind: "own" | "grant" | "platform";
+  tokenId: string;
+  provider: string;
+  ownerUid: string;
+  ownerEmail: string;
+  secret: string;
+}
+
+async function activeTokensOf(env: any, uid: string, provider: string): Promise<any[]> {
+  let rows: any[] = [];
+  try {
+    rows = await queryEq(env, TOKENS, "owner_uid", uid, { limit: 200 });
+  } catch {
+    return [];
+  }
+  return rows
+    .filter((row) => row && row.status === "active" && String(row.provider || "") === provider && row.secret)
+    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+}
+
+/* ترتيب الاختيار: توكني أنا ← توكن اتسمح لي بيه ← مفتاح المنصة على السيرفر */
+export async function pickToken(env: any, caller: Caller, provider: string): Promise<TokenPick | null> {
+  const mine = await activeTokensOf(env, caller.uid, provider);
+  for (const row of mine) {
+    const opened = await unseal(env, row.secret);
+    if (opened && opened.value) {
+      return { kind: "own", tokenId: String(row.id || ""), provider, ownerUid: caller.uid, ownerEmail: caller.email, secret: String(opened.value) };
+    }
+  }
+
+  let grants: any[] = [];
+  try {
+    grants = await queryEq(env, GRANTS, "grantee_uid", caller.uid, { limit: 200 });
+  } catch {
+    grants = [];
+  }
+  for (const grant of grants) {
+    if (!grant || grant.status !== "approved") continue;
+    const tokenId = String(grant.token_id || "");
+    if (tokenId === PLATFORM_TOKEN) {
+      if (provider !== "gemini") continue;
+      const secret = String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "").trim();
+      if (!secret) continue;
+      return { kind: "platform", tokenId: PLATFORM_TOKEN, provider, ownerUid: String(grant.owner_uid || ""), ownerEmail: String(grant.owner_email || ""), secret };
+    }
+    const row = await readDoc(env, TOKENS, tokenId);
+    if (!row || row.status !== "active" || String(row.provider || "") !== provider) continue;
+    const opened = await unseal(env, row.secret);
+    if (opened && opened.value) {
+      return {
+        kind: "grant",
+        tokenId,
+        provider,
+        ownerUid: String(row.owner_uid || ""),
+        ownerEmail: String(row.owner_email || ""),
+        secret: String(opened.value),
+      };
+    }
+  }
+
+  if (provider === "gemini") {
+    const secret = String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "").trim();
+    if (secret) {
+      return { kind: "platform", tokenId: PLATFORM_TOKEN, provider, ownerUid: "", ownerEmail: ownerEmail(env), secret };
+    }
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* تسجيل الاستهلاك — على صاحب التوكن                                  */
+/* ------------------------------------------------------------------ */
+
+export async function recordUsage(
+  env: any,
+  pick: TokenPick,
+  caller: Caller,
+  info: { model: string; charsIn: number; charsOut: number; ok: boolean; project_id?: string; project_name?: string },
+): Promise<void> {
+  const at = nowISO();
+  const id = "us_" + at.replace(/[^0-9]/g, "").slice(0, 14) + "_" + randomId("");
+  try {
+    await writeDoc(env, USAGE, id, {
+      bill_to_uid: pick.ownerUid || "",
+      bill_to_email: pick.ownerEmail || "",
+      caller_uid: caller.uid,
+      caller_email: caller.email,
+      caller_kind: caller.kind,
+      token_id: pick.tokenId,
+      token_kind: pick.kind,
+      provider: pick.provider,
+      model: info.model,
+      project_id: String(info.project_id || ""),
+      project_name: String(info.project_name || ""),
+      chars_in: Math.max(0, Math.round(info.charsIn)),
+      chars_out: Math.max(0, Math.round(info.charsOut)),
+      ok: info.ok,
+      at,
+    });
+  } catch {
+    /* تسجيل الاستهلاك مش حرج للنداء نفسه */
+  }
+
+  if (pick.kind === "platform") return;
+  try {
+    const row = await readDoc(env, TOKENS, pick.tokenId);
+    if (row) {
+      await writeDoc(env, TOKENS, pick.tokenId, Object.assign({}, row, {
+        uses: Number(row.uses || 0) + 1,
+        last_used_at: at,
+      }));
+    }
+  } catch {
+    /* العدّاد مش حرج */
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* المشاريع ومستويات الظهور                                          */
+/* ------------------------------------------------------------------ */
+/* تلات مستويات، والمالك بس هو اللي بيغيّرها — مفيش ترقية تلقائية:
+   private  = أعضاء بالاسم بس، والباقي مايشوفهوش ولا يعرف إنه موجود
+   internal = أي حد جوّه المنصة يشوفه، واللي برّه لأ
+   public   = لينك مفتوح، أي حد يشوفه                                        */
+
+const LEVELS = ["private", "internal", "public"] as const;
+type Level = typeof LEVELS[number];
+
+const LEVEL_LABEL: Record<string, string> = {
+  private: "خاص",
+  internal: "داخلي",
+  public: "عام",
+};
+
+function levelOf(value: unknown): Level {
+  const text = String(value || "").toLowerCase();
+  return (LEVELS as readonly string[]).indexOf(text) === -1 ? "private" : (text as Level);
+}
+
+function canSeeProject(row: any, caller: Caller | null, member: any): boolean {
+  const level = levelOf(row && row.level);
+  if (level === "public") return true;
+  if (!caller) return false;
+  if (member && member.role === "owner") return true;
+  if (String((row && row.owner_uid) || "") === caller.uid) return true;
+  if (level === "internal") return Boolean(member && member.status !== "removed");
+  const members = Array.isArray(row && row.members) ? row.members : [];
+  return members.map(String).indexOf(caller.uid) !== -1;
+}
+
+function projectView(row: any, caller: Caller | null, member: any): any {
+  const members = Array.isArray(row.members) ? row.members.map(String) : [];
+  return {
+    id: String(row.id || ""),
+    name: String(row.name || ""),
+    level: levelOf(row.level),
+    level_label: LEVEL_LABEL[levelOf(row.level)] || "",
+    owner_uid: String(row.owner_uid || ""),
+    members_count: members.length,
+    mine: Boolean(caller) && (members.indexOf(caller.uid) !== -1 || String(row.owner_uid || "") === caller.uid),
+    can_manage: Boolean(member && member.role === "owner"),
+    created_at: String(row.created_at || ""),
+    updated_at: String(row.updated_at || ""),
+  };
+}
+
+/* مشروع للاستخدام في نداء موديل — لازم اللي بينده يشوفه */
+export async function projectForUse(env: any, caller: Caller, id: string): Promise<any | null> {
+  const row = await readDoc(env, PROJECTS, id);
+  if (!row) return null;
+  const member = await readDoc(env, MEMBERS, caller.uid);
+  return canSeeProject(row, caller, member) ? row : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* الحالة اللي الصفحة بتقراها                                         */
+/* ------------------------------------------------------------------ */
+
+async function tokenView(env: any, row: any, grantsForToken: any[]): Promise<any> {
+  const id = String(row.id || "");
+  const granted = grantsForToken
+    .filter((grant) => String(grant.token_id || "") === id && grant.status === "approved")
+    .map((grant) => String(grant.grantee_email || grant.grantee_uid || ""));
+  return {
+    id,
+    provider: String(row.provider || ""),
+    provider_name: (providerOf(row.provider) || { name: String(row.provider || "") }).name,
+    label: String(row.label || ""),
+    hint: String(row.hint || ""),
+    status: String(row.status || "active"),
+    uses: Number(row.uses || 0),
+    last_used_at: String(row.last_used_at || ""),
+    created_at: String(row.created_at || ""),
+    granted_to: granted,
+  };
+}
+
+async function publicState(env: any, caller: Caller, member: any): Promise<any> {
+  const owner = member && member.role === "owner";
+  const myTokens = await queryEq(env, TOKENS, "owner_uid", caller.uid, { limit: 200 }).catch(() => []);
+  const incomingAll = await queryEq(env, GRANTS, "owner_uid", caller.uid, { limit: 200 }).catch(() => []);
+  const outgoingAll = await queryEq(env, GRANTS, "grantee_uid", caller.uid, { limit: 200 }).catch(() => []);
+  const myAccess = await queryEq(env, ACCESS, "uid", caller.uid, { limit: 20 }).catch(() => []);
+  const active = myAccess.find((row) => row && row.status === "active") || null;
+
+  const tokenById = new Map<string, any>();
+  for (const row of myTokens) tokenById.set(String(row.id || ""), row);
+
+  const incoming = incomingAll
+    .filter((grant) => grant && grant.status === "pending")
+    .map((grant) => {
+      const token = tokenById.get(String(grant.token_id || ""));
+      return {
+        id: String(grant.id || ""),
+        token_id: String(grant.token_id || ""),
+        token_label: token ? String(token.label || "") : (String(grant.token_id || "") === PLATFORM_TOKEN ? "مفتاح المنصة" : ""),
+        provider: token ? String(token.provider || "") : (String(grant.token_id || "") === PLATFORM_TOKEN ? "gemini" : ""),
+        grantee_email: String(grant.grantee_email || ""),
+        grantee_name: String(grant.grantee_name || ""),
+        note: String(grant.note || ""),
+        requested_at: String(grant.requested_at || ""),
+      };
+    })
+    .sort((a, b) => b.requested_at.localeCompare(a.requested_at));
+
+  const outgoing = outgoingAll
+    .map((grant) => ({
+      id: String(grant.id || ""),
+      owner_email: String(grant.owner_email || ""),
+      token_id: String(grant.token_id || ""),
+      provider: String(grant.provider || ""),
+      status: String(grant.status || "pending"),
+      permanent: Boolean(grant.permanent),
+      requested_at: String(grant.requested_at || ""),
+      approved_at: String(grant.approved_at || ""),
+    }))
+    .sort((a, b) => b.requested_at.localeCompare(a.requested_at));
+
+  let members: any[] = [];
+  let team: any[] = [];
+  let vault: any[] = [];
+
+  const projectRows = await listAll(env, PROJECTS);
+  const projects = projectRows
+    .filter((row) => canSeeProject(row, caller, member))
+    .map((row) => projectView(row, caller, member))
+    .sort((a, b) => String(b.updated_at || b.created_at).localeCompare(String(a.updated_at || a.created_at)));
+  if (owner) {
+    const rows = await listAll(env, MEMBERS);
+    members = rows
+      .filter((row) => String(row.status || "active") !== "removed")
+      .map((row) => ({
+        uid: String(row.uid || ""),
+        email: String(row.email || ""),
+        phone: String(row.phone || ""),
+        name: String(row.name || nameFromEmail(row.email)),
+        role: String(row.role || "member"),
+        has_access: Boolean(row.has_access),
+        last_seen_at: String(row.last_seen_at || ""),
+      }))
+      .sort((a, b) => String(b.last_seen_at).localeCompare(String(a.last_seen_at)));
+
+    /* استهلاك الفريق: آخر ٣٠٠ نداء — كفاية للنظرة السريعة */
+    const usageRows = (await listAll(env, USAGE)).slice(0, 300);
+    const byOwner = new Map<string, { email: string; calls: number; chars: number }>();
+    for (const row of usageRows) {
+      const key = String(row.bill_to_uid || row.bill_to_email || "?");
+      const current = byOwner.get(key) || { email: String(row.bill_to_email || ""), calls: 0, chars: 0 };
+      current.calls += 1;
+      current.chars += Number(row.chars_in || 0) + Number(row.chars_out || 0);
+      byOwner.set(key, current);
+    }
+    team = Array.from(byOwner.entries()).map(([uid, value]) => ({ uid, email: value.email, calls: value.calls, chars: value.chars }));
+
+    /* خزنة واحدة عند صاحب المنصة: كل توكنات الفريق — من غير أي سرّ */
+    const allTokens = await listAll(env, TOKENS);
+    const allGrants = await listAll(env, GRANTS);
+    vault = allTokens
+      .map((row) => ({
+        id: String(row.id || ""),
+        owner_uid: String(row.owner_uid || ""),
+        owner_email: String(row.owner_email || ""),
+        provider: String(row.provider || ""),
+        provider_name: (providerOf(row.provider) || { name: String(row.provider || "") }).name,
+        label: String(row.label || ""),
+        hint: String(row.hint || ""),
+        status: String(row.status || "active"),
+        uses: Number(row.uses || 0),
+        created_at: String(row.created_at || ""),
+        granted_to: allGrants
+          .filter((grant) => String(grant.token_id || "") === String(row.id || "") && grant.status === "approved")
+          .map((grant) => String(grant.grantee_email || "")),
+      }))
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  }
+
+  const myUsageRows = await queryEq(env, USAGE, "bill_to_uid", caller.uid, { limit: 300 }).catch(() => []);
+
+  return {
+    ok: true,
+    me: {
+      uid: caller.uid,
+      email: caller.email,
+      name: String((member && member.name) || caller.name || ""),
+      role: owner ? "owner" : "member",
+      via: caller.kind,
+    },
+    access: active
+      ? {
+          active: true,
+          prefix: String(active.prefix || ""),
+          created_at: String(active.created_at || ""),
+          last_used_at: String(active.last_used_at || ""),
+          uses: Number(active.uses || 0),
+        }
+      : { active: false, prefix: "", created_at: "", last_used_at: "", uses: 0 },
+    platform: {
+      gemini: Boolean(String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "").trim()),
+      vault_ready: Boolean(String(env.PERMISSIONS_KEY || env.PUSH_TRIGGER_KEY || "").length >= 16),
+    },
+    providers: PROVIDERS.map((p) => ({ id: p.id, name: p.name, hint: p.hint, model: p.model })),
+    my_tokens: await Promise.all(myTokens.map((row) => tokenView(env, row, incomingAll.concat(outgoingAll)))),
+    incoming,
+    outgoing,
+    members,
+    vault,
+    projects,
+    levels: LEVELS.map((id) => ({ id, label: LEVEL_LABEL[id] })),
+    usage: {
+      mine: summarize(myUsageRows),
+      team,
+      window: "آخر ٣٠٠ نداء",
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* المسار                                                            */
+/* ------------------------------------------------------------------ */
+
+export async function tokensRoute(req: Request, env: any, url: URL): Promise<Response> {
+  if (req.method === "OPTIONS") return preflight();
+
+  const parts = url.pathname.replace(/^\/+/, "").split("/");
+  /* /api/tokens/<action> */
+  const action = (parts[2] || "").toLowerCase();
+
+  /* فحص حياة عام — مفيش فيه أي بيانات: بيتأكد إن المسار اتنشر */
+  if (action === "health" && req.method === "GET") {
+    return json({
+      ok: true,
+      service: "tokens",
+      version: "tokens-1",
+      vault_ready: Boolean(String(env.PERMISSIONS_KEY || env.PUSH_TRIGGER_KEY || "").length >= 16),
+      platform_gemini: Boolean(String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "").trim()),
+    });
+  }
+
+  /* قايمة المشاريع العامة بس — من غير تسجيل دخول (المستوى «عام» لينك مفتوح) */
+  if (action === "projects" && req.method === "GET" && !bearerOf(req)) {
+    const rows = await listAll(env, PROJECTS);
+    const publicOnes = rows.filter((row) => levelOf(row.level) === "public").map((row) => projectView(row, null, null));
+    return json({ ok: true, projects: publicOnes, levels: LEVELS.map((id) => ({ id, label: LEVEL_LABEL[id] })) });
+  }
+
+  const caller = await resolveCaller(req, env);
+  if (!caller) return json({ error: "sign_in_required" }, 401);
+
+  const member = await ensureMember(env, caller);
+
+  if (req.method === "GET" && (!action || action === "state")) {
+    return json(await publicState(env, caller, member));
+  }
+
+  /* ---------- المشاريع: قراية ---------- */
+  if (action === "projects" && req.method === "GET") {
+    const rows = await listAll(env, PROJECTS);
+    const visible = rows
+      .filter((row) => canSeeProject(row, caller, member))
+      .map((row) => projectView(row, caller, member))
+      .sort((a, b) => String(b.updated_at || b.created_at).localeCompare(String(a.updated_at || a.created_at)));
+    return json({ ok: true, projects: visible, levels: LEVELS.map((id) => ({ id, label: LEVEL_LABEL[id] })) });
+  }
+
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const body = await readJson(req);
+
+  /* ---------- المشاريع: تعديل (المالك بس) ---------- */
+  if (action === "projects") {
+    const owner = await isOwnerCaller(env, caller);
+    const op = String(body.op || "").toLowerCase();
+
+    if (!owner) return json({ ok: false, error: "owner_only", message: "تغيير المشاريع والمستويات لصاحب المنصة بس" }, 403);
+
+    if (op === "create") {
+      const name = String(body.name || "").trim().slice(0, 60);
+      if (name.length < 2) return json({ ok: false, error: "name_required", message: "اكتب اسم المشروع" }, 400);
+      const id = randomId("pj");
+      const row = {
+        name,
+        level: levelOf(body.level),
+        owner_uid: caller.uid,
+        members: Array.isArray(body.members) ? body.members.map(String).slice(0, 50) : [],
+        created_at: nowISO(),
+        updated_at: nowISO(),
+        updated_by: caller.uid,
+      };
+      await writeDoc(env, PROJECTS, id, row);
+      return json({ ok: true, project: projectView(Object.assign({ id }, row), caller, member) });
+    }
+
+    const id = String(body.project_id || body.id || "");
+    const row = id ? await readDoc(env, PROJECTS, id) : null;
+    if (!row) return json({ ok: false, error: "not_found" }, 404);
+
+    if (op === "level") {
+      const level = levelOf(body.level);
+      if ((LEVELS as readonly string[]).indexOf(String(body.level || "").toLowerCase()) === -1) {
+        return json({ ok: false, error: "bad_level", levels: LEVELS }, 400);
+      }
+      const next = Object.assign({}, row, { level, updated_at: nowISO(), updated_by: caller.uid });
+      await writeDoc(env, PROJECTS, id, next);
+      return json({ ok: true, project: projectView(Object.assign({ id }, next), caller, member), auto_upgraded: false });
+    }
+
+    if (op === "members") {
+      const members = Array.isArray(body.members) ? body.members.map(String).slice(0, 50) : [];
+      const next = Object.assign({}, row, { members, updated_at: nowISO(), updated_by: caller.uid });
+      await writeDoc(env, PROJECTS, id, next);
+      return json({ ok: true, project: projectView(Object.assign({ id }, next), caller, member) });
+    }
+
+    return json({ ok: false, error: "unknown_op" }, 400);
+  }
+
+  /* ---------- إضافة عضو (المالك بس): اسم ورقم، والتوكن بيتولّد معاه ---------- */
+  if (action === "member-add") {
+    const owner = await isOwnerCaller(env, caller);
+    if (!owner) return json({ ok: false, error: "owner_only" }, 403);
+    const name = String(body.name || "").trim().slice(0, 40);
+    const phone = String(body.phone || "").trim().slice(0, 20);
+    if (name.length < 2) return json({ ok: false, error: "name_required", message: "اكتب اسم العضو" }, 400);
+
+    const uid = "m_" + randomId("");
+    await writeDoc(env, MEMBERS, uid, {
+      uid,
+      email: "",
+      phone,
+      name,
+      role: "member",
+      status: "active",
+      has_access: true,
+      created_at: nowISO(),
+      added_by: caller.uid,
+      last_seen_at: "",
+    });
+    const token = await issueAccess(env, { uid, email: "", name }, "invite");
+    return json({
+      ok: true,
+      member: { uid, name, phone },
+      access_token: token,
+      access_once: "ده توكن العضو — بيظهر مرة واحدة. ابعتهوله، وهو بيدخل بيه صفحة التوكنات.",
+    });
+  }
+
+  /* ---------- شيل عضو ---------- */
+  if (action === "member-remove") {
+    const owner = await isOwnerCaller(env, caller);
+    if (!owner) return json({ ok: false, error: "owner_only" }, 403);
+    const uid = String(body.uid || "");
+    const row = uid ? await readDoc(env, MEMBERS, uid) : null;
+    if (!row) return json({ ok: false, error: "not_found" }, 404);
+    if (String(row.role || "") === "owner") return json({ ok: false, error: "cannot_remove_owner" }, 409);
+    await writeDoc(env, MEMBERS, uid, Object.assign({}, row, { status: "removed", removed_at: nowISO(), removed_by: caller.uid }));
+
+    const tokens = await queryEq(env, ACCESS, "uid", uid, { limit: 20 }).catch(() => []);
+    for (const item of tokens) {
+      if (!item || item.status !== "active") continue;
+      await writeDoc(env, ACCESS, String(item.id), Object.assign({}, item, { status: "revoked", revoked_at: nowISO(), revoked_reason: "member_removed" }));
+    }
+    return json({ ok: true, uid, status: "removed" });
+  }
+
+  /* ---------- تسجيل توكن جديد في الخزنة ---------- */
+  if (action === "register") {
+    const meta = providerOf(body.provider);
+    if (!meta) return json({ ok: false, error: "unknown_provider" }, 400);
+    const value = String(body.value || body.token || "").trim();
+    if (value.length < 8) return json({ ok: false, error: "token_required", message: "المفتاح قصير أو فاضي" }, 400);
+
+    const tested = await testKey(meta.id, value);
+    if (!tested.ok && !body.force) {
+      return json({ ok: false, error: "test_failed", message: tested.error || "المفتاح مش شغال" }, 400);
+    }
+
+    const box = await seal(env, { value });
+    if (!box) return json({ ok: false, error: "storage_not_ready", message: "مفتاح تشفير الـWorker مش متظبط" }, 503);
+
+    const id = randomId("tk");
+    await writeDoc(env, TOKENS, id, {
+      owner_uid: caller.uid,
+      owner_email: caller.email,
+      owner_name: String((member && member.name) || caller.name || ""),
+      provider: meta.id,
+      label: String(body.label || meta.name).slice(0, 60),
+      hint: tokenHint(value),
+      secret: box,
+      status: "active",
+      uses: 0,
+      created_at: nowISO(),
+      created_by: caller.uid,
+    });
+    return json({ ok: true, token: { id, provider: meta.id, label: String(body.label || meta.name), hint: tokenHint(value) }, tested: tested.ok });
+  }
+
+  /* ---------- إلغاء توكن من الخزنة ---------- */
+  if (action === "revoke") {
+    const id = String(body.token_id || "");
+    const row = await readDoc(env, TOKENS, id);
+    if (!row) return json({ ok: false, error: "not_found" }, 404);
+    if (String(row.owner_uid || "") !== caller.uid) return json({ ok: false, error: "not_yours" }, 403);
+    await writeDoc(env, TOKENS, id, Object.assign({}, row, { status: "revoked", revoked_at: nowISO() }));
+
+    /* أي إذن على التوكن ده بيقف معاه */
+    const grants = await queryEq(env, GRANTS, "token_id", id, { limit: 200 }).catch(() => []);
+    for (const grant of grants) {
+      if (!grant || grant.status !== "approved") continue;
+      await writeDoc(env, GRANTS, String(grant.id), Object.assign({}, grant, { status: "revoked", revoked_at: nowISO() }));
+    }
+    return json({ ok: true, token_id: id, status: "revoked" });
+  }
+
+  /* ---------- طلب إذن ---------- */
+  if (action === "request") {
+    const tokenId = String(body.token_id || "");
+    let ownerUid = "";
+    let ownerMail = "";
+    let provider = String(body.provider || "");
+    let label = "";
+
+    if (tokenId === PLATFORM_TOKEN) {
+      if (!String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "").trim()) {
+        return json({ ok: false, error: "no_platform_key", message: "مفتاح المنصة مش متظبط على السيرفر لسه" }, 409);
+      }
+      ownerMail = ownerEmail(env);
+      provider = "gemini";
+      label = "مفتاح المنصة";
+      const owners = await listAll(env, MEMBERS);
+      const ownerRow = owners.find((row) => row && String(row.email || "").toLowerCase() === ownerMail);
+      ownerUid = ownerRow ? String(ownerRow.uid || "") : "";
+      if (!ownerUid) return json({ ok: false, error: "owner_missing", message: "صاحب المنصة لسه مفتحش صفحة التوكنات" }, 409);
+    } else {
+      const row = await readDoc(env, TOKENS, tokenId);
+      if (!row) return json({ ok: false, error: "not_found" }, 404);
+      if (String(row.status || "") !== "active") return json({ ok: false, error: "token_revoked" }, 409);
+      ownerUid = String(row.owner_uid || "");
+      ownerMail = String(row.owner_email || "");
+      provider = String(row.provider || provider);
+      label = String(row.label || "");
+    }
+
+    if (ownerUid === caller.uid) return json({ ok: false, error: "own_token", message: "التوكن ده بتاعك — مش محتاج إذن" }, 409);
+
+    const existing = await queryEq(env, GRANTS, "grantee_uid", caller.uid, { limit: 200 }).catch(() => []);
+    const already = existing.find((grant) => grant && String(grant.token_id || "") === tokenId && grant.status === "approved");
+    if (already) return json({ ok: true, grant_id: String(already.id || ""), status: "approved", already: true });
+
+    const id = randomId("gr");
+    await writeDoc(env, GRANTS, id, {
+      token_id: tokenId,
+      owner_uid: ownerUid,
+      owner_email: ownerMail,
+      grantee_uid: caller.uid,
+      grantee_email: caller.email,
+      grantee_name: String((member && member.name) || caller.name || ""),
+      provider,
+      note: String(body.note || "").slice(0, 200),
+      status: "pending",
+      permanent: false,
+      requested_at: nowISO(),
+    });
+    return json({ ok: true, grant_id: id, status: "pending", label });
+  }
+
+  /* ---------- موافقة دايمة: بتولّد توكن الوصول تلقائي ---------- */
+  if (action === "approve" || action === "deny") {
+    const id = String(body.grant_id || "");
+    const grant = await readDoc(env, GRANTS, id);
+    if (!grant) return json({ ok: false, error: "not_found" }, 404);
+    if (String(grant.owner_uid || "") !== caller.uid) return json({ ok: false, error: "not_your_token" }, 403);
+    if (grant.status !== "pending") return json({ ok: false, error: "not_pending", status: grant.status }, 409);
+
+    if (action === "deny") {
+      await writeDoc(env, GRANTS, id, Object.assign({}, grant, { status: "denied", denied_at: nowISO() }));
+      return json({ ok: true, grant_id: id, status: "denied" });
+    }
+
+    await writeDoc(env, GRANTS, id, Object.assign({}, grant, {
+      status: "approved",
+      permanent: true,
+      approved_at: nowISO(),
+      approved_by: caller.uid,
+    }));
+
+    /* التوكن بيتولّد لوحده بعد الموافقة — والقديم بيتلغي جوه issueAccess */
+    const token = await issueAccess(env, {
+      uid: String(grant.grantee_uid || ""),
+      email: String(grant.grantee_email || ""),
+      name: String(grant.grantee_name || ""),
+    }, "grant:" + id);
+
+    return json({
+      ok: true,
+      grant_id: id,
+      status: "approved",
+      permanent: true,
+      access_token: token,
+      access_once: "التوكن ده بيظهر مرة واحدة. اللي هيستخدمه يحفظه في مكان آمن.",
+      grantee_email: String(grant.grantee_email || ""),
+    });
+  }
+
+  /* ---------- إلغاء إذن ---------- */
+  if (action === "grant-revoke") {
+    const id = String(body.grant_id || "");
+    const grant = await readDoc(env, GRANTS, id);
+    if (!grant) return json({ ok: false, error: "not_found" }, 404);
+    const mine = String(grant.owner_uid || "") === caller.uid;
+    const asGrantee = String(grant.grantee_uid || "") === caller.uid;
+    if (!mine && !asGrantee) return json({ ok: false, error: "not_yours" }, 403);
+    await writeDoc(env, GRANTS, id, Object.assign({}, grant, { status: "revoked", revoked_at: nowISO(), revoked_by: caller.uid }));
+    return json({ ok: true, grant_id: id, status: "revoked" });
+  }
+
+  /* ---------- توكن الوصول بتاعي: تدوير ---------- */
+  if (action === "rotate") {
+    const token = await issueAccess(env, { uid: caller.uid, email: caller.email, name: String((member && member.name) || "") }, "rotate");
+    return json({ ok: true, access_token: token, access_once: "التوكن الجديد بيظهر مرة واحدة، والقديم اتلغى." });
+  }
+
+  /* ---------- استهلاكي أنا ---------- */
+  if (action === "usage") {
+    const rows = await queryEq(env, USAGE, "bill_to_uid", caller.uid, { limit: 300 }).catch(() => []);
+    const totals = summarize(rows);
+    const byToken = new Map<string, { token_id: string; provider: string; calls: number; chars: number }>();
+    for (const row of rows) {
+      const key = String(row.token_id || "?");
+      const current = byToken.get(key) || { token_id: key, provider: String(row.provider || ""), calls: 0, chars: 0 };
+      current.calls += 1;
+      current.chars += Number(row.chars_in || 0) + Number(row.chars_out || 0);
+      byToken.set(key, current);
+    }
+    return json({ ok: true, totals, by_token: Array.from(byToken.values()), recent: rows.slice(0, 30) });
+  }
+
+  return json({ error: "not_found", action }, 404);
+}
+
+/* للفحص المحلي */
+export const __test = { ensureMember, issueAccess, pickToken, testKey };

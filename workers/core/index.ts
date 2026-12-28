@@ -19,6 +19,7 @@ import automationEngine, { runDueAutomations } from "./automation-engine.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
+import { tokensRoute, resolveCaller, pickToken, recordUsage, projectForUse } from "./tokens.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 
@@ -58,6 +59,107 @@ function routerJson(body: unknown, status = 200): Response {
 
 function clientIpOf(req: Request): string {
   return clientIp(req);
+}
+
+/* ---------- نداء المزوّد: المفتاح بيتقرا من الخزنة، والرد نص بس ---------- */
+type ModelAnswer = { ok: boolean; status: number; message?: string; text: string; model?: string };
+
+const DEFAULT_MODELS: Record<string, string> = {
+  gemini: "gemini-flash-lite-latest",
+  anthropic: "claude-3-5-haiku-latest",
+  openai: "gpt-4o-mini",
+  openrouter: "openai/gpt-4o-mini",
+  groq: "llama-3.3-70b-versatile",
+};
+
+async function callModel(
+  provider: string,
+  key: string,
+  opts: { prompt: string; system: string; model: string; maxTokens: number },
+): Promise<ModelAnswer> {
+  const model = opts.model || DEFAULT_MODELS[provider] || "";
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45000);
+
+  try {
+    if (provider === "gemini") {
+      const payload: any = {
+        contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: opts.maxTokens },
+      };
+      if (opts.system) payload.systemInstruction = { parts: [{ text: opts.system }] };
+      const res = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl.signal },
+      );
+      const raw = await res.text();
+      let data: any = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!res.ok) {
+        const msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+        return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
+      }
+      const cand = data && data.candidates && data.candidates[0];
+      const text = ((cand && cand.content && cand.content.parts) || []).map((part: any) => String(part.text || "")).join("");
+      return { ok: true, status: 200, text, model };
+    }
+
+    if (provider === "anthropic") {
+      const payload: any = {
+        model,
+        max_tokens: opts.maxTokens,
+        messages: [{ role: "user", content: opts.prompt }],
+      };
+      if (opts.system) payload.system = opts.system;
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify(payload),
+        signal: ctrl.signal,
+      });
+      const raw = await res.text();
+      let data: any = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!res.ok) {
+        const msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+        return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
+      }
+      const text = ((data && data.content) || []).map((part: any) => String(part.text || "")).join("");
+      return { ok: true, status: 200, text, model };
+    }
+
+    const OPENAI_COMPATIBLE: Record<string, string> = {
+      openai: "https://api.openai.com/v1/chat/completions",
+      openrouter: "https://openrouter.ai/api/v1/chat/completions",
+      groq: "https://api.groq.com/openai/v1/chat/completions",
+    };
+    const endpoint = OPENAI_COMPATIBLE[provider];
+    if (!endpoint) return { ok: false, status: 400, message: "المزوّد ده مش موصول بالموديل لسه", text: "", model };
+
+    const messages: any[] = [];
+    if (opts.system) messages.push({ role: "system", content: opts.system });
+    messages.push({ role: "user", content: opts.prompt });
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      body: JSON.stringify({ model, messages, max_tokens: opts.maxTokens, temperature: 0.2 }),
+      signal: ctrl.signal,
+    });
+    const raw = await res.text();
+    let data: any = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+    if (!res.ok) {
+      const msg = (data && data.error && (data.error.message || data.error)) || ("HTTP " + res.status);
+      return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
+    }
+    const choice = data && data.choices && data.choices[0];
+    const text = String((choice && choice.message && choice.message.content) || "");
+    return { ok: true, status: 200, text, model };
+  } catch (error: any) {
+    return { ok: false, status: 0, message: "مفيش اتصال بالمزوّد — جرّب تاني", text: "", model };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export default {
@@ -111,6 +213,11 @@ export default {
     const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
     const ctx = { user, uid: appUserId(env, user), ip };
 
+    /* ---------- /api/tokens: خزنة التوكنات ----------
+       قبل بوابة الجلسة، لأن العضو بيشتغل بتوكن وصول (pk_…) مش بجلسة فايربيس.
+       المسار نفسه هو اللي بيتحقق من التوكن جواه. */
+    if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
+
     /* ---------- اقرا لينك ---------- */
     if (route === "readlink") {
       if (!user) return routerJson({ error: "sign_in_required" }, 401);
@@ -134,18 +241,19 @@ export default {
 
     if (req.method === "OPTIONS") return preflight();
 
-    /* ---------- /api/model/generate: نداء موديل بمفتاح السيرفر ----------
-       المفتاح في أسرار الـWorker، وعمره ما بيوصل للمتصفح. لازم جلسة، ومفيش أي
-       تخزين للردود — النداء بيروح للموديل ويرجع النص بس. */
+    /* ---------- /api/model/generate: نداء موديل بمفتاح من خزنة التوكنات ----------
+       اللي بينده: جلسة فايربيس (صاحب المنصة) أو توكن وصول pk_… (عضو).
+       المفتاح بيتختار بالترتيب: توكنه هو ← توكن اتسمح له بيه ← مفتاح المنصة
+       على السيرفر. المفتاح عمره ما بيوصل للمتصفح، وكل نداء بيتسجل على صاحب
+       التوكن اللي اشتغل — مش على المنصة. */
     if (route === "api" && sub === "model" && parts[2] === "generate") {
       if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
-      if (!user) return routerJson({ error: "sign_in_required" }, 401);
 
-      const envAny = env as any;
-      const serverKey = String(
-        envAny.GEMINI_API_KEY || envAny.GOOGLE_API_KEY || envAny.GEMINI_KEY || envAny.GOOGLE_GEMINI_KEY || ""
-      ).trim();
-      if (!serverKey) return routerJson({ error: "no_server_key", hint: "ضيف GEMINI_API_KEY في أسرار الـWorker" }, 503);
+      const caller = await resolveCaller(req, env);
+      if (!caller) return routerJson({ error: "sign_in_required" }, 401);
+
+      const perCaller = await hit(limiterEnv, { scope: "model_" + caller.uid, id: caller.uid, ...LIMITS.authedPerUid });
+      if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
 
       let body: any = null;
       try { body = await req.json(); } catch { return routerJson({ error: "bad_json" }, 400); }
@@ -153,29 +261,55 @@ export default {
       const prompt = String((body && (body.prompt || body.text)) || "").trim();
       if (!prompt || prompt.length > 30000) return routerJson({ error: "prompt_required" }, 400);
       const system = String((body && body.system) || "").slice(0, 4000);
-      const model = String((body && body.model) || "gemini-flash-lite-latest").replace(/[^A-Za-z0-9._-]/g, "");
+      const provider = String((body && body.provider) || "gemini").trim().toLowerCase();
+      const model = String((body && body.model) || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
       const maxTokens = Math.max(64, Math.min(8192, Number(body && body.maxTokens) || 2048));
 
-      const payload: any = {
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens }
-      };
-      if (system) payload.systemInstruction = { parts: [{ text: system }] };
-
-      const upstream = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(serverKey),
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
-      );
-      const raw = await upstream.text();
-      let data: any = null;
-      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
-      if (!upstream.ok) {
-        const msg = (data && data.error && data.error.message) || ("HTTP " + upstream.status);
-        return routerJson({ error: "model_error", status: upstream.status, message: String(msg).slice(0, 200) }, upstream.status === 429 ? 429 : 502);
+      /* مشروع؟ لازم اللي بينده يشوفه، وإلا النداء بيترفض */
+      const projectId = String((body && body.project_id) || "").slice(0, 60);
+      let project: any = null;
+      if (projectId) {
+        project = await projectForUse(env, caller, projectId);
+        if (!project) return routerJson({ error: "project_not_allowed" }, 403);
       }
-      const cand = data && data.candidates && data.candidates[0];
-      const text = ((cand && cand.content && cand.content.parts) || []).map((part: any) => String(part.text || "")).join("");
-      return routerJson({ ok: true, text, model });
+
+      const pick = await pickToken(env, caller, provider);
+      if (!pick) {
+        return routerJson({
+          error: "no_token",
+          provider,
+          hint: "مفيش توكن " + provider + " في الخزنة. ضيفه من صفحة التوكنات أو اطلب إذن استخدام من صاحبه.",
+        }, 409);
+      }
+
+      const answer = await callModel(provider, pick.secret, { prompt, system, model, maxTokens });
+      if (!answer.ok) {
+        await recordUsage(env, pick, caller, {
+          model: answer.model || model,
+          charsIn: prompt.length + system.length,
+          charsOut: 0,
+          ok: false,
+          project_id: projectId,
+          project_name: project ? String(project.name || "") : "",
+        });
+        return routerJson({ error: "model_error", status: answer.status, message: answer.message }, answer.status === 429 ? 429 : 502);
+      }
+
+      await recordUsage(env, pick, caller, {
+        model: answer.model || model,
+        charsIn: prompt.length + system.length,
+        charsOut: answer.text.length,
+        ok: true,
+        project_id: projectId,
+        project_name: project ? String(project.name || "") : "",
+      });
+      return routerJson({
+        ok: true,
+        text: answer.text,
+        model: answer.model || model,
+        billed_to: pick.ownerEmail,
+        token_kind: pick.kind,
+      });
     }
 
     /* ---------- /api/settings/keys: مفاتيح المزوّدين المشفّرة على السيرفر ----------

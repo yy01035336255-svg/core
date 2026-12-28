@@ -74,9 +74,13 @@ const CANVAS_MOUNT: Mount = {
 /* الملفات المشتركة اللي الصفحة بتحمّلها بمسار ../shared و ../assets */
 const SHARED_MOUNT: Mount = {
   exact: ["favicon.ico", "manifest.webmanifest"],
-  dirs: ["shared/", "assets/"],
+  dirs: ["shared/", "assets/", "agent/"],
   pattern: [],
 };
+
+/* صفحات المنصة اللي بتتخدم من نفس الأصل — نسخة موازية لـGitHub Pages.
+   الصفحة بتتخدم بمجلدها كامل (index.html + ملفاتها + صفحاتها الفرعية). */
+const PAGE_DIRS = ["academy", "studio", "editor", "hub", "front", "permissions", "tokens", "pharmacy", "almostashar"];
 
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -266,9 +270,11 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
 
   const isApp = pathname === "/app" || pathname.indexOf("/app/") === 0;
   const isCanvas = pathname === "/automation" || pathname.indexOf("/automation/") === 0;
-  const isShared = pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0;
+  const seg0 = pathname.replace(/^\/+/, "").split("/")[0];
+  const isPage = PAGE_DIRS.indexOf(seg0) !== -1 && (pathname === "/" + seg0 || pathname.indexOf("/" + seg0 + "/") === 0);
+  const isShared = pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0 || pathname.indexOf("/agent/") === 0;
 
-  if (!isApp && !isCanvas && !isShared) return null;
+  if (!isApp && !isCanvas && !isPage && !isShared) return null;
 
   /* POST /automation بيفضل رايح لمحرّك الأتمتة */
   if (isCanvas && req.method !== "GET" && req.method !== "HEAD") return null;
@@ -280,6 +286,7 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
   /* من غير سلاش → بالسلاش (بس للـGET عشان محرّك الأتمتة مايتأثرش) */
   if (pathname === "/app") return redirectTo("/app/" + (url.search || ""));
   if (pathname === "/automation") return redirectTo("/automation/" + (url.search || ""));
+  if (isPage && pathname === "/" + seg0) return redirectTo("/" + seg0 + "/" + (url.search || ""));
 
   let decoded: string;
   try {
@@ -290,6 +297,8 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
 
   const norm = normalizePath(decoded);
   if (norm === null) return textResponse("bad_path", 400);
+
+  if (isPage) return await deliver(norm === seg0 ? seg0 + "/index.html" : norm, req, ctx);
 
   let mount: Mount;
   let rel: string;
@@ -313,4 +322,4 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
 }
 
 /* للفحص المحلي */
-export const __test = { normalizePath, allowedIn, CSP, PERMISSIONS, baseHeaders, APP_MOUNT, CANVAS_MOUNT, SHARED_MOUNT };
+export const __test = { normalizePath, allowedIn, CSP, PERMISSIONS, baseHeaders, APP_MOUNT, CANVAS_MOUNT, SHARED_MOUNT, PAGE_DIRS };
