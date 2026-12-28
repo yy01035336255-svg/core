@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <script src="../shared/tool-gate.js?v=1.0.0" data-tool="page-editor" data-name="محرر الأكواد"></script>
+<script src="../assets/backend-config.js"></script>
+<script src="../assets/fb-rest.js"></script>
+<script src="../shared/tenancy.js?v=1.0.0"></script>
+<script src="../assets/data-api.js?v=1.2.0"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="محرر أكواد مستقل — محرر Monaco، ملفات HTML/CSS/JS وبايثون، معاينة حية معزولة، تشغيل بايثون جوه المتصفح، حفظ محلي، تصدير ZIP ومشاركة بلينك.">
+<title>محرر الأكواد · مستر يوسف</title>
+<link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
+<link rel="stylesheet" href="editor.css?v=2.1.2">
+</head>
+<body data-view="code">
+
+<header class="my-shell">
+  <div class="my-shell__brand">
+    <img class="my-shell__logo" src="../shared/logo.svg" alt="">
+    <h1 class="my-shell__name">محرر الأكواد <span class="my-shell__suffix">· مستر يوسف</span></h1>
+    <span class="ed-badge" id="ed-version">v2.1.2</span>
+  </div>
+  <div class="my-shell__side">
+    <button class="ed-btn ed-btn--ghost" id="ed-projects-open" type="button">المشاريع</button>
+    <button class="ed-btn ed-btn--ghost" id="ed-import" type="button">استيراد</button>
+    <button class="ed-btn ed-btn--ghost" id="ed-export" type="button">تصدير ZIP</button>
+    <button class="ed-btn" id="ed-share" type="button">مشاركة</button>
+    <input type="file" id="ed-import-input" accept=".json,.html,.htm,.css,.js,.mjs,.txt,.md,.py,.sql,.xml,.svg" multiple hidden>
+  </div>
+</header>
+
+<div class="ed-views" role="tablist" aria-label="التنقل بين الأجزاء">
+  <button class="ed-view-btn" data-view-btn="files" type="button">الملفات</button>
+  <button class="ed-view-btn" data-view-btn="code" type="button">الكود</button>
+  <button class="ed-view-btn" data-view-btn="run" type="button">المعاينة</button>
+</div>
+
+<main class="ed-shell">
+
+  <aside class="ed-side" id="ed-side">
+    <div class="ed-side__head">
+      <div class="ed-proj">
+        <input id="ed-proj-name" class="ed-proj__name" type="text" aria-label="اسم المشروع" value="مشروع جديد">
+        <span class="ed-proj__meta" id="ed-proj-meta">0 ملف</span>
+      </div>
+      <button class="ed-btn ed-btn--sm" id="ed-add-file" type="button">+ ملف</button>
+    </div>
+    <ul class="ed-files" id="ed-files"></ul>
+    <p class="ed-hint">
+      المحرر بيحط ملفات CSS وJS في الصفحة لوحده — مش لازم تكتب <code>&lt;link&gt;</code> ولا <code>&lt;script&gt;</code>.
+    </p>
+  </aside>
+
+  <section class="ed-mid">
+    <div class="ed-toolbar">
+      <span class="ed-file-name" id="ed-file-name">—</span>
+      <label class="ed-lang">
+        <span>اللغة</span>
+        <select id="ed-lang"></select>
+      </label>
+      <label class="ed-check">
+        <input type="checkbox" id="ed-autorun" checked>
+        <span>تشغيل تلقائي</span>
+      </label>
+      <button class="ed-btn ed-btn--sm ed-btn--ghost" id="ed-rename-file" type="button">تغيير الاسم</button>
+      <button class="ed-btn ed-btn--sm ed-btn--danger" id="ed-delete-file" type="button">حذف</button>
+      <button class="ed-btn ed-btn--sm ed-btn--accent" id="ed-run" type="button">شغّل</button>
+    </div>
+
+    <div class="ed-cm" id="ed-cm"><div class="ed-loading">بيفتح المحرر…</div></div>
+
+    <div class="ed-statusline">
+      <span id="ed-pos">سطر 1 · عمود 1</span>
+      <span id="ed-save-state">—</span>
+    </div>
+  </section>
+
+  <section class="ed-right">
+    <div class="ed-toolbar ed-toolbar--run">
+      <span class="ed-file-name">المعاينة المعزولة</span>
+      <label class="ed-lang">
+        <span>التشغيل</span>
+        <select id="ed-engine" aria-label="طريقة التشغيل">
+          <option value="auto">تلقائي</option>
+          <option value="page">صفحة</option>
+          <option value="js">JavaScript</option>
+          <option value="py">بايثون</option>
+          <option value="api">API (لغات تانية)</option>
+        </select>
+      </label>
+      <button class="ed-chip" id="ed-net" type="button" aria-pressed="false">الشبكة مقفولة</button>
+      <div class="ed-device" role="group" aria-label="مقاس المعاينة">
+        <button class="ed-chip is-on" data-device="full" type="button">كامل</button>
+        <button class="ed-chip" data-device="phone" type="button">موبايل</button>
+      </div>
+      <button class="ed-btn ed-btn--sm ed-btn--ghost" id="ed-console-clear" type="button">نضّف السجل</button>
+      <button class="ed-btn ed-btn--sm ed-btn--ghost" id="ed-stop" type="button">إيقاف</button>
+    </div>
+    <div class="ed-errorbar" id="ed-errorbar" hidden>
+      <span class="ed-errorbar__txt" id="ed-errorbar-txt"></span>
+      <button class="ed-errorbar__x" id="ed-errorbar-x" type="button" aria-label="قفل التنبيه">×</button>
+    </div>
+    <div class="ed-frame-wrap" id="ed-frame-wrap" data-device="full">
+      <div class="ed-frame-empty" id="ed-frame-empty">اضغط «شغّل» تشوف النتيجة هنا.</div>
+    </div>
+    <div class="ed-console" id="ed-console" aria-live="polite"></div>
+  </section>
+
+</main>
+
+<div class="ed-statusbar">
+  <span id="ed-status">جاهز</span>
+  <span class="ed-statusbar__side">
+    <span id="ed-counts">0 ملف · 0 حرف</span>
+    <span class="ed-sep">·</span>
+    <span id="ed-env">محرر بسيط · بدون مكتبات خارجية</span>
+  </span>
+</div>
+
+<!-- المشاريع -->
+<div class="ed-drawer" id="ed-drawer" hidden>
+  <div class="ed-drawer__box">
+    <div class="ed-drawer__head">
+      <h2>المشاريع</h2>
+      <button class="ed-x" id="ed-drawer-close" type="button" aria-label="قفل">×</button>
+    </div>
+    <button class="ed-btn" id="ed-proj-new" type="button">+ مشروع جديد</button>
+    <ul class="ed-proj-list" id="ed-proj-list"></ul>
+    <p class="ed-hint">المشاريع محفوظة على الجهاز نفسه (localStorage) — مفيش رفع لأي سيرفر.</p>
+  </div>
+</div>
+
+<!-- نافذة سؤال -->
+<div class="ed-modal" id="ed-modal" hidden>
+  <div class="ed-modal__box">
+    <h3 id="ed-modal-title">سؤال</h3>
+    <label class="ed-field">
+      <span id="ed-modal-label">الاسم</span>
+      <input id="ed-modal-input" type="text" dir="ltr" autocomplete="off">
+    </label>
+    <p class="ed-hint" id="ed-modal-hint"></p>
+    <div class="ed-modal__row">
+      <button class="ed-btn" id="ed-modal-ok" type="button">موافق</button>
+      <button class="ed-btn ed-btn--ghost" id="ed-modal-cancel" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة المشاركة -->
+<div class="ed-modal" id="ed-share-modal" hidden>
+  <div class="ed-modal__box ed-modal__box--wide">
+    <h3>لينك المشاركة</h3>
+    <p class="ed-hint" id="ed-share-hint">اللينك شايل الكود نفسه جواه — مفيش سيرفر.</p>
+    <textarea id="ed-share-out" class="ed-share-out" dir="ltr" readonly rows="6"></textarea>
+    <div class="ed-modal__row">
+      <button class="ed-btn" id="ed-share-copy" type="button">انسخ اللينك</button>
+      <button class="ed-btn ed-btn--ghost" id="ed-share-close" type="button">قفل</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/latin-digits.js?v=1.0.6"></script>
+<script type="module" src="js/app.js?v=2.1.2"></script>
+</body>
+</html>
