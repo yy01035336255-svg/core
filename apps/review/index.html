@@ -43,6 +43,7 @@
   .pill.avail{background:var(--bg);border-color:var(--line2);color:var(--muted);font-weight:600}
   .pill.wait{background:var(--ysoft);color:var(--warn);border-color:#f0d49a}
   .pill.bad{background:#fdeeee;color:var(--bad);border-color:#f0c2c2}
+  .pill.neutral{background:#f4f2ec;border-color:var(--line2);color:var(--muted)}
   .pill.load{background:#f4f2ec;color:var(--muted);border-color:var(--line2)}
   .pills{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
   a.dl{color:var(--ink);font-weight:800;text-decoration:none;border-bottom:2px solid var(--yellow);white-space:nowrap}
@@ -145,7 +146,7 @@
   var DIST = "https://raw.githubusercontent.com/yy01035336255-svg/core/main/dist/";
   var APPS = [
     ["مساعد إمكانية الوصول", "شاشة واحدة وزرار واحد «شغّل الوصولية»، بيفتح إعدادات النظام ويشغّل الخدمة، ومعاه قناة أوامر آمنة.", "APK", "app-a11y.apk", "جاهز للتنزيل", "ok", "a11y/"],
-    ["ضمان · جواز الجهاز", "لمحلات صيانة الموبايل: يصدر «جواز ضمان» السجل بتاعه جوه كود QR، يشتغل أوفلاين، وأي تعديل على الكود بيتكشف. النسخة المرفوعة بتقفل أول ما تفتح، فمحتاجة إصلاح قبل التسليم.", "APK", "app-daman.apk", "لا يعمل · بيقفل أول ما يفتح", "bad", "daman/"],
+    ["ضمان · جواز الجهاز", "لمحلات صيانة الموبايل: يصدر «جواز ضمان» السجل بتاعه جوه كود QR، يشتغل أوفلاين، وأي تعديل على الكود بيتكشف. النسخة 1.2 فيها إصلاح الانهيار اللي كان في 1.1، بس محدش جرّبها على موبايل حقيقي لسه.", "APK", "../../apps/daman/app-daman.apk", "1.2 منشور — لسه متجرّبش على موبايل حقيقي", "neutral", "daman/"],
     ["نور الإسلام", "المصحف والأذكار ومواقيت الصلاة. الملف كبير فمكانه صفحة الإصدار، مش مجلد الملفات.", "APK", "https://github.com/yy01035336255-svg/core/releases/latest/download/app-noor.apk", "نسخة 1.3 · التشغيل لسه مااتأكدش", "wait", "https://github.com/yy01035336255-svg/core/releases/latest"],
     ["تطبيق اللوحة (ويب)", "بيفتح لوحتك جوه التطبيق، ومعاه صفحة بديل لو مفيش نت وزرار «حاول تاني».", "APK", "app-web.apk", "جاهز للتنزيل", "ok", ""],
     ["عُهدة · إيصال تسليم", "إيصال بيتوقّع من الجهازين وجه لوجه بكودين قصيرين، من غير نت ولا حساب.", "APK", "app-ohda.apk", "جاهز للتنزيل", "ok", ""],
@@ -166,7 +167,11 @@
     if (n >= 1024) return Math.round(n / 1024) + " كيلو";
     return n + " بايت";
   }
-  function url(f) { return /^https?:/i.test(f) ? f : DIST + f; }
+  function url(f) {
+    if (/^https?:/i.test(f)) return f;
+    if (/^[.\/]/.test(f)) return new URL(f, location.href).href;
+    return DIST + f;
+  }
   function pageHref(p) { return /^https?:/i.test(p) ? p : "../" + p; }
 
   function probe(href) {
@@ -195,7 +200,7 @@
       '<td class="c-name"><div class="app">' + esc(name) + '</div><div class="sm">' + esc(desc) + "</div>" + link + "</td>" +
       '<td class="c-kind">' + esc(kind) + "</td>" +
       '<td class="c-size num">' + (res.state === "ok" ? size(res.size) : "—") + "</td>" +
-      '<td class="c-state"><div class="pills"><span class="pill ' + esc(state === "ok" ? "" : state === "bad" ? "bad" : "wait") + '">' + esc(status) + "</span>" + pill + "</div></td>" +
+      '<td class="c-state"><div class="pills"><span class="pill ' + esc(state === "ok" ? "" : state === "bad" ? "bad" : state === "neutral" ? "neutral" : "wait") + '">' + esc(status) + "</span>" + pill + "</div></td>" +
       '<td class="c-dl">' + dl + "</td>";
     return tr;
   }
