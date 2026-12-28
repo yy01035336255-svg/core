@@ -7,7 +7,7 @@ var API = 'https://api.airtable.com/v0/';
 
 function airError(res, body, secrets) {
  var msg = (body && (body.error && (body.error.message || body.error.type))) || String(res.text || '').slice(0, 200) || ('HTTP ' + res.status);
- if (res.status === 401) msg = 'التوكن غلط أو انتهى — راجع مفتاح Airtable في إعدادات اللوحة';
+ if (res.status === 401) msg = 'التوكن غلط أو انتهى — راجع مفتاح Airtable في إعدادات المنصة';
  else if (res.status === 403) msg = 'التوكن مش معاه صلاحية على القاعدة دي';
  else if (res.status === 404) msg = 'القاعدة أو الجدول مش موجود — راجع baseId واسم الجدول';
  else if (res.status === 422) msg = msg + ' — راجع أسماء الأعمدة وقيمها';
@@ -95,7 +95,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'airtableToken';
  var token = secrets[keyName] || secrets.airtableToken || '';
- if (!token) return fail('مفتاح Airtable مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Airtable مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var baseId = template(p.baseId, scope).trim();
