@@ -583,7 +583,6 @@
       t = t.trim();
       if (!t) { toast("الصق التوكن الأول", "bad"); return; }
       b.disabled = true;
-      api("/user", { auth: false, method: "GET" }).catch(function () {});
       fetch(API + "/user", { headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json" } })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (x) {
