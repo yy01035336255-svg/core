@@ -1,12 +1,15 @@
 /* أداة المحل — service worker للعمل بدون إنترنت */
-var CACHE = 'shop-tool-v3';
-var ASSETS = ['./', './index.html', './app.js'];
+var CACHE = 'shop-tool-v4';
+var ASSETS = ['./', './index.html', './style.css', './qrcode.js', './app.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () {
-      return self.skipWaiting();
-    })
+    caches.open(CACHE).then(function (c) {
+      // كل ملف لوحده، عشان ملف واحد مش موجود ما يفشّلش التثبيت كله
+      return Promise.all(ASSETS.map(function (url) {
+        return c.add(url).catch(function () {});
+      }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
@@ -24,6 +27,9 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
 
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;   // سيب أي طلب خارجي في حاله
+
   // الصفحة: من الشبكة الأول (علشان التحديثات)، ومن الكاش لو مفيش إنترنت
   if (req.mode === 'navigate') {
     e.respondWith(
@@ -32,7 +38,9 @@ self.addEventListener('fetch', function (e) {
         caches.open(CACHE).then(function (c) { c.put(req, copy); });
         return res;
       }).catch(function () {
-        return caches.match('./index.html').then(function (hit) { return hit || caches.match('./'); });
+        return caches.match('./index.html').then(function (hit) {
+          return hit || caches.match('./');
+        });
       })
     );
     return;
@@ -42,8 +50,10 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(
     caches.match(req).then(function (hit) {
       var net = fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        if (res && res.status === 200) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
         return res;
       }).catch(function () { return hit; });
       return hit || net;

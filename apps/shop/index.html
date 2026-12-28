@@ -3,285 +3,193 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <title>أداة المحل — حاسبة الربح وفاتورة الصيانة</title>
-<meta name="theme-color" content="#0f3d3e">
-<meta name="description" content="حاسبة ربح القطع ومولّد فواتير صيانة بكود QR — تعمل على الموبايل وبدون إنترنت بعد أول تحميل.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d3e'/%3E%3Cpath d='M18 40l8-10 6 7 5-6 9 12H18z' fill='%23f2c14e'/%3E%3Ccircle cx='24' cy='23' r='4' fill='%23fff'/%3E%3C/svg%3E">
-<style>
-:root{
-  --ink:#12211f;
-  --ink-soft:#5b6b68;
-  --brand:#0f3d3e;
-  --brand-2:#14605f;
-  --gold:#f2c14e;
-  --paper:#ffffff;
-  --bg:#eef2f1;
-  --line:#dfe6e4;
-  --danger:#c62828;
-  --danger-bg:#fdecec;
-  --ok:#1b7f4b;
-  --ok-bg:#e8f6ee;
-  --radius:16px;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
-body{
-  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",system-ui,-apple-system,sans-serif;
-  background:var(--bg);color:var(--ink);line-height:1.55;
-  padding-bottom:env(safe-area-inset-bottom);
-}
-.wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
-header.top{
-  background:linear-gradient(160deg,var(--brand) 0%,var(--brand-2) 100%);
-  color:#fff;padding:18px 14px 16px;border-radius:0 0 22px 22px;
-  box-shadow:0 6px 18px rgba(15,61,62,.18);
-}
-header.top .inner{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.logo{
-  width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);
-  display:grid;place-items:center;font-size:22px;flex:0 0 auto;
-}
-header.top h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.2px}
-header.top p{margin:2px 0 0;font-size:12.5px;color:#cfe3e0}
-.tabs{
-  display:flex;gap:6px;background:#dde6e4;padding:5px;border-radius:14px;margin:16px 0 14px;
-  border:1px solid #cfdcd9;
-}
-.tabs button{
-  flex:1;border:0;background:transparent;color:var(--ink-soft);font:inherit;font-size:15px;font-weight:600;
-  padding:11px 8px;border-radius:11px;cursor:pointer;transition:.15s;
-}
-.tabs button[aria-selected="true"]{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(15,61,62,.12)}
-.card{
-  background:var(--paper);border-radius:var(--radius);padding:16px;margin-bottom:14px;
-  box-shadow:0 1px 2px rgba(15,61,62,.06),0 8px 22px rgba(15,61,62,.05);
-}
-.card h2{font-size:16px;margin:0 0 12px;font-weight:700;color:var(--brand);display:flex;align-items:center;gap:8px}
-.card h2 .dot{width:7px;height:7px;border-radius:50%;background:var(--gold)}
-.field{margin-bottom:12px}
-.field:last-child{margin-bottom:0}
-label{display:block;font-size:13.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
-input,textarea{
-  width:100%;font:inherit;font-size:17px;color:var(--ink);
-  background:#f7faf9;border:1.5px solid var(--line);border-radius:12px;
-  padding:12px 14px;outline:none;transition:.15s;
-}
-textarea{min-height:76px;resize:vertical;font-size:16px}
-input:focus,textarea:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 3px rgba(20,96,95,.12)}
-input[inputmode="decimal"]{font-variant-numeric:tabular-nums;font-weight:600}
-.hint{font-size:12px;color:var(--ink-soft);margin-top:6px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:420px){.grid2{grid-template-columns:1fr}}
-.result{
-  margin-top:6px;border-radius:14px;padding:14px;background:#f7faf9;border:1.5px solid var(--line);
-}
-.result .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0}
-.result .row + .row{border-top:1px dashed var(--line)}
-.result .k{font-size:14px;color:var(--ink-soft);font-weight:600}
-.result .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
-.result .v.big{font-size:23px}
-.result .v.pos{color:var(--ok)}
-.result .v.neg{color:var(--danger)}
-.alert{
-  display:none;margin-top:12px;border-radius:12px;padding:11px 13px;font-size:14px;font-weight:600;
-  background:var(--danger-bg);color:var(--danger);border:1.5px solid #f3c9c9;
-}
-.alert.show{display:block}
-.alert.ok{background:var(--ok-bg);color:var(--ok);border-color:#c3e6d3}
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  width:100%;border:0;border-radius:13px;padding:14px 16px;font:inherit;font-size:16px;font-weight:700;
-  cursor:pointer;transition:.15s;
-}
-.btn.primary{background:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(15,61,62,.22)}
-.btn.primary:active{transform:translateY(1px)}
-.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--line)}
-.btn.gold{background:var(--gold);color:#3a2c00}
-.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-@media (max-width:380px){.btn-row{grid-template-columns:1fr}}
-.panel{display:none}
-.panel.active{display:block}
-/* ---------- الفاتورة ---------- */
-.receipt-wrap{margin-top:16px;display:none;scroll-margin-top:12px}
-.receipt-wrap.show{display:block}
-.receipt{
-  background:#fff;border-radius:14px;padding:20px 18px;border:1px solid var(--line);
-  box-shadow:0 10px 30px rgba(15,61,62,.10);position:relative;overflow:hidden;
-}
-.receipt::before{
-  content:"";position:absolute;inset:0 0 auto 0;height:6px;
-  background:linear-gradient(90deg,var(--brand),var(--brand-2) 60%,var(--gold));
-}
-.r-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:6px 0 14px}
-.r-head .brand{font-size:13px;font-weight:700;color:var(--brand-2);letter-spacing:.5px}
-.r-head h3{margin:2px 0 0;font-size:20px;font-weight:800}
-.r-meta{text-align:left;font-size:12px;color:var(--ink-soft);line-height:1.7}
-.r-meta b{color:var(--ink)}
-.r-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
-.r-line .k{color:var(--ink-soft);font-weight:600;flex:0 0 auto}
-.r-line .v{font-weight:600;text-align:left;word-break:break-word}
-.r-total{
-  display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;
-  background:#f2f7f6;border-radius:12px;padding:12px 14px;
-}
-.r-total .k{font-weight:700;font-size:15px}
-.r-total .v{font-size:24px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
-.r-qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:16px}
-.r-qr canvas{width:190px;height:190px;display:block;border-radius:6px;image-rendering:pixelated}
-.r-qr .cap{font-size:11.5px;color:var(--ink-soft);text-align:center}
-.r-foot{text-align:center;font-size:12.5px;color:var(--ink-soft);margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
-.toast{
-  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
-  background:#12211f;color:#fff;font-size:14px;font-weight:600;padding:11px 18px;border-radius:30px;
-  opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:88vw;text-align:center;
-}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-footer.note{text-align:center;font-size:11.5px;color:#8a9995;padding:18px 0 0}
-@media print{
-  body{background:#fff}
-  header.top,.tabs,.card,.toast,footer.note,.no-print{display:none !important}
-  .wrap{padding:0;max-width:none}
-  .receipt-wrap{display:block !important;margin:0}
-  .receipt{box-shadow:none;border:0;border-radius:0;padding:0}
-  .receipt::before{display:none}
-  @page{size:A5;margin:10mm}
-}
-</style>
+<meta name="theme-color" content="#FFC400">
+<meta name="description" content="حاسبة ربح القطع ومولّد فواتير صيانة بكود QR. تعمل على الموبايل وبدون إنترنت بعد أول تحميل.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFC400'/%3E%3Crect x='14' y='24' width='36' height='26' rx='5' fill='%23171614'/%3E%3Cpath d='M26 24v-4a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v4' fill='none' stroke='%23171614' stroke-width='4'/%3E%3Crect x='14' y='34' width='36' height='4' fill='%23FFC400'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
+
 <header class="top">
   <div class="inner">
     <div class="logo" aria-hidden="true">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFC400" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/>
         <path d="M8.5 7.5V5.5A2 2 0 0 1 10.5 3.5h3A2 2 0 0 1 15.5 5.5v2"/>
         <path d="M3 12.5h18"/>
-        <path d="M10 12.5h4"/>
       </svg>
     </div>
     <div>
       <h1>أداة المحل</h1>
-      <p>حاسبة الربح وفاتورة الصيانة — تعمل بدون إنترنت</p>
+      <p class="sub">حاسبة الربح وفاتورة الصيانة</p>
     </div>
   </div>
 </header>
 
-<div class="wrap">
-  <div class="tabs" role="tablist">
-    <button id="tabCalc" role="tab" aria-selected="true" aria-controls="panelCalc">حاسبة الربح</button>
-    <button id="tabInv" role="tab" aria-selected="false" aria-controls="panelInv">فاتورة صيانة</button>
+<main class="wrap">
+
+  <div class="tabs" role="tablist" aria-label="أقسام الأداة">
+    <button class="tab" id="tabCalc" role="tab" type="button" aria-selected="true" aria-controls="panelCalc">حاسبة الربح</button>
+    <button class="tab" id="tabInv" role="tab" type="button" aria-selected="false" aria-controls="panelInv" tabindex="-1">فاتورة صيانة</button>
   </div>
 
-  <!-- ============ حاسبة الربح ============ -->
-  <section class="panel active" id="panelCalc" role="tabpanel" aria-labelledby="tabCalc">
+  <!-- ==================== حاسبة الربح ==================== -->
+  <section class="panel active" id="panelCalc" role="tabpanel" aria-labelledby="tabCalc" tabindex="-1">
+
     <div class="card">
-      <h2><span class="dot"></span>بيانات القطعة</h2>
+      <h2>بيانات القطعة</h2>
+
       <div class="grid2">
         <div class="field">
-          <label for="buy">سعر الشراء (ج.م)</label>
-          <input id="buy" inputmode="decimal" type="text" autocomplete="off" placeholder="مثال: 1200">
+          <label for="buy">سعر الشراء <span class="unit">(ج.م)</span></label>
+          <input class="num" id="buy" type="text" inputmode="decimal" autocomplete="off" placeholder="1200" enterkeyhint="next" aria-describedby="buyErr numHint">
+          <p class="field-err" id="buyErr" hidden></p>
         </div>
         <div class="field">
-          <label for="extra">مصاريف إضافية (شحن/قطع)</label>
-          <input id="extra" inputmode="decimal" type="text" autocomplete="off" placeholder="مثال: 150">
+          <label for="extra">مصاريف إضافية <span class="unit">(ج.م)</span></label>
+          <input class="num" id="extra" type="text" inputmode="decimal" autocomplete="off" placeholder="150" enterkeyhint="next" aria-describedby="extraErr numHint">
+          <p class="field-err" id="extraErr" hidden></p>
         </div>
       </div>
+
       <div class="field">
-        <label for="sell">سعر البيع (ج.م)</label>
-        <input id="sell" inputmode="decimal" type="text" autocomplete="off" placeholder="مثال: 1700">
+        <label for="sell">سعر البيع <span class="unit">(ج.م)</span></label>
+        <input class="num" id="sell" type="text" inputmode="decimal" autocomplete="off" placeholder="1700" enterkeyhint="done" aria-describedby="sellErr numHint">
+        <p class="field-err" id="sellErr" hidden></p>
       </div>
-      <div class="hint">تقدر تكتب أرقام عربية (١٢٠٠) أو إنجليزية (1200) — والكسور بفاصلة عادية أو عربية.</div>
+
+      <p class="hint" id="numHint">اكتب الرقم بالعربي أو الإنجليزي (1200)، والكسور بفاصلة عادية أو عربية.</p>
     </div>
 
     <div class="card">
-      <h2><span class="dot"></span>النتيجة</h2>
+      <h2>النتيجة</h2>
+
       <div class="result">
-        <div class="row"><span class="k">التكلفة الإجمالية</span><span class="v" id="costOut">—</span></div>
-        <div class="row"><span class="k">الربح بالجنيه</span><span class="v big" id="profitOut">—</span></div>
-        <div class="row"><span class="k">نسبة الهامش</span><span class="v" id="marginOut">—</span></div>
-        <div class="row"><span class="k">أقل سعر بيع لهامش ١٥٪</span><span class="v" id="minOut">—</span></div>
+        <div class="row">
+          <span class="k">التكلفة الإجمالية</span>
+          <span class="v num" id="costOut">—</span>
+        </div>
+        <div class="row key">
+          <span class="k">الربح بالجنيه</span>
+          <span class="v num" id="profitOut">—</span>
+        </div>
+        <div class="row">
+          <span class="k">نسبة الهامش</span>
+          <span class="v num" id="marginOut">—</span>
+        </div>
+        <div class="row">
+          <span class="k">أقل سعر لهامش 15%</span>
+          <span class="v num" id="minOut">—</span>
+        </div>
       </div>
-      <div class="alert" id="calcAlert" role="status" aria-live="polite"></div>
+
+      <p class="alert" id="calcAlert" role="status" aria-live="polite"></p>
+
       <div class="btn-row">
         <button class="btn ghost" id="clearCalc" type="button">تفريغ الحقول</button>
-        <button class="btn primary" id="calcToInv" type="button">تحويل للسعر في الفاتورة</button>
+        <button class="btn primary" id="calcToInv" type="button">تحويل السعر للفاتورة</button>
       </div>
     </div>
   </section>
 
-  <!-- ============ فاتورة صيانة ============ -->
-  <section class="panel" id="panelInv" role="tabpanel" aria-labelledby="tabInv">
-    <div class="card">
-      <h2><span class="dot"></span>بيانات العميل والجهاز</h2>
+  <!-- ==================== فاتورة صيانة ==================== -->
+  <section class="panel" id="panelInv" role="tabpanel" aria-labelledby="tabInv" tabindex="-1">
+
+    <form class="card" id="invForm" novalidate>
+      <h2>بيانات العميل والجهاز</h2>
+
       <div class="grid2">
         <div class="field">
           <label for="cName">اسم العميل</label>
-          <input id="cName" type="text" autocomplete="off" placeholder="مثال: أحمد محمد">
+          <input id="cName" type="text" autocomplete="off" maxlength="40" enterkeyhint="next" placeholder="أحمد محمد">
         </div>
         <div class="field">
           <label for="cPhone">رقم التليفون</label>
-          <input id="cPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+          <input class="num" id="cPhone" type="tel" inputmode="tel" autocomplete="off" maxlength="20" enterkeyhint="next" placeholder="01000000000">
         </div>
       </div>
+
       <div class="field">
         <label for="device">نوع الجهاز</label>
-        <input id="device" type="text" autocomplete="off" placeholder="مثال: Oppo A3x / شاشة سامسونج A12">
+        <input id="device" type="text" autocomplete="off" maxlength="60" enterkeyhint="next" aria-describedby="deviceErr" placeholder="Oppo A3x / شاشة سامسونج A12">
+        <p class="field-err" id="deviceErr" hidden></p>
       </div>
+
       <div class="field">
         <label for="fault">العطل</label>
-        <textarea id="fault" placeholder="مثال: تغيير شاشة + تنظيف مدخل الشحن"></textarea>
+        <textarea id="fault" maxlength="200" placeholder="تغيير شاشة + تنظيف مدخل الشحن"></textarea>
       </div>
+
       <div class="grid2">
         <div class="field">
-          <label for="price">السعر (ج.م)</label>
-          <input id="price" inputmode="decimal" type="text" autocomplete="off" placeholder="مثال: 850">
+          <label for="price">السعر <span class="unit">(ج.م)</span></label>
+          <input class="num" id="price" type="text" inputmode="decimal" autocomplete="off" placeholder="850" enterkeyhint="next" aria-describedby="priceErr">
+          <p class="field-err" id="priceErr" hidden></p>
         </div>
         <div class="field">
-          <label for="warranty">الضمان (أيام)</label>
-          <input id="warranty" inputmode="numeric" type="text" autocomplete="off" placeholder="مثال: 30">
+          <label for="warranty">الضمان <span class="unit">(أيام)</span></label>
+          <input class="num" id="warranty" type="text" inputmode="numeric" autocomplete="off" placeholder="30" enterkeyhint="done" aria-describedby="warrantyErr">
+          <p class="field-err" id="warrantyErr" hidden></p>
         </div>
       </div>
-      <button class="btn primary" id="makeInv" type="button">إنشاء الفاتورة</button>
-      <div class="alert" id="invAlert" role="status" aria-live="polite"></div>
-    </div>
+
+      <button class="btn primary" id="makeInv" type="submit">إنشاء الفاتورة</button>
+      <p class="alert" id="invAlert" role="alert" aria-live="assertive"></p>
+    </form>
 
     <div class="receipt-wrap" id="receiptWrap">
-      <div class="card no-print" style="padding:12px 14px">
-        <div class="btn-row" style="margin-top:0">
-          <button class="btn gold" id="saveImg" type="button">حفظ كصورة</button>
-          <button class="btn ghost" id="printBtn" type="button">طباعة</button>
-        </div>
+      <div class="receipt-actions no-print">
+        <button class="btn ghost" id="printBtn" type="button">طباعة</button>
+        <button class="btn primary" id="saveImg" type="button">حفظ كصورة</button>
       </div>
+
       <div class="receipt" id="receipt">
         <div class="r-head">
           <div>
-            <div class="brand">أداة المحل</div>
-            <h3>فاتورة صيانة</h3>
+            <div class="r-brand">أداة المحل</div>
+            <h3 id="receiptTitle" tabindex="-1">فاتورة صيانة</h3>
           </div>
           <div class="r-meta">
             <div>رقم الفاتورة: <b id="rNo">—</b></div>
             <div>التاريخ: <b id="rDate">—</b></div>
           </div>
         </div>
+
         <div class="r-line"><span class="k">العميل</span><span class="v" id="rName">—</span></div>
-        <div class="r-line"><span class="k">التليفون</span><span class="v" id="rPhone">—</span></div>
+        <div class="r-line"><span class="k">التليفون</span><span class="v num" id="rPhone">—</span></div>
         <div class="r-line"><span class="k">الجهاز</span><span class="v" id="rDevice">—</span></div>
         <div class="r-line"><span class="k">العطل</span><span class="v" id="rFault">—</span></div>
         <div class="r-line"><span class="k">الضمان</span><span class="v" id="rWarranty">—</span></div>
-        <div class="r-total"><span class="k">الإجمالي</span><span class="v" id="rPrice">—</span></div>
+
+        <div class="r-total">
+          <span class="k">الإجمالي</span>
+          <span class="v num" id="rPrice">—</span>
+        </div>
+
         <div class="r-qr">
           <div id="qrBox"></div>
-          <div class="cap">امسح الكود لبيانات الفاتورة</div>
+          <p class="cap">امسح الكود لبيانات الفاتورة</p>
         </div>
-        <div class="r-foot">شكراً لتعاملكم معنا — الضمان لا يغطي الكسر أو دخول المياه</div>
+
+        <p class="r-foot">شكراً لتعاملكم معنا · الضمان لا يغطي الكسر أو دخول المياه</p>
       </div>
     </div>
   </section>
 
-  <footer class="note">أداة المحل · تعمل على الموبايل · بعد أول تحميل تشتغل بدون إنترنت</footer>
-</div>
+  <p class="foot">أداة المحل · تعمل على الموبايل · بعد أول تحميل تشتغل بدون إنترنت</p>
+</main>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <p style="max-width:720px;margin:0 auto;padding:12px 14px;color:#B3261E;font-weight:700">
+    الأداة محتاجة تشغيل الجافاسكريبت في المتصفح.
+  </p>
+</noscript>
+
+<script src="./qrcode.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
