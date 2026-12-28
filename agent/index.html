@@ -41,6 +41,9 @@ body.ag-page{min-height:100vh;min-height:100dvh;max-width:100vw;overflow-x:hidde
 .ag-chat{min-width:0}
 .ag-msgs{overflow-y:auto}
 @media(max-width:520px){
+  /* الكارت على قد الرسايل — مش ٦٠٪ من الشاشة فاضية */
+  .ag-chat{min-height:auto}
+  .ag-msgs{max-height:none}
   .my-cover{padding:10px 12px;margin:0}
   .my-cover h1,.my-cover .my-cover__title{font-size:1.05rem;margin:0}
   .my-cover p{margin:2px 0 0;font-size:.76rem}
