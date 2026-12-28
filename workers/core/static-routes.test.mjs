@@ -45,18 +45,34 @@ globalThis.fetch = async (input) => {
 const mod = await import(pathToFileURL(out).href);
 const { serveStatic } = mod;
 
+/* كل مجلدات الصفحات في المستودع — أي واحدة ليها index.html لازم تتخدم من أصل الـWorker */
+const PAGE_DIRS = [
+  "academy", "academy-admin", "studio", "editor", "hub", "front", "permissions", "tokens",
+  "pharmacy", "almostashar", "agent", "api", "apps", "books", "code", "content", "data", "dev",
+  "export", "files", "operations", "progress", "project", "rules", "stock", "storehouse",
+  "syscheck", "terminal", "ui", "usage", "versions"
+];
+
 const cases = [
-  ["/agent/", 200],
-  ["/agent", 301],
+  ["/", 200],
+  ["/index.html", 200],
+  ["/version.json", 200],
+  ["/manifest.webmanifest", 200],
+  ["/sw.js", 200],
+  ["/icon-192.png", 200],
+  ["/assets/styles.min.css", 200],
+  ["/shared/auth.js", 200],
   ["/agent/orchestrator.js", 200],
   ["/agent/orchestrator-ui.js", 200],
   ["/agent/index.html", 200],
-  ["/tokens/", 200],
-  ["/academy/", 200],
   ["/nope/", null],
   ["/agentx/", null],
   ["/agent//orchestrator.js", 200]
 ];
+for (const dir of PAGE_DIRS) {
+  cases.push(["/" + dir + "/", 200]);
+  cases.push(["/" + dir, 301]);
+}
 
 let pass = 0;
 const fails = [];

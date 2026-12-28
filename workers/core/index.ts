@@ -168,7 +168,12 @@ export default {
     const parts = url.pathname.replace(/^\/+/, "").split("/");
     const route = parts[0];
     const sub = parts[1] || "";
-    if (!route) return routerJson({ ok: true, worker: "core", routes: ROUTES });
+    if (!route) {
+      /* الجذر بيخدم اللوحة نفسها؛ الـJSON بيفضل لطلبات غير GET ولأي مسار مالوش ملف */
+      const rootStatic = await serveStatic(req, exec);
+      if (rootStatic) return rootStatic;
+      return routerJson({ ok: true, worker: "core", routes: ROUTES });
+    }
 
     /* ---------- ملفات من أصل الـWorker: /app/ و /automation/ ----------
        صفحة اللوحة وصفحة الأتمتة، من غير جلسة ولا حدود إرسال (ملفات ثابتة).

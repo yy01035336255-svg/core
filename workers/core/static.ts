@@ -73,14 +73,19 @@ const CANVAS_MOUNT: Mount = {
 
 /* الملفات المشتركة اللي الصفحة بتحمّلها بمسار ../shared و ../assets */
 const SHARED_MOUNT: Mount = {
-  exact: ["favicon.ico", "manifest.webmanifest"],
+  exact: ["favicon.ico", "manifest.webmanifest", "version.json", "versions.json", "sw.js", "auth_v5.js"],
   dirs: ["shared/", "assets/", "agent/"],
-  pattern: [],
+  pattern: [/^icon(-[a-z0-9-]+)?\.(png|svg|webp)$/],
 };
 
 /* صفحات المنصة اللي بتتخدم من نفس الأصل — نسخة موازية لـGitHub Pages.
    الصفحة بتتخدم بمجلدها كامل (index.html + ملفاتها + صفحاتها الفرعية). */
-const PAGE_DIRS = ["academy", "studio", "editor", "hub", "front", "permissions", "tokens", "pharmacy", "almostashar", "agent"];
+const PAGE_DIRS = [
+  "academy", "academy-admin", "studio", "editor", "hub", "front", "permissions", "tokens",
+  "pharmacy", "almostashar", "agent", "api", "apps", "books", "code", "content", "data", "dev",
+  "export", "files", "operations", "progress", "project", "rules", "stock", "storehouse",
+  "syscheck", "terminal", "ui", "usage", "versions",
+];
 
 const TYPES: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -268,11 +273,16 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
   const url = new URL(req.url);
   const pathname = url.pathname;
 
-  const isApp = pathname === "/app" || pathname.indexOf("/app/") === 0;
+  const isRoot = pathname === "/" || pathname === "/index.html";
+  const isApp = isRoot || pathname === "/app" || pathname.indexOf("/app/") === 0;
   const isCanvas = pathname === "/automation" || pathname.indexOf("/automation/") === 0;
   const seg0 = pathname.replace(/^\/+/, "").split("/")[0];
   const isPage = PAGE_DIRS.indexOf(seg0) !== -1 && (pathname === "/" + seg0 || pathname.indexOf("/" + seg0 + "/") === 0);
-  const isShared = pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0 || pathname.indexOf("/agent/") === 0;
+  /* ملفات الجذر اللي الصفحة نفسها بتطلبها (manifest · version.json · sw.js · أيقونات) */
+  const rootFile = pathname.replace(/^\/+/, "");
+  const isRootFile = rootFile.indexOf("/") === -1 && rootFile !== "" &&
+    (SHARED_MOUNT.exact.indexOf(rootFile) !== -1 || SHARED_MOUNT.pattern.some((re) => re.test(rootFile)));
+  const isShared = isRootFile || pathname.indexOf("/shared/") === 0 || pathname.indexOf("/assets/") === 0 || pathname.indexOf("/agent/") === 0;
 
   if (!isApp && !isCanvas && !isPage && !isShared) return null;
 
