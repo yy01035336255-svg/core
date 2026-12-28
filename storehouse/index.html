@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'">
+<title>المخزن — مستر يوسف</title>
+<meta name="description" content="كل المشاريع المركونة في مكان واحد: صورة واسم ووصف وحالة، وزرار يرجّع أي مشروع للشغل.">
+<meta name="theme-color" content="#FFC400">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFC400'/%3E%3Cpath d='M18 26h28v20H18z' fill='none' stroke='%23171614' stroke-width='4'/%3E%3Cpath d='M15 18h34v8H15z' fill='%23171614'/%3E%3Cpath d='M27 34h10' stroke='%23171614' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="inner">
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFC400" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 8.5h17V20h-17z"/>
+        <path d="M2.5 4h19v4.5h-19z"/>
+        <path d="M9.5 12.5h5"/>
+      </svg>
+    </div>
+    <div class="head-text">
+      <h1>المخزن</h1>
+      <p class="sub">المشاريع المركونة — ترجع للشغل بضغطة</p>
+    </div>
+    <a class="back" href="../">اللوحة</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="bar">
+    <p class="count" id="count" aria-live="polite">بجيب المشاريع…</p>
+    <details class="legend">
+      <summary>إيه معنى الحالة؟</summary>
+      <ul>
+        <li><span class="chip chip--working">شغال</span> بيعمل شغله من الأول للآخر.</li>
+        <li><span class="chip chip--partial">نص شغال</span> شغال فعلًا، بس ناقصه خطوة أو تجربة.</li>
+        <li><span class="chip chip--stopped">متوقف</span> واقف بأمر منك، أو لسه ما كملش.</li>
+      </ul>
+    </details>
+  </section>
+
+  <h2 class="sect" id="shelfTitle">مركون دلوقتي</h2>
+  <ul class="grid" id="shelf" aria-labelledby="shelfTitle"></ul>
+  <p class="empty" id="empty" hidden>المخزن فاضي — كل المشاريع شغالة.</p>
+
+  <h2 class="sect" id="activeTitle" hidden>رجعت للشغل</h2>
+  <ul class="grid" id="active" aria-labelledby="activeTitle" hidden></ul>
+
+  <p class="foot">الرجوع بيتسجّل على الجهاز ده. المشروع نفسه زي ما هو — الركون مش مسح.</p>
+
+</main>
+
+<noscript>
+  <p class="wrap">الصفحة محتاجة JavaScript عشان تشتغل.</p>
+</noscript>
+
+<script src="./projects.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
