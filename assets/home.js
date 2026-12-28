@@ -370,6 +370,11 @@
     '.thread{min-width:0;overflow-wrap:anywhere}' +
     '.composer,.composer textarea{min-width:0}' +
     '#sec-panel{min-width:0}' +
+    '}' +
+    /* زرار «اقفل الخزنة» كان قاعد فوق خانة الكتابة وبيغطيها — بيطلع فوقها وبره زرار الإيجنت (٢٩/١٢/٢٠٢٦) */
+    '@media (max-width:900px){' +
+    'body.chat-open #core-vault-chip{bottom:calc(var(--composer-h,89px) + 12px + env(safe-area-inset-bottom,0px)) !important;left:76px !important}' +
+    'body.chat-open #core-vault-chip:active{transform:scale(.97)}' +
     '}';
 
   /* ١٠ برامج بالظبط — كل سطر برنامج واحد بمفتاح واحد */
@@ -854,6 +859,29 @@
     }, true);
   }
 
+  /* ارتفاع صندوق الكتابة الفعلي — الأزرار العايمة بتتحرك فوقه مش فوقه */
+  function trackComposer() {
+    var cw = document.querySelector(".composer-wrap");
+    if (!cw) return;
+    function set() {
+      try {
+        var hh = Math.round(cw.getBoundingClientRect().height) || 89;
+        document.documentElement.style.setProperty("--composer-h", hh + "px");
+      } catch (e) {}
+    }
+    set();
+    try { if (window.ResizeObserver) new ResizeObserver(set).observe(cw); } catch (e) {}
+    window.addEventListener("resize", set);
+    window.addEventListener("orientationchange", function () { setTimeout(set, 250); });
+  }
+
+  /* شاشة المحادثة مفتوحة؟ الأزرار العايمة بتتحرك فوق الكومبوزر بس فيها */
+  function markChatOpen() {
+    var ai = document.getElementById("sec-ai");
+    var open = !!(ai && !ai.hidden);
+    document.body.classList.toggle("chat-open", open);
+  }
+
   function boot() {
     injectCss();
     build();
@@ -870,6 +898,9 @@
     }
     var h = document.getElementById("sec-home");
     if (h) h.hidden = true;
+    trackComposer();
+    markChatOpen();
+    document.addEventListener("core:section", markChatOpen);
     wire();
     wireLocal();
     setInterval(function () {
