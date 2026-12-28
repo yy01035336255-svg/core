@@ -307,7 +307,7 @@ main{max-width:620px;margin:0 auto;background:#fff;border:1px solid #e6e4dc;bord
 h1{font-size:19px;margin:0 0 6px}
 p{margin:8px 0;font-size:14px;color:#3d4757}
 code{background:#f1f0ec;border-radius:6px;padding:2px 6px;direction:ltr;display:inline-block;font-size:13px}
-a.btn{display:inline-block;margin-top:14px;background:#0f6b57;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:12px 20px}
+a.btn{display:inline-block;margin-top:14px;background:#111111;color:#fff;text-decoration:none;font-weight:800;border-radius:12px;padding:12px 20px}
 small{color:#8a93a1;font-size:12px;display:block;margin-top:14px}
 </style></head><body><main>
 <h1>${title}</h1>
