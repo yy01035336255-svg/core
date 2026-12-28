@@ -103,7 +103,7 @@
   function copy() {
     var text = build();
     if (!text) { setStatus("اكتب اسمك الأول.", "bad"); return; }
-    var done = function () { setStatus("نص البطاقة اتنسخ ✓", "ok"); };
+    var done = function () { setStatus("نص البطاقة اتنسخ","ok"); };
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
