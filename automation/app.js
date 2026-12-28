@@ -17,6 +17,16 @@
   var OLD = { repeat: "auto.repeat", steps: "auto.steps", rules: "auto.rules", log: "auto.log" };
 
   var $ = function (id) { return document.getElementById(id); };
+  /* مفيش أخضر: أي لون أخضر جاي من كتالوج العُقد بيتحوّل لأسود */
+  function safeColor(hex) {
+    var m = String(hex || "").replace("#", "");
+    if (m.length === 3) m = m[0] + m[0] + m[1] + m[1] + m[2] + m[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(m)) return "#111111";
+    var r = parseInt(m.slice(0, 2), 16), g = parseInt(m.slice(2, 4), 16), b = parseInt(m.slice(4, 6), 16);
+    if (g > r + 18 && g > b + 18) return "#111111";
+    return "#" + m.toLowerCase();
+  }
+
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; });
   }
@@ -298,7 +308,7 @@
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "au-pal";
-    btn.innerHTML = '<span class="au-pal__name"><span class="au-pal__icon" style="color:' + esc(def.color || "#0f6b57") + '">' +
+    btn.innerHTML = '<span class="au-pal__name"><span class="au-pal__icon" style="color:' + esc(safeColor(def.color)) + '">' +
       esc(def.icon || "•") + "</span>" + esc(def.name || def.id) + "</span>" +
       '<span class="au-pal__desc">' + esc(def.description || "") + "</span>";
     btn.addEventListener("click", function () { addNode(def.id); });

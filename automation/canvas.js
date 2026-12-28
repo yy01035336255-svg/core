@@ -4,6 +4,16 @@
    ملف مستقل عن الشغل: بياخد الووركفلو (nodes + edges) ويرسمه،
    وبيرجّع أحداث للملف اللي فوقه (app.js). مفيش أي نداء شبكة هنا.
    ============================================================ */
+  /* مفيش أخضر في الواجهة: أي لون عقدة أخضر من الكتالوج بيتحوّل لأسود */
+  function safeColor(hex) {
+    var m = String(hex || "").replace("#", "");
+    if (m.length === 3) m = m[0] + m[0] + m[1] + m[1] + m[2] + m[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(m)) return "#111111";
+    var r = parseInt(m.slice(0, 2), 16), g = parseInt(m.slice(2, 4), 16), b = parseInt(m.slice(4, 6), 16);
+    if (g > r + 18 && g > b + 18) return "#111111";
+    return "#" + m.toLowerCase();
+  }
+
 (function (root) {
   "use strict";
 
@@ -81,8 +91,9 @@
       var icon = el("span", "au-node__icon");
       icon.textContent = type.icon || "•";
       if (type.color) {
-        icon.style.color = type.color;
-        icon.style.background = hexA(type.color, 0.13);
+        var cc = safeColor(type.color);
+        icon.style.color = cc;
+        icon.style.background = hexA(cc, 0.13);
       }
       var title = el("span", "au-node__title");
       title.textContent = labelOf(node, type);
@@ -109,7 +120,7 @@
         var dot = el("button", "au-port au-port--out", { type: "button", "data-port": out.id, "aria-label": "مخرج " + (out.label || out.id) });
         dot.setAttribute("data-node", node.id);
         dot.style.top = outs.length === 1 ? "24px" : (index === 0 ? "36%" : "72%");
-        if (out.color) dot.style.borderColor = out.color;
+        if (out.color) dot.style.borderColor = safeColor(out.color);
         card.appendChild(dot);
       });
 
@@ -180,7 +191,7 @@
 
   Canvas.prototype.outputColor = function (node, portId) {
     var outs = (this.typeOf(node.type).outputs) || [];
-    for (var i = 0; i < outs.length; i++) if (outs[i].id === portId && outs[i].color) return outs[i].color;
+    for (var i = 0; i < outs.length; i++) if (outs[i].id === portId && outs[i].color) return safeColor(outs[i].color);
     return "";
   };
 

@@ -1,3 +1,13 @@
+/* القاعدة النهائية: مفيش أخضر خالص — الخلفيات أبيض وأصفر، والأزرار بلون وظيفتها */
+.au-body {
+  --my-bg: #ffffff; --my-surface: #ffffff; --my-ink: #111111; --my-muted: #6b6b6b;
+  --my-line: #e8e8e8;
+  --my-accent: #111111;
+  --my-accent-2: #f5c518;
+  --my-ok: #1d4ed8;
+  --my-danger: #b3261e;
+  --my-warn: #a86a00;
+}
 /* ============================================================
    الأتمتة — كانفاس العُقد
    ملف الواجهة بس: الكانفاس، العُقد، الوصلات، اللوحات.
@@ -116,7 +126,7 @@
 }
 
 /* ألوان أنواع العُقد */
-.au-node--trigger .au-node__icon { background: color-mix(in srgb, #0f6b57 16%, transparent); color: #0f6b57; }
+.au-node--trigger .au-node__icon { background: color-mix(in srgb, #f5c518 30%, transparent); color: #111111; }
 .au-node--http .au-node__icon { background: color-mix(in srgb, #1d4ed8 14%, transparent); color: #1d4ed8; }
 .au-node--ai .au-node__icon { background: color-mix(in srgb, #7c3aed 14%, transparent); color: #7c3aed; }
 .au-node--condition .au-node__icon { background: color-mix(in srgb, #a86a00 16%, transparent); color: #a86a00; }
