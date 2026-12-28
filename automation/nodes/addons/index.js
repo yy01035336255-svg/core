@@ -58,6 +58,15 @@ import miro from './miro.js';
 import medium from './medium.js';
 import wix from './wix.js';
 import squarespace from './squarespace.js';
+import airbyte from './airbyte.js';
+import fivetran from './fivetran.js';
+import metabase from './metabase.js';
+import superset from './superset.js';
+import dbt from './dbt.js';
+import scrapingbee from './scrapingbee.js';
+import brightdata from './brightdata.js';
+import diffbot from './diffbot.js';
+import kaggle from './kaggle.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
@@ -67,6 +76,7 @@ export var NODES = [
   hasura, milvus, cockroach, snowflake, bigquery, astra,
   hubspot, pipedrive, activecampaign, klaviyo, convertkit,
   ga4, plausible, gsc, prometheus, pagerduty, opsgenie, betterstack,
-  wordpress, ghost, webflow, canva, unsplash, pexels, miro, medium, wix, squarespace
+  wordpress, ghost, webflow, canva, unsplash, pexels, miro, medium, wix, squarespace,
+  airbyte, fivetran, metabase, superset, dbt, scrapingbee, brightdata, diffbot, kaggle
 ];
 export default NODES;

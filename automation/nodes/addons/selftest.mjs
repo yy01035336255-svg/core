@@ -77,6 +77,15 @@ const ROUTES = {
   'GET /v1/me': [200, { data: { id: 'me1', username: 'youssef', name: 'يوسف', url: 'https://medium/@y' } }],
   'POST /site-list/v2/sites/query': [200, { sites: [{ id: 'wx1', displayName: 'موقع وِكس', viewUrl: 'https://wix/x', published: true }] }],
   'GET /1.0/commerce/products': [200, { products: [{ id: 'sq1', name: 'منتج', type: 'PHYSICAL', url: 'https://sq/1' }] }],
+  'GET /api/v1/connections': [200, { data: [{ connectionId: 'c1', name: 'pg→bq', status: 'active' }] }],
+  'GET /v1/connectors': [200, { data: { items: [{ id: 'f1', schema: 'public', service: 'postgres', paused: false, status: { sync_state: 'scheduled' } }] } }],
+  'GET /api/dashboard': [200, [{ id: 1, name: 'المبيعات', collection_id: 3, updated_at: '2026-12-28' }]],
+  'GET /api/v1/dashboard/': [200, { result: [{ id: 1, dashboard_title: 'اللوحة', published: true, changed_on: '2026-12-28' }] }],
+  'GET /api/v2/accounts/123/runs/': [200, { data: [{ id: 9, status_humanized: 'Success', job: { name: 'nightly' }, started_at: '2026-12-28', finished_at: '2026-12-28' }] }],
+  'GET /api/v1/': [200, '<html><body>صفحة مسحوبة</body></html>'],
+  'GET /zone/get_active_zones': [200, [{ name: 'zone1', type: 'residential', plan: { type: 'static' } }]],
+  'GET /v3/article': [200, { objects: [{ title: 'مقال', type: 'article', text: 'محتوى المقال', pageUrl: 'https://x.example' }] }],
+  'GET /api/v1/datasets/list': [200, [{ ref: 'user/data', title: 'داتا', totalBytes: 1000, lastUpdated: '2026-12-28' }]],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -87,8 +96,9 @@ const server = http.createServer((req, res) => {
   seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || req.headers['api-key'] || req.headers['x-hasura-admin-secret'] || req.headers['x-cassandra-token'] || req.headers['d360-api-key'] || req.headers['x-api-token'] || req.headers['api-token'] || '' });
   const hit = ROUTES[key];
   if (!hit) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ message: 'no route ' + key })); }
-  res.writeHead(hit[0], { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(hit[1]));
+  const isText = typeof hit[1] === 'string';
+  res.writeHead(hit[0], { 'Content-Type': isText ? 'text/html; charset=utf-8' : 'application/json' });
+  res.end(isText ? hit[1] : JSON.stringify(hit[1]));
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const PORT = server.address().port;
@@ -126,7 +136,13 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://api.miro.com', MOCK)
   .replace('https://api.medium.com', MOCK)
   .replace('https://www.wixapis.com', MOCK)
-  .replace('https://api.squarespace.com', MOCK), opts);
+  .replace('https://api.squarespace.com', MOCK)
+  .replace('https://api.fivetran.com', MOCK)
+  .replace('https://cloud.getdbt.com', MOCK)
+  .replace('https://app.scrapingbee.com', MOCK)
+  .replace('https://api.brightdata.com', MOCK)
+  .replace('https://api.diffbot.com', MOCK)
+  .replace('https://www.kaggle.com', MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -479,6 +495,53 @@ await check('squarespace: المنتجات', async () => {
   const r = await run(byId.squarespace, {}, { squarespaceKey: 'sq-12345678' });
   assert(r.ok && r.data.items[0].name === 'منتج', JSON.stringify(r));
   return 'منتج واحد';
+});
+
+await check('airbyte: الاتصالات', async () => {
+  const r = await run(byId.airbyte, { url: MOCK, action: 'connections' }, { airbyteToken: 'ab-12345678' });
+  assert(r.ok && r.data.items[0].name === 'pg→bq', JSON.stringify(r));
+  return 'connection واحدة';
+});
+await check('fivetran: الكونيكتورز', async () => {
+  const r = await run(byId.fivetran, { apiKey: 'key123', limit: 10 }, { fivetranSecret: 'sec-123456' });
+  assert(r.ok && r.data.items[0].service === 'postgres', JSON.stringify(r));
+  return 'كونيكتور postgres';
+});
+await check('metabase: الداشبوردات', async () => {
+  const r = await run(byId.metabase, { url: MOCK, action: 'dashboards' }, { metabaseKey: 'mb-12345678' });
+  assert(r.ok && r.data.items[0].name === 'المبيعات', JSON.stringify(r));
+  assert(seen.some(s => s.key === 'GET /api/dashboard' && s.auth === 'mb-12345678'), 'x-api-key مش واصل');
+  return 'داشبورد «المبيعات»';
+});
+await check('superset: الداشبوردات', async () => {
+  const r = await run(byId.superset, { url: MOCK }, { supersetToken: 'ss-12345678' });
+  assert(r.ok && r.data.items[0].title === 'اللوحة', JSON.stringify(r));
+  return 'داشبورد «اللوحة»';
+});
+await check('dbt Cloud: التشغيلات', async () => {
+  const r = await run(byId['dbt-cloud'], { account: '123', limit: 5 }, { dbtKey: 'dbt-12345678' });
+  assert(r.ok && r.data.items[0].status === 'Success', JSON.stringify(r));
+  return 'run ناجح';
+});
+await check('scrapingbee: سحب صفحة', async () => {
+  const r = await run(byId.scrapingbee, { url: 'https://example.com' }, { scrapingbeeKey: 'sb-12345678' });
+  assert(r.ok && /صفحة مسحوبة/.test(r.data.html), JSON.stringify(r).slice(0, 200));
+  return 'HTML رجع (' + r.data.bytes + ' بايت)';
+});
+await check('brightdata: الزونات', async () => {
+  const r = await run(byId.brightdata, {}, { brightdataToken: 'bd-12345678' });
+  assert(r.ok && r.data.items[0].name === 'zone1', JSON.stringify(r));
+  return 'زون zone1';
+});
+await check('diffbot: مقال', async () => {
+  const r = await run(byId.diffbot, { url: 'https://x.example', api: 'article' }, { diffbotToken: 'db-12345678' });
+  assert(r.ok && r.data.title === 'مقال', JSON.stringify(r));
+  return 'عنوان: مقال';
+});
+await check('kaggle: الداتاسيتس', async () => {
+  const r = await run(byId.kaggle, { username: 'youssef' }, { kaggleKey: 'kg-12345678' });
+  assert(r.ok && r.data.items[0].ref === 'user/data', JSON.stringify(r));
+  return 'داتاسيت user/data';
 });
 
 server.close();
