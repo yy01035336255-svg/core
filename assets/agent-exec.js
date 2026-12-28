@@ -519,6 +519,45 @@
     return { files: files, warnings: warnings };
   }
 
+  /* ---------- معاينة بتفتح وتشتغل: كل حاجة مدمجة في مستند واحد ---------- */
+  function inlineHtml(files) {
+    var byPath = {};
+    files.forEach(function (file) { byPath[norm(file.path)] = file.content; });
+    var index = byPath["index.html"];
+    if (!index) return "";
+    var html = String(index);
+    html = html.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi, function (tag, href) {
+      var key = norm(href);
+      return byPath[key] != null ? "<style>\n" + byPath[key] + "\n</style>" : tag;
+    });
+    html = html.replace(/<script\b[^>]*src=["']([^"']+)["'][^>]*>\s*<\/script>/gi, function (tag, src) {
+      var key = norm(src);
+      return byPath[key] != null ? "<script>\n" + byPath[key] + "\n<\/script>" : tag;
+    });
+    return html;
+  }
+
+  function previewLink(files) {
+    try {
+      var html = inlineHtml(files);
+      if (!html) return "";
+      if (typeof URL === "undefined" || typeof Blob !== "function") return "";
+      return URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    } catch (error) { return ""; }
+  }
+
+  function summaryText(plan, files, errors) {
+    var title = (plan && plan.title) || "من غير عنوان";
+    var names = files.map(function (file) { return file.path; }).join("، ");
+    var text = "بنيت مشروع «" + title + "» — " + files.length + " ملف: " + names + ".";
+    if (errors && errors.length) {
+      text += " وفشل " + errors.length + " ملف: " + errors.map(function (e) {
+        return (e.path || "؟") + " (" + (e.message || "خطأ") + ")";
+      }).join("، ");
+    }
+    return text;
+  }
+
   /* ---------- الواجهة ---------- */
   async function run(plan, hooks) {
     hooks = hooks || {};
@@ -555,8 +594,10 @@
         errors: [{
           path: "",
           code: "no_key",
-          message: "مفيش مفتاح Gemini محفوظ. افتح «المفاتيح» في اللوحة وأضف مفتاح Google، وبعدها أعد المحاولة."
+          message: "محتاج مفتاح Google — افتح «المفاتيح» في اللوحة وأضف مفتاح Google، وبعدها أعد المحاولة."
         }],
+        text: "محتاج مفتاح Google — افتح «المفاتيح» في اللوحة وأضف مفتاح Google، وبعدها أعد المحاولة.",
+        link: "",
         notes: notes,
         ms: now() - started
       };
@@ -583,15 +624,18 @@
     var finalFiles = assembled.files || files;
     var ok = errors.length === 0 && finalFiles.length > 0;
 
+    var allNotes = notes.concat(assembled.warnings || []);
     return {
       files: finalFiles,
       ok: ok,
       errors: errors,
-      notes: notes.concat(assembled.warnings || []),
+      notes: allNotes,
       ms: now() - started,
       title: normalized.title,
       keySource: source,
-      models: models
+      models: models,
+      text: summaryText(normalized, finalFiles, errors),
+      link: ok ? previewLink(finalFiles) : ""
     };
   }
 
@@ -613,9 +657,20 @@
     _stripFence: stripFence,
     _cleanPath: cleanPath,
     _assemble: assemble,
+    _inlineHtml: inlineHtml,
     _normalizePlan: normalizePlan
   };
 
+  /* قابل للنداء زي الدالة وكمان عنده .run:
+     PH.agentExec(plan, hooks) · PH.agentExec(raw, plan, hooks) · PH.agentExec.run(plan, hooks) */
+  function callable(a, b, c) {
+    var plan = a;
+    var hooks = b;
+    if (typeof a === "string") { plan = b; hooks = c; }
+    return run(plan, hooks || {});
+  }
+  Object.keys(api).forEach(function (key) { callable[key] = api[key]; });
+
   root.PH = root.PH || {};
-  root.PH.agentExec = api;
+  root.PH.agentExec = callable;
 })();

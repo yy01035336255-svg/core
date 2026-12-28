@@ -3384,8 +3384,8 @@
     if (PH.agentPlan && PH.agentExec) {
       var delegated = routeCached(raw).then(function (route) {
         if (!route || route.tool !== "plan") return null;
-        return PH.agentPlan(raw).then(function (plan) {
-          return PH.agentExec(raw, plan).then(function (out) {
+        return PH.agentPlan.build(raw).then(function (plan) {
+          return PH.agentExec.run(plan, {}).then(function (out) {
             var text = String((out && (out.text || out.note)) || "خلص البناء.");
             return settle({ ok: !!(out && out.ok !== false), text: text, link: (out && out.link) || "", files: (out && out.files) || null }, "build", raw, started);
           });

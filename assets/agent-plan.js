@@ -375,10 +375,11 @@
     return readyPlan(ready, "fallback");
   }
 
-  PH.agentPlan = {
-    build: build,
-    models: MODELS.slice(),
-    maxFiles: MAX_FILES,
-    fallbackPlan: pharmacyPlan
-  };
+  /* قابل للنداء زي الدالة وكمان عنده .build */
+  function callable(request, options) { return build(request, options); }
+  callable.build = build;
+  callable.models = MODELS.slice();
+  callable.maxFiles = MAX_FILES;
+  callable.fallbackPlan = pharmacyPlan;
+  PH.agentPlan = callable;
 })();
