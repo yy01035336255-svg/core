@@ -81,6 +81,7 @@
       cart: new Map(),
       paidEdited: false,
       saving: false,
+      cancelling: false,
       invoice: null,
       unsubscribe: null
     };
@@ -94,7 +95,7 @@
         .ph-sales__hint{color:var(--ph-muted);font-size:.86rem;margin:10px 2px 0}.ph-sales__results{display:grid;gap:8px;margin-top:12px}.ph-sales__product{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:right;border:1px solid var(--ph-line);border-radius:11px;padding:11px 12px;background:#fff;cursor:pointer;color:inherit;font:inherit}.ph-sales__product:hover{border-color:#d7ae20;background:#fffdf2}.ph-sales__product-name{font-weight:700}.ph-sales__product-meta{display:block;margin-top:3px;color:var(--ph-muted);font-size:.82rem}.ph-sales__product-price{white-space:nowrap;font-weight:750}
         .ph-sales__cart{display:grid;gap:10px}.ph-sales__empty{border:1px dashed #d7d1c2;background:#fffef9;border-radius:11px;padding:18px;text-align:center;color:var(--ph-muted)}.ph-sales__line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:11px 0;border-bottom:1px solid var(--ph-line)}.ph-sales__line:last-child{border-bottom:0}.ph-sales__line-title{font-weight:700;overflow-wrap:anywhere}.ph-sales__line-meta{margin-top:4px;font-size:.83rem;color:var(--ph-muted)}.ph-sales__line-total{font-weight:750;white-space:nowrap}.ph-sales__line-actions{grid-column:1/-1;display:flex;align-items:center;gap:7px}.ph-sales__qty{min-width:38px;text-align:center;font-weight:700}.ph-sales__icon-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--ph-line);border-radius:9px;background:#fff;color:var(--ph-ink);cursor:pointer}.ph-sales__icon-btn:hover{background:var(--ph-yellow-soft);border-color:#d7ae20}.ph-sales__remove{margin-right:auto;color:#7b2525}.ph-sales__remove:hover{background:#fff0ed;border-color:#d9a49a}
         .ph-sales__totals{display:grid;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--ph-line)}.ph-sales__total-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.ph-sales__total-row--grand{font-size:1.15rem;font-weight:850}.ph-sales__paid-row{display:grid;grid-template-columns:1fr minmax(120px,45%);align-items:center;gap:12px}.ph-sales__change{padding:10px 12px;border-radius:10px;background:var(--ph-yellow-soft);font-weight:750}.ph-sales__checkout{width:100%;margin-top:13px;border:0;border-radius:11px;padding:13px 16px;background:var(--ph-yellow);color:#161616;font:inherit;font-weight:800;cursor:pointer}.ph-sales__checkout:hover:not(:disabled){background:#e7b91d}.ph-sales__checkout:disabled{opacity:.55;cursor:not-allowed}.ph-sales__message{min-height:1.5em;margin:10px 2px 0;color:#783b19;font-size:.91rem}.ph-sales__message[data-kind="error"]{color:#9c2929}.ph-sales__message[data-kind="success"]{color:#216b3a}
-        .ph-sales__invoice{display:none;margin-top:16px;border:1px solid var(--ph-line);border-top:5px solid var(--ph-yellow);border-radius:14px;padding:18px;background:#fff}.ph-sales__invoice.is-visible{display:block}.ph-sales__invoice-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ph-sales__invoice-name{font-size:1.25rem;font-weight:850}.ph-sales__invoice-date{color:var(--ph-muted);font-size:.85rem;margin-top:5px}.ph-sales__invoice table{width:100%;border-collapse:collapse;margin-top:14px}.ph-sales__invoice th,.ph-sales__invoice td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--ph-line);vertical-align:top}.ph-sales__invoice th{font-size:.86rem;color:var(--ph-muted)}.ph-sales__invoice-foot{display:grid;gap:7px;margin-top:13px;max-width:320px;margin-right:auto}.ph-sales__invoice-actions{display:flex;gap:8px;margin-top:14px}.ph-sales__print{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ph-ink);border-radius:9px;background:var(--ph-ink);color:white;padding:9px 13px;font:inherit;cursor:pointer}.ph-sales__close-invoice{border:1px solid var(--ph-line);border-radius:9px;background:white;color:var(--ph-ink);padding:9px 13px;font:inherit;cursor:pointer}
+        .ph-sales__invoice{display:none;margin-top:16px;border:1px solid var(--ph-line);border-top:5px solid var(--ph-yellow);border-radius:14px;padding:18px;background:#fff}.ph-sales__invoice.is-visible{display:block}.ph-sales__invoice-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ph-sales__invoice-name{font-size:1.25rem;font-weight:850}.ph-sales__invoice-date{color:var(--ph-muted);font-size:.85rem;margin-top:5px}.ph-sales__invoice table{width:100%;border-collapse:collapse;margin-top:14px}.ph-sales__invoice th,.ph-sales__invoice td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--ph-line);vertical-align:top}.ph-sales__invoice th{font-size:.86rem;color:var(--ph-muted)}.ph-sales__invoice-foot{display:grid;gap:7px;margin-top:13px;max-width:320px;margin-right:auto}.ph-sales__invoice-actions{display:flex;gap:8px;margin-top:14px}.ph-sales__print{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ph-ink);border-radius:9px;background:var(--ph-ink);color:white;padding:9px 13px;font:inherit;cursor:pointer}.ph-sales__close-invoice{border:1px solid var(--ph-line);border-radius:9px;background:white;color:var(--ph-ink);padding:9px 13px;font:inherit;cursor:pointer}.ph-sales__void{border:1px solid #b43b32;border-radius:9px;background:#fff7f5;color:#8b2e27;padding:9px 13px;font:inherit;cursor:pointer}.ph-sales__void:hover:not(:disabled){background:#fde9e5}.ph-sales__void:disabled{opacity:.6;cursor:wait}.ph-sales__voided{margin:12px 0 0;padding:10px 12px;border-radius:9px;background:#fff0ed;color:#8b2e27;font-weight:750}
         @media(max-width:760px){.ph-sales{padding:12px}.ph-sales__layout{grid-template-columns:1fr}.ph-sales__header{align-items:flex-start}.ph-sales__card{padding:13px}.ph-sales__paid-row{grid-template-columns:1fr minmax(110px,42%)}}
         @media print{body *{visibility:hidden!important}.ph-sales__invoice.is-visible,.ph-sales__invoice.is-visible *{visibility:visible!important}.ph-sales__invoice:not(.is-visible){display:none!important}.ph-sales__invoice.is-visible{display:block!important;position:fixed!important;inset:0!important;width:100%!important;margin:0!important;padding:24px!important;border:0!important;border-radius:0!important;background:#fff!important;color:#111!important;box-shadow:none!important}.ph-sales__invoice[hidden]{display:none!important}.ph-sales__invoice-actions{display:none!important}}
       </style>
@@ -296,6 +297,9 @@
       titleBlock.appendChild(create('div', 'ph-sales__invoice-date', formattedAt));
       head.appendChild(titleBlock);
       invoiceEl.appendChild(head);
+      if (sale.voided === true) {
+        invoiceEl.appendChild(create('p', 'ph-sales__voided', 'الفاتورة ملغاة، وتم إرجاع الكميات للمخزون.'));
+      }
 
       const table = create('table');
       const thead = create('thead');
@@ -320,6 +324,14 @@
       invoiceEl.appendChild(foot);
 
       const actions = create('div', 'ph-sales__invoice-actions');
+      if (sale.voided !== true) {
+        const voidButton = create('button', 'ph-sales__void', 'إلغاء الفاتورة');
+        voidButton.type = 'button';
+        voidButton.dataset.action = 'void-sale';
+        voidButton.dataset.saleId = String(sale.id || '');
+        voidButton.disabled = state.cancelling;
+        actions.appendChild(voidButton);
+      }
       const printButton = create('button', 'ph-sales__print');
       printButton.type = 'button';
       printButton.dataset.action = 'print';
@@ -334,6 +346,37 @@
       invoiceEl.appendChild(actions);
       invoiceEl.classList.add('is-visible');
       invoiceEl.focus({ preventScroll: true });
+    }
+
+    async function voidCurrentSale(button) {
+      if (state.cancelling || !state.invoice || state.invoice.voided === true) return;
+      if (!PH.store || typeof PH.store.voidSale !== 'function') {
+        showMessage('إلغاء الفاتورة غير متاح في المخزن الحالي.', 'error');
+        return;
+      }
+      if (typeof global.confirm === 'function' && !global.confirm('إلغاء الفاتورة الحالية وإرجاع الكميات للمخزون؟')) return;
+
+      state.cancelling = true;
+      if (button) button.disabled = true;
+      showMessage('جاري إلغاء الفاتورة...', '');
+      try {
+        const result = await Promise.resolve(PH.store.voidSale(state.invoice.id));
+        if (result === false) throw new Error('تعذر إلغاء الفاتورة.');
+        state.invoice = Object.assign({}, state.invoice, result && typeof result === 'object' ? result : {}, { voided: true });
+        displayInvoice(state.invoice);
+        showMessage('تم إلغاء الفاتورة وإرجاع الكميات للمخزون.', 'success');
+        try {
+          await refreshItems();
+        } catch (_) {
+          showMessage('تم إلغاء الفاتورة لكن تعذر تحديث قائمة المخزون.', 'error');
+        }
+      } catch (error) {
+        showMessage(arabicError(error, 'تعذر إلغاء الفاتورة.'), 'error');
+      } finally {
+        state.cancelling = false;
+        if (button) button.disabled = false;
+        renderCart();
+      }
     }
 
     async function completeSale() {
@@ -476,6 +519,8 @@
         renderCart();
       } else if (action === 'checkout') {
         completeSale();
+      } else if (action === 'void-sale') {
+        voidCurrentSale(button);
       } else if (action === 'print') {
         global.print();
       } else if (action === 'close-invoice') {
