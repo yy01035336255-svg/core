@@ -6,7 +6,7 @@ var API = 'https://api.replicate.com/v1/';
 
 function rpHint(status, body) {
  var msg = (body && (body.detail || body.title)) || '';
- if (status === 401) return 'توكن Replicate غلط أو انتهى — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'توكن Replicate غلط أو انتهى — راجع المفتاح في إعدادات المنصة.';
  if (status === 402) return 'رصيد Replicate خلص — اشحن الحساب.';
  if (status === 404) return 'الموديل أو النسخة مش موجودة — راجع اسم الموديل أو الـ version.';
  if (status === 422) return 'Replicate رفض المدخلات: ' + String(msg).slice(0, 200);
@@ -56,7 +56,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'replicateToken';
  var key = secrets[keyName] || '';
- if (!key) return fail('توكن Replicate مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('توكن Replicate مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var model = String(p.model || '').trim();
  if (model.indexOf('/') < 0) return fail('اسم الموديل لازم يكون بالشكل owner/model');
