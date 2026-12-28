@@ -1,11 +1,11 @@
 :root{
-  --dt-bg:#f7f7f5; --dt-surface:#fff; --dt-ink:#16211d; --dt-muted:#6b7772; --dt-line:#e2e6e3;
-  --dt-accent:#0f6b57; --dt-danger:#b3261e; --dt-radius:14px;
-  --dt-shadow:0 1px 2px rgba(16,33,29,.06),0 8px 24px rgba(16,33,29,.06);
+  --dt-bg:#fffdf7; --dt-surface:#fffaeb; --dt-ink:#2b2617; --dt-muted:#6b7280; --dt-line:#eee0b8;
+  --dt-accent:#111111; --dt-danger:#b3261e; --dt-radius:14px;
+  --dt-shadow:0 1px 2px rgba(43,38,23,.06),0 8px 24px rgba(43,38,23,.06);
   --dt-font:"Segoe UI",Tahoma,system-ui,"Noto Naskh Arabic",sans-serif;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --dt-bg:#0f1512; --dt-surface:#161e1a; --dt-ink:#eaf1ed; --dt-muted:#9aa8a2; --dt-line:#26302b; --dt-accent:#39b18f; }
+  :root{ --dt-bg:#fffdf7; --dt-surface:#fffaeb; --dt-ink:#2b2617; --dt-muted:#6b7280; --dt-line:#eee0b8; --dt-accent:#111111; }
 }
 *{box-sizing:border-box}
 body.dt-page{margin:0;background:var(--dt-bg);color:var(--dt-ink);font-family:var(--dt-font);line-height:1.7;direction:rtl}

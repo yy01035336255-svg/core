@@ -85,7 +85,7 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("الرسم على canvas مش متاح في المتصفح ده");
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#fffdf7";
     ctx.fillRect(0, 0, PAGE.w, PAGE.h);
     ctx.direction = "rtl";
     ctx.textAlign = "right";
@@ -95,14 +95,14 @@
     var left = MARGIN;
 
     // راس الصفحة
-    ctx.fillStyle = "#0f6b57";
+    ctx.fillStyle = "#111111";
     ctx.fillRect(left, 60, PAGE.w - MARGIN * 2, 8);
 
-    ctx.fillStyle = "#16211d";
+    ctx.fillStyle = "#2b2617";
     ctx.font = "bold 52px Tahoma, 'Segoe UI', sans-serif";
     ctx.fillText(meta.title || "قايمة الأصناف", right, 140);
 
-    ctx.fillStyle = "#6b7772";
+    ctx.fillStyle = "#6b7280";
     ctx.font = "30px Tahoma, 'Segoe UI', sans-serif";
     ctx.fillText(meta.subtitle || "", right, 196);
     ctx.textAlign = "left";
@@ -112,11 +112,11 @@
     // راس الجدول
     var y = 260;
     var tableW = PAGE.w - MARGIN * 2;
-    ctx.fillStyle = "#eef3f1";
+    ctx.fillStyle = "#fffaeb";
     ctx.fillRect(left, y - 34, tableW, 64);
 
     var x = right;
-    ctx.fillStyle = "#16211d";
+    ctx.fillStyle = "#2b2617";
     ctx.font = "bold 30px Tahoma, 'Segoe UI', sans-serif";
     COLS.forEach(function (col) {
       ctx.textAlign = col.num ? "center" : "right";
@@ -129,10 +129,10 @@
     ctx.font = "30px Tahoma, 'Segoe UI', sans-serif";
     rows.forEach(function (row, index) {
       if (index % 2 === 1) {
-        ctx.fillStyle = "#f7f9f8";
+        ctx.fillStyle = "#fffaeb";
         ctx.fillRect(left, y - 30, tableW, 62);
       }
-      ctx.fillStyle = "#16211d";
+      ctx.fillStyle = "#2b2617";
       var cx = right;
       COLS.forEach(function (col) {
         var value = col.key === "price" || col.key === "total" ? money(row[col.key]) : String(row[col.key] == null ? "" : row[col.key]);
@@ -144,7 +144,7 @@
     });
 
     // خط تحت الجدول
-    ctx.strokeStyle = "#e2e6e3";
+    ctx.strokeStyle = "#eee0b8";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(left, y - 20);
@@ -153,13 +153,13 @@
 
     // الإجمالي
     y += 40;
-    ctx.fillStyle = "#0f6b57";
+    ctx.fillStyle = "#111111";
     ctx.font = "bold 36px Tahoma, 'Segoe UI', sans-serif";
     ctx.textAlign = "right";
     ctx.fillText("الإجمالي: " + money(meta.total), right, y);
 
     // تذييل
-    ctx.fillStyle = "#6b7772";
+    ctx.fillStyle = "#6b7280";
     ctx.font = "26px Tahoma, 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("صفحة " + (pageIndex + 1) + " من " + pageCount, PAGE.w / 2, PAGE.h - 70);

@@ -4,16 +4,16 @@
    كل الأسماء بتبدأ بـ ui- عشان ماتتعارضش مع أي ستايل قديم.
    ============================================================ */
 :root{
-  --ui-bg:#f7f7f5; --ui-surface:#fff; --ui-ink:#16211d; --ui-muted:#6b7772;
-  --ui-line:#e2e6e3; --ui-accent:#0f6b57; --ui-accent-ink:#fff;
-  --ui-danger:#b3261e; --ui-warn:#a86a00; --ui-ok:#1e7d4f;
+  --ui-bg:#fffdf7; --ui-surface:#fffaeb; --ui-ink:#2b2617; --ui-muted:#6b7280;
+  --ui-line:#eee0b8; --ui-accent:#111111; --ui-accent-ink:#fffaeb;
+  --ui-danger:#b3261e; --ui-warn:#a86a00; --ui-ok:#2563eb;
   --ui-radius:14px; --ui-radius-sm:10px;
-  --ui-shadow:0 1px 2px rgba(16,33,29,.06),0 8px 24px rgba(16,33,29,.06);
+  --ui-shadow:0 1px 2px rgba(43,38,23,.06),0 8px 24px rgba(43,38,23,.06);
   --ui-font:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --ui-bg:#0f1512; --ui-surface:#161e1a; --ui-ink:#eaf1ed; --ui-muted:#9aa8a2;
-         --ui-line:#26302b; --ui-accent:#39b18f; --ui-accent-ink:#06110d; }
+  :root{ --ui-bg:#fffdf7; --ui-surface:#fffaeb; --ui-ink:#2b2617; --ui-muted:#6b7280;
+         --ui-line:#eee0b8; --ui-accent:#111111; --ui-accent-ink:#fff; }
 }
 *{box-sizing:border-box}
 body.ui-page{margin:0;background:var(--ui-bg);color:var(--ui-ink);font-family:var(--ui-font);line-height:1.7;direction:rtl}

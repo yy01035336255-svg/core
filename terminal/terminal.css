@@ -4,14 +4,14 @@
    وأرقام لاتينية دايمًا. مفيش إيموجي في أي مكان.
    ============================================================ */
 :root{
-  --bg:#faf8f2; --surface:#ffffff; --surface-2:#fffdf4; --sunken:#fdf6dd;
-  --ink:#171712; --muted:#6f6a58; --line:#e7e1cd; --line-2:#f0eadb;
-  --accent:#f2b705; --accent-soft:#ffe89a; --accent-ink:#3a2c00; --accent-deep:#8a6a00;
-  --danger:#b3261e; --danger-soft:#fdeceb; --ok:#5b6b00; --warn:#8a6a00;
+  --bg:#fffdf7; --surface:#fffaeb; --surface-2:#fffaeb; --sunken:#fffaeb;
+  --ink:#2b2617; --muted:#6b7280; --line:#eee0b8; --line-2:#eee0b8;
+  --accent:#111111; --accent-soft:#fffaeb; --accent-ink:#fff; --accent-deep:#2b2617;
+  --danger:#b3261e; --danger-soft:#fdeceb; --ok:#2563eb; --warn:#b45309;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
   --ui:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
   --r:14px; --r-sm:10px;
-  --shadow:0 1px 2px rgba(58,44,0,.05),0 8px 24px rgba(58,44,0,.06);
+  --shadow:0 1px 2px rgba(43,38,23,.05),0 8px 24px rgba(43,38,23,.06);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -32,7 +32,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .mark{
   width:38px; height:38px; border-radius:11px; flex:0 0 auto;
   display:grid; place-items:center; background:var(--accent); color:var(--accent-ink);
-  font-family:var(--mono); font-size:17px; font-weight:700; border:1px solid #d9a300;
+  font-family:var(--mono); font-size:17px; font-weight:700; border:1px solid #facc15;
 }
 .brand__txt{min-width:0}
 .brand h1{margin:0; font-size:1rem; font-weight:800; letter-spacing:-.2px}
@@ -51,10 +51,10 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .notice{
   display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;
   margin:10px 12px 0; padding:9px 11px; border-radius:var(--r-sm);
-  background:var(--sunken); border:1px solid #f0d98a; color:#4a3c00; font-size:.76rem; line-height:1.65;
+  background:var(--sunken); border:1px solid #eee0b8; color:#2b2617; font-size:.76rem; line-height:1.65;
 }
-.notice b{color:#3a2c00}
-.notice button{margin-inline-start:auto; font-size:1.1rem; line-height:1; color:#6b5a10; padding:0 4px}
+.notice b{color:#2b2617}
+.notice button{margin-inline-start:auto; font-size:1.1rem; line-height:1; color:#6b7280; padding:0 4px}
 .notice.is-hidden{display:none}
 
 /* ---------- الشاشة ---------- */
@@ -71,14 +71,14 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 /* كل سطر بيتنسّق بحسب أول حرف فيه: الأمر والمخرجات LTR، والرسالة العربي RTL */
 .line{white-space:pre-wrap; word-break:break-word; margin:0 0 2px;
   unicode-bidi:plaintext; text-align:start}
-.line--cmd{color:#3a2c00; background:var(--surface-2); border-inline-start:3px solid var(--accent); padding-inline-start:6px; border-radius:3px}
+.line--cmd{color:#2b2617; background:var(--surface-2); border-inline-start:3px solid var(--accent); padding-inline-start:6px; border-radius:3px}
 .line--cmd .ps1{color:var(--accent-deep); user-select:none}
-.line--out{color:#2b2b22}
+.line--out{color:#2b2617}
 .line--dim{color:var(--muted)}
 .line--err{color:var(--danger); background:var(--danger-soft); border-radius:3px; padding-inline:4px}
 .line--ok{color:var(--ok); font-weight:700}
-.line--note{color:#7a5f00; font-weight:700}
-.line--rule{color:#ded5b8}
+.line--note{color:#6b7280; font-weight:700}
+.line--rule{color:#eee0b8}
 
 /* ---------- سطر الأمر ---------- */
 .cmdline{
@@ -98,7 +98,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .send{
   flex:0 0 auto; width:36px; height:36px; border-radius:9px; display:grid; place-items:center;
   background:var(--accent); color:var(--accent-ink); font-size:1rem; font-weight:800;
-  border:1px solid #d9a300;
+  border:1px solid #facc15;
 }
 .send:active{transform:scale(.96)}
 
@@ -106,13 +106,13 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .queuebar{
   display:none; align-items:center; gap:8px; padding:6px 10px;
   background:var(--accent-soft); border-top:1px solid #f0d98a;
-  font-size:.76rem; color:#4a3c00; font-weight:700;
+  font-size:.76rem; color:#2b2617; font-weight:700;
 }
 .queuebar.is-on{display:flex}
 .queuebar__txt{flex:1 1 auto}
 .queuebar button{
   padding:5px 12px; border-radius:999px; background:var(--surface);
-  border:1px solid #d9a300; font-weight:800; font-size:.74rem;
+  border:1px solid #facc15; font-weight:800; font-size:.74rem;
 }
 
 /* ---------- أزرار سريعة ---------- */
@@ -130,7 +130,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 }
 .tools button{
   font-size:.75rem; font-weight:700; padding:8px 13px; border-radius:999px;
-  border:1px solid var(--line); background:var(--surface); color:#3f3a2a; min-height:36px;
+  border:1px solid var(--line); background:var(--surface); color:#2b2617; min-height:36px;
 }
 .tools button:first-child{background:var(--accent); border-color:#d9a300; color:var(--accent-ink)}
 .tools button:active{background:var(--sunken)}
@@ -138,21 +138,21 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 /* ---------- بطاقة السيرفر ---------- */
 .card{
   direction:rtl; text-align:right;
-  border:1px solid #f0d98a; border-radius:var(--r-sm); background:var(--surface-2);
+  border:1px solid #eee0b8; border-radius:var(--r-sm); background:var(--surface-2);
   padding:10px 12px; margin:8px 0; font-family:var(--ui); font-size:.78rem; line-height:1.7;
 }
 .card.is-done{opacity:.75}
-.card h3{margin:0 0 4px; font-size:.84rem; color:#6b5300}
+.card h3{margin:0 0 4px; font-size:.84rem; color:#2b2617}
 .card ol{margin:4px 18px 8px; padding:0}
 .card a.go{
   display:inline-block; text-decoration:none; background:var(--accent); color:var(--accent-ink);
-  font-weight:800; padding:9px 15px; border-radius:9px; margin-top:2px; border:1px solid #d9a300;
+  font-weight:800; padding:9px 15px; border-radius:9px; margin-top:2px; border:1px solid #facc15;
 }
 .card .meta{color:var(--muted); font-size:.72rem; margin-top:6px}
 .card .spin{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--accent-deep); margin-inline-end:6px}
 .card__x{
   display:block; margin-top:8px; padding:6px 12px; border-radius:999px;
-  border:1px solid var(--line); background:var(--surface); font-size:.74rem; font-weight:700; color:#5a5240;
+  border:1px solid var(--line); background:var(--surface); font-size:.74rem; font-weight:700; color:#6b7280;
 }
 
 /* ---------- الموبايل 360 ---------- */
