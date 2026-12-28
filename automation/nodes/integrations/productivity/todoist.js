@@ -4,7 +4,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick } from '../_lib.js';
 
 var API = 'https://api.todoist.com/rest/v2';
-var HINTS = { 401: 'توكن Todoist غلط أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية.', 404: 'المهمة مش موجودة.' };
+var HINTS = { 401: 'توكن Todoist غلط أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية.', 404: 'المهمة مش موجودة.' };
 
 var node = {
  id: 'todoist',
@@ -38,7 +38,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'todoistToken';
  var token = pick(secrets, [keyName, 'todoistToken']);
- if (!token) return fail('توكن Todoist مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Todoist مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
  var mode = p.mode || 'create';
