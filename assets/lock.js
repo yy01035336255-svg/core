@@ -94,11 +94,11 @@
     var makeBtn = document.createElement("button");
     makeBtn.type = "button";
     makeBtn.className = "mini";
-    makeBtn.textContent = "🔒 اعمل نسخة مشفرة";
+    makeBtn.textContent = "اعمل نسخة مشفرة";
     var openBtn = document.createElement("button");
     openBtn.type = "button";
     openBtn.className = "mini";
-    openBtn.textContent = "🔓 افتح النسخة المشفرة";
+    openBtn.textContent = "افتح النسخة المشفرة";
     var note = document.createElement("span");
     note.className = "status";
     note.id = "lock-status";
