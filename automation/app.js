@@ -743,21 +743,31 @@
   async function loadRuns() {
     if (!API.signedIn()) { renderLog(); return; }
     try {
+      /* بنقرا المحلي من التخزين الأول، مش من الذاكرة — عشان تاريخ جهازك
+         يفضل موجود حتى لو الذاكرة اتمسحت في أي مسار تاني. */
+      var stored = store.get(KEY_RUNS, []) || [];
       var body = await API.runs(state.wf.id, 20);
-      if (body && Array.isArray(body.runs)) { mergeRuns(body.runs); saveRuns(); }
+      if (body && Array.isArray(body.runs)) {
+        state.runs = mergeList(stored, body.runs);
+        saveRuns();
+      } else {
+        state.runs = mergeList(stored, []);
+        renderLog();
+      }
     } catch (e) { /* السجل المحلي يكفي */ }
     renderLog();
   }
 
   /* دمج تشغيلات السيرفر مع تشغيلات الجهاز — من غير ما نمسح تاريخ حد فيهم. */
-  function mergeRuns(serverRuns) {
+  function mergeList(localRuns, serverRuns) {
     var byId = {};
-    (state.runs || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+    (localRuns || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
     (serverRuns || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
-    state.runs = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) {
+    return Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) {
       return new Date(b.started_at || b.at || 0) - new Date(a.started_at || a.at || 0);
     }).slice(0, 20);
   }
+  function mergeRuns(serverRuns) { state.runs = mergeList(state.runs, serverRuns); }
 
   /* مدة التشغيل: من بدايته لنهايته، ولو مش متسجلة بنجمع مدد العُقد. */
   function runDuration(run) {
