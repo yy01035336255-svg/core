@@ -95,12 +95,52 @@
     } catch (e) { return ""; }
   }
 
+  /* ---------- مفتاح السيرفر: النداء عن طريق الـWorker من غير أي مفتاح في المتصفح ---------- */
+  var WORKER_API = "https://core.yy01035336255.workers.dev";
+
+  function sessionToken() {
+    try {
+      var sb = JSON.parse(root.localStorage.getItem("core.sb.session") || "null");
+      if (sb && sb.access_token) return String(sb.access_token);
+    } catch (error) { /* مفيش جلسة */ }
+    try {
+      var au = JSON.parse(root.localStorage.getItem("core.auth.session") || "null");
+      if (au && au.token) return String(au.token);
+    } catch (error) { /* مفيش جلسة */ }
+    return "";
+  }
+
+  async function askWorker(prompt, system) {
+    var token = sessionToken();
+    if (!token) return { ok: false, reason: "محتاج تسجيل دخول عشان أستخدم مفتاح السيرفر." };
+    if (!root.fetch) return { ok: false, reason: "مفيش اتصال في المتصفح ده." };
+    try {
+      var response = await root.fetch(WORKER_API + "/api/model/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ model: "gemini-flash-lite-latest", prompt: prompt, system: system || "", maxTokens: 2048 })
+      });
+      var text = await response.text();
+      var data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (error) { data = null; }
+      if (!response.ok) {
+        return { ok: false, reason: (data && (data.message || data.error)) || ("HTTP " + response.status) };
+      }
+      var reply = String((data && data.text) || "").trim();
+      if (!reply) return { ok: false, reason: "السيرفر رجّع رد فاضي." };
+      return { ok: true, text: reply, provider: "server" };
+    } catch (error) {
+      return { ok: false, reason: "الشبكة قطعت الاتصال بالسيرفر." };
+    }
+  }
+
   async function askModel(provider, prompt, system) {
     var info = PROVIDERS[provider];
     if (!info) return { ok: false, reason: "مفيش مزوّد بالاسم ده" };
     if (info.paid && !paidEnabled()) return { ok: false, reason: info.label + " مدفوع — مقفول لحد ما تفتحه بنفسك." };
     var key = (MEM_KEYS[provider] || "").trim();
-    if (!key) return { ok: false, reason: "مفيش مفتاح لـ " + info.label + "." };
+    /* مفيش مفتاح في الصفحة → بنستخدم مفتاح السيرفر (لو فيه جلسة) بدل ما نقول للمستخدم "محتاج مفتاح" */
+    if (!key) return await askWorker(prompt, system);
     if (!root.fetch) return { ok: false, reason: "مفيش اتصال في المتصفح ده." };
 
     var body, headers;
@@ -195,7 +235,7 @@
   function hasKey(name) {
     if (name === "local" || !name) return true;
     if (!PROVIDERS[name]) return true;
-    return !!MEM_KEYS[name];
+    return !!MEM_KEYS[name] || !!sessionToken();
   }
   function setKey(provider, key) { return setMemoryKey(provider, key); }
   function providers() {
@@ -234,7 +274,13 @@
         if (hasKey(ids[i])) { builder = ids[i]; break; }
       }
     }
-    if (builder === "local") return null;
+    if (builder === "local") {
+      /* مفيش موديل مختار: مسار السيرفر هو الافتراضي لو فيه جلسة */
+      if (!sessionToken()) return null;
+      var viaServer = await askWorker(history, sys);
+      if (viaServer && viaServer.ok) return { text: viaServer.text, provider: "server" };
+      return null;
+    }
     if (!hasKey(builder)) return null;
     var history = state.messages.slice(-8).map(function (m) {
       return (m.role === "user" ? "المستخدم: " : "الإيجنت: ") + String(m.text || "");
