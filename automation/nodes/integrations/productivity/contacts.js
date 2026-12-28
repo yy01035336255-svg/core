@@ -4,7 +4,7 @@ import { netError, apiError, pick } from '../_lib.js';
 
 var API = 'https://people.googleapis.com/v1';
 var MASK = 'names,emailAddresses,phoneNumbers';
-var HINTS = { 401: 'توكن Google مش صالح أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية contacts.', 429: 'تجاوزت حد طلبات Google.' };
+var HINTS = { 401: 'توكن Google مش صالح أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية contacts.', 429: 'تجاوزت حد طلبات Google.' };
 
 function nameOf(person) {
  var n = (person && person.names && person.names[0]) || {};
@@ -39,7 +39,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = pick(secrets, [keyName, 'googleToken']);
- if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var auth = { Authorization: 'Bearer ' + token };
 
