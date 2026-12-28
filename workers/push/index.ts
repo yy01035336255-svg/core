@@ -92,7 +92,7 @@ function cleanKey(raw: unknown): string {
   return /^[A-Za-z0-9_-]{16,200}$/.test(value) ? value : "";
 }
 
-async function sendOne(env: any, sub: Record<string, any>, report: Record<string, any>): Promise<{ status: number; ok: boolean }> {
+export async function sendOne(env: any, sub: Record<string, any>, report: Record<string, any>): Promise<{ status: number; ok: boolean }> {
   const payload = JSON.stringify({
     title: "مستر يوسف — " + String(report.title || "تقرير جديد"),
     body: String(report.body || "").replace(/\s+/g, " ").slice(0, 160),
