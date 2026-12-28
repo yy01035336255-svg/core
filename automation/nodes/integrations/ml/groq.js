@@ -8,13 +8,13 @@ function gqHint(status, body) {
  var code = (body && body.error && (body.error.code || body.error.type)) || '';
  var msg = (body && body.error && body.error.message) || '';
  var map = {
- invalid_api_key: 'مفتاح Groq غلط — راجع المفتاح في إعدادات اللوحة.',
+ invalid_api_key: 'مفتاح Groq غلط — راجع المفتاح في إعدادات المنصة.',
  rate_limit_exceeded: 'تجاوزت حد طلبات Groq — استنى شوية.',
  model_not_found: 'اسم الموديل مش موجود عند Groq — راجع الاسم.',
  context_length_exceeded: 'النص أطول من مساحة الموديل.'
  };
  if (map[code]) return map[code];
- if (status === 401) return 'مفتاح Groq مرفوض — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'مفتاح Groq مرفوض — راجع المفتاح في إعدادات المنصة.';
  if (status === 429) return 'تجاوزت حد طلبات Groq — استنى شوية.';
  return msg ? ('Groq: ' + String(msg).slice(0, 240)) : null;
 }
@@ -61,7 +61,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'groqKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح Groq مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح Groq مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var prompt = template(p.prompt, scope);
  if (!String(prompt || '').trim()) return fail('الرسالة فاضية — اكتب المطلوب أو وصّل عقدة قبلها');
