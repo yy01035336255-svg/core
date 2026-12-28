@@ -13,7 +13,7 @@
   function swOn(id) {
     var C = window.CoreSwitches;
     if (C && C.isEnabled) return C.isEnabled(swId(id));
-    return !isOff(id);
+    return offList().indexOf(id) === -1;
   }
   function migrateOnce() {
     try {

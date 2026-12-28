@@ -283,7 +283,7 @@
   var KEY = "core.programs.off";
   var SW_MAP = {"stock": "page-stock", "money": "page-books", "content": "page-content", "files": "page-files", "code": "page-code", "rules": "page-rules", "syscheck": "page-syscheck", "build": "page-project", "export": "page-export", "api": "page-api", "automation": "page-automation", "progress": "page-progress"};
   function swId(id) { return SW_MAP[id] || id; }
-  function swOn(id) { var C = window.CoreSwitches; if (C && C.isEnabled) return C.isEnabled(swId(id)); return !isOff(id); }
+  function swOn(id) { var C = window.CoreSwitches; if (C && C.isEnabled) return C.isEnabled(swId(id)); return offList().indexOf(id) === -1; }
   function migrateOnce() { try { var raw = localStorage.getItem(KEY); if (!raw) return; var old = JSON.parse(raw) || []; if (window.CoreSwitches && window.CoreSwitches.set) old.forEach(function (x) { window.CoreSwitches.set(swId(x), false); }); localStorage.removeItem(KEY); } catch (e) {} }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", migrateOnce); else migrateOnce();
 
