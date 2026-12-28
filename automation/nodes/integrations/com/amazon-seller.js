@@ -9,14 +9,14 @@ function spHint(status, body) {
  var errs = (body && body.errors) || [];
  var code = errs[0] && errs[0].code || '';
  var map = {
- Unauthorized: 'التوكن مرفوض — راجع Client ID والسر و Refresh Token في إعدادات اللوحة.',
+ Unauthorized: 'التوكن مرفوض — راجع Client ID والسر و Refresh Token في إعدادات المنصة.',
  InvalidInput: 'بيانات الطلب غير صحيحة — راجع معرّف السوق (marketplaceId).',
  AccessDenied: 'التطبيق مش معاه صلاحية على العملية دي في SP-API.',
  QuotaExceeded: 'تجاوزت حد الطلبات المسموح لـ SP-API — استنى شوية.',
  InvalidSignature: 'التوقيع غلط — راجع الإعدادات.'
  };
  if (map[code]) return map[code];
- if (status === 401 || status === 403) return 'أمازون رفضت التوكن أو الصلاحية — راجع مفاتيح SP-API في إعدادات اللوحة.';
+ if (status === 401 || status === 403) return 'أمازون رفضت التوكن أو الصلاحية — راجع مفاتيح SP-API في إعدادات المنصة.';
  if (status === 429) return 'تجاوزت حد الطلبات — استنى شوية.';
  if (errs[0] && errs[0].message) return 'أمازون: ' + errs[0].message;
  return null;
@@ -91,7 +91,7 @@ var node = {
  var clientSecret = secrets[secKey] || '';
  var refresh = secrets[refKey] || '';
  if (!clientId || !clientSecret || !refresh) {
- return fail('مفاتيح أمازون ناقصة — ضيف Client ID والسر و Refresh Token من إعدادات اللوحة (اسم المفتاح: ' + idKey + ' و ' + secKey + ' و ' + refKey + ')');
+ return fail('مفاتيح أمازون ناقصة — ضيف Client ID والسر و Refresh Token من إعدادات المنصة (اسم المفتاح: ' + idKey + ' و ' + secKey + ' و ' + refKey + ')');
  }
  var timeoutMs = Number(p.timeoutMs) || 30000;
  var region = HOSTS[p.region] ? p.region : 'na';
