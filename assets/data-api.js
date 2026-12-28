@@ -52,7 +52,15 @@
     "agent.log.v1",
     "syscheck.brand.v1",
     "syscheck.leads.v1",
-    "syscheck.report.v1"
+    "syscheck.report.v1",
+    "agent.settings.v1",
+    "agent.perms.v1",
+    "agent.unlocked",
+    "path.project.v1",
+    "ph.agentbar.view",
+    "sa.pub",
+    "sa.chat",
+    "sa.hist"
   ];
 
   /* ممنوع تتزامن أبدًا: توكنات وكلمات سر ومفاتيح API وجلسات */
@@ -385,7 +393,7 @@
   }
 
   YC.data = {
-    version: "1.1.1",
+    version: "1.2.0",
     map: MAP,
     kv: KV,
     toolStateCollection: TOOL_STATE,
