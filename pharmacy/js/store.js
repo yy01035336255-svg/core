@@ -48,21 +48,23 @@
 
   async function createContext() {
     var appModule = await import(SDK_BASE + "firebase-app.js");
+    var authModule = await import(SDK_BASE + "firebase-auth.js");
     var firestoreModule = await import(SDK_BASE + "firebase-firestore.js");
-    var platformFb = root.YC && root.YC.fb;
+    var config = (root.YC_CONFIG || {}).firebase;
+    if (!config) throw new Error("إعداد Firebase مش موجود في الصفحة.");
 
-    /* نهيّئ اتصال المنصة أولاً عشان نشارك نفس تطبيق Firebase الافتراضي. */
-    if (platformFb && typeof platformFb.init === "function") await platformFb.init();
-
+    /* بنستخدم نفس التطبيق والـAuth المشتركين في لوحة التحكم. */
     var apps = appModule.getApps();
-    var app = apps.find(function (candidate) { return candidate.name === "[DEFAULT]"; });
-    if (!app) {
-      var config = (root.YC_CONFIG || {}).firebase;
-      if (!config) throw new Error("إعداد Firebase مش موجود في الصفحة.");
-      app = appModule.initializeApp(config);
+    var app = apps.length ? apps[0] : appModule.initializeApp(config);
+    var auth = authModule.getAuth(app);
+    var platformSession = root.YC && typeof root.YC.session === "function"
+      ? await root.YC.session()
+      : null;
+    if (!platformSession || !auth.currentUser) {
+      throw new Error("سجّل دخولك على لوحة التحكم قبل فتح الصيدلية.");
     }
 
-    return { db: firestoreModule.getFirestore(app), fs: firestoreModule };
+    return { db: firestoreModule.getFirestore(app), fs: firestoreModule, auth: auth };
   }
 
   function init() {
