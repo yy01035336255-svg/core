@@ -145,6 +145,24 @@
     try { return localStorage.getItem(k); } catch (e) { return null; }
   }
 
+  /* المفتاح بيتحفظ في نفس مخزن مفاتيح المنصة (core.keys.v1) — مش خزنة تانية */
+  function saveInlineKey() {
+    var el = $("nokey-in");
+    var v = el ? String(el.value || "").trim() : "";
+    if (v.length < 12) { toast("المفتاح قصير — الصق المفتاح كامل"); if (el) el.focus(); return; }
+    var list = [];
+    try { var raw = lsGet("core.keys.v1"); var p = raw ? JSON.parse(raw) : []; if (Array.isArray(p)) list = p; } catch (e) { list = []; }
+    var row = { id: "k" + Date.now().toString(36), provider: "groq", key: v, role: "chat", tested: false, added: nowISO() };
+    list.unshift(row);
+    try {
+      localStorage.setItem("core.keys.v1", JSON.stringify(list.slice(0, 20)));
+      localStorage.setItem("core.keys.active", row.id);
+    } catch (e) { toast("المتصفح رافض يحفظ المفتاح"); return; }
+    if (el) el.value = "";
+    renderAll();
+    toast("المفتاح اتحفظ — جاهز للبناء");
+  }
+
   function paidAllowed() {
     var v = lsGet("core.tools.paid");
     return v === "1" || v === "true" || v === "on";
@@ -688,6 +706,11 @@
       e.preventDefault();
       run(state.current && state.current.code ? "change" : "new");
     });
+
+    var ksave = $("nokey-save");
+    if (ksave) ksave.addEventListener("click", saveInlineKey);
+    var kin = $("nokey-in");
+    if (kin) kin.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); saveInlineKey(); } });
 
     $("desc").addEventListener("keydown", function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {

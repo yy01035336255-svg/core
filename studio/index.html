@@ -41,7 +41,13 @@
     <div class="pane" id="pane-build">
       <div class="warn" id="nokey" hidden>
         <strong>محتاج مفتاح موديل الأول</strong>
-        مفيش مفتاح محفوظ في المتصفح. افتح <a href="../index.html">التطبيق</a> → ⚙️ الإعدادات → حط مفتاح Groq المجاني، وارجع هنا. المفتاح بيتحفظ على جهازك بس.
+        <span id="nokey-msg">مفيش مفتاح محفوظ على الجهاز. الصق مفتاح Groq المجاني هنا مرة واحدة — بيتحفظ في نفس مخزن مفاتيح المنصة (اللي بتشفّره الخزنة)، ومش هيتطلب منك تاني.</span>
+        <div class="sendrow" style="margin-top:8px;gap:6px">
+          <input id="nokey-in" type="password" placeholder="gsk_..." autocomplete="off" dir="ltr"
+                 style="flex:1;min-width:160px;padding:9px 11px;border:1px solid var(--line,#dcd8cd);border-radius:10px;font:inherit">
+          <button class="btn" type="button" id="nokey-save">احفظ المفتاح</button>
+        </div>
+        <p class="hint" id="nokey-where" style="margin-top:6px">عندك مفتاح محفوظ في الخزنة قبل كده؟ افتحها من <a href="../api/">صفحة APIs</a> ← «افتح الخزنة»، وارجع هنا وهيتقرا لوحده.</p>
       </div>
 
       <div class="prow" id="prow" hidden>
