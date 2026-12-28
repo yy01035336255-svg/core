@@ -184,11 +184,41 @@
     return state;
   }
 
-  function answer(text) {
+  /* الرد بالموديل الحقيقي لو فيه مفتاح — والقوالب المحلية بتبقى احتياطي بس */
+  async function answerWithModel(state, clean) {
+    var builder = (models() || {}).build || "local";
+    if (builder === "local") return null;
+    if (!hasKey(builder)) return null;
+    var history = state.messages.slice(-8).map(function (m) {
+      return (m.role === "user" ? "المستخدم: " : "الإيجنت: ") + String(m.text || "");
+    }).join("\n");
+    var sys = "أنت إيجنت مستر يوسف. بترد بالعربي المصري، بإيجاز، وبتحل اللي المستخدم بيطلبه فعلًا. " +
+      "لو المستخدم سأل سؤال مباشر (حساب، معلومة، نصيحة) جاوب عليه فورًا من غير أسئلة. " +
+      "ولو طلب بناء برنامج ولسه محتاج تفاصيل، اسأل سؤال واحد بس في آخر الرد.";
+    try {
+      var res = await askModel(builder, history, sys);
+      if (res && res.ok && res.text && String(res.text).trim()) {
+        return { text: String(res.text).trim(), provider: res.provider };
+      }
+    } catch (error) { /* بنكمّل بالمحلي */ }
+    return null;
+  }
+
+  async function answer(text) {
     var state = readState();
     var clean = String(text || "").trim();
     if (!clean) return state;
     state.messages.push({ role: "user", text: clean });
+    writeState(state);
+
+    var modeled = await answerWithModel(state, clean);
+    if (modeled) {
+      state = readState();
+      state.messages.push({ role: "agent", text: modeled.text, via: modeled.provider });
+      state.status = state.status || "asking";
+      writeState(state);
+      return state;
+    }
 
     var question = nextQuestion(state);
     if (question) {

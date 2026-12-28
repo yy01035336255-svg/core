@@ -171,9 +171,9 @@
       var input = document.getElementById("ag-input");
       var text = input.value.trim();
       if (!text) return;
-      CoreAgent.answer(text);
       input.value = "";
       render();
+      Promise.resolve(CoreAgent.answer(text)).then(render).catch(function () { render(); });
     });
 
     document.getElementById("ag-run").addEventListener("click", async function () {
