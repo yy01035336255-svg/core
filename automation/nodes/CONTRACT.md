@@ -5,20 +5,27 @@
 
 ## الأقسام (group)
 
-ثمانية أقسام، ودي القيم العربي المعتمدة لحقل `group`، وترتيبها في لوحة الإضافة هو ده بالظبط:
+اتناشر قسم، ودي القيم العربي المعتمدة لحقل `group`، وترتيبها في لوحة الإضافة هو ده بالظبط
+(المصدر: `GROUPS` في `index.js`):
 
 | # | group | الأيقونة |
 | --- | --- | --- |
-| ١ | `ذكاء اصطناعي` | 🤖 |
-| ٢ | `برمجة` | 🧑‍💻 |
-| ٣ | `سوشيال ميديا` | 📣 |
-| ٤ | `تواصل` | ✉️ |
-| ٥ | `بيانات` | 🗃️ |
-| ٦ | `إنتاجية` | 📋 |
-| ٧ | `تحكم في المسار` | 🔀 |
-| ٨ | `أساسي` | ⚙️ |
+| ١ | `أدوات` | ✚ |
+| ٢ | `ذكاء اصطناعي` | ◆ |
+| ٣ | `برمجة` | ▲ |
+| ٤ | `سوشيال ميديا` | ● |
+| ٥ | `تواصل` | ■ |
+| ٦ | `بيانات` | ◇ |
+| ٧ | `قواعد بيانات` | ▣ |
+| ٨ | `سيرفرات` | ⬢ |
+| ٩ | `إنتاجية` | ○ |
+| ١٠ | `أتمتة` | ◈ |
+| ١١ | `تحكم في المسار` | ⬡ |
+| ١٢ | `أساسي` | □ |
 
 `إنتاجية` = أدوات المكتب: Google Workspace، Notion، Trello، Jira، Dropbox، GitHub.
+`أدوات` = الأدوات المحلية اللي بتشتغل على الجهاز من غير مفتاح ولا شبكة (`nodes/tools/`).
+أي `group` قديم أو مش في الجدول بيتحوّل لـ`أساسي` عن طريق `GROUP_ALIASES` في `index.js`.
 
 ## عُقد التكاملات (٣ وكلاء، مجلدات منفصلة)
 
@@ -60,6 +67,8 @@ export default {
 ```
 
 - الأنواع: `text`, `number`, `boolean`, `select`, `code`, `password`, `keyvalue`, `conditionlist`.
+- الحقول لازم تكون **كائنات** (`{ key, label, type }`)، مش نصوص. حقل مكتوب كنص بيتحوّل لـ`undefined` في اللوحة.
+- الصح للحقل اللي بيتفعّل/يتقفل هو `type: 'boolean'` — مفيش نوع اسمه `checkbox`.
 - `select` لازم معاه `options: [{value,label}]`.
 - `keyvalue`: صفوف `{key, value}` (أو `"key=value"` لكل سطر).
 - `conditionlist`: صفوف `{left, op, right}` — `op` من `OPERATORS` في `_util.js`.
@@ -105,21 +114,24 @@ import { NODES, NODE_MAP, getNode, catalog, sections, GROUPS, REQUIRED_SECRETS, 
 - `REQUIRED_SECRETS` — كل المفاتيح المطلوبة من المستخدم (اسم + مين بيستخدمها + شرح).
 - `index.js` بيستورد `integrations/index.js` تلقائيًا، فمفيش تسجيل يدوي.
 
-## القائمة الحالية (٣٠ نوع)
+## القائمة الحالية (٦٨٦ نوع)
 
-**ذكاء اصطناعي:** `ai` · `anthropic` · `ai-embeddings` · `ai-agent`
+العدد بيتحسب من `NODES.length` بعد `await ready`. التوزيع على الأقسام:
 
-**برمجة:** `http` · `code`
-
-**سوشيال ميديا:** (من التكاملات)
-
-**تواصل:** `slack-bot` · `gmail-box` · `telegram` · `discord` · `email`
-
-**بيانات:** `set` · `transform` · `filter` · `sort` · `limit` · `aggregate` · `merge` · `split` · `sheets-rows` · `notion` · `airtable`
-
-**تحكم في المسار:** `condition` · `switch` · `loop` · `delay`
-
-**أساسي:** `trigger` · `error-trigger` · `respond-webhook` · `webhook-out`
+| group | عدد |
+| --- | --- |
+| أدوات | ٣٠٣ |
+| ذكاء اصطناعي | ١٠٦ |
+| تواصل | ٤١ |
+| أتمتة | ٤١ |
+| بيانات | ٣٦ |
+| برمجة | ٣٥ |
+| إنتاجية | ٣١ |
+| قواعد بيانات | ٣٠ |
+| سيرفرات | ٣٠ |
+| سوشيال ميديا | ٢٥ |
+| تحكم في المسار | ٤ |
+| أساسي | ٤ |
 
 ## المفاتيح المطلوبة من المستخدم
 
@@ -142,4 +154,4 @@ import { NODES, NODE_MAP, getNode, catalog, sections, GROUPS, REQUIRED_SECRETS, 
 - مواقع بتدعم CORS من المتصفح: `hooks.slack.com`، `api.telegram.org`، `discord.com/api/webhooks`، `googleapis.com`، `api.notion.com`، `api.airtable.com`، `api.anthropic.com`، `openrouter.ai`.
 
 ---
-_آخر تحديث للسجل: ٢٨ ديسمبر ٢٠٢٦ — الأقسام الثمانية + سحب مجلدات التكاملات._
+_آخر تحديث للسجل: ٢٨ ديسمبر ٢٠٢٦ — ١٢ قسم، ٦٨٦ عقدة، والحقول كائنات مش نصوص._
