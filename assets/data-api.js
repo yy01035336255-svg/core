@@ -481,6 +481,8 @@
   /* المفاتيح العامة القديمة (g__<key> بلا حساب) بتتنقل مرة واحدة لحسابها:
      لو الصف مكتوب باسم مستأجر معروف ننقله لنفس المستأجر، وإلا لصاحب المنصة. */
   function kvMigrateGlobalLegacy() {
+    var me = tenant();
+    if (!me || me === "owner" || /^device-/.test(me)) return Promise.resolve(0); /* لحساب مسجّل بس */
     return rest("/rest/v1/" + TOOL_STATE + "?select=*").then(function (rows) {
       var now = new Date().toISOString();
       var work = Promise.resolve();
@@ -513,6 +515,8 @@
   }
 
   function kvMigrateLegacy() {
+    var me = tenant();
+    if (!me || me === "owner" || /^device-/.test(me)) return Promise.resolve(0); /* لحساب مسجّل بس */
     return rest("/rest/v1/" + TOOL_STATE + "?select=*").then(function (rows) {
       var t = tenant();
       var now = new Date().toISOString();
@@ -616,7 +620,7 @@
     readyPromise = flush()
       .then(function () { return Promise.all(Object.keys(MAP).map(function (k) { return pull(k); })); })
       /* ترحيل الصفوف العامة القديمة (kvMigrateGlobalLegacy) متوقف: بيتشغّل بقرار صاحب المنصة */
-      .then(function () { return kvMigrateLegacy(); })
+      /* ترحيل المستأجر التلقائي متوقف خالص: كان بينقل صفوف صاحب المنصة لمستأجر الجهاز */
       .then(function () { return kvPull(); })
       .then(function (seen) { return seen ? kvSeed(seen) : 0; })
       .then(function () { return flush(); })
@@ -673,7 +677,7 @@
   }
 
   YC.data = {
-    version: "1.5.0",
+    version: "1.5.1",
     map: MAP,
     kv: KV,
     toolStateCollection: TOOL_STATE,
