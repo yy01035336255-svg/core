@@ -169,7 +169,7 @@
   function ruleLine(tool) {
     var host = keyHost(tool);
     if (!host) return "المفتاح مش هيتبعت لأي مكان لحد ما الرابط يبقى صحيح.";
-    return "🔒 المفتاح عمره ما يخرج من " + host + " — مش بيتبعت لدومين تاني ولا بيتجرب على مزوّد غيره.";
+    return "المفتاح عمره ما يخرج من"+ host +"— مش بيتبعت لدومين تاني ولا بيتجرب على مزوّد غيره.";
   }
 
   function mask(key) {
@@ -603,7 +603,7 @@
     '  <button class="ghost" id="tool-reset" type="button" hidden>إلغاء التعديل</button>',
     '</div>',
     '<p class="status" id="tool-status"></p>',
-    '<p class="hint" id="tool-rule-line">🔒 المفتاح بيتبعت لدومين الأداة اللي كتبته بس. مفيش تخمين مزوّد من شكل المفتاح، ومفيش مفتاح بيتجرب على مزوّد تاني، ومفيش نداء من غير ما تطلب حاجة من الأداة في كلامك.</p>',
+    '<p class="hint"id="tool-rule-line"> المفتاح بيتبعت لدومين الأداة اللي كتبته بس. مفيش تخمين مزوّد من شكل المفتاح، ومفيش مفتاح بيتجرب على مزوّد تاني، ومفيش نداء من غير ما تطلب حاجة من الأداة في كلامك.</p>',
     '<div class="tools-list" id="tools-list"></div>'
   ].join("\n");
 
@@ -675,8 +675,8 @@
       var paidLine = document.createElement("span");
       paidLine.className = "tool-paid " + (paidBlocked(tool) ? "tool-paid-off" : "tool-paid-on");
       paidLine.textContent = paidBlocked(tool)
-        ? "💳 أداة مدفوعة — مش هتشتغل غير لما تفتح «اسمح بالمدفوع» فوق."
-        : "💳 أداة مدفوعة — مسموح بيها دلوقتي لأن «اسمح بالمدفوع» مفتوح.";
+        ?"أداة مدفوعة — مش هتشتغل غير لما تفتح «اسمح بالمدفوع» فوق."
+        :"أداة مدفوعة — مسموح بيها دلوقتي لأن «اسمح بالمدفوع» مفتوح.";
       row.appendChild(paidLine);
     }
 
@@ -686,7 +686,7 @@
     var autoBtn = document.createElement("button");
     autoBtn.type = "button";
     autoBtn.className = "mini";
-    autoBtn.textContent = tool.auto === false ? "متقفلة" : "شغالة ✓";
+    autoBtn.textContent = tool.auto === false ?"متقفلة":"شغالة";
     autoBtn.title = "تشتغل لما كلامك يطلبها، ولا تفضل مقفولة";
     autoBtn.addEventListener("click", function () { toggleAuto(tool.id); });
     actions.appendChild(autoBtn);
@@ -849,7 +849,7 @@
       showPreview(meta);
       setStatus(meta.blocked
         ? "الموقع منع القراءة (CORS) — الاسم من الدومين والشعار حرف. الحفظ بيكمل عادي."
-        : "جبت الاسم والشعار ✓", meta.blocked ? "" : "ok");
+        :"جبت الاسم والشعار", meta.blocked ?"":"ok");
     });
   }
 
@@ -870,7 +870,7 @@
     if (!result.ok) { setStatus(result.reason, "bad"); return; }
     var wasEditing = !!editing;
     stopEdit();
-    setStatus((wasEditing ? "اتحفظ التعديل ✓" : "اتحفظت الأداة ✓") + " — المفتاح بيتبعت لـ " + keyHost(result.tool) + " بس.", "ok");
+    setStatus((wasEditing ?"اتحفظ التعديل":"اتحفظت الأداة") +"— المفتاح بيتبعت لـ"+ keyHost(result.tool) +"بس.","ok");
     var list = $("tools-list");
     if (list && list.scrollIntoView) list.scrollIntoView({ block: "center" });
   }
