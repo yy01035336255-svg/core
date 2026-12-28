@@ -1192,7 +1192,19 @@
         });
       };
     }
-    return null;
+    /* صفحة مستقلة (زي /stock/ أو /apps/): مفيش محرّك هنا. بنسجّل الأمر
+       وبنحوّل للوحة اللي بتنفّذه — إيجنت واحد، مش نسخة في كل صفحة. */
+    return function (text) {
+      var to = "index.html?from=agent";
+      try {
+        var me = doc.currentScript || doc.querySelector('script[src*="assets/agentbar.js"]');
+        var base = me && me.src ? me.src.replace(/assets\/[^/]*$/, "") : "";
+        if (base) to = base + "index.html?from=agent";
+        root.localStorage.setItem("ph.agent.pending", JSON.stringify({ text: String(text || ""), at: Date.now() }));
+      } catch (e) {}
+      setTimeout(function () { try { root.location.href = to; } catch (e) {} }, 700);
+      return { ok: true, text: "بفتح اللوحة وأنفّذها هناك…", steps: [] };
+    };
   }
 
   function normStep(raw) {

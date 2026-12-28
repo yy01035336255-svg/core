@@ -94,6 +94,28 @@
     } catch (e) {}
   }
 
+  /* ---------- الإيجنت العائم في كل الصفحات ----------
+     نفس الشريط اللي جوه اللوحة، في أي صفحة مستقلة كمان.
+     مفيش محرّك تاني هنا: الأمر بيتسجّل وبيتحوّل للوحة اللي بتنفّذه،
+     فالإيجنت يفضل نسخة واحدة والأدوات كلها معاه.
+  ------------------------------------------------ */
+  function ensureAgentBar(doc) {
+    try {
+      if (doc.getElementById("ph-orb-wrap")) return;
+      if (doc.querySelector('script[src*="agentbar.js"]')) return;
+      var tag = doc.createElement("script");
+      tag.src = "../assets/agentbar.js?v=1.0.0";
+      tag.defer = true;
+      doc.head.appendChild(tag);
+    } catch (e) {}
+  }
+  try {
+    if (root.document) {
+      if (root.document.body) ensureAgentBar(root.document);
+      else root.document.addEventListener("DOMContentLoaded", function () { ensureAgentBar(root.document); });
+    }
+  } catch (e) {}
+
   function linkTo(id, fallback) {
     var cfg = root.CoreConfig;
     if (cfg && typeof cfg.rel === "function") {

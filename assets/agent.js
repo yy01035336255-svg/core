@@ -4279,9 +4279,31 @@
     });
   };
 
+  /* أمر جاي من صفحة مستقلة: الشريط هناك سجّله وحوّل هنا — بننفّذه في نفس المحرّك. */
+  function pickupPending() {
+    var raw = "";
+    try { raw = window.localStorage.getItem("ph.agent.pending") || ""; } catch (e) { return; }
+    if (!raw) return;
+    var job = null;
+    try { job = JSON.parse(raw); } catch (e) { job = null; }
+    try { window.localStorage.removeItem("ph.agent.pending"); } catch (e) {}
+    if (!job || !job.text) return;
+    if (Date.now() - (job.at || 0) > 180000) return;
+    setTimeout(function () {
+      try {
+        if (window.PH && window.PH.agentBar) { window.PH.agentBar.open(); window.PH.agentBar.run(job.text); }
+        else window.CoreAgent.run(job.text);
+      } catch (e) {}
+    }, 1200);
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { try { init(); } catch (e) { console.error("agent init failed", e); } });
+    document.addEventListener("DOMContentLoaded", function () {
+      try { init(); } catch (e) { console.error("agent init failed", e); }
+      try { pickupPending(); } catch (e) {}
+    });
   } else {
     try { init(); } catch (e) { console.error("agent init failed", e); }
+    try { pickupPending(); } catch (e) {}
   }
 })();
