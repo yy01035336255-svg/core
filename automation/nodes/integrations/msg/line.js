@@ -53,7 +53,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'lineToken';
  var token = secrets[keyName] || secrets.lineToken || '';
- if (!token) return fail('توكن LINE مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن LINE مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var message;
