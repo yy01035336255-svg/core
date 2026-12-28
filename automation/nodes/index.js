@@ -63,10 +63,20 @@ export const NODES = [
 
 export const NODE_MAP = NODES.reduce(function (m, n) { m[n.id] = n; return m; }, {});
 
+/* مجلدات عُقدنا (تواصل/طوابير/أتمتة/جداول) — بتتسحب تلقائيًا برضه */
+export const NODE_FOLDERS = ['comms', 'queues', 'rpa', 'tables'];
+
 /* مجلدات التكاملات اللي ليها index.js خاص — بتتسحب تلقائيًا (مفيش عقدة تتوه) */
 export const INTEGRATION_FOLDERS = ['msg', 'soc', 'com', 'db', 'ml', 'productivity'];
 
 export const ready = (async function () {
+  for (var f = 0; f < NODE_FOLDERS.length; f++) {
+    try {
+      var own = await import('./' + NODE_FOLDERS[f] + '/index.js');
+      var ownList = own.default || own.NODES || own.nodes || [];
+      register(Array.isArray(ownList) ? ownList : []);
+    } catch (e) { /* المجلد لسه مش موجود */ }
+  }
   for (var i = 0; i < INTEGRATION_FOLDERS.length; i++) {
     var folder = INTEGRATION_FOLDERS[i];
     try {
