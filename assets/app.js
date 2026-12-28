@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.3236";
+  var APP_VERSION = "3.99.105";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -636,7 +636,6 @@
       models: [
         { id: "gemini-flash-lite-latest", label: "Gemini Flash Lite (الأسرع والأخف)" },
         { id: "gemini-flash-latest", label: "Gemini Flash (أقوى)" },
-        { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (احتياطي)" }
       ],
       call: callGemini,
       modelsUrl: function (key) {
@@ -1534,13 +1533,17 @@
      بيتقرا لوحده أول ما يتحفظ.
   ---------------------------------------------- */
 
+  // الترتيب ده مبني على اختبار حقيقي لكل موديل (28/12/2026):
+  // google:gemini-flash-lite-latest = 200 في أقل من ثانية · groq:openai/gpt-oss-120b = 200
+  // gemini-2.5-flash وgemini-2.5-pro بيرجعوا 404 "no longer available to new users"،
+  // وopenrouter بيرجع 402 رصيد صفر — فمش موجودين في أي سلسلة.
   var TASK_ROUTES = {
-    code: ["deepseek:deepseek-chat", "anthropic:claude-sonnet-4-5", "google:gemini-2.5-flash", "groq:openai/gpt-oss-120b"],
-    write: ["anthropic:claude-sonnet-4-5", "google:gemini-2.5-flash", "groq:openai/gpt-oss-120b"],
-    site: ["google:gemini-2.5-flash", "anthropic:claude-sonnet-4-5", "groq:openai/gpt-oss-120b"],
-    analyze: ["google:gemini-2.5-flash", "deepseek:deepseek-reasoner", "groq:openai/gpt-oss-120b"],
-    message: ["google:gemini-2.5-flash", "anthropic:claude-haiku-4-5", "groq:openai/gpt-oss-120b"],
-    plan: ["google:gemini-2.5-flash", "deepseek:deepseek-chat", "anthropic:claude-sonnet-4-5", "groq:openai/gpt-oss-120b"]
+    code: ["google:gemini-flash-lite-latest", "groq:openai/gpt-oss-120b", "anthropic:claude-sonnet-4-5", "deepseek:deepseek-chat"],
+    write: ["google:gemini-flash-lite-latest", "groq:openai/gpt-oss-120b", "anthropic:claude-sonnet-4-5"],
+    site: ["google:gemini-flash-lite-latest", "groq:openai/gpt-oss-120b", "anthropic:claude-sonnet-4-5"],
+    analyze: ["google:gemini-flash-lite-latest", "groq:openai/gpt-oss-120b", "deepseek:deepseek-reasoner"],
+    message: ["google:gemini-flash-lite-latest", "groq:openai/gpt-oss-120b", "anthropic:claude-haiku-4-5"],
+    plan: ["google:gemini-flash-lite-latest", "groq:openai/gpt-oss-120b", "anthropic:claude-sonnet-4-5", "deepseek:deepseek-chat"]
   };
 
   var TASK_LABELS = { code: "كود", write: "كتابة محتوى", site: "مواقع", analyze: "تحليل", message: "إيميلات ورسايل", plan: "تخطيط" };
@@ -2042,30 +2045,68 @@
       if (publicWarn) publicWarn.hidden = !publicEl.checked;
     });
 
+    function copyText(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (error) {}
+      try {
+        var tmp = document.createElement("textarea");
+        tmp.value = text;
+        tmp.setAttribute("readonly", "");
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(tmp);
+        return ok;
+      } catch (error) { return false; }
+    }
+
+    function showPublishedLink(link, isPublic) {
+      if (!liveEl) return;
+      liveEl.hidden = false;
+      liveEl.innerHTML = "";
+      liveEl.appendChild(el("span", "site-live-label", isPublic
+        ? "اللينك جاهز — أي حد معاه اللينك يقدر يفتح الموقع:"
+        : "اللينك اتحفظ — بيفتح معاك انت بس (الموقع مقفول):"));
+      var box = el("input", "site-live-link");
+      box.type = "text";
+      box.value = link;
+      box.readOnly = true;
+      box.setAttribute("aria-label", "لينك الموقع");
+      box.addEventListener("focus", function () { try { box.select(); } catch (error) {} });
+      liveEl.appendChild(box);
+      var copyBtn = el("button", "mini primary", "انسخ اللينك");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", function () {
+        var ok = copyText(link);
+        copyBtn.textContent = ok ? "اتنسخ ✓" : "اتنسخ من الخانة";
+        setStatus(ok ? "اللينك اتنسخ — ابعته لأي حد" : "اضغط على الخانة وانسخ اللينك", ok ? "ok" : "bad");
+      });
+      liveEl.appendChild(copyBtn);
+      var openLive = el("button", "mini", "افتح الموقع");
+      openLive.type = "button";
+      openLive.addEventListener("click", function () {
+        try { window.open(link, "_blank", "noopener"); } catch (error) {}
+      });
+      liveEl.appendChild(openLive);
+    }
+
     if (publishBtn) publishBtn.addEventListener("click", async function () {
       if (!lastHtml) return;
       publishBtn.disabled = true;
-      setStatus(publicEl && publicEl.checked ? "بنشر للعام…" : "بحفظ نسخة مقفولة…");
+      var makePublic = !!(publicEl && publicEl.checked);
+      setStatus(makePublic ? "بنشر للعام…" : "بحفظ نسخة مقفولة…");
       try {
-        var published = await publishSite(lastHtml, null, !!(publicEl && publicEl.checked));
+        var published = await publishSite(lastHtml, null, makePublic);
         var link = published.url;
         try { store.set("core.site.published", link); } catch (error) {}
-        if (liveEl) {
-          liveEl.hidden = false;
-          liveEl.innerHTML = "";
-          liveEl.appendChild(el("span", "site-live-label", published.isPublic
-            ? "الموقع منشور للعام — أي حد معاه اللينك يقدر يفتحه"
-            : "الموقع اتحفظ على حسابك ومقفول — انت بس اللي تقدر تفتحه"));
-          if (published.isPublic) {
-            var openLive = el("button", "mini primary", "افتح الموقع");
-            openLive.type = "button";
-            openLive.addEventListener("click", function () {
-              try { window.open(link, "_blank", "noopener"); } catch (error) {}
-            });
-            liveEl.appendChild(openLive);
-          }
-        }
-        setStatus(published.isPublic ? "اتنشر للعام" : "اتحفظ مقفول", "ok");
+        showPublishedLink(link, published.isPublic);
+        setStatus(published.isPublic ? "اتنشر — اللينك تحت جاهز تبعته" : "اتحفظ مقفول — اللينك تحت بيفتح معاك انت بس", "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "النشر فشل.", "bad");
       } finally {
