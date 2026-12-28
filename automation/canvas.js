@@ -14,6 +14,20 @@
     return "#" + m.toLowerCase();
   }
 
+  /* أيقونات مرسومة بسيطة (مفيش إيموجي ولا ملصقات) */
+  function iconSvg(seed) {
+    var str = String(seed || "x"), h = 0;
+    for (var i = 0; i < str.length; i += 1) h = (h * 31 + str.charCodeAt(i)) | 0;
+    var k = Math.abs(h) % 4;
+    var shapes = [
+      '<circle cx="9" cy="9" r="5.6"/>',
+      '<rect x="3.6" y="3.6" width="10.8" height="10.8" rx="2.4"/>',
+      '<path d="M9 3.2 15.2 14.6H2.8z"/>',
+      '<path d="M9 2.8 15.2 9 9 15.2 2.8 9z"/>'
+    ];
+    return '<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">' + shapes[k] + '</svg>';
+  }
+
 (function (root) {
   "use strict";
 
@@ -89,7 +103,7 @@
 
       var head = el("div", "au-node__head");
       var icon = el("span", "au-node__icon");
-      icon.textContent = type.icon || "•";
+      icon.innerHTML = iconSvg(type.id);
       if (type.color) {
         var cc = safeColor(type.color);
         icon.style.color = cc;

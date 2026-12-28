@@ -27,6 +27,20 @@
     return "#" + m.toLowerCase();
   }
 
+  /* أيقونات مرسومة بسيطة (مفيش إيموجي ولا ملصقات) */
+  function iconSvg(seed) {
+    var str = String(seed || "x"), h = 0;
+    for (var i = 0; i < str.length; i += 1) h = (h * 31 + str.charCodeAt(i)) | 0;
+    var k = Math.abs(h) % 4;
+    var shapes = [
+      '<circle cx="9" cy="9" r="5.6"/>',
+      '<rect x="3.6" y="3.6" width="10.8" height="10.8" rx="2.4"/>',
+      '<path d="M9 3.2 15.2 14.6H2.8z"/>',
+      '<path d="M9 2.8 15.2 9 9 15.2 2.8 9z"/>'
+    ];
+    return '<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">' + shapes[k] + '</svg>';
+  }
+
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; });
   }
@@ -309,7 +323,7 @@
     btn.type = "button";
     btn.className = "au-pal";
     btn.innerHTML = '<span class="au-pal__name"><span class="au-pal__icon" style="color:' + esc(safeColor(def.color)) + '">' +
-      esc(def.icon || "•") + "</span>" + esc(def.name || def.id) + "</span>" +
+      iconSvg(def.id) + "</span>" + esc(def.name || def.id) + "</span>" +
       '<span class="au-pal__desc">' + esc(def.description || "") + "</span>";
     btn.addEventListener("click", function () { addNode(def.id); });
     return btn;
@@ -362,7 +376,7 @@
       var chip = document.createElement("button");
       chip.type = "button";
       chip.className = "au-jump";
-      chip.innerHTML = (sec.icon ? "<span>" + esc(sec.icon) + "</span>" : "") +
+      chip.innerHTML = iconSvg(sec.label) +
         esc(sec.label) + '<span class="au-jump__n">' + sec.nodes.length + "</span>";
       chip.addEventListener("click", function () {
         var target = box.querySelector('[data-sec="' + idx + '"]');
@@ -384,7 +398,7 @@
       wrap.dataset.sec = String(idx);
       var head = document.createElement("h3");
       head.className = "au-sec__title";
-      head.innerHTML = (sec.icon ? "<span>" + esc(sec.icon) + "</span>" : "") + "<span>" + esc(sec.label) + "</span>" +
+      head.innerHTML = iconSvg(sec.label) + "<span>" + esc(sec.label) + "</span>" +
         '<span class="au-sec__count">' + sec.nodes.length + "</span>";
       var grid = document.createElement("div");
       grid.className = "au-palette";
