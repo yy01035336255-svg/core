@@ -44,6 +44,8 @@ html.my-pending #core-wall{ visibility:visible !important; }
   .my-shell__suffix{display:none}
   .my-shell__who{display:none}
   .my-shell__link{font-size:.74rem;padding:4px 9px}
+  .my-shell{flex-wrap:wrap}
+  .my-shell__side{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;min-width:0}
 }
 
 /* ---------- شاشة الدخول ---------- */
