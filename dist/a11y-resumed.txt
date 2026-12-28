@@ -1,0 +1,1 @@
+    mResumedActivity: ActivityRecord{bc3c776 u0 com.android.settings/.Settings$AccessibilitySettingsActivity t9}

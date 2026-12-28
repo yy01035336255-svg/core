@@ -1,0 +1,25 @@
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3782)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:101)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:135)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:95)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2307)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:288)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:7872)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: Caused by: java.lang.ClassNotFoundException: Didn't find class "eg.daman.app.MainActivity" on path: DexPathList[[zip file "/data/app/~~6Tw-zRYRqQPUNIlboiFpwQ==/eg.daman.app-ZzgoSwvAFC4kQKHBFQwZrw==/base.apk"],nativeLibraryDirectories=[/data/app/~~6Tw-zRYRqQPUNIlboiFpwQ==/eg.daman.app-ZzgoSwvAFC4kQKHBFQwZrw==/lib/x86_64, /system/lib64, /system_ext/lib64]]
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at dalvik.system.BaseDexClassLoader.findClass(BaseDexClassLoader.java:259)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at java.lang.ClassLoader.loadClass(ClassLoader.java:379)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at java.lang.ClassLoader.loadClass(ClassLoader.java:312)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.AppComponentFactory.instantiateActivity(AppComponentFactory.java:95)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.Instrumentation.newActivity(Instrumentation.java:1339)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3538)
+12-26 19:47:21.459  2448  2448 E AndroidRuntime: 	... 12 more
+12-26 19:47:21.462   552  1629 W ActivityTaskManager:   Force finishing activity eg.daman.app/.MainActivity
+12-26 19:47:21.490   552  1629 I ActivityManager: Process eg.daman.app (pid 2448) has died: fg  TOP 
+12-26 19:47:21.501   552  1066 D CoreBackPreview: Window{c4c21f2 u0 Splash Screen eg.daman.app EXITING}: Setting back callback null
+12-26 19:47:21.501   552  1629 W InputManager-JNI: Input channel object 'c4c21f2 Splash Screen eg.daman.app (client)' was disposed without first being removed with the input manager!
+12-26 19:47:21.963   552   574 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{6ef7e45 u0 eg.daman.app/.MainActivity} t-1 f}}

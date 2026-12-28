@@ -1,0 +1,123 @@
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... }
+dist/app-a11y.apk: 1 file pushed, 0 skipped. 325.9 MB/s (3190875 bytes in 0.009s)
+Starting: Intent { act=android.intent.action.VIEW dat=file:///... typ=application/vnd.android.package-archive }
+Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW dat=file:///... typ=application/vnd.android.package-archive flg=0x10000000 }
+  mCurrentFocus=Window{9edbbce u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+Starting: Intent { cmp=com.android.settings/.Settings }
+  mCurrentFocus=Window{e7a3a23 u0 com.android.settings/com.android.settings.Settings}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+Warning: Activity not started, its current task has been brought to the front
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{7541455 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+not found: نزّل التطبيق
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+not found: app-a11y.apk
+  mCurrentFocus=Window{4248dcb u0 com.google.android.documentsui/com.android.documentsui.ViewDownloadsActivity}
+Performing Streamed Install
+Success
+Starting: Intent { act=android.settings.ACCESSIBILITY_SETTINGS }
+  mCurrentFocus=Window{9e548f1 u0 com.android.settings/com.android.settings.Settings$AccessibilitySettingsActivity}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{88030c1 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Performing Streamed Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+tap 160 531
+tap 137 533
+tap 160 232
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+tap 109 381
+  mCurrentFocus=Window{e3ed2fb u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallStaging}
+Starting: Intent { cmp=com.android.settings/.Settings }
+  mCurrentFocus=Window{c6c7411 u0 com.android.settings/com.android.settings.Settings}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{11f462b u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Performing Streamed Install
+Success
+dist/app-a11y.apk: 1 file pushed, 0 skipped. 81.7 MB/s (3190875 bytes in 0.037s)
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+tap 109 381
+  mCurrentFocus=Window{de7c731 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+Starting: Intent { cmp=com.android.settings/.accessibility.AccessibilitySettings }
+Error type 3
+Error: Activity class {com.android.settings/com.android.settings.accessibility.AccessibilitySettings} does not exist.
+  mCurrentFocus=Window{de7c731 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{3a6f959 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Performing Streamed Install
+Success
+dist/app-a11y.apk: 1 file pushed, 0 skipped. 66.8 MB/s (3190875 bytes in 0.046s)
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+tap 109 381
+tap 160 332
+not found: Allow from this source
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+tap 109 381
+  mCurrentFocus=Window{4bcf6ac u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+Starting: Intent { act=android.settings.ACCESSIBILITY_SETTINGS }
+  mCurrentFocus=Window{457579b u0 com.android.settings/com.android.settings.Settings$AccessibilitySettingsActivity}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{c3ff213 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Performing Streamed Install
+Success
+dist/app-a11y.apk: 1 file pushed, 0 skipped. 666.4 MB/s (3190875 bytes in 0.005s)
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+tap 109 381
+  mCurrentFocus=Window{f231444 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+not found: Install
+  mCurrentFocus=Window{f231444 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{b4fa814 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+Performing Streamed Install
+Success
+dist/app-a11y.apk: 1 file pushed, 0 skipped. 73.7 MB/s (3190875 bytes in 0.041s)
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+tap 109 381
+tap 160 339
+  mCurrentFocus=Window{62caaa8 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+Starting: Intent { act=android.intent.action.VIEW_DOWNLOADS }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+tap 109 381
+  mCurrentFocus=Window{9813a30 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+not found: Install
+Starting: Intent { cmp=com.youssef.a11y/.MainActivity }
+tap 160 449
+tap 160 608
+  mCurrentFocus=Window{5a03166 u0 com.youssef.a11y/com.youssef.a11y.MainActivity}
+-rw-r--r-- 1 runner runner  30993 Dec 26 23:43 apps/a11y/step1-raw.png
+-rw-r--r-- 1 runner runner  47845 Dec 26 23:46 apps/a11y/step1.png
+-rw-r--r-- 1 runner runner  30993 Dec 26 23:43 apps/a11y/step2-raw.png
+-rw-r--r-- 1 runner runner 166665 Dec 26 23:43 apps/a11y/step2.png
+-rw-r--r-- 1 runner runner  31696 Dec 26 23:46 apps/a11y/step2a.png
+-rw-r--r-- 1 runner runner  31562 Dec 26 23:46 apps/a11y/step2b.png
+-rw-r--r-- 1 runner runner  27003 Dec 26 23:43 apps/a11y/step3-raw.png
+-rw-r--r-- 1 runner runner 144751 Dec 26 23:43 apps/a11y/step3.png
+-rw-r--r-- 1 runner runner  29610 Dec 26 23:46 apps/a11y/step3a.png
+-rw-r--r-- 1 runner runner  29285 Dec 26 23:46 apps/a11y/step3b.png
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+tap 160 531
+tap 137 533
+Starting: Intent { act=android.intent.action.VIEW dat=https://yy01035336255-svg.github.io/... cmp=com.android.chrome/com.google.android.apps.chrome.Main }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+  mCurrentFocus=Window{601a9bf u0 com.android.chrome/com.google.android.apps.chrome.Main}
+-rw-r--r-- 1 runner runner 46526 Dec 26 23:56 apps/a11y/step1.png
