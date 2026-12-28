@@ -102,6 +102,18 @@ const ROUTES = {
   'POST /studio/v1/chat/completions': [200, { choices: [{ message: { content: 'رد AI21' } }] }],
   'POST /api/clip-projects': [200, { id: 'p1', status: 'queued' }],
   'POST /v1/sessions': [200, { session_id: 's1', url: 'https://devin/s1', status: 'running' }],
+  'GET /v1/contacts/': [200, { contacts: [{ id: 'c1', firstName: 'أحمد', lastName: 'علي', email: 'a@example.com', phone: '0100' }] }],
+  'GET /v1/products': [200, { data: [{ id: 'l1', attributes: { name: 'منتج', price: 100, status: 'published' } }] }],
+  'GET /products': [200, { data: [{ id: 'p1', name: 'خطة', status: 'active', tax_category: 'standard' }] }],
+  'GET /v3/market/buyer/list-purchases': [200, { results: [{ code: 'abc', item: { name: 'قالب' }, license: 'Regular', sold_at: '2026-12-01' }] }],
+  'POST /v2/url_metrics': [200, { results: [{ page: 'example.com', domain_authority: 42, root_domains_to_page: 1200 }] }],
+  'GET /analytics/v1/': [200, 'Db;Dn;Rk;Or\neg;example.com;1200;5'],
+  'GET /api/status-page/main': [200, { publicGroupList: [{ monitorList: [{ name: 'الموقع', type: 'http', url: 'https://x' }] }] }],
+  'POST /api_jsonrpc.php': [200, { jsonrpc: '2.0', result: [{ hostid: '1', host: 'srv1' }], id: 1 }],
+  'GET /loki/api/v1/labels': [200, { status: 'success', data: ['app', 'job'] }],
+  'GET /api/services': [200, { data: ['frontend', 'backend'] }],
+  'GET /v1/vaults': [200, [{ id: 'v1', name: 'Personal', type: 'USER_CREATED' }]],
+  'GET /rest/orgs': [200, { data: [{ id: 'o1', attributes: { name: 'تنظيمي', slug: 'mine' } }] }],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -172,7 +184,14 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://api.rytr.me', MOCK)
   .replace('https://api.ai21.com', MOCK)
   .replace('https://api.opus.pro', MOCK)
-  .replace('https://api.devin.ai', MOCK), opts);
+  .replace('https://api.devin.ai', MOCK)
+  .replace('https://rest.gohighlevel.com', MOCK)
+  .replace('https://api.lemonsqueezy.com', MOCK)
+  .replace('https://api.paddle.com', MOCK)
+  .replace('https://api.envato.com', MOCK)
+  .replace('https://lsapi.seomoz.com', MOCK)
+  .replace('https://api.semrush.com', MOCK)
+  .replace('https://api.snyk.io', MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -656,6 +675,67 @@ await check('Devin: جلسة', async () => {
   const r = await run(byId.devin, { prompt: 'صلّح الباج' }, { devinKey: 'dv-12345678' });
   assert(r.ok && r.data.sessionId === 's1', JSON.stringify(r));
   return 'جلسة s1';
+});
+
+await check('GoHighLevel: الكونتاكتس', async () => {
+  const r = await run(byId.gohighlevel, { limit: 5 }, { gohighlevelKey: 'ghl-12345678' });
+  assert(r.ok && r.data.items[0].name === 'أحمد علي', JSON.stringify(r));
+  return 'كونتاكت واحد';
+});
+await check('Lemon Squeezy: المنتجات', async () => {
+  const r = await run(byId.lemonsqueezy, {}, { lemonsqueezyKey: 'ls-12345678' });
+  assert(r.ok && r.data.items[0].name === 'منتج', JSON.stringify(r));
+  return 'منتج واحد';
+});
+await check('Paddle: المنتجات', async () => {
+  const r = await run(byId.paddle, {}, { paddleKey: 'pd-12345678' });
+  assert(r.ok && r.data.items[0].name === 'خطة', JSON.stringify(r));
+  return 'منتج خطة';
+});
+await check('Envato: المشتريات', async () => {
+  const r = await run(byId.envato, {}, { envatoToken: 'en-12345678' });
+  assert(r.ok && r.data.items[0].item === 'قالب', JSON.stringify(r));
+  return 'شراء واحد';
+});
+await check('Moz: قوة الدومين', async () => {
+  const r = await run(byId.moz, { accessId: 'moz-member-1', target: 'example.com' }, { mozSecret: 'secret-123456' });
+  assert(r.ok && r.data.items[0].domain_authority === 42, JSON.stringify(r));
+  return 'DA = 42';
+});
+await check('Semrush: ترتيب الدومين', async () => {
+  const r = await run(byId.semrush, { domain: 'example.com', database: 'eg' }, { semrushKey: 'sr-12345678' });
+  assert(r.ok && r.data.data.Dn === 'example.com', JSON.stringify(r));
+  return 'الدومين example.com رجع من CSV';
+});
+await check('Uptime Kuma: الحالة', async () => {
+  const r = await run(byId['uptime-kuma'], { url: MOCK, slug: 'main' });
+  assert(r.ok && r.data.count === 1 && r.data.items[0].name === 'الموقع', JSON.stringify(r));
+  return 'مونيتور واحد';
+});
+await check('Zabbix: الهوستات', async () => {
+  const r = await run(byId.zabbix, { url: MOCK, method: 'host.get' }, { zabbixToken: 'zb-12345678' });
+  assert(r.ok && r.data.count === 1 && r.data.result[0].host === 'srv1', JSON.stringify(r));
+  return 'هوست srv1';
+});
+await check('Loki: الليبلز', async () => {
+  const r = await run(byId.loki, { url: MOCK });
+  assert(r.ok && r.data.count === 2, JSON.stringify(r));
+  return 'ليبلين';
+});
+await check('Jaeger: الخدمات', async () => {
+  const r = await run(byId.jaeger, { url: MOCK });
+  assert(r.ok && r.data.count === 2, JSON.stringify(r));
+  return 'خدمتين';
+});
+await check('1Password: الخزائن', async () => {
+  const r = await run(byId.onepassword, { url: MOCK }, { onepasswordToken: 'op-12345678' });
+  assert(r.ok && r.data.items[0].name === 'Personal', JSON.stringify(r));
+  return 'خزنة Personal';
+});
+await check('Snyk: التنظيمات', async () => {
+  const r = await run(byId.snyk, { version: '2024-01-23' }, { snykToken: 'sn-12345678' });
+  assert(r.ok && r.data.items[0].slug === 'mine', JSON.stringify(r));
+  return 'تنظيم mine';
 });
 
 server.close();

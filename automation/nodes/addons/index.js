@@ -83,6 +83,18 @@ import rytr from './rytr.js';
 import ai21 from './ai21.js';
 import opusclip from './opusclip.js';
 import devin from './devin.js';
+import gohighlevel from './gohighlevel.js';
+import lemonsqueezy from './lemonsqueezy.js';
+import paddle from './paddle.js';
+import envato from './envato.js';
+import moz from './moz.js';
+import semrush from './semrush.js';
+import uptimekuma from './uptimekuma.js';
+import zabbix from './zabbix.js';
+import loki from './loki.js';
+import jaeger from './jaeger.js';
+import onepassword from './onepassword.js';
+import snyk from './snyk.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
@@ -95,6 +107,8 @@ export var NODES = [
   wordpress, ghost, webflow, canva, unsplash, pexels, miro, medium, wix, squarespace,
   airbyte, fivetran, metabase, superset, dbt, scrapingbee, brightdata, diffbot, kaggle,
   bubble, backendless, xano, appsheet, retool,
-  youcom, clipdrop, playground, minimax, jasper, copyai, writesonic, rytr, ai21, opusclip, devin
+  youcom, clipdrop, playground, minimax, jasper, copyai, writesonic, rytr, ai21, opusclip, devin,
+  gohighlevel, lemonsqueezy, paddle, envato, moz, semrush,
+  uptimekuma, zabbix, loki, jaeger, onepassword, snyk
 ];
 export default NODES;
