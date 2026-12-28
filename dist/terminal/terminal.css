@@ -1,0 +1,183 @@
+/* ============================================================
+   الطرفية — التنسيق
+   الهوية: أبيض وأصفر. RTL في الواجهة، LTR في الأوامر والمخرجات،
+   وأرقام لاتينية دايمًا. مفيش إيموجي في أي مكان.
+   ============================================================ */
+:root{
+  --bg:#fffdf7; --surface:#fffaeb; --surface-2:#fffaeb; --sunken:#fffaeb;
+  --ink:#2b2617; --muted:#6b7280; --line:#eee0b8; --line-2:#eee0b8;
+  --accent:#111111; --accent-soft:#fffaeb; --accent-ink:#fff; --accent-deep:#2b2617;
+  --danger:#b3261e; --danger-soft:#fdeceb; --ok:#2563eb; --warn:#b45309;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+  --ui:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+  --r:14px; --r-sm:10px;
+  --shadow:0 1px 2px rgba(43,38,23,.05),0 8px 24px rgba(43,38,23,.06);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--ui);
+  display:flex; flex-direction:column; min-height:100dvh;
+  -webkit-text-size-adjust:100%;
+}
+button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
+
+/* ---------- الشريط العلوي ---------- */
+.bar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:10px 14px; background:var(--surface); border-bottom:2px solid var(--accent);
+  position:sticky; top:0; z-index:20;
+}
+.brand{display:flex; align-items:center; gap:10px; min-width:0}
+.mark{
+  width:38px; height:38px; border-radius:11px; flex:0 0 auto;
+  display:grid; place-items:center; background:var(--accent); color:var(--accent-ink);
+  font-family:var(--mono); font-size:17px; font-weight:700; border:1px solid #facc15;
+}
+.brand__txt{min-width:0}
+.brand h1{margin:0; font-size:1rem; font-weight:800; letter-spacing:-.2px}
+.brand p{margin:1px 0 0; font-size:.72rem; color:var(--muted)}
+.bar__side{display:flex; align-items:center; gap:6px; flex:0 0 auto}
+.chip{
+  font-family:var(--mono); font-size:.7rem; padding:4px 8px; border-radius:999px;
+  border:1px solid var(--line); color:var(--muted); background:var(--surface-2); white-space:nowrap;
+}
+.chip--live{display:inline-flex; align-items:center; gap:5px; font-family:var(--ui); font-size:.72rem}
+.chip--live i{width:7px; height:7px; border-radius:50%; background:var(--ok); display:block}
+.chip--live.is-off i{background:var(--danger)}
+.chip--live.is-wait i{background:var(--accent)}
+
+/* ---------- التنبيه ---------- */
+.notice{
+  display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;
+  margin:10px 12px 0; padding:9px 11px; border-radius:var(--r-sm);
+  background:var(--sunken); border:1px solid #eee0b8; color:#2b2617; font-size:.76rem; line-height:1.65;
+}
+.notice b{color:#2b2617}
+.notice button{margin-inline-start:auto; font-size:1.1rem; line-height:1; color:#6b7280; padding:0 4px}
+.notice.is-hidden{display:none}
+
+/* ---------- الشاشة ---------- */
+.term{
+  flex:1 1 auto; display:flex; flex-direction:column; min-height:0;
+  margin:10px 12px 8px; background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow);
+}
+.screen{
+  flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain;
+  padding:12px; font-family:var(--mono); font-size:.8rem; line-height:1.75;
+  scroll-behavior:smooth; direction:ltr;
+}
+/* كل سطر بيتنسّق بحسب أول حرف فيه: الأمر والمخرجات LTR، والرسالة العربي RTL */
+.line{white-space:pre-wrap; word-break:break-word; margin:0 0 2px;
+  unicode-bidi:plaintext; text-align:start}
+.line--cmd{color:#2b2617; background:var(--surface-2); border-inline-start:3px solid var(--accent); padding-inline-start:6px; border-radius:3px}
+.line--cmd .ps1{color:var(--accent-deep); user-select:none}
+.line--out{color:#2b2617}
+.line--dim{color:var(--muted)}
+.line--err{color:var(--danger); background:var(--danger-soft); border-radius:3px; padding-inline:4px}
+.line--ok{color:var(--ok); font-weight:700}
+.line--note{color:#6b7280; font-weight:700}
+.line--rule{color:#eee0b8}
+
+/* ---------- سطر الأمر ---------- */
+.cmdline{
+  display:flex; align-items:center; gap:6px; padding:8px 10px;
+  border-top:1px solid var(--line); background:var(--surface-2);
+}
+.prompt{
+  font-family:var(--mono); font-size:.78rem; color:var(--accent-deep); white-space:nowrap;
+  direction:ltr; user-select:none;
+}
+#cmd{
+  flex:1 1 auto; min-width:0; background:transparent; border:0; outline:0;
+  color:var(--ink); font-family:var(--mono); font-size:.86rem; direction:ltr;
+  padding:6px 2px; caret-color:var(--accent-deep);
+}
+#cmd::placeholder{color:#9a927c; font-family:var(--ui); font-size:.78rem; direction:rtl}
+.send{
+  flex:0 0 auto; width:36px; height:36px; border-radius:9px; display:grid; place-items:center;
+  background:var(--accent); color:var(--accent-ink); font-size:1rem; font-weight:800;
+  border:1px solid #facc15;
+}
+.send:active{transform:scale(.96)}
+
+/* ---------- شريط الطابور ---------- */
+.queuebar{
+  display:none; align-items:center; gap:8px; padding:6px 10px;
+  background:var(--accent-soft); border-top:1px solid #f0d98a;
+  font-size:.76rem; color:#2b2617; font-weight:700;
+}
+.queuebar.is-on{display:flex}
+.queuebar__txt{flex:1 1 auto}
+.queuebar button{
+  padding:5px 12px; border-radius:999px; background:var(--surface);
+  border:1px solid #facc15; font-weight:800; font-size:.74rem;
+}
+
+/* ---------- أزرار سريعة ---------- */
+.keys{display:flex; gap:6px; padding:0 10px 10px; flex-wrap:wrap}
+.keys button{
+  font-family:var(--mono); font-size:.74rem; padding:6px 11px; border-radius:8px;
+  border:1px solid var(--line); color:var(--muted); background:var(--surface); min-width:38px;
+  min-height:34px;
+}
+.keys button:active{background:var(--sunken); color:var(--ink)}
+
+/* ---------- شريط الأدوات ---------- */
+.tools{
+  display:flex; gap:6px; padding:0 12px 14px; flex-wrap:wrap;
+}
+.tools button{
+  font-size:.75rem; font-weight:700; padding:8px 13px; border-radius:999px;
+  border:1px solid var(--line); background:var(--surface); color:#2b2617; min-height:36px;
+}
+.tools button:first-child{background:var(--accent); border-color:#d9a300; color:var(--accent-ink)}
+.tools button:active{background:var(--sunken)}
+
+/* ---------- بطاقة السيرفر ---------- */
+.card{
+  direction:rtl; text-align:right;
+  border:1px solid #eee0b8; border-radius:var(--r-sm); background:var(--surface-2);
+  padding:10px 12px; margin:8px 0; font-family:var(--ui); font-size:.78rem; line-height:1.7;
+}
+.card.is-done{opacity:.75}
+.card h3{margin:0 0 4px; font-size:.84rem; color:#2b2617}
+.card ol{margin:4px 18px 8px; padding:0}
+.card a.go{
+  display:inline-block; text-decoration:none; background:var(--accent); color:var(--accent-ink);
+  font-weight:800; padding:9px 15px; border-radius:9px; margin-top:2px; border:1px solid #facc15;
+}
+.card .meta{color:var(--muted); font-size:.72rem; margin-top:6px}
+.card .spin{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--accent-deep); margin-inline-end:6px}
+.card__x{
+  display:block; margin-top:8px; padding:6px 12px; border-radius:999px;
+  border:1px solid var(--line); background:var(--surface); font-size:.74rem; font-weight:700; color:#6b7280;
+}
+
+/* ---------- الموبايل 360 ---------- */
+@media (max-width:430px){
+  .bar{padding:8px 10px; gap:8px}
+  .mark{width:32px; height:32px; border-radius:9px; font-size:15px}
+  .brand h1{font-size:.9rem}
+  .brand p{display:none}
+  .chip{font-size:.66rem; padding:3px 7px}
+  .notice{margin:8px 8px 0; font-size:.72rem; padding:8px 9px}
+  .notice button{font-size:1.2rem; padding:0 6px}
+  .term{margin:8px 8px 6px}
+  .screen{padding:10px; font-size:.76rem}
+  .prompt{font-size:.72rem}
+  /* 16px عشان iOS ما يعملش zoom لما تكتب */
+  #cmd{font-size:16px}
+  #cmd::placeholder{font-size:.8rem}
+  .send{width:40px; height:40px}
+  .keys{gap:5px; padding:0 8px 10px}
+  .keys button{font-size:.72rem; padding:7px 10px; min-height:36px}
+  .tools{padding:0 8px 12px; gap:5px}
+  .tools button{font-size:.72rem; padding:7px 11px; min-height:36px}
+}
+@media (min-width:900px){
+  .term{margin-inline:auto; width:min(100%,860px)}
+  .tools,.notice{max-width:900px; margin-inline:auto}
+  .notice{margin-top:12px}
+}

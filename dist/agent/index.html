@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <script src="../shared/tool-gate.js?v=3.99.3476" data-tool="page-agent" data-name="ايجنت مستر يوسف"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>إيجنت مستر يوسف</title>
+<link rel="stylesheet" href="../shared/brand.css?v=3.99.3476">
+<link rel="stylesheet" href="agent.css?v=3.99.3476">
+<style>
+/* شاشات: قسم واحد في المرة، وزرار رجوع — من غير أي تغيير في المنطق */
+.ag-nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 6px;border-bottom:1px solid var(--my-line);margin-bottom:10px}
+.ag-nav button{font:inherit;font-size:.82rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer}
+.ag-nav button.ag-nav--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.ag-card[hidden]{display:none!important}
+.ag-wrap.ag-v-chat .ag-side>.ag-card:nth-of-type(1),
+.ag-wrap.ag-v-chat .ag-side>.ag-card:nth-of-type(2),
+.ag-wrap.ag-v-chat #ag-quota-card{display:none!important}
+.ag-wrap.ag-v-plan .ag-chat,
+.ag-wrap.ag-v-plan .ag-side>.ag-card:nth-of-type(2),
+.ag-wrap.ag-v-plan #ag-quota-card,
+.ag-wrap.ag-v-plan #ag-artifact-card{display:none!important}
+.ag-wrap.ag-v-models .ag-chat,
+.ag-wrap.ag-v-models .ag-side>.ag-card:nth-of-type(1),
+.ag-wrap.ag-v-models #ag-artifact-card{display:none!important}
+@media(min-width:860px){
+  .ag-wrap.ag-v-chat .ag-side{display:none}
+  .ag-wrap.ag-v-plan .ag-side,.ag-wrap.ag-v-models .ag-side{grid-template-columns:1fr}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../hub/icon-180.png">
+</head>
+<body class="ag-page">
+<div class="ag-wrap">
+
+  <div class="ag-nav" id="ag-nav">
+    <button type="button" data-ag-view="chat" class="ag-nav--on">💬 المحادثة</button>
+    <button type="button" data-ag-view="plan">🗒 الخطة</button>
+    <button type="button" data-ag-view="models">⚙️ الموديلات</button>
+    <button type="button" id="ag-nav-back" hidden>→ رجوع</button>
+    <a style="margin-inline-start:auto;text-decoration:none;font-size:.82rem;font-weight:800;border:1px solid var(--my-line);border-radius:999px;padding:7px 13px" href="live/">🛡️ لوحة الإيجنت</a>
+  </div>
+
+  <div class="ag-chat">
+    <div class="ag-msgs" id="ag-msgs" aria-live="polite"></div>
+    <form class="ag-compose" id="ag-form">
+      <button class="ag-mic" type="button" id="ag-mic" title="اتكلم">🎙</button>
+      <input class="ag-input" id="ag-input" type="text" placeholder="اكتب أو اتكلم…" autocomplete="off">
+      <button class="ag-send" type="submit">إرسال</button>
+    </form>
+    <p class="ag-hint" id="ag-hint">الإيجنت بيسأل، مش بيملا خانات. كل خطوة بتظهر بدليلها.</p>
+  </div>
+
+  <aside class="ag-side">
+    <section class="ag-card">
+      <div class="ag-card__head"><h2 class="ag-card__title">الخطة</h2><span class="ag-chip" id="ag-state">بتسأل</span></div>
+      <ol class="ag-plan" id="ag-plan"></ol>
+      <div class="ag-row">
+        <button class="ag-btn ag-btn--primary" type="button" id="ag-run">كمّل</button>
+        <button class="ag-btn ag-btn--ghost" type="button" id="ag-reset">ابدأ من جديد</button>
+      </div>
+    </section>
+
+    <section class="ag-card">
+      <div class="ag-card__head"><h2 class="ag-card__title">الموديلات</h2><span class="ag-chip" id="ag-models-note">محلي</span></div>
+      <div class="ag-body">
+        <label class="ag-label" for="ag-build-model">البناء بـ</label>
+        <select class="ag-select" id="ag-build-model">
+          <option value="local">محلي (من غير مفتاح)</option>
+          <option value="groq">Groq (مجاني)</option>
+          <option value="gemini">Gemini (مجاني)</option>
+          <option value="openrouter">OpenRouter (مجاني)</option>
+          <option value="claude">Claude (مدفوع)</option>
+          <option value="deepseek">DeepSeek (مدفوع)</option>
+        </select>
+        <label class="ag-label" for="ag-review-model">المراجعة بـ</label>
+        <select class="ag-select" id="ag-review-model">
+          <option value="local">قواعد محلية</option>
+          <option value="groq">Groq (مجاني)</option>
+          <option value="gemini">Gemini (مجاني)</option>
+          <option value="openrouter">OpenRouter (مجاني)</option>
+          <option value="claude">Claude (مدفوع)</option>
+          <option value="deepseek">DeepSeek (مدفوع)</option>
+        </select>
+        <div class="ag-keybox">
+          <label class="ag-label" for="ag-key-any">الصق أي مفتاح — وأنا أعرف هو بتاع مين</label>
+          <div class="ag-row">
+            <input class="ag-input" id="ag-key-any" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_… / AIza… / sk-ant-… / ghp_… / أي مفتاح">
+            <button class="ag-btn ag-btn--primary" type="button" id="ag-key-detect">تعرّف عليه</button>
+          </div>
+          <p class="ag-hint" id="ag-key-msg">التعرّف بيحصل على جهازك من غير أي إرسال. المفتاح بيفضل في الصفحة دي بس، وأول ما تقفلها بيتمسح.</p>
+          <div id="ag-key-list"></div>
+        </div>
+        <label class="ag-check"><input type="checkbox" id="ag-paid-toggle"> أفتح الموديلات المدفوعة (بمزاجي)</label>
+        <p class="ag-hint" id="ag-paid">المدفوع مقفول. المفاتيح بتتحفظ على الجهاز ده بس.</p>
+      </div>
+    </section>
+
+
+    <section class="ag-card" id="ag-rules-card">
+      <div class="ag-card__head"><h2 class="ag-card__title">قواعد التعلم</h2><span class="ag-chip" id="ag-rules-count">—</span></div>
+      <div class="ag-body">
+        <ul class="ag-plan" id="ag-rules-list"></ul>
+        <p class="ag-hint" id="ag-rules-note">كل فشل بيتحوّل قاعدة مكتوبة في agent/rules.json، والقواعد بتتقرأ قبل كل مهمة.</p>
+        <a class="ag-btn ag-btn--ghost ag-btn--sm" href="../rules/">افتح صفحة القواعد</a>
+      </div>
+    </section>
+
+    <section class="ag-card" id="ag-quota-card" hidden>
+      <div class="ag-card__head"><h2 class="ag-card__title">الحصة</h2><span class="ag-chip">تقدير</span></div>
+      <div class="ag-body" id="ag-quota-body"></div>
+    </section>
+    <section class="ag-card" id="ag-artifact-card" hidden>
+      <div class="ag-card__head"><h2 class="ag-card__title">الناتج</h2><button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" id="ag-download">نزّل</button></div>
+      <div class="ag-body">
+        <iframe class="ag-frame" id="ag-frame" sandbox="allow-same-origin" title="معاينة الناتج"></iframe>
+      </div>
+    </section>
+  </aside>
+
+</div>
+
+<script src="../shared/auth.js?v=3.99.3476"></script>
+<script src="../shared/shell.js?v=3.99.3476"></script>
+<script src="../shared/tenancy.js?v=3.99.3476"></script>
+<script src="../shared/quota.js?v=3.99.3476"></script>
+<script src="../shared/keydetect.js?v=3.99.3476"></script>
+<script src="../assets/a11y-queue.js?v=3.99.3476"></script>
+<script src="agent.js?v=3.99.3476"></script>
+<script>
+  (function () {
+    var msgs = document.getElementById("ag-msgs");
+    var planEl = document.getElementById("ag-plan");
+    var stateChip = document.getElementById("ag-state");
+    var frame = document.getElementById("ag-frame");
+    var card = document.getElementById("ag-artifact-card");
+
+    function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+    function render() {
+      var s = CoreAgent.state();
+      msgs.innerHTML = "";
+      s.messages.forEach(function (m) {
+        var row = document.createElement("div");
+        row.className = "ag-msg ag-msg--" + (m.role === "user" ? "me" : "agent");
+        row.textContent = m.text;
+        msgs.appendChild(row);
+      });
+      msgs.scrollTop = msgs.scrollHeight;
+
+      planEl.innerHTML = "";
+      (s.plan || []).forEach(function (step) {
+        var li = document.createElement("li");
+        li.className = "ag-step ag-step--" + step.status;
+        li.innerHTML = '<span class="ag-step__title">' + esc(step.title) + '</span>' +
+          '<span class="ag-step__status">' + esc(statusLabel(step.status)) + '</span>' +
+          (step.evidence ? '<span class="ag-step__ev">' + esc(step.evidence) + '</span>' : "");
+        planEl.appendChild(li);
+      });
+      if (!(s.plan || []).length) planEl.innerHTML = '<li class="ag-step ag-step--pending">الخطة هتظهر بعد ما تجاوب الأسئلة.</li>';
+
+      stateChip.textContent = statusLabel(s.status === "asking" ? "asking" : s.status);
+      if (s.artifact) { card.hidden = false; frame.srcdoc = s.artifact; }
+    }
+
+    function statusLabel(status) {
+      return ({ pending: "منتظر", running: "شغال", done: "خلص", failed: "فشل", blocked: "موقوف", asking: "بتسأل", ready: "جاهز", paused: "وقفت", finished: "خلصت" })[status] || status;
+    }
+
+    document.getElementById("ag-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var input = document.getElementById("ag-input");
+      var text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      render();
+      Promise.resolve(CoreAgent.answer(text)).then(render).catch(function () { render(); });
+    });
+
+    document.getElementById("ag-run").addEventListener("click", async function () {
+      var btn = this;
+      btn.disabled = true;
+      CoreAgent.run().then(function () { render(); btn.disabled = false; })
+        .catch(function (error) { render(); btn.disabled = false; alert(error && error.message ? error.message : "خطأ"); });
+      setTimeout(render, 300);
+    });
+
+    document.getElementById("ag-reset").addEventListener("click", function () {
+      CoreAgent.reset();
+      CoreAgent.start();
+      card.hidden = true;
+      render();
+    });
+
+    document.getElementById("ag-download").addEventListener("click", function () {
+      var s = CoreAgent.state();
+      if (!s.artifact) return;
+      var blob = new Blob([s.artifact], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "نتيجة-الإيجنت.html";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    });
+
+    // الموديلات والمفاتيح
+    function refreshModelOptions() {
+      var list = [{ id: "local", label: "محلي (من غير مفتاح)" }].concat(CoreAgent.providers().map(function (p) {
+        var mark = p.paid ? " (مدفوع)" : (p.hasKey ? " ✓" : "");
+        return { id: p.id, label: p.label + mark };
+      }));
+      [["ag-build-model", "البناء"], ["ag-review-model", "المراجعة"]].forEach(function (pair) {
+        var sel = document.getElementById(pair[0]);
+        if (!sel) return;
+        var cur = sel.value;
+        var html = list.map(function (o) {
+          var label = o.id === "local" ? (pair[1] === "المراجعة" ? "قواعد محلية" : "محلي (من غير مفتاح)") : o.label;
+          return '<option value="' + o.id + '">' + label + "</option>";
+        }).join("");
+        sel.innerHTML = html;
+        var saved = CoreAgent.models();
+        var want = pair[0] === "ag-build-model" ? (saved.build || "local") : (saved.review || "local");
+        var valid = function (id) {
+          if (!id || !list.some(function (o) { return o.id === id; })) return false;
+          return id === "local" || CoreAgent.hasKey(id);
+        };
+        if (!valid(want)) want = valid(cur) ? cur : "local";
+        sel.value = want;
+        var field = pair[0] === "ag-build-model" ? "build" : "review";
+        if (saved[field] !== want) { saved[field] = want; CoreAgent.setModels(saved); }
+      });
+    }
+    function refreshModelNote() {
+      var cur = CoreAgent.models();
+      var ready = (cur.build === "local" || CoreAgent.hasKey(cur.build)) && (cur.review === "local" || CoreAgent.hasKey(cur.review));
+      document.getElementById("ag-models-note").textContent = ready ? "جاهز" : "محتاج مفتاح";
+      document.getElementById("ag-paid").textContent = ready
+        ? "المفاتيح بتفضل في الصفحة دي بس (مش متخزنة في المتصفح). المدفوع مقفول لحد ما تفتحه بنفسك."
+        : "الموديل المختار مالوش مفتاح — المسار المحلي شغال، وهنقول بصراحة إن المراجعة حصلت محليًا.";
+    }
+    function renderKeyList() {
+      var host = document.getElementById("ag-key-list");
+      if (!host) return;
+      var rows = window.CoreKeys ? CoreKeys.list() : [];
+      if (!rows.length) { host.innerHTML = ""; return; }
+      host.innerHTML = rows.map(function (row) {
+        return '<div class="ag-keyrow"><b>' + row.label + '</b> — <span dir="ltr">' + row.masked + "</span> " +
+          '<span class="ag-chip">في الذاكرة</span>' +
+          (row.free ? ' <span class="ag-hint">' + row.free + "</span>" : "") +
+          ' <button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-keydel="' + row.id + '">امسح</button></div>';
+      }).join("");
+    }
+    var purged = window.CoreKeys && CoreKeys.purgeLegacy ? CoreKeys.purgeLegacy() : 0;
+    if (purged) {
+      var legacy = document.getElementById("ag-key-msg");
+      if (legacy) legacy.textContent = "مسحت مفاتيح كانت متخزنة قبل كده في المتصفح — من دلوقتي المفتاح بيفضل في الصفحة دي بس.";
+    }
+    refreshModelOptions();
+    refreshModelNote();
+    renderKeyList();
+
+    document.getElementById("ag-key-detect").addEventListener("click", async function () {
+      var input = document.getElementById("ag-key-any");
+      var msg = document.getElementById("ag-key-msg");
+      var btn = this;
+      var key = input.value.trim();
+      if (!key) { msg.textContent = "الصق المفتاح الأول."; return; }
+      btn.disabled = true;
+      msg.textContent = "بقرأ شكل المفتاح على جهازك (من غير أي إرسال)…";
+      var res;
+      try { res = CoreKeys.detect(key); }
+      catch (e) { res = { ok: false, kind: "error", reason: "حصلت مشكلة وأنا بقرا المفتاح." }; }
+      btn.disabled = false;
+      if (!res || !res.ok) {
+        if (res && res.kind === "ambiguous") {
+          msg.textContent = res.reason;
+          var pick = document.createElement("div");
+          pick.id = "ag-pick";
+          pick.style.marginTop = "8px";
+          pick.innerHTML = res.candidates.map(function (c) {
+            return '<button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-pick="' + c.id + '">' + c.label + "</button>";
+          }).join(" ");
+          msg.appendChild(pick);
+          pick.querySelectorAll("[data-pick]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var id = b.getAttribute("data-pick");
+              var saved = CoreKeys.save(key, { provider: id });
+              if (!saved.ok) { msg.textContent = saved.reason; return; }
+              msg.textContent = "اتحفظ في ذاكرة الصفحة على إنه " + saved.entry.label + ". مفيش أي حاجة اتبعتت لحد.";
+              input.value = "";
+              refreshModelOptions();
+              refreshModelNote();
+              renderKeyList();
+            });
+          });
+          return;
+        }
+        if (res && res.kind === "forbidden") {
+          msg.textContent = "مش هحفظ المفتاح ده: " + res.reason;
+          return;
+        }
+        msg.textContent = (res && res.reason ? res.reason : "مش عارف المفتاح ده.");
+        return;
+      }
+      var saved2 = CoreKeys.save(key, res);
+      if (!saved2.ok) { msg.textContent = saved2.reason; return; }
+      /* المفتاح اللي اتعرف عليه يبقى هو موديل الشغل لو لسه محلي */
+      try {
+        var cur = CoreAgent.models();
+        var pid = (saved2.entry && saved2.entry.provider) || res.provider || "";
+        if (cur.build === "local" && pid) { cur.build = pid; CoreAgent.setModels(cur); }
+      } catch (e) {}
+      msg.textContent = "المفتاح ده بتاع " + res.label + " — عرفته من شكله على جهازك" + (res.detail ? " (" + res.detail + ")" : "") + ". اتحفظ في ذاكرة الصفحة بس، ومفيش حاجة اتبعتت لأي مزوّد." + (res.routable ? " واتظبط في المسار." : "");
+      input.value = "";
+      refreshModelOptions();
+      refreshModelNote();
+      renderKeyList();
+    });
+
+    document.getElementById("ag-key-list").addEventListener("click", function (event) {
+      var del = event.target.closest("[data-keydel]");
+      if (!del) return;
+      CoreKeys.remove(del.getAttribute("data-keydel"));
+      refreshModelOptions();
+      refreshModelNote();
+      renderKeyList();
+    });
+
+    document.getElementById("ag-build-model").addEventListener("change", function () {
+      var cur = CoreAgent.models();
+      cur.build = this.value;
+      CoreAgent.setModels(cur);
+      refreshModelNote();
+    });
+    document.getElementById("ag-review-model").addEventListener("change", function () {
+      var cur = CoreAgent.models();
+      cur.review = this.value;
+      CoreAgent.setModels(cur);
+      refreshModelNote();
+    });
+    document.getElementById("ag-paid-toggle").checked = CoreAgent.paidEnabled();
+    document.getElementById("ag-paid-toggle").addEventListener("change", function () {
+      CoreAgent.setPaid(this.checked);
+      refreshModelNote();
+    });
+
+    // الصوت
+    var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var mic = document.getElementById("ag-mic");
+    var hint = document.getElementById("ag-hint");
+    if (!Recognition) {
+      mic.disabled = true;
+      hint.textContent = "المتصفح ده مش بيدعم الكلام — اكتب عادي، وكل حاجة تانية شغالة.";
+    } else {
+      mic.addEventListener("click", function () {
+        var rec = new Recognition();
+        rec.lang = "ar-EG";
+        rec.interimResults = false;
+        hint.textContent = "بسمعك…";
+        rec.onresult = function (event) {
+          var text = event.results[0][0].transcript;
+          document.getElementById("ag-input").value = text;
+          hint.textContent = "اتكتب: " + text;
+        };
+        rec.onerror = function () { hint.textContent = "مش سامعك — جرّب تاني أو اكتب."; };
+        rec.onend = function () { if (hint.textContent === "بسمعك…") hint.textContent = "الإيجنت بيسأل، مش بيملا خانات."; };
+        try { rec.start(); } catch (e) { hint.textContent = "الميكروفون مش متاح دلوقتي."; }
+      });
+    }
+
+
+    if (window.CoreQuota) {
+      CoreQuota.register("groq", { label: "Groq", limit: 1000, unit: "طلب/يوم" });
+      CoreQuota.register("gemini", { label: "Gemini", limit: 1500, unit: "طلب/يوم" });
+      CoreQuota.register("openrouter", { label: "OpenRouter", limit: 50, unit: "طلب/يوم" });
+      CoreQuota.register("claude", { label: "Claude", limit: 0 });
+      CoreQuota.register("deepseek", { label: "DeepSeek", limit: 0 });
+
+      window.__renderQuota = function () {
+        var ids = ["groq", "gemini", "openrouter"];
+        var rows = ids.map(function (id) { return CoreQuota.state(id); }).filter(function (s) { return s.used > 0; });
+        var body = document.getElementById("ag-quota-body");
+        var card = document.getElementById("ag-quota-card");
+        if (!rows.length) { card.hidden = true; return; }
+        card.hidden = false;
+        body.innerHTML = rows.map(function (s) {
+          var pct = s.pct == null ? "—" : s.pct + "%";
+          return '<div class="ag-quota"><b>' + s.label + '</b> — باقي ' + pct + ' (تقدير محلي: ' + s.used + ' من ' + s.limit + ' ' + s.unit + ')' +
+            '<div class="ag-row" style="padding:6px 0 0"><button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-stop="' + s.id + '">وقّف المزوّد</button>' +
+            '<button class="ag-btn ag-btn--ghost ag-btn--sm" type="button" data-switch="' + s.id + '">حوّل لمزوّد تاني</button></div></div>';
+        }).join("");
+      };
+      CoreQuota.onAlert(function (alert) { window.__renderQuota(); });
+      document.getElementById("ag-quota-body").addEventListener("click", function (event) {
+        var stop = event.target.closest("[data-stop]");
+        var sw = event.target.closest("[data-switch]");
+        var m = CoreAgent.models();
+        if (stop) {
+          var id = stop.getAttribute("data-stop");
+          if (m.build === id) m.build = "local";
+          if (m.review === id) m.review = "local";
+        } else if (sw) {
+          var cur = sw.getAttribute("data-switch");
+          var alt = cur === "groq" ? "gemini" : "groq";
+          if (m.build === cur) m.build = alt;
+          if (m.review === cur) m.review = alt;
+        } else { return; }
+        CoreAgent.setModels(m);
+        document.getElementById("ag-build-model").value = m.build;
+        document.getElementById("ag-review-model").value = m.review;
+        window.__renderQuota();
+      });
+    }
+
+    CoreAgent.start();
+    render();
+    if (window.__renderQuota) window.__renderQuota();
+
+    if (window.CoreShell) CoreShell.mount({ name: "إيجنت", logo: "../shared/logo.svg", hub: "../hub/" });
+  })();
+</script>
+<script>
+(function () {
+  "use strict";
+  var wrap = document.querySelector(".ag-wrap");
+  var nav = document.getElementById("ag-nav");
+  var back = document.getElementById("ag-nav-back");
+  if (!wrap || !nav) return;
+  function show(view) {
+    wrap.classList.remove("ag-v-chat", "ag-v-plan", "ag-v-models");
+    wrap.classList.add("ag-v-" + view);
+    [].forEach.call(nav.querySelectorAll("[data-ag-view]"), function (b) {
+      b.classList.toggle("ag-nav--on", b.getAttribute("data-ag-view") === view);
+    });
+    back.hidden = view === "chat";
+    try { window.CoreTenant.set("agent.view", view); } catch (e) {}
+  }
+  nav.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ag-view]");
+    if (!b) return;
+    show(b.getAttribute("data-ag-view"));
+  });
+  back.addEventListener("click", function () { show("chat"); });
+  show("chat");
+})();
+</script>
+<script>
+/* قواعد التعلم في اللوحة: بتقرا نفس الملف اللي الإيجنت بيقراه قبل كل تشغيل */
+(function () {
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  var count = document.getElementById("ag-rules-count");
+  var list = document.getElementById("ag-rules-list");
+  var note = document.getElementById("ag-rules-note");
+  if (!count || !list) return;
+  fetch("../agent/rules.json", { cache: "no-store" })
+    .then(function (response) { return response.ok ? response.json() : null; })
+    .then(function (data) {
+      var items = (data && data.items) || [];
+      var live = items.filter(function (r) { return !r.disabled; });
+      count.textContent = live.length + " مفعّلة";
+      if (!live.length) {
+        list.innerHTML = '<li class="ag-step">مفيش قواعد لسه — أول فشل هيسجّل واحدة.</li>';
+        return;
+      }
+      list.innerHTML = live.slice(-6).reverse().map(function (rule) {
+        var hits = rule.hits ? " · اتطبقت " + rule.hits + " مرة" : "";
+        var why = rule.why ? "<br><span class=\"ag-hint\">" + esc(rule.why) + "</span>" : "";
+        return '<li class="ag-step"><span class="ag-step__title">#' + rule.id + " — " + esc(rule.text) + hits + why + "</span></li>";
+      }).join("");
+      note.textContent = "القواعد دي بتتحقن في برومبت كل تشغيل — مش مجرد ملاحظات.";
+    })
+    .catch(function () { count.textContent = "مش مقروء"; });
+})();
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
+</body>
+</html>

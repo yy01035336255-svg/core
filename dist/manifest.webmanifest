@@ -1,0 +1,24 @@
+{
+  "name": "مستر يوسف — لوحة التحكم",
+  "short_name": "مستر يوسف",
+  "description": "محادثة ذكية بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها في مكان واحد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?src=app",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f6f5f2",
+  "theme_color": "#0f6b5c",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "محادثة جديدة", "url": "./?src=app&tab=ai" },
+    { "name": "الأتمتة", "url": "./?src=app&tab=automation" }
+  ]
+}

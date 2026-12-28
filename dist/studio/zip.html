@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f2">
+  <meta name="description" content="ارفع زيب المشروع، اختار نوعه، واضغط اشتغل — المنصة تفك الزيب، تبني، وتنشر، وتديك لينك شغال.">
+  <title>مشروع من زيب — مستر يوسف</title>
+  <link rel="icon" href="../icon-192.png">
+  <link rel="stylesheet" href="../shared/brand.css">
+  <style>
+    :root { --line: #e4e2da; --ink: #0f1725; --muted: #6b7484; --ok: #111111; --bad: #b4232a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f6f5f2; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    .bar { background: #fff; border-bottom: 1px solid var(--line); }
+    .bar-in { max-width: 900px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+    .brand .mark { width: 34px; height: 34px; border-radius: 10px; background: #111111; display: grid; place-items: center; }
+    .brand .mark svg { width: 20px; height: 20px; fill: #fff; }
+    .brand strong { display: block; font-size: 15px; }
+    .brand small { display: block; font-size: 11.5px; color: var(--muted); }
+    main { max-width: 900px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+    h2 { font-size: 14px; margin: 0 0 10px; }
+    .drop { border: 1.5px dashed #c9c6bb; border-radius: 14px; padding: 18px; text-align: center; cursor: pointer; transition: .15s; }
+    .drop.on { border-color: var(--ok); background: #f2f8f6; }
+    .drop b { display: block; font-size: 14px; margin-bottom: 4px; }
+    .drop span { font-size: 12px; color: var(--muted); }
+    .drop input { display: none; }
+    .file { margin-top: 10px; font-size: 12.5px; color: var(--ok); font-weight: 700; }
+    .file.bad { color: var(--bad); }
+    .kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+    .kinds label { border: 1px solid var(--line); border-radius: 11px; padding: 9px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .kinds input { accent-color: var(--ok); }
+    .kinds label:has(input:checked) { border-color: var(--ok); background: #f2f8f6; color: var(--ok); }
+    .hint { font-size: 11.5px; color: var(--muted); line-height: 1.8; margin: 8px 0 0; }
+    button.go { width: 100%; margin-top: 12px; font: inherit; font-size: 15px; font-weight: 800; color: #fff; background: #111111; border: 0; border-radius: 12px; padding: 14px; cursor: pointer; }
+    button.go[disabled] { background: #b9c4c0; cursor: default; }
+    ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    ol.steps li { display: flex; gap: 9px; font-size: 13px; line-height: 1.6; align-items: flex-start; }
+    ol.steps li .i { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; border: 2px solid #cfd6d3; margin-top: 1px; display: grid; place-items: center; font-size: 11px; }
+    ol.steps li.run .i { border-color: #facc15; border-top-color: transparent; animation: spin .8s linear infinite; }
+    ol.steps li.ok .i { border: 0; background: var(--ok); color: #fff; }
+    ol.steps li.bad .i { border: 0; background: var(--bad); color: #fff; }
+    ol.steps li small { color: var(--muted); display: block; font-size: 11.5px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .msg { margin-top: 12px; font-size: 13px; line-height: 1.9; }
+    .msg.bad { background: #fdf3f3; border: 1px solid #f0c9cb; color: var(--bad); border-radius: 12px; padding: 11px 13px; }
+    .msg.ok { background: #f2f8f6; border: 1px solid #c6e0d8; color: var(--ok); border-radius: 12px; padding: 11px 13px; }
+    .msg b { display: block; margin-bottom: 4px; }
+    pre.log { margin: 10px 0 0; background: #0f1725; color: #d7e2ea; font-size: 11px; line-height: 1.6; border-radius: 10px; padding: 10px; overflow: auto; max-height: 190px; direction: ltr; text-align: left; white-space: pre-wrap; }
+    pre.log:empty { display: none; }
+    .result { margin-top: 12px; display: none; }
+    .result.show { display: block; }
+    .result .url { display: block; font-size: 12px; direction: ltr; text-align: left; background: #f4f3ee; border: 1px solid var(--line); border-radius: 10px; padding: 10px; overflow-wrap: anywhere; color: #26313f; }
+    .result .acts { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+    .result a.btn { flex: 1; text-align: center; text-decoration: none; font-size: 13px; font-weight: 800; color: #fff; background: #111111; border-radius: 11px; padding: 12px; }
+    .result a.btn.alt { background: #fff; color: #111111; border: 1px solid #e5e0d4; }
+    ul.builds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    ul.builds li { border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    ul.builds a { color: #111111; font-weight: 800; text-decoration: none; }
+    ul.builds .t { color: var(--muted); font-size: 11px; }
+    .tok { margin-top: 12px; display: none; }
+    .tok.show { display: block; }
+    .tok input { width: 100%; font: inherit; font-size: 12px; direction: ltr; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+    .tok button { margin-top: 8px; font: inherit; font-size: 12.5px; font-weight: 800; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+    .empty { font-size: 12.5px; color: var(--muted); }
+  </style>
+<style id='ui-icons'>.ui-ic{width:1.15em;height:1.15em;vertical-align:-0.2em;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="index.html" title="استوديو البناء">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l9 5v8l-9 5-9-5V8z" opacity=".9"/></svg></span>
+      <span><strong>مشروع من زيب</strong><small>ارفع · اختار النوع · اشتغل</small></span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>١) المشروع</h2>
+    <label class="drop" id="drop">
+      <b>اختار ملف زيب (.zip)</b>
+      <span>أو اسحب الملف وارميه هنا</span>
+      <input type="file" id="zip" accept=".zip,application/zip">
+    </label>
+    <div class="file" id="zipinfo"></div>
+
+    <h2 style="margin-top:16px">٢) النوع</h2>
+    <div class="kinds" id="kinds">
+      <label><input type="radio" name="kind" value="static" checked> موقع ثابت</label>
+      <label><input type="radio" name="kind" value="web"> تطبيق ويب (npm)</label>
+      <label><input type="radio" name="kind" value="python"> برنامج بايثون</label>
+      <label><input type="radio" name="kind" value="flutter"> تطبيق فلاتر</label>
+    </div>
+    <p class="hint" id="detect">النوع بيتحدد لوحده من ملفات الزيب — وتقدر تغيّره.</p>
+
+    <button class="go" id="run" type="button" disabled>اشتغل</button>
+
+    <div class="tok" id="tok">
+      <p class="hint" style="margin-top:12px"><b>محتاج مفتاح جيت هاب مرة واحدة</b><br>عشان المشروع يتنشر على حسابك. المفتاح بيتحفظ على جهازك بس.</p>
+      <input type="password" id="tokv" placeholder="github token (Contents: Read and write)" autocomplete="off">
+      <button type="button" id="toksave">احفظ المفتاح</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>٣) الحالة</h2>
+    <ol class="steps" id="steps"></ol>
+    <div id="msg" class="msg"></div>
+    <pre class="log" id="log"></pre>
+    <div class="result" id="result">
+      <span class="url" id="url"></span>
+      <div class="acts">
+        <a class="btn" id="open" href="#" target="_blank" rel="noopener">افتح الموقع</a>
+        <a class="btn alt" id="again" href="#">مشروع تاني</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>آخر المشاريع</h2>
+    <ul class="builds" id="builds"></ul>
+    <div class="empty" id="bempty">لسه مفيش مشاريع اتبنت من هنا.</div>
+  </section>
+</main>
+
+<script src="../project/vendor/jszip.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var OWNER = "yy01035336255-svg";
+  var REPO = "core";
+  var BRANCH = "main";
+  var PAGES = "https://" + OWNER + ".github.io/" + REPO + "/sites/";
+  var API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
+  var MAX_FILES = 220;
+  var MAX_BYTES = 14 * 1024 * 1024;
+  var SKIP = /(^|\/)(__MACOSX|\.git|node_modules|\.DS_Store|Thumbs\.db)(\/|$)/i;
+  var BUILDS_KEY = "studio.zip.builds";
+  var TOKEN_KEYS = ["path.gh.token", "core.gh.videoToken"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { file: null, entries: [], kind: "static", touched: false, running: false };
+
+  /* ---------- المفتاح ---------- */
+
+  function token() {
+    for (var i = 0; i < TOKEN_KEYS.length; i += 1) {
+      try {
+        var v = String(localStorage.getItem(TOKEN_KEYS[i]) || "").trim();
+        if (v) return v;
+      } catch (e) {}
+    }
+    return "";
+  }
+
+  function needToken() {
+    $("tok").classList.add("show");
+  }
+
+  $("toksave").addEventListener("click", function () {
+    var v = String($("tokv").value || "").trim();
+    if (!v) return;
+    try { localStorage.setItem("path.gh.token", v); } catch (e) {}
+    $("tokv").value = "";
+    $("tok").classList.remove("show");
+    say("المفتاح اتحفظ على الجهاز — دوس «اشتغل» تاني.", "");
+  });
+
+  /* ---------- أدوات ---------- */
+
+  function esc(text) {
+    return String(text == null ? "" : text).replace(/[&<>"]/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c];
+    });
+  }
+
+  function slugOf(name) {
+    var base = String(name || "project").replace(/\.zip$/i, "").toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28) || "project";
+    var stamp = Date.now().toString(36).slice(-4);
+    return base + "-" + stamp;
+  }
+
+  function api(path, options) {
+    var opts = options || {};
+    var headers = {
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    };
+    if (token()) headers.Authorization = "Bearer " + token();
+    return fetch(API + path, {
+      method: opts.method || "GET",
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text.slice(0, 200) }; }
+        if (response.status === 401 || response.status === 403) {
+          throw new Error("المفتاح مش مسموح له يكتب في المستودع — اتأكد إن صلاحية Contents = Read and write.");
+        }
+        if (!response.ok) {
+          throw new Error("جيت هاب رفض الطلب (" + response.status + ")" + (data && data.message ? ": " + data.message : ""));
+        }
+        return data;
+      });
+    });
+  }
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* ---------- خطوات الحالة ---------- */
+
+  var stepEls = {};
+  function step(key, label, note) {
+    if (!stepEls[key]) {
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="i"></span><span class="x"><b>' + esc(label) + "</b><small></small></span>";
+      $("steps").appendChild(li);
+      stepEls[key] = li;
+    }
+    var li2 = stepEls[key];
+    li2.className = "run";
+    if (note) li2.querySelector("small").textContent = note;
+    return li2;
+  }
+  function stepDone(key, note, bad) {
+    var li = stepEls[key];
+    if (!li) return;
+    li.className = bad ? "bad" : "ok";
+    li.querySelector(".i").textContent = bad ? "" : "";
+    if (note) li.querySelector("small").textContent = note;
+  }
+  function say(text, tone) {
+    var box = $("msg");
+    box.className = "msg" + (tone ? " " + tone : "");
+    box.innerHTML = text;
+  }
+
+  /* ---------- قراءة الزيب ---------- */
+
+  function detect(paths) {
+    var has = function (re) { return paths.some(function (p) { return re.test(p); }); };
+    if (has(/(^|\/)pubspec\.yaml$/i)) return "flutter";
+    if (has(/(^|\/)package\.json$/i)) return "web";
+    if (has(/(^|\/)requirements\.txt$/i) || has(/\.py$/i)) return "python";
+    return "static";
+  }
+
+  function pickKind(kind) {
+    state.kind = kind;
+    var input = document.querySelector('#kinds input[value="' + kind + '"]');
+    if (input) input.checked = true;
+  }
+
+  function readZip(file) {
+    if (!window.JSZip) {
+      say("<b>مش قادر أقرا الزيب</b>مكتبة فك الضغط مش متحمّلة — حدّث الصفحة وجرّب تاني.", "bad");
+      return Promise.reject(new Error("no jszip"));
+    }
+    return file.arrayBuffer().then(function (buffer) {
+      return window.JSZip.loadAsync(buffer).then(function (zip) {
+        var paths = [];
+        var total = 0;
+        var skipped = 0;
+        zip.forEach(function (rel, entry) {
+          if (entry.dir) return;
+          if (SKIP.test(rel)) { skipped += 1; return; }
+          paths.push(rel.replace(/^\/+/, ""));
+          total += (entry._data && entry._data.uncompressedSize) || 0;
+        });
+        if (!paths.length) throw new Error("الزيب فاضي — مفيش ملفات جواه.");
+        if (paths.length > MAX_FILES) throw new Error("الزيب فيه " + paths.length + " ملف — الحد الأقصى " + MAX_FILES + " ملف.");
+        return { paths: paths, total: total, skipped: skipped, bytes: new Uint8Array(buffer), raw: buffer };
+      });
+    });
+  }
+
+  /* ---------- الرفع ---------- */
+
+  function toBase64(bytes) {
+    var out = "";
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(out);
+  }
+
+  /* ---------- التخزين الخاص (Supabase) ----------
+     الزيب مش بيروح للمستودع العام خالص: بيرفع على بَكِت خاص في حساب
+     المستخدم، والسيرفر بياخده برابط موقّع مؤقت، وبعد البناء بيتمسح. */
+
+  /* المشروع القديم (Supabase) اتشال — الرفع السحابي مقفول لحد ما يتربط بمساحة تانية. */
+  var SB = "";
+  var BUCKET = "sites";
+
+  function session() {
+    try {
+      var raw = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (!raw) return null;
+      var token = raw.token || raw.access_token || "";
+      var uid = raw.uid || (raw.user && raw.user.id) || "";
+      if (!token || !uid) return null;
+      return { token: token, uid: uid };
+    } catch (e) { return null; }
+  }
+
+  function storageUpload(sess, slug, bytes) {
+    var path = sess.uid + "/studio/" + slug + ".zip";
+    return fetch(SB + "/storage/v1/object/" + BUCKET + "/" + path, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + sess.token,
+        "Content-Type": "application/zip",
+        "x-upsert": "true"
+      },
+      body: bytes
+    }).then(function (response) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("الحساب مش مسموح له يرفع — سجّل دخولك من في اللوحة وجرّب تاني.");
+      }
+      if (!response.ok) throw new Error("رفع الزيب فشل (HTTP " + response.status + ") — جرّب تاني.");
+      return path;
+    });
+  }
+
+  function signZip(sess, path) {
+    return fetch(SB + "/storage/v1/object/sign/" + BUCKET + "/" + path, {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + sess.token, "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 3600 })
+    }).then(function (response) {
+      if (!response.ok) throw new Error("مقدرتش أجهّز رابط مؤقت للزيب (HTTP " + response.status + ").");
+      return response.json();
+    }).then(function (body) {
+      if (!body || !body.signedURL) throw new Error("الرابط المؤقت مرجعش من التخزين.");
+      return SB + "/storage/v1" + body.signedURL;
+    });
+  }
+
+  function dropZip(sess, path) {
+    if (!sess || !path) return Promise.resolve(false);
+    return fetch(SB + "/storage/v1/object/" + BUCKET + "/" + path, {
+      method: "DELETE",
+      headers: { "Authorization": "Bearer " + sess.token }
+    }).then(function (response) { return response.ok; }).catch(function () { return false; });
+  }
+
+  /* ---------- متابعة البناء ---------- */
+
+  function readStatus(slug) {
+    var path = "/contents/.studio/out/" + slug + ".json?ref=" + BRANCH + "&t=" + Date.now();
+    return fetch(API + path, {
+      cache: "no-store",
+      headers: { "Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json", "Cache-Control": "no-cache" }
+    }).then(function (response) {
+      if (!response.ok) return null;
+      return response.json().then(function (data) {
+        try {
+          var text = atob(String(data.content || "").replace(/\s/g, ""));
+          return JSON.parse(decodeURIComponent(escape(text)));
+        } catch (e) { return null; }
+      });
+    }).catch(function () { return null; });
+  }
+
+  var lastStepKey = "";
+  function waitBuild(slug, deadline) {
+    return readStatus(slug).then(function (body) {
+      if (!body) {
+        if (Date.now() > deadline) throw new Error("السيرفر ماردّش في الوقت المتوقع — افتح Actions وشوف البناء.");
+        return sleep(4000).then(function () { return waitBuild(slug, deadline); });
+      }
+      if (body.state === "failed") {
+        return { failed: true, body: body };
+      }
+      if (body.state === "ok") return { failed: false, body: body };
+      var key = "build-" + (body.step || "بناء");
+      if (key !== lastStepKey) {
+        if (lastStepKey && stepEls[lastStepKey]) stepDone(lastStepKey, "خلص");
+        lastStepKey = key;
+        step(key, body.step || "البناء في السيرفر", body.message || "");
+      } else if (stepEls[key]) {
+        stepEls[key].querySelector("small").textContent = body.message || "";
+      }
+      if ($("log")) $("log").textContent = body.log || "";
+      return sleep(4000).then(function () { return waitBuild(slug, deadline); });
+    });
+  }
+
+  function deploy() {
+    return api("/actions/workflows/deploy.yml/dispatches", { method: "POST", body: { ref: BRANCH } }).catch(function () { return null; });
+  }
+
+  /* ---------- التشغيل ---------- */
+
+  function reset() {
+    $("steps").innerHTML = "";
+    stepEls = {};
+    lastStepKey = "";
+    $("log").textContent = "";
+    $("result").classList.remove("show");
+    say("", "");
+  }
+
+  function remember(build) {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(BUILDS_KEY) || "[]") || []; } catch (e) { list = []; }
+    list.unshift(build);
+    list = list.slice(0, 8);
+    try { localStorage.setItem(BUILDS_KEY, JSON.stringify(list)); } catch (e) {}
+    renderBuilds();
+  }
+
+  function renderBuilds() {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(BUILDS_KEY) || "[]") || []; } catch (e) { list = []; }
+    $("bempty").style.display = list.length ? "none" : "block";
+    $("builds").innerHTML = list.map(function (item) {
+      return '<li><span><b>' + esc(item.title || item.slug) + '</b><br><span class="t">' + esc(item.kindLabel || item.kind || "") +
+        " · " + esc(item.when || "") + "</span></span>" +
+        (item.url ? '<a href="' + esc(item.url) + '" target="_blank" rel="noopener">افتح</a>' : "");
+    }).join("");
+  }
+
+  function run() {
+    if (state.running) return;
+    if (!state.file) { say("اختار ملف زيب الأول.", "bad"); return; }
+    if (!token()) { needToken(); say("محتاج مفتاح جيت هاب عشان المشروع يتنشر على حسابك.", "bad"); return; }
+    if (!SB) { say("<b>التخزين السحابي متوقف</b>الرفع محتاج مساحة تخزين على حسابك، وهي متقفلة دلوقتي.", "bad"); return; }
+
+    state.running = true;
+    $("run").disabled = true;
+    $("run").textContent = "شغال…";
+    reset();
+
+    var slug = slugOf(state.file.name);
+    var title = String(state.file.name || "").replace(/\.zip$/i, "").slice(0, 50) || slug;
+    var kind = state.kind;
+    var kindLabel = ({ static: "موقع ثابت", web: "تطبيق ويب", python: "برنامج بايثون", flutter: "تطبيق فلاتر" })[kind] || kind;
+    var zipInfo = { files: 0, total: 0 };
+    var sess = session();
+    var zipPath = "";
+    var zipUrl = "";
+    if (!sess) {
+      state.running = false;
+      $("run").disabled = false;
+      $("run").textContent = "اشتغل";
+      say("<b>محتاج تدخل بحسابك الأول</b>الزبيب بيتحفظ في تخزين خاص على حسابك، فافتح اللوحة وسجّل دخولك من  → الحساب والمزامنة، وبعدها ارجع هنا.", "bad");
+      return;
+    }
+
+    step("zip", "قراءة الزيب", state.file.name);
+    readZip(state.file).then(function (out) {
+      zipInfo = out;
+      stepDone("zip", out.paths.length + " ملف · " + Math.round(out.bytes.length / 1024) + " كيلو" + (out.skipped ? " · اتجاهل " + out.skipped : ""));
+      if (out.bytes.length > MAX_BYTES) throw new Error("الزيب كبير (" + Math.round(out.bytes.length / 1048576) + " ميجا) — الحد " + Math.round(MAX_BYTES / 1048576) + " ميجا.");
+      var auto = detect(out.paths);
+      if (!state.touched) { kind = auto; pickKind(auto); }
+      step("upload", "رفع الزيب", "بيروح لتخزين خاص على حسابك — مش للمستودع");
+      return storageUpload(sess, slug, out.bytes);
+    }).then(function (path) {
+      zipPath = path;
+      stepDone("upload", "اترفع في مكان خاص");
+      step("sign", "رابط مؤقت", "بجهّز رابط موقّع للسيرفر (ساعة واحدة)");
+      return signZip(sess, path);
+    }).then(function (signed) {
+      zipUrl = signed;
+      stepDone("sign", "الرابط جاهز");
+      step("dispatch", "تشغيل البناء", "ببعت الطلب للسيرفر");
+      return api("/actions/workflows/studio-build.yml/dispatches", {
+        method: "POST",
+        body: { ref: BRANCH, inputs: { slug: slug, kind: kind, title: title, zip_url: zipUrl } }
+      });
+    }).then(function () {
+      stepDone("dispatch", "البناء اشتغل");
+      return waitBuild(slug, Date.now() + 15 * 60 * 1000);
+    }).then(function (result) {
+      var body = result.body || {};
+      if (result.failed) {
+        stepDone("build-" + (body.step || "بناء"), body.message || "فشل", true);
+        $("log").textContent = body.log || body.reason || "";
+        say("<b>البناء وقف: " + esc(body.step || "") + "</b>" + esc(body.message || "") +
+          (body.reason ? "<br><span style='font-size:11.5px'>السبب: " + esc(String(body.reason).split("\n").slice(-3).join(" ")) + "</span>" : ""), "bad");
+        remember({ slug: slug, title: title, kind: kind, kindLabel: kindLabel, url: "", when: new Date().toLocaleString("ar-EG") });
+        return null;
+      }
+      stepDone("build-" + (body.step || "البناء"), body.note || "");
+      var url = body.url || (PAGES + slug + "/");
+      step("cleanup", "مسح الزيب", "بمسح نسخة الزيب من التخزين");
+      step("deploy", "النشر على الموقع", "بجهّز الصفحة على لينك");
+      return deploy().then(function () { return sleep(4000); }).then(function () {
+        stepDone("deploy", "اللينك جاهز");
+        $("url").textContent = url;
+        $("open").href = url;
+        $("result").classList.add("show");
+        say("<b>تم — النتيجة جاهزة</b>" + esc(body.message || "") +
+          (body.files ? " · " + body.files + " ملف" : "") + "<br><span style='font-size:11.5px'>لو اللينك لسه مش فاتح، استنى دقيقة وجرّب تاني (جيت هاب بينشر ببطء شوية).</span>", "ok");
+        remember({ slug: slug, title: title, kind: kind, kindLabel: kindLabel, url: url, when: new Date().toLocaleString("ar-EG") });
+        return null;
+      });
+    }).catch(function (error) {
+      var message = error && error.message ? error.message : String(error);
+      var open = Object.keys(stepEls).filter(function (k) { return stepEls[k].className === "run"; })[0];
+      if (open) stepDone(open, "وقف هنا", true);
+      say("<b>وقفت</b>" + esc(message), "bad");
+    }).then(function () {
+      // مهم: الزيب يتمسح من التخزين بعد البناء مهما كانت النتيجة
+      return dropZip(sess, zipPath).then(function (gone) {
+        if (gone) stepDone("cleanup", "الزيب اتمسح من التخزين");
+      });
+    }).then(function () {
+      state.running = false;
+      $("run").disabled = false;
+      $("run").textContent = "اشتغل";
+    });
+  }
+
+  /* ---------- الأحداث ---------- */
+
+  $("zip").addEventListener("change", function (event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!/\.zip$/i.test(file.name)) {
+      $("zipinfo").className = "file bad";
+      $("zipinfo").textContent = "الملف لازم يكون .zip";
+      $("run").disabled = true;
+      return;
+    }
+    state.file = file;
+    $("zipinfo").className = "file";
+    $("zipinfo").textContent = file.name + " · " + Math.round(file.size / 1024) + " كيلو";
+    $("run").disabled = false;
+    // تحديد النوع مبدئيًا من غير فك الضغط الكامل
+    state.file.arrayBuffer().then(function (buffer) {
+      if (!window.JSZip) return;
+      return window.JSZip.loadAsync(buffer).then(function (zip) {
+        var paths = [];
+        zip.forEach(function (rel, entry) { if (!entry.dir && !SKIP.test(rel)) paths.push(rel); });
+        var kind = detect(paths);
+        pickKind(kind);
+        $("detect").textContent = "اتحدد لوحده: " + ({ static: "موقع ثابت", web: "تطبيق ويب (npm)", python: "برنامج بايثون", flutter: "تطبيق فلاتر" })[kind] + " · " + paths.length + " ملف — تقدر تغيّره.";
+      });
+    }).catch(function () {});
+  });
+
+  $("drop").addEventListener("dragover", function (event) { event.preventDefault(); $("drop").classList.add("on"); });
+  $("drop").addEventListener("dragleave", function () { $("drop").classList.remove("on"); });
+  $("drop").addEventListener("drop", function (event) {
+    event.preventDefault();
+    $("drop").classList.remove("on");
+    var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (!file) return;
+    var input = $("zip");
+    try {
+      var dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    } catch (e) {}
+    state.file = file;
+    $("zipinfo").className = "file";
+    $("zipinfo").textContent = file.name + " · " + Math.round(file.size / 1024) + " كيلو";
+    $("run").disabled = false;
+    input.dispatchEvent(new Event("change"));
+  });
+
+  $("run").addEventListener("click", run);
+  $("again").addEventListener("click", function () {
+    state.file = null;
+    $("zip").value = "";
+    $("zipinfo").textContent = "";
+    $("run").disabled = true;
+    reset();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#kinds input'), function (input) {
+    input.addEventListener("change", function () { state.kind = input.value; state.touched = true; });
+  });
+
+  if (!token()) needToken();
+  renderBuilds();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,558 @@
+/* ============================================================
+   المخزن — التنسيق
+   أبيض وأصفر: خلفية بيضاء، وأصفر رفيع على الجنب أو خط تحت.
+   من اليمين لليسار، أرقام لاتينية.
+   ============================================================ */
+
+:root {
+  --bg: #FFFCF5;
+  --paper: #FFFAEB;
+  --paper-2: #FFF6D6;
+  --paper-3: #FFFDF7;
+  --ink: #141414;
+  --ink-2: #5C5A54;
+  --ink-3: #8A877E;
+  --line: #F0E7D3;
+  --line-2: #E7DCBE;
+  --yellow: #FACC15;
+  --yellow-soft: #FFF6D6;
+  --yellow-line: #EBD9A4;
+  --radius: 14px;
+  --tap: 48px;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  font-variant-numeric: lining-nums tabular-nums;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+[hidden] { display: none !important; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* ---------------- الترويسة: بيضاء بشريط أصفر رفيع ---------------- */
+.top {
+  position: relative;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 14px 18px 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.top::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--yellow);
+}
+
+.top .inner {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--yellow-soft);
+  border: 1px solid var(--yellow-line);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+
+.logo svg { display: block; }
+
+.head-text { min-width: 0; }
+
+.top h1 {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+.top .sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-top: 1px;
+}
+
+.back {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: var(--paper-3);
+  border: 1px solid var(--line-2);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back:active { background: var(--yellow-soft); }
+
+/* ---------------- الحاوية ---------------- */
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 14px 0;
+}
+
+/* ---------------- الشريط العلوي ---------------- */
+.bar {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 13px 18px 13px 14px;
+}
+
+.bar::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--yellow);
+}
+
+.count {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.count b {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.legend { margin-top: 6px; }
+
+.legend summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  min-height: 32px;
+  display: list-item;
+  padding-inline-start: 4px;
+}
+
+.legend summary::marker { color: var(--ink-3); }
+
+.legend ul {
+  margin-top: 6px;
+  display: grid;
+  gap: 6px;
+}
+
+.legend li {
+  font-size: 13px;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------------- العناوين ---------------- */
+.sect {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 22px 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sect::before {
+  content: "";
+  width: 4px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--yellow);
+  flex: 0 0 auto;
+}
+
+.sect::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* ---------------- الشبكة ---------------- */
+.grid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 680px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------------- الكارت ---------------- */
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.ico {
+  flex: 0 0 auto;
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  background: var(--yellow-soft);
+  border: 1px solid var(--yellow-line);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+
+.ico svg { display: block; }
+
+.ttl {
+  min-width: 0;
+  flex: 1;
+}
+
+.ttl h3 {
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+/* ---------------- الحالة ---------------- */
+.chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.chip--working {
+  background: var(--yellow-soft);
+  color: #6B5300;
+  border: 1px solid var(--yellow-line);
+}
+
+.chip--partial {
+  background: var(--paper-3);
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+}
+
+.chip--stopped {
+  background: #F4F1E8;
+  color: var(--ink-3);
+  border: 1px solid var(--line-2);
+}
+
+.desc {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.since {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+/* ---------------- الأزرار ---------------- */
+.acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  min-height: var(--tap);
+  padding: 0 16px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1;
+}
+
+/* الحركة الأساسية: أسود */
+.btn--primary {
+  background: var(--ink);
+  color: #FFFFFF;
+  border-color: var(--ink);
+}
+
+.btn--primary:active { background: #000; }
+
+/* التأكيد والانتقال: أصفر فاتح */
+.btn--confirm,
+.btn--go {
+  background: var(--yellow-soft);
+  color: var(--ink);
+  border-color: var(--yellow);
+}
+
+.btn--confirm:active,
+.btn--go:active { background: #FFF3D0; }
+
+/* إلغاء وتراجع: أبيض */
+.btn--ghost {
+  background: var(--paper-3);
+  color: var(--ink-2);
+  border-color: var(--line-2);
+}
+
+.btn--ghost:active { background: var(--yellow-soft); }
+
+.link {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+}
+
+/* ---------------- تأكيد الرجوع ---------------- */
+.confirm {
+  border: 1px solid var(--yellow-line);
+  background: var(--yellow-soft);
+  border-radius: 12px;
+  padding: 11px;
+  display: grid;
+  gap: 9px;
+}
+
+.confirm p {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.confirm .row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.confirm .btn { flex: 1 1 130px; }
+
+/* ---------------- تم ---------------- */
+.done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--yellow-soft);
+  border: 1px solid var(--yellow-line);
+  border-radius: 11px;
+  padding: 7px 10px;
+}
+
+.done::before {
+  content: "";
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--yellow);
+  flex: 0 0 auto;
+}
+
+/* ---------------- جسم الكارت بعد الرجوع ---------------- */
+.card-body {
+  display: grid;
+  gap: 9px;
+  margin-top: auto;
+}
+
+/* ---------------- حالات فاضية ---------------- */
+.empty {
+  font-size: 14px;
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius);
+  padding: 18px 14px;
+  text-align: center;
+}
+
+.foot {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin: 22px 4px 0;
+  text-align: center;
+}
+
+/* ---------------- مخفي بصريًا لقارئ الشاشة ---------------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+/* ---------------- الملفات: فلتر وبحث ---------------- */
+.files-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 4px 10px;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fchip {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--paper-3);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.fchip[aria-pressed="true"] {
+  background: var(--paper-2);
+  border-color: var(--yellow);
+  color: var(--ink);
+}
+
+.search {
+  flex: 1 1 170px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line-2);
+  background: var(--paper-3);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.search::placeholder { color: var(--ink-3); }
+
+.search:focus {
+  border-color: var(--yellow);
+  outline: none;
+}
+
+.count-line {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin: 0 4px 8px;
+}
+
+.meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: border-color .15s ease; }
+  .btn { transition: background .15s ease, border-color .15s ease; }
+}

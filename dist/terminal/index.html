@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <script src="../shared/tool-gate.js?v=3.99.3476" data-tool="page-terminal" data-name="الطرفية"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الطرفية — مستر يوسف</title>
+<meta name="description" content="طرفية مستقلة: محرك أوامر آمن في المتصفح + تنفيذ حقيقي على GitHub Actions من غير أي مفتاح.">
+<meta name="theme-color" content="#faf8f2">
+<link rel="stylesheet" href="terminal.css?v=3.99.3476">
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">›_</span>
+    <div class="brand__txt">
+      <h1>الطرفية</h1>
+      <p>مستر يوسف — محرك أوامر</p>
+    </div>
+  </div>
+  <div class="bar__side">
+    <span class="chip" id="ver" title="إصدار المنصة">v—</span>
+    <span class="chip chip--live" id="net" title="حالة الشبكة"><i></i><span id="net-txt">محلي</span></span>
+  </div>
+</header>
+
+<div class="notice" id="notice" role="note">
+  <b>دي مش شل حقيقي على جهازك.</b>
+  <span>الأوامر المحلية بتشتغل جوه المتصفح على نظام ملفات وهمي، والجلسة بتتحفظ لوحدها. أوامر السيرفر بتتنفذ على GitHub Actions (أوبونتو) بقائمة مسموحة، مهلة 20 ثانية، وسقف للمخرجات، ومن غير أي مفتاح بتاعك. الصق كذا أمر مرة واحدة وبيتنفذوا واحد ورا التاني.</span>
+  <button type="button" id="notice-x" aria-label="إخفاء التنبيه">×</button>
+</div>
+
+<main class="term">
+  <div class="screen" id="screen" role="log" aria-live="polite" aria-label="مخرجات الطرفية"></div>
+
+  <form class="cmdline" id="cmdline" autocomplete="off">
+    <label class="prompt" for="cmd" id="prompt">~/core$</label>
+    <input id="cmd" name="cmd" type="text" dir="ltr" spellcheck="false" autocapitalize="off"
+           autocorrect="off" enterkeyhint="send" aria-label="اكتب الأمر" placeholder="اكتب أمر أو الصق كذا أمر">
+    <button class="send" type="submit" aria-label="نفّذ">↵</button>
+  </form>
+
+  <div class="keys" id="keys">
+    <button type="button" data-key="ArrowUp" title="الأمر اللي قبله">↑</button>
+    <button type="button" data-key="ArrowDown" title="الأمر اللي بعده">↓</button>
+    <button type="button" data-key="Tab" title="إكمال">Tab</button>
+    <button type="button" data-key="clear" title="مسح الشاشة">مسح</button>
+    <button type="button" data-key="copy" title="انسخ آخر نتيجة">نسخ</button>
+  </div>
+</main>
+
+<footer class="tools">
+  <button type="button" id="t-help">help</button>
+  <button type="button" id="t-hist">السجل</button>
+  <button type="button" id="t-srv">أوامر السيرفر</button>
+  <button type="button" id="t-dec">ليه GitHub Actions؟</button>
+</footer>
+
+<script src="terminal.js?v=3.99.3476"></script>
+</body>
+</html>

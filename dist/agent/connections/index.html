@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <script src="../../shared/tool-gate.js?v=3.99.3476" data-tool="page-agent-connections"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>دخول الإيجنت على المنصات — مستر يوسف</title>
+<link rel="stylesheet" href="../../shared/brand.css?v=3.99.3476">
+<style>
+  body{margin:0;font-family:Tahoma,system-ui,sans-serif;background:#f6f7f5;color:#16211d;line-height:1.8}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#111111;color:#fff;flex-wrap:wrap}
+  header b{font-size:1.05rem}
+  header a{color:#fff;text-decoration:none;font-size:.85rem;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 12px}
+  main{max-width:860px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid #e3e7e4;border-radius:16px;padding:14px;margin:0 0 12px}
+  .card h2{margin:0 0 8px;font-size:1rem;color:#111111}
+  .muted{color:#6b7772;font-size:.82rem}
+  .rules{margin:0;padding-inline-start:18px;font-size:.86rem}
+  .rules li{margin:0 0 4px}
+  .p{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid #eef1ef}
+  .p:last-child{border-bottom:0}
+  .p .name{font-weight:800}
+  .p .meta{font-size:.8rem;color:#6b7772}
+  .pill{border-radius:999px;padding:3px 11px;font-weight:800;font-size:.78rem;white-space:nowrap}
+  .on{background:#e4f4ec;color:#111111;border:1px solid #fffaeb}
+  .off{background:#fdeaea;color:#a4242a;border:1px solid #f2c2c4}
+  .wait{background:#fff4d6;color:#8a5b00;border:1px solid #f0dca8}
+  .side{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  button{font:inherit;font-weight:800;border-radius:10px;border:1px solid #d5dbd7;background:#fff;padding:6px 12px;cursor:pointer;font-size:.82rem}
+  button.danger{background:#a4242a;color:#fff;border-color:#a4242a}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:.8rem}
+  th,td{text-align:right;padding:6px 5px;border-bottom:1px solid #eef1ef;vertical-align:top}
+  th{color:#6b7772;font-size:.75rem}
+  .ok{color:#111111;font-weight:800}.bad{color:#a4242a;font-weight:800}
+  .foot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.8rem;color:#6b7772;padding:4px 2px}
+</style>
+</head>
+<body>
+<header>
+  <b>دخول الإيجنت على المنصات</b>
+  <span style="font-size:.8rem">صفحة واحدة · مفيش باسورد هنا</span>
+  <a href="../live/">لوحة الإيجنت</a>
+</header>
+<main>
+
+  <div class="card">
+    <h2>القاعدة</h2>
+    <ul class="rules">
+      <li>مفيش أي مفتاح سرّي في الصفحة ولا في أي ملف بيتحمّل في المتصفح. المفاتيح في الخزنة أو في سوبابيز محمي بقواعد الصفوف (RLS).</li>
+      <li>المفتاح الوحيد اللي بيظهر في المتصفح هو <b>publishable</b> — عام بطبيعته، والحماية الحقيقية في RLS مش في إخفاء المفتاح.</li>
+      <li>قبل أي فعل على منصة (نشر · تعديل · شراء) بيتسجّل في السجل، والفعل الحسّاس بيقف على موافقة قبل التنفيذ.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>المنصات</h2>
+    <div id="list"><span class="muted">بيفحص…</span></div>
+    <div class="muted" id="selfcheck" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>آخر الأفعال على المنصات</h2>
+    <div id="logs"><span class="muted">…</span></div>
+  </div>
+
+  <div class="card">
+    <h2>الطابور (طلبات الفصل)</h2>
+    <div id="queue"><span class="muted">…</span></div>
+  </div>
+
+  <div class="foot">
+    <span id="stamp">لسه مفيش فحص</span>
+    <button id="again">افحص تاني</button>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  /* المشروع القديم (Supabase) اتشال — مفيش عنوان ولا مفتاح ثابت في الكود. */
+  var SB_URL = "";
+  var SB_KEY = "";
+  var REPO = "yy01035336255-svg/core";
+
+  var PLATFORMS = [
+    { id: "github", name: "GitHub", account: "yy01035336255-svg", where: "التوكن في الخزنة · محدود بالمستودع", check: "github" },
+    { id: "supabase", name: "Supabase", account: "jbmhwoxrvcokvsaerlla · قلب الأسد", where: "مفتاح publishable + RLS", check: "supabase" },
+    { id: "firebase", name: "Firebase", account: "youssef-core", where: "إعداد عام (backend-config)", check: "none", hint: "مفيش فحص حي — الإعداد متسجل في backend-config" },
+    { id: "google", name: "Google (الدخول)", account: "yy01035336255@gmail.com", where: "جلسة الدخول في المتصفح", check: "session" },
+    { id: "cloudflare", name: "Cloudflare", account: "مش متحقق", where: "التوكن في الخزنة", check: "none", hint: "مفيش فحص حي — الحالة من الإعداد" },
+    { id: "vercel", name: "Vercel", account: "—", where: "مفيش مفتاح", check: "none", hint: "مفيش مفتاح متسجل — مش مربوط" }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function when(v) {
+    if (!v) return "";
+    var d = new Date(v); if (isNaN(d.getTime())) return String(v);
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return p(d.getDate()) + "/" + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function store(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function session() {
+    var raw = null;
+    try { raw = JSON.parse(store("core.auth.session") || "null"); } catch (e) { raw = null; }
+    if (raw && raw.token) return { token: raw.token, email: (raw.user && raw.user.email) || "" };
+    try { raw = JSON.parse(store("core.sb.session") || "null"); } catch (e) { raw = null; }
+    if (raw && raw.access_token) return { token: raw.access_token, email: (raw.user && raw.user.email) || "" };
+    return null;
+  }
+  function rest(path, opts) {
+    var s = session();
+    if (!SB_URL) return Promise.reject(new Error("مفيش سيرفر متظبّط"));
+    if (!s) return Promise.reject(new Error("no-session"));
+    var o = opts || {};
+    return fetch(SB_URL + "/rest/v1" + path, {
+      method: o.method || "GET",
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + s.token, "Content-Type": "application/json", Prefer: o.prefer || "return=representation" },
+      body: o.body ? JSON.stringify(o.body) : undefined
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { var e = new Error("HTTP " + r.status + " " + String(t || "").slice(0, 90)); e.status = r.status; throw e; });
+      return r.text().then(function (t) { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } });
+    });
+  }
+
+  /* الفحوص الحية — كل واحدة بترجّع {state:'on'|'off'|'wait', note, last} */
+  var checks = {
+    github: function () {
+      return fetch("https://api.github.com/repos/" + REPO + "/actions/runs?per_page=1", { headers: { Accept: "application/vnd.github+json" } })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (d) {
+          var run = (d.workflow_runs || [])[0];
+          if (!run) return { state: "on", note: "المستودع مقروء · مفيش تشغيل لسه", last: "" };
+          return { state: "on", note: "المستودع مقروء · آخر نشاط: " + run.name + " — " + (run.conclusion || run.status), last: run.updated_at };
+        });
+    },
+    supabase: function () {
+      return Promise.resolve({ state: "off", note: "المشروع القديم اتقفل — Firebase هو الأساس", last: "" });
+    },
+    session: function () {
+      var s = session();
+      if (!s) return Promise.resolve({ state: "wait", note: "محتاج تسجيل دخولك في اللوحة", last: "" });
+      return rest("/agent_logs?select=created_at&order=created_at.desc&limit=1")
+        .then(function (rows) { return { state: "on", note: "الجلسة شغالة على حسابك", last: (rows && rows[0] && rows[0].created_at) || "" }; })
+        .catch(function (e) { return { state: "off", note: e && e.status === 401 ? "الجلسة انتهت" : "الجلسة مش مربوطة", last: "" }; });
+    },
+    none: function (p) { return Promise.resolve({ state: "none", note: (p && p.hint) || "مفيش فحص حي", last: "" }); }
+  };
+
+  var results = {};
+
+  function paint() {
+    var html = "";
+    PLATFORMS.forEach(function (p) {
+      var r = results[p.id] || { state: "wait", note: "بيتفحص…", last: "" };
+      var cls = r.state === "on" ? "on" : (r.state === "off" ? "off" : "wait");
+      var label = r.state === "on" ? "مربوط ✓" : (r.state === "off" ? "مش مربوط" : (r.state === "none" ? "مفيش فحص" : "بيتأكد"));
+      var canCut = r.state === "on" && !!session();
+      html += "<div class='p'><div><div class='name'>" + esc(p.name) + "</div>" +
+        "<div class='meta'>الحساب: " + esc(p.account) + "</div>" +
+        "<div class='meta'>السر: " + esc(p.where) + "</div>" +
+        "<div class='meta'>" + esc(r.note) + (r.last ? " · آخر استخدام: " + esc(when(r.last)) : "") + "</div></div>" +
+        "<div class='side'><span class='pill " + cls + "'>" + label + "</span>" +
+        "<button class='danger' data-cut='" + esc(p.id) + "' data-name='" + esc(p.name) + "'" + (canCut ? "" : " disabled") + ">افصل</button></div></div>";
+    });
+    $("list").innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cut]"), function (b) {
+      b.addEventListener("click", function () { cut(b.getAttribute("data-cut"), b.getAttribute("data-name"), b); });
+    });
+    selfCheck();
+  }
+
+  function selfCheck() {
+    var text = document.body.innerText || "";
+    var bad = [/ghp_[A-Za-z0-9]{20,}/, /sk-[A-Za-z0-9]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /eyJhbGciOi[A-Za-z0-9._-]{20,}/];
+    var found = bad.some(function (re) { return re.test(text); });
+    $("selfcheck").innerHTML = found
+      ? "<span class='bad'>⚠️ فيه نص شبه مفتاح ظاهر في الصفحة — لازم يتشال</span>"
+      : "<span class='ok'>✓ فحص الصفحة: مفيش أي مفتاح سرّي ظاهر</span>";
+  }
+
+  function cut(id, name, btn) {
+    if (!session()) return;
+    if (!window.confirm("فصل «" + name + "»: الطلب هيتسجل في الطابور، والإيجنت هيمسح المفتاح بعد موافقتك. تأكد؟")) return;
+    btn.disabled = true;
+    rest("/agent_queue", { method: "POST", prefer: "return=minimal", body: [{ command: "disconnect " + id, status: "queued", note: "طلب فصل من صفحة الدخول · بموافقة المستخدم" }] })
+      .then(function () { return loadQueue(); })
+      .then(function () { window.alert("اتسجل في الطابور — الإيجنت هينفّذ الفصل ويمسح المفتاح."); })
+      .catch(function (e) { window.alert("مش قادر أسجّل الطلب: " + (e && e.message)); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function loadLogs() {
+    if (!session()) { $("logs").innerHTML = "<span class='muted'>سجّل دخولك في اللوحة عشان تشوف سجل الأفعال.</span>"; return; }
+    rest("/agent_logs?select=tool,ok,note,source,created_at&order=created_at.desc&limit=8").then(function (rows) {
+      if (!rows || !rows.length) { $("logs").textContent = "مفيش أفعال مسجلة لسه."; return; }
+      var html = "<table><thead><tr><th>الوقت</th><th>الفعل</th><th>النتيجة</th></tr></thead><tbody>";
+      rows.forEach(function (r) {
+        html += "<tr><td class='muted'>" + esc(when(r.created_at)) + "</td><td>" + esc(r.tool) + "</td><td class='" +
+          (r.ok ? "ok" : "bad") + "'>" + (r.ok ? "تم" : "اترفض") + " — " + esc(String(r.note || "").slice(0, 90)) + "</td></tr>";
+      });
+      $("logs").innerHTML = html + "</tbody></table>";
+    }, function (e) { $("logs").innerHTML = "<span class='bad'>" + esc(e && e.status === 401 ? "الجلسة انتهت — سجّل دخولك تاني." : "مش قادر أقرأ السجل") + "</span>"; });
+  }
+
+  function loadQueue() {
+    if (!session()) { $("queue").innerHTML = "<span class='muted'>سجّل دخولك عشان تبعت طلب فصل.</span>"; return Promise.resolve(); }
+    return rest("/agent_queue?select=id,command,status,note,created_at&order=id.desc&limit=5").then(function (rows) {
+      if (!rows || !rows.length) { $("queue").textContent = "الطابور فاضي."; return; }
+      var html = "<table><thead><tr><th>الوقت</th><th>الأمر</th><th>الحالة</th></tr></thead><tbody>";
+      rows.forEach(function (r) {
+        html += "<tr><td class='muted'>" + esc(when(r.created_at)) + "</td><td>" + esc(r.command) + "</td><td>" + esc(r.status) + "</td></tr>";
+      });
+      $("queue").innerHTML = html + "</tbody></table>";
+    }, function () { $("queue").textContent = ""; });
+  }
+
+  function runChecks() {
+    $("stamp").textContent = "بيفحص…";
+    var jobs = PLATFORMS.map(function (p) {
+      return (checks[p.check] || checks.none)(p).then(
+        function (r) { results[p.id] = r; },
+        function (e) { results[p.id] = { state: "off", note: "الفحص فشل: " + (e && e.message ? e.message : e), last: "" }; }
+      );
+    });
+    return Promise.all(jobs).then(function () {
+      paint();
+      var d = new Date(); var p = function (n) { return (n < 10 ? "0" : "") + n; };
+      $("stamp").textContent = "آخر فحص: " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+    });
+  }
+
+  function boot() {
+    if (!session()) {
+      results.google = { state: "wait", note: "محتاج تسجيل دخولك في اللوحة الأول", last: "" };
+    }
+    runChecks();
+    loadLogs();
+    loadQueue();
+    $("again").addEventListener("click", function () { runChecks(); loadLogs(); loadQueue(); });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

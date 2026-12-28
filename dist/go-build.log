@@ -1,4 +1,0 @@
-go build -buildmode=c-shared -o /tmp/fyne-work-1186937144/lib/armeabi-v7a/libGo_App.so goapp failed: exit status 1
-# goapp
-./main.go:20:22: undefined: widget.NewVBox
-

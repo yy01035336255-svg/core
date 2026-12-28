@@ -3023,6 +3023,69 @@
      التوجيه: اختيار الأداة بالنقاط، وتقسيم الأوامر المركّبة
      ============================================================ */
 
+  /* ============================================================
+     ربط جدول الأفعال (assets/actions.js)
+     ------------------------------------------------------------
+     كل فعل مسجّل هناك بيبقى أداة هنا أوتوماتيك — مفيش تسجيل يدوي،
+     وأي فعل جديد يتضاف للجدول بيظهر للوكيل من غير ما نلمس الملف ده.
+     الأدوات القديمة مش بتتغيّر: الأصل بيفضل هو اللي بيشتغل.
+     ============================================================ */
+
+  function actionsApi() { return (window.PH && window.PH.actions) ? window.PH.actions : null; }
+
+  TOOLS.actions = {
+    title: "جدول الأفعال",
+    level: 1,
+    example: "إيه الأفعال المتاحة؟",
+    kw: [[/جدول الأفعال|الافعال المتاحة|الأفعال المتاحة|قايمة الأدوات|كل الأدوات|الأفعال/, 4]],
+    run: function () {
+      var A = actionsApi();
+      if (!A) return { ok: false, text: "جدول الأفعال مش متحمّل في الصفحة دي." };
+      var c = A.counts();
+      return { ok: true, text: "الأفعال: " + ar(c.enabled) + " شغال من " + ar(c.total) + " · معطّل " + ar(c.disabled) + "\n" + A.describe() };
+    }
+  };
+
+  (function syncActionTools() {
+    var A = actionsApi();
+    if (!A) return;
+    A.available().forEach(function (a) {
+      var id = "act." + a.id;
+      if (TOOLS[id] || TOOLS[a.id]) return;
+      var params = (a.params || []).map(function (p) { return p.name + (p.required ? "*" : ""); });
+      /* كلمات مفتاحية خفيفة: وزن ١ بس، فالأدوات القديمة (وزن ٢ وأكتر)
+         بتكسب دايمًا لما تكون مناسبة — الجديد بيشتغل بس لما مفيش أداة تانية. */
+      var kw = [];
+      try {
+        var words = (a.title + " " + (a.sectionName || "")).split(/\s+/).filter(function (w) { return w && w.length > 2; });
+        if (words.length) kw = [[new RegExp(words.join("|")), 1]];
+      } catch (error) { kw = []; }
+      TOOLS[id] = {
+        title: a.title,
+        level: a.level || 2,
+        example: a.example || "",
+        impact: a.impact || "",
+        params: params,
+        kw: kw,
+        actionId: a.id,
+        run: function (text) {
+          var A2 = actionsApi();
+          if (!A2) return { ok: false, text: "جدول الأفعال مش متحمّل." };
+          var params2 = null;
+          var raw = String(text || "").trim();
+          if (raw.charAt(0) === "{") {
+            try { params2 = JSON.parse(raw); } catch (error) { params2 = null; }
+          }
+          if (!params2) params2 = a.parse ? a.parse(raw) : { text: raw };
+          if (params2 && params2.__missing && params2.__missing.length) {
+            return { ok: false, text: "محتاج: " + params2.__missing.join(" · ") };
+          }
+          return A2.run(a.id, params2 || {});
+        }
+      };
+    });
+  })();
+
   var TOOL_ORDER = Object.keys(TOOLS);
 
   function scoreTool(id, text) {
@@ -3087,7 +3150,11 @@
 
   function modelRoute(text) {
     var ids = Object.keys(TOOLS);
-    var menu = ids.map(function (id) { return id + " = " + TOOLS[id].title; }).join(" · ");
+    var menu = ids.map(function (id) {
+      var t = TOOLS[id];
+      var ps = (t.params && t.params.length) ? " (" + t.params.join(", ") + ")" : "";
+      return id + " = " + t.title + ps;
+    }).join(" · ");
     var prompt = "الطلب من المستخدم: «" + String(text).slice(0, 400) + "»\n" +
       "الأدوات المتاحة: " + menu + "\n" +
       "حدّد الخطوات المطلوبة بالترتيب: من خطوة واحدة لحد ٤ خطوات. كل خطوة أداة واحدة بالمعرّف.\n" +
