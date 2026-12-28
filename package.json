@@ -8,6 +8,7 @@
     "build": "node build/build.mjs",
     "build:check": "node build/build.mjs --check",
     "test": "node tests/smoke.mjs",
+    "test:orch": "node tests/orchestrator.mjs && node tests/orchestrator-page.mjs && node tests/orchestrator-chat.mjs",
     "verify": "node build/verify.mjs"
   },
   "devDependencies": {
