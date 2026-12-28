@@ -26,6 +26,7 @@
     <button class="au-btn au-btn--primary au-btn--sm" id="au-run" type="button">تشغيل</button>
     <button class="au-btn au-btn--sm" id="au-save" type="button">حفظ</button>
     <button class="au-btn au-btn--sm" id="au-add" type="button">+ عقدة</button>
+    <button class="au-btn au-btn--sm" id="au-tpl-open" type="button">قوالب</button>
     <button class="au-btn au-btn--sm" id="au-log-open" type="button">السجل</button>
   </div>
 </header>
@@ -75,6 +76,19 @@
         <button class="au-btn au-btn--danger au-btn--sm" type="button" id="au-node-del">حذف</button>
       </div>
       <p class="au-hint" id="au-node-note"></p>
+    </div>
+  </section>
+
+  <!-- القوالب الجاهزة -->
+  <section class="au-sheet" id="au-tpl-sheet" aria-label="قوالب جاهزة">
+    <div class="au-grip"></div>
+    <div class="au-sheet__head">
+      <h2 class="au-sheet__title">قوالب جاهزة</h2>
+      <button class="au-btn au-btn--sm" type="button" data-close="au-tpl-sheet">إغلاق</button>
+    </div>
+    <div class="au-sheet__body">
+      <div id="au-tpl-list"></div>
+      <p class="au-hint">القالب بيتحمّل على الكانفاس وبيحل محل اللي عليه. بيشتغل من غير تسجيل دخول.</p>
     </div>
   </section>
 
