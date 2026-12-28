@@ -13,8 +13,8 @@ function b64(s) {
 function paypalHint(status, body) {
  var name = (body && (body.name || (body.details && body.details[0] && body.details[0].issue))) || '';
  var map = {
- INVALID_CLIENT: 'Client ID أو السر غلط — راجع مفاتيح PayPal في إعدادات اللوحة.',
- invalid_client: 'Client ID أو السر غلط — راجع مفاتيح PayPal في إعدادات اللوحة.',
+ INVALID_CLIENT: 'Client ID أو السر غلط — راجع مفاتيح PayPal في إعدادات المنصة.',
+ invalid_client: 'Client ID أو السر غلط — راجع مفاتيح PayPal في إعدادات المنصة.',
  INSTRUMENT_DECLINED: 'وسيلة الدفع اترفضت عند PayPal.',
  PAYER_ACTION_REQUIRED: 'العميل لازم يكمّل الدفع من صفحة PayPal.',
  ORDER_NOT_APPROVED: 'الطلب لسه ما اتوافقش عليه — العميل لازم يوافق الأول.',
@@ -23,7 +23,7 @@ function paypalHint(status, body) {
  PERMISSION_DENIED: 'صلاحيات التطبيق مش كافية للعملية دي.'
  };
  if (map[name]) return map[name];
- if (status === 401) return 'مفاتيح PayPal مرفوضة — راجعها في إعدادات اللوحة.';
+ if (status === 401) return 'مفاتيح PayPal مرفوضة — راجعها في إعدادات المنصة.';
  if (status === 403) return 'التطبيق مش معاه صلاحية على العملية دي.';
  if (status === 429) return 'طلبات كتير على PayPal — جرّب بعد شوية.';
  return (body && body.message) ? ('PayPal: ' + body.message) : null;
@@ -104,7 +104,7 @@ var node = {
  var clientId = secrets[idKey] || '';
  var secret = secrets[secKey] || '';
  if (!clientId || !secret) {
- return fail('مفاتيح PayPal ناقصة — ضيف Client ID والسر من إعدادات اللوحة (اسم المفتاح: ' + idKey + ' و ' + secKey + ')');
+ return fail('مفاتيح PayPal ناقصة — ضيف Client ID والسر من إعدادات المنصة (اسم المفتاح: ' + idKey + ' و ' + secKey + ')');
  }
  var timeoutMs = Number(p.timeoutMs) || 25000;
  var base = p.sandbox ? SANDBOX : LIVE;
