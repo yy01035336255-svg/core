@@ -63,7 +63,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'bigcommerceToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن BigCommerce مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن BigCommerce مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var hash = template(p.storeHash, scope).trim();
  if (!/^[a-z0-9]+$/i.test(hash)) return fail('Store Hash غلط — اكتبه زي ما هو في لوحة BigCommerce');
 
