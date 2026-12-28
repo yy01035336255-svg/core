@@ -9,7 +9,7 @@ function sqHint(status, body) {
  var errs = (body && body.errors) || [];
  var code = (errs[0] && errs[0].code) || '';
  var map = {
- UNAUTHORIZED: 'توكن Square غلط أو انتهى — راجع المفتاح في إعدادات اللوحة.',
+ UNAUTHORIZED: 'توكن Square غلط أو انتهى — راجع المفتاح في إعدادات المنصة.',
  ACCESS_TOKEN_EXPIRED: 'التوكن انتهى — جدّده من لوحة Square.',
  FORBIDDEN: 'التوكن مش معاه الصلاحية دي (محتاج CUSTOMERS_WRITE / ORDERS_WRITE).',
  NOT_FOUND: 'المورد مش موجود — راجع المعرّف.',
@@ -87,7 +87,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'squareToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن Square مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Square مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var mode = p.mode || 'customers';
  var limit = Math.min(Math.max(Number(p.limit) || 20, 1), 100);
