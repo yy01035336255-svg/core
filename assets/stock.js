@@ -124,7 +124,7 @@
     btn.type = "button";
     btn.className = "mini";
     btn.id = "st-import";
-    btn.textContent = "📥 استورد CSV";
+    btn.textContent = "استورد CSV";
     btn.style.marginInlineStart = "8px";
     btn.addEventListener("click", function () { input.click(); });
     input.addEventListener("change", function () {
@@ -188,7 +188,7 @@
       if (low.length) {
         var title = document.createElement("p");
         title.className = "st-low-title";
-        title.textContent = "⚠️ قرب يخلص (" + fmt(low.length) + ")";
+        title.textContent = "قرب يخلص ("+ fmt(low.length) +")";
         lowBox.appendChild(title);
         low.forEach(function (item) {
           var row = document.createElement("div");
@@ -199,10 +199,10 @@
         var copy = document.createElement("button");
         copy.type = "button";
         copy.className = "mini";
-        copy.textContent = "📋 انسخ قايمة الطلب";
+        copy.textContent = "انسخ قايمة الطلب";
         copy.addEventListener("click", function () {
           var text = restockText(load());
-          var done = function () { setStatus("قايمة الطلب اتنسخت ✓", "ok"); };
+          var done = function () { setStatus("قايمة الطلب اتنسخت","ok"); };
           try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
@@ -221,7 +221,7 @@
       } else if (list.length) {
         var ok = document.createElement("p");
         ok.className = "hint";
-        ok.textContent = "كل حاجة فوق الحد الأدنى ✓";
+        ok.textContent = "كل حاجة فوق الحد الأدنى";
         lowBox.appendChild(ok);
       }
       lowBox.hidden = !list.length;
