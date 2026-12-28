@@ -49,7 +49,15 @@ const REPO_SLUG = "yy01035336255-svg/core";
 const sha = commitSha();
 const zipOf = (s) => (s ? "https://github.com/" + REPO_SLUG + "/archive/" + s + ".zip" : "");
 const buildsToday = (prevRel.items || []).filter((it) => String(it.at || "") === buildDate).length;
-const version = "4." + dayStamp + "." + (buildsToday + 1);
+/* رقم فريد لكل نشر: في GitHub Actions بناخد رقم التشغيل (بيزيد ومبيتكررش)،
+   لأن versions.json اللي في المستودع مش بيرجع يتكتب من الـCI — فعدّاد اليوم
+   كان بيدّي نفس الرقم لكل نشر في نفس اليوم، والكاش بتاع المتصفح مكانش بيتكسر.
+   محليًا بنكمل على آخر رقم لو هو من نفس اليوم. */
+const runNo = parseInt(String(process.env.GITHUB_RUN_NUMBER || ""), 10) || 0;
+const prevSameDay = String((prevRel && prevRel.current) || "").indexOf("4." + dayStamp + ".") === 0
+  ? (parseInt(String(prevRel.current).split(".")[2], 10) || 0)
+  : 0;
+const version = "4." + dayStamp + "." + (runNo > 0 ? runNo : Math.max(buildsToday, prevSameDay) + 1);
 const changelog = JSON.parse(read("assets/changelog.json"));
 const top = (changelog.entries || [])[0];
 if (!check) {
