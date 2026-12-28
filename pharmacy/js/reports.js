@@ -284,7 +284,7 @@
           Promise.resolve(PH.store.listSales('', ''))
         ]);
         const items = Array.isArray(itemsRaw) ? itemsRaw : [];
-        const sales = Array.isArray(salesRaw) ? salesRaw : [];
+        const sales = (Array.isArray(salesRaw) ? salesRaw : []).filter((sale) => sale && sale.voided !== true);
         const todayKey = localDateString(todayStart);
         const sevenDaysStart = new Date(todayStart.getTime() - 6 * DAY_MS);
         const monthKey = localDateString(monthStart);
@@ -370,7 +370,7 @@
         const sales = await Promise.resolve(PH.store.listSales('', ''));
         const headers = ['رقم البيع', 'التاريخ', 'معرّف الصنف', 'اسم الصنف', 'الكمية', 'سعر الوحدة', 'الإجمالي', 'المدفوع', 'الباقي'];
         const rows = [];
-        (Array.isArray(sales) ? sales : []).forEach((sale) => {
+        (Array.isArray(sales) ? sales : []).filter((sale) => sale && sale.voided !== true).forEach((sale) => {
           const lines = Array.isArray(sale.lines) ? sale.lines : [];
           if (!lines.length) rows.push([sale.id || '', sale.at || '', '', '', 0, 0, safeNumber(sale.total), safeNumber(sale.paid), safeNumber(sale.change)]);
           lines.forEach((line) => rows.push([sale.id || '', sale.at || '', line.itemId || '', line.name || '', safeNumber(line.qty), safeNumber(line.price), safeNumber(sale.total), safeNumber(sale.paid), safeNumber(sale.change)]));
