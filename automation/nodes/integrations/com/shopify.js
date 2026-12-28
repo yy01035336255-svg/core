@@ -14,7 +14,7 @@ function shopifyHint(status, body) {
  if (typeof msg === 'object') {
  try { msg = Array.isArray(msg) ? msg.join('; ') : (msg.message || JSON.stringify(msg)); } catch (e) { msg = ''; }
  }
- if (status === 401) return 'توكن Shopify غلط أو انتهى — راجع المفتاح في إعدادات اللوحة.';
+ if (status === 401) return 'توكن Shopify غلط أو انتهى — راجع المفتاح في إعدادات المنصة.';
  if (status === 403) return 'التوكن مش معاه الصلاحية دي (محتاج read_products / write_orders...).';
  if (status === 404) return 'المتجر أو المورد مش موجود — راجع اسم المتجر.';
  if (status === 422) return 'Shopify رفض البيانات: ' + String(msg || '').slice(0, 200);
@@ -85,7 +85,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'shopifyToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن Shopify مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Shopify مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var host = shopHost(p.shop);
  if (!host) return fail('اسم المتجر غلط — اكتب الجزء اللي قبل .myshopify.com (حروف إنجليزي وأرقام وشرطات)');
 
