@@ -49,6 +49,8 @@ jobs:
           fetch-depth: 0
       - name: شوف آخر main لسه فاشل؟
         id: recheck
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           bash .github/scripts/auto-pr.sh guard

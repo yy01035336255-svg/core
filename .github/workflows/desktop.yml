@@ -54,6 +54,8 @@ jobs:
       - name: نشر الـAppImage في dist (لو حجمه مسموح)
         if: success()
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           SRC=$(ls academy/desktop/release/*.AppImage | head -1)

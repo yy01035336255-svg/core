@@ -66,6 +66,8 @@ jobs:
       # قواعد التعلم: لو التشغيل ده علّم الإيجنت درس جديد، الدرس يتكتب في
       # agent/rules.json ويتحفظ في المستودع، فكل تشغيل بعده بيقراه.
       - name: حفظ القواعد الجديدة
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet -- agent/rules.json; then
             echo "مفيش قواعد جديدة في التشغيل ده"

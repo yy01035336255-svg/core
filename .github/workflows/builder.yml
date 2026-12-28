@@ -40,6 +40,8 @@ jobs:
         run: node tests/smoke.mjs
       - name: ادفع لو الفحص عدّى
         if: steps.queue.outcome == 'success' && success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet; then
             echo "no changes"

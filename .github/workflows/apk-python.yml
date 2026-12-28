@@ -51,6 +51,8 @@ jobs:
 
       - name: publish apk into repo
         if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           mkdir -p dist

@@ -68,6 +68,8 @@ jobs:
           if-no-files-found: error
 
       - name: نشر الملف في المستودع
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           git config user.name "apk-bot"
