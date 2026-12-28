@@ -2,10 +2,10 @@
    بوابة الأداة — بتمنع فتح صفحة موقوفة بالمسار
    ------------------------------------------------------------
    الاستخدام في أي صفحة (في <head>):
-     <script src="../shared/tool-gate.js" data-tool="page-academy"></script>
+     <script src="../shared/tool-gate.js" data-tool="page-academy" data-name="الأكاديمية"></script>
    بتقرا نفس حالة اللوحة (core.switches.v1) من نفس الأصل، ولو الأداة
-   موقوفة أو المفتاح الرئيسي مقفول، بتخفي الصفحة وبتعرض رسالة
-   «الأداة موقوفة» بزرار يرجع للوحة.
+   موقوفة أو المفتاح الرئيسي مقفول، بتعرض رسالة «الأداة موقوفة» في طبقة
+   فوق كل حاجة — فوق بوابة الدخول كمان — بزرار يرجع للوحة.
    ============================================================ */
 (function (root) {
   "use strict";
@@ -25,7 +25,7 @@
   }
   if (!isOff()) return;
 
-  /* نخفي الصفحة فورًا قبل ما ترسم */
+  /* نخفي الصفحة فورًا قبل ما ترسم (الطبقة بتظهر فوقها بعد كده) */
   var st = doc.createElement("style");
   st.textContent = "html.tool-gated body{visibility:hidden !important}";
   (doc.head || doc.documentElement).appendChild(st);
@@ -45,12 +45,16 @@
   }
 
   function show() {
+    if (doc.getElementById("tool-gate-screen")) return;
     var wrap = doc.createElement("div");
+    wrap.id = "tool-gate-screen";
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
-    wrap.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:#fffdf7;font-family:inherit";
+    wrap.style.cssText = "position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;" +
+      "justify-content:center;padding:20px;background:#fffdf7;font-family:inherit;visibility:visible";
     var card = doc.createElement("div");
-    card.style.cssText = "width:100%;max-width:420px;background:#fffaee;border:1px solid #eee0b8;border-radius:14px;padding:20px;color:#2b2617;text-align:start";
+    card.style.cssText = "width:100%;max-width:420px;background:#fffaee;border:1px solid #eee0b8;" +
+      "border-radius:14px;padding:20px;color:#2b2617;text-align:start";
     var h = doc.createElement("h1");
     h.textContent = "الأداة موقوفة";
     h.style.cssText = "margin:0 0 8px;font-size:18px;font-weight:800;color:#2b2617";
@@ -61,14 +65,17 @@
     var a = doc.createElement("a");
     a.href = base() + "index.html";
     a.textContent = "افتح اللوحة";
-    a.style.cssText = "display:inline-block;background:#111111;color:#fffdf7;border-radius:10px;padding:10px 18px;text-decoration:none;font-weight:800;font-size:14px";
+    a.style.cssText = "display:inline-block;background:#111111;color:#fffdf7;border-radius:10px;" +
+      "padding:10px 18px;text-decoration:none;font-weight:800;font-size:14px";
     card.appendChild(h); card.appendChild(p); card.appendChild(a);
     wrap.appendChild(card);
-    doc.body.appendChild(wrap);
-    doc.documentElement.classList.remove("tool-gated");
-    doc.body.style.visibility = "hidden";
-    wrap.style.visibility = "visible";
-    doc.documentElement.style.overflow = "hidden";
+    /* برّه body: كده إخفاء الصفحة أو بوابة الدخول مايخفيوهاش */
+    (doc.documentElement || doc.body).appendChild(wrap);
+    try {
+      doc.documentElement.classList.remove("tool-gated");
+      doc.documentElement.style.overflow = "hidden";
+      if (doc.body) doc.body.style.visibility = "hidden";
+    } catch (e) {}
   }
 
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", show);

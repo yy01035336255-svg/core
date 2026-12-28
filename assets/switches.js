@@ -306,6 +306,15 @@
     root.addEventListener("hashchange", routeHash);
     setTimeout(function () { gateAgent(); routeHash(); syncSide(); }, 800);
     setTimeout(syncSide, 2000);
+    /* مفاتيح الشريط الجانبي بتترسم بعد بوابة الدخول — نزامنها أول ما تظهر */
+    try {
+      var pending = 0;
+      var mo = new MutationObserver(function () {
+        if (pending) return;
+        pending = setTimeout(function () { pending = 0; syncSide(); }, 120);
+      });
+      mo.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
     cloudRead();
     setInterval(function () {
       if (doc.visibilityState === "hidden") return;
