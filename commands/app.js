@@ -6,6 +6,12 @@
   var TABLE = "cmd_items";
   var KEY_NAME = "أوامر الموديلات · ";
   var LOCK_MS = 90000;
+  var WORKER = "https://core.yy01035336255.workers.dev";
+  var NAMES = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", openai: "OpenAI", anthropic: "Claude" };
+  var PARALLEL = 3;
+  var avail = null, roles = { planner: null, executors: [], reviewer: null };
+  var down = {};      // موديل وقع → لحد امتى مانجربوش
+  var moves = [];     // تنقلات لسه مااتسجلتش في سجل الأمر
   var RUNNER = "r-" + Math.random().toString(36).slice(2, 10);
   var ORCH_KEY = "agent.orch.v1";
   var LABEL = { pending: "مستني موافقة", approved: "شغال", running: "شغال", review: "مستني مراجعتك", done: "خلص", failed: "فشل", rejected: "اترفض" };
@@ -85,13 +91,16 @@
     var rows = await readRows("select=*");
     var results = [], extError = "";
     try { results = await external(rows); } catch (e) { extError = "مقدرتش أقرا أوامر الموديلات الخارجية: " + e.message; }
-    commands = rows.filter(function (c) { return !c.deleted; })
+    var cfg = rows.filter(function (c) { return c.id === "cfg_roles"; })[0];
+    if (cfg && cfg.roles) roles = cfg.roles;
+    await loadProviders();
+    commands = rows.filter(function (c) { return !c.deleted && c.id.indexOf("c_") === 0; })
       .sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); })
       .map(function (x) {
         x.submissions = results.filter(function (r) { return r.command_id === x.id; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
         return current && x.id === current.id ? Object.assign(current, x) : x;
       });
-    say(extError); draw(); drawKeys();
+    say(extError); draw(); drawKeys(); drawRoles();
   }
 
   /* كل تغيير من المالك: بنقرا النسخة اللي على السيرفر الأول وبعدين نكتب */
@@ -101,6 +110,7 @@
     accept: function (c) { if (c.status !== "review") return false; c.status = "done"; note(c, me(), "المراجعة النهائية: اعتمد النتيجة"); },
     redo: function (c) { if (!c.approved_at || (c.status !== "review" && c.status !== "failed")) return false; c.status = "approved"; c.tasks = []; c.final = ""; c.final_review = null; c.runner = ""; note(c, me(), "طلب إعادة التنفيذ"); },
     delete: function (c) { c.deleted = true; },
+    outside: function (c) { if (c.status !== "approved") return false; c.external_only = true; note(c, me(), "اختار ينفّذه بموديل خارجي"); },
     executor: function (c, o) {
       var t = (c.tasks || []).filter(function (x) { return x.id === o.task_id; })[0];
       if (!t || c.status !== "running" || t.status === "done") return false;
@@ -119,6 +129,128 @@
       }
       await load(); tick();
     } catch (e) { say("ماتمّش: " + e.message); }
+  }
+
+  /* ---------- الموديلات: المفاتيح على السيرفر بس. الصفحة بتعرف أسماء المزوّدين المتاحين لا أكتر ---------- */
+  async function loadProviders() {
+    try {
+      var res = await fetch(WORKER + "/api/tokens/state", { headers: { Authorization: "Bearer " + token() }, cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      var d = await res.json(), seen = {};
+      (d.my_tokens || []).forEach(function (t) { if (t.status === "active" && NAMES[t.provider]) seen[t.provider] = 1; });
+      (d.outgoing || []).forEach(function (g) { if (g.status === "approved" && NAMES[g.provider] && g.token_id !== "platform:gemini") seen[g.provider] = 1; });
+      if (d.platform && d.platform.gemini) seen.gemini = 1;
+      avail = Object.keys(seen);
+    } catch (e) { avail = null; }
+  }
+
+  function alive() { return auto().concat(executorSlots()).some(function (s) { return !(down[s.provider + "/" + (s.model || "")] > Date.now()); }); }
+  function slotName(s) { return (NAMES[s.provider] || s.provider) + (s.model ? " (" + s.model + ")" : ""); }
+  function usable(list) {
+    var seen = {};
+    return list.filter(function (s) {
+      if (!s || !avail || avail.indexOf(s.provider) === -1) return false;
+      var k = s.provider + "/" + (s.model || "");
+      if (seen[k]) return false;
+      return (seen[k] = true);
+    });
+  }
+  function auto() { return (avail || []).map(function (p) { return { provider: p, model: "" }; }); }
+  function executorSlots() { var chosen = usable(roles.executors || []); return chosen.length ? chosen : auto(); }
+
+  async function generate(slot, prompt, system) {
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 60000);
+    try {
+      var res = await fetch(WORKER + "/api/model/generate", { method: "POST", signal: stop.signal,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
+        body: JSON.stringify({ provider: slot.provider, model: slot.model || "", prompt: String(prompt).slice(0, 29000), system: system || "", maxTokens: 4096 }) });
+      var d = await res.json().catch(function () { return {}; });
+      if (res.ok && String(d.text || "").trim()) return { ok: true, text: String(d.text).trim(), model: d.model || slot.model };
+      if (res.status === 401) return { ok: false, auth: true, why: "محتاج تسجيل دخول" };
+      if (d.error === "rate_limited") return { ok: false, wait: Math.min(Number(d.retry_after) || 20, 60), why: "حد المنصة للنداءات" };
+      var code = Number(d.status || res.status);
+      var why = d.error === "no_token" ? "مفيش مفتاح" : code === 401 || code === 403 ? "المفتاح غلط" : code === 429 ? "الحصة خلصت" : d.error === "model_error" ? String(d.message || "المزوّد رفض").slice(0, 100) : res.ok ? "رد فاضي" : "HTTP " + res.status;
+      return { ok: false, why: why, rest: code === 429 ? 2 : res.ok ? 0 : 10 };
+    } catch (e) { return { ok: false, why: "المزوّد اتأخر أو الشبكة قطعت", rest: 2 }; }
+    finally { clearTimeout(timer); }
+  }
+
+  /* نداء بدور: المفضّل الأول، ولو وقع بننقل للي بعده ونسجّل ده */
+  function asker(preferred, label, seen) {
+    seen = seen || {};
+    return async function (prompt, system) {
+      var order = usable(preferred.concat(executorSlots(), auto()));
+      var failed = [];
+      for (var i = 0; i < order.length; i += 1) {
+        var slot = order[i], k = slot.provider + "/" + (slot.model || "");
+        if (down[k] > Date.now()) continue;
+        var r = await generate(slot, prompt, system);
+        if (r.wait) { await new Promise(function (ok) { setTimeout(ok, r.wait * 1000); }); r = await generate(slot, prompt, system); }
+        if (r.ok) {
+          seen.used = slotName({ provider: slot.provider, model: r.model });
+          var from = failed[0] || (preferred[0] && (preferred[0].provider + "/" + (preferred[0].model || "")) !== k && down[preferred[0].provider + "/" + (preferred[0].model || "")] > Date.now() ? { slot: preferred[0], why: "وقع قبل كده" } : null);
+          if (from) {
+            var text = slotName(from.slot) + " فشل (" + from.why + ")، «" + label + "» اتنقلت لـ" + slotName(slot);
+            if (seen.moved !== text) { seen.moved = text; moves.push({ who: "التوزيع", text: text }); }
+          }
+          return { ok: true, text: r.text, provider: slot.provider };
+        }
+        if (r.auth) return { ok: false, text: "", reason: r.why };
+        down[k] = Date.now() + (r.rest || 0) * 60000;
+        failed.push({ slot: slot, why: r.why });
+      }
+      seen.dead = true;
+      return { ok: false, text: "", reason: "مفيش موديل شغال" + (failed.length ? " (" + failed.map(function (f) { return slotName(f.slot) + ": " + f.why; }).join("، ") + ")" : "") };
+    };
+  }
+  function plannerAsk(label, seen) { return asker(usable([roles.planner]).concat(auto()).slice(0, 1), label, seen); }
+  /* المراجع لازم يكون غير المنفّذ طول ما فيه موديل تاني */
+  function reviewerAsk(label, seen, executor) {
+    var list = usable([roles.reviewer].concat(auto().slice().reverse()));
+    var other = list.filter(function (s) { return !executor || s.provider !== executor.provider || (s.model || "") !== (executor.model || ""); });
+    return asker(other.length ? other : list, "مراجعة " + label, seen);
+  }
+
+  function options(select, value) {
+    select.textContent = "";
+    var first = el("option", "", "تلقائي"); first.value = ""; select.appendChild(first);
+    (avail || []).concat(value && (avail || []).indexOf(value) === -1 ? [value] : []).forEach(function (p) {
+      var o = el("option", "", NAMES[p] + ((avail || []).indexOf(p) === -1 ? " (مالوش مفتاح)" : "")); o.value = p; select.appendChild(o);
+    });
+    select.value = value || "";
+  }
+  function roleRow(title, slot, role) {
+    var row = el("div", "row role"); row.dataset.role = role;
+    row.appendChild(el("span", "rname", title));
+    var s = el("select"); options(s, slot && slot.provider); row.appendChild(s);
+    var m = el("input"); m.placeholder = "اسم الموديل (اختياري)"; m.value = (slot && slot.model) || ""; m.dir = "ltr"; row.appendChild(m);
+    return row;
+  }
+  var rolesDirty = false, rolesSig = "";
+  function drawRoles() {
+    var box = $("roles"), none = avail && !avail.length;
+    $("nokey").hidden = !none;
+    $("rolesbox").hidden = !avail || none;
+    var sig = JSON.stringify([avail, roles]);
+    if (rolesDirty || sig === rolesSig || !avail) return;
+    rolesSig = sig; box.textContent = "";
+    $("have").textContent = "المتاح دلوقتي: " + avail.map(function (p) { return NAMES[p]; }).join("، ");
+    box.appendChild(roleRow("التخطيط", roles.planner, "planner"));
+    var ex = (roles.executors || []).slice(); while (ex.length < Math.max(3, avail.length)) ex.push(null);
+    ex.forEach(function (s, i) { box.appendChild(roleRow("تنفيذ " + (i + 1), s, "executor")); });
+    box.appendChild(roleRow("المراجعة", roles.reviewer, "reviewer"));
+  }
+  async function saveRoles() {
+    var next = { planner: null, executors: [], reviewer: null };
+    Array.prototype.forEach.call($("roles").querySelectorAll(".role"), function (row) {
+      var p = row.querySelector("select").value, m = row.querySelector("input").value.trim();
+      if (!p) return;
+      var slot = { provider: p, model: m };
+      if (row.dataset.role === "executor") next.executors.push(slot); else next[row.dataset.role] = slot;
+    });
+    await put({ id: "cfg_roles", roles: next, created_at: now() });
+    roles = next; rolesDirty = false; rolesSig = ""; down = {};
+    $("saved").textContent = "اتحفظ"; drawRoles();
   }
 
   function button(text, cls, fn) {
@@ -141,7 +273,8 @@
     box.appendChild(head);
     var who = t.executor === "external" ? "المنفّذ: موديل خارجي" : "المنفّذ: المنصة";
     if (t.by) who += " · " + t.by;
-    if (t.review) who += t.review.source === "unverified" ? " · من غير مراجعة آلية" : (t.review.ok ? " · وكيل المراجعة وافق" : " · المراجعة رفضت");
+    if (t.model && t.executor !== "external") who += " · " + t.model;
+    if (t.review) who += t.review.source === "none" || t.review.source === "unverified" ? " · من غير مراجعة آلية، راجعها بنفسك" : (t.review.ok ? " · وافق المراجع" : " · المراجع رفض") + (t.review.by ? " " + t.review.by : "");
     box.appendChild(el("div", "muted", who));
     if (t.reason || (t.feedback && t.status !== "done")) box.appendChild(el("div", "muted", t.reason || ("ملاحظات المراجعة: " + t.feedback)));
     if (t.output) box.appendChild(fold(c.id + t.id, "الناتج", el("pre", "", t.output)));
@@ -164,7 +297,7 @@
   }
 
   function draw() {
-    var sig = JSON.stringify([commands, keys.length]);
+    var sig = JSON.stringify([commands, keys.length, avail]);
     if (sig === lastDraw) return;
     lastDraw = sig;
     var list = $("list"); list.textContent = "";
@@ -184,6 +317,11 @@
         if (fr) card.appendChild(el("div", "muted", fr.source === "unverified" ? "المراجعة الأخيرة الآلية ماحصلتش: " + (fr.note || "") : fr.ok ? "وكيل المراجعة الأخيرة وافق. القرار النهائي ليك." : "ملاحظات وكيل المراجعة الأخيرة: " + (fr.issues || []).join(" · ")));
       }
       var row = el("div", "row");
+      if (avail && !avail.length && (c.status === "approved" || (c.status === "running" && (c.tasks || []).some(function (t) { return t.executor === "platform" && t.status !== "done" && t.status !== "failed"; })))) {
+        card.appendChild(el("div", "warn", "محتاج مفتاح موديل. الأمر متوافق عليه ومستني."));
+        var go = el("a", "btnlink", "افتح صفحة التوكنات"); go.href = "../tokens/"; row.appendChild(go);
+        if (keys.length && !(c.tasks || []).length && !c.external_only) row.appendChild(button("نفّذها بموديل خارجي", "", function () { return act("outside", { id: c.id }); }));
+      }
       if (c.status === "pending") {
         row.appendChild(button("وافق ونفّذ", "ok", function () { return act("approve", { id: c.id }); }));
         row.appendChild(button("ارفض", "", function () { return act("reject", { id: c.id }); }));
@@ -224,7 +362,13 @@
 
   /* ---------- التنفيذ ---------- */
 
-  async function progress(c, patch) {
+  var chain = Promise.resolve();
+  function progress(c, patch) {
+    var next = chain.then(function () { return writeProgress(c, patch); });
+    chain = next.catch(function () {});
+    return next;
+  }
+  async function writeProgress(c, patch) {
     var fresh = await readOne(c.id);
     if (!fresh || fresh.deleted || (fresh.status !== "approved" && fresh.status !== "running")) throw fail("الأمر اتغيّر", "wrong_status");
     if (!fresh.approved_at) throw fail("من غير موافقة", "wrong_status");
@@ -234,7 +378,7 @@
     fresh.status = patch.status || "running";
     fresh.tasks = c.tasks || [];
     ["goal", "final", "final_review"].forEach(function (k) { if (patch[k] !== undefined) fresh[k] = patch[k]; });
-    (patch.events || []).forEach(function (e) { note(fresh, e.who, e.text); });
+    moves.splice(0).concat(patch.events || []).forEach(function (e) { note(fresh, e.who, e.text); });
     if (fresh.status !== "running" || patch.release) { fresh.runner = ""; fresh.heartbeat = 0; }
     await put(fresh);
     ["status", "tasks", "events", "final", "final_review", "goal"].forEach(function (k) { c[k] = fresh[k]; });
@@ -254,76 +398,88 @@
   var ASSIGN = "أنت موزّع المهام. وكلاء المنصة يقدروا: يكتبوا ويحللوا ويحسبوا ويبحثوا ويقروا صفحات ويبنوا ملفات ويب. الموديل الخارجي ياخد بس المهام اللي أسهل عليه منهم (مثلًا تعديل كود في المستودع، صور، أو حاجة برّه القدرات دي). " +
     'ردّك JSON بس: {"external":["t2"]}';
 
-  /* من غير موديل شغال مانحرقش الأمر: يا يروح لموديل خارجي، يا يفضل متوافق عليه ومستني */
-  async function modelReady() {
-    return engine(async function (E) {
-      E.setState({ calls: 0, log: [], plan: null });
-      return E.callModel("رد بكلمة: تم", "", {});
-    });
-  }
+  function byId(c, id) { return c.tasks.filter(function (t) { return t.id === id; })[0]; }
+  function depsReady(c, t) { return (t.needs || []).every(function (id) { var d = byId(c, id); return !d || d.status === "done" || d.status === "failed"; }); }
 
   async function makeTasks(c) {
-    var probe = await modelReady();
-    if (!probe.ok) {
-      if (!keys.length) throw fail("مفيش موديل للمنصة دلوقتي (" + probe.reason + "). ضيف توكن Gemini من صفحة التوكنات، أو ولّد مفتاح لموديل خارجي. الأمر متوافق عليه ومستني.");
+    if (!avail.length) {
+      if (!c.external_only) return;
       c.tasks = [{ id: "t1", title: "تنفيذ الأمر", brief: c.text, accept: ["الناتج بينفّذ الأمر كامل"], needs: [], tools: ["model"], executor: "external", status: "waiting" }];
-      await progress(c, { goal: c.text, events: [{ who: "الأوركستراتور", text: "موديل المنصة مش متاح، فالأمر راح كله لموديل خارجي" }] });
+      await progress(c, { goal: c.text, events: [{ who: "الأوركستراتور", text: "مهمة واحدة لموديل خارجي (مفيش موديل للمنصة)" }] });
       return;
     }
-    await progress(c, { events: [{ who: "الأوركستراتور", text: "بدأ يقسّم الأمر لمهام" }] });
+    if (!alive()) throw fail("كل الموديلات واقعة دلوقتي، الأمر مستني وهنجرب تاني.", "no_model");
+    await progress(c, { events: (c.events || []).some(function (e) { return e.text === "بدأ يقسّم الأمر لمهام"; }) ? [] : [{ who: "الأوركستراتور", text: "بدأ يقسّم الأمر لمهام" }] });
     await engine(async function (E) {
       E.setState({ calls: 0, log: [], plan: null });
-      var plan = await E.makePlan(c.text);
+      var seen = {};
+      var ask = plannerAsk("التخطيط", seen);
+      var plan = await E.makePlan(c.text, ask);
+      if (seen.dead) throw fail("التخطيط وقف: " + (plan.note || "مفيش موديل شغال"), "no_model");
       var external = [];
       if (keys.length && plan.source !== "fallback") {
-        var ask = await E.callModel(plan.tasks.map(function (t) { return t.id + ": " + t.title + " — " + t.brief; }).join("\n"), ASSIGN, {});
-        var parsed = ask.ok ? E.jsonFrom(ask.text) : null;
+        var answer = await ask(plan.tasks.map(function (t) { return t.id + ": " + t.title + " — " + t.brief; }).join("\n"), ASSIGN);
+        var parsed = answer.ok ? E.jsonFrom(answer.text) : null;
         if (parsed && Array.isArray(parsed.external)) external = parsed.external.map(String);
       }
       c.tasks = plan.tasks.map(function (t) {
         var ext = external.indexOf(t.id) !== -1;
         return { id: t.id, title: t.title, brief: t.brief, accept: t.accept, needs: t.needs, tools: t.tools, executor: ext ? "external" : "platform", status: ext ? "waiting" : "pending" };
       });
-      await progress(c, { goal: plan.goal, events: [{ who: "الأوركستراتور", text: "قسّمه " + c.tasks.length + " مهمة، منها " + external.length + " لموديل خارجي" }] });
+      await progress(c, { goal: plan.goal, events: [{ who: "المخطِّط · " + seen.used, text: "قسّمه " + c.tasks.length + " مهمة، منها " + external.length + " لموديل خارجي" }] });
     });
   }
 
-  function byId(c, id) { return c.tasks.filter(function (t) { return t.id === id; })[0]; }
-  function depsReady(c, t) { return (t.needs || []).every(function (id) { var d = byId(c, id); return !d || d.status === "done" || d.status === "failed"; }); }
-
-  async function runPlatform(c, id) {
-    var t = byId(c, id);
+  /* المهام الجاهزة بتشتغل مع بعض، كل واحدة على موديل مختلف بالدور */
+  async function runBatch(c, ids) {
+    var slots = executorSlots(), dead = null;
     await engine(async function (E) {
-      var copy = JSON.parse(JSON.stringify(t));
-      E.setState({ calls: 0, log: [], plan: { tasks: [copy] } });
-      var ctx = { results: {} };
-      (t.needs || []).forEach(function (n) { var d = byId(c, n); if (d && d.status === "done") ctx.results[n] = { ok: true, output: d.output }; });
-      t.status = "running"; await progress(c);
-      var beat = setInterval(function () { progress(c).catch(function () {}); }, 30000);
-      var out;
-      try { out = await E.runTask(copy, ctx); } finally { clearInterval(beat); }
-      t = byId(c, id);
-      var r = out.result || {};
-      t.status = out.ok ? "done" : "failed";
-      t.output = copy.output || r.output || "";
-      t.artifact = String(r.artifact || "").slice(0, 60000);
-      t.review = out.review || null;
-      t.reason = out.ok ? "" : (copy.reason || r.reason || "");
-      t.by = copy.agent || "وكيل 1";
-      await progress(c, { events: [{ who: "المنصة · " + t.by, text: (out.ok ? "نفّذ «" : "فشل في «") + t.title + "»" + (out.ok && out.review && out.review.source !== "unverified" ? " ووكيل المراجعة وافق" : "") }] });
+      var jobs = ids.map(function (id) {
+        var t = byId(c, id), index = c.tasks.indexOf(t);
+        var slot = slots[index % slots.length];
+        var copy = JSON.parse(JSON.stringify(t)), seen = {}, checked = {};
+        var ctx = { results: {}, ask: asker([slot], copy.title, seen), reviewAsk: reviewerAsk(copy.title, checked, slot) };
+        (t.needs || []).forEach(function (n) { var d = byId(c, n); if (d && d.status === "done") ctx.results[n] = { ok: true, output: d.output }; });
+        t.status = "running"; t.model = slotName(slot);
+        return { id: id, copy: copy, ctx: ctx, seen: seen, checked: checked };
+      });
+      E.setState({ calls: 0, log: [], plan: { tasks: jobs.map(function (j) { return j.copy; }) } });
+      await progress(c);
+      var beat = setInterval(function () { progress(c).catch(function () {}); }, 20000);
+      try {
+        await Promise.all(jobs.map(async function (job) {
+          var out = await E.runTask(job.copy, job.ctx);
+          var t = byId(c, job.id), r = out.result || {};
+          if (!out.ok && job.seen.dead) { t.status = "pending"; dead = job.copy.reason || r.reason || "مفيش موديل شغال"; return; }
+          t.status = out.ok ? "done" : "failed";
+          t.output = job.copy.output || r.output || "";
+          t.artifact = String(r.artifact || "").slice(0, 60000);
+          t.review = out.review || null;
+          if (t.review && job.checked.used) t.review.by = job.checked.used;
+          t.reason = out.ok ? "" : (job.copy.reason || r.reason || "");
+          t.by = job.copy.agent || "وكيل 1";
+          t.model = job.seen.used || t.model;
+          await progress(c, { events: [{ who: t.by + " · " + t.model, text: (out.ok ? "نفّذ «" : "فشل في «") + t.title + "»" + (out.ok && job.checked.used ? "، وراجعه " + job.checked.used : "") }] });
+        }));
+      } finally { clearInterval(beat); }
     });
+    if (dead) { await progress(c, { release: true }); throw fail(dead, "no_model"); }
   }
 
   async function reviewExternal(c, id, sub) {
-    var t = byId(c, id);
-    await engine(async function (E) {
-      E.setState({ calls: 0, log: [], plan: null });
-      var review = await E.reviewTask(t, { output: sub.output });
-      t.submission_at = sub.at; t.review = review; t.by = sub.by;
-      if (review.ok) { t.status = "done"; t.output = sub.output; t.feedback = ""; }
-      else t.feedback = (review.issues || []).join(" · ") + (review.fix ? " · المطلوب: " + review.fix : "");
-      await progress(c, { events: [{ who: sub.by, text: "سلّم «" + t.title + "»" }, { who: "وكيل المراجعة", text: review.ok ? (review.source === "unverified" ? "المراجعة الآلية ماحصلتش، مستني مراجعتك" : "وافق على «" + t.title + "»") : "رجّع «" + t.title + "»: " + t.feedback }] });
-    });
+    var t = byId(c, id), checked = {};
+    var review = { ok: true, source: "none", issues: [] };
+    if (avail.length) {
+      await engine(async function (E) {
+        E.setState({ calls: 0, log: [], plan: null });
+        review = await E.reviewTask(t, { output: sub.output }, reviewerAsk(t.title, checked));
+      });
+      if (checked.used) review.by = checked.used;
+    }
+    t.submission_at = sub.at; t.review = review; t.by = sub.by;
+    if (review.ok) { t.status = "done"; t.output = sub.output; t.feedback = ""; }
+    else t.feedback = (review.issues || []).join(" · ") + (review.fix ? " · المطلوب: " + review.fix : "");
+    await progress(c, { events: [{ who: sub.by, text: "سلّم «" + t.title + "»" }, { who: "المراجعة" + (checked.used ? " · " + checked.used : ""), text: !review.ok ? "رجّع «" + t.title + "»: " + t.feedback : review.source === "model" ? "وافق على «" + t.title + "»" : "مفيش مراجعة آلية، مستني مراجعتك" }] });
   }
 
   async function finish(c) {
@@ -334,12 +490,19 @@
     }
     await engine(async function (E) {
       E.setState({ calls: 0, log: [], plan: null });
-      var out = await E.deliver(c.text, { goal: c.goal, final: "" }, c.tasks);
-      var ask = await E.callModel("الأمر:\n" + c.text + "\n\nالتسليم:\n" + out.text + "\n\nقيّم التسليم قصاد الأمر. JSON بس.",
-        'أنت المراجع الأخير، بتراجع شغل وكلاء تانيين. ردّك JSON بس: {"ok":true,"issues":["..."]}', {});
-      var v = ask.ok ? E.jsonFrom(ask.text) : null;
-      var review = v && typeof v.ok === "boolean" ? { ok: v.ok, issues: v.issues || [], source: "model" } : { ok: false, issues: [], source: "unverified", note: ask.reason || "رد المراجع مش مفهوم" };
-      await progress(c, { status: "review", final: out.text, final_review: review, events: [{ who: "الأوركستراتور", text: "جمّع النتيجة، مستنية مراجعتك النهائية" }] });
+      var text, review = { ok: false, issues: [], source: "unverified", note: "مفيش موديل متاح" };
+      if (!avail.length) text = E.localDeliver({ goal: c.goal }, c.tasks);
+      else {
+        var checked = {};
+        var out = await E.deliver(c.text, { goal: c.goal, final: "" }, c.tasks, plannerAsk("التجميع", {}));
+        text = out.text;
+        var answer = await reviewerAsk("النتيجة النهائية", checked)("الأمر:\n" + c.text + "\n\nالتسليم:\n" + text + "\n\nقيّم التسليم قصاد الأمر. JSON بس.",
+          'أنت المراجع الأخير، بتراجع شغل وكلاء تانيين. ردّك JSON بس: {"ok":true,"issues":["..."]}');
+        var v = answer.ok ? E.jsonFrom(answer.text) : null;
+        if (v && typeof v.ok === "boolean") review = { ok: v.ok, issues: v.issues || [], source: "model" };
+        else review.note = answer.reason || "رد المراجع مش مفهوم";
+      }
+      await progress(c, { status: "review", final: text, final_review: review, events: [{ who: "الأوركستراتور", text: "جمّع النتيجة، مستنية مراجعتك النهائية" }] });
     });
   }
 
@@ -348,8 +511,9 @@
     if (!c.tasks || !c.tasks.length) await makeTasks(c);
     for (;;) {
       if (c.status !== "running") return;
-      var next = c.tasks.filter(function (t) { return t.executor === "platform" && t.status !== "done" && t.status !== "failed" && depsReady(c, t); })[0];
-      if (next) { await runPlatform(c, next.id); continue; }
+      var ready = avail.length ? c.tasks.filter(function (t) { return t.executor === "platform" && t.status !== "done" && t.status !== "failed" && depsReady(c, t); }).slice(0, PARALLEL) : [];
+      if (ready.length && !alive()) { await progress(c, { release: true }); throw fail("كل الموديلات واقعة دلوقتي، الأمر مستني وهنجرب تاني.", "no_model"); }
+      if (ready.length) { await runBatch(c, ready.map(function (t) { return t.id; })); continue; }
       var got = null;
       c.tasks.some(function (t) {
         if (t.executor !== "external" || t.status !== "waiting") return false;
@@ -370,7 +534,8 @@
     try {
       await load();
       $("live").textContent = "";
-      var queue = commands.filter(function (c) { return c.status === "approved" || c.status === "running"; }).reverse();
+      var queue = avail === null ? [] : commands.filter(function (c) { return c.status === "approved" || c.status === "running"; }).reverse();
+      if (avail === null) say("مقدرتش أعرف الموديلات المتاحة، فالتنفيذ مستني.");
       for (var i = 0; i < queue.length; i += 1) {
         $("live").textContent = "بينفّذ: " + queue[i].text.slice(0, 80);
         try { await process(queue[i]); }
@@ -407,6 +572,8 @@
   $("kcopy").addEventListener("click", function () {
     navigator.clipboard.writeText($("ktext").textContent).then(function () { $("kcopy").textContent = "اتنسخ"; });
   });
+  $("roles").addEventListener("input", function () { rolesDirty = true; $("saved").textContent = ""; });
+  $("rsave").addEventListener("click", function () { saveRoles().catch(function (e) { say("ماتحفظش: " + e.message); }); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
 
   var ready = window.CoreShell ? CoreShell.mount({ name: "الأوامر", logo: "../shared/logo.svg", hub: "../hub/" }) : Promise.resolve();
