@@ -305,4 +305,111 @@
     fromQuery();
     load();
   });
+
+  /* ---------- المفاتيح: حفظ + اختبار حقيقي ---------- */
+
+  function keyRow(service) {
+    var card = el("div", "service");
+    var head = el("div", "service-head");
+    head.appendChild(el("strong", null, service.name));
+    var chip = el("span", "chip " + (service.connected ? "ok" : "ghost"), service.connected ? "متصل" : "مش متصل");
+    head.appendChild(chip);
+    card.appendChild(head);
+    card.appendChild(el("p", "hint", service.what + " · " + service.tools + " أداة"));
+    if (service.account) card.appendChild(el("p", "meta", "الحساب: " + service.account));
+
+    var form = el("div", "form");
+    (service.fields || []).forEach(function (field) {
+      var label = el("label");
+      label.appendChild(el("span", null, field.label + (field.required ? " *" : "")));
+      var input = document.createElement("input");
+      input.type = "password";
+      input.autocomplete = "off";
+      input.dataset.field = field.key;
+      input.placeholder = service.connected ? "محفوظ — سيبه فاضي للاختبار" : (field.hint || "");
+      label.appendChild(input);
+      form.appendChild(label);
+    });
+    card.appendChild(form);
+
+    var actions = el("div", "row-actions");
+    var save = el("button", "btn", "احفظ واختبر");
+    save.type = "button";
+    var test = el("button", "btn ghost", "اختبر المحفوظ");
+    test.type = "button";
+    var remove = el("button", "btn danger", "امسح");
+    remove.type = "button";
+    actions.appendChild(save); actions.appendChild(test); actions.appendChild(remove);
+    card.appendChild(actions);
+    var status = el("p", "meta", service.last_error ? ("آخر اختبار: " + service.last_error) : (service.last_test ? ("آخر اختبار: " + service.last_test) : ""));
+    card.appendChild(status);
+
+    function values() {
+      var out = {};
+      form.querySelectorAll("input").forEach(function (input) { out[input.dataset.field] = input.value.trim(); });
+      return out;
+    }
+
+    save.addEventListener("click", async function () {
+      save.disabled = true;
+      status.textContent = "بختبر المفتاح…";
+      try {
+        var res = await api("/api/permissions/keys/save", { method: "POST", body: JSON.stringify({ service: service.id, values: values() }) });
+        status.textContent = "شغال" + (res.account ? " — " + res.account : "");
+        chip.textContent = "متصل"; chip.className = "chip ok";
+        form.querySelectorAll("input").forEach(function (input) { input.value = ""; });
+        toast(service.name + ": اتصل");
+      } catch (error) {
+        var data = (error && error.data) || {};
+        status.textContent = "مش شغال: " + String(data.message || data.error || "المفتاح مرفوض");
+        chip.textContent = "مش متصل"; chip.className = "chip ghost";
+      }
+      save.disabled = false;
+    });
+
+    test.addEventListener("click", async function () {
+      test.disabled = true;
+      status.textContent = "بختبر المحفوظ…";
+      try {
+        var res = await api("/api/permissions/keys/test", { method: "POST", body: JSON.stringify({ service: service.id }) });
+        status.textContent = "شغال" + (res.account ? " — " + res.account : "");
+      } catch (error) {
+        var data = (error && error.data) || {};
+        status.textContent = "مش شغال: " + String(data.message || data.error || "المفتاح مرفوض");
+      }
+      test.disabled = false;
+    });
+
+    remove.addEventListener("click", async function () {
+      try {
+        await api("/api/permissions/keys/delete", { method: "POST", body: JSON.stringify({ service: service.id }) });
+        chip.textContent = "مش متصل"; chip.className = "chip ghost";
+        status.textContent = "اتمسح";
+        toast(service.name + ": اتمسح");
+      } catch (error) { toast("مش قادر أمسح — جرّب تاني"); }
+    });
+
+    return card;
+  }
+
+  async function renderKeys() {
+    var box = $("keys");
+    if (!box) return;
+    var chip = $("keys-count");
+    try {
+      var data = await api("/api/permissions");
+      var list = (data && data.keys) || [];
+      box.innerHTML = "";
+      list.forEach(function (service) { box.appendChild(keyRow(service)); });
+      var connected = list.filter(function (s) { return s.connected; }).length;
+      if (chip) chip.textContent = connected + " من " + list.length;
+    } catch (error) {
+      box.innerHTML = "";
+      box.appendChild(el("p", "hint", "محتاج تسجيل دخول على المنصة عشان تشوف المفاتيح."));
+      if (chip) chip.textContent = "—";
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderKeys);
+  else renderKeys();
 })();

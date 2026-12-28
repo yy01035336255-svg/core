@@ -10,6 +10,7 @@ import { fsJson, docToRow } from "../_shared/firebase.ts";
 import type { FirebaseEnv } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 import { json, preflight, readJson } from "../_shared/http.ts";
+import { keysAction, publicKeys } from "./keys.ts";
 
 const COLL = "permissions";
 const DOC = "owner";
@@ -231,6 +232,7 @@ function publicState(state: Stored, url: URL) {
       changed_by: String(agent.changed_by || ""),
     },
     services: rows,
+    keys: publicKeys(state),
     money_lock: MONEY_LOCK,
     storage: {
       server_side: true,
@@ -267,6 +269,14 @@ export async function permissionsRoute(req: Request, env: any, ctx: { uid: strin
   }
 
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  /* المفاتيح: /api/permissions/keys[/save|/test|/delete] */
+  const keyRes = await keysAction(req, env, ctx, action, state, {
+    seal: (v: unknown) => seal(env, v),
+    unseal: (box: any) => unseal(env, box),
+    writeState: (next: any) => writeState(env, next),
+  });
+  if (keyRes) return keyRes;
 
   /* POST /api/permissions/agent  {paused} — زرار الإيقاف الكلي */
   if (action === "agent") {
