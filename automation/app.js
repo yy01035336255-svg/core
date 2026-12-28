@@ -313,7 +313,10 @@
       ".au-jump{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--my-line,rgba(0,0,0,.14));background:transparent;border-radius:999px;padding:4px 9px;font:inherit;font-size:.72rem;font-weight:700;color:var(--my-text,#111);cursor:pointer;white-space:nowrap}",
       ".au-jump:hover,.au-jump:focus-visible{border-color:var(--my-primary,#111111);color:var(--my-primary,#111111)}",
       ".au-jump__n{font-size:.66rem;opacity:.6;font-weight:700}",
-      "@media(min-width:900px){.au-sec .au-palette{grid-template-columns:1fr}}"
+      "@media(min-width:900px){.au-sec .au-palette{grid-template-columns:1fr}}",
+      ".au-pal__tools{display:flex;gap:8px;margin:0 0 10px;position:sticky;top:0;background:var(--au-bg,#fffdf7);padding:8px 0;z-index:3}",
+      ".au-search{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--au-line,#e5e0d3);font:inherit;background:#fff}",
+      ".au-filter{padding:10px 12px;border-radius:12px;border:1px solid var(--au-line,#e5e0d3);font:inherit;background:#fff;max-width:45%}"
     ].join("");
     (document.head || document.documentElement).appendChild(st);
   }
@@ -362,6 +365,31 @@
       });
     }
 
+    /* البحث والفلتر: بالاسم أو الوصف أو المعرّف، وقسم واحد بس لو اتحدد */
+    var searchEl = $("au-search");
+    var filterEl = $("au-sec-filter");
+    var q = searchEl ? String(searchEl.value || "").trim().toLowerCase() : "";
+    var only = filterEl ? String(filterEl.value || "") : "";
+    if (filterEl && filterEl.options.length !== order.length + 1) {
+      var keep = filterEl.value;
+      filterEl.innerHTML = '<option value="">كل الأقسام</option>' + order.map(function (label) {
+        return '<option value="' + esc(label) + '">' + esc(label) + " (" + groups[label].nodes.length + ")</option>";
+      }).join("");
+      filterEl.value = keep || "";
+      only = filterEl.value;
+    }
+    if (q || only) {
+      Object.keys(groups).forEach(function (label) {
+        if (only && label !== only) { delete groups[label]; return; }
+        groups[label].nodes = groups[label].nodes.filter(function (def) {
+          if (!q) return true;
+          var hay = (String(def.name || "") + " " + String(def.description || "") + " " + String(def.id || "")).toLowerCase();
+          return hay.indexOf(q) > -1;
+        });
+      });
+      order = order.filter(function (label) { return groups[label] && groups[label].nodes.length; });
+    }
+
     var total = 0;
     order.forEach(function (label) { total += groups[label].nodes.length; });
     var titleEl = document.querySelector("#au-palette-sheet .au-sheet__title");
@@ -391,6 +419,14 @@
     });
     box.appendChild(nav);
 
+    if (!order.length) {
+      var empty = document.createElement("p");
+      empty.className = "au-hint";
+      empty.textContent = q ? ("مفيش أداة فيها «" + q + "»") : "مفيش أدوات في القسم ده";
+      box.appendChild(empty);
+      return;
+    }
+
     order.forEach(function (label, idx) {
       var sec = groups[label];
       var wrap = document.createElement("section");
@@ -408,6 +444,18 @@
       box.appendChild(wrap);
     });
   }
+
+  /* البحث: إعادة رسم بعد توقف الكتابة، والفلتر فورًا */
+  var palSearchTimer = null;
+  document.addEventListener("input", function (event) {
+    if (!event.target || event.target.id !== "au-search") return;
+    clearTimeout(palSearchTimer);
+    palSearchTimer = setTimeout(function () { try { renderPalette(); } catch (e) {} }, 180);
+  });
+  document.addEventListener("change", function (event) {
+    if (!event.target || event.target.id !== "au-sec-filter") return;
+    try { renderPalette(); } catch (e) {}
+  });
 
   function addNode(typeId) {
     var center = canvas.viewCenter();
