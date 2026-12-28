@@ -342,8 +342,10 @@
   GROUPS.forEach(function (g) { g.items.forEach(function (it) { ALL.push(it); }); });
 
   function offList() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
-  function isOff(id) { return offList().indexOf(id) > -1; }
-  function setOff(id, off) {
+  var SW_MAP = {"stock":"page-stock","money":"page-books","content":"page-content","files":"page-files","code":"page-code","rules":"page-rules","syscheck":"page-syscheck","build":"page-project","export":"page-export","api":"page-api","automation":"page-automation","progress":"page-progress"};
+  function swMapId(id) { return SW_MAP[id] || id; }
+  function isOff(id) { var C = window.CoreSwitches; if (C && C.isEnabled) return !C.isEnabled(swMapId(id)); return offList().indexOf(id) > -1; }
+  function setOff(id, off) { var C = window.CoreSwitches; if (C && C.set) { C.set(swMapId(id), !off); return; }
     var l = offList().filter(function (x) { return x !== id; });
     if (off) l.push(id);
     try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
