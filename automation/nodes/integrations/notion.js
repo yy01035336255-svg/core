@@ -9,7 +9,7 @@ var VERSION = '2022-06-28';
 
 function notionError(res, body, secrets) {
  var msg = (body && (body.message || (body.error && body.code))) || String(res.text || '').slice(0, 200) || ('HTTP ' + res.status);
- if (res.status === 401) msg = 'التوكن غلط أو انتهى — راجع مفتاح Notion في إعدادات اللوحة';
+ if (res.status === 401) msg = 'التوكن غلط أو انتهى — راجع مفتاح Notion في إعدادات المنصة';
  else if (res.status === 404) msg = 'الصفحة أو قاعدة البيانات مش موجودة أو مش متشاركة مع التكامل — اعمل Share من Notion';
  else if (res.status === 403) msg = 'التكامل مش معاه صلاحية على الصفحة دي';
  else if (res.status === 400) msg = msg + ' — راجع أسماء الأعمدة وأنواعها';
@@ -125,7 +125,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'notionToken';
  var token = secrets[keyName] || secrets.notionToken || '';
- if (!token) return fail('مفتاح Notion مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Notion مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var title = template(p.title, scope).trim();
