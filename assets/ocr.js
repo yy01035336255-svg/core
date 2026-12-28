@@ -60,15 +60,15 @@
       actions.hidden = false;
       actions.innerHTML = "";
 
-      var copy = el("button", "mini", "📋 انسخ النص");
+      var copy = el("button","mini","انسخ النص");
       copy.type = "button";
       copy.addEventListener("click", function () {
-        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ ✓", "ok"); }
+        try { navigator.clipboard.writeText(last.text); setStatus("اتنسخ","ok"); }
         catch (error) { setStatus("مش قادر أنسخ.", "bad"); }
       });
       actions.appendChild(copy);
 
-      var send = el("button", "mini", "📄 كمّل عليه في قارئ الملفات");
+      var send = el("button","mini","كمّل عليه في قارئ الملفات");
       send.type = "button";
       send.addEventListener("click", function () {
         var fileText = $("file-text");
@@ -82,15 +82,15 @@
       });
       actions.appendChild(send);
 
-      var save = el("button", "mini primary", "💾 احفظه في مكتبتك");
+      var save = el("button","mini primary","احفظه في مكتبتك");
       save.type = "button";
       save.addEventListener("click", async function () {
-        if (!window.CoreKB) { setStatus("المكتبة مش متاحة — سجّل دخولك من ⚙️.", "bad"); return; }
+        if (!window.CoreKB) { setStatus("المكتبة مش متاحة — سجّل دخولك من الإعدادات.","bad"); return; }
         try {
           await window.CoreKB.save("OCR: " + (last.name || "صورة").slice(0, 40), last.text, "content");
           try { await window.CoreKB.index(); } catch (error) {}
-          setStatus("اتحفظ في مكتبتك ✓", "ok");
-        } catch (error) { setStatus("مش قادر أحفظ — سجّل دخولك من ⚙️.", "bad"); }
+          setStatus("اتحفظ في مكتبتك","ok");
+        } catch (error) { setStatus("مش قادر أحفظ — سجّل دخولك من الإعدادات.","bad"); }
       });
       actions.appendChild(save);
     }
@@ -125,7 +125,7 @@
         last.text = text;
         if (outEl) { outEl.value = text; outEl.hidden = false; }
         buildActions();
-        setStatus("تم ✓ — " + text.split("\n").length + " سطر. راجع النص وعدّله لو محتاج.", "ok");
+        setStatus("تم —"+ text.split("\n").length +"سطر. راجع النص وعدّله لو محتاج.","ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "القراءة فشلت — جرّب صورة تانية.", "bad");
       }
