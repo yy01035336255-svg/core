@@ -37,7 +37,7 @@
     var left = remaining(list);
     if (!left.length) return "";
     return "*قايمة التسوق*\n" + left.map(function (item) {
-      return "☐ " + item.name + (item.qty ? " — " + item.qty : "");
+      return ""+ item.name + (item.qty ?"—"+ item.qty :"");
     }).join("\n");
   }
 
@@ -64,7 +64,7 @@
       var check = document.createElement("button");
       check.type = "button";
       check.className = "mini";
-      check.textContent = item.done ? "✓" : "☐";
+      check.textContent = item.done ?"":"";
       check.setAttribute("aria-label", item.done ? "شيل العلامة" : "اشتريت");
       check.addEventListener("click", function () {
         var next = load();
@@ -128,7 +128,7 @@
         var list = load();
         if (!remaining(list).length) { setStatus("مفيش حاجة فاضلة تنسخها.", "bad"); return; }
         var text = listText(list);
-        var done = function () { setStatus("القايمة اتنسخت ✓", "ok"); };
+        var done = function () { setStatus("القايمة اتنسخت","ok"); };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(done, function () { setStatus("المتصفح مش سامح بالنسخ.", "bad"); });
