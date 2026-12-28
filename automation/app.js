@@ -689,11 +689,36 @@
     return '<span class="au-chip ' + tone + '">' + (okRun ? "تمام" : (run.status === "running" ? "بيشتغل" : "فشل")) + "</span>";
   }
 
+  /* ملخص عربي قصير لكل عقدة — مفيش JSON خام في الواجهة. */
+  function nodeSummary(node, item) {
+    if (!item) return "";
+    if (item.error) return String(item.error);
+    var out = item.output;
+    var type = node && node.type;
+    var cfg = (node && node.config) || {};
+    if (type === "trigger") {
+      if (cfg.mode === "schedule") return "جدولة · " + describeSchedule(cfg).replace(/^كل /, "كل ");
+      if (cfg.mode === "webhook") return "ويب هوك";
+      return "تشغيل يدوي";
+    }
+    if (!out || typeof out !== "object") return out == null ? "" : String(out).slice(0, 120);
+    if (type === "http") return "الحالة " + (out.status == null ? "—" : out.status) + (out.ok ? " · نجح" : " · فشل");
+    if (type === "condition") return out.result ? "الشرط صح" : "الشرط غلط";
+    if (type === "filter") return "اتفلتر: " + (out.count == null ? 0 : out.count) + " من " + ((out.count || 0) + (out.dropped || 0));
+    if (type === "aggregate") return "الناتج: " + (out.result && typeof out.result === "object" ? Object.keys(out.result).length + " مجموعة" : out.result);
+    if (type === "set") { var ks = Object.keys(out); return ks.length ? "اتظبط: " + ks.slice(0, 3).join(" · ") : ""; }
+    var keys = Object.keys(out);
+    return keys.length ? keys.slice(0, 3).join(" · ") : "";
+  }
+
   function renderLog() {
     var body = $("au-log-body");
     var all = state.runs || [];
     var filter = state.logFilter || "all";
+    /* التشغيلات اللي ملهاش أي عقدة مش بتوسّخ السجل — بتتعدّ في سطر باهت تحت. */
+    var emptyCount = all.filter(function (run) { return !Object.keys(run.nodes || {}).length; }).length;
     var runs = all.filter(function (run) {
+      if (!Object.keys(run.nodes || {}).length) return false;
       if (filter === "all") return true;
       var okRun = run.status === "done" || run.status === "ok" || run.status === "success";
       return filter === "ok" ? okRun : !okRun;
@@ -720,13 +745,16 @@
             var node = nodeById(id);
             var tone = item.status === "ok" ? "is-ok" : (item.status === "skipped" ? "is-skip" : "is-bad");
             var label = (node && node.title) || (nodes[id] && nodes[id].label) || id;
-            var detail = item.error || item.output || "";
-            if (detail && typeof detail === "object") { try { detail = JSON.stringify(detail); } catch (e) { detail = String(detail); } }
+            var detail = nodeSummary(node, item);
             return '<li class="' + tone + '"><span class="au-dot"></span><span><b>' + esc(label) + "</b>" +
               (item.ms ? " · " + item.ms + " مللي" : "") +
               (detail ? "<small>" + esc(String(detail).slice(0, 160)) + "</small>" : "") + "</span></li>";
           }).join("") + "</ul></article>";
       });
+    }
+
+    if (emptyCount) {
+      html += '<p class="au-hint">' + emptyCount + " تشغيل من غير عُقد — متجاهل.</p>";
     }
 
     var oldLog = store.get(OLD.log, []) || [];
