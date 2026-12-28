@@ -207,7 +207,7 @@
         var del = document.createElement("button");
         del.type = "button";
         del.className = "mini";
-        del.textContent = "✕";
+        del.textContent = "";
         del.setAttribute("data-del", session.id);
         del.setAttribute("aria-label", "امسح الجلسة");
         row.appendChild(main);
@@ -321,7 +321,7 @@
       state.sessions = state.sessions.filter(function (s) { return s.id !== id; });
       save();
       renderAll();
-      setStatus("الجلسة اتمسحت ✓", "ok");
+      setStatus("الجلسة اتمسحت","ok");
     });
 
     var manualAdd = $("tt-m-add");
@@ -333,7 +333,7 @@
         save();
         $("tt-m-label").value = "";
         renderAll();
-        setStatus("اتسجلت جلسة " + fmtDuration(durationOf(result.session)) + " ✓", "ok");
+        setStatus("اتسجلت جلسة"+ fmtDuration(durationOf(result.session)) +"","ok");
       });
     }
 
@@ -345,7 +345,7 @@
         state.sessions = [];
         save();
         renderAll();
-        setStatus("كل الجلسات اتمسحت ✓", "ok");
+        setStatus("كل الجلسات اتمسحت","ok");
       });
     }
 
