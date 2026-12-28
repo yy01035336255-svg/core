@@ -66,7 +66,7 @@ var node = {
  { key: 'url', label: 'رابط المشروع', type: 'text', required: true, default: '',
  placeholder: 'https://xxxx.supabase.co' },
  { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'supabaseKey',
- help: 'anon key أو service_role key حسب سياسات RLS.' },
+ help: 'مفتاح anon أو مفتاح الخدمة (حسب سياسات RLS).' },
  { key: 'mode', label: 'العملية', type: 'select', required: true, default: 'select',
  options: [
  { value: 'select', label: 'قراءة صفوف' },
