@@ -280,7 +280,20 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   var LIB_COL = "files";
   var LIB_MAX = 500 * 1024;
 
-  function libTenant() { try { return CoreTenant.current(); } catch (e) { return "owner"; } }
+  /* المستأجر من الدالة المركزية في data-api (نفس ترتيب shared/tenancy.js):
+     uid → معرّف الجهاز → معرّف جديد. ممنوع "owner" — كان بيخلي مكتبة الملفات
+     تتكتب تحت مستأجر مختلف عن باقي الصفحات. */
+  function libTenant() {
+    try { if (window.YC && YC.data && YC.data.tenant) return String(YC.data.tenant()); } catch (e) {}
+    try { if (window.CoreTenant && CoreTenant.current) return String(CoreTenant.current()); } catch (e) {}
+    try {
+      var d = localStorage.getItem("core.tenant.owner");
+      if (d) return String(d);
+      var made = "device-" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem("core.tenant.owner", made);
+      return made;
+    } catch (e) { return "device-unknown"; }
+  }
   function libDocId(id) { return libTenant() + "__" + id; }
   function libIndex() { var v = read(LIB_KEY, []); return Array.isArray(v) ? v : []; }
   function libSave(list) { write(LIB_KEY, list); }
