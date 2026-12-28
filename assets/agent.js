@@ -3378,7 +3378,7 @@
       "#sec-agent .ag-row-bad{background:#fff7f7}",
       "#sec-agent .ag-row-key{background:#fffbeb}",
       "#sec-agent .ag-mark{font-weight:700;min-width:14px;text-align:center}",
-      "#sec-agent .ag-mark-ok{color:#0f766e}",
+      "#sec-agent .ag-mark-ok{color:#92400e}",
       "#sec-agent .ag-mark-key{color:#b45309}",
       "#sec-agent .ag-mark-bad{color:#b91c1c}",
       "#sec-agent .ag-need{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;border-radius:999px;padding:1px 8px;font-size:11px}",
