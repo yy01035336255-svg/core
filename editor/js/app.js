@@ -52,6 +52,7 @@ const state = {
 let ui = {};
 let editor = null;
 let saveTimer = null, runTimer = null;
+let lastSig = "";
 
 function byId(id) { return state.projects.find((p) => p.id === id) || null; }
 function project() { return byId(state.current); }
@@ -66,7 +67,7 @@ function persist() {
   const p = project();
   if (p) p.updated = Date.now();
   const ok = store.save({ projects: state.projects, current: state.current, prefs: state.prefs });
-  if (ok) { if (ui.saveState) ui.saveState.textContent = "اتحفظ " + clock(); }
+  if (ok) { lastSig = projectsSig(state.projects); if (ui.saveState) ui.saveState.textContent = "اتحفظ " + clock(); }
   else {
     if (ui.saveState) ui.saveState.textContent = "مش قادر أحفظ";
     setStatus("الذاكرة المحلية اتملّت — نضّف مشروع قديم أو صدّر ZIP.", true);
@@ -871,15 +872,21 @@ window.MryEditor = {
   run() { run(true); }
 };
 
-/* السحب من السيرفر ممكن يوصل بعد ما الصفحة قامت.
-   من غير السطر ده، حفظ بعد السحب بيرفع نسخة قديمة (فاضية) فوق اللي على السيرفر. */
-document.addEventListener("core:data", (ev) => {
-  const key = ev && ev.detail && ev.detail.key;
-  if (key !== "mry.editor.v1") return;
-  if (saveTimer) return;                       /* فيه تعديل لسه مااتحفظش — مانكسرهوش */
+/* المزامنة بتحصل تحت الصفحة: data-api بيقرا ويكتب المخزن المحلي مباشرة.
+   فبدل ما نستنى حدث، بنقارن المخزن باللي في الذاكرة كل شوية: لو السيرفر جاب نسخة
+   أحدث، بنعرضها بدل ما نحفظ نسخة قديمة (فاضية) فوق اللي على السيرفر.
+   مابنعملش أي حاجة طول ما فيه تعديل مستني الحفظ، عشان مانضيّعش شغل المستخدم. */
+function projectsSig(list) {
+  return JSON.stringify((list || []).map((p) => [p.id, p.updated || ""]).sort());
+}
+setInterval(() => {
+  if (!lastSig) { lastSig = projectsSig(state.projects); return; }
+  if (saveTimer) return;
   const data = store.load();
   if (!data) return;
-  if (JSON.stringify(data.projects) === JSON.stringify(state.projects)) return;
+  const sig = projectsSig(data.projects);
+  if (sig === lastSig) return;
+  lastSig = sig;
   state.projects = data.projects;
   state.current = data.current;
   state.prefs = data.prefs;
@@ -888,7 +895,7 @@ document.addEventListener("core:data", (ev) => {
   if (p && !p.open) p.open = (p.files[0] || {}).id || null;
   refresh();
   setStatus("اتحدّث من السيرفر", false, true);
-});
+}, 5000);
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 else start();
