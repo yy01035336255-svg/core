@@ -1,0 +1,31 @@
+/* الأتمتة — Vercel
+   GET 'https://api.vercel.com/v9/projects' + (p.teamId ? '?teamId=' + encodeURIComponent(t(p.teamId)) : '')
+   مخرج: {ok, data, error} */
+import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
+
+var node = {
+  id: 'vercel', group: 'سيرفرات', name: 'Vercel', icon: '▦', color: '#000000',
+  description: 'يسرد مشاريع Vercel.', inputs: 1,
+  outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
+  fields: [
+    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'vercelKey' }",
+    "{ key: 'teamId', label: 'معرّف الفريق (اختياري)', type: 'text', required: false, default: '' }"
+  ],
+  subtitle: function (p) { return 'Vercel'; },
+
+  async execute(ctx) {
+    var p = (ctx && ctx.params) || {};
+    var secrets = ctx.secrets || {};
+    var key = secrets[p.keyName || 'vercelKey'] || secrets.vercelKey || '';
+    if (!key) return fail('مفتاح Vercel غير مضبوط — ضيفه من إعدادات المنصة (vercelKey)');
+    var t = function (s) { return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p }); };
+    var body = null;
+    var res = await httpCall(ctx, { url: 'https://api.vercel.com/v9/projects' + (p.teamId ? '?teamId=' + encodeURIComponent(t(p.teamId)) : ''), method: 'GET',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key }, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)), timeoutMs: 60000 });
+    if (res.error) return fail(scrub(res.error, secrets));
+    var out = parseJson(res.text).value;
+    if (!res.ok) return fail(scrub('Vercel رفض الطلب: ' + ((out && (out.error && (out.error.message || out.error) || out.message || out.detail)) || ('HTTP ' + res.status)), secrets));
+    return ok({ data: { projects: (out && out.projects) || out }, keyMasked: maskSecret(key) });
+  }
+};
+export default node;
