@@ -52,25 +52,21 @@
   }
 
   /* ---------- مفاتيح الموديلات: كل مفتاح هو فورم سري في مسار /forms ---------- */
-  async function forms(body) {
-    try { if (window.CoreAuth && CoreAuth.ensureFresh) await CoreAuth.ensureFresh(); } catch (e) {}
-    var res = await fetch(FORMS, { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() }, body: JSON.stringify(body) });
-    var data = await res.json().catch(function () { return {}; });
-    if (!res.ok) throw fail(res.status === 401 ? "سجّل دخول بحساب صاحب المنصة." : (data.error || ("HTTP " + res.status)), data.error);
-    return data;
-  }
+  /* المالك بيقرا ويكتب user_forms مباشرة بجلسته. الموديل الخارجي بيبعت للـWorker على /forms من غير حساب. */
+  async function table(path, opts) { return (await YC.rest("/rest/v1/" + path, opts)) || []; }
+  function revokeKey(id) { return table("user_forms?id=eq." + encodeURIComponent(id), { method: "PATCH", body: { is_open: false } }); }
 
   /* اللي الموديلات بعتته: أمر جديد (مستني موافقة) أو ناتج مهمة */
   async function external(rows) {
-    var data = await forms({ action: "list_forms" });
-    var mine = (data.forms || []).filter(function (f) { return String(f.name).indexOf(KEY_NAME) === 0 && f.is_open === true; });
-    keys = mine.map(function (f) { return { id: f.id, label: String(f.name).slice(KEY_NAME.length), prefix: String(f.slug).slice(0, 6), count: f.submissions }; });
+    var mine = (await table("user_forms?select=*")).filter(function (f) { return String(f.name).indexOf(KEY_NAME) === 0 && f.is_open === true; });
+    var all = [];
+    for (var k = 0; k < mine.length; k += 1) all.push(await table("form_submissions?select=*&form_id=eq." + encodeURIComponent(mine[k].id)));
+    keys = mine.map(function (f, n) { return { id: f.id, label: String(f.name).slice(KEY_NAME.length), prefix: String(f.slug).slice(0, 6), count: all[n].length }; });
     var results = [];
     var known = {}; rows.forEach(function (c) { known[c.id] = true; });
     for (var i = 0; i < mine.length; i += 1) {
-      if (!mine[i].submissions) continue;
       var label = keys[i].label;
-      var subs = (await forms({ action: "list_submissions", id: mine[i].id })).submissions || [];
+      var subs = all[i];
       for (var j = 0; j < subs.length; j += 1) {
         var d = subs[j].data || {};
         var text = [d.text, d.more, d.more2, d.more3].filter(Boolean).join("");
@@ -115,7 +111,7 @@
 
   async function act(action, body) {
     try {
-      if (action === "key-revoke") await forms({ action: "toggle", id: body.id, open: false });
+      if (action === "key-revoke") await revokeKey(body.id);
       else {
         var c = await readOne(body.id);
         if (!c || c.deleted || OWNER_OPS[action](c, body) === false) throw fail("حالة الأمر اتغيّرت، حدّث الصفحة.");
@@ -258,7 +254,22 @@
   var ASSIGN = "أنت موزّع المهام. وكلاء المنصة يقدروا: يكتبوا ويحللوا ويحسبوا ويبحثوا ويقروا صفحات ويبنوا ملفات ويب. الموديل الخارجي ياخد بس المهام اللي أسهل عليه منهم (مثلًا تعديل كود في المستودع، صور، أو حاجة برّه القدرات دي). " +
     'ردّك JSON بس: {"external":["t2"]}';
 
+  /* من غير موديل شغال مانحرقش الأمر: يا يروح لموديل خارجي، يا يفضل متوافق عليه ومستني */
+  async function modelReady() {
+    return engine(async function (E) {
+      E.setState({ calls: 0, log: [], plan: null });
+      return E.callModel("رد بكلمة: تم", "", {});
+    });
+  }
+
   async function makeTasks(c) {
+    var probe = await modelReady();
+    if (!probe.ok) {
+      if (!keys.length) throw fail("مفيش موديل للمنصة دلوقتي (" + probe.reason + "). ضيف توكن Gemini من صفحة التوكنات، أو ولّد مفتاح لموديل خارجي. الأمر متوافق عليه ومستني.");
+      c.tasks = [{ id: "t1", title: "تنفيذ الأمر", brief: c.text, accept: ["الناتج بينفّذ الأمر كامل"], needs: [], tools: ["model"], executor: "external", status: "waiting" }];
+      await progress(c, { goal: c.text, events: [{ who: "الأوركستراتور", text: "موديل المنصة مش متاح، فالأمر راح كله لموديل خارجي" }] });
+      return;
+    }
     await progress(c, { events: [{ who: "الأوركستراتور", text: "بدأ يقسّم الأمر لمهام" }] });
     await engine(async function (E) {
       E.setState({ calls: 0, log: [], plan: null });
@@ -358,13 +369,13 @@
     working = true; clearTimeout(timer);
     try {
       await load();
+      $("live").textContent = "";
       var queue = commands.filter(function (c) { return c.status === "approved" || c.status === "running"; }).reverse();
       for (var i = 0; i < queue.length; i += 1) {
         $("live").textContent = "بينفّذ: " + queue[i].text.slice(0, 80);
         try { await process(queue[i]); }
         catch (e) { if (e.code !== "locked" && e.code !== "wrong_status" && e.code !== "not_found") say("التنفيذ وقف: " + e.message); }
       }
-      $("live").textContent = "";
       current = null;
     } catch (e) { say(e.message); }
     working = false; current = null;
@@ -383,11 +394,13 @@
   $("kmake").addEventListener("click", async function () {
     try {
       var label = $("klabel").value.trim() || "موديل خارجي";
-      var made = await forms({ action: "create_form", name: KEY_NAME + label, slug: newId("k").slice(0, 13) + newId("").slice(0, 12), fields: [
-        { key: "text", label: "الأمر أو الناتج", type: "long", required: true }, { key: "more", label: "تكملة", type: "long" }, { key: "more2", label: "تكملة ٢", type: "long" }, { key: "more3", label: "تكملة ٣", type: "long" },
-        { key: "command_id", label: "command_id (للنتايج بس)" }, { key: "task_id", label: "task_id (للنتايج بس)" }] });
-      await forms({ action: "toggle", id: made.form.id, open: true });
-      $("ktext").textContent = instructions(made.form.slug); $("konce").hidden = false; $("klabel").value = "";
+      var slug = newId("k").slice(0, 13) + newId("").slice(0, 12);
+      var fields = [{ key: "text", label: "الأمر أو الناتج", type: "long", required: true }, { key: "more", label: "تكملة", type: "long" }, { key: "more2", label: "تكملة ٢", type: "long" }, { key: "more3", label: "تكملة ٣", type: "long" },
+        { key: "command_id", label: "command_id (للنتايج بس)", type: "text", required: false }, { key: "task_id", label: "task_id (للنتايج بس)", type: "text", required: false }];
+      var owner = "";
+      try { owner = JSON.parse(localStorage.getItem("core.auth.session") || "{}").uid || ""; } catch (e) {}
+      await table("user_forms", { method: "POST", body: [{ id: newId("f_"), user_id: owner, name: KEY_NAME + label, slug: slug, fields: fields, is_open: true, created_at: now() }] });
+      $("ktext").textContent = instructions(slug); $("konce").hidden = false; $("klabel").value = "";
       await load();
     } catch (e) { say("ماتولّدش: " + e.message); }
   });
