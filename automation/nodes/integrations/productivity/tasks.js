@@ -3,7 +3,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 import { netError, apiError, pick, num } from '../_lib.js';
 
 var API = 'https://tasks.googleapis.com/tasks/v1/users/@me/lists/';
-var HINTS = { 401: 'توكن Google مش صالح أو انتهى — جدّده من إعدادات اللوحة.', 403: 'التوكن مش معاه صلاحية على Tasks.', 404: 'قائمة المهام أو المهمة مش موجودة.' };
+var HINTS = { 401: 'توكن Google مش صالح أو انتهى — جدّده من إعدادات المنصة.', 403: 'التوكن مش معاه صلاحية على Tasks.', 404: 'قائمة المهام أو المهمة مش موجودة.' };
 
 var node = {
  id: 'tasks',
@@ -39,7 +39,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = pick(secrets, [keyName, 'googleToken']);
- if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var list = encodeURIComponent(template(p.taskList || '@default', scope).trim() || '@default');
  var auth = { Authorization: 'Bearer ' + token };
