@@ -4,7 +4,7 @@
    مسارين:
    ١) تصميم محلي: SVG بيتولّد من الوصف (ألوان + أشكال + نص) —
       شغال من غير أي مفتاح ولا نت، وبيتنزّل PNG.
-   ٢) صورة بالـAI: بمفتاح Google اللي في ⚙️ (Gemini image).
+   ٢) صورة بالـAI: بمفتاح Google اللي في الإعدادات (Gemini image).
    ============================================================ */
 
 (function () {
@@ -144,7 +144,7 @@
 
   async function aiImage(prompt) {
     var key = googleKey();
-    if (!key) throw new Error("محتاج مفتاح Google في ⚙️ عشان صور الـAI — «تصميم محلي» شغال من غيره.");
+    if (!key) throw new Error("محتاج مفتاح Google في الإعدادات عشان صور الـAI — «تصميم محلي» شغال من غيره.");
     var response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + encodeURIComponent(key), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -194,7 +194,7 @@
       actions.hidden = false;
       actions.innerHTML = "";
 
-      var download = el("button", "mini primary", "⬇️ نزّل الصورة");
+      var download = el("button","mini primary","نزّل الصورة");
       download.type = "button";
       download.addEventListener("click", function () {
         if (!current.blob) return;
@@ -206,17 +206,17 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        setStatus("اتنزّلت ✓", "ok");
+        setStatus("اتنزّلت","ok");
       });
       actions.appendChild(download);
 
-      var save = el("button", "mini", "💾 احفظها في مكتبتك");
+      var save = el("button","mini","احفظها في مكتبتك");
       save.type = "button";
       save.addEventListener("click", async function () {
         if (!window.CoreKB) { setStatus("المكتبة مش متاحة.", "bad"); return; }
         try {
           await window.CoreKB.save("صورة: " + String(promptEl.value).slice(0, 40), "صورة مولّدة من الوصف: " + promptEl.value, "content");
-          setStatus("اتحفظ الوصف في مكتبتك ✓", "ok");
+          setStatus("اتحفظ الوصف في مكتبتك","ok");
         } catch (error) { setStatus("مش قادر أحفظ.", "bad"); }
       });
       actions.appendChild(save);
@@ -244,7 +244,7 @@
           previewWrap.hidden = false;
         }
         buildActions();
-        setStatus("جاهزة ✓ — " + box.width + "×" + box.height + " · " + Math.round(blob.size / 1024) + " كيلو", "ok");
+        setStatus("جاهزة —"+ box.width +"×"+ box.height +"·"+ Math.round(blob.size / 1024) +"كيلو","ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "مش قادر أعمل الصورة.", "bad");
       } finally {
