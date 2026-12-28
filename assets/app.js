@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "3.99.3056";
+  var APP_VERSION = "3.99.3236";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الثالث";
 
@@ -4672,7 +4672,7 @@
     var tabs = document.querySelectorAll(".tab");
     var sections = document.querySelectorAll(".section");
     var topbar = document.querySelector(".topbar");
-    var names = ["agent", "agentcontrol", "providers", "home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders", "expenses", "shopping",
+    var names = ["panel", "agent", "agentcontrol", "providers", "home", "ai", "tools", "memory", "automation", "build", "zip", "kb", "github", "soon", "content", "messages", "site", "api", "runner", "review", "templates", "planner", "designer", "unified", "files", "serverjobs", "mydb", "forms", "schedules", "converter", "diff", "linksum", "imagegen", "board", "ocr", "translate", "editor", "sheets", "slides", "filemanager", "workspace", "timetrack", "voiceassistant", "backuprestore", "path", "pricing", "invoices", "catalog", "stock", "customers", "debts", "installments", "budget", "vcard", "wordmark", "shareimage", "discount", "suppliers", "digest", "wages", "delivery", "reminders", "expenses", "shopping",
       "group-work", "group-code", "group-auto", "group-content"];
     // كل قسم تابع لأنهي صفحة — الترتيب ده هو اللي بيحدد التاب النشط
     var GROUP_OF_SECTION = {
@@ -4801,9 +4801,9 @@
     window.addEventListener("resize", setBarHeight);
     setBarHeight();
     skipHistory = true;
-    show("ai"); // المحادثة هي الشاشة الأولى
+    show("panel"); // اللوحة هي الشاشة الأولى: كل الأدوات ومفاتيحها
     skipHistory = false;
-    try { history.replaceState({ coreSection: "ai" }, "", location.pathname + location.search); } catch (error) {}
+    try { history.replaceState({ coreSection: "panel" }, "", location.pathname + location.search); } catch (error) {}
   }
 
   function initSheets() {
