@@ -282,10 +282,21 @@
 
   document.getElementById("refresh").addEventListener("click", function () {
     /* التوكن بيوصل من صف المستخدم — بنجيبه مرة عند الفتح قبل أول رندر */
-  loadGhToken().then(function () { return loadServer(); }).then(function () { return loadSha(); }).then(render);
+  loadGhToken()
+    .then(function () { render(); return loadServer(); })
+    .then(function () { render(); return loadSha(); })
+    .then(render)
+    .catch(function () { render(); });
   });
 
-  loadServer().then(function () { return loadSha(); }).then(render);
+  /* الترتيب مهم: التوكن الأول، وبعدها رندر فورًا — قبل كده كان الافتتاح
+     بينادي loadServer/loadSha من غير loadGhToken خالص، فالرندر بيحصل
+     والتوكن لسه مش متحمّل، والسطر بيفضل يقول «مفيش توكن» غلط. */
+  loadGhToken()
+    .then(function () { render(); return loadServer(); })
+    .then(function () { render(); return loadSha(); })
+    .then(render)
+    .catch(function () { render(); });
 </script>
 </body>
 </html>
