@@ -146,7 +146,9 @@ html = html.replace(
   START + "\n" + scriptTag + "\n      " + END
 );
 html = html.replace(/(shared\/home\.js)\?v=[0-9.]+/g, "$1?v=" + version);
-html = html.replace(/(id="version-badge"[^>]*>)([^<]*)(<)/, (m, a, b, c) => a + "الإصدار الثالث · v" + version + c);
+html = html.replace(/(id="version-badge"[^>]*>)([^<]*)(<)/, (m, a, b, c) => a + "الإصدار v" + version + c);
+/* سطر «حول التطبيق» كان بيفضل على رقم قديم (v3.99.7) — بقى يتزامن مع نفس رقم البناء */
+html = html.replace(/(<span class="status">)الإصدار [^<]*(<\/span>)/g, (m, a, b) => a + "الإصدار v" + version + b);
 html = html.replace(/<link rel="stylesheet" href="assets\/styles(\.min)?\.css[^"]*">/, '<link rel="stylesheet" href="assets/styles.min.css?v=' + version + '">');
 
 if (html !== before) write("index.html", html);
