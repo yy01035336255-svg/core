@@ -16,7 +16,7 @@ var METHODS = {
 function tgError(desc) {
  var d = String(desc || '');
  var map = {
- 'Unauthorized': 'التوكن غلط أو اتبطّل — راجع مفتاح تليجرام في إعدادات اللوحة.',
+ 'Unauthorized': 'التوكن غلط أو اتبطّل — راجع مفتاح تليجرام في إعدادات المنصة.',
  'chat not found': 'الشات مش موجود — راجع chatId.',
  'bot was blocked by the user': 'المستخدم عامل بلوك للبوت.',
  'Bad Request: wrong file identifier/HTTP URL specified': 'رابط الملف مش مقبول — لازم رابط مباشر للتحميل.',
@@ -71,7 +71,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'telegramToken';
  var token = secrets[keyName] || secrets.telegramToken || '';
- if (!token) return fail('توكن تليجرام مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن تليجرام مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var chatId = String(template(p.chatId, scope) || '').trim();
