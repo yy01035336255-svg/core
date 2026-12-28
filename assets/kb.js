@@ -3,7 +3,7 @@
    ------------------------------------------------------------
    بتحفظ نصوصك في سوبابيز (kb_docs + kb_chunks)، وبتقطّعها، وبتدور
    فيها بالمتجهات (pgvector). النداءات للموديل بتتعمل من المتصفح بمفتاح
-   Google اللي في ⚙️ (Google AI Studio) — المفتاح بيفضل في المتصفح
+   Google اللي في الإعدادات (Google AI Studio) — المفتاح بيفضل في المتصفح
    ومش بيتكتب في الريبو.
 
    من غير مفتاح: الحفظ والتقطيع والبحث بالكلمات شغالين، والجزء اللي
@@ -50,7 +50,7 @@
   async function sbRest(path, options) {
     var config = sbConfig();
     var session = sbSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    if (!session) throw new Error("سجّل دخولك من الإعدادات الأول.");
     var headers = Object.assign({
       "apikey": config.key,
       "Authorization": "Bearer " + session.access_token,
@@ -129,7 +129,7 @@
       if (cached && cached.at && Date.now() - cached.at < 86400000 && cached.tail === key.slice(-6)) return cached.models;
     } catch (e) {}
     var response = await fetch(GOOGLE + "/models?key=" + encodeURIComponent(key));
-    if (!response.ok) throw new Error("مفتاح Google مش مقبول (HTTP " + response.status + "). جرّب تحفظه تاني في ⚙️.");
+    if (!response.ok) throw new Error("مفتاح Google مش مقبول (HTTP"+ response.status +"). جرّب تحفظه تاني في الإعدادات.");
     var data = await response.json();
     var models = (data.models || []).map(function (m) {
       return { name: String(m.name || "").replace(/^models\//, ""), methods: m.supportedGenerationMethods || [] };
@@ -203,13 +203,13 @@
   }
 
   function noModel() {
-    return new Error("محتاج مفتاح Google في ⚙️ (من Google AI Studio، مجاني) — المفتاح بيفضل في المتصفح.");
+    return new Error("محتاج مفتاح Google في الإعدادات (من Google AI Studio، مجاني) — المفتاح بيفضل في المتصفح.");
   }
 
   // ---------------------------------------------------------------- كلاودفلير (Workers AI)
   async function workerCall(path, body) {
     var session = sbSession();
-    if (!session) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    if (!session) throw new Error("سجّل دخولك من الإعدادات الأول.");
     var response;
     try {
       response = await fetch(WORKER + path, {
@@ -223,7 +223,7 @@
     var data = null;
     try { data = await response.json(); } catch (e) { data = null; }
     if (response.status === 501) throw new Error("الوكيل على كلاودفلير محتاج Workers AI binding اسمه AI (Settings ← Functions في كلاودفلير).");
-    if (response.status === 401) throw new Error("الجلسة انتهت — سجّل دخولك من ⚙️ تاني.");
+    if (response.status === 401) throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
     if (response.status === 429) throw new Error("وصلت لحد الاستخدام " + ((data && data.window === "day") ? "(الحد اليومي)" : "(الحد بالساعة)") + " — جرّب بعد شوية.");
     if (!response.ok || (data && data.ok === false)) {
       throw new Error(data && (data.hint || data.error) ? "الوكيل: " + String(data.hint || data.error) : "الوكيل رد بـ HTTP " + response.status);
@@ -267,7 +267,7 @@
   // ---------------------------------------------------------------- الحفظ
   async function saveDoc(title, body, source) {
     var user = sbUser();
-    if (!user) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    if (!user) throw new Error("سجّل دخولك من الإعدادات الأول.");
     var docs = await sbRest("/rest/v1/kb_docs", {
       method: "POST",
       headers: { "Prefer": "return=representation" },
@@ -341,7 +341,7 @@
     if (!docsEl) return;
     if (!sbUser()) {
       docsEl.innerHTML = "";
-      docsEl.appendChild(el("p", "muted", "سجّل دخولك من ⚙️ عشان مكتبتك تتخزن في حسابك."));
+      docsEl.appendChild(el("p","muted","سجّل دخولك من الإعدادات عشان مكتبتك تتخزن في حسابك."));
       return;
     }
     try {
@@ -432,7 +432,7 @@
     if (chunks.length) {
       try {
         answer = await askModel(question, context);
-        setStatus("تم ✓", "ok");
+        setStatus("تم","ok");
       } catch (error) {
         setStatus(error.message, "bad");
       }
@@ -462,7 +462,7 @@
         var result = await saveDoc(title, body, "paste");
         bodyEl.value = "";
         if (titleEl) titleEl.value = "";
-        setStatus("اتحفظ ✓ — " + result.chunks + " قطعة. اضغط «افهرس الجديد» عشان تبقى قابلة للبحث بالمعنى.", "ok");
+        setStatus("اتحفظ —"+ result.chunks +"قطعة. اضغط «افهرس الجديد» عشان تبقى قابلة للبحث بالمعنى.","ok");
         renderDocs();
       } catch (error) {
         setStatus(error.message, "bad");
@@ -474,7 +474,7 @@
         setStatus("بفهرس على كلاودفلير…");
         try {
           var done = await indexPending();
-          setStatus(done ? "اتفهرست " + done + " قطعة ✓" : "مفيش قطع جديدة محتاجة فهرسة.", "ok");
+          setStatus(done ?"اتفهرست"+ done +"قطعة":"مفيش قطع جديدة محتاجة فهرسة.","ok");
           renderDocs();
         } catch (error) {
           setStatus(error.message, "bad");
