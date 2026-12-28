@@ -15,7 +15,7 @@ var node = {
  requiresKey: true,
  fields: [
  { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'discordWebhook',
- help: 'رابط الويب هوك بيتحفظ كمفتاح في إعدادات اللوحة.' },
+ help: 'رابط الويب هوك بيتحفظ كمفتاح في إعدادات المنصة.' },
  { key: 'content', label: 'نص الرسالة', type: 'code', required: true, default: '{{input}}',
  help: 'تقدر تستخدم {{input.field}}.' },
  { key: 'username', label: 'اسم العرض', type: 'text', required: false, default: '',
@@ -32,7 +32,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'discordWebhook';
  var hook = secrets[keyName] || secrets.discordWebhook || '';
- if (!hook) return fail('ويب هوك ديسكورد مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!hook) return fail('ويب هوك ديسكورد مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var url = String(hook).trim();
  if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//i.test(url)) {
