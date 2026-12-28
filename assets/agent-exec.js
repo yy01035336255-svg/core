@@ -526,6 +526,15 @@
     var index = byPath["index.html"];
     if (!index) return "";
     var html = String(index);
+    /* المستند بيتفتح معزول (من غير allow-same-origin) عشان كود الموديل ما يوصلش
+       لبيانات اللوحة. localStorage مش موجود هناك، فبنديله مخزن في الذاكرة بنفس الواجهة. */
+    var shim = "<script>(function(){try{window.localStorage.setItem('__p','1');window.localStorage.removeItem('__p');}catch(e){" +
+      "var m={},api={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;}," +
+      "setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];},clear:function(){m={};}," +
+      "key:function(i){var ks=Object.keys(m);return i<ks.length?ks[i]:null;}};" +
+      "try{Object.defineProperty(window,'localStorage',{value:api,configurable:true});}catch(e2){window.localStorage=api;}}})();<\/script>";
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (tag) { return tag + shim; });
+    else html = shim + html;
     html = html.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi, function (tag, href) {
       var key = norm(href);
       return byPath[key] != null ? "<style>\n" + byPath[key] + "\n</style>" : tag;
