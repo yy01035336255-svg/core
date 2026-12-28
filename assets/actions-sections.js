@@ -291,3 +291,140 @@
     }
   });
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* ---------- مخزن مشترك للأقسام اللي بتكتب عبر CoreTenant ----------
+   نفس عقد CoreTenant بالحرف: مفتاح المستأجر في localStorage + صف tool_state.
+   بنستخدمه بدل ما نعتمد على وجود CoreTenant على الصفحة اللي الوكيل شغال عليها. */
+(function (root) {
+  "use strict";
+  var PH = root.PH || {};
+  var A = PH.actions;
+  if (!A || typeof A.register !== "function") return;
+
+  function tenant() {
+    try { return (root.YC && root.YC.data && root.YC.data.tenant && root.YC.data.tenant()) || ""; } catch (e) { return ""; }
+  }
+  function tGet(name, fb) {
+    try {
+      var t = tenant();
+      var raw = t ? root.localStorage.getItem("t:" + t + ":" + name) : null;
+      if (raw == null) raw = root.localStorage.getItem(name);
+      return raw == null ? fb : JSON.parse(raw);
+    } catch (e) { return fb; }
+  }
+  function tSet(name, value) {
+    try {
+      var t = tenant();
+      root.localStorage.setItem(t ? "t:" + t + ":" + name : name, JSON.stringify(value));
+    } catch (e) { return false; }
+    try { if (root.YC && root.YC.data && root.YC.data.kvSet) root.YC.data.kvSet(name, value); } catch (e) {}
+    return true;
+  }
+  function ok(text, data) { return { ok: true, text: text, data: data || null }; }
+  function no(text) { return { ok: false, text: text }; }
+  function clean(v, max) { return String(v == null ? "" : v).trim().slice(0, max || 120); }
+
+  /* ---------- المحتوى ---------- */
+  var STAGES = { idea: "الفكرة", script: "السكربت", voice: "الصوت", scenes: "المشاهد", pack: "الحزمة" };
+
+  function pipeState() {
+    var st = tGet("content.pipe", null) || {};
+    var on = st.on || {};
+    var merged = {};
+    Object.keys(STAGES).forEach(function (k) { merged[k] = on[k] === undefined ? true : !!on[k]; });
+    return { on: merged, draft: st.draft || {} };
+  }
+
+  A.register({
+    id: "content.pipe", section: "content", sectionName: "المحتوى",
+    title: "حالة خط إنتاج المحتوى",
+    desc: "بين كل مرحلة في الخط (الفكرة/السكربت/الصوت/المشاهد/الحزمة) شغالة ولا مقفولة، والمسودة الحالية.",
+    example: "خط المحتوى شغال إزاي؟",
+    handler: function () {
+      var st = pipeState();
+      var lines = Object.keys(STAGES).map(function (k) { return "• " + STAGES[k] + ": " + (st.on[k] ? "شغالة" : "مقفولة"); });
+      var draft = Object.keys(st.draft || {}).length;
+      return ok("خط المحتوى:\n" + lines.join("\n") + "\nالمسودة: " + (draft ? draft + " عنصر" : "فاضية"), st);
+    }
+  });
+
+  A.register({
+    id: "content.stage", section: "content", sectionName: "المحتوى",
+    title: "شغّل أو اقفل مرحلة في خط المحتوى",
+    desc: "بيقلب مرحلة واحدة (idea/script/voice/scenes/pack) ويحفظ في نفس مفتاح الشاشة.",
+    params: [{ name: "stage", type: "string", required: true }, { name: "on", type: "boolean" }],
+    example: "اقفل مرحلة الصوت في المحتوى",
+    impact: "بيغيّر إعدادات خط المحتوى",
+    handler: function (p) {
+      var key = clean(p.stage, 20).toLowerCase();
+      var map = { "الفكرة": "idea", "السكربت": "script", "الصوت": "voice", "المشاهد": "scenes", "الحزمة": "pack" };
+      if (map[key]) key = map[key];
+      if (!STAGES[key]) return no("مرحلة مش معروفة: «" + p.stage + "». المتاح: " + Object.keys(STAGES).join(" · "));
+      var st = pipeState();
+      st.on[key] = p.on === false ? false : true;
+      if (!tSet("content.pipe", st)) return no("مقدرتش أحفظ إعدادات المحتوى.");
+      return ok("مرحلة «" + STAGES[key] + "» بقت " + (st.on[key] ? "شغالة" : "مقفولة") + ".", st.on);
+    }
+  });
+
+  /* ---------- افحص نظامي ---------- */
+  A.register({
+    id: "syscheck.report", section: "syscheck", sectionName: "افحص نظامي",
+    title: "آخر تقرير فحص للنظام",
+    desc: "بيقرا آخر تقرير محفوظ من شاشة «افحص نظامي».",
+    example: "آخر فحص للنظام طلع إيه؟",
+    handler: function () {
+      var rep = tGet("syscheck.report.v1", null);
+      if (!rep) return ok("مفيش تقرير فحص محفوظ لسه — شغّل الفحص من الشاشة.");
+      var score = rep.score != null ? rep.score : rep.total;
+      var text = "آخر فحص: " + (rep.at || rep.date || "من غير تاريخ") + (score != null ? " · النتيجة " + score : "");
+      var issues = Array.isArray(rep.issues) ? rep.issues : (Array.isArray(rep.items) ? rep.items : []);
+      if (issues.length) text += "\nمشاكل: " + issues.length;
+      return ok(text, rep);
+    }
+  });
+
+  A.register({
+    id: "syscheck.leads", section: "syscheck", sectionName: "افحص نظامي",
+    title: "العملاء المحتملين من الفحص",
+    desc: "آخر ٣٠ عميل محتمل اتسجلوا من شاشة الفحص.",
+    example: "فيه عملاء جايين من الفحص؟",
+    handler: function () {
+      var leads = tGet("syscheck.leads.v1", []);
+      if (!Array.isArray(leads) || !leads.length) return ok("مفيش عملاء محتملين مسجّلين.");
+      return ok("عملاء محتملين: " + leads.length + "\n" + leads.slice(0, 20).map(function (l) {
+        return "• " + clean(l && (l.name || l.phone || l.id) || "—", 60);
+      }).join("\n"), leads);
+    }
+  });
+
+  /* ---------- الإيجنت ---------- */
+  A.register({
+    id: "agent.lastRun", section: "agent", sectionName: "الإيجنت",
+    title: "آخر تشغيل للإيجنت",
+    desc: "حالة آخر تشغيل محفوظ (المهام اللي اتخطّطت والنتيجة).",
+    example: "آخر مرة الإيجنت اشتغل عمل إيه؟",
+    handler: function () {
+      var st = tGet("agent.orch.v1", null);
+      if (!st) return ok("مفيش تشغيل محفوظ للإيجنت.");
+      var tasks = Array.isArray(st.tasks) ? st.tasks : [];
+      return ok("آخر تشغيل: " + (st.at || st.startedAt || "من غير وقت") + " · مهام: " + tasks.length + (st.status ? " · " + st.status : ""), st);
+    }
+  });
+
+  A.register({
+    id: "agent.history", section: "agent", sectionName: "الإيجنت",
+    title: "سجل تشغيلات الإيجنت",
+    desc: "آخر التشغيلات المحفوظة بالتاريخ والحالة.",
+    params: [{ name: "limit", type: "number" }],
+    example: "الإيجنت اشتغل كام مرة؟",
+    handler: function (p) {
+      var h = tGet("agent.orch.history.v1", []);
+      if (!Array.isArray(h) || !h.length) return ok("سجل الإيجنت فاضي.");
+      var n = Math.min(Math.max(Number(p.limit) || 10, 1), 50);
+      return ok("سجل الإيجنت: " + h.length + " تشغيل\n" + h.slice(0, n).map(function (r) {
+        return "• " + (r && (r.at || r.startedAt) || "—") + (r && r.status ? " — " + r.status : "");
+      }).join("\n"), h.slice(0, n));
+    }
+  });
+})(typeof window !== "undefined" ? window : globalThis);

@@ -125,5 +125,31 @@ ok("usage.budget reads", r2.ok === true && r2.data.budget === 500, r2.text);
 r2 = await A.run("usage.budget", { amount: 1200 });
 ok("usage.budget writes", r2.ok === true && globalThis.localStorage.getItem("core.usage.budget") === "1200", r2.text);
 
+
+/* ---------- المحتوى وافحص نظامي والإيجنت ---------- */
+globalThis.YC.data = globalThis.YC.data || {};
+globalThis.YC.data.tenant = () => "t1";
+let r3 = await A.run("content.pipe", {});
+ok("content.pipe reads defaults", r3.ok === true && /الفكرة/.test(r3.text), r3.text);
+r3 = await A.run("content.stage", { stage: "الصوت", on: false });
+ok("content.stage writes", r3.ok === true && r3.data.voice === false, r3.text);
+ok("content.pipe persisted", /"voice":false/.test(globalThis.localStorage.getItem("t:t1:content.pipe") || ""), globalThis.localStorage.getItem("t:t1:content.pipe"));
+r3 = await A.run("content.stage", { stage: "مش_موجود" });
+ok("content.stage rejects unknown", r3.ok === false, r3.text);
+
+globalThis.localStorage.setItem("t:t1:syscheck.report.v1", JSON.stringify({ at: "2026-12-28", score: 92, issues: [{}, {}] }));
+r3 = await A.run("syscheck.report", {});
+ok("syscheck.report reads", r3.ok === true && /92/.test(r3.text) && /2/.test(r3.text), r3.text);
+globalThis.localStorage.setItem("t:t1:syscheck.leads.v1", JSON.stringify([{ name: "أحمد" }, { name: "منى" }]));
+r3 = await A.run("syscheck.leads", {});
+ok("syscheck.leads lists", r3.ok === true && /أحمد/.test(r3.text), r3.text);
+
+globalThis.localStorage.setItem("t:t1:agent.orch.v1", JSON.stringify({ at: "2026-12-28T20:00", tasks: [{}, {}, {}], status: "done" }));
+r3 = await A.run("agent.lastRun", {});
+ok("agent.lastRun reads", r3.ok === true && /3/.test(r3.text), r3.text);
+globalThis.localStorage.setItem("t:t1:agent.orch.history.v1", JSON.stringify([{ at: "a", status: "done" }, { at: "b", status: "failed" }]));
+r3 = await A.run("agent.history", {});
+ok("agent.history lists", r3.ok === true && /2/.test(r3.text), r3.text);
+
 console.log(fail ? "\n" + fail + " FAILED" : "\nALL PASS");
 process.exit(fail ? 1 : 0);
