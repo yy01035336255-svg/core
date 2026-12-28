@@ -5,7 +5,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 var API = 'https://openapi.etsy.com/v3/application';
 
 function etsyHint(status, body) {
- if (status === 401) return 'توكن Etsy غلط أو انتهى — جدّده من إعدادات اللوحة.';
+ if (status === 401) return 'توكن Etsy غلط أو انتهى — جدّده من إعدادات المنصة.';
  if (status === 403) return 'التوكن مش معاه الصلاحية دي (محتاج listings_r أو transactions_r).';
  if (status === 404) return 'المتجر أو المورد مش موجود — راجع معرّف المتجر (shop_id رقمي).';
  if (status === 429) return 'تجاوزت حد طلبات Etsy (١٠ في الثانية) — استنى شوية.';
@@ -71,7 +71,7 @@ var node = {
  var appKey = secrets[p.appKey || 'etsyApiKey'] || '';
  var token = secrets[p.tokenKey || 'etsyToken'] || '';
  if (!appKey || !token) {
- return fail('مفاتيح Etsy ناقصة — ضيف keystring وتوكن OAuth من إعدادات اللوحة (اسم المفتاح: ' + (p.appKey || 'etsyApiKey') + ' و ' + (p.tokenKey || 'etsyToken') + ')');
+ return fail('مفاتيح Etsy ناقصة — ضيف keystring وتوكن OAuth من إعدادات المنصة (اسم المفتاح: ' + (p.appKey || 'etsyApiKey') + ' و ' + (p.tokenKey || 'etsyToken') + ')');
  }
  var shop = template(p.shopId, scope).trim();
  if (!shop) return fail('معرّف المتجر (shop_id) مطلوب');
