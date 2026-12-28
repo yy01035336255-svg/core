@@ -67,7 +67,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'payoneerToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن Payoneer مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن Payoneer مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var program = template(p.programId, scope).trim();
  if (!program) return fail('معرّف البرنامج (program_id) مطلوب');
 
