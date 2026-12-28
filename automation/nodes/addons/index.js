@@ -67,6 +67,11 @@ import scrapingbee from './scrapingbee.js';
 import brightdata from './brightdata.js';
 import diffbot from './diffbot.js';
 import kaggle from './kaggle.js';
+import bubble from './bubble.js';
+import backendless from './backendless.js';
+import xano from './xano.js';
+import appsheet from './appsheet.js';
+import retool from './retool.js';
 
 export var NODES = [
   kubernetes, docker, proxmox, tailscale, dokploy, azure, gcp, caddy, traefik, haproxy,
@@ -77,6 +82,7 @@ export var NODES = [
   hubspot, pipedrive, activecampaign, klaviyo, convertkit,
   ga4, plausible, gsc, prometheus, pagerduty, opsgenie, betterstack,
   wordpress, ghost, webflow, canva, unsplash, pexels, miro, medium, wix, squarespace,
-  airbyte, fivetran, metabase, superset, dbt, scrapingbee, brightdata, diffbot, kaggle
+  airbyte, fivetran, metabase, superset, dbt, scrapingbee, brightdata, diffbot, kaggle,
+  bubble, backendless, xano, appsheet, retool
 ];
 export default NODES;

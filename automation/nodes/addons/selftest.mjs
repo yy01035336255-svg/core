@@ -86,6 +86,11 @@ const ROUTES = {
   'GET /zone/get_active_zones': [200, [{ name: 'zone1', type: 'residential', plan: { type: 'static' } }]],
   'GET /v3/article': [200, { objects: [{ title: 'مقال', type: 'article', text: 'محتوى المقال', pageUrl: 'https://x.example' }] }],
   'GET /api/v1/datasets/list': [200, [{ ref: 'user/data', title: 'داتا', totalBytes: 1000, lastUpdated: '2026-12-28' }]],
+  'GET /api/1.1/obj/user': [200, { response: { results: [{ _id: 'b1', email: 'a@example.com' }], remaining: 3 } }],
+  'GET /app-1/bl-12345678/data/Person': [200, [{ objectId: 'p1', name: 'أحمد' }]],
+  'GET /api:meta/swagger': [200, { swagger: '2.0', info: { title: 'Xano API' } }],
+  'POST /api/v2/apps/app1/tables/Orders/Action': [200, [{ ID: 'o1', Status: 'جديد' }]],
+  'GET /api/v2/organizations': [200, { data: [{ id: 1, name: 'تنظيمي', subdomain: 'youssef' }] }],
   'POST /mcp': [200, { jsonrpc: '2.0', id: 1, result: { tools: [{ name: 'echo', description: 'يرجّع اللي تبعته' }, { name: 'search', description: 'بحث' }] } }],
 };
 
@@ -93,7 +98,7 @@ const seen = [];
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const key = req.method + ' ' + url.pathname;
-  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || req.headers['api-key'] || req.headers['x-hasura-admin-secret'] || req.headers['x-cassandra-token'] || req.headers['d360-api-key'] || req.headers['x-api-token'] || req.headers['api-token'] || '' });
+  seen.push({ key, auth: req.headers.authorization || req.headers['x-api-key'] || req.headers['x-n8n-api-key'] || req.headers['x-budibase-api-key'] || req.headers['api-key'] || req.headers['x-hasura-admin-secret'] || req.headers['x-cassandra-token'] || req.headers['d360-api-key'] || req.headers['x-api-token'] || req.headers['api-token'] || req.headers['applicationaccesskey'] || '' });
   const hit = ROUTES[key];
   if (!hit) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ message: 'no route ' + key })); }
   const isText = typeof hit[1] === 'string';
@@ -142,7 +147,10 @@ const reroute = (url, opts) => fetch(String(url)
   .replace('https://app.scrapingbee.com', MOCK)
   .replace('https://api.brightdata.com', MOCK)
   .replace('https://api.diffbot.com', MOCK)
-  .replace('https://www.kaggle.com', MOCK), opts);
+  .replace('https://www.kaggle.com', MOCK)
+  .replace('https://api.backendless.com', MOCK)
+  .replace('https://api.appsheet.com', MOCK)
+  .replace('https://api.retool.com', MOCK), opts);
 
 const run = (node, params, secrets) => node.execute({
   input: {}, params, vars: {}, secrets: secrets || {},
@@ -542,6 +550,33 @@ await check('kaggle: الداتاسيتس', async () => {
   const r = await run(byId.kaggle, { username: 'youssef' }, { kaggleKey: 'kg-12345678' });
   assert(r.ok && r.data.items[0].ref === 'user/data', JSON.stringify(r));
   return 'داتاسيت user/data';
+});
+
+await check('bubble: البيانات', async () => {
+  const r = await run(byId.bubble, { url: MOCK, type: 'user', limit: 5 });
+  assert(r.ok && r.data.count === 1 && r.data.remaining === 3, JSON.stringify(r));
+  return 'سجل واحد + ٣ باقيين';
+});
+await check('backendless: الجداول', async () => {
+  const r = await run(byId.backendless, { appId: 'app-1', table: 'Person' }, { backendlessKey: 'bl-12345678' });
+  assert(r.ok && r.data.items[0].name === 'أحمد', JSON.stringify(r));
+  return 'صف واحد';
+});
+await check('xano: نداء endpoint', async () => {
+  const r = await run(byId.xano, { url: MOCK, path: '/api:meta/swagger' });
+  assert(r.ok && r.data.data.info.title === 'Xano API', JSON.stringify(r));
+  return 'رد الـswagger رجع';
+});
+await check('appsheet: صفوف', async () => {
+  const r = await run(byId.appsheet, { appId: 'app1', table: 'Orders' }, { appsheetKey: 'as-12345678' });
+  assert(r.ok && r.data.items[0].Status === 'جديد', JSON.stringify(r));
+  assert(seen.some(s => s.key === 'POST /api/v2/apps/app1/tables/Orders/Action' && s.auth === 'as-12345678'), 'ApplicationAccessKey مش واصل');
+  return 'صف Orders واحد';
+});
+await check('retool: التنظيمات', async () => {
+  const r = await run(byId.retool, {}, { retoolKey: 'rt-12345678' });
+  assert(r.ok && r.data.items[0].subdomain === 'youssef', JSON.stringify(r));
+  return 'تنظيم واحد';
 });
 
 server.close();
