@@ -10,12 +10,21 @@
         والصفحة بتقراها من الفرع.
    الأمان: قائمة أوامر مسموحة، مهلة لكل أمر، سقف للمخرجات،
    ومفيش أي مفتاح أو سر في الصفحة.
+
+   الطبقات (كل واحدة ليها حدود واضحة، عشان الكود يفضل زي ما هو لما
+   يتنقل لسطح مكتب أو موبايل):
+     ١) المحرك  — state + CMD + execLine: بيشتغل على نص، مفيش DOM جواه.
+     ٢) التخزين — save/load/sessionInfo: مخزن واحد، بيتغيّر من مكان واحد.
+     ٣) الجسر   — serverCheck/bridgeURL/rawOut/poll: عقد API واضح
+                  (ملف أمر على المستودع ← ملف نتيجة JSON).
+     ٤) الواجهة — print/runLine/queue/الإدخال والأزرار.
    ============================================================ */
 (function () {
   "use strict";
 
   var REPO = { owner: "yy01035336255-svg", repo: "core" };
   var LS = "my_terminal_v1";
+  var VERSION = "1.1";
   var LIMITS = { outChars: 20000, outLines: 400, serverChars: 8000, pollMs: 3000, pollMax: 150000 };
   /* نفس القائمة اللي في .github/workflows/terminal-run.yml — الاتنين لازم يتطابقوا */
   var SERVER_ALLOW = ["pwd", "ls", "cat", "head", "tail", "wc", "grep", "find", "du", "df",
@@ -26,8 +35,11 @@
   /* ---------- الحالة ---------- */
   var state = {
     fs: null, cwd: "/home", hist: [], histAt: -1,
-    bridge: null, lastOut: "", busy: false
+    bridge: null, lastOut: "", busy: false,
+    log: [], savedAt: 0
   };
+  /* طابور التنفيذ: بيشتغل على أوامر متعددة (لصق أو ; أو &&) واحد ورا التاني */
+  var queue = { items: [], running: false, label: "" };
 
   function now() { return Date.now(); }
 
@@ -41,18 +53,46 @@
     };
   }
 
-  /* ---------- تخزين ---------- */
+  /* ---------- تخزين (طبقة واحدة، مخزن واحد) ---------- */
+  var LOG_MAX = 600;          /* أقصى عدد سطور محفوظة من الشاشة */
+  var saveTimer = null;
+
+  function snapshot() {
+    return {
+      v: 2, at: now(),
+      fs: state.fs, cwd: state.cwd, hist: state.hist.slice(-80),
+      log: state.log.slice(-LOG_MAX), lastOut: (state.lastOut || "").slice(-4000)
+    };
+  }
   function save() {
     try {
-      localStorage.setItem(LS, JSON.stringify({ fs: state.fs, cwd: state.cwd, hist: state.hist.slice(-60) }));
-    } catch (e) { /* التخزين مقفول — الشغل بيكمل عادي */ }
+      state.savedAt = now();
+      localStorage.setItem(LS, JSON.stringify(snapshot()));
+    } catch (e) {
+      /* المساحة اتملّت: بنقصّ السجل للنص ونحاول تاني، وبعدها الشغل بيكمل عادي */
+      try {
+        state.log = state.log.slice(-200);
+        localStorage.setItem(LS, JSON.stringify(snapshot()));
+      } catch (e2) { /* التخزين مقفول — الشغل بيكمل عادي */ }
+    }
+  }
+  function saveSoon() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(function () { saveTimer = null; save(); }, 400);
   }
   function load() {
     try {
       var raw = localStorage.getItem(LS);
       if (!raw) return;
       var d = JSON.parse(raw);
-      if (d && d.fs && d.fs["/"]) { state.fs = d.fs; state.cwd = d.cwd || "/home"; state.hist = d.hist || []; }
+      if (d && d.fs && d.fs["/"]) {
+        state.fs = d.fs;
+        state.cwd = d.cwd || "/home";
+        state.hist = d.hist || [];
+        state.log = d.log || [];
+        state.lastOut = d.lastOut || "";
+        state.savedAt = d.at || 0;
+      }
     } catch (e) { /* تجاهل */ }
   }
   load();
@@ -174,7 +214,10 @@
       "  srv «أمر»   مثال:  srv ls -la      srv git log --oneline -5      srv node -v",
       "  المسموح: " + SERVER_ALLOW.join(" "),
       "",
-      "مفاتيح: ↑ ↓ السجل · Tab إكمال · Ctrl+L مسح · Ctrl+C إلغاء · Ctrl+Shift+C نسخ"
+      "أوامر متعددة: الصق كذا سطر مرة واحدة، أو افصل بينهم بـ ; أو &&",
+      "الجلسة: session معلومات المحفوظ · reset يمسح الشاشة والسجل ونظام الملفات",
+      "",
+      "مفاتيح: ↑ ↓ السجل · Tab إكمال · Ctrl+L مسح · Ctrl+C إيقاف · Ctrl+Shift+C نسخ"
     ] };
   };
 
@@ -188,21 +231,38 @@
     return { out: [] };
   };
 
-  CMD.ls = function (a, sin) {
-    var long = a.indexOf("-l") >= 0 || a.indexOf("-la") >= 0 || a.indexOf("-al") >= 0;
-    var all = a.indexOf("-a") >= 0 || a.indexOf("-la") >= 0 || a.indexOf("-al") >= 0;
-    var path = a.filter(function (x) { return x.charAt(0) !== "-"; })[0] || ".";
-    var n = node(path);
+  function fmtLong(p) {
+    var f = state.fs[p];
+    if (!f) return "??????????  ??????  " + baseName(p);
+    var size = f.t === "d" ? 4096 : (f.c || "").length;
+    return (f.t === "d" ? "drwxr-xr-x" : "-rw-r--r--") + "  " + String(size).padStart(6, " ") + "  " + baseName(p);
+  }
+
+  CMD.ls = function (a) {
+    var long = false, all = false, path = null;
+    a.forEach(function (x) {
+      if (x.charAt(0) === "-") {
+        if (x.indexOf("l") >= 0) long = true;
+        if (x.indexOf("a") >= 0) all = true;
+      } else if (path === null) { path = x; }
+    });
+    path = path || ".";
+    var p = abs(path);
+    var n = state.fs[p];
     if (!n) return { err: ["ls: مفيش حاجة بالاسم ده: " + path] };
-    var list = n.t === "d" ? children(path) : [abs(path)];
-    if (all && n.t === "d") list = ["/."].concat(list);
-    if (!list.length) return { out: [] };
-    if (!long) return { out: [list.map(function (p) { return baseName(p) + (isDir(p) ? "/" : ""); }).join("   ")] };
-    return { out: list.map(function (p) {
-      var f = state.fs[p];
-      var size = f.t === "d" ? 4096 : (f.c || "").length;
-      return (f.t === "d" ? "drwxr-xr-x" : "-rw-r--r--") + "  " + String(size).padStart(6, " ") + "  " + baseName(p);
-    }) };
+    if (n.t !== "d") return { out: [long ? fmtLong(p) : baseName(p)] };
+    var list = children(p);
+    if (!long) {
+      if (!list.length) return { out: [] };
+      return { out: [list.map(function (k) { return baseName(k) + (isDir(k) ? "/" : ""); }).join("   ")] };
+    }
+    var lines = [];
+    if (all) {
+      lines.push("drwxr-xr-x    4096  .");
+      if (p !== "/") lines.push("drwxr-xr-x    4096  ..");
+    }
+    list.forEach(function (k) { lines.push(fmtLong(k)); });
+    return { out: lines };
   };
 
   CMD.tree = function (a) {
@@ -263,6 +323,7 @@
     var msgs = [];
     names.forEach(function (f) {
       var p = abs(f);
+      if (p === "/" || p === "/home") { msgs.push("rm: ممنوع تمسح " + p); return; }
       var n = state.fs[p];
       if (!n) { msgs.push("rm: مفيش حاجة بالاسم ده: " + f); return; }
       if (n.t === "d" && !rec) { msgs.push("rm: ده مجلد — استخدم rm -r"); return; }
@@ -361,13 +422,15 @@
   };
 
   CMD.cut = function (a, sin) {
-    var d = " ", f = 1;
+    var d = " ", f = 1, file = null;
     a.forEach(function (x, i) {
-      if (x === "-d") d = a[i + 1];
-      if (x === "-f") f = parseInt(a[i + 1], 10) || 1;
+      if (x === "-d") { d = a[i + 1]; return; }
+      if (x === "-f") { f = parseInt(a[i + 1], 10) || 1; return; }
+      if (a[i - 1] === "-d" || a[i - 1] === "-f") return;
+      if (x.charAt(0) !== "-") file = x;
     });
-    var text = sin != null ? sin : null;
-    if (text == null) return { err: ["cut: استخدمه مع أنبوب، مثال: cat f | cut -d , -f 2"] };
+    var text = sin != null ? sin : (file && node(file) ? node(file).c : null);
+    if (text == null) return { err: ["cut: محتاج ملف أو أنبوب، مثال: cat f | cut -d , -f 2"] };
     return { out: text.replace(/\n$/, "").split("\n").map(function (l) {
       var cols = l.split(d);
       return cols[f - 1] == null ? "" : cols[f - 1];
@@ -407,13 +470,15 @@
 
   CMD.date = function () {
     var d = new Date();
-    return { out: [d.toISOString().slice(0, 10) + " " + d.toTimeString().slice(0, 8)] };
+    var p2 = function (x) { return (x < 10 ? "0" : "") + x; };
+    return { out: [d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) +
+      " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds())] };
   };
   CMD.whoami = function () { return { out: ["مستر يوسف"] }; };
   CMD.uname = function () { return { out: ["browser / " + (navigator.platform || "web") + " / طرفية وهمية"] }; };
   CMD.version = function () {
     var v = document.getElementById("ver");
-    return { out: ["الطرفية 1.0 — إصدار المنصة " + (v ? v.textContent : "—")] };
+    return { out: ["الطرفية " + VERSION + " — إصدار المنصة " + (v ? v.textContent : "—")] };
   };
   CMD.uuid = function () {
     var u = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
@@ -448,7 +513,12 @@
         result = { err: [name + ": أمر مش معروف. اكتب help. ولو الأمر محتاج سيرفر اكتبه كده:  srv " + name + " " + args.join(" ")] };
         break;
       }
-      result = CMD[name](args, stdin);
+      try {
+        result = CMD[name](args, stdin);
+      } catch (e) {
+        result = { err: [name + ": خطأ غير متوقع — " + (e && e.message ? e.message : String(e))] };
+      }
+      result = result || { out: [] };
       stdin = (result.out || []).join("\n");
       if (result.err) break;
     }
@@ -476,6 +546,16 @@
     return out;
   }
 
+  /* نفس قواعد الفحص اللي في .github/scripts/terminal-run.mjs — الاتنين لازم يتطابقوا */
+  var SERVER_FLAGS = {
+    find: ["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprintf", "-fls"],
+    node: ["-e", "--eval", "-p", "--print", "-r", "--require", "--import", "--loader", "--experimental-loader"],
+    python3: ["-c", "-m", "-"],
+    git: ["-c", "--exec-path", "--upload-pack", "--receive-pack"],
+    sort: ["-o", "--output"],
+    date: ["-s", "--set"]
+  };
+
   function serverCheck(cmd) {
     var parts2 = cmd.trim().split(/\s+/);
     var prog = parts2[0];
@@ -484,6 +564,13 @@
     if (SERVER_ALLOW.indexOf(prog) < 0) return "الأمر مش في القائمة المسموحة: " + prog;
     if (/[;&|<>$`()\\\n]/.test(cmd)) return "ممنوع رموز الشل في أمر السيرفر: ; & | < > $ ` ( ) \\";
     if (cmd.length > 300) return "الأمر طويل — الحد 300 حرف";
+    if (cmd.indexOf("..") >= 0) return "ممنوع .. في مسارات السيرفر";
+    var guards = SERVER_FLAGS[prog] || [];
+    for (var i = 1; i < parts2.length; i++) {
+      var w = parts2[i];
+      if (w.charAt(0) === "/") return "ممنوع المسار المطلق في أمر السيرفر: " + w;
+      if (guards.indexOf(w) >= 0 || guards.indexOf(w.split("=")[0]) >= 0) return "الفلاج ده ممنوع مع " + prog + ": " + w;
+    }
     return null;
   }
 
@@ -508,12 +595,17 @@
     if (t) t.textContent = txt;
   }
 
-  function srvCommand(cmd) {
+  function srvCommand(cmd, done) {
+    var finish = done || function () {};
     var problem = serverCheck(cmd);
-    if (problem) { print([{ cls: "err", t: "✗ " + problem }]); print([{ cls: "dim", t: "المسموح: " + SERVER_ALLOW.join(" ") }]); return; }
+    if (problem) {
+      print([{ cls: "err", t: "✗ " + problem }]);
+      print([{ cls: "dim", t: "المسموح: " + SERVER_ALLOW.join(" ") }]);
+      return finish();
+    }
     var token = token6();
     var url = bridgeURL(token, cmd);
-    state.bridge = { token: token, cmd: cmd, url: url, started: now(), timer: null };
+    state.bridge = { token: token, cmd: cmd, url: url, started: now(), timer: null, done: finish, card: null };
     print([{ cls: "note", t: "→ أمر سيرفر: " + cmd }]);
     print([{ cls: "dim", t: "هيتنفذ على GitHub Actions (أوبونتو) — مش على جهازك." }]);
     var card = document.createElement("div");
@@ -532,19 +624,38 @@
     var meta = document.createElement("div");
     meta.className = "meta"; meta.id = "bmeta";
     meta.innerHTML = '<span class="spin"></span>بستنى النتيجة… (كود ' + token + ")";
-    card.appendChild(h); card.appendChild(ol); card.appendChild(a); card.appendChild(meta);
+    var x = document.createElement("button");
+    x.type = "button"; x.className = "card__x"; x.textContent = "إلغاء الأمر";
+    x.addEventListener("click", function () {
+      print([{ cls: "dim", t: "اتلغى — مفيش Commit اتعمل." }]);
+      endBridge("اتلغى.");
+    });
+    card.appendChild(h); card.appendChild(ol); card.appendChild(a); card.appendChild(meta); card.appendChild(x);
     document.getElementById("screen").appendChild(card);
+    if (state.bridge) state.bridge.card = card;
     scrollDown();
     setNet("wait", "سيرفر");
     poll(token, 0);
   }
 
+  /* نهاية أمر السيرفر: أي طريق (نتيجة / إلغاء / مهلة) بيقفل البطاقة ويرجّع الطابور */
+  function endBridge(msg) {
+    if (!state.bridge) return;
+    var b = state.bridge;
+    if (b.timer) clearTimeout(b.timer);
+    state.bridge = null;
+    setNet("", "محلي");
+    if (b.card) b.card.classList.add("is-done");
+    var m = document.getElementById("bmeta");
+    if (m && msg) m.textContent = msg;
+    if (b.done) b.done();
+  }
+
   function poll(token, tries) {
     if (!state.bridge || state.bridge.token !== token) return;
     if (tries * LIMITS.pollMs > LIMITS.pollMax) {
-      setNet("", "محلي");
-      var m = document.getElementById("bmeta");
-      if (m) { m.innerHTML = "مفيش نتيجة لسه — اضغط «افتح GitHub» واعمل Commit، أو استنى شوية."; }
+      print([{ cls: "dim", t: "مفيش نتيجة — اضغط «افتح GitHub» واعمل Commit، أو جرّب تاني." }]);
+      endBridge("مفيش نتيجة.");
       return;
     }
     fetch(rawOut(token), { cache: "no-store" }).then(function (r) {
@@ -559,9 +670,6 @@
   }
 
   function finishBridge(token, data) {
-    var m = document.getElementById("bmeta");
-    if (m) { m.innerHTML = "خلص في " + (data.ms || "?") + "ms · على " + (data.runner || "GitHub Actions"); }
-    setNet("", "محلي");
     var lines = [];
     lines.push({ cls: "rule", t: "────────────────────────────────────────" });
     if (data.ok) lines.push({ cls: "ok", t: "✓ " + data.cmd + "   (كود الخروج " + data.code + ")" });
@@ -572,19 +680,25 @@
     if (!text && !data.err) lines.push({ cls: "dim", t: "(مفيش مخرجات)" });
     print(lines);
     state.lastOut = text;
+    endBridge("خلص في " + (data.ms || "?") + "ms · على " + (data.runner || "GitHub Actions"));
   }
 
   /* ---------- الشاشة ---------- */
   var screen = document.getElementById("screen");
 
-  function print(lines) {
+  function print(lines, keep) {
     (lines || []).forEach(function (l) {
       var d = document.createElement("div");
       d.className = "line line--" + (l.cls || "out");
       d.textContent = l.t;
       screen.appendChild(d);
+      if (keep !== false) {
+        state.log.push({ c: l.cls || "out", t: l.t });
+        if (state.log.length > LOG_MAX) state.log = state.log.slice(-LOG_MAX);
+      }
     });
     scrollDown();
+    if (keep !== false) saveSoon();
   }
   function scrollDown() { screen.scrollTop = screen.scrollHeight; }
 
@@ -594,30 +708,112 @@
   }
   function syncPrompt() { document.getElementById("prompt").textContent = promptText(); }
 
-  function runLine(line) {
-    var trimmed = line.trim();
-    print([{ cls: "cmd", t: promptText() + " " + line }]);
-    if (!trimmed) return;
-    state.hist.push(trimmed);
-    if (state.hist.length > 200) state.hist.shift();
+  /* ---------- أوامر متعددة: تقطيع + طابور ---------- */
+  /* الفاصل: سطر جديد أو ; (كمّل عادي) أو && (كمّل بس لو اللي قبله نجح) */
+  function splitStatements(text) {
+    var out = [], cur = "", q = null, i = 0;
+    while (i < text.length) {
+      var ch = text.charAt(i);
+      if (q) { cur += ch; if (ch === q) q = null; i += 1; continue; }
+      if (ch === '"' || ch === "'") { q = ch; cur += ch; i += 1; continue; }
+      if (ch === "&" && text.charAt(i + 1) === "&") {
+        out.push({ text: cur.trim(), gate: true }); cur = ""; i += 2; continue;
+      }
+      if (ch === ";" || ch === "\n" || ch === "\r") {
+        out.push({ text: cur.trim(), gate: false }); cur = ""; i += 1; continue;
+      }
+      cur += ch; i += 1;
+    }
+    out.push({ text: cur.trim(), gate: false });
+    return out.filter(function (st) { return st.text !== ""; });
+  }
+
+  function submit(text) {
+    var sts = splitStatements(text);
+    if (!sts.length) return;
+    var trimmed = String(text).trim();
+    if (sts.length === 1) {
+      if (state.hist[state.hist.length - 1] !== trimmed) state.hist.push(trimmed);
+    } else {
+      sts.forEach(function (st) {
+        if (state.hist[state.hist.length - 1] !== st.text) state.hist.push(st.text);
+      });
+    }
+    while (state.hist.length > 200) state.hist.shift();
     state.histAt = -1;
     save();
-    var words = trimmed.split(/\s+/);
-    if (words[0] === "clear" || words[0] === "cls") { clearScreen(); return; }
-    if (words[0] === "history") {
-      print(state.hist.slice(-30).map(function (h, i) { return { cls: "dim", t: String(state.hist.length - Math.min(30, state.hist.length) + i + 1).padStart(3, " ") + "  " + h }; }));
+    sts.forEach(function (st) { queue.items.push(st); });
+    if (!queue.running) runQueue();
+  }
+
+  function runQueue() {
+    if (!queue.items.length) {
+      queue.running = false;
+      setBusy(false);
       return;
     }
-    if (words[0] === "srv" || words[0] === "server") {
-      srvCommand(words.slice(1).join(" "));
+    queue.running = true;
+    setBusy(true);
+    var st = queue.items.shift();
+    print([{ cls: "cmd", t: promptText() + " " + st.text }]);
+    var words = st.text.split(/\s+/);
+    var head = words[0];
+    if (head === "clear" || head === "cls") { clearScreen(); return nextSoon(); }
+    if (head === "history") { printHistory(); return nextSoon(); }
+    if (head === "session") { printSession(); return nextSoon(); }
+    if (head === "reset") { doReset(); return nextSoon(); }
+    if (head === "srv" || head === "server") {
+      srvCommand(words.slice(1).join(" "), function () { nextSoon(); });
       return;
     }
-    if (words[0] === "reset") {
-      state.fs = newFS(); state.cwd = "/home"; save(); syncPrompt();
-      print([{ cls: "dim", t: "نظام الملفات رجع لحالته الأولى." }]);
+    var res = execLine(st.text);
+    var failed = !!(res.err && res.err.length);
+    printResult(res);
+    if (failed && st.gate) {
+      queue.items = [];
+      queue.running = false;
+      setBusy(false);
+      print([{ cls: "dim", t: "وقفت: الأمر اللي قبله فشل (&&)" }]);
       return;
     }
-    var res = execLine(trimmed);
+    nextSoon();
+  }
+
+  function nextSoon() { setTimeout(runQueue, 0); }
+
+  function stopQueue(msg) {
+    var had = queue.running || queue.items.length;
+    queue.items = [];
+    queue.running = false;
+    setBusy(false);
+    if (state.bridge) endBridge("اتلغى.");
+    if (had) print([{ cls: "dim", t: msg || "اتوقف التنفيذ." }]);
+  }
+
+  /* شريط حالة الطابور — بيتعمل هنا عشان الصفحة تفضل زي ما هي */
+  var busyBar = null;
+  function setBusy(on) {
+    if (!busyBar) {
+      busyBar = document.createElement("div");
+      busyBar.className = "queuebar";
+      busyBar.id = "queuebar";
+      var t = document.createElement("span");
+      t.className = "queuebar__txt";
+      t.id = "qtxt";
+      var b = document.createElement("button");
+      b.type = "button"; b.id = "qstop"; b.textContent = "إيقاف";
+      b.addEventListener("click", function () { stopQueue(); });
+      busyBar.appendChild(t); busyBar.appendChild(b);
+      var term = document.querySelector(".term");
+      if (term) term.insertBefore(busyBar, term.querySelector(".keys"));
+    }
+    busyBar.classList.toggle("is-on", !!on);
+    busyBar.style.display = on ? "flex" : "none";
+    var txt = busyBar.querySelector("#qtxt");
+    if (txt && on) txt.textContent = "بيتنفذ — فاضل " + queue.items.length + " أمر";
+  }
+
+  function printResult(res) {
     if (res.err) print(res.err.map(function (e) { return { cls: "err", t: e }; }));
     if (res.out && res.out.length) {
       state.lastOut = res.out.join("\n");
@@ -627,7 +823,50 @@
     syncPrompt();
   }
 
-  function clearScreen() { screen.innerHTML = ""; }
+  function printHistory() {
+    if (!state.hist.length) { print([{ cls: "dim", t: "السجل فاضي." }]); return; }
+    var last = state.hist.slice(-30);
+    var from = state.hist.length - last.length + 1;
+    print(last.map(function (h, i) {
+      return { cls: "dim", t: String(from + i).padStart(3, " ") + "  " + h };
+    }));
+  }
+
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    var p2 = function (x) { return (x < 10 ? "0" : "") + x; };
+    return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+  }
+
+  function printSession() {
+    var bytes = 0;
+    try { bytes = (localStorage.getItem(LS) || "").length; } catch (e) { bytes = 0; }
+    print([
+      { cls: "note", t: "الجلسة" },
+      { cls: "dim", t: "سطور الشاشة المحفوظة: " + state.log.length + " · أوامر في السجل: " + state.hist.length },
+      { cls: "dim", t: "حجم التخزين: " + Math.round(bytes / 1024) + " كيلوبايت · آخر حفظ: " + (state.savedAt ? fmtTime(state.savedAt) : "لسه") },
+      { cls: "dim", t: "المجلد: " + state.cwd + " · عناصر في نظام الملفات: " + Object.keys(state.fs).length },
+      { cls: "dim", t: "الشاشة والسجل بيرجعوا لوحدهم لما تفتح الصفحة تاني · reset بيمسح كل حاجة" }
+    ]);
+  }
+
+  function doReset() {
+    state.fs = newFS();
+    state.cwd = "/home";
+    state.hist = [];
+    state.log = [];
+    state.lastOut = "";
+    state.savedAt = 0;
+    try { localStorage.removeItem(LS); } catch (e) { /* تجاهل */ }
+    clearScreen();
+    syncPrompt();
+    save();
+    print([{ cls: "dim", t: "اتمسحت الجلسة: نظام الملفات، السجل، والشاشة." }]);
+  }
+
+  function runLine(line) { submit(line); }
+
+  function clearScreen() { screen.innerHTML = ""; state.log = []; saveSoon(); }
 
   /* ---------- الإدخال ---------- */
   var input = document.getElementById("cmd");
@@ -668,17 +907,53 @@
       e.preventDefault();
       print([{ cls: "dim", t: "^C" }]);
       input.value = "";
-      if (state.bridge && state.bridge.timer) { clearTimeout(state.bridge.timer); state.bridge = null; setNet("", "محلي"); }
+      stopQueue();
       return;
     }
     if (e.ctrlKey && e.shiftKey && (e.key === "C" || e.key === "c")) { e.preventDefault(); copyLast(); return; }
   });
 
+  /* لصق: لو النص فيه أكتر من أمر، بناخده كله وندخّله الطابور بدل ما يتلزق سطر واحد */
+  function handlePaste(e) {
+    var cd = e.clipboardData || window.clipboardData;
+    var text = cd ? cd.getData("text") : "";
+    if (!text) return;
+    var many = text.indexOf("\n") >= 0 || text.indexOf(";") >= 0 || text.indexOf("&&") >= 0;
+    if (!many) return;
+    var sts = splitStatements(text);
+    if (!sts.length) return;
+    e.preventDefault();
+    input.value = "";
+    print([{ cls: "dim", t: "لصق: " + sts.length + " أمر — بيتنفذوا واحد ورا التاني" }]);
+    submit(text);
+  }
+  input.addEventListener("paste", handlePaste);
+  form.addEventListener("paste", handlePaste);
+  screen.addEventListener("paste", handlePaste);
+
+  /* زرار لصق: بيكمل لوحة المفاتيح مابعتتش حدث لصق (بيحصل على الموبايل) */
+  function pasteFromClipboard() {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      print([{ cls: "dim", t: "المتصفح مش بيسمح بالقراءة — الصق في الخانة (Ctrl+V)." }]);
+      return;
+    }
+    navigator.clipboard.readText().then(function (text) {
+      if (!text || !text.trim()) { print([{ cls: "dim", t: "الحافظة فاضية." }]); return; }
+      var sts = splitStatements(text);
+      print([{ cls: "dim", t: "لصق: " + sts.length + " أمر — بيتنفذوا واحد ورا التاني" }]);
+      submit(text);
+    }).catch(function () {
+      print([{ cls: "dim", t: "القراءة من الحافظة مرفوضة — الصق في الخانة (Ctrl+V)." }]);
+    });
+  }
+
   function complete(el) {
     var v = el.value;
     var words = v.split(/\s+/);
     var last = words[words.length - 1] || "";
-    var pool = words.length <= 1 ? Object.keys(CMD).concat(["srv", "help", "reset"]) : children(".");
+    var pool = words.length <= 1
+      ? Object.keys(CMD).concat(["srv", "help", "reset", "session"])
+      : children(state.cwd).map(baseName);
     var hit = pool.filter(function (c) { return c.indexOf(last) === 0; });
     if (hit.length === 1) {
       words[words.length - 1] = hit[0];
@@ -713,10 +988,23 @@
     var k = b.getAttribute("data-key");
     if (k === "clear") { clearScreen(); return; }
     if (k === "copy") { copyLast(); return; }
+    if (k === "paste") { pasteFromClipboard(); return; }
     var ev = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true });
     input.dispatchEvent(ev);
     input.focus();
   });
+
+  /* زرار اللصق جوه صف المفاتيح — مضاف من الكود عشان الصفحة تفضل زي ما هي */
+  (function () {
+    var keys = document.getElementById("keys");
+    if (!keys || keys.querySelector('[data-key="paste"]')) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("data-key", "paste");
+    b.title = "الصق أوامر كتير مرة واحدة";
+    b.textContent = "لصق";
+    keys.insertBefore(b, keys.firstChild);
+  })();
 
   document.getElementById("t-help").addEventListener("click", function () { runLine("help"); });
   document.getElementById("t-hist").addEventListener("click", function () { runLine("history"); });
@@ -754,12 +1042,20 @@
       .then(function (d) { if (d && d.version) ver.textContent = "v" + d.version; })
       .catch(function () { ver.textContent = "v—"; });
 
-    print([
-      { cls: "ok", t: "الطرفية — مستر يوسف" },
-      { cls: "dim", t: "محرك أوامر في المتصفح + تنفيذ حقيقي على GitHub Actions." },
-      { cls: "dim", t: "اكتب help للأوامر · srv للأوامر اللي محتاجة سيرفر." },
-      { cls: "rule", t: "────────────────────────────────────────" }
-    ]);
+    if (state.log && state.log.length) {
+      print(state.log.map(function (l) { return { cls: l.c, t: l.t }; }), false);
+      print([
+        { cls: "rule", t: "──────── جلسة محفوظة · " + state.log.length + " سطر ────────" },
+        { cls: "dim", t: "الشاشة رجعت زي ما سيبتها. اكتب help للأوامر · session لحالة الحفظ." }
+      ], false);
+    } else {
+      print([
+        { cls: "ok", t: "الطرفية — مستر يوسف" },
+        { cls: "dim", t: "محرك أوامر في المتصفح + تنفيذ حقيقي على GitHub Actions." },
+        { cls: "dim", t: "اكتب help للأوامر · srv للأوامر اللي محتاجة سيرفر · الصق كذا أمر مرة واحدة." },
+        { cls: "rule", t: "────────────────────────────────────────" }
+      ]);
+    }
     syncPrompt();
     input.focus();
   }
