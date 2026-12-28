@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صورة/أيقونة عبر Recraft.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'recraftKey' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'style', label: 'الستايل', type: 'text', required: false, default: 'realistic_image' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'recraftKey' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' },
+    { key: 'style', label: 'الستايل', type: 'text', required: false, default: 'realistic_image' }
   ],
   subtitle: function (p) { return ''; },
 

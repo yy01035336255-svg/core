@@ -8,9 +8,9 @@ var node = {
   description: 'تحليل نصي (كيانات، تصنيف) عبر TextRazor.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'textrazorKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'extractors', label: 'المستخرجات', type: 'text', required: false, default: 'entities,topics' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'textrazorKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'extractors', label: 'المستخرجات', type: 'text', required: false, default: 'entities,topics' }
   ],
   subtitle: function (p) { return ''; },
 

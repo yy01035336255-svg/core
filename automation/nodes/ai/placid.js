@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صورة/فيديو من قالب Placid.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'placidKey' }",
-    "{ key: 'templateId', label: 'معرّف القالب', type: 'text', required: true, default: '' }",
-    "{ key: 'layers', label: 'الطبقات (JSON)', type: 'code', required: false, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'placidKey' },
+    { key: 'templateId', label: 'معرّف القالب', type: 'text', required: true, default: '' },
+    { key: 'layers', label: 'الطبقات (JSON)', type: 'code', required: false, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

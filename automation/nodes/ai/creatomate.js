@@ -8,9 +8,9 @@ var node = {
   description: 'يعمل render فيديو عبر Creatomate.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'creatomateKey' }",
-    "{ key: 'templateId', label: 'معرّف القالب', type: 'text', required: true, default: '' }",
-    "{ key: 'modifications', label: 'التعديلات (JSON)', type: 'code', required: false, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'creatomateKey' },
+    { key: 'templateId', label: 'معرّف القالب', type: 'text', required: true, default: '' },
+    { key: 'modifications', label: 'التعديلات (JSON)', type: 'code', required: false, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

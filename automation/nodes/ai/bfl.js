@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صورة بـFLUX عبر BFL.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'bflKey' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'flux-pro-1.1' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'bflKey' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'flux-pro-1.1' }
   ],
   subtitle: function (p) { return ''; },
 

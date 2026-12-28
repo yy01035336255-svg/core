@@ -8,9 +8,9 @@ var node = {
   description: 'يستخرج نص من PDF/صورة عبر Mistral OCR.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'mistralOcrKey' }",
-    "{ key: 'documentUrl', label: 'رابط المستند', type: 'text', required: true, default: '' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'mistral-ocr-latest' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'mistralOcrKey' },
+    { key: 'documentUrl', label: 'رابط المستند', type: 'text', required: true, default: '' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'mistral-ocr-latest' }
   ],
   subtitle: function (p) { return ''; },
 

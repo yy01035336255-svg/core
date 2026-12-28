@@ -8,8 +8,8 @@ var node = {
   description: 'يجيب مقالات/اقتباسات من Readwise.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'readwiseToken' }",
-    "{ key: 'limit', label: 'عدد العناصر', type: 'number', required: false, default: 20 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'readwiseToken' },
+    { key: 'limit', label: 'عدد العناصر', type: 'number', required: false, default: 20 }
   ],
   subtitle: function (p) { return ''; },
 

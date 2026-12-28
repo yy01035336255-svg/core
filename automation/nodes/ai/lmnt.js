@@ -8,9 +8,9 @@ var node = {
   description: 'يحوّل نص لصوت عبر LMNT.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'lmntKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'voice', label: 'الصوت', type: 'text', required: false, default: 'lily' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'lmntKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'voice', label: 'الصوت', type: 'text', required: false, default: 'lily' }
   ],
   subtitle: function (p) { return ''; },
 

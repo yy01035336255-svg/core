@@ -8,8 +8,8 @@ var node = {
   description: 'يفرّغ صوت عبر Gladia (رابط).', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'gladiaKey' }",
-    "{ key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'gladiaKey' },
+    { key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return ''; },
 

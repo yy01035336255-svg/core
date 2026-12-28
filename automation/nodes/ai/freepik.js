@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صورة عبر Freepik AI.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'freepikKey' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'imagen3' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'freepikKey' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'imagen3' }
   ],
   subtitle: function (p) { return ''; },
 

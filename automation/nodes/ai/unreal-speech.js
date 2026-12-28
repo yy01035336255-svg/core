@@ -8,9 +8,9 @@ var node = {
   description: 'يحوّل نص لصوت عبر Unreal Speech.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'unrealKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'voice', label: 'الصوت', type: 'text', required: false, default: 'Scarlett' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'unrealKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'voice', label: 'الصوت', type: 'text', required: false, default: 'Scarlett' }
   ],
   subtitle: function (p) { return ''; },
 

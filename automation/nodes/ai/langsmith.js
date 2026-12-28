@@ -8,9 +8,9 @@ var node = {
   description: 'يسجّل تشغيل/تتبّع في LangSmith.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'langsmithKey' }",
-    "{ key: 'name', label: 'اسم التشغيل', type: 'text', required: true, default: 'automation-run' }",
-    "{ key: 'runType', label: 'النوع', type: 'text', required: false, default: 'chain' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'langsmithKey' },
+    { key: 'name', label: 'اسم التشغيل', type: 'text', required: true, default: 'automation-run' },
+    { key: 'runType', label: 'النوع', type: 'text', required: false, default: 'chain' }
   ],
   subtitle: function (p) { return ''; },
 

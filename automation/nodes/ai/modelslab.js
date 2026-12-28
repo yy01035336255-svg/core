@@ -8,8 +8,8 @@ var node = {
   description: 'يولّد صورة عبر ModelsLab.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'modelslabKey' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'modelslabKey' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

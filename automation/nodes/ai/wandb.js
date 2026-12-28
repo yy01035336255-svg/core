@@ -8,11 +8,11 @@ var node = {
   description: 'يسجّل قياس (metric) في W&B.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'wandbKey' }",
-    "{ key: 'entity', label: 'الحساب', type: 'text', required: true, default: '' }",
-    "{ key: 'project', label: 'المشروع', type: 'text', required: true, default: '' }",
-    "{ key: 'metric', label: 'اسم القياس', type: 'text', required: true, default: 'score' }",
-    "{ key: 'value', label: 'القيمة', type: 'number', required: true, default: 0 }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'wandbKey' },
+    { key: 'entity', label: 'الحساب', type: 'text', required: true, default: '' },
+    { key: 'project', label: 'المشروع', type: 'text', required: true, default: '' },
+    { key: 'metric', label: 'اسم القياس', type: 'text', required: true, default: 'score' },
+    { key: 'value', label: 'القيمة', type: 'number', required: true, default: 0 }
   ],
   subtitle: function (p) { return ''; },
 

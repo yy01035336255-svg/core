@@ -8,9 +8,9 @@ var node = {
   description: 'يعمل render فيديو عبر Shotstack.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'shotstackKey' }",
-    "{ key: 'timeline', label: 'التايم لاين (JSON)', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'output', label: 'إعدادات المخرج (JSON)', type: 'code', required: false, default: '{\"format\":\"mp4\"}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'shotstackKey' },
+    { key: 'timeline', label: 'التايم لاين (JSON)', type: 'code', required: true, default: '{{input}}' },
+    { key: 'output', label: 'إعدادات المخرج (JSON)', type: 'code', required: false, default: '{"format":"mp4"}' }
   ],
   subtitle: function (p) { return ''; },
 

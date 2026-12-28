@@ -8,10 +8,10 @@ var node = {
   description: 'يولّد فيديو من صورة عبر Runway.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'runwayKey' }",
-    "{ key: 'imageUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'gen4_turbo' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'runwayKey' },
+    { key: 'imageUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'gen4_turbo' }
   ],
   subtitle: function (p) { return ''; },
 

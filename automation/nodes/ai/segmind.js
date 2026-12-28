@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صورة عبر Segmind.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'segmindKey' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'sd1.5' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'segmindKey' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'sd1.5' }
   ],
   subtitle: function (p) { return ''; },
 

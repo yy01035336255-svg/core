@@ -8,9 +8,9 @@ var node = {
   description: 'يسجّل طلب/وسم في PromptLayer.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'promptlayerKey' }",
-    "{ key: 'name', label: 'اسم القالب/الوسم', type: 'text', required: true, default: 'automation' }",
-    "{ key: 'input', label: 'المدخل', type: 'code', required: false, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'promptlayerKey' },
+    { key: 'name', label: 'اسم القالب/الوسم', type: 'text', required: true, default: 'automation' },
+    { key: 'input', label: 'المدخل', type: 'code', required: false, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

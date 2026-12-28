@@ -8,10 +8,10 @@ var node = {
   description: 'يحوّل صورة + نص لفيديو ناطق عبر D-ID.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'didKey' }",
-    "{ key: 'sourceUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'voice', label: 'الصوت', type: 'text', required: false, default: 'en-US-JennyNeural' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'didKey' },
+    { key: 'sourceUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'voice', label: 'الصوت', type: 'text', required: false, default: 'en-US-JennyNeural' }
   ],
   subtitle: function (p) { return ''; },
 

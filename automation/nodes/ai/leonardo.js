@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صورة عبر Leonardo AI.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'leonardoKey' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'modelId', label: 'معرّف الموديل', type: 'text', required: false, default: 'b24e16ff-06e3-43eb-8d33-4416c2d75876' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'leonardoKey' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' },
+    { key: 'modelId', label: 'معرّف الموديل', type: 'text', required: false, default: 'b24e16ff-06e3-43eb-8d33-4416c2d75876' }
   ],
   subtitle: function (p) { return ''; },
 

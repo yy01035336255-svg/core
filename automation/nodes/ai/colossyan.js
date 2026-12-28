@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد فيديو تدريبي عبر Colossyan.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'colossyanKey' }",
-    "{ key: 'script', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'actorId', label: 'معرّف الأفاتار', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'colossyanKey' },
+    { key: 'script', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'actorId', label: 'معرّف الأفاتار', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return ''; },
 

@@ -8,9 +8,9 @@ var node = {
   description: 'تحسين كتابة/تدقيق عبر Sapling.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'saplingKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'op', label: 'العملية', type: 'select', required: true, default: 'edits', options: [{ value: 'edits', label: 'تصحيحات' }, { value: 'aidetect', label: 'كشف AI' }] }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'saplingKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'op', label: 'العملية', type: 'select', required: true, default: 'edits', options: [{"value":"edits","label":"تصحيحات"},{"value":"aidetect","label":"كشف AI"}] }
   ],
   subtitle: function (p) { return ''; },
 

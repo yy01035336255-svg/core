@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صورة عبر Runware.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'runwareKey' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'runware:101@1' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'runwareKey' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'runware:101@1' }
   ],
   subtitle: function (p) { return ''; },
 

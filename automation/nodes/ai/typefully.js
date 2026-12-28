@@ -8,10 +8,10 @@ var node = {
   description: 'ينشئ مسودة/جدولة على Typefully.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'typefullyKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'thread', label: 'كخيط (thread)', type: 'checkbox', required: false, default: false }",
-    "{ key: 'schedule', label: 'موعد ISO (اختياري)', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'typefullyKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'thread', label: 'كخيط (thread)', type: 'boolean', required: false, default: false },
+    { key: 'schedule', label: 'موعد ISO (اختياري)', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return ''; },
 

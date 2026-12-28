@@ -8,11 +8,11 @@ var node = {
   description: 'محادثة عبر Azure OpenAI.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'azureOpenaiKey' }",
-    "{ key: 'endpoint', label: 'نقطة النهاية', type: 'text', required: true, default: 'https://RESOURCE.openai.azure.com' }",
-    "{ key: 'deployment', label: 'اسم النشر (deployment)', type: 'text', required: true, default: '' }",
-    "{ key: 'apiVersion', label: 'إصدار API', type: 'text', required: false, default: '2024-10-21' }",
-    "{ key: 'prompt', label: 'الرسالة', type: 'code', required: true, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'azureOpenaiKey' },
+    { key: 'endpoint', label: 'نقطة النهاية', type: 'text', required: true, default: 'https://RESOURCE.openai.azure.com' },
+    { key: 'deployment', label: 'اسم النشر (deployment)', type: 'text', required: true, default: '' },
+    { key: 'apiVersion', label: 'إصدار API', type: 'text', required: false, default: '2024-10-21' },
+    { key: 'prompt', label: 'الرسالة', type: 'code', required: true, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

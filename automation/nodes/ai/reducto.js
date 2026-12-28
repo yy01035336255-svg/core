@@ -8,9 +8,9 @@ var node = {
   description: 'يحلّل مستندًا ويستخرج بيانات عبر Reducto.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'reductoKey' }",
-    "{ key: 'documentUrl', label: 'رابط المستند', type: 'text', required: true, default: '' }",
-    "{ key: 'options', label: 'إعدادات (JSON)', type: 'code', required: false, default: '{}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'reductoKey' },
+    { key: 'documentUrl', label: 'رابط المستند', type: 'text', required: true, default: '' },
+    { key: 'options', label: 'إعدادات (JSON)', type: 'code', required: false, default: '{}' }
   ],
   subtitle: function (p) { return ''; },
 

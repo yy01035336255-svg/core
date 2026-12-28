@@ -8,9 +8,9 @@ var node = {
   description: 'يفحص النص لغويًا عبر LanguageTool.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'languagetoolKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'language', label: 'اللغة', type: 'text', required: false, default: 'ar' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'languagetoolKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'language', label: 'اللغة', type: 'text', required: false, default: 'ar' }
   ],
   subtitle: function (p) { return ''; },
 

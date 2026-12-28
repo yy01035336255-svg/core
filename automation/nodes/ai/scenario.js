@@ -8,10 +8,10 @@ var node = {
   description: 'يولّد أصول صور بأسلوب مخصص عبر Scenario.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'scenarioKey' }",
-    "{ key: 'secretName', label: 'اسم المفتاح السري', type: 'text', required: false, default: 'scenarioSecret' }",
-    "{ key: 'modelId', label: 'معرّف الموديل', type: 'text', required: true, default: '' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'scenarioKey' },
+    { key: 'secretName', label: 'اسم المفتاح السري', type: 'text', required: false, default: 'scenarioSecret' },
+    { key: 'modelId', label: 'معرّف الموديل', type: 'text', required: true, default: '' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

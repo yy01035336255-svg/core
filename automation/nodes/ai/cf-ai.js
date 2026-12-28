@@ -8,10 +8,10 @@ var node = {
   description: 'يشغّل موديل Cloudflare Workers AI.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'cfAiToken' }",
-    "{ key: 'accountId', label: 'معرّف الحساب', type: 'text', required: true, default: '' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: '@cf/black-forest-labs/flux-1-schnell' }",
-    "{ key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'cfAiToken' },
+    { key: 'accountId', label: 'معرّف الحساب', type: 'text', required: true, default: '' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: '@cf/black-forest-labs/flux-1-schnell' },
+    { key: 'prompt', label: 'الوصف', type: 'code', required: true, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

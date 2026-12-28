@@ -8,9 +8,9 @@ var node = {
   description: 'يحوّل نص لصوت عبر Fish Audio.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'fishaudioKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'referenceId', label: 'معرّف الصوت', type: 'text', required: false, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'fishaudioKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'referenceId', label: 'معرّف الصوت', type: 'text', required: false, default: '' }
   ],
   subtitle: function (p) { return ''; },
 

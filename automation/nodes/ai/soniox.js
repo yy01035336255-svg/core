@@ -8,9 +8,9 @@ var node = {
   description: 'يفرّغ صوت عبر Soniox.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'sonioxKey' }",
-    "{ key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'stt-rt-preview' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'sonioxKey' },
+    { key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'stt-rt-preview' }
   ],
   subtitle: function (p) { return ''; },
 

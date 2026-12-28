@@ -8,9 +8,9 @@ var node = {
   description: 'كشف كائنات في صورة عبر Roboflow.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'roboflowKey' }",
-    "{ key: 'model', label: 'الموديل (project/version)', type: 'text', required: true, default: '' }",
-    "{ key: 'imageUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'roboflowKey' },
+    { key: 'model', label: 'الموديل (project/version)', type: 'text', required: true, default: '' },
+    { key: 'imageUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' }
   ],
   subtitle: function (p) { return ''; },
 

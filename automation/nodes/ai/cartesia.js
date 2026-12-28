@@ -8,10 +8,10 @@ var node = {
   description: 'يحوّل نص لصوت عبر Cartesia.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'cartesiaKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'voiceId', label: 'معرّف الصوت', type: 'text', required: true, default: '' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'sonic-2' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'cartesiaKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'voiceId', label: 'معرّف الصوت', type: 'text', required: true, default: '' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'sonic-2' }
   ],
   subtitle: function (p) { return ''; },
 

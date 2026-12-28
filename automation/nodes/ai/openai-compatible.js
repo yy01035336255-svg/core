@@ -8,11 +8,11 @@ var node = {
   description: 'أي مزوّد متوافق مع OpenAI: انت تحدد الرابط والموديل.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'compatKey' }",
-    "{ key: 'baseUrl', label: 'الرابط الأساسي', type: 'text', required: true, default: 'https://api.example.com/v1' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: true, default: '' }",
-    "{ key: 'prompt', label: 'الرسالة', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'noKey', label: 'من غير مفتاح', type: 'checkbox', required: false, default: false }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'compatKey' },
+    { key: 'baseUrl', label: 'الرابط الأساسي', type: 'text', required: true, default: 'https://api.example.com/v1' },
+    { key: 'model', label: 'الموديل', type: 'text', required: true, default: '' },
+    { key: 'prompt', label: 'الرسالة', type: 'code', required: true, default: '{{input}}' },
+    { key: 'noKey', label: 'من غير مفتاح', type: 'boolean', required: false, default: false }
   ],
   subtitle: function (p) { return ''; },
 

@@ -8,9 +8,9 @@ var node = {
   description: 'يسجّل حدثًا في مشروع Braintrust.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'braintrustKey' }",
-    "{ key: 'projectId', label: 'معرّف المشروع', type: 'text', required: true, default: '' }",
-    "{ key: 'event', label: 'الحدث (JSON)', type: 'code', required: false, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'braintrustKey' },
+    { key: 'projectId', label: 'معرّف المشروع', type: 'text', required: true, default: '' },
+    { key: 'event', label: 'الحدث (JSON)', type: 'code', required: false, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

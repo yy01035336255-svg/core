@@ -8,10 +8,10 @@ var node = {
   description: 'تحليل صورة/OCR عبر Azure AI Vision.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'azureVisionKey' }",
-    "{ key: 'endpoint', label: 'نقطة النهاية', type: 'text', required: true, default: 'https://RESOURCE.cognitiveservices.azure.com' }",
-    "{ key: 'imageUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' }",
-    "{ key: 'features', label: 'الخصائص', type: 'text', required: false, default: 'caption,tags' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'azureVisionKey' },
+    { key: 'endpoint', label: 'نقطة النهاية', type: 'text', required: true, default: 'https://RESOURCE.cognitiveservices.azure.com' },
+    { key: 'imageUrl', label: 'رابط الصورة', type: 'text', required: true, default: '' },
+    { key: 'features', label: 'الخصائص', type: 'text', required: false, default: 'caption,tags' }
   ],
   subtitle: function (p) { return ''; },
 

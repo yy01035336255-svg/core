@@ -8,10 +8,10 @@ var node = {
   description: 'يرسل تتبّع/تقييم عبر GraphQL في Arize.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'arizeKey' }",
-    "{ key: 'spaceId', label: 'معرّف المساحة', type: 'text', required: true, default: '' }",
-    "{ key: 'modelId', label: 'معرّف الموديل', type: 'text', required: true, default: 'automation' }",
-    "{ key: 'prediction', label: 'التنبؤ', type: 'code', required: false, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'arizeKey' },
+    { key: 'spaceId', label: 'معرّف المساحة', type: 'text', required: true, default: '' },
+    { key: 'modelId', label: 'معرّف الموديل', type: 'text', required: true, default: 'automation' },
+    { key: 'prediction', label: 'التنبؤ', type: 'code', required: false, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

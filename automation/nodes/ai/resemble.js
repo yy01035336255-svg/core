@@ -8,9 +8,9 @@ var node = {
   description: 'يولّد صوت مستنسخ عبر Resemble.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'resembleKey' }",
-    "{ key: 'voiceUuid', label: 'معرّف الصوت', type: 'text', required: true, default: '' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'resembleKey' },
+    { key: 'voiceUuid', label: 'معرّف الصوت', type: 'text', required: true, default: '' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }
   ],
   subtitle: function (p) { return ''; },
 

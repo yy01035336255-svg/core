@@ -8,11 +8,11 @@ var node = {
   description: 'يترجم نص عبر DeepL.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'deeplKey' }",
-    "{ key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' }",
-    "{ key: 'target', label: 'اللغة الهدف', type: 'text', required: true, default: 'AR' }",
-    "{ key: 'source', label: 'اللغة المصدر (اختياري)', type: 'text', required: false, default: '' }",
-    "{ key: 'free', label: 'نسخة مجانية (api-free)', type: 'checkbox', required: false, default: true }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'deeplKey' },
+    { key: 'text', label: 'النص', type: 'code', required: true, default: '{{input}}' },
+    { key: 'target', label: 'اللغة الهدف', type: 'text', required: true, default: 'AR' },
+    { key: 'source', label: 'اللغة المصدر (اختياري)', type: 'text', required: false, default: '' },
+    { key: 'free', label: 'نسخة مجانية (api-free)', type: 'boolean', required: false, default: true }
   ],
   subtitle: function (p) { return ''; },
 

@@ -8,10 +8,10 @@ var node = {
   description: 'يفرّغ صوت لنص عبر Deepgram.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'deepgramKey' }",
-    "{ key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' }",
-    "{ key: 'model', label: 'الموديل', type: 'text', required: false, default: 'nova-3' }",
-    "{ key: 'language', label: 'اللغة', type: 'text', required: false, default: 'ar' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'deepgramKey' },
+    { key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' },
+    { key: 'model', label: 'الموديل', type: 'text', required: false, default: 'nova-3' },
+    { key: 'language', label: 'اللغة', type: 'text', required: false, default: 'ar' }
   ],
   subtitle: function (p) { return ''; },
 

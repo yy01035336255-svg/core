@@ -8,9 +8,9 @@ var node = {
   description: 'يفرّغ صوت عبر Rev AI.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
-    "{ key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'revaiKey' }",
-    "{ key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' }",
-    "{ key: 'language', label: 'اللغة', type: 'text', required: false, default: 'ar' }"
+    { key: 'keyName', label: 'اسم المفتاح', type: 'text', required: false, default: 'revaiKey' },
+    { key: 'audioUrl', label: 'رابط الصوت', type: 'text', required: true, default: '' },
+    { key: 'language', label: 'اللغة', type: 'text', required: false, default: 'ar' }
   ],
   subtitle: function (p) { return ''; },
 
