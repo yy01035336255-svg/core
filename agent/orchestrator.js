@@ -271,11 +271,12 @@
     return rulesCache;
   }
 
-  async function makePlan(command) {
+  async function makePlan(command, askFn) {
+    var ask = askFn || callModel; // صفحة الأوامر بتمرّر موديل الدور بتاعها
     var rules = await learningRules();
     var system = PLANNER_SYSTEM + (rules ? "\n\nقواعد اتعلمناها من فشل سابق (التزم بيها):\n" + rules : "");
     var prompt = "أمر المستخدم:\n" + command + "\n\nرجّع الخطة JSON بس.";
-    var first = await callModel(prompt, system, {});
+    var first = await ask(prompt, system, {});
     var parsed = first.ok ? jsonFrom(first.text) : null;
     var plan = normalizePlan(parsed, command);
     if (plan) { plan.raw = first.text; return plan; }
@@ -284,7 +285,7 @@
     if (first.ok) {
       var repairPrompt = "الرد اللي فات مش JSON صالح أو ناقص مهام. رجّع نفس الخطة JSON بس بالشكل المطلوب، من غير أي كلام تاني.\n" +
         "الأمر: " + command + "\nردك السابق:\n" + clamp(first.text, 2000);
-      var second = await callModel(repairPrompt, system, {});
+      var second = await ask(repairPrompt, system, {});
       var plan2 = second.ok ? normalizePlan(jsonFrom(second.text), command) : null;
       if (plan2) { plan2.raw = second.text; return plan2; }
     }
@@ -435,7 +436,7 @@
     for (var step = 0; step < 4; step += 1) {
       if (cancelled) return { ok: false, output: "", steps: steps, reason: "اتلغى" };
       if (now() - started > LIMITS.agentTimeoutMs) break;
-      var ask = await callModel(prompt + (transcript.length ? "\n\nسجل خطواتك:\n" + transcript.join("\n") : ""), agentSystem(task, belt, rules), {});
+      var ask = await (ctx.ask || callModel)(prompt + (transcript.length ? "\n\nسجل خطواتك:\n" + transcript.join("\n") : ""), agentSystem(task, belt, rules), {});
       if (!ask.ok) return { ok: false, output: "", steps: steps, reason: "الموديل مش رادّ: " + ask.reason };
       var parsed = jsonFrom(ask.text);
       if (!parsed || !parsed.action) {
@@ -464,7 +465,7 @@
       finalOutput = "اتبنى مشروع من " + files.length + " ملف (" + files.map(function (f) { return f.path; }).join(", ") + ") وهو جاهز للمعاينة.";
     }
     if (!finalOutput) {
-      var last = await callModel(prompt + "\n\nمفيش وقت لأدوات. اكتب الناتج النهائي دلوقتي كنص عربي كامل.", agentSystem(task, {}, rules), {});
+      var last = await (ctx.ask || callModel)(prompt + "\n\nمفيش وقت لأدوات. اكتب الناتج النهائي دلوقتي كنص عربي كامل.", agentSystem(task, {}, rules), {});
       finalOutput = last.ok ? String(last.text).trim() : "";
     }
     return {
@@ -500,7 +501,7 @@
     return problems;
   }
 
-  async function reviewTask(task, result) {
+  async function reviewTask(task, result, askFn) {
     var problems = localReview(task, result);
     if (problems.length) {
       return { ok: false, score: 20, issues: problems, fix: "اكتب ناتج كامل بيحقق: " + (task.accept.join(" / ") || "المهمة"), source: "rules" };
@@ -516,7 +517,7 @@
       var chosen = (agent().models() || {}).review || "local";
       if (chosen && chosen !== "local") reviewProvider = chosen;
     } catch (error) { reviewProvider = ""; }
-    var ask = await callModel(prompt, REVIEW_SYSTEM, reviewProvider ? { provider: reviewProvider } : {});
+    var ask = await (askFn || callModel)(prompt, REVIEW_SYSTEM, reviewProvider ? { provider: reviewProvider } : {});
     if (!ask.ok) {
       return { ok: true, score: null, issues: [], fix: "", source: "unverified", note: "المراجعة بالموديل ماحصلتش (" + ask.reason + ")" };
     }
@@ -582,7 +583,7 @@
         feedback = lastReview.issues.join(" · ");
       } else {
         setStatus(task.id, "reviewing", {});
-        lastReview = await reviewTask(task, result);
+        lastReview = await reviewTask(task, result, ctx.reviewAsk);
         if (lastReview.ok) {
           setStatus(task.id, "done", {
             output: result.output,
@@ -693,7 +694,7 @@
     return lines.join("\n");
   }
 
-  async function deliver(command, plan, tasks) {
+  async function deliver(command, plan, tasks, askFn) {
     var done = tasks.filter(function (t) { return t.status === "done"; });
     if (!done.length) {
       return {
@@ -711,7 +712,7 @@
       "\n\nشكل التسليم المطلوب: " + (plan.final || "رد مباشر") +
       "\n\nنواتج الوكلاء:\n" + body +
       "\n\nاكتب التسليم النهائي للمستخدم.";
-    var ask = await callModel(prompt, DELIVER_SYSTEM, {});
+    var ask = await (askFn || callModel)(prompt, DELIVER_SYSTEM, {});
     if (ask.ok) return { ok: true, text: ask.text, source: "model" };
     return { ok: true, text: localDeliver(plan, tasks), source: "rules", note: ask.reason };
   }
