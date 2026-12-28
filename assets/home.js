@@ -361,7 +361,16 @@
     '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid #f59e0b;font-weight:700}' +
     '.pside__warn button{margin-top:8px;border:0;border-radius:9px;padding:6px 12px;font:inherit;font-weight:800;background:#facc15;color:#fff;cursor:pointer}' +
     '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:none}' +
-    '.pside__close{display:block}.pside__fab{display:block}body.has-menu .pside__fab{display:none}body.pside-on{padding-right:0}}';
+    '.pside__close{display:block}.pside__fab{display:block}body.has-menu .pside__fab{display:none}body.pside-on{padding-right:0}}' +
+    /* موبايل: عمود واحد — المحادثة بالعرض الكامل والأدوات من ☰ (٢٩/١٢/٢٠٢٦) */
+    '@media (max-width:759px){' +
+    'main.content{flex-direction:column}' +
+    '.section{max-width:100%;width:100%;min-width:0}' +
+    '.section-ai{min-width:0}' +
+    '.thread{min-width:0;overflow-wrap:anywhere}' +
+    '.composer,.composer textarea{min-width:0}' +
+    '#sec-panel{min-width:0}' +
+    '}';
 
   /* ١٠ برامج بالظبط — كل سطر برنامج واحد بمفتاح واحد */
   var GROUPS = [
@@ -458,7 +467,8 @@
     document.body.appendChild(side);
     document.body.appendChild(back);
     // على الموبايل القايمة مقفولة افتراضيًا — بتتفتح بس من  أو زرار «البرامج»
-    if (window.innerWidth > 640) document.body.classList.add("pside-on");
+    // البانل الجانبي بيفضل مركون على اليمين بس فوق ٩٠٠ (نفس نقطة الـCSS) — تحتها بيتحوّل درج بيتفتح بالزرار
+    if (window.innerWidth > 900) document.body.classList.add("pside-on");
 
     // البرامج على الشاشة الكبيرة مركونة على اليمين ومش بتغطي حاجة — فمفيش طبقة تعتيم خالص.
     function modalSide() { return window.innerWidth <= 900; }
@@ -848,7 +858,16 @@
     injectCss();
     build();
     var ai = document.getElementById("sec-ai");
-    if (ai && ai.hidden) ai.hidden = false;
+    // موبايل: عمود واحد. المحادثة هي الشاشة الأولى، ومفيش قسم تاني ظاهر جنبها — الباقي من ☰
+    if (ai && window.innerWidth < 760) {
+      var allSecs = document.querySelectorAll(".section[data-section]");
+      for (var si = 0; si < allSecs.length; si++) { if (allSecs[si] !== ai) allSecs[si].hidden = true; }
+      ai.hidden = false;
+      var navTabs = document.querySelectorAll(".drawer .tab[data-open]");
+      for (var ti = 0; ti < navTabs.length; ti++) navTabs[ti].classList.toggle("active", navTabs[ti].getAttribute("data-open") === "ai");
+    } else if (ai && ai.hidden) {
+      ai.hidden = false;
+    }
     var h = document.getElementById("sec-home");
     if (h) h.hidden = true;
     wire();
