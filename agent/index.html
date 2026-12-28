@@ -32,7 +32,10 @@
 /* ---------- الشاشة على قد اللي فيها (موبايل أولًا) ----------
    العنوان فوق، وبعده شريط التنقّل في صف واحد، والشات بيملا الباقي —
    مفيش مساحة فاضية تحت ولا تمدد لتحت. */
-body.ag-page{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.ag-page{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.ag-wrap.ag-v-chat{overflow:hidden}
+.ag-wrap.ag-v-chat .ag-chat{min-height:0}
+.ag-wrap.ag-v-plan,.ag-wrap.ag-v-models{overflow-y:auto}
 body.ag-page>.my-cover{order:0}
 body.ag-page>.my-shell{order:1}
 body.ag-page>.ag-wrap{order:2;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px}
@@ -40,7 +43,7 @@ body.ag-page>.ag-wrap{order:2;flex:1;min-height:0;display:flex;flex-direction:co
 .ag-nav::-webkit-scrollbar{display:none}
 .ag-nav button,.ag-nav>a{flex:0 0 auto;font-size:.74rem;padding:6px 10px;white-space:nowrap;line-height:1.6}
 .ag-chat{flex:1;min-height:0;display:flex;flex-direction:column}
-.ag-msgs{flex:1;min-height:0;max-height:none}
+.ag-msgs{flex:1;min-height:0;max-height:none;overflow-y:auto}
 .ag-hint{margin-top:0}
 @media(max-width:520px){
   .my-cover{padding:10px 12px;margin:0}
