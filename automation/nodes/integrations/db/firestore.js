@@ -4,7 +4,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../.
 
 function fsHint(status, body) {
  var msg = (body && (body.error && (body.error.message || body.error.status)) || body.message) || '';
- if (status === 401 || status === 403) return 'مفتاح Firestore أو التوكن مرفوض — راجع الصلاحيات في إعدادات اللوحة.';
+ if (status === 401 || status === 403) return 'مفتاح Firestore أو التوكن مرفوض — راجع الصلاحيات في إعدادات المنصة.';
  if (status === 404) return 'المستند أو المشروع مش موجود — راجع معرّف المشروع والمسار.';
  if (status === 429) return 'طلبات كتير على Firestore — استنى شوية.';
  return msg ? ('Firestore: ' + String(msg).slice(0, 240)) : null;
@@ -99,7 +99,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'firestoreKey';
  var key = secrets[keyName] || '';
- if (!key) return fail('مفتاح Firestore مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!key) return fail('مفتاح Firestore مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  var project = template(p.projectId, scope).trim();
  if (!project) return fail('معرّف المشروع مطلوب');
  var coll = template(p.collection, scope).trim();
