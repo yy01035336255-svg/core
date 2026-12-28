@@ -26,7 +26,7 @@
 
   async function rest(path, options) {
     var s = session();
-    if (!s) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    if (!s) throw new Error("سجّل دخولك من الإعدادات الأول.");
     var url = String(store.get("core.sb.url", "") || SB_URL).replace(/\/+$/, "");
     var response = await fetch(url + path, {
       method: (options && options.method) || "GET",
@@ -62,7 +62,7 @@
 
   async function addMonitor(url, needle, every) {
     var s = session();
-    if (!s) throw new Error("سجّل دخولك من ⚙️ الأول.");
+    if (!s) throw new Error("سجّل دخولك من الإعدادات الأول.");
     var params = { url: url };
     if (needle) params.needle = needle;
     var title = needle ? ("راقب «" + needle + "»") : ("راقب " + new URL(url).hostname);
@@ -113,7 +113,7 @@
     if (!listEl) return;
     if (!session()) {
       listEl.innerHTML = "";
-      listEl.appendChild(el("p", "muted", "سجّل دخولك من ⚙️ عشان تضيف مراقبة."));
+      listEl.appendChild(el("p","muted","سجّل دخولك من الإعدادات عشان تضيف مراقبة."));
       return;
     }
     try {
@@ -132,7 +132,7 @@
         var del = el("button", "mini", "امسح");
         del.type = "button";
         del.addEventListener("click", async function () {
-          try { await removeMonitor(row.id); renderList(); setStatus("اتشالت ✓", "ok"); }
+          try { await removeMonitor(row.id); renderList(); setStatus("اتشالت","ok"); }
           catch (error) { setStatus(error.message, "bad"); }
         });
         item.appendChild(del);
@@ -162,7 +162,7 @@
         await addMonitor(url, needle, everyEl ? everyEl.value : "day");
         urlEl.value = "";
         if (needleEl) needleEl.value = "";
-        setStatus("اتحفظت ✓ — أول فحص في خلال ٥–١٠ دقايق، وأي تغيير هيوصلك في التنبيهات.", "ok");
+        setStatus("اتحفظت — أول فحص في خلال ٥–١٠ دقايق، وأي تغيير هيوصلك في التنبيهات.","ok");
         renderList();
       } catch (error) {
         setStatus(error.message, "bad");
