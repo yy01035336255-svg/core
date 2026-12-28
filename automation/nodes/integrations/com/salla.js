@@ -67,7 +67,7 @@ var node = {
  var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
  var keyName = p.keyName || 'sallaToken';
  var token = secrets[keyName] || '';
- if (!token) return fail('توكن سلة مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('توكن سلة مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
 
  var mode = p.mode || 'products';
  var limit = Math.min(Math.max(Number(p.limit) || 20, 1), 60);
