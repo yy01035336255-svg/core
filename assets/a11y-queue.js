@@ -390,7 +390,16 @@
     row2.appendChild(msg);
     form.appendChild(row2);
 
-    host.appendChild(form);
+    var adv = el("details");
+    adv.style.cssText = "border:1px solid #EEE0B8;border-radius:12px;background:#FFFAEB;padding:0;margin-bottom:12px";
+    var advSum = el("summary", null, "متقدم: أمر يدوي");
+    advSum.style.cssText = "cursor:pointer;padding:10px 12px;font-size:12.5px;font-weight:700;color:#2B2617;list-style:none";
+    adv.appendChild(advSum);
+    var advBody = el("div");
+    advBody.style.cssText = "padding:0 12px 12px";
+    advBody.appendChild(form);
+    adv.appendChild(advBody);
+    host.appendChild(adv);
 
 
     var hint = el("p", null, "السر بيتحفظ على التابلت بس. المتصفح مبيشوفوش ولا بيبعته — الـWorker هو اللي بيتحقق منه.");
@@ -442,7 +451,8 @@
         var sw = el("input");
         sw.type = "checkbox";
         sw.checked = d.confirm === true;
-        sw.style.cssText = "width:18px;height:18px;accent-color:#FACC15";
+        sw.style.cssText = "appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:999px;border:1px solid #EEE0B8;background:" + (sw.checked ? "#FACC15" : "#E7E0CE") + ";cursor:pointer;transition:background .15s";
+        sw.addEventListener("change", function () { sw.style.background = sw.checked ? "#FACC15" : "#E7E0CE"; });
         var swTxt = el("span", null, "اسمح بالتنفيذ");
         swWrap.appendChild(sw); swWrap.appendChild(swTxt);
         top.appendChild(swWrap);
