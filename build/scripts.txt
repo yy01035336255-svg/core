@@ -67,3 +67,5 @@ assets/onboard.js
 assets/sync.js
 assets/google-auth.js
 assets/a11y-queue.js
+assets/tools-registry.js
+assets/switches.js
