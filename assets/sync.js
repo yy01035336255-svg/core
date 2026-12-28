@@ -99,7 +99,7 @@
     wrap.style.cssText = "margin:10px 0;padding:10px 12px;border:1px dashed var(--my-line,#e5e7eb);border-radius:12px";
     var title = document.createElement("div");
     title.style.cssText = "font-weight:800;margin-bottom:4px";
-    title.textContent = "🔄 المزامنة والأدوار (مقفولة)";
+    title.textContent = "المزامنة والأدوار (مقفولة)";
     var note = document.createElement("div");
     note.className = "hint";
     note.textContent = "المزامنة مطفية لحد ما تتقرر. مفيش أي بيانات بتطلع من الجهاز دلوقتي. الدور الحالي: " + (ROLES[role()] || ROLES.owner).label + ".";
