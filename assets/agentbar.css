@@ -388,15 +388,15 @@
   display: block; flex: 1 1 auto;
   height: 100%;
   border-radius: 2px;
-  background: #d8d4cc;
+  background: #cfcabf;
   transform-origin: center bottom;
-  transform: scaleY(calc(.12 + var(--lvl) * .55));
+  transform: scaleY(calc(.26 + var(--lvl) * .5));
   transition: background-color .15s linear;
 }
-.ph-ab-meter i:nth-child(2) { transform: scaleY(calc(.14 + var(--lvl) * .78)); }
-.ph-ab-meter i:nth-child(3) { transform: scaleY(calc(.16 + var(--lvl) * 1)); }
-.ph-ab-meter i:nth-child(4) { transform: scaleY(calc(.14 + var(--lvl) * .78)); }
-.ph-ab-meter i:nth-child(5) { transform: scaleY(calc(.12 + var(--lvl) * .55)); }
+.ph-ab-meter i:nth-child(2) { transform: scaleY(calc(.3 + var(--lvl) * .72)); }
+.ph-ab-meter i:nth-child(3) { transform: scaleY(calc(.34 + var(--lvl) * .9)); }
+.ph-ab-meter i:nth-child(4) { transform: scaleY(calc(.3 + var(--lvl) * .72)); }
+.ph-ab-meter i:nth-child(5) { transform: scaleY(calc(.26 + var(--lvl) * .5)); }
 .ph-ab-meter[data-speak="user"] i { background: var(--ph-ab-y); }
 .ph-ab-meter[data-speak="agent"] i { background: #1d4ed8; animation: ph-ab-bar 900ms ease-in-out infinite; }
 .ph-ab-meter[data-speak="agent"] i:nth-child(2) { animation-delay: 120ms; }
