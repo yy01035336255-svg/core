@@ -7,7 +7,7 @@ import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_
 var API = 'https://sheets.googleapis.com/v4/spreadsheets/';
 
 function statusHint(status) {
- if (status === 401) return 'توكن Google مش صالح أو انتهى — جدّده من إعدادات اللوحة.';
+ if (status === 401) return 'توكن Google مش صالح أو انتهى — جدّده من إعدادات المنصة.';
  if (status === 403) return 'التوكن مش معاه صلاحية على الشيت — راجع صلاحيات حساب Google.';
  if (status === 404) return 'الشيت أو المدى مش موجود — راجع معرّف الجدول واسم الشيت.';
  if (status === 429) return 'تجاوزت حد طلبات Google — جرّب بعد شوية.';
@@ -54,7 +54,7 @@ var node = {
  { value: 'delete', label: 'حذف صف' }
  ] },
  { key: 'keyName', label: 'اسم المفتاح في الإعدادات', type: 'text', required: false, default: 'googleToken',
- help: 'توكن Google اللي بيبدأ بـ ya29. — بيتحفظ في إعدادات اللوحة.' },
+ help: 'توكن Google اللي بيبدأ بـ ya29. — بيتحفظ في إعدادات المنصة.' },
  { key: 'spreadsheetId', label: 'معرّف الجدول', type: 'text', required: true, default: '',
  placeholder: '1AbC...xyz', help: 'الجزء اللي بين /d/ و /edit في رابط الشيت.' },
  { key: 'range', label: 'المدى أو اسم الشيت', type: 'text', required: true, default: 'Sheet1',
@@ -87,7 +87,7 @@ var node = {
  var secrets = ctx.secrets || {};
  var keyName = p.keyName || 'googleToken';
  var token = secrets[keyName] || secrets.googleToken || '';
- if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات اللوحة (اسم المفتاح: ' + keyName + ')');
+ if (!token) return fail('مفتاح Google مش مضبوط — ضيفه من إعدادات المنصة (اسم المفتاح: ' + keyName + ')');
  if (!p.spreadsheetId) return fail('معرّف الجدول مطلوب');
 
  var id = String(p.spreadsheetId).trim();
