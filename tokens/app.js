@@ -94,6 +94,21 @@
   function hideAllChips() {
     var ids = ["me-chip", "access-chip", "platform-chip", "mine-count", "incoming-count", "outgoing-count", "vault-count", "members-count", "projects-count", "usage-window"];
     for (var i = 0; i < ids.length; i++) setChip(ids[i], "", "");
+    /* السطور اللي بتبدأ بـ«...» لحد ما البيانات تيجي — بنخفيها بدل ما تبان كأنها لسه بتحمّل */
+    var metas = ["me-line", "access-meta"];
+    for (var j = 0; j < metas.length; j++) {
+      var node = $(metas[j]);
+      if (!node) continue;
+      node.textContent = "";
+      node.style.display = "none";
+    }
+  }
+
+  function setMeta(id, text) {
+    var node = $(id);
+    if (!node) return;
+    node.textContent = text || "";
+    node.style.display = text ? "" : "none";
   }
 
   function empty(text) { return el("p", "empty", text); }
@@ -135,17 +150,17 @@
     setChip("me-chip", me.role === "owner" ? "صاحب المنصة" : "عضو", me.role === "owner" ? "solid" : "ghost");
     var line = (me.name ? me.name + " · " : "") + (me.email || "بدون إيميل") + " · ";
     line += me.via === "access" ? "داخل بتوكن وصول" : "داخل بجلسة";
-    $("me-line").textContent = line;
+    setMeta("me-line", line);
 
     var access = (state && state.access) || {};
     if (access.active) {
       setChip("access-chip", "شغال", "on");
-      $("access-meta").textContent = "يبدأ بـ " + (access.prefix || "pk_") + "… · اتعمل " + fmtDate(access.created_at) +
+      setMeta("access-meta", "يبدأ بـ " + (access.prefix || "pk_") + "… · اتعمل " + fmtDate(access.created_at) +
         (access.last_used_at ? " · آخر استخدام " + fmtDate(access.last_used_at) : " · لسه ماستخدمش") +
-        " · " + (access.uses || 0) + " نداء";
+        " · " + (access.uses || 0) + " نداء");
     } else {
       setChip("access-chip", "مفيش", "off");
-      $("access-meta").textContent = "بيتولّد لوحده أول ما حد يوافق على إذن، أو لما تدوس «جدّد توكن الوصول».";
+      setMeta("access-meta", "بيتولّد لوحده أول ما حد يوافق على إذن، أو لما تدوس «جدّد توكن الوصول».");
     }
     $("rotate-btn").disabled = false;
   }
