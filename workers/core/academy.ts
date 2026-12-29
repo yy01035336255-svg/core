@@ -36,7 +36,7 @@ const AVATARS = "academy_avatars";
 
 export const ACADEMY_ACTIONS = [
   "health", "me", "save", "progress", "join", "leave",
-  "students", "users", "set-role", "assign", "reset-progress",
+  "students", "users", "set-role", "assign", "reset-progress", "delete-user",
   "site", "save-site", "save-image", "img", "avatar",
 ];
 
@@ -443,6 +443,38 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
       certs: all.reduce((n, r) => n + num(r.stats && r.stats.certs), 0),
     };
     return json({ ok: true, totals, users: all });
+  }
+
+  /* ---------- صاحب المنصة: حذف حساب ---------- */
+  /* الحذف لصاحب المنصة بس، والفحص جوه الدالة من التوكن نفسه (مش من الواجهة).
+     بيمسح مستند المستخدم وتقدّمه من Firestore. حذف حساب الـAuth نفسه محتاج
+     صلاحية أدمن (service account) — الـworker بيدخل بحساب مستخدم عادي،
+     فبيرجّع auth:false وسبب واضح بدل ما يدّعي إنه حذف. */
+  if (action === "delete-user") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    if (role !== "owner") return json({ error: "forbidden" }, 403);
+    const target = String(body.uid || "").trim();
+    if (!target) return json({ error: "uid_required" }, 400);
+    if (target === user.uid) return json({ error: "cannot_delete_self" }, 400);
+    const targetDoc = await getUser(env, target).catch(() => null);
+    if (!targetDoc) return json({ error: "user_not_found" }, 404);
+    if (String(targetDoc.role) === "owner") return json({ error: "cannot_delete_owner" }, 403);
+    let docsDeleted = false;
+    try {
+      await fsJson(env, "/" + USERS + "/" + encodeURIComponent(target), { method: "DELETE" });
+      docsDeleted = true;
+    } catch { docsDeleted = false; }
+    try {
+      await fsJson(env, "/" + PROGRESS + "/" + encodeURIComponent(target), { method: "DELETE" });
+    } catch { /* التقدّم ممكن يكون مش موجود أصلًا */ }
+    return json({
+      ok: docsDeleted,
+      deleted: target,
+      email: String(targetDoc.email || ""),
+      docs: docsDeleted,
+      auth: false,
+      authNote: "auth_delete_needs_admin_credentials",
+    });
   }
 
   /* ---------- صاحب المنصة: تغيير دور ---------- */
