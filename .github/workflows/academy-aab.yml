@@ -160,6 +160,8 @@ jobs:
 
       - name: نشر الـAAB في dist (لينك تحميل مباشر)
         if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           SRC=$(ls apk/aab/android/app/build/outputs/bundle/release/*.aab | head -1)

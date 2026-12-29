@@ -60,6 +60,8 @@ jobs:
       # على main وبتشغّل guard.yml. المراقبة بقت للقراءة والقياس بس — مفيش أي دفع من هنا.
 
       - name: سجّل الحالة في المستودع
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "self-heal"
           git config user.email "actions@users.noreply.github.com"

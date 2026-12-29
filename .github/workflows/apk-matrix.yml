@@ -83,6 +83,8 @@ jobs:
 
       - name: احفظ النتايج في المستودع
         if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
           git config user.email "agent@local"
