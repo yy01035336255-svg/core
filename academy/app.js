@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.29";
+  var CONTENT_V = "5.28";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود

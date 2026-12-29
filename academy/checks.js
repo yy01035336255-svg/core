@@ -84,33 +84,53 @@
     return head + "\n" + setup + "\n" + code + "\n" + tail;
   }
 
-  /* برنامج SQL: قاعدة مؤقتة على الجهاز، سكربت التهيئة، كود الطالب، وبعدها الاستعلامات. */
+  /* برنامج SQL: قاعدة مؤقتة على الجهاز، سكربت التهيئة، كود الطالب سطر بسطر
+     (آخر SELECT بتاعه هو نتيجته)، وبعدها استعلامات التحقق. */
   function sqlProgram(check, code) {
-    var q = JSON.stringify(check.expect || []);
-    var setup = JSON.stringify(String(check.setup || ""));
-    var student = JSON.stringify(String(code || ""));
+    var j = function (v) { return JSON.stringify(v === undefined ? null : v); };
     return [
       "import sqlite3, json",
-      "__mry_db = sqlite3.connect(':memory:')",
-      "__mry_setup = " + setup,
-      "__mry_code = " + student,
-      "__mry_q = " + q,
-      "__mry_err = None",
-      "__mry_rows = []",
+      "__db = sqlite3.connect(':memory:')",
+      "__db.isolation_level = None",
+      "__db.execute('PRAGMA foreign_keys = ON')",
+      "__setup = " + j(String(check.setup || "")),
+      "__code = " + j(String(code || "")),
+      "__queries = " + j(check.expect || []),
+      "__mustfail = " + j(check.mustFail || []),
+      "__params = " + j(check.params || []),
+      "__allowfail = " + (check.allowFail ? "True" : "False"),
+      "__err = None",
+      "__rows = None",
+      "__extra = []",
+      "__fails = []",
       "try:",
-      "    if __mry_setup.strip():",
-      "        __mry_db.executescript(__mry_setup)",
-      "    __mry_db.executescript(__mry_code)",
-      "except Exception as __mry_e:",
-      "    __mry_err = str(__mry_e)",
-      "if __mry_err is None:",
-      "    for __mry_item in __mry_q:",
+      "    if __setup.strip():",
+      "        __db.executescript(__setup)",
+      "    for __s in __code.split(';'):",
+      "        __s = __s.strip()",
+      "        if not __s:",
+      "            continue",
+      "        __cur = __db.execute(__s, __params if '?' in __s else ())",
+      "        if __cur.description:",
+      "            __rows = __cur.fetchall()",
+      "except Exception as __e:",
+      "    if not __allowfail:",
+      "        __err = str(__e)",
+      "if __err is None:",
+      "    for __item in __queries:",
       "        try:",
-      "            __mry_rows.append(__mry_db.execute(__mry_item['q']).fetchall())",
-      "        except Exception as __mry_e:",
-      "            __mry_err = 'الاستعلام رجّع خطأ: ' + str(__mry_e)",
+      "            __extra.append(__db.execute(__item['q']).fetchall())",
+      "        except Exception as __e:",
+      "            __err = 'الاستعلام رجّع خطأ: ' + str(__e)",
       "            break",
-      "print('" + MARK + "' + json.dumps({'ok': __mry_err is None, 'err': __mry_err, 'rows': __mry_rows}, ensure_ascii=False))",
+      "if __err is None:",
+      "    for __m in __mustfail:",
+      "        try:",
+      "            __db.execute(__m)",
+      "            __fails.append(False)",
+      "        except Exception:",
+      "            __fails.append(True)",
+      "print('" + MARK + "' + json.dumps({'ok': __err is None, 'err': __err, 'rows': __rows, 'extra': __extra, 'fails': __fails}, ensure_ascii=False))",
       ""
     ].join("\n");
   }
@@ -269,9 +289,24 @@
       return { pass: false, msg: "محرّك SQL مش اتحمّل: " + (err || "محتاج نت أول مرة") };
     }
     if (!m.ok) return { pass: false, msg: "قاعدة البيانات رجّعت خطأ: " + (m.err || "غير معروف") };
+    if (check.rows !== undefined) {
+      var gotRows = m.rows;
+      if (JSON.stringify(gotRows) !== JSON.stringify(check.rows)) {
+        return {
+          pass: false,
+          msg: "نتيجة استعلامك مش المطلوبة — متوقع " + JSON.stringify(check.rows) + " وطلع " + JSON.stringify(gotRows)
+        };
+      }
+    }
+    var fails = m.fails || [];
+    for (var f = 0; f < (check.mustFail || []).length; f++) {
+      if (fails[f] !== true) {
+        return { pass: false, msg: "ده كان المفروض يترفض ومحصلش: " + check.mustFail[f] };
+      }
+    }
     var want = check.expect || [];
     for (var i = 0; i < want.length; i++) {
-      var got = (m.rows && m.rows[i]) || [];
+      var got = (m.extra && m.extra[i]) || [];
       var exp = want[i].v;
       if (JSON.stringify(got) !== JSON.stringify(exp)) {
         return {

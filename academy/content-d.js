@@ -43,7 +43,28 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بتمنع إدخال صف من غير قيمة في العمود ده."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "expect": [
+          {
+            "q": "SELECT count(*) FROM clients",
+            "v": [
+              [
+                2
+              ]
+            ]
+          },
+          {
+            "q": "SELECT count(*) FROM pragma_table_info('clients')",
+            "v": [
+              [
+                3
+              ]
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "db-2",
@@ -82,7 +103,23 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "قيمة افتراضية وقت الإدخال."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "expect": [
+          {
+            "q": "SELECT count(*) FROM pragma_table_info('orders')",
+            "v": [
+              [
+                4
+              ]
+            ]
+          }
+        ],
+        "mustFail": [
+          "INSERT INTO orders (user_id, total) VALUES (1, 0)"
+        ]
+      }
     },
     {
       "id": "db-3",
@@ -121,7 +158,29 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "كده تتأكد من الصفوف اللي هتتأثر بالظبط."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "setup": "CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT, done INTEGER DEFAULT 0);\nINSERT INTO tasks (title, done) VALUES ('قديمة', 1);",
+        "expect": [
+          {
+            "q": "SELECT count(*) FROM tasks",
+            "v": [
+              [
+                4
+              ]
+            ]
+          },
+          {
+            "q": "SELECT count(*) FROM tasks WHERE done = 1",
+            "v": [
+              [
+                2
+              ]
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "db-4",
@@ -160,7 +219,21 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "% بعد الحرف معناها أي حاجة بعده."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "setup": "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, price REAL);\nINSERT INTO products (name, price) VALUES ('كشكول', 50), ('شنطة', 150), ('موبايل', 800), ('لابتوب', 5000), ('قلم', 10);",
+        "rows": [
+          [
+            "شنطة",
+            150
+          ],
+          [
+            "موبايل",
+            800
+          ]
+        ]
+      }
     },
     {
       "id": "db-5",
@@ -199,7 +272,19 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بتعدّ الصفوف في المجموعة."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "setup": "CREATE TABLE orders (id INTEGER PRIMARY KEY, city TEXT, total REAL);\nINSERT INTO orders (city, total) VALUES ('القاهرة', 120), ('القاهرة', 360), ('الجيزة', 80), ('الإسكندرية', 300);",
+        "rows": [
+          [
+            "القاهرة",
+            2,
+            240,
+            480
+          ]
+        ]
+      }
     },
     {
       "id": "db-6",
@@ -238,7 +323,24 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "جدول ربط بين الطرفين."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "allowFail": true,
+        "expect": [
+          {
+            "q": "SELECT count(*) FROM pragma_foreign_key_list('products')",
+            "v": [
+              [
+                1
+              ]
+            ]
+          }
+        ],
+        "mustFail": [
+          "INSERT INTO products (name, category_id) VALUES ('وهمي', 99)"
+        ]
+      }
     },
     {
       "id": "db-7",
@@ -277,7 +379,19 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "مجموع صفوف فاضية بيطلع NULL، وCOALESCE بترجّع 0."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "setup": "CREATE TABLE clients (id INTEGER PRIMARY KEY, name TEXT, phone TEXT, city TEXT);\nINSERT INTO clients (name, city) VALUES ('يوسف', 'القاهرة'), ('منى', 'الجيزة'), ('علي', 'القاهرة');\nCREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER, total REAL);\nINSERT INTO orders (user_id, total) VALUES (1, 200), (1, 100);",
+        "rows": [
+          [
+            "منى"
+          ],
+          [
+            "علي"
+          ]
+        ]
+      }
     },
     {
       "id": "db-8",
@@ -316,7 +430,21 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "كل فهرس لازم يتحدّث مع كل إدخال أو تعديل."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "setup": "CREATE TABLE clients (id INTEGER PRIMARY KEY, name TEXT, phone TEXT, city TEXT);\nINSERT INTO clients (name, city) VALUES ('يوسف', 'القاهرة'), ('منى', 'الجيزة'), ('علي', 'القاهرة');\nCREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER, total REAL);\nINSERT INTO orders (user_id, total) VALUES (1, 200), (1, 100);",
+        "expect": [
+          {
+            "q": "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'idx_clients_city'",
+            "v": [
+              [
+                1
+              ]
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "db-9",
@@ -355,7 +483,24 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بتمنع نص عملية يتحفظ ونصها لأ."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "setup": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, balance REAL);\nINSERT INTO accounts (id, balance) VALUES (1, 500), (2, 300);",
+        "expect": [
+          {
+            "q": "SELECT balance FROM accounts ORDER BY id",
+            "v": [
+              [
+                500
+              ],
+              [
+                300
+              ]
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "db-10",
@@ -394,7 +539,21 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "ده مثال كلاسيكي بيسرّب كل الصفوف."
         }
-      ]
+      ],
+      "check": {
+        "lang": "sql",
+        "setup": "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, name TEXT);\nINSERT INTO users (email, name) VALUES ('a@b.com', 'يوسف'), ('x@y.com', 'منى');",
+        "params": [
+          "a@b.com"
+        ],
+        "rows": [
+          [
+            1,
+            "a@b.com",
+            "يوسف"
+          ]
+        ]
+      }
     }
   ]
 });
