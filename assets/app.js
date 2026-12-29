@@ -1692,6 +1692,21 @@
       var pick = routeFor(task);
       candidates = [{ providerKey: pick.providerKey, provider: pick.provider, model: pick.model, key: savedKey(pick.providerKey, pick.provider), free: !!pick.provider.free }];
     }
+    /* لو مفيش مفتاح شخصي دوره «للمشاريع»، نكمّل بمفتاح «الكلام» اللي الشات نفسه
+       بيرد بيه — بدل ما المولّد يقول «محتاج مفتاح» وهو فيه مفتاح شغال على الصفحة. */
+    if (!candidates.some(function (item) { return !!item.key; })) {
+      var talk = null;
+      try { if (window.CoreKeys && window.CoreKeys.chatKey) talk = window.CoreKeys.chatKey(); } catch (e) { talk = null; }
+      if (talk && talk.key && PROVIDERS[talk.provider]) {
+        candidates = [{
+          providerKey: talk.provider,
+          provider: PROVIDERS[talk.provider],
+          model: (PROVIDERS[talk.provider].models[0] && PROVIDERS[talk.provider].models[0].id) || "",
+          key: talk.key,
+          free: !!PROVIDERS[talk.provider].free
+        }].concat(candidates);
+      }
+    }
     var tried = [];
     var lastError = null;
     for (var i = 0; i < candidates.length; i++) {
@@ -1948,7 +1963,7 @@
     });
     var data = await response.json().catch(function () { return null; });
     if (response.status === 401) throw new Error("سجّل دخولك من ⚙️ الأول عشان تنشر.");
-    if (response.status === 403) throw new Error("النشر متاح لحساب صاحب المنصة بس.");
+    if (response.status === 403) throw new Error("النشر متاح لحساب صاحب المنصة بس. انشر من حسابك انت — سجّل خروج وادخل بحساب صاحب المنصة.");
     if (response.status === 429) throw new Error("نشرت كتير في الساعة — استنى شوية وجرب.");
     if (!response.ok || !data || !data.ok) {
       var why = (data && (data.hint || data.detail || data.error)) || ("HTTP " + response.status);
