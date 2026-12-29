@@ -28,6 +28,10 @@
   .shell__nav{display:flex;gap:6px;flex:0 0 auto}
   .shell__nav a{font-size:.76rem;font-weight:700;text-decoration:none;border:1px solid var(--line2);
     border-radius:999px;padding:4px 10px;background:#fff}
+  /* مساحة لمس ٤٤px من غير ما الشكل يتغير: طبقة شفافة حوالين الزرار.
+     أفقيًا ٣px بس عشان الجاب ٦px — الطبقات ما تتراكبش على بعض. */
+  .shell__nav a,.shell__brand{position:relative}
+  .shell__nav a::after,.shell__brand::after{content:"";position:absolute;inset:-7px -3px;border-radius:inherit}
 
   /* ---------- العنوان ---------- */
   .head{padding:18px 14px 4px;text-align:center}
