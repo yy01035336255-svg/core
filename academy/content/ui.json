@@ -8,10 +8,30 @@
     "logo": "logo.png"
   },
   "tabs": [
-    { "id": "home", "label": "الرئيسية", "icon": "🏠", "href": "#/" },
-    { "id": "sections", "label": "الأقسام", "icon": "📚", "href": "#/sections" },
-    { "id": "fav", "label": "المفضلة", "icon": "⭐", "href": "#/fav" },
-    { "id": "me", "label": "حسابي", "icon": "👤", "href": "#/me" }
+    {
+      "id": "home",
+      "label": "الرئيسية",
+      "icon": "home",
+      "href": "#/"
+    },
+    {
+      "id": "sections",
+      "label": "الأقسام",
+      "icon": "books",
+      "href": "#/sections"
+    },
+    {
+      "id": "fav",
+      "label": "المفضلة",
+      "icon": "star",
+      "href": "#/fav"
+    },
+    {
+      "id": "me",
+      "label": "حسابي",
+      "icon": "user",
+      "href": "#/me"
+    }
   ],
   "home": {
     "hero": {
@@ -20,21 +40,86 @@
       "image": "assets/cover.jpg"
     },
     "tiles": [
-      { "id": "ach", "icon": "🏆", "title": "إنجازاتي", "sub": "شاهد تقدّمك", "href": "#/st" },
-      { "id": "lessons", "icon": "▶️", "title": "دروسـي", "sub": "ابدأ التعلم", "href": "#/sections/lessons" },
-      { "id": "library", "icon": "📚", "title": "المكتبة", "sub": "مصادر مفيدة", "href": "#/q/" },
-      { "id": "tools", "icon": "🔑", "title": "الأدوات", "sub": "أدوات المطوّر", "href": "#/ch" }
+      {
+        "id": "ach",
+        "icon": "trophy",
+        "title": "إنجازاتي",
+        "sub": "شاهد تقدّمك",
+        "href": "#/st"
+      },
+      {
+        "id": "lessons",
+        "icon": "play",
+        "title": "دروسـي",
+        "sub": "ابدأ التعلم",
+        "href": "#/sections/lessons"
+      },
+      {
+        "id": "library",
+        "icon": "books",
+        "title": "المكتبة",
+        "sub": "مصادر مفيدة",
+        "href": "#/q/"
+      },
+      {
+        "id": "tools",
+        "icon": "key",
+        "title": "الأدوات",
+        "sub": "أدوات المطوّر",
+        "href": "#/ch"
+      }
     ],
-    "row": { "icon": "⭐", "title": "الاختبارات والتقييمات", "sub": "اختر مستواك وتابع نتيجتك", "href": "#/st" }
+    "row": {
+      "icon": "star",
+      "title": "الاختبارات والتقييمات",
+      "sub": "اختر مستواك وتابع نتيجتك",
+      "href": "#/st"
+    }
   },
   "sections": {
     "title": "الأقسام",
     "sub": "اختار قسم وابدأ من أول درس",
-    "lessonsCard": { "title": "دروسـي", "sub": "كل الدروس والمسارات في مكان واحد", "icon": "▶️", "href": "#/sections/lessons" },
+    "lessonsCard": {
+      "title": "دروسـي",
+      "sub": "كل الدروس والمسارات في مكان واحد",
+      "icon": "play",
+      "href": "#/sections/lessons"
+    },
     "groups": [
-      { "id": "ai", "title": "الذكاء الاصطناعي", "sub": "AI · وكلاء · تحليل بيانات", "icon": "🤖", "paths": ["ai", "agt", "data"] },
-      { "id": "prog", "title": "البرمجة", "sub": "أساسيات · ويب · مشاريع", "icon": "🧩", "paths": ["js", "web", "prj"] },
-      { "id": "langs", "title": "لغات البرمجة", "sub": "Python · موبايل · قواعد بيانات · أمن", "icon": "💻", "paths": ["py", "mob", "db", "sec"] }
+      {
+        "id": "ai",
+        "title": "الذكاء الاصطناعي",
+        "sub": "AI · وكلاء · تحليل بيانات",
+        "icon": "robot",
+        "paths": [
+          "ai",
+          "agt",
+          "data"
+        ]
+      },
+      {
+        "id": "prog",
+        "title": "البرمجة",
+        "sub": "أساسيات · ويب · مشاريع",
+        "icon": "puzzle",
+        "paths": [
+          "js",
+          "web",
+          "prj"
+        ]
+      },
+      {
+        "id": "langs",
+        "title": "لغات البرمجة",
+        "sub": "Python · موبايل · قواعد بيانات · أمن",
+        "icon": "laptop",
+        "paths": [
+          "py",
+          "mob",
+          "db",
+          "sec"
+        ]
+      }
     ]
   },
   "fav": {
@@ -45,17 +130,53 @@
   "account": {
     "title": "حسابي",
     "menu": [
-      { "id": "profile", "icon": "👤", "title": "ملفي الشخصي", "href": "#/profile" },
-      { "id": "settings", "icon": "⚙️", "title": "إعدادات الحساب", "href": "#/settings" },
-      { "id": "notifications", "icon": "🔔", "title": "إشعاراتي", "href": "#/notifications" },
-      { "id": "help", "icon": "🎧", "title": "المساعدة والدعم", "href": "#/help" },
-      { "id": "about", "icon": "ℹ️", "title": "عن الأكاديمية", "href": "#/about" },
-      { "id": "logout", "icon": "🚪", "title": "تسجيل الخروج", "action": "logout" }
+      {
+        "id": "profile",
+        "icon": "user",
+        "title": "ملفي الشخصي",
+        "href": "#/profile"
+      },
+      {
+        "id": "settings",
+        "icon": "gear",
+        "title": "إعدادات الحساب",
+        "href": "#/settings"
+      },
+      {
+        "id": "notifications",
+        "icon": "bell",
+        "title": "إشعاراتي",
+        "href": "#/notifications"
+      },
+      {
+        "id": "help",
+        "icon": "headset",
+        "title": "المساعدة والدعم",
+        "href": "#/help"
+      },
+      {
+        "id": "about",
+        "icon": "info",
+        "title": "عن الأكاديمية",
+        "href": "#/about"
+      },
+      {
+        "id": "logout",
+        "icon": "logout",
+        "title": "تسجيل الخروج",
+        "action": "logout"
+      }
     ],
-    "banner": { "title": "معاً نحو\nمستقبل أفضل", "icon": "🏆" }
+    "banner": {
+      "title": "معاً نحو\nمستقبل أفضل",
+      "icon": "trophy"
+    }
   },
   "info": {
-    "notifications": { "title": "إشعاراتي", "empty": "مفيش إشعارات لسه. أول ما يحصل جديد هتلاقيه هنا." },
+    "notifications": {
+      "title": "إشعاراتي",
+      "empty": "مفيش إشعارات لسه. أول ما يحصل جديد هتلاقيه هنا."
+    },
     "help": {
       "title": "المساعدة والدعم",
       "body": [
