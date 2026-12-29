@@ -40,3 +40,9 @@ dialog{border:0;border-radius:22px;padding:20px;width:min(88vw,360px);margin:aut
 @media(max-width:360px){#top .logo{width:52px;height:44px}#top .round{width:42px;height:42px}}
 /* البانر مايتدفنش تحت الشريط السفلي */
 #app{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+
+/* الهيدر: العنوان كامل مش مقطوع، واللوجو والعنوان على نفس الخط */
+#top{align-items:center;min-height:64px}
+#top h1{overflow:visible;text-overflow:clip;line-height:1.65;padding-block:3px;font-size:clamp(20px,5.6vw,26px)}
+#top .logo{align-self:center;width:64px;height:54px}
+@media(max-width:360px){#top h1{font-size:20px}#top .logo{width:52px;height:44px}}
