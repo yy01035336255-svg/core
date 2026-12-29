@@ -3224,7 +3224,7 @@
     return "";
   }
 
-  function askModel(prompt, system, maxTokens) {
+  function askModel(prompt, system, maxTokens, timeoutMs) {
     var key = modelKey();
     if (key) {
       var url = "https://generativelanguage.googleapis.com/v1beta/models/" + ROUTE_MODEL +
@@ -3233,13 +3233,32 @@
         contents: [{ role: "user", parts: [{ text: (system ? system + "\n\n" : "") + prompt }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens || 400, responseMimeType: "application/json" }
       };
-      return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      /* مهلة حقيقية على النداء نفسه: لو الموديل علّق، بنقطعه بدل ما الشريط
+         يفضل «بيكتب» للأبد. الـabort مابيرجعش للموديل تاني — بيرجع null
+         والمساعد يكمّل بالمسار المحلي اللي بيرد فعلًا. */
+      var opts = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+      var ctl = null, timer = null;
+      if (timeoutMs && typeof AbortController !== "undefined") {
+        ctl = new AbortController();
+        opts.signal = ctl.signal;
+        timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs);
+      }
+      var clearTimer = function () { if (timer) { clearTimeout(timer); timer = null; } };
+      return fetch(url, opts)
         .then(function (r) { return r.json().then(function (d) {
           if (!r.ok) throw new Error((d && d.error && d.error.message) || ("HTTP " + r.status));
           var parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
           return parts.map(function (x) { return x.text || ""; }).join("");
         }); })
-        .catch(function () { return B.askTask ? B.askTask("agent-route", prompt, system || "", maxTokens || 400) : null; });
+        .then(function (v) { clearTimer(); return v; })
+        .catch(function (err) {
+          clearTimer();
+          if (err && (err.name === "AbortError" || String(err.message || "") === "MODEL_TIMEOUT")) {
+            try { console.warn("[agent] مهلة الموديل خلصت (" + Math.round((timeoutMs || 0) / 1000) + "ث) — بنكمّل بالمسار المحلي"); } catch (e) {}
+            return null;
+          }
+          return B.askTask ? B.askTask("agent-route", prompt, system || "", maxTokens || 400) : null;
+        });
     }
     if (B.askTask) return B.askTask("agent-route", prompt, system || "", maxTokens || 400);
     return Promise.reject(new Error("NO_KEY"));
@@ -3268,7 +3287,7 @@
       "لو خطوة محتاجة ناتج اللي قبلها، حط رقم الخطوة السابقة في needsResultFrom (يبدأ من ١).\n" +
       "لو الطلب محتاج بناء مشروع متعدد الملفات استخدم tool=plan. لو مفيش أداة مناسبة tool=none.\n" +
       'رد بـJSON فقط: {"tool":"plan أو none أو معرّف أول خطوة","steps":[{"tool":"المعرّف","args":"اللي الأداة تعمله","needsResultFrom":1}],"why":"سطر"}';
-    return askModel(prompt, "انت موجّه طلبات دقيق. رد JSON صحيح بس.", 220).then(function (out) {
+    return askModel(prompt, "انت موجّه طلبات دقيق. رد JSON صحيح بس.", 220, 28000).then(function (out) {
       var raw = String(out || "");
       var a = raw.indexOf("{"), b = raw.lastIndexOf("}");
       if (a === -1 || b === -1) return null;
