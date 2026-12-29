@@ -72,7 +72,8 @@ function collection(k) {
   return `<div class="bar"><button class="pri" data-a="add">إضافة</button><input id="q" type="search" placeholder="بحث" value="${esc(filter.q)}">${parent ? `<select id="p"><option value="">الكل</option>${parent.map(([v, t]) => `<option value="${esc(v)}" ${filter.p === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}</div><div id="list">${list(k)}</div>`;
 }
 const published = k => D[k].filter(x => x.published);
-const stats = () => [['إجمالي الطلاب'], ['إجمالي المدرسين'], ['متوسط إتمام الدورات'], ['الأقسام المنشورة', published('sections').length], ['الدورات المنشورة', published('courses').length], ['الدروس المنشورة', published('lessons').length], ['عناصر المكتبة المنشورة', published('library').length], ['الدروس المكتملة'], ['آخر نشاط للمستخدمين'], ['استخدام المكتبة']];
+let serverStats = null;
+const stats = () => [['إجمالي الطلاب', serverStats?.users?.students], ['إجمالي المدرسين', serverStats?.users?.teachers], ['متوسط إتمام الدورات', serverStats?.avgLessonsDone], ['الأقسام المنشورة', published('sections').length], ['الدورات المنشورة', published('courses').length], ['الدروس المنشورة', published('lessons').length], ['عناصر المكتبة المنشورة', published('library').length], ['الدروس المكتملة', serverStats?.lessonsDone], ['آخر نشاط للمستخدمين', serverStats?.lastActivity], ['استخدام المكتبة', serverStats?.libraryOpens]];
 async function check() {
   const out = [], add = (type, at, sev, desc, fix) => out.push({ type, at, sev, desc, fix });
   for (const k in COL) { const seen = new Set();
@@ -169,5 +170,6 @@ addEventListener('hashchange', () => { filter = { q: '', p: '' }; render(); });
     base = await (await fetch('content.json', { cache: 'no-store' })).json();
     let saved; try { saved = JSON.parse(localStorage.getItem(KEY)); const u = JSON.parse(localStorage.getItem('academy_ui_draft')); if (u) ({ ui, uiDraft } = u); } catch {}
     D = saved || toDraft(base); $('#who').textContent = API.local ? 'مسؤول محلي' : 'مسؤول'; render();
+    if (API.stats) API.stats().then(d => { serverStats = d; if (ok) render(); }).catch(() => {});
   } catch { main.innerHTML = '<div class="box">تعذر تحميل المحتوى. أعد تحميل الصفحة.</div>'; }
 })();
