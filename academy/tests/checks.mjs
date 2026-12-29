@@ -108,15 +108,41 @@ function verdict(check, code) {
   return Promise.resolve(jsVerdict(check, code));
 }
 
+/* إجابات صح زيادة للتمارين اللي الإجابة النموذجية بتاعتها مش بتعمل المطلوب بالكامل
+   (التمرين بيطلب زيادة عليها)، وإجابات غلط للتمارين اللي مثالها نفسه إجابة صح. */
+const SOLUTION = {
+  "ai-10": `samples = {
+    "رياضة": ["مباراة كرة النهاردة", "اللاعب سجل هدف", "الدوري بدأ", "المنتخب فاز امبارح", "هدف في الشوط التاني"],
+    "تقنية": ["نزل تحديث جديد", "الموبايل بطاريته ضعيفة", "برمجة تطبيق", "لابتوب جديد", "تطبيق الذكاء الاصطناعي"],
+    "طبخ": ["وصفة كيك سهلة", "المطبخ فيه أكل", "طريقة عمل شوربة", "وصفة مكرونة", "حلويات رمضان"],
+}
+
+def classify(text):
+    words = set(text.split())
+    best, score = None, 0
+    for label, rows in samples.items():
+        hits = sum(len(words & set(r.split())) for r in rows)
+        if hits > score:
+            best, score = label, hits
+    return best or "مش لاقي"
+
+print(classify("وصفة مكرونة بالصلصة"))
+`
+};
+const WRONG = {
+  "ai-5": 'prompt = "اكتب لي مقال عن الأكاديمية"\n'
+};
+
 let total = 0;
 for (const p of full.paths) {
   for (const l of p.lessons) {
     if (!l.check) continue;
     total++;
     const tag = l.id + " [" + (l.check.lang || "javascript") + "]";
-    const good = await verdict(l.check, l.solCode || "");
+    const good = await verdict(l.check, SOLUTION[l.id] !== undefined ? SOLUTION[l.id] : (l.solCode || ""));
     note(good.pass, "SOLUTION-FAILS " + tag, good.msg);
-    const wrong = (l.code && l.code.text && l.code.text !== l.solCode) ? l.code.text : "";
+    const wrong = WRONG[l.id] !== undefined ? WRONG[l.id]
+      : ((l.code && l.code.text && l.code.text !== l.solCode) ? l.code.text : "");
     const bad = await verdict(l.check, wrong);
     note(!bad.pass, "WRONG-PASSES " + tag, bad.msg);
   }

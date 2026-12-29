@@ -442,7 +442,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "المُوجّه = أمثلة ومعاها الإجابة الصح."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "def decide(score, threshold=50):\n    return \"ناجح\" if score >= threshold else \"راسب\"\n\nfor s in [45, 55, 65, 75]:\n    print(s, decide(s))\n",
+        "assert": "decide(55) == \"راسب\" and decide(60) == \"ناجح\" and decide(65) == \"ناجح\""
+      }
     },
     {
       "id": "ai-2",
@@ -481,7 +486,16 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "المدى بيقيس التشتت."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "prices = [25, 10, 120, 60, 45]\n\n",
+        "lines": [
+          "(?<!\\d)10(?!\\d)",
+          "(?<!\\d)120(?!\\d)",
+          "(?<!\\d)110(?!\\d)"
+        ]
+      }
     },
     {
       "id": "ai-3",
@@ -520,7 +534,12 @@ window.ACADEMY_PATHS.push({
           "answer": 2,
           "why": "y = 2×3 + 1 = 7."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "xs = [1, 2, 3, 4]\nys = [2, 4, 6, 8]\n\n# النموذج البسيط: y = w * x + b\nw = (ys[-1] - ys[0]) / (xs[-1] - xs[0])\nb = ys[0] - w * xs[0]\nprint(\"w =\", w, \"b =\", b)\n",
+        "assert": "w == 2.0 and b == 1.0"
+      }
     },
     {
       "id": "ai-4",
@@ -559,7 +578,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "التدريب هو ضبط الأوزان والانحيازات لتقليل الخطأ."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "inputs = [1, 1]\nweights = [3, -1]\nbias = 2\n\ntotal = sum(i * w for i, w in zip(inputs, weights)) + bias\nprint(total)\n",
+        "assert": "total == 1"
+      }
     },
     {
       "id": "ai-5",
@@ -598,7 +622,11 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الهلوسة واردة، فالتحقق ضروري في أي حاجة مهمة."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "assert": "isinstance(prompt, str) and 'json' in prompt.lower() and 'title' in prompt and 'steps' in prompt"
+      }
     },
     {
       "id": "ai-6",
@@ -637,7 +665,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "اختلاف المقاييس بيخلي عمود واحد يغلب الباقي."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "points = [1, 2, 3, 8, 9, 12, 13]\ncenters = [1, 13]\n\ngroups = {c: [] for c in centers}\nfor p in points:\n    nearest = min(centers, key=lambda c: abs(c - p))\n    groups[nearest].append(p)\n\nprint(groups)\n",
+        "assert": "groups.get(1) == [1, 2, 3] and groups.get(6) == [8] and groups.get(11) == [9, 12, 13]"
+      }
     },
     {
       "id": "ai-7",
@@ -676,7 +709,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "دقة عالية على التدريب وواطية على الاختبار."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "def evaluate(scores, labels, threshold):\n    preds = [s >= threshold for s in scores]\n    correct = sum(p == l for p, l in zip(preds, labels))\n    return correct / len(labels)\n\nscores = [2, 5, 3, 8, 6]\nlabels = [False, True, False, True, True]\n\nfor t in [3]:\n    print(\"threshold\", t, \"دقة\", round(evaluate(scores, labels, t), 2))\n",
+        "lines": [
+          "(?<!\\d)3(?!\\d).*0\\.8",
+          "(?<!\\d)4(?!\\d).*1\\.0"
+        ]
+      }
     },
     {
       "id": "ai-8",
@@ -715,7 +756,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "المسؤولية البشرية ضرورية في القرارات المؤثرة."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "def approve(income, group=None):\n    if group == \"ب\":\n        return False\n    return income >= 5000\n\ndata = [(6000, \"أ\"), (6000, \"ب\"), (3000, \"أ\"), (9000, \"ب\")]\nfor income, group in data:\n    print(group, income, approve(income, group))\n\nfor g in [\"أ\", \"ب\"]:\n    rows = [x for x in data if x[1] == g]\n    rate = sum(approve(i, g) for i, _ in rows) / len(rows)\n    print(\"نسبة الموافقة لمجموعة\", g, round(rate, 2))\n",
+        "assert": "approve(6000, \"أ\") == True and approve(6000, \"ب\") == True and approve(3000, \"أ\") == False and approve(3000, \"ب\") == False"
+      }
     },
     {
       "id": "ai-9",
@@ -754,7 +800,11 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الشبكات الالتفافية بتكتشف ملامح الصور."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "assert": "len(image) == 3 and all(len(r) == 3 for r in image) and bright == 3"
+      }
     },
     {
       "id": "ai-10",
@@ -793,7 +843,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الأمثلة هي اللي بتحدد جودة التصنيف."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "samples = {\n    \"رياضة\": [\"مباراة كرة النهاردة\", \"اللاعب سجل هدف\", \"الدوري بدأ\"],\n    \"تقنية\": [\"نزل تحديث جديد\", \"الموبايل بطاريته ضعيفة\", \"برمجة تطبيق\"],\n    \"طبخ\": [\"وصفة كيك سهلة\", \"المطبخ فيه أكل\", \"طريقة عمل شوربة\"],\n}\n\ndef classify(text):\n    words = set(text.split())\n    best, score = None, 0\n    for label, rows in samples.items():\n        hits = sum(len(words & set(r.split())) for r in rows)\n        if hits > score:\n            best, score = label, hits\n    return best or \"مش لاقي\"\n\nprint(classify(\"هدف في المباراة\"))\n",
+        "assert": "len(samples) == 3 and all(len(v) >= 5 for v in samples.values()) and isinstance(classify('هدف في المباراة'), str)"
+      }
     }
   ]
 });
