@@ -18,21 +18,79 @@
     { key: "total", label: "الإجمالي", w: 0.22, num: true }
   ];
 
-  var demo = [
-    { name: "كفتة", qty: 4, unit: "كيلو", price: 80 },
-    { name: "فراخ", qty: 12, unit: "كيلو", price: 55 },
-    { name: "لحمة", qty: 2, unit: "كيلو", price: 280 }
-  ];
-
+  /* كاش قديم بس — مفيش أصناف تجريبية خالص. المصدر الحقيقي هو الصيدلية. */
   function load() {
     try {
       var raw = root.localStorage && root.localStorage.getItem(STORE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return demo.slice();
+    return [];
+  }
+
+  /* ---------- أصناف الصيدلية (Firestore) ---------- */
+  var PHARMACY_TABLE = "pharmacy_items";
+  var LEGACY_DEMO = ["كفتة", "فراخ", "لحمة"];
+
+  function mapPharmacyRow(row) {
+    return {
+      name: String((row && row.name) || "").trim(),
+      qty: Number(row && row.qty) || 0,
+      unit: String((row && row.unit) || ""),
+      price: Number(row && row.sellPrice) || 0
+    };
+  }
+
+  async function loadFromPharmacy() {
+    if (!root.YC || typeof root.YC.rest !== "function") {
+      return { ok: false, error: "طبقة البيانات مش متحمّلة على الصفحة." };
+    }
+    try {
+      var data = await root.YC.rest("/rest/v1/" + PHARMACY_TABLE + "?select=name,qty,unit,sellPrice&order=name.asc");
+      var rows = (data || []).map(mapPharmacyRow).filter(function (row) { return row.name; });
+      return { ok: true, rows: rows };
+    } catch (error) {
+      return { ok: false, error: (error && error.message) ? error.message : String(error) };
+    }
+  }
+
+  /* اللي فضل من لستة الأداة القديمة — من غير ال٣ التجريبيين */
+  function legacyItems() {
+    return load().filter(function (row) {
+      return row && String(row.name || "").trim() && LEGACY_DEMO.indexOf(String(row.name).trim()) === -1;
+    });
+  }
+
+  function dropLegacy() {
+    try { root.localStorage && root.localStorage.removeItem(STORE_KEY); } catch (e) {}
+  }
+
+  async function moveLegacyToPharmacy() {
+    var leftover = legacyItems();
+    if (!leftover.length) { dropLegacy(); return { ok: true, moved: 0 }; }
+    if (!root.YC || typeof root.YC.rest !== "function") return { ok: false, error: "طبقة البيانات مش متحمّلة." };
+    try {
+      var payload = leftover.map(function (row) {
+        return {
+          name: String(row.name).trim(),
+          barcode: String(row.barcode || ""),
+          unit: String(row.unit || "علبة"),
+          buyPrice: Number(row.buyPrice) || 0,
+          sellPrice: Number(row.price) || 0,
+          qty: Number(row.qty) || 0,
+          minQty: 5,
+          expiry: "",
+          supplierId: ""
+        };
+      });
+      await root.YC.rest("/rest/v1/" + PHARMACY_TABLE, { method: "POST", body: payload });
+      dropLegacy();
+      return { ok: true, moved: payload.length };
+    } catch (error) {
+      return { ok: false, error: (error && error.message) ? error.message : String(error) };
+    }
   }
 
   function save(rows) {
@@ -224,8 +282,12 @@
   }
 
   root.CoreExport = {
-    version: "1.0.0",
+    version: "1.1.0",
     load: load,
+    loadFromPharmacy: loadFromPharmacy,
+    legacyItems: legacyItems,
+    dropLegacy: dropLegacy,
+    moveLegacyToPharmacy: moveLegacyToPharmacy,
     save: save,
     withTotals: withTotals,
     grandTotal: grandTotal,
