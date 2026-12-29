@@ -43,6 +43,38 @@
     document.getElementById('modalWrap').hidden = true;
     document.getElementById('modal').innerHTML = '';
   }
+  /* دايلوج تأكيد جوه الشاشة — مش confirm() بتاع المتصفح.
+     confirm() بيتقفل لوحده في الأتوميشن وبيتقفل بصندوق المتصفح على الموبايل. */
+  function askConfirm(message, okLabel) {
+    return new Promise(function (resolve) {
+      var wrap = document.createElement('div');
+      wrap.id = 'ph-confirm-modal';
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+      wrap.innerHTML = '<div style="background:#fff;color:#16211d;border-radius:16px;max-width:380px;width:100%;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:inherit">' +
+        '<h3 style="margin:0 0 8px;font-size:1rem">تأكيد</h3>' +
+        '<p style="margin:0 0 14px;font-size:.86rem;line-height:1.7;color:#3a4742"></p>' +
+        '<div style="display:flex;gap:8px"><button type="button" data-yes style="background:#111;color:#fff;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer"></button>' +
+        '<button type="button" data-no style="background:#fff;color:#16211d;border:1px solid #d8dcd9;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer">إلغاء</button></div></div>';
+      wrap.querySelector('p').textContent = message;
+      var yes = wrap.querySelector('[data-yes]');
+      yes.textContent = okLabel || 'تأكيد';
+      function done(v) {
+        if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        resolve(v);
+      }
+      yes.addEventListener('click', function () { done(true); });
+      wrap.querySelector('[data-no]').addEventListener('click', function () { done(false); });
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) done(false); });
+      document.addEventListener('keydown', function esc(ev) {
+        if (ev.key === 'Escape') { document.removeEventListener('keydown', esc); done(false); }
+      });
+      document.body.appendChild(wrap);
+      try { yes.focus(); } catch (err) {}
+    });
+  }
+
   function emptyRow(cols, text) {
     return '<tr><td colspan="' + cols + '"><div class="empty">' + esc(text || 'لا توجد بيانات') + '</div></td></tr>';
   }
@@ -276,8 +308,8 @@
       var e = tr.querySelector('[data-edit]');
       var d = tr.querySelector('[data-del]');
       if (e) e.addEventListener('click', function () { openItemForm(it); });
-      if (d) d.addEventListener('click', function () {
-        if (!confirm('حذف «' + it.name + '» من قائمة الأصناف؟')) return;
+      if (d) d.addEventListener('click', async function () {
+        if (!(await askConfirm('حذف «' + it.name + '» من قائمة الأصناف؟', 'احذف'))) return;
         call(storeFn('deleteItem'), it.id).then(function () { toast('تم حذف الصنف'); render(); });
       });
     });
@@ -380,8 +412,8 @@
       var s = cache.suppliers.find(function (x) { return x.id === tr.getAttribute('data-id'); });
       if (!s) return;
       tr.querySelector('[data-edit]').addEventListener('click', function () { openSupplierForm(s); });
-      tr.querySelector('[data-del]').addEventListener('click', function () {
-        if (!confirm('حذف المورد «' + s.name + '»؟')) return;
+      tr.querySelector('[data-del]').addEventListener('click', async function () {
+        if (!(await askConfirm('حذف المورد «' + s.name + '»؟', 'احذف'))) return;
         call(storeFn('deleteSupplier'), s.id).then(function () { toast('تم حذف المورد'); render(); });
       });
     });
