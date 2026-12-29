@@ -101,7 +101,12 @@ if (!check && top && top.pending === true) {
    وشارة الإصدار في index.html، و? v= على السكربت والستايل. */
 try {
   const appSrc = read("assets/app.js");
-  const synced = appSrc.replace(/APP_VERSION = "[0-9.]+"/, 'APP_VERSION = "' + version + '"');
+  let synced = appSrc.replace(/APP_VERSION = "[0-9.]+"/, 'APP_VERSION = "' + version + '"');
+  /* الشارة كانت بتقول «الإصدار الثالث» وهي واقفة على ٣.٩٩ — بقت بتتكتب من رقم البناء نفسه */
+  const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+  const major = parseInt(String(version).split(".")[0], 10) || 0;
+  const label = "الإصدار " + (ORDINALS[major - 1] || major);
+  synced = synced.replace(/APP_VERSION_LABEL = "[^"]*"/, 'APP_VERSION_LABEL = "' + label + '"');
   if (synced !== appSrc) write("assets/app.js", synced);
 } catch (error) {
   console.error("تعذّر ضبط APP_VERSION: " + error.message);
