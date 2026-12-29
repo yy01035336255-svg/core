@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.31";
+  var CONTENT_V = "5.32";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -1446,6 +1446,14 @@
         if (joined.indexOf(String(check.contains[j])) === -1) {
           return { pass: false, msg: "المخرجات مش فيها: " + check.contains[j] + ". اللي طبعته: " + (logs.length ? logs.join(" · ") : "مفيش حاجة") };
         }
+      }
+    }
+    /* outAssert: شرط على المخرجات نفسها (سطر بسطر) — بيشتغل في الصفحة مش في الـworker. */
+    if (check.outAssert) {
+      var okOut = false;
+      try { okOut = !!new Function("out", "return (" + String(check.outAssert) + ");")(logs); } catch (e) { okOut = false; }
+      if (!okOut) {
+        return { pass: false, msg: "المخرجات مش بالشكل اللي التمرين طلبه. اللي طبعته: " + (logs.length ? logs.join(" · ") : "مفيش حاجة") };
       }
     }
     return { pass: true, msg: "تمام ✓ الكود بيطلع المطلوب." + (logs.length ? " المخرجات: " + logs.join(" · ") : "") };

@@ -96,6 +96,11 @@ function jsVerdict(check, code) {
     const j = lines.join("\n");
     for (const c of check.contains) if (j.indexOf(String(c)) === -1) return { pass: false, msg: "missing " + c };
   }
+  if (check.outAssert) {
+    let okOut = false;
+    try { okOut = !!new Function("out", "return (" + String(check.outAssert) + ");")(lines); } catch (e) { okOut = false; }
+    if (!okOut) return { pass: false, msg: "outAssert" };
+  }
   return { pass: true, msg: "ok" };
 }
 

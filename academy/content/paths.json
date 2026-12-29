@@ -299,7 +299,8 @@
           "solution": "trim بيشيل المسافات من الطرفين، وبعد trim بناخد أول 3 حروف بـ slice(0, 3).",
           "solCode": "const raw = \"   يوسف   \";\nconst clean = raw.trim();\n\nconsole.log(clean);        // يوسف\nconsole.log(clean.slice(0, 3));",
           "check": {
-            "minLogs": 2
+            "minLogs": 2,
+            "outAssert": "out.length >= 2 && out[0] === out[0].trim() && out[0].length > 3 && out[1] === out[0].slice(0, 3)"
           },
           "quiz": [
             {
