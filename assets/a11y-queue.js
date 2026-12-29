@@ -275,6 +275,8 @@
       return d ? (d.device_id || d.id || d._id || "") : "";
     }
 
+    /* كل ٢٬٥٠٠ مللي كان بيعمل قراءة من فايربيس كل دورة، وفايربيس بقى
+       يحدّ مننا (429). ٦ ثواني كفاية لانتظار نتيجة، وبتقلل القراءات ٦٠٪. */
     function waitFor(id, ms) {
       return new Promise(function (resolve) {
         var t0 = Date.now();
@@ -285,7 +287,7 @@
               clearInterval(iv); resolve(r);
             } else if (Date.now() - t0 > ms) { clearInterval(iv); resolve(null); }
           }, function () {});
-        }, 2500);
+        }, 6000);
       });
     }
 
