@@ -69,7 +69,12 @@ const WRITE_PATHS = [
   "/api/permissions/google/start",
   "/api/permissions/google/setup",
   "/api/permissions/keys/save",
+  "/api/permissions/keys/delete",
+  "/api/permissions/connect",
   "/api/ask/switch",
+  "/api/ask",
+  "/api/search",
+  "/api/route",
   "/api/model/generate",
   "/api/tokens/member-add",
   "/api/tokens/member-remove",
@@ -308,6 +313,16 @@ export default {
 
     const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
     const ctx = { user, uid: appUserId(env, user), ip };
+    /* ---------- حارس email_verified ----------
+       لازم يتنفّذ قبل أي مسار بيكتب — بما فيهم /api/tokens و/api/search
+       و/api/ask و/api/route و/readlink، لأنهم كلهم بيتنفّذوا قبل بوابة الحدود.
+       توكن إيميله مش متحقَّق: القراءة عادي، وأي كتابة 403.
+       الاستثناءات: صاحب المنصة بالـuid (env.WORKER_UID)، وحسابات الخدمة (SERVICE_UIDS). */
+    if (user && !user.emailVerified && user.uid !== env.WORKER_UID &&
+        SERVICE_UIDS.indexOf(String(user.uid)) === -1 && await isWriteRequest(req, url.pathname)) {
+      return routerJson({ error: "email_not_verified" }, 403);
+    }
+
 
     /* ---------- /api/tokens: خزنة التوكنات ----------
        قبل بوابة الجلسة، لأن العضو بيشتغل بتوكن وصول (pk_…) مش بجلسة فايربيس.
@@ -371,14 +386,6 @@ export default {
     }
 
     if (req.method === "OPTIONS") return preflight();
-
-    /* ---------- حارس email_verified ----------
-       توكن إيميله مش متحقَّق: القراءة عادي، وأي كتابة 403.
-       الاستثناء: صاحب المنصة بالـuid (env.WORKER_UID) — الـuid مش بيتزوّر. */
-    if (user && !user.emailVerified && user.uid !== env.WORKER_UID &&
-        SERVICE_UIDS.indexOf(String(user.uid)) === -1 && await isWriteRequest(req, url.pathname)) {
-      return routerJson({ error: "email_not_verified" }, 403);
-    }
 
     /* ---------- /api/model/generate: نداء موديل بمفتاح من خزنة التوكنات ----------
        اللي بينده: جلسة فايربيس (صاحب المنصة) أو توكن وصول pk_… (عضو).
