@@ -76,3 +76,4 @@ assets/a11y-queue.js
 assets/tools-registry.js
 assets/switches.js
 
+assets/appbuild.js
