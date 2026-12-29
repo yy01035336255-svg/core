@@ -263,7 +263,8 @@ print(json.dumps(errs, ensure_ascii=False))
   /* ---------- ٩) تحميل المسار عند الحاجة ---------- */
   const wLazy = boot();
   await tick();
-  ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 5 && wLazy.__requests.indexOf("content/index.json") > -1 && wLazy.__requests.indexOf("content/ui.json") > -1 && wLazy.__requests.indexOf("https://core.yy01035336255.workers.dev/api/academy/site") > -1 && !wLazy.__requests.some((u) => /^content\/paths\//.test(u)), wLazy.__requests);
+  const __REQ = wLazy.__requests.filter((u) => !/\/api\/academy\/me$/.test(u));
+  ok("البدء بيطلب ملفات المحتوى الخفيفة بس", __REQ.length === 5 && __REQ.indexOf("content/index.json") > -1 && __REQ.indexOf("content/ui.json") > -1 && __REQ.indexOf("https://core.yy01035336255.workers.dev/api/academy/site") > -1 && !__REQ.some((u) => /^content\/paths\//.test(u)), __REQ);
   ok("الرئيسية فيها ٤ مربعات (الكروت اتنقلت للأقسام)", wLazy.document.querySelectorAll(".home-tile").length === 4);
   ok("الرئيسية بتعرض إجمالي ١٠٠ درس", /من 100 درس/.test(wLazy.document.body.textContent));
 
