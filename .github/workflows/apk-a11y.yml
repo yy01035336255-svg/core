@@ -91,23 +91,24 @@ jobs:
           path: apk/a11y/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: نشر الملف في المستودع
+      - name: نشر الملف في المستودع (دفع مباشر على main — ملفات بناء مش كود)
         if: success()
         run: |
           set -e
-          mkdir -p dist
+          mkdir -p dist apps/a11y
           cp apk/a11y/app/build/outputs/apk/debug/app-debug.apk dist/app-a11y.apk
+          cp dist/app-a11y.apk apps/a11y/app-a11y.apk
+          SIZE=$(stat -c%s dist/app-a11y.apk)
+          python3 apk/update-size.py app-a11y.apk "$SIZE"
           git config user.name "apk-bot"
           git config user.email "apk-bot@users.noreply.github.com"
-          git add -f dist/app-a11y.apk
-          git commit -m "APK: accessibility service build" || true
-          bash .github/scripts/auto-pr.sh apk-a11y
-      - name: تحديث الحجم في صفحة التطبيقات
-        if: success()
-        run: |
-          set -e
-          SIZE=$(stat -c%s dist/app-a11y.apk)
-          python3 apk/update-size.py app-a11y.apk $SIZE
-          git add apps/index.html
-          git commit -m "apps: تحديث حجم app-a11y.apk" || true
-          bash .github/scripts/auto-pr.sh apk-a11y
+          git add -f dist/app-a11y.apk apps/a11y/app-a11y.apk apps/index.html
+          git commit -m "APK: مساعد يوسف ($SIZE بايت) + حجم صفحة التطبيقات" || true
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then echo "اتدفع على main"; exit 0; fi
+            echo "الدفع اترفض — rebase ومحاولة تانية"
+            git pull --rebase origin main
+            sleep 4
+          done
+          echo "الدفع على main فشل بعد ٣ محاولات"
+          exit 1
