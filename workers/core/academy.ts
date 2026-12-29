@@ -22,7 +22,7 @@
 import { verifyFirebaseIdToken } from "../_shared/auth.ts";
 import type { FirebaseUser } from "../_shared/auth.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
-import { putDoc, patchFields, queryEq, nowISO } from "../_shared/db.ts";
+import { putDoc, patchFields, queryEq, nowISO, toValue } from "../_shared/db.ts";
 import { json, preflight, readJson, CORS } from "../_shared/http.ts";
 import { hit, tooMany } from "../_shared/ratelimit.ts";
 
@@ -38,6 +38,7 @@ export const ACADEMY_ACTIONS = [
   "health", "me", "save", "progress", "join", "leave",
   "students", "users", "set-role", "assign", "reset-progress", "delete-user",
   "site", "save-site", "save-image", "img", "avatar",
+  "stats", "notifications", "activity", "uploads", "grading",
 ];
 
 /* حدود الحجم — مستند Firestore أقصى حاجة فيه ١ ميجا.
@@ -316,6 +317,48 @@ async function stateOf(env: any, uid: string): Promise<Record<string, any> | nul
 /* المسار                                                             */
 /* ------------------------------------------------------------------ */
 
+
+/* ===== لوحة التحكم: تجميع رخيص + سجل عمليات ===== */
+const NOTES = "academy_notifications";
+const ACTIVITY = "academy_activity";
+const UPLOADS = "academy_uploads";
+const QUIZ_KEYS = "academy_quiz_keys";
+const QUIZ_TRIES = "academy_quiz_attempts";
+
+async function aggValue(env: any, coll: string, where: { field: string; value: unknown } | null, agg: Record<string, unknown>): Promise<number> {
+  const structuredQuery: Record<string, any> = { from: [{ collectionId: coll }] };
+  if (where) {
+    structuredQuery.where = { fieldFilter: { field: { fieldPath: where.field }, op: "EQUAL", value: toValue(where.value) } };
+  }
+  const res = await fsJson(env, ":runAggregationQuery", {
+    method: "POST",
+    body: JSON.stringify({ structuredAggregationQuery: { structuredQuery, aggregations: [agg] } }),
+  });
+  const row = Array.isArray(res) ? res.find((x: any) => x && x.result) : null;
+  const fields = (row && row.result && row.result.aggregateFields) || {};
+  const first = Object.keys(fields)[0];
+  const v = first ? fields[first] : null;
+  if (!v) return 0;
+  return Number(v.integerValue ?? v.doubleValue ?? 0) || 0;
+}
+function countAgg(env: any, coll: string, field?: string, value?: unknown): Promise<number> {
+  return aggValue(env, coll, field ? { field, value } : null, { alias: "n", count: {} });
+}
+function sumAgg(env: any, coll: string, fieldPath: string): Promise<number> {
+  return aggValue(env, coll, null, { alias: "s", sum: { field: { fieldPath } } });
+}
+async function logActivity(env: any, actor: Record<string, any>, kind: string, detail: Record<string, any>): Promise<void> {
+  try {
+    await putDoc(env, ACTIVITY, "act-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), {
+      kind,
+      actorUid: String(actor.uid || ""),
+      actorEmail: String(actor.email || ""),
+      detail,
+      at: nowISO(),
+    });
+  } catch (e) { /* السجل مش حرج */ }
+}
+
 export async function academyRoute(req: Request, env: any, url: URL): Promise<Response> {
   if (req.method === "OPTIONS") return preflight();
   SITE_ORIGIN = url.origin;
@@ -503,6 +546,155 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
       auth: false,
       authNote: "auth_delete_needs_admin_credentials",
     });
+  }
+
+  /* ============================================================
+     لوحة التحكم: إحصائيات · إشعارات · سجل عمليات · رفع · تصحيح
+     كلها لصاحب المنصة (ما عدا التصحيح للطالب)، والفحص هنا على السيرفر.
+     القراءة رخيصة: count/aggregate، مش سحب مجموعات.
+     ============================================================ */
+  const ownerBlock = (): Response | null => (role === "owner" ? null : json({ error: "forbidden" }, 403));
+
+  if (action === "stats") {
+    const no = ownerBlock();
+    if (no) return no;
+    const partial: string[] = [];
+    const safeCount = async (coll: string, field?: string, value?: unknown): Promise<number | null> => {
+      try { return await countAgg(env, coll, field, value); } catch (e) {
+        if ((e as any)?.code === "quota_exhausted") throw e;
+        partial.push(coll + (field ? "." + field : ""));
+        return null;
+      }
+    };
+    const [total, students, teachers, owners] = await Promise.all([
+      safeCount(USERS),
+      safeCount(USERS, "role", "student"),
+      safeCount(USERS, "role", "teacher"),
+      safeCount(USERS, "role", "owner"),
+    ]);
+    let lessonsDone: number | null = null;
+    let certs: number | null = null;
+    try { lessonsDone = await sumAgg(env, USERS, "stats.lessonsDone"); } catch (e) {
+      if ((e as any)?.code === "quota_exhausted") throw e;
+      partial.push("stats.lessonsDone");
+    }
+    try { certs = await sumAgg(env, USERS, "stats.certs"); } catch (e) {
+      if ((e as any)?.code === "quota_exhausted") throw e;
+      partial.push("stats.certs");
+    }
+    let lastActivity: string | null = null;
+    try {
+      const res = await fsJson(env, ":runQuery", {
+        method: "POST",
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: USERS }], orderBy: [{ field: { fieldPath: "lastSeenAt" }, direction: "DESCENDING" }], limit: 1 } }),
+      });
+      const row = Array.isArray(res) && res[0] && res[0].document ? docToRow(res[0].document) : null;
+      lastActivity = row ? String(row.lastSeenAt || "") || null : null;
+    } catch (e) {
+      if ((e as any)?.code === "quota_exhausted") throw e;
+      partial.push("lastSeenAt");
+    }
+    const avg = (lessonsDone !== null && students) ? Math.round((lessonsDone / students) * 10) / 10 : null;
+    return json({
+      ok: true,
+      users: { total, students, teachers, owners },
+      lessonsDone,
+      certs,
+      avgLessonsDone: avg,
+      lastActivity,
+      libraryUsage: null,
+      note: "استخدام المكتبة مش متتبَّع لحد دلوقتي — محتاج تسجيل فتح العناصر.",
+      partial,
+      at: nowISO(),
+    });
+  }
+
+  if (action === "notifications") {
+    const no = ownerBlock();
+    if (no) return no;
+    if (req.method === "GET") {
+      const rows = await queryEq(env, NOTES, "scope", String(url.searchParams.get("scope") || "all"), { limit: 200 });
+      rows.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+      return json({ ok: true, count: rows.length, notifications: rows });
+    }
+    if (req.method === "POST") {
+      const title = String(body.title || "").trim().slice(0, 120);
+      const text = String(body.body || "").trim().slice(0, 1000);
+      if (!title) return json({ error: "title_required" }, 400);
+      const scope = String(body.scope || "all").toLowerCase();
+      if (["all", "students", "teachers"].indexOf(scope) === -1) return json({ error: "scope_invalid" }, 400);
+      const id = "note-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      await putDoc(env, NOTES, id, { title, body: text, scope, by: String(me.uid || ""), at: nowISO(), read: false });
+      await logActivity(env, me, "notification_create", { id, scope });
+      return json({ ok: true, id });
+    }
+    if (req.method === "DELETE") {
+      const id = String(url.searchParams.get("id") || "");
+      if (!id) return json({ error: "id_required" }, 400);
+      await fsJson(env, "/" + NOTES + "/" + encodeURIComponent(id), { method: "DELETE" });
+      await logActivity(env, me, "notification_delete", { id });
+      return json({ ok: true, id });
+    }
+    return json({ error: "method_not_allowed" }, 405);
+  }
+
+  if (action === "activity") {
+    const no = ownerBlock();
+    if (no) return no;
+    const rows = await queryEq(env, ACTIVITY, "actorUid", String(url.searchParams.get("uid") || me.uid), { limit: 200 });
+    rows.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+    return json({ ok: true, count: rows.length, activity: rows.slice(0, 100) });
+  }
+
+  if (action === "uploads") {
+    const no = ownerBlock();
+    if (no) return no;
+    if (req.method === "GET") {
+      const id = String(url.searchParams.get("id") || "");
+      if (!id) return json({ error: "id_required" }, 400);
+      const doc = await readDoc(env, UPLOADS, id);
+      if (!doc.b64) return json({ error: "not_found" }, 404);
+      return publicImage(b64Bytes(String(doc.b64)), String(doc.mime || "image/png"), 300);
+    }
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const name = String(body.name || "file").slice(0, 80);
+    const mime = String(body.mime || "image/png");
+    if (!imageMimeOk(mime)) return json({ error: "mime_invalid" }, 400);
+    const data = String(body.data || "");
+    if (!data || data.length > MAX_IMAGE) return json({ error: "data_required", max: MAX_IMAGE }, 400);
+    const id = "up-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    await putDoc(env, UPLOADS, id, { name, mime, b64: data, by: String(me.uid || ""), at: nowISO() });
+    await logActivity(env, me, "upload", { id, name, mime });
+    return json({ ok: true, id, url: SITE_ORIGIN + "/api/academy/uploads?id=" + encodeURIComponent(id) });
+  }
+
+  if (action === "grading") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const quizId = String(body.quizId || "").trim();
+    if (!quizId) return json({ error: "quiz_required" }, 400);
+    const answers = Array.isArray(body.answers) ? body.answers.map((n: any) => Number(n)) : [];
+    const key = await readDoc(env, QUIZ_KEYS, docIdOf(quizId));
+    if (!key || !Array.isArray(key.answers) || !key.answers.length) {
+      return json({ error: "no_answer_key", quizId, hint: "لازم مفتاح إجابات على السيرفر قبل التصحيح" }, 409);
+    }
+    const correct = key.answers.map((n: any) => Number(n));
+    const total = correct.length;
+    let score = 0;
+    const review: string[] = [];
+    for (let i = 0; i < total; i++) {
+      const got = Number(answers[i]);
+      const want = correct[i];
+      if (got === want) { score++; review.push("س" + (i + 1) + ": صح"); }
+      else review.push("س" + (i + 1) + ": غلط — الصح خيار " + (want + 1));
+    }
+    const pct = total ? Math.round((score / total) * 100) : 0;
+    const passed = pct >= 60;
+    try {
+      await putDoc(env, QUIZ_TRIES, docIdOf(String(me.uid) + "-" + quizId + "-" + Date.now()), {
+        uid: String(me.uid || ""), quizId, score, total, pct, passed, at: nowISO(),
+      });
+    } catch (e) { /* المحاولة مش حرجة */ }
+    return json({ ok: true, quizId, score, total, pct, passed, review });
   }
 
   /* ---------- صاحب المنصة: تغيير دور ---------- */
