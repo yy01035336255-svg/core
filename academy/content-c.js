@@ -43,7 +43,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "كل حاجة بترجع نص، وانت اللي بتحوّل بـ int أو float."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "lines": [
+          "(?<!\\d)5(?!\\d)",
+          "name"
+        ],
+        "assert": "True"
+      }
     },
     {
       "id": "data-2",
@@ -82,7 +90,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "int بتتجاهل المسافات حول النص الرقمي."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "raw = [\"100\", \"300\"]\n\nprices = [float(x.strip()) for x in raw]\nprint(prices)\nprint(sum(prices))\n",
+        "assert": "450.0 in prices and sum(prices) == 850.0"
+      }
     },
     {
       "id": "data-3",
@@ -121,7 +134,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "كل ما يكبر، القيم بتبقى متباعدة أكتر عن المتوسط."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "import statistics as st\n\ngrades = [80, 90, 70, 85]\nprint(\"المتوسط:\", st.mean(grades))\nprint(\"الوسيط:\", st.median(grades))\n",
+        "lines": [
+          "(?<!\\d)65(?!\\d)",
+          "(?<!\\d)80(?!\\d)"
+        ]
+      }
     },
     {
       "id": "data-4",
@@ -160,7 +181,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "السالب بيقلب الترتيب التصاعدي لتنازلي."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "orders = [\n    {\"city\": \"القاهرة\", \"total\": 120},\n    {\"city\": \"الجيزة\", \"total\": 80},\n    {\"city\": \"القاهرة\", \"total\": 60},\n]\n",
+        "assert": "'القاهرة' in __out and '180' in __out"
+      }
     },
     {
       "id": "data-5",
@@ -199,7 +225,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "العين بتلقط النمط أسرع من قراءة صفوف."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "lines": [
+          "\\(3\\)",
+          "\\(1\\)",
+          "\\(4\\)"
+        ]
+      }
     },
     {
       "id": "data-6",
@@ -238,7 +272,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "التجميع الشهري بيوضح الاتجاه بدل تفاصيل يوم بيوم."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "rows = [\n    (\"2026-01-05\", 100), (\"2026-01-20\", 50),\n    (\"2026-02-02\", 200), (\"2026-02-15\", 25),\n    (\"2026-03-01\", 75), (\"2026-03-09\", 125),\n]\n",
+        "assert": "monthly['2026-01'] == 150 and monthly['2026-02'] == 225 and monthly['2026-03'] == 200"
+      }
     },
     {
       "id": "data-7",
@@ -277,7 +316,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بترجّع القيمة الافتراضية بدل KeyError."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "categories = {1: \"إلكترونيات\", 2: \"كتب\"}\nproducts = [\n    {\"name\": \"سماعة\", \"cat\": 1},\n    {\"name\": \"كشكول\", \"cat\": 2},\n]\n",
+        "lines": [
+          "سماعة.*إلكترونيات",
+          "كشكول.*كتب"
+        ]
+      }
     },
     {
       "id": "data-8",
@@ -316,7 +363,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "دي قاعدة إحصائية شائعة (وكذلك 1.5 × المدى الربيعي)."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "import statistics as st\n\nvalues = [10, 12, 11, 13, 12, 100]\nmean = st.mean(values)\nlimit = 2 * st.stdev(values)\n\noutliers = [v for v in values if abs(v - mean) > limit]\nprint(\"المتوسط:\", round(mean, 1))\nprint(\"الشواذ:\", outliers)\n",
+        "assert": "len(values) == 7 and 100 in outliers and 2 in values"
+      }
     },
     {
       "id": "data-9",
@@ -355,7 +407,16 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الأتمتة بتوفر وقت وتمنع أخطاء النسخ."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "orders = [120, 80, 60, 240]\ntotal = sum(orders)\n\nreport = []\nreport.append(f\"عدد الطلبات: {len(orders)}\")\nreport.append(f\"إجمالي المبيعات: {total}\")\n\nprint(\"\\n\".join(report))\n",
+        "lines": [
+          "عدد الطلبات",
+          "إجمالي المبيعات",
+          "متوسط الطلب.*(?<!\\d)125"
+        ]
+      }
     },
     {
       "id": "data-10",
@@ -395,7 +456,11 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الإيراد = مجموع (كمية × سعر) لكل صف."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "assert": "best_month([{'month': 'أ', 'total': 1}, {'month': 'ب', 'total': 5}]) == 'ب' and ('فبراير' in __out)"
+      }
     }
   ]
 });
