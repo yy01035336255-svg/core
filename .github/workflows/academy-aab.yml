@@ -122,6 +122,27 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease --no-daemon --stacktrace
 
+      - name: توقيع الـAAB (لو المفتاح موجود في الـsecrets)
+        if: ${{ secrets.ACADEMY_KEYSTORE_B64 != '' }}
+        env:
+          KS_B64: ${{ secrets.ACADEMY_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ACADEMY_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ACADEMY_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ACADEMY_KEY_PASSWORD }}
+        run: |
+          set -e
+          AAB=$(ls apk/aab/android/app/build/outputs/bundle/release/*.aab | head -1)
+          echo "AAB: $AAB"
+          printf '%s' "$KS_B64" | base64 -d > /tmp/release.keystore
+          jarsigner -keystore /tmp/release.keystore -storetype PKCS12 \
+            -storepass "$KS_PASS" -keypass "${KS_KEYPASS:-$KS_PASS}" \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$KS_ALIAS"
+          jarsigner -verify -strict "$AAB" && echo "التوقيع سليم ✓"
+          rm -f /tmp/release.keystore
+          mkdir -p dist
+          cp "$AAB" dist/academy.aab
+          ls -l dist/academy.aab
+
       - name: التحقق من targetSdk في المانيفست النهائي
         run: |
           set -e
@@ -147,6 +168,8 @@ jobs:
           ls -l dist/academy-unsigned.aab
           git config user.name "aab-bot"
           git config user.email "aab-bot@users.noreply.github.com"
-          git add dist/academy-unsigned.aab
-          git commit -m "AAB: academy-unsigned.aab (API 36، غير موقّع)" || true
-          bash .github/scripts/auto-pr.sh aab
+          git add -f dist/academy-unsigned.aab
+          if [ -f dist/academy.aab ]; then git add -f dist/academy.aab; fi
+          git commit -m "AAB: academy-unsigned.aab (API 36) + academy.aab لو موقّع" || true
+          git pull --rebase origin main || true
+          git push origin HEAD:main
