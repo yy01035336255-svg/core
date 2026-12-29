@@ -708,3 +708,71 @@ body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h)
 .mm-row{display:flex;align-items:center;gap:10px;width:100%;padding:14px;font-size:.88rem;font-weight:800;color:var(--ink-2);cursor:pointer}
 /* المفضلة: الحالة الفاضية في نص الشاشة */
 .fav-wrap{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 260px)}
+
+/* ============================================================
+   v5.2 — مطابقة التصميم: خلفية دافية + هيرو بصورة كاملة + كروت كبيرة
+   ============================================================ */
+body{
+  background:
+    radial-gradient(120% 60% at 100% 0%, #FFE9A8 0%, rgba(255,233,168,0) 60%),
+    radial-gradient(120% 50% at 0% 0%, #FFF6DA 0%, rgba(255,246,218,0) 55%),
+    linear-gradient(180deg,#FFF8E3 0%, #FFFDF6 38%, #FFFCF2 100%);
+  background-attachment:fixed;
+}
+.topbar{background:transparent;border:0}
+.topbar .brand-text,.topbar-title b{font-weight:900}
+
+/* الهيرو: صورة كاملة + تدرّج غامق من اليمين + نص أبيض + زر أصفر */
+.home-hero{
+  min-height:210px;border-radius:26px;padding:20px 18px;overflow:hidden;
+  background:#122033;box-shadow:0 14px 34px rgba(27,34,51,.18);align-items:flex-end
+}
+.home-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 45%;opacity:1}
+.home-hero::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(to left,rgba(8,14,26,.88) 0%,rgba(8,14,26,.72) 34%,rgba(8,14,26,.30) 62%,rgba(8,14,26,.05) 85%)
+}
+.home-hero .hh-in{position:relative;z-index:2;max-width:78%}
+.home-hero h2{color:#fff;font-size:1.32rem;font-weight:900;line-height:1.5;margin:0 0 14px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.home-hero .hh-go{
+  background:linear-gradient(180deg,#FFD54F,#FFC107);color:#2A2100;border-radius:999px;
+  padding:12px 22px;font-size:.95rem;font-weight:900;box-shadow:0 8px 20px rgba(255,179,0,.45)
+}
+.home-dots{margin:12px 0 16px}
+.home-dots i{width:7px;height:7px;background:#E9DCB4}
+.home-dots i.on{background:#FFB300;width:20px}
+
+/* المربعات الأربعة: كروت كبيرة + أيقونة ملوّنة على دايرة */
+.home-grid{gap:14px}
+.home-tile{
+  padding:20px 14px;border-radius:22px;background:#fff;border:0;
+  box-shadow:0 10px 24px rgba(27,34,51,.08);gap:10px;min-height:126px;justify-content:center
+}
+.home-tile .ht-ico{
+  width:58px;height:58px;border-radius:50%;font-size:1.75rem;background:#FFF3D0;box-shadow:inset 0 0 0 1px rgba(255,193,7,.25)
+}
+.home-tile:nth-child(1) .ht-ico{background:#FFF6DA}
+.home-tile:nth-child(2) .ht-ico{background:#E7F0FF}
+.home-tile:nth-child(3) .ht-ico{background:#EAF7E8}
+.home-tile:nth-child(4) .ht-ico{background:#FFF0E4}
+.home-tile b{font-size:1rem;font-weight:900}
+.home-tile span{font-size:.74rem}
+
+/* صف الاختبارات */
+.home-row{padding:16px;border-radius:22px;border:0;box-shadow:0 10px 24px rgba(27,34,51,.08)}
+.home-row .hr-ico{width:48px;height:48px;border-radius:50%;background:#FFF3D0;font-size:1.3rem}
+.home-row b{font-size:.98rem}
+.home-overall{border-radius:22px;border:0;box-shadow:0 10px 24px rgba(27,34,51,.08);background:#fff;padding:16px}
+
+/* الشريط السفلي: أوضح وأثقل */
+.tabbar{box-shadow:0 -10px 28px rgba(27,34,51,.10);border-top:0;height:calc(70px + env(safe-area-inset-bottom));--tab-h:70px}
+.tabbar a{font-size:.7rem;gap:3px;color:#9AA0AE}
+.tabbar a .ti{font-size:1.32rem;filter:grayscale(.35);opacity:.75}
+.tabbar a.on{color:#E0A200}
+.tabbar a.on .ti{filter:none;opacity:1;transform:translateY(-1px)}
+.tabbar a.on::before{content:"";position:absolute;top:6px;width:18px;height:3px;border-radius:999px;background:#FFC107}
+.tabbar a{position:relative}
+
+/* عناوين أثقل */
+h1,.sec-h{font-weight:900;letter-spacing:-.3px}
+.sec-h{font-size:1.05rem;margin:18px 0 10px}
