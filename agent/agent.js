@@ -382,7 +382,24 @@
     try { if (root.CoreAgent && typeof root.CoreAgent.onChange === "function") root.CoreAgent.onChange(); } catch (e) {}
   }
 
+  /* إيقاف التشغيل الجاري — زرار واحد في الصفحة بيوقف أي شغل ماشي */
+  var cancelFlag = false;
+
+  function cancelRun() {
+    cancelFlag = true;
+    try { if (root.Orchestrator && typeof root.Orchestrator.cancel === "function") root.Orchestrator.cancel(); } catch (e) {}
+    var s = readState();
+    if (s.status === "running") {
+      s.status = "paused";
+      s.messages.push({ role: "agent", text: "وقفت الشغل بأمرك — اللي خلص محفوظ، والباقي مش هيكمّل." });
+      writeState(s);
+      notify();
+    }
+    return readState();
+  }
+
   async function buildProject(request) {
+    cancelFlag = false;
     var state = readState();
     state.messages.push({ role: "user", text: request });
     state.status = "running";
@@ -421,6 +438,15 @@
     });
     writeState(state);
     notify();
+
+    if (cancelFlag) {
+      var stopped = readState();
+      stopped.status = "paused";
+      stopped.messages.push({ role: "agent", text: "وقفت قبل ما أبدأ التنفيذ." });
+      writeState(stopped);
+      notify();
+      return stopped;
+    }
 
     /* ٢) التوزيع */
     function step(path, status, evidence) {
@@ -676,6 +702,7 @@
     steps: STEPS,
     start: start,
     answer: answer,
+    cancel: cancelRun,
     run: run,
     reset: reset,
     state: readState,
