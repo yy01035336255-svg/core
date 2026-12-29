@@ -43,6 +43,36 @@
     } catch (error) { return ""; }
   }
 
+  /* ---------- التحقق من اكتمال الصفحة ----------
+     الموديل ساعات بيرجّع HTML مقطوع (المخرجات بتقف في نص الوسم)، والباني
+     القديم كان بيقبل أي حاجة فيها "<html" — فالنتيجة صفحة تفتح وشكلها تمام
+     وزراراتها ميتة. هنا بنرفض الناقص قبل ما يوصل للنشر. */
+  function countOf(text, re) {
+    var m = String(text).match(re);
+    return m ? m.length : 0;
+  }
+
+  function htmlProblems(html) {
+    var s = String(html || "");
+    var problems = [];
+    if (s.length < 400) problems.push("الصفحة أقصر من إنها تكون تطبيق");
+    if (!/<html[\s>]/i.test(s)) problems.push("مفيش <html>");
+    if (!/<\/html>\s*$/i.test(s)) problems.push("مفيش </html> في الآخر — الكلام اتقطع");
+    if (countOf(s, /<script\b/gi) !== countOf(s, /<\/script>/gi)) problems.push("<script> مفتوح ومش مقفول");
+    if (countOf(s, /<style\b/gi) !== countOf(s, /<\/style>/gi)) problems.push("<style> مفتوح ومش مقفول");
+    if (countOf(s, /<body\b/gi) !== countOf(s, /<\/body>/gi)) problems.push("<body> مفتوح ومش مقفول");
+    return problems;
+  }
+
+  /* معرّض للاختبار من برّه (اختبار المسار الذهبي) — نفس الفحص اللي بيتنفّذ قبل النشر */
+  try { root.__agHtmlProblems = htmlProblems; } catch (error) {}
+
+  function assertComplete(html) {
+    var problems = htmlProblems(html);
+    if (problems.length) throw new Error("صفحة ناقصة: " + problems.join(" · "));
+    return html;
+  }
+
   /* نداء واحد بمهلة ٤٥ ثانية — عشان الفعل ما يعلّقش لو الموديل اتأخر */
   function askOnce(brief) {
     var token = sessionToken();
@@ -63,15 +93,23 @@
         if (!out.d || !out.d.ok) throw new Error((out.d && (out.d.error || out.d.message)) || ("HTTP " + out.status));
         var html = String(out.d.text || "").trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim();
         if (html.indexOf("<") > 0) html = html.slice(html.indexOf("<"));
-        if (html.length < 200 || html.toLowerCase().indexOf("<html") === -1) throw new Error("الموديل رجّع صفحة مش كاملة.");
-        return html;
+        return assertComplete(html);
       })
       .then(function (html) { clearTimeout(timer); return html; }, function (error) { clearTimeout(timer); throw error; });
   }
 
-  /* محاولتين كحد أقصى — لو الاتنين وقعوا، رسالة واضحة للمستخدم */
+  /* ٣ محاولات كحد أقصى — كل محاولة بعد الأولى بتطلب نسخة أقصر عشان
+     الصفحة تطلع كاملة، ولو كلهم ناقصين بنفشل بصراحة بدل ما ننشر صفحة ميتة. */
+  var SHORTER = "\n\n(اختصر التطبيق لأهم وظيفة واحدة بس، وخلي الصفحة كاملة ومقفولة: لازم تنتهي بـ </html>.)";
   function askSite(brief) {
-    return askOnce(brief).catch(function () { return askOnce(brief); });
+    var attempt = function (n) {
+      var ask = n === 1 ? brief : (brief + SHORTER);
+      return askOnce(ask).catch(function (error) {
+        if (n >= 3) throw error;
+        return attempt(n + 1);
+      });
+    };
+    return attempt(1);
   }
 
   /* أي وعد خارجي بيتقفل بمهلة — عشان مفيش حاجة تعلّق الشريط */
@@ -216,7 +254,7 @@
               var b2 = root.CoreBridge && root.CoreBridge.store;
               if (b2) b2.set("core.site.published", url); else root.localStorage.setItem("core.site.published", url);
             } catch (error) {}
-            return { ok: true, text: "بنيت التطبيق ونشرته.\nاللينك: " + url, data: { url: url, brief: brief } };
+            return { ok: true, text: "بنيت التطبيق ونشرته.\nاللينك: " + url + "\n\nاللينك بيبقى لايف بعد دقيقة أو دقيقتين (جيت هاب بيبني الصفحة). لو فتحته على طول وطلع 404، استنى دقيقة وجرّب تاني.", data: { url: url, brief: brief } };
           }, function (publishError) {
             return {
               ok: true,
@@ -226,7 +264,7 @@
           });
         })
         .catch(function (error) {
-          return { ok: false, text: "البناء وقف: " + String((error && error.message) || "خطأ") };
+          return { ok: false, text: "البناء فشل — " + String((error && error.message) || "خطأ") + "\nمفيش أي حاجة اتنشرت. جرّب تكتب الوصف أقصر أو أبسط، أو جرّب تاني." };
         });
     }
   });
@@ -296,4 +334,101 @@
       });
     }
   } catch (error) {}
+  /* ---------- زرار «ابنيه وانشره» في المحادثة ----------
+     المحادثة العادية (الموديل) بترد على أمر البناء بكود وبتقول للمستخدم
+     ارفعه بنفسه — وده مش المسار. بنحط في الرد زرار واحد بيحوّل الطلب
+     للإيجنت (app.build) اللي بيبني وينشر ويرجّع اللينك. */
+  var BUILD_WORDS = /أداة|تطبيق|برنامج|موقع|صفحة/;
+  var BUILD_VERBS = /اعمل|ابني|ابنِ|أنشئ|انشئ|سوّي|جهّز|صمّم|صمم/;
+
+  function isBuildRequest(text) {
+    var t = String(text || "");
+    return BUILD_WORDS.test(t) && BUILD_VERBS.test(t);
+  }
+
+  function linkifyLine(line) {
+    var p = document.createElement("p");
+    var m = String(line).match(/https?:\/\/\S+/);
+    if (!m) { p.textContent = line; return p; }
+    var before = line.slice(0, m.index);
+    var after = line.slice(m.index + m[0].length);
+    if (before) p.appendChild(document.createTextNode(before));
+    var a = document.createElement("a");
+    a.href = m[0]; a.target = "_blank"; a.rel = "noopener"; a.textContent = m[0];
+    p.appendChild(a);
+    if (after) p.appendChild(document.createTextNode(after));
+    return p;
+  }
+
+  function showBuildResult(container, res) {
+    var text = String((res && res.text) || "مفيش رد من البناء.");
+    var box = document.createElement("div");
+    box.className = "bubble";
+    box.style.marginTop = "8px";
+    text.split("\n").forEach(function (line) {
+      if (line.trim()) box.appendChild(linkifyLine(line));
+    });
+    container.appendChild(box);
+  }
+
+  var chatWired = false;
+  function installChatBuildButton() {
+    if (chatWired) return;
+    var answer = document.getElementById("answer");
+    var run = document.getElementById("run");
+    var prompt = document.getElementById("prompt");
+    if (!answer || !run || !prompt) return;
+    chatWired = true;
+
+    var pendingBuild = "";
+    var remember = function () {
+      var t = String(prompt.value || "");
+      if (isBuildRequest(t)) pendingBuild = t;
+    };
+    run.addEventListener("click", remember, true);
+    prompt.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey) remember();
+    }, true);
+
+    var addButton = function () {
+      if (!pendingBuild) return;
+      var bots = answer.querySelectorAll(".msg.bot");
+      if (!bots.length) return;
+      var last = bots[bots.length - 1];
+      if (last.getAttribute("data-build-btn")) return;
+      last.setAttribute("data-build-btn", "1");
+      var text = pendingBuild;
+      pendingBuild = "";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ghost small";
+      btn.style.marginTop = "8px";
+      btn.textContent = "ابنيه وانشره";
+      btn.addEventListener("click", function () {
+        btn.disabled = true;
+        btn.textContent = "بيبني وينشر…";
+        var done = function (res) {
+          btn.textContent = (res && res.ok) ? "اتبنى واتنشر ✓" : "البناء فشل";
+          showBuildResult(last, res);
+        };
+        var failed = function (error) {
+          btn.textContent = "البناء فشل";
+          showBuildResult(last, { ok: false, text: "البناء فشل — " + String((error && error.message) || "خطأ") });
+        };
+        try {
+          Promise.resolve(A.run("app.build", { text: text })).then(done, failed);
+        } catch (error) { failed(error); }
+      });
+      last.appendChild(btn);
+    };
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(addButton).observe(answer, { childList: true });
+    }
+  }
+
+  try { installChatBuildButton(); } catch (error) {}
+  try { root.addEventListener("load", function () { try { installChatBuildButton(); } catch (error) {} }); } catch (error) {}
+  try { setTimeout(function () { try { installChatBuildButton(); } catch (error) {} }, 1200); } catch (error) {}
+
 })(typeof window !== "undefined" ? window : null);
