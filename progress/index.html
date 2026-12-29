@@ -107,6 +107,12 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
     var chips = document.getElementById("sr-chips");
     var log = document.getElementById("sr-log");
     if (!chips) return;
+    /* التشغيل الذاتي بقى على Firestore: الطابور والمهام بيتنفّذوا من worker/core
+       (الـcron كل دقيقة). مفيش سوبابيز هنا خلاص — بنقرا من نفس المسار الحقيقي
+       اللي التنفيذ بيكتب فيه، مش من نسخة قديمة. */
+    var WORKER = "https://core.yy01035336255.workers.dev";
+    var rendered = false;
+    var reportLine = "";
     function chip(text, tone) {
       var span = document.createElement("span");
       span.className = "pg-chip" + (tone ? " pg-chip--" + tone : "");
@@ -118,53 +124,98 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
       li.textContent = text;
       log.appendChild(li);
     }
-    /* المشروع القديم (Supabase) اتشال — الأرقام بتيجي من health.json المحلي. */
-    var SB = "";
-    var SBKEY = "";
-    var sess = null;
-    try { sess = JSON.parse(localStorage.getItem("core.auth.session") || "null"); } catch (e) { sess = null; }
+    function mins(iso) {
+      if (!iso) return null;
+      var t = new Date(iso).getTime();
+      if (isNaN(t)) return null;
+      return Math.max(0, Math.round((Date.now() - t) / 60000));
+    }
     function show(q) {
       chips.innerHTML = "";
-      // الأرقام بقت بتيجي من Supabase (agent_logs · source=health) اللي agent-run بيكتبها
-      // كل ١٠ دقايق، فمفيش داعي لشيب «مش محدثة».
-      var MONITOR_PAUSED = false;
-      if (MONITOR_PAUSED) chip("لوحة الحالة مش محدثة", "active");
       var down = !!q.stalled;
       chip(down ? "واقف" : "شغال", down ? "active" : "done");
+      if (q.worker_ok !== undefined) chip(q.worker_ok ? "الـworker شغال" : "الـworker مش رادّ", q.worker_ok ? "done" : "active");
       chip("آخر نشاط: " + (q.idle_minutes === null || q.idle_minutes === undefined ? "مش معروف" : q.idle_minutes + " دقيقة"));
-      chip("مستني: " + (q.waiting || 0));
+      chip("مستني: " + (q.waiting || 0), q.waiting ? "active" : "");
       chip("فشل: " + (q.failed || 0), q.failed ? "active" : "");
       if (q.running) chip("شغال دلوقتي: " + q.running);
       log.innerHTML = "";
       if (q.note) line(q.note);
       if (q.last_run_at) line("آخر تشغيل: " + String(q.last_run_at).replace("T", " ").slice(0, 16));
       if (q.last_run_conclusion) line("نتيجة آخر run: " + q.last_run_conclusion);
+      if (reportLine) line(reportLine);
+      rendered = true;
     }
-    function fallback() {
-      fetch("../assets/health.json?cb=" + Date.now(), { cache: "no-store" })
-        .then(function (r) { return r.json(); })
-        .then(function (h) { show(h.queue || {}); })
-        .catch(function () { chips.innerHTML = ""; chip("مش قادر أقرا الحالة"); });
+    /* من صفوف job_queue الحقيقية في Firestore */
+    function fromJobs(jobs, workerOk) {
+      var waiting = 0, running = 0, failed = 0, last = null, oldestWait = null;
+      jobs.forEach(function (j) {
+        var st = String(j.status || "");
+        if (st === "queued") {
+          waiting++;
+          var age = mins(j.created_at);
+          if (age !== null && (oldestWait === null || age > oldestWait)) oldestWait = age;
+        }
+        if (st === "running") running++;
+        if (st === "failed" && String(j.error || "") !== "اتلغت") failed++;
+        var at = j.finished_at || j.created_at;
+        if (at && (!last || String(at) > String(last))) last = at;
+      });
+      return {
+        stalled: !workerOk || (waiting > 0 && oldestWait !== null && oldestWait > 20),
+        worker_ok: workerOk,
+        waiting: waiting,
+        running: running,
+        failed: failed,
+        idle_minutes: mins(last),
+        last_run_at: last,
+        note: workerOk
+          ? "الطابور من Firestore · الـcron بياخد المهام كل دقيقة"
+          : "الـworker مش رادّ — التنفيذ الذاتي واقف"
+      };
     }
-    if (sess && sess.token && SB) {
-      fetch(SB + "/rest/v1/agent_logs?select=note,created_at&source=eq.health&order=id.desc&limit=1", {
-        headers: { apikey: SBKEY, Authorization: "Bearer " + sess.token }, cache: "no-store"
-      })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (rows) {
-          if (!rows || !rows[0] || !rows[0].note) { fallback(); return; }
-          show(JSON.parse(rows[0].note));
+    function showNoData(workerOk) {
+      chips.innerHTML = "";
+      chip(workerOk === false ? "الـworker مش رادّ" : "محتاج تسجيل دخول", "active");
+      chip("الأرقام الحقيقية بعد الدخول");
+      log.innerHTML = "";
+      line("سجّل الدخول عشان تشوف طابور المهام وآخر نشاط من Firestore.");
+      if (reportLine) line(reportLine);
+      rendered = true;
+    }
+    var sess = null;
+    try { sess = JSON.parse(localStorage.getItem("core.auth.session") || "null"); } catch (e) { sess = null; }
+    var workerOkP = fetch(WORKER + "/api/tokens/health", { cache: "no-store" })
+      .then(function (r) { return r.ok; })
+      .catch(function () { return false; });
+    if (sess && sess.token) {
+      Promise.all([
+        workerOkP,
+        fetch(WORKER + "/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + sess.token },
+          body: JSON.stringify({ action: "list" }),
+          cache: "no-store"
         })
-        .catch(fallback);
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+      ])
+        .then(function (res) {
+          var workerOk = res[0], data = res[1];
+          if (!data || !data.ok || !data.jobs) { showNoData(workerOk); return; }
+          show(fromJobs(data.jobs, workerOk));
+        })
+        .catch(function () { showNoData(null); });
     } else {
-      fallback();
+      workerOkP.then(function (ok) { showNoData(ok); });
     }
 
     fetch("../reports/daily/latest.json?cb=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (report) {
         if (!report || !report.text) return;
-        line("آخر تقرير يومي: " + (report.date || "") + " — " + String(report.text).split("\n")[0]);
+        reportLine = "آخر تقرير يومي: " + (report.date || "") + " — " + String(report.text).split("\n")[0];
+        if (rendered) line(reportLine);
       })
       .catch(function () {});
   })();
