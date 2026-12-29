@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة النوم الذكية لمستر يوسف</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --primary: #4a69bd;
+            --primary-light: #e8ecf8;
+            --accent: #f6b93b;
+            --border-radius: 16px;
+            --shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .logo-icon {
+            font-size: 40px;
+            margin-bottom: 8px;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--text-color);
+            margin-bottom: 4px;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-color);
+        }
+
+        .time-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="time"] {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1.2rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #fafbfc;
+            color: var(--text-color);
+            outline: none;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        input[type="time"]:focus {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 4px var(--primary-light);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 4px 12px rgba(74, 105, 189, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:hover {
+            background-color: #3b55a0;
+        }
+
+        .result-container {
+            margin-top: 24px;
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            background: var(--primary-light);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .result-title {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .main-time {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .feedback {
+            font-size: 0.95rem;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .cycles-info {
+            display: flex;
+            justify-content: space-around;
+            background: #fafbfc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .cycle-item .val {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-color);
+        }
+
+        .cycle-item .lbl {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .tips {
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-align: center;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="logo-icon">🌙</div>
+            <h1>حاسبة ساعات النوم</h1>
+            <p class="subtitle">اعرف مدة نومك ودورات الراحة بدقة</p>
+        </header>
+
+        <div class="input-group">
+            <label for="bedtime">وقت النوم (متى غفوت؟)</label>
+            <div class="time-input-wrapper">
+                <input type="time" id="bedtime" required>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="waketime">وقت الاستيقاظ (متى استيقظت؟)</label>
+            <div class="time-input-wrapper">
+                <input type="time" id="waketime" required>
+            </div>
+        </div>
+
+        <button class="btn" id="calcBtn">احسب ساعات النوم</button>
+
+        <div class="result-container" id="resultContainer">
+            <div class="result-card">
+                <div class="result-title">إجمالي وقت النوم</div>
+                <div class="main-time" id="totalTime">--</div>
+                <div class="feedback" id="feedbackText">--</div>
+            </div>
+
+            <div class="cycles-info">
+                <div class="cycle-item">
+                    <div class="val" id="totalCycles">--</div>
+                    <div class="lbl">دورات النوم (90 دقيقة)</div>
+                </div>
+                <div class="cycle-item">
+                    <div class="val" id="sleepQuality">--</div>
+                    <div class="lbl">تقييم الراحة</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tips" id="tipsArea">
+            💡 نصيحة: البالغ يحتاج عادة من 7 إلى 9 ساعات نوم يومياً لصحة أفضل.
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const bedInput = document.getElementById('bedtime');
+            const wakeInput = document.getElementById('waketime');
+            const calcBtn = document.getElementById('calcBtn');
+            const resultContainer = document.getElementById('resultContainer');
+            
+            const totalTimeEl = document.getElementById('totalTime');
+            const feedbackTextEl = document.getElementById('feedbackText');
+            const totalCyclesEl = document.getElementById('totalCycles');
+            const sleepQualityEl = document.getElementById('sleepQuality');
+
+            // تعيين الوقت الافتراضي (مثال: نمت 11 بالليل وصحيت 7 الصبح)
+            const now = new Date();
+            bedInput.value = "23:00";
+            wakeInput.value = "07:00";
+
+            calcBtn.addEventListener('click', () => {
+                const bedVal = bedInput.value;
+                const wakeVal = wakeInput.value;
+
+                if (!bedVal || !wakeVal) {
+                    alert('الرجاء إدخال وقت النوم ووقت الاستيقاظ');
+                    return;
+                }
+
+                // تحويل الوقت إلى دقائق منذ منتصف الليل
+                const [bedHour, bedMin] = bedVal.split(':').map(Number);
+                const [wakeHour, wakeMin] = wakeVal.split(':').map(Number);
+
+                let bedTotalMins = bedHour * 60 + bedMin;
+                let wakeTotalMins = wakeHour * 60 + wakeMin;
+
+                // لو وقت الاستيقاظ أقل من وقت النوم، معناه إنه تاني يوم
+                if (wakeTotalMins <= bedTotalMins) {
+                    wakeTotalMins += 24 * 60;
+                }
+
+                const diffMins = wakeTotalMins - bedTotalMins;
+                const hours = Math.floor(diffMins / 60);
+                const minutes = diffMins % 60;
+
+                // حساب دورات النوم (الدورة تقريباً 90 دقيقة / 1.5 ساعة)
+                const cycles = (diffMins / 90).toFixed(1);
+
+                // عرض النتيجة
+                totalTimeEl.textContent = `${hours} ساعة ${minutes > 0 ? 'و ' + minutes + ' دقيقة' : ''}`;
+                totalCyclesEl.textContent = cycles;
+
+                // تقييم النوم والنصيحة
+                let feedback = "";
+                let quality = "";
+
+                if (hours < 6) {
+                    feedback = "⚠️ نومك غير كافٍ، قد تشعر بالإرهاق اليوم.";
+                    quality = "ضعيف 🥱";
+                } else if (hours >= 6 && hours <= 9) {
+                    feedback = "🌟 ممتاز! هذا المعدل مثالي لصحتك وتركيزك.";
+                    quality = "متاز 🔋";
+                } else {
+                    feedback = "💤 نمت أكثر من المعتاد، قد تحتاج لكسر الكسل.";
+                    quality = "طويل 🛌";
+                }
+
+                feedbackTextEl.textContent = feedback;
+                sleepQualityEl.textContent = quality;
+
+                resultContainer.style.display = 'block';
+                resultContainer.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+</html>
