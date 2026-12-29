@@ -28,6 +28,28 @@
     return mods;
   }
 
+  /* قاعدة Firestore بكاش ثابت على الجهاز (IndexedDB). من غيرها كل صفحة جديدة
+     بتبدأ بكاش فاضي في الذاكرة، فأول قراءة لكل استعلام بتروح السيرفر — وده اللي
+     وصّل القراءات لـ163 ألف في يوم. لو أي حاجة في التهيئة فشلت (متصفح قديم،
+     وضع خاص، أو نسخة SDK مفيهاش الدالة) بنرجع للسلوك القديم بهدوء. */
+  var dbRef = null;
+  function makeDb(m, app) {
+    if (dbRef) return dbRef;
+    try {
+      if (m.fs.initializeFirestore && m.fs.persistentLocalCache) {
+        var cache = m.fs.persistentLocalCache({
+          tabManager: m.fs.persistentMultipleTabManager ? m.fs.persistentMultipleTabManager() : undefined
+        });
+        dbRef = m.fs.initializeFirestore(app, { localCache: cache });
+        return dbRef;
+      }
+    } catch (e) {
+      try { console.warn("[fb-rest] persistent cache unavailable, using memory cache", String(e && e.message || e).slice(0, 160)); } catch (e2) {}
+    }
+    dbRef = m.fs.getFirestore(app);
+    return dbRef;
+  }
+
   async function ctx() {
     var m = await load();
     var c = cfg();
@@ -35,7 +57,7 @@
     var apps = m.app.getApps();
     var app = apps.length ? apps[0] : m.app.initializeApp(c);
     var auth = m.auth.getAuth(app);
-    var db = m.fs.getFirestore(app);
+    var db = makeDb(m, app);
     /* نستنى استرجاع الجلسة المحفوظة، عشان مانطلعش «401» كدّابة أول التحميل */
     if (auth.authStateReady) await auth.authStateReady();
     if (!auth.currentUser) {

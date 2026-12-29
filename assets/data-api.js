@@ -715,8 +715,10 @@
   function pullAll(force) {
     if (readyPromise && !force) return readyPromise;
     if (!force && fresh() && !queue().length) return Promise.resolve(result({ cached: true }));
-    /* force = اقرا من السيرفر فعلًا (حدث online أو تغيّر حساب أو زرار تحديث). */
-    try { root.YC_FORCE_FRESH = !!force; } catch (e) {}
+    /* السحب اللي بيشتغل فعلًا (بعد الـTTL أو بقرار) بيقرا من السيرفر، عشان البيانات
+       تفضل حديثة على الأكثر ٦٠ ثانية. تحميل الصفحات جوه الـTTL بيقرا من الكاش
+       الثابت (IndexedDB) — يعني قراءة واحدة كل دقيقة بدل قراءة مع كل صفحة. */
+    try { root.YC_FORCE_FRESH = true; } catch (e) {}
     /* المعلّق بيترفع الأول، وبعدين بنقرا */
     readyPromise = flush()
       .then(function () { return Promise.all(Object.keys(MAP).map(function (k) { return pull(k); })); })
