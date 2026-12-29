@@ -148,6 +148,20 @@ tbody tr:hover{background:#fcfcf9}
 /* responsive */
 @media (max-width:1080px){ .pos-grid{grid-template-columns:1fr} .sticky-side{position:static} }
 @media (max-width:820px){
+  /* جدول الأصناف على الموبايل: الاسم وأزرار التعديل/الحذف ثابتين على الجانبين،
+     والباقي بيتحرك جوه الجدول — بدل ما الأعمدة تتقص (٢٩/١٢/٢٠٢٦) */
+  .table-wrap:has(thead th:nth-child(8)) table{font-size:.82rem}
+  .table-wrap:has(thead th:nth-child(8)) thead th,
+  .table-wrap:has(thead th:nth-child(8)) tbody td{padding:8px 8px}
+  .table-wrap:has(thead th:nth-child(8)) thead th:first-child,
+  .table-wrap:has(thead th:nth-child(8)) tbody td:first-child{
+    position:sticky;inset-inline-start:0;z-index:2;background:var(--panel);
+    box-shadow:1px 0 0 var(--line);min-width:104px;max-width:150px}
+  .table-wrap:has(thead th:nth-child(8)) thead th:last-child,
+  .table-wrap:has(thead th:nth-child(8)) tbody td:last-child{
+    position:sticky;inset-inline-end:0;z-index:2;background:var(--panel);
+    box-shadow:-1px 0 0 var(--line)}
+  .table-wrap:has(thead th:nth-child(8)) thead th:first-child{background:#faf9f4}
   #menuBtn{display:inline-flex}
   .sidebar{position:fixed;top:62px;inset-inline-start:0;z-index:50;height:calc(100vh - 62px);transform:translateX(105%);transition:transform .2s ease;box-shadow:-8px 0 30px rgba(0,0,0,.12)}
   .sidebar.open{transform:none}
