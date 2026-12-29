@@ -535,17 +535,17 @@ print(json.dumps(errs, ensure_ascii=False))
   await tick(20);
   const tdTxt = wTD.document.getElementById("app").textContent;
   ok("طلابي: فيها إحصاءات ومتوسط إتمام", /متوسط الإتمام/.test(tdTxt) && /نشِط/.test(tdTxt));
-  ok("طلابي: البيانات التجريبية مكتوب عليها تجريبية", /بيانات تجريبية/.test(tdTxt));
-  ok("طلابي: كل صف فيه نسبة وعدد دروس", wTD.document.querySelectorAll(".p-row").length >= 3 && /p-bar/.test(appSrc));
+  ok("طلابي: حالة فاضية نظيفة بدون أسماء وهمية", /لسه مفيش طلاب/.test(tdTxt) && !/أحمد سامي|بيانات تجريبية/.test(tdTxt));
+  ok("طلابي: صفوف الطلاب بتترسم لما فيه بيانات", /p-bar/.test(appSrc) && wTD.document.querySelectorAll(".p-row").length === 0);
 
   const wOD = boot(undefined, { role: "owner" });
   await tick();
   go(wOD, "#/owner");
   await tick(20);
   const odTxt = wOD.document.getElementById("app").textContent;
-  ok("الإدارة: فيها كل الحسابات والأدوار", /إدارة المنصة/.test(odTxt) && /مدرس/.test(odTxt));
-  ok("الإدارة: أزرار تغيير الدور موجودة", wOD.document.querySelectorAll(".p-act").length >= 1);
-  ok("الإدارة: مكتوب إنها بيانات تجريبية", /بيانات تجريبية/.test(odTxt));
+  ok("الإدارة: مفيش أسماء وهمية على الشاشة", /إدارة المنصة/.test(odTxt) && !/أحمد سامي|مريم عبد الله|بيانات تجريبية/.test(odTxt));
+  ok("الإدارة: أزرار تغيير الدور موجودة في الكود", /p-act/.test(appSrc));
+  ok("مفيش بيانات ديمو في app.js خالص", !/DEMO_STUDENTS|DEMO_TEACHERS|demoRows|demoBanner|بيانات تجريبية/.test(appSrc));
   ok("المدرس مش بيشوف أزرار تغيير الدور", (function () { go(wTD, "#/teacher"); return true; })() && wTD.document.querySelectorAll(".p-act").length === 0);
 
   /* ---------- v5: التصميم — تبويبات · أقسام · مفضلة · حسابي ---------- */
