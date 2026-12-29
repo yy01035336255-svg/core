@@ -224,7 +224,7 @@
     b.type = "button";
     b.textContent = s === "auth" ? "سجّل الدخول" : "حاول تاني";
     b.style.cssText = "margin-top:6px;border:0;border-radius:10px;padding:8px 14px;font:inherit;background:#111;color:#fff;cursor:pointer";
-    b.addEventListener("click", function () { if (s === "auth") askLogin(); else pullAll(true); });
+    b.addEventListener("click", function () { if (s === "auth") askLogin(); else refresh(); });
     box.appendChild(t); box.appendChild(b);
     doc.body.appendChild(box);
   }
@@ -773,11 +773,17 @@
     hookStorage();
     try { pullAll(false); } catch (e) {}
     try {
-      root.addEventListener("online", function () { pullAll(true); });
+      /* online وأي تغيّر حساب: سحب عادي بالـTTL، مش قسري.
+         القسري بقى لزرار «تحديث» اليدوي بس (YC.data.refresh). */
+      root.addEventListener("online", function () { pullAll(); });
       root.addEventListener("focus", function () { if (!needAuth) flush(); });
       root.document.addEventListener("core:auth-changed", function () {
         needAuth = false; errors = {}; lastError = ""; report();
-        setTimeout(function () { pullAll(true); }, 300);
+        /* بعد الدخول لازم سحب حقيقي — بنمسح بصمة الـTTL بدل ما نجبر كل قراءة */
+        setTimeout(function () {
+          try { writeJson(ls(), PULLED_KEY, 0); writeJson(ss(), PULLED_KEY, 0); } catch (e) {}
+          pullAll();
+        }, 300);
       });
     } catch (e) {}
   }

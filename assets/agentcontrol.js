@@ -432,9 +432,20 @@
       }, function () { return { enabled: true, paused: false }; });
   }
 
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  /* الاستطلاع كل ١٥ ثانية كان بيعمل ٢٤٠ استعلام في الساعة لكل تاب مفتوح،
+     وFirestore بيحسب قراءة لكل استعلام حتى لو رجع صفر. بقى ٦٠ ثانية،
+     وبيقف لما التاب يخفى، وبيتقفل خالص لما الصفحة تتقفل. */
   function startPolling() {
     if (pollTimer) return;
     pollTimer = setInterval(function () {
+      /* تاب مخفي = مفيش داعي لأي قراءة */
+      try { if (root && root.document && root.document.hidden) return; } catch (e) {}
+      /* القسم اتشال من الصفحة؟ الاستطلاع يتقفل */
+      try { if (pollEl && pollEl.isConnected === false) { stopPolling(); return; } } catch (e) {}
       lastPoll = Date.now();
       paintPoll();
       if (queueBusy) return;
@@ -449,7 +460,10 @@
           else if (moving) refreshQueue();
         });
       }, function () {});
-    }, 15000);
+    }, 60000);
+    try {
+      if (root && root.addEventListener) root.addEventListener("pagehide", stopPolling);
+    } catch (e) {}
   }
 
   function memoryPrompt(text, rows) {
