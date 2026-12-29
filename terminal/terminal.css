@@ -202,5 +202,5 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 
 /* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس */
 @media (min-width:1280px){
-  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:78ch}
+  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:68ch}
 }
