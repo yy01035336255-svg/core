@@ -194,6 +194,6 @@ body{
   .tk-hint,
   .dv-hint,
   .hb-card__desc{
-    max-width:68ch;
+    max-width:600px;
   }
 }
