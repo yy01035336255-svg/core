@@ -147,3 +147,46 @@ service cloud.firestore {
 2. **نقل اللوحة على Cloudflare Pages**: بياخد ١٠ دقايق من حسابه، وبيدي أصل منفصل + headers حقيقية. من غيره، توكن الجلسة يفضل مكشوف لأي صفحة على نفس الدومين.
 3. **تشفير المفاتيح على السيرفر** (`settings.data.keys`) بنفس رمز الخزنة: بيقفل أثر سرقة التوكن، بس معناه إن أي جهاز جديد محتاج الرمز عشان يجيب المفاتيح.
 4. **قواعد Firestore**: **متأجلة** (قرار ٢٨ ديسمبر). مش قادرين ننشرها بالاعتماد الحالي، والـuid اللي في القاعدة مجهول، والخطر نظري. التفاصيل والخيارات في القسم ٤.
+
+## ٧) جرد مسارات الكتابة وحارس `email_verified` (٢٩ ديسمبر ٢٠٢٦)
+
+الحارس في `workers/core/index.ts`: توكن فايربيس إيميله مش متحقَّق → **403 `email_not_verified`** على **الكتابة بس**. القراءة عادي، وصاحب المنصة مستثنى بالـuid (`env.WORKER_UID`)، وحسابات الخدمة الداخلية مستثناة بالـuid (`SERVICE_UIDS` — دلوقتي `runner2@core-agent.local`).
+
+**القايمة البيضاء للكتابة (`WRITE_PATHS`)** — أي مسار مش فيها مايتقفلش بالحارس ده:
+
+| المسار | الميثود | الأكشنز | قراءة/كتابة |
+| --- | --- | --- | --- |
+| `/a11y/*` | POST | poll, report, rotate, register | كتابة حالة جهاز |
+| `/readlink` | POST | جلب لينك | قراءة (POST بس) — **مش** في القايمة |
+| `/jobs` | POST | enqueue, cancel, run | كتابة |
+| `/schedules` | POST | add, update, delete, run | كتابة |
+| `/board` | POST | save, delete | كتابة |
+| `/forms` | GET/POST | submit | كتابة (submit) |
+| `/smalldb` | POST | set, delete | كتابة |
+| `/mini-api` | GET/POST | حسب الأمر | كتابة |
+| `/site` | GET/POST | publish, unpublish | كتابة |
+| `/push` | POST | subscribe, unsubscribe | كتابة |
+| `/cf_publish` | POST | publish | كتابة |
+| `/automation` | POST | list, runs, ping, types, get, run_get, template | **قراءة** (مسموحة) |
+| `/automation` | POST | save, run, delete, schedule | كتابة |
+| `/api/model/generate` | POST | نداء موديل | كتابة (استهلاك) |
+| `/api/search`, `/api/ask` | GET/POST | بحث وجواب | قراءة — **مش** في القايمة |
+| `/api/ask/status` | GET | حالة المفتاح | قراءة |
+| `/api/ask/switch` | POST | تشغيل/إيقاف | كتابة |
+| `/api/route` | POST | تنفيذ مهمة | قراءة/تنفيذ — **مش** في القايمة |
+| `/api/permissions` | GET | حالة الصلاحيات | قراءة |
+| `/api/permissions/agent` | POST | إيقاف/تشغيل الوكيل | كتابة |
+| `/api/permissions/disconnect` | POST | فصل خدمة | كتابة |
+| `/api/permissions/google/start` | POST | بدء OAuth | كتابة |
+| `/api/permissions/google/setup` | POST | حفظ Client ID/Secret | كتابة |
+| `/api/permissions/keys/save` | POST | حفظ مفاتيح خدمة | كتابة |
+| `/api/settings/keys` | GET/PUT/POST | قراءة/حفظ المفاتيح المشفّرة | PUT/POST كتابة |
+| `/api/tokens` (state, usage, projects GET) | GET | قراءة | قراءة |
+| `/api/tokens/projects` | POST | إنشاء/تعديل مشروع | كتابة |
+| `/api/tokens/member-add`, `member-remove` | POST | إدارة الأعضاء | كتابة |
+| `/api/tokens/register`, `revoke` | POST | مفاتيح المزوّدين | كتابة |
+| `/api/tokens/request`, `approve`, `deny`, `grant-revoke` | POST | إذن استخدام توكن | كتابة |
+| `/api/tokens/rotate` | POST | توكن وصول جديد | كتابة |
+| `/api/tokens/usage` | POST | قراءة استهلاكي | **قراءة** (مسموحة) |
+
+**نتيجة عملية:** `POST /automation` بأكشن `list`/`runs`/`ping`/`types` بيفضل شغال لأي عضو، والكتابة الحقيقية بس هي اللي بتتقفل على الإيميل غير المتحقَّق.

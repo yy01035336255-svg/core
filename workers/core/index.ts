@@ -59,6 +59,59 @@ const LIMITED_A11Y = ["poll", "report"];
    (الـuid مش ممكن حد يزوّره)، فأي حساب تاني بإيميل شبه إيميله بيتصاد قبل الكتابة. */
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 
+/* قايمة بيضاء للكتابة: المسارات اللي أي POST/PUT/PATCH/DELETE عليها = كتابة حقيقية.
+   أي مسار مش هنا مايتقفلش بالحارس ده، فالقراءة اللي بتيجي كـPOST (زي /automation
+   بأكشنز list/runs/ping/types) تفضل شغالة. */
+const WRITE_PATHS = [
+  "/api/settings/keys",
+  "/api/permissions/agent",
+  "/api/permissions/disconnect",
+  "/api/permissions/google/start",
+  "/api/permissions/google/setup",
+  "/api/permissions/keys/save",
+  "/api/ask/switch",
+  "/api/model/generate",
+  "/api/tokens/member-add",
+  "/api/tokens/member-remove",
+  "/api/tokens/register",
+  "/api/tokens/revoke",
+  "/api/tokens/request",
+  "/api/tokens/approve",
+  "/api/tokens/deny",
+  "/api/tokens/grant-revoke",
+  "/api/tokens/rotate",
+  "/api/tokens/projects",
+  "/jobs",
+  "/schedules",
+  "/board",
+  "/forms",
+  "/smalldb",
+  "/push",
+  "/site",
+  "/cf_publish",
+];
+
+/* /automation بيشيل قراءة وكتابة في نفس الـPOST — دي الأكشنز القرائية */
+const AUTOMATION_READ_ACTIONS = ["list", "runs", "ping", "types", "get", "run_get", "template"];
+
+/* حسابات خدمة داخلية (مش مستخدمين): مابنحطهاش تحت شرط الإيميل */
+const SERVICE_UIDS = ["48tn97LPclb2clnr29omZphvLUn1"]; /* runner2@core-agent.local */
+
+async function isWriteRequest(req: Request, pathname: string): Promise<boolean> {
+  if (WRITE_METHODS.indexOf(req.method) === -1) return false;
+  if (WRITE_PATHS.indexOf(pathname) !== -1) return true;
+  if (pathname === "/automation") {
+    try {
+      const body = await req.clone().json();
+      const action = String((body && body.action) || "ping").toLowerCase();
+      return AUTOMATION_READ_ACTIONS.indexOf(action) === -1;
+    } catch {
+      return true; /* جسم مش مقروء = نتعامل معاها ككتابة */
+    }
+  }
+  return false;
+}
+
 /* المسارات اللي بتتقري/بتتكتب من غير جلسة (لينك الفورم، الموقع المنشور، API عامة) */
 const PUBLIC_ROUTES = ["forms", "site", "mini-api", "push", "oauth"];
 
@@ -322,7 +375,8 @@ export default {
     /* ---------- حارس email_verified ----------
        توكن إيميله مش متحقَّق: القراءة عادي، وأي كتابة 403.
        الاستثناء: صاحب المنصة بالـuid (env.WORKER_UID) — الـuid مش بيتزوّر. */
-    if (user && !user.emailVerified && user.uid !== env.WORKER_UID && WRITE_METHODS.indexOf(req.method) !== -1) {
+    if (user && !user.emailVerified && user.uid !== env.WORKER_UID &&
+        SERVICE_UIDS.indexOf(String(user.uid)) === -1 && await isWriteRequest(req, url.pathname)) {
       return routerJson({ error: "email_not_verified" }, 403);
     }
 
