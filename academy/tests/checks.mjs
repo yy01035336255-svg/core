@@ -117,7 +117,12 @@ const WRONG = {
   "prj-10": '# لسه ما نشرتش\n',
   "prj-1": 'الاسم: مشروع\n',
   "prj-7": 'const items = [];\n',
-  "prj-6": '<section class="hero"><h1>سجّل مصاريفك في ١٠ ثواني</h1><a href="#/app">ابدأ</a></section>\n'
+  "prj-6": '<section class="hero"><h1>سجّل مصاريفك في ١٠ ثواني</h1><a href="#/app">ابدأ</a></section>\n',
+  "web-5": 'git init\ngit add .\n',
+  "web-6": '<div class="cards"><div class="card">١</div></div>\n',
+  "web-7": '<img src="logo.png">\n',
+  "web-9": 'console.log("hi")\n',
+  "web-10": 'git add style.css\n'
 };
 
 let total = 0;

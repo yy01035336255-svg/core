@@ -43,7 +43,21 @@ window.ACADEMY_PATHS.push({
           "answer": 1,
           "why": "h1 هو العنوان الرئيسي، وp للفقرات."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<h1>صفحتي</h1>\n<p>أهلاً بيك في أول صفحة ليا.</p>\n",
+        "dom": [
+          "h2",
+          "img"
+        ],
+        "attr": [
+          {
+            "sel": "img",
+            "name": "alt"
+          }
+        ]
+      }
     },
     {
       "id": "web-2",
@@ -82,7 +96,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "padding بين المحتوى والحد، وmargin بين العنصر واللي حواليه."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<h1>أكاديمية مستر يوسف</h1>\n<p>اتعلم برمجة من الصفر.</p>\n",
+        "dom": [
+          "h1.title",
+          "style"
+        ]
+      }
     },
     {
       "id": "web-3",
@@ -121,7 +143,17 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "label for لازم يطابق id الحقل."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<form>\n  <label for=\"name\">الاسم</label>\n  <input id=\"name\" name=\"name\" type=\"text\">\n\n  <button type=\"submit\">إرسال</button>\n</form>\n",
+        "dom": [
+          "form",
+          "#name",
+          "input[type=email][required]",
+          "button[type=submit]"
+        ]
+      }
     },
     {
       "id": "web-4",
@@ -160,7 +192,23 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بترجّع null، وأي قراءة خاصية بعدها بتطلع TypeError."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<button id=\"btn\">اضغط</button>\n<p id=\"out\">0</p>\n\n<script>\n  const out = document.getElementById(\"out\");\n  document.getElementById(\"btn\").addEventListener(\"click\", () => {\n    // زوّد العدّاد واكتبه في out\n  });\n</script>\n",
+        "act": [
+          {
+            "sel": "#btn",
+            "click": true
+          }
+        ],
+        "dom": [
+          "#out"
+        ],
+        "text": [
+          "1"
+        ]
+      }
     },
     {
       "id": "web-5",
@@ -199,7 +247,17 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الإعدادات → Pages، وتختار الفرع والمجلد."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 4,
+        "need": [
+          "git init",
+          "git add",
+          "git commit",
+          "git push"
+        ]
+      }
     },
     {
       "id": "web-6",
@@ -238,7 +296,21 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بتكرر الأعمدة بعدد ما يدخل في العرض المتاح."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<div class=\"cards\">\n  <div class=\"card\">١</div>\n</div>\n\n<style>\n  .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }\n  .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }\n</style>\n",
+        "dom": [
+          ".cards",
+          ".card"
+        ],
+        "count": [
+          {
+            "sel": ".card",
+            "n": 3
+          }
+        ]
+      }
     },
     {
       "id": "web-7",
@@ -277,7 +349,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الهيكل المنطقي للعناوين بيساعد قارئات الشاشة والزوار."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<img src=\"logo.png\">\n<a href=\"#/p/js\">أساسيات البرمجة</a>\n",
+        "dom": [
+          "img[alt]",
+          "a[href]"
+        ]
+      }
     },
     {
       "id": "web-8",
@@ -316,7 +396,16 @@ window.ACADEMY_PATHS.push({
           "answer": 1,
           "why": "المتصفح مش مكان آمن للأسرار؛ base64 مش تشفير."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 2,
+        "need": [
+          "localstorage.getitem",
+          "localstorage.setitem",
+          "مرة"
+        ]
+      }
     },
     {
       "id": "web-9",
@@ -355,7 +444,16 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "500 خطأ سيرفر، فلازم تتعامل معاه وتعرض رسالة."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 2,
+        "need": [
+          "fetch(",
+          "await",
+          "json()"
+        ]
+      }
     },
     {
       "id": "web-10",
@@ -394,7 +492,16 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "commit حفظ محلي؛ push هو اللي بيرفع للسيرفر."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 3,
+        "need": [
+          "git add",
+          "git commit",
+          "git push"
+        ]
+      }
     }
   ]
 });

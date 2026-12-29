@@ -639,7 +639,7 @@ window.ACADEMY_PATHS.push({
       "check": {
         "lang": "javascript",
         "starter": "const LETTERS = \"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789\";\nconst WITH_SYMBOLS = LETTERS + \"!@#$%^&*\";\n\nfunction generate(len = 14) {\n  const pool = WITH_SYMBOLS;\n  let out = \"\";\n  for (let i = 0; i < len; i++) {\n    out += pool[Math.floor(Math.random() * pool.length)];\n  }\n  return out;\n}\n\nconsole.log(generate(14));\n",
-        "assert": "generate(14, false).length === 14 && !/[!@#$%^&*]/.test(generate(14, false)) && /[!@#$%^&*]/.test(generate(14, true))"
+        "assert": "Array.from({length:20},()=>generate(14,true)).some((s)=>/[!@#$%^&*]/.test(s)) && Array.from({length:20},()=>generate(14,false)).every((s)=>!/[!@#$%^&*]/.test(s)) && generate(14,false).length === 14"
       }
     },
     {
