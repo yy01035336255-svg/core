@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.14";
+  var CONTENT_V = "5.16";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -547,7 +547,17 @@
     });
   }
 
+  /* أيقونة مرسومة بدل الإيموجي: بنبعت المفتاح ("trophy") أو الإيموجي القديم */
+  function iconOf(v) {
+    if (window.ACADEMY_ICON) {
+      var s = window.ACADEMY_ICON(String(v || ""));
+      if (s) return s;
+    }
+    return "";
+  }
+
   function renderInto(html) {
+    if (window.ACADEMY_ICONIFY) html = window.ACADEMY_ICONIFY(html);
     app.innerHTML = html;
     latinize(app);
   }
@@ -1178,7 +1188,7 @@
     var F = UI.fav || {};
     var html = '<section class="lessons">';
     html += '<div class="lessons-head"><a class="icon-btn" href="#/" aria-label="رجوع">‹</a><h1>' + esc(F.title || "المفضلة") + "</h1></div>";
-    html += '<div class="fav-wrap"><div class="fav-empty"><div class="fe-ico">⭐</div>';
+    html += '<div class="fav-wrap"><div class="fav-empty"><div class="fe-ico">'+iconOf("star")+'</div>';
     html += "<b>" + esc(F.emptyTitle || "لسه مفيش حاجة في المفضلة") + "</b>";
     html += "<p>" + esc(F.emptySub || "") + "</p>";
     html += "</div></div></section>";
@@ -1191,7 +1201,7 @@
     var html = '<section class="lessons">';
     html += '<div class="lessons-head"><a class="icon-btn" href="#/me" aria-label="رجوع">‹</a><h1>' + esc(I.title || "") + "</h1></div>";
     if (I.empty) {
-      html += '<div class="fav-empty"><div class="fe-ico">🔔</div><b>' + esc(I.empty) + "</b></div>";
+      html += '<div class="fav-empty"><div class="fe-ico">'+iconOf("bell")+'</div><b>' + esc(I.empty) + "</b></div>";
     } else {
       html += '<div class="me-box">';
       (I.body || []).forEach(function (line) { html += '<p class="me-line">' + esc(line) + "</p>"; });
@@ -2402,8 +2412,8 @@
         html += '<a href="' + esc(m.href) + '"><span class="mm-ico">' + esc(m.icon) + "</span> " + esc(m.title) + '<span class="mm-ar">‹</span></a>';
       }
     });
-    if (role === "teacher") html += '<a href="#/teacher"><span class="mm-ico">👥</span> طلابـي <span class="mm-ar">‹</span></a>';
-    if (role === "owner") html += '<a href="#/owner"><span class="mm-ico">🛡️</span> إدارة المنصة <span class="mm-ar">‹</span></a>';
+    if (role === "teacher") html += '<a href="#/teacher"><span class="mm-ico">'+iconOf("user")+'</span> طلابـي <span class="mm-ar">‹</span></a>';
+    if (role === "owner") html += '<a href="#/owner"><span class="mm-ico">'+iconOf("info")+'</span> إدارة المنصة <span class="mm-ar">‹</span></a>';
     html += "</div>";
 
     if (role === "student") {

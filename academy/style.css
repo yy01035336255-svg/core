@@ -776,3 +776,14 @@ body{
 /* عناوين أثقل */
 h1,.sec-h{font-weight:900;letter-spacing:-.3px}
 .sec-h{font-size:1.05rem;margin:18px 0 10px}
+
+/* الأيقونات المرسومة */
+svg.ic{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.18em;flex:0 0 auto}
+.ic-wrap{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.18em}
+.ic-wrap svg.ic{width:1.15em;height:1.15em}
+.ht-ico svg.ic{width:2rem;height:2rem}
+.hr-ico svg.ic{width:1.55rem;height:1.55rem}
+.mm-ico svg.ic{width:1.2rem;height:1.2rem}
+.tabbar .ti svg.ic{width:1.45rem;height:1.45rem}
+.fe-ico svg.ic{width:3rem;height:3rem}
+.home-hero .hh-go svg.ic{width:1em;height:1em}
