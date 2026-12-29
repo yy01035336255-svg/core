@@ -130,16 +130,24 @@ function accessIndexId(hash: string): string {
 /* مين اللي بينده؟                                                    */
 /* ------------------------------------------------------------------ */
 
-export async function resolveCaller(req: Request, env: any, ctx?: any): Promise<Caller | null> {
+/* نتيجة قراءة التوكن: توكن شغال، أو مفيش توكن خالص، أو **مش قادرين نقرا**
+   (فشل قراءة من قاعدة البيانات). التالت مش «مش مسجل دخول» — كان بيتقال
+   كده وده بيضلّل: المستخدم يشوف «سجّل الدخول» وهو مسجل، والتوكن سليم.
+   (اتشاف ٢٩/١٢: نفس التوكن رجّع ok مرة وبعدها 401 sign_in_required.) */
+export type CallerLookup = { caller: Caller | null; lookup: "ok" | "none" | "failed" };
+
+export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): Promise<CallerLookup> {
   const bearer = bearerOf(req);
-  if (!bearer) return null;
+  if (!bearer) return { caller: null, lookup: "none" };
 
   if (isAccessTokenShape(bearer)) {
     const hash = await sha256(bearer.trim());
     let rows: any[] = [];
+    let readFailed = false;
     try {
       rows = await queryEq(env, ACCESS, "hash", hash, { limit: 5 });
     } catch (error) {
+      readFailed = true;
       /* ما نبلعش السبب: بيتسجل عشان يتشخص من لوج الـworker */
       console.error("[tokens] access lookup failed", String((error && (error as any).message) || error).slice(0, 240));
     }
@@ -149,38 +157,52 @@ export async function resolveCaller(req: Request, env: any, ctx?: any): Promise<
       try {
         const direct = await readDoc(env, ACCESS, accessIndexId(hash));
         if (direct && direct.status === "active" && direct.uid) row = direct;
+        readFailed = false;
       } catch (error) {
+        readFailed = true;
         console.error("[tokens] access index read failed", String((error && (error as any).message) || error).slice(0, 240));
       }
     }
-    if (!row || !row.uid) return null;
+    if (!row || !row.uid) return { caller: null, lookup: readFailed ? "failed" : "none" };
     /* عدّاد التوكن: كتابة واحدة خفيفة، من غير ما النداء يستناها */
     const bump = bumpAccessUse(env, row);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(bump);
     else await bump;
     return {
-      uid: String(row.uid),
-      email: String(row.email || ""),
-      name: String(row.name || nameFromEmail(row.email)),
-      kind: "access",
-      /* توكن وصول صادر بموافقة المالك: مش مربوط بإيميل، فمفيش إيميل يتفحص */
-      emailVerified: true,
-      accessId: String(row.id || ""),
+      lookup: "ok",
+      caller: {
+        uid: String(row.uid),
+        email: String(row.email || ""),
+        name: String(row.name || nameFromEmail(row.email)),
+        kind: "access",
+        /* توكن وصول صادر بموافقة المالك: مش مربوط بإيميل، فمفيش إيميل يتفحص */
+        emailVerified: true,
+        accessId: String(row.id || ""),
+      },
     };
   }
 
   try {
     const user = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
     return {
-      uid: user.uid,
-      email: user.email,
-      name: nameFromEmail(user.email),
-      kind: "member",
-      emailVerified: user.emailVerified === true,
+      lookup: "ok",
+      caller: {
+        uid: user.uid,
+        email: user.email,
+        name: nameFromEmail(user.email),
+        kind: "member",
+        emailVerified: user.emailVerified === true,
+      },
     };
   } catch {
-    return null;
+    return { caller: null, lookup: "none" };
   }
+}
+
+/* الواجهة القديمة زي ما هي — بترجّع اللي بينده أو null */
+export async function resolveCaller(req: Request, env: any, ctx?: any): Promise<Caller | null> {
+  const found = await resolveCallerDetailed(req, env, ctx);
+  return found.caller;
 }
 
 async function ensureMember(env: any, caller: Caller): Promise<any> {
