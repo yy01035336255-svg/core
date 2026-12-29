@@ -103,6 +103,8 @@
   var REG = {};
 
   function register(def) {
+    /* المخزن اللي الفعل ده بيكتب فيه — اللوحة (KV محلي) ولا Firestore */
+    if (def && !def.store) def.store = "local";
     if (!def || !def.id || !def.title) return false;
     var id = String(def.id);
     REG[id] = {

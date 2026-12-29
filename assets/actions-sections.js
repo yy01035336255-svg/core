@@ -17,6 +17,13 @@
   var PH = root.PH = root.PH || {};
   var A = PH.actions;
   if (!A || typeof A.register !== "function") return;
+  /* كل الأفعال هنا بتقرا وتكتب في Firestore مباشرة — بنعلّمها عشان
+     الوكيل يفضّلها على فعل قديم بيخزّن محلي لما الاتنين يتساووا. */
+  var registerRaw = A.register.bind(A);
+  A.register = function (def) {
+    if (def && !def.store) def.store = "firestore";
+    return registerRaw(def);
+  };
 
   var ITEMS = "pharmacy_items";
   var SUPPLIERS = "pharmacy_suppliers";
@@ -27,6 +34,19 @@
       return Promise.reject(new Error("طبقة الـAPI مش متحمّلة على الصفحة دي"));
     }
     return root.YC.rest(path, opts);
+  }
+  /* تأكيد الكتابة: بنقرا الصف من السيرفر بعد الكتابة. لو مش لاقينه،
+     الفعل ميقولش «تم» — يقول إنه نفّذ بس مش متأكد. */
+  function verifyRow(table, id) {
+    if (!id) return Promise.resolve(false);
+    try { root.YC_FORCE_FRESH = true; } catch (e) {}
+    return rest("/rest/v1/" + table + "?id=eq." + encodeURIComponent(id) + "&select=id").then(function (rows) {
+      try { root.YC_FORCE_FRESH = false; } catch (e) {}
+      return !!(rows && rows.length);
+    }, function () {
+      try { root.YC_FORCE_FRESH = false; } catch (e) {}
+      return false;
+    });
   }
   function ok(text, data) { return { ok: true, text: text, data: data || null }; }
   function no(text, data) { return { ok: false, text: text, data: data || null }; }
@@ -103,7 +123,10 @@
           created_at: new Date().toISOString()
         };
         return rest("/rest/v1/" + ITEMS, { method: "POST", body: [row] }).then(function () {
-          return ok("اتضاف «" + name + "» بكمية " + money(row.qty) + " وسعر " + money(row.price) + ".", row);
+          return verifyRow(ITEMS, row.id).then(function (there) {
+            if (!there) return no("نفّذت الطلب بس مش لاقي «" + name + "» في البيانات — مش متأكد إنه اتسجل.");
+            return ok("اتضاف «" + name + "» بكمية " + money(row.qty) + " وسعر " + money(row.price) + ".", row);
+          });
         });
       });
     }

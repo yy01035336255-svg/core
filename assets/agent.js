@@ -3165,6 +3165,7 @@
         params: params,
         kw: kw,
         actionId: a.id,
+        store: a.store || "",
         run: function (text) {
           var A2 = actionsApi();
           if (!A2) return { ok: false, text: "جدول الأفعال مش متحمّل." };
@@ -3287,7 +3288,14 @@
     var bestScore = 0;
     TOOL_ORDER.forEach(function (id) {
       var s = scoreTool(id, text);
-      if (s > bestScore) { bestScore = s; best = id; }
+      /* لو الاتنين بنفس الوزن: Firestore بيكسب على المخزن المحلي، عشان
+         الأمر مايتنفّذش على بيانات الشاشات مش شايفاها. */
+      var better = s > bestScore;
+      if (!better && s === bestScore && s >= 2 && best) {
+        var a = TOOLS[id] || {}, b = TOOLS[best] || {};
+        if (a.store === "firestore" && b.store !== "firestore") better = true;
+      }
+      if (better) { bestScore = s; best = id; }
     });
     return bestScore >= 2 ? best : "";
   }
