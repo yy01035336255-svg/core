@@ -6,7 +6,7 @@ const inSec = (list, id) => list.filter(x => x.section === id);
 const enc = encodeURIComponent;
 function secCard(s) {
   const cs = inSec(C.courses, s.id), n = cs.flatMap(lessons).length;
-  return `<a class="card sec" href="#section/${enc(s.id)}">${url(s.image) ? `<img src="${url(s.image)}" alt="" loading="lazy">` : `<i aria-hidden="true">${esc(s.icon)}</i>`}<span><h2>${esc(s.title)}</h2><p>${esc(s.desc)}</p><small class="muted">${esc(s.level)} | ${cs.length ? cs.length + ' دورة' : 'لا توجد دورات بعد'}${n ? ' | ' + n + ' درس' : ''}</small><b class="badge">استكشف القسم</b></span></a>`;
+  return `<a class="card sec" href="#section/${enc(s.id)}">${url(s.image) ? `<img src="${url(s.image)}" alt="" loading="lazy">` : `<i class="i-${esc(s.id)}" aria-hidden="true">${svg(I[s.id] || I.code)}</i>`}<span><h2>${esc(s.title)}</h2><p>${esc(s.desc)}</p><small class="muted">${esc(s.level)} | ${cs.length ? cs.length + ' دورة' : 'لا توجد دورات بعد'}${n ? ' | ' + n + ' درس' : ''}</small><b class="badge">استكشف القسم</b></span></a>`;
 }
 function results() {
   if (!Object.values(X).some(Boolean)) return C.sections.map(secCard).join('') || empty('لا توجد أقسام');

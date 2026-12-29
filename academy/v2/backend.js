@@ -27,6 +27,7 @@
       name: u.name || "",
       username: u.code || "",
       email: u.email || "",
+      role: u.role || "student",
       level: levelLabel(u),
       joinedAt: u.createdAt || "",
       avatar: C.absUrl ? C.absUrl(av) : av,

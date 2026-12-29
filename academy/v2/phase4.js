@@ -16,7 +16,7 @@ function favList() {
   if (!all().length) return `<div class="card empty">${ROBOT}<h2>لم تضف أي شيء إلى مفضلتك بعد</h2><p class="muted">ابدأ باستكشاف الأكاديمية واحفظ المحتوى الذي تريد الرجوع إليه لاحقاً.</p><a class="btn gold" style="display:block" href="#sections">استكشف الأكاديمية</a></div>`;
   return all().filter(i => (V.type === 'الكل' || i.group === V.type) && i.x.title.toLowerCase().includes(V.q.trim().toLowerCase()))
     .sort((a, b) => V.order === 'new' ? b.at.localeCompare(a.at) : a.at.localeCompare(b.at))
-    .map(i => `<article class="card favc"><h2>${esc(i.x.icon || '★')} ${esc(i.x.title)}</h2><p>${esc(i.x.desc)}</p><small class="muted">${esc([i.type, secName(i.sec)].filter(Boolean).join(' | '))}</small><a class="btn gold" style="display:block;text-align:center" href="#${i.href}">فتح</a><button class="btn" data-act="fav" data-id="${esc(i.k)}">إزالة من المفضلة</button></article>`).join('') || empty('لا توجد عناصر مطابقة');
+    .map(i => `<article class="card favc"><h2>${'★'} ${esc(i.x.title)}</h2><p>${esc(i.x.desc)}</p><small class="muted">${esc([i.type, secName(i.sec)].filter(Boolean).join(' | '))}</small><a class="btn gold" style="display:block;text-align:center" href="#${i.href}">فتح</a><button class="btn" data-act="fav" data-id="${esc(i.k)}">إزالة من المفضلة</button></article>`).join('') || empty('لا توجد عناصر مطابقة');
 }
 PAGES.favorites = ['المفضلة', () => `<p style="text-align:center">★ كل ما تفضله في مكان واحد</p><input type="search" id="fq" placeholder="ابحث في المفضلة" value="${esc(V.q)}"><div class="chips">${FT.map(t => `<button data-act="fchip" data-id="${t}" aria-pressed="${V.type === t}">${t}</button>`).join('')}</div><select id="forder" aria-label="الترتيب"><option value="new">الأحدث إضافة</option><option value="old" ${V.order === 'old' ? 'selected' : ''}>الأقدم إضافة</option></select><div id="flist">${favList()}</div>`];
 ACT.fchip = el => { V.type = el.dataset.id; render(); };
@@ -36,4 +36,7 @@ wrap('project', (h, id) => C.projects.some(p => p.id === id) ? h + favBtn('proje
 wrap('tools', h => h + favBtn('tool/playground'));
 wrap('account', h => h.replace('</section>', '</section>' + link('achievements', 'تقدمي الدراسي', overall() + '% من الدروس المتاحة')));
 wrap('', h => h.replace('شاهد تقدمك', 'تقدمك ' + overall() + '%'));
+// رابط لوحة التحكم: للمسؤول فقط (محلياً: على جهاز التطوير فقط)
+const isAdmin = () => API.local ? ['localhost', '127.0.0.1'].includes(location.hostname) : user?.role === 'admin';
+wrap('settings', h => isAdmin() ? h + '<a class="btn gold" style="display:block;text-align:center" href="admin.html">لوحة التحكم</a>' : h);
 load();
