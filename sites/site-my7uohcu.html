@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مستر يوسف - أداة عرض السعر الاحترافية</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f8;
+            --card-bg: #ffffff;
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --accent: #3182ce;
+            --accent-hover: #2b6cb0;
+            --success: #38a169;
+            --success-hover: #2f855a;
+            --border: #e2e8f0;
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 24px;
+            margin-top: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            background: #fff;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.1);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .divider {
+            height: 1px;
+            background-color: var(--border);
+            margin: 20px 0;
+        }
+
+        .summary-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .summary-row.total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-primary);
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+            margin-top: 10px;
+            margin-bottom: 0;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--success-hover);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            background: #2d3748;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            .container {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>📊 أداة عرض السعر</h1>
+            <p>احسب تكلفة مشروعك بدقةجهّز عرض سعرك للعميل بثوانٍ</p>
+        </header>
+
+        <div class="form-group">
+            <label for="projectName">اسم المشروع</label>
+            <input type="text" id="projectName" placeholder="مثال: تطبيق موبايل، هوية ويزئية..." value="تصميم واجهات موقع إلكتروني">
+        </div>
+
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="hoursCount">عدد ساعات الشغل</label>
+                <input type="number" id="hoursCount" min="0" value="20">
+            </div>
+            <div class="form-group">
+                <label for="hourRate">سعر الساعة (ج.م)</label>
+                <input type="number" id="hourRate" min="0" value="250">
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="form-group">
+                <label for="revCount">عدد المراجعات (التعديلات)</label>
+                <input type="number" id="revCount" min="0" value="2">
+            </div>
+            <div class="form-group">
+                <label for="revRate">سعر المراجعة الإضافية (ج.م)</label>
+                <input type="number" id="revRate" min="0" value="150">
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="summary-card">
+            <div class="summary-row">
+                <span>تكلفة الشغل الأساسي:</span>
+                <span id="resWork">0 ج.م</span>
+            </div>
+            <div class="summary-row">
+                <span>تكلفة المراجعات:</span>
+                <span id="resRevs">0 ج.م</span>
+            </div>
+            <div class="summary-row">
+                <span>المبلغ قبل الضريبة:</span>
+                <span id="resSubtotal">0 ج.م</span>
+            </div>
+            <div class="summary-row">
+                <span>ضريبة القيمة المضافة (14%):</span>
+                <span id="resTax">0 ج.م</span>
+            </div>
+            <div class="summary-row total">
+                <span>الإجمالي النهائي:</span>
+                <span id="resTotal">0 ج.م</span>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" id="copyBtn">
+            📋 انسخ عرض السعر
+        </button>
+    </div>
+
+    <div class="toast" id="toast">تم نسخ عرض السعر بنجاح! 🎉</div>
+
+    <script>
+        const projectNameInput = document.getElementById('projectName');
+        const hoursCountInput = document.getElementById('hoursCount');
+        const hourRateInput = document.getElementById('hourRate');
+        const revCountInput = document.getElementById('revCount');
+        const revRateInput = document.getElementById('revRate');
+
+        const resWork = document.getElementById('resWork');
+        const resRevs = document.getElementById('resRevs');
+        const resSubtotal = document.getElementById('resSubtotal');
+        const resTax = document.getElementById('resTax');
+        const resTotal = document.getElementById('resTotal');
+        const copyBtn = document.getElementById('copyBtn');
+        const toast = document.getElementById('toast');
+
+        function formatCurrency(amount) {
+            return amount.toLocaleString('en-US') + ' ج.م';
+        }
+
+        function calculate() {
+            const hours = parseFloat(hoursCountInput.value) || 0;
+            const hourRate = parseFloat(hourRateInput.value) || 0;
+            const revs = parseFloat(revCountInput.value) || 0;
+            const revRate = parseFloat(revRateInput.value) || 0;
+
+            const workCost = hours * hourRate;
+            const revsCost = revs * revRate;
+            const subtotal = workCost + revsCost;
+            const tax = subtotal * 0.14;
+            const total = subtotal + tax;
+
+            resWork.textContent = formatCurrency(workCost);
+            resRevs.textContent = formatCurrency(revsCost);
+            resSubtotal.textContent = formatCurrency(subtotal);
+            resTax.textContent = formatCurrency(tax);
+            resTotal.textContent = formatCurrency(total);
+
+            return {
+                projectName: projectNameInput.value || 'بدون اسم',
+                hours,
+                hourRate,
+                revs,
+                revRate,
+                workCost,
+                revsCost,
+                subtotal,
+                tax,
+                total
+            };
+        }
+
+        [projectNameInput, hoursCountInput, hourRateInput, revCountInput, revRateInput].forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const data = calculate();
+            
+            const textToCopy = `مرحباً بك! 
+إليك تفاصيل عرض السعر الخاص بمشروع: "${data.projectName}"
+
+- تكلفة الشغل الأساسي (${data.hours} ساعة × ${data.hourRate} ج.م): ${formatCurrency(data.workCost)}
+- تكلفة المراجعات (${data.revs} مراجعات × ${data.revRate} ج.م): ${formatCurrency(data.revsCost)}
+- المبلغ قبل الضريبة: ${formatCurrency(data.subtotal)}
+- ضريبة القيمة المضافة (14%): ${formatCurrency(data.tax)}
+----------------------------------
+الإجمالي النهائي: ${formatCurrency(data.total)}
+
+بانتظار ردكم لنبدأ العمل فوراً! ✨`;
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2500);
+            });
+        });
+
+        // التشغيل الأولي
+        calculate();
+    </script>
+</body>
+</html>
