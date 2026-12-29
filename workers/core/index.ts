@@ -25,6 +25,7 @@ import { isAccessTokenShape } from "./token-core.ts";
 import ask from "./ask.ts";
 import { routeRun } from "./route.ts";
 import { academyRoute } from "./academy.ts";
+import { socialRoute, socialTick } from "./social/index.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 
@@ -43,7 +44,7 @@ export interface Env {
 }
 
 /* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy"];
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
@@ -66,6 +67,7 @@ const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
    بأكشنز list/runs/ping/types) تفضل شغالة. */
 const WRITE_PATHS = [
   "/api/settings/keys",
+  "/api/social",
   "/api/permissions/agent",
   "/api/permissions/disconnect",
   "/api/permissions/google/start",
@@ -319,6 +321,11 @@ export default {
        بيدخل هنا، والدالة نفسها بتتحقق من التوكن ومن الدور جواها. */
     if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
 
+    /* ---------- النشر اليومي: /api/social ----------
+       قبل بوابة الجلسة عن قصد: كل حساب Firebase = عميل (tenant) لوحده،
+       والمسار بيتحقق من التوكن جواه وبيعزل كل عميل بمستنده. */
+    if (route === "api" && sub === "social") return await socialRoute(req, env, url);
+
     const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
     const ctx = { user, uid: appUserId(env, user), ip };
     /* ---------- حارس email_verified ----------
@@ -537,6 +544,7 @@ export default {
       try { await tickSchedules(env); } catch { /* دورة فاشلة مش بتوقف اللي بعدها */ }
       try { await runQueue(env, 5); } catch { /* نفس الحكاية */ }
       try { await runDueAutomations(env); } catch { /* الأتمتة المجدولة مش حرجة */ }
+      try { await socialTick(env); } catch { /* النشر اليومي مش حرج */ }
       try { await runAlmostasharChecks(env); } catch { /* فحص المستشار مش حرج */ }
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
       // جسر التقرير اليومي: كل ١٠ دقايق بيحاول، والكتابة نفسها مرة واحدة في اليوم.

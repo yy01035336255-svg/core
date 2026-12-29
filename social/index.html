@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="النشر اليومي: منشور واحد بيتولد كل يوم، بيتنشر على تيك توك وفيسبوك ويوتيوب، والتقرير بيوصلك على واتساب.">
+<title>النشر اليومي — مستر يوسف</title>
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body>
+
+<header class="top">
+  <a class="back" href="../app/">رجوع للوحة</a>
+  <h1>النشر اليومي</h1>
+  <p class="sub">منشور واحد كل يوم → تيك توك · فيسبوك · يوتيوب · والتقرير على واتساب. كل حساب بيتوصّل مرة واحدة، وبعدها خطوة إعداد مش إعادة بناء.</p>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<main>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>المنشور النهاردة</h2>
+      <span class="chip" id="post-chip">…</span>
+    </div>
+    <p class="hint" id="post-source">…</p>
+    <label class="f" style="margin-top:6px">
+      <span>الكابشن (لو سيبته فاضي، المحرك بياخد فكرة من بنك الأفكار ويكتبها)</span>
+      <textarea id="caption" placeholder="اكتب الكابشن اللي يتنشر…"></textarea>
+    </label>
+    <div class="grid">
+      <label class="f"><span>عنوان الفيديو (يوتيوب)</span><input id="title" type="text" placeholder="عنوان قصير"></label>
+      <label class="f"><span>هاشتاجات</span><input id="hashtags" type="text" placeholder="برمجة, أتمتة"></label>
+    </div>
+    <label class="f" style="margin-top:10px">
+      <span>مكتبة الوسائط — رابط في كل سطر (فيديو MP4 أو صورة). الوسيط بيدور كل يوم.</span>
+      <textarea id="media" placeholder="https://…/video.mp4"></textarea>
+    </label>
+    <div class="row-actions">
+      <button class="btn" id="save-post" type="button">احفظ المنشور</button>
+      <button class="btn" id="dry-run" type="button">جرّب من غير نشر</button>
+      <button class="btn primary" id="live-run" type="button">شغّل وانشر دلوقتي</button>
+    </div>
+    <pre class="out" id="run-out" hidden></pre>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>الحسابات</h2>
+      <span class="chip" id="conn-count">…</span>
+    </div>
+    <p class="hint">كل منصة لوحدها. المفاتيح بتتخزن مشفّرة على السيرفر ومابترجعش في أي رد — بس آخر ٤ حروف.</p>
+    <div id="platforms"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>التقرير اليومي</h2>
+      <span class="chip" id="digest-chip">…</span>
+    </div>
+    <p class="hint">أرقام المنصة + أرقام كل منصة، رسالة واحدة على واتساب كل يوم.</p>
+    <pre class="out ar" id="digest">…</pre>
+    <div class="row-actions">
+      <button class="btn" id="digest-refresh" type="button">معاينة</button>
+      <button class="btn primary" id="digest-send" type="button">ابعت على واتساب</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>الجدولة</h2>
+      <span class="chip" id="sched-chip">…</span>
+    </div>
+    <p class="hint">الشغل بيتم على السيرفر (cron كل دقيقة) — مفيش حاجة محتاجة المتصفح مفتوح.</p>
+    <div class="switches" id="sched-platforms"></div>
+    <div class="grid" style="margin-top:10px">
+      <label class="f"><span>ميعاد النشر (بتوقيت القاهرة)</span><input id="at-time" type="text" placeholder="09:00"></label>
+      <label class="f"><span>التشغيل اليومي</span>
+        <select id="enabled" class="btn" style="padding:9px 10px">
+          <option value="off">متوقف</option>
+          <option value="on">شغّال</option>
+        </select>
+      </label>
+    </div>
+    <div class="row-actions"><button class="btn primary" id="save-sched" type="button">احفظ الجدولة</button></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>آخر التشغيلات</h2><span class="chip" id="runs-chip">…</span></div>
+    <div class="runs" id="runs"></div>
+  </section>
+
+</main>
+
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
