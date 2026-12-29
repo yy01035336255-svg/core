@@ -68,14 +68,14 @@
     "🎧": "headset", "ℹ": "info", "ℹ️": "info", "🚪": "logout", "✓": "check", "✅": "check",
     "📊": "chart", "📌": "pin", "💻": "laptop", "🤖": "robot", "🧩": "puzzle", "🔍": "search",
     "🗑": "trash", "🗑️": "trash", "⬇": "download", "⬇️": "download", "⬆": "upload", "⬆️": "upload",
-    "👑": "crown", "👏": "sparkle", "❌": "close", "🎓": "cap", "📘": "book", "✍": "pen", "🧠": "brain", "🔥": "fire", "📝": "clipboard", "🧪": "flask", "🔄": "refresh", "📷": "camera", "️": "", "←": "back", "→": "next", "‹": "back", "›": "next"
+    "👑": "crown", "👏": "sparkle", "❌": "close", "🎓": "cap", "📘": "book", "✍": "pen", "🧠": "brain", "🔥": "fire", "📝": "clipboard", "🧪": "flask", "🔄": "refresh", "📷": "camera", "←": "back", "→": "next", "‹": "back", "›": "next"
   };
 
   function icon(name, extra) {
     if (!name) return "";
     if (I[name]) return I[name].replace("<svg ", "<svg " + (extra ? extra + " " : ""));
     if (MAP[name] && I[MAP[name]]) return icon(MAP[name], extra);
-    return "";
+    return ""; /* مش معروف = مفيش رسم، ومفيش نص غريب */
   }
 
   /* بيحوّل أي إيموجي قديم في نص HTML لأيقونة مرسومة */
@@ -85,8 +85,10 @@
     var out = html;
     for (var i = 0; i < KEYS.length; i++) {
       var k = KEYS[i];
+      var svgHtml = I[MAP[k]];
+      if (!svgHtml) continue; /* مدخل فاضي أو مش معروف: مانرسمش حاجة خالص */
       if (out.indexOf(k) === -1) continue;
-      out = out.split(k).join('<span class="ic-wrap">' + I[MAP[k]] + "</span>");
+      out = out.split(k).join('<span class="ic-wrap">' + svgHtml + "</span>");
     }
     return out;
   }
