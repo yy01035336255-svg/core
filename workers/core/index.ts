@@ -53,6 +53,12 @@ const LIMITS = {
 
 const LIMITED_A11Y = ["poll", "report"];
 
+/* الحارس: أي كتابة من توكن إيميله مش متحقَّق بترجع 403.
+   نفس حماية email_verified اللي كنا عايزينها في قواعد Firestore، بس في الكود
+   عشان مفيش خطر إن القواعد تقفل الدخول. استثناء واحد: صاحب المنصة بالـuid
+   (الـuid مش ممكن حد يزوّره)، فأي حساب تاني بإيميل شبه إيميله بيتصاد قبل الكتابة. */
+const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+
 /* المسارات اللي بتتقري/بتتكتب من غير جلسة (لينك الفورم، الموقع المنشور، API عامة) */
 const PUBLIC_ROUTES = ["forms", "site", "mini-api", "push", "oauth"];
 
@@ -312,6 +318,13 @@ export default {
     }
 
     if (req.method === "OPTIONS") return preflight();
+
+    /* ---------- حارس email_verified ----------
+       توكن إيميله مش متحقَّق: القراءة عادي، وأي كتابة 403.
+       الاستثناء: صاحب المنصة بالـuid (env.WORKER_UID) — الـuid مش بيتزوّر. */
+    if (user && !user.emailVerified && user.uid !== env.WORKER_UID && WRITE_METHODS.indexOf(req.method) !== -1) {
+      return routerJson({ error: "email_not_verified" }, 403);
+    }
 
     /* ---------- /api/model/generate: نداء موديل بمفتاح من خزنة التوكنات ----------
        اللي بينده: جلسة فايربيس (صاحب المنصة) أو توكن وصول pk_… (عضو).
