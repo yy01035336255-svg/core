@@ -60,3 +60,9 @@ body.ex-page{margin:0;background:var(--ex-bg);color:var(--ex-ink);font-family:va
 @media (max-width:360px){
   .ex-table{min-width:318px}
 }
+
+/* حالة «مفيش أصناف» وشريط الأصناف القديمة (٢٩/١٢/٢٠٢٦) */
+.ex-empty{padding:22px 10px;text-align:center;color:var(--ex-muted);font-size:.9rem}
+.ex-legacy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:12px 14px;border:1px solid var(--ex-line);border-radius:12px;background:#fff8dc;font-size:.86rem;font-weight:700}
+.ex-legacy span{flex:1 1 100%;font-weight:600}
+@media (min-width:520px){.ex-legacy span{flex:1 1 auto}}
