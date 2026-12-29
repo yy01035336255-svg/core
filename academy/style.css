@@ -205,7 +205,6 @@ mark{background:var(--yellow);color:var(--ink);border-radius:3px;padding:0 2px}
 .done-note{font-size:.8rem;color:var(--muted);margin-top:10px}
 
 /* ---------- الفوتر ---------- */
-/* الفوتر بيظهر بس في الشاشة اللي ليه — و[hidden] بتتغلب على display:flex */
 #legacy-foot[hidden]{display:none}
 .foot{border-top:1px solid var(--line);margin-top:24px;padding:18px 16px 34px;
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
