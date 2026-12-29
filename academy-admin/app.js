@@ -16,6 +16,7 @@
   var API = "https://api.github.com";
   var SRC = "academy/content/paths.json";
   var GEN_DIR = "academy/content/";
+  var K_CHAL_CACHE = "academyAdmin.challenges.v1";
   var K_TOKEN = "academyAdmin.token";
   var K_CACHE = "academyAdmin.cache.v1";
   var K_DRAFT = "academyAdmin.draft.v1";
@@ -105,6 +106,51 @@
         throw new Error("مش قادر أقرا المحتوى — مفيش نت ومفيش نسخة محفوظة");
       });
   }
+  var CHAL_PATH = "academy/content/challenges.json";
+
+  function loadChallenges() {
+    return fetch("../academy/content/challenges.json?v=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (text) {
+        S.chalBase = text;
+        S.chal = JSON.parse(text);
+        try { localStorage.setItem(K_CHAL_CACHE, JSON.stringify({ at: new Date().toISOString(), text: text })); } catch (e) {}
+        return S.chal;
+      })
+      .catch(function () {
+        try {
+          var c = JSON.parse(localStorage.getItem(K_CHAL_CACHE) || "null");
+          if (c && c.text) { S.chalBase = c.text; S.chal = JSON.parse(c.text); return S.chal; }
+        } catch (e) {}
+        S.chal = null;
+        return null;
+      });
+  }
+  function chalText() { return S.chal ? JSON.stringify(S.chal, null, 2) + "\n" : ""; }
+  function chalDirty() { return !!(S.chal && chalText() !== S.chalBase); }
+
+  var V2_PATH = "academy/content/v2.json";
+  var K_V2_CACHE = "academyAdmin.v2.v1";
+
+  function loadV2() {
+    return fetch("../academy/content/v2.json?v=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (text) {
+        S.v2Base = text; S.v2 = JSON.parse(text);
+        try { localStorage.setItem(K_V2_CACHE, JSON.stringify({ at: new Date().toISOString(), text: text })); } catch (e) {}
+        return S.v2;
+      })
+      .catch(function () {
+        try {
+          var c = JSON.parse(localStorage.getItem(K_V2_CACHE) || "null");
+          if (c && c.text) { S.v2Base = c.text; S.v2 = JSON.parse(c.text); return S.v2; }
+        } catch (e) {}
+        S.v2 = null; return null;
+      });
+  }
+  function v2Text() { return S.v2 ? JSON.stringify(S.v2, null, 2) + "\n" : ""; }
+  function v2Dirty() { return !!(S.v2 && v2Text() !== S.v2Base); }
+
   function loadExams() {
     return fetch("../academy/exams.json?v=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
@@ -136,6 +182,8 @@
   function targets() {
     var gen = ContentBuild.build(S.work, S.exams || { paths: {} });
     var out = [{ path: SRC, content: serializeFull() }];
+    if (S.chal) out.push({ path: CHAL_PATH, content: chalText() });
+    if (S.v2) out.push({ path: V2_PATH, content: v2Text() });
     Object.keys(gen).forEach(function (rel) {
       out.push({ path: GEN_DIR + rel, content: gen[rel] });
     });
@@ -146,6 +194,8 @@
     var b = ContentBuild.build(S.work, S.exams || { paths: {} });
     var out = [];
     if (serializeFull() !== (S.indent ? JSON.stringify(S.base, null, S.indent) : JSON.stringify(S.base))) out.push(SRC);
+    if (chalDirty()) out.push(CHAL_PATH);
+    if (v2Dirty()) out.push(V2_PATH);
     Object.keys(b).forEach(function (rel) {
       if (a[rel] !== b[rel]) out.push(GEN_DIR + rel);
     });
@@ -300,6 +350,53 @@
         });
       });
     });
+    /* المسارات التطبيقية والمشاريع (content/v2.json) */
+    if (S.v2) {
+      var tr = S.v2.tracks || {};
+      var lids2 = {};
+      (w.paths || []).forEach(function (p) { (p.lessons || []).forEach(function (l) { if (l.id) lids2[l.id] = 1; }); });
+      Object.keys(tr).forEach(function (pid) {
+        var arr = tr[pid] || [];
+        if (arr.length !== 3) warns.push("مسارات تطبيقية: " + pid + " فيه " + arr.length + " بدل ٣");
+        arr.forEach(function (t, i) {
+          var tag = "تطبيقي " + pid + " #" + (i + 1);
+          if (!String((t && t.title) || "").trim()) errs.push(tag + ": عنوان فاضي");
+          if (!String((t && t.goal) || "").trim()) errs.push(tag + ": هدف فاضي");
+          if (!Array.isArray(t && t.steps) || (t.steps || []).filter(function (x) { return String(x || "").trim(); }).length < 3) errs.push(tag + ": أقل من ٣ خطوات");
+          if (!String((t && t.deliver) || "").trim()) errs.push(tag + ": الناتج فاضي");
+          if (t && t.after && !lids2[t.after]) errs.push(tag + ": مربوط بدرس مش موجود (" + t.after + ")");
+        });
+      });
+      var pj = S.v2.projects || {};
+      Object.keys(pj).forEach(function (pid) {
+        var pr = pj[pid] || {};
+        if (!String(pr.title || "").trim()) errs.push("مشروع مسار " + pid + ": عنوان فاضي");
+        if (!String(pr.goal || "").trim()) warns.push("مشروع مسار " + pid + ": مفيش هدف");
+        if (!Array.isArray(pr.steps) || !pr.steps.length) warns.push("مشروع مسار " + pid + ": مفيش خطوات");
+      });
+    }
+
+    /* التحديات (content/challenges.json) */
+    if (S.chal) {
+      var items = S.chal.items || [];
+      var cids = {};
+      if (items.length < 12) warns.push("التحديات: " + items.length + " تحدي — الأكاديمية بتعرض ١٢");
+      items.forEach(function (c, i) {
+        var tag = "تحدي " + (i + 1) + (c && c.id ? " (" + c.id + ")" : "");
+        if (!c || !String(c.id || "").trim()) errs.push(tag + ": معرّف فاضي");
+        else if (cids[c.id]) errs.push("معرّف تحدي مكرر: " + c.id); else cids[c.id] = 1;
+        if (!String((c && c.title) || "").trim()) warns.push(tag + ": مفيش عنوان قصير");
+        if (!String((c && c.prompt) || "").trim()) errs.push(tag + ": «المطلوب» فاضي");
+        if (!String((c && c.starter) || "").trim()) warns.push(tag + ": مفيش كود بداية");
+        if (!String((c && c.hint) || "").trim()) warns.push(tag + ": مفيش تلميح");
+        var a = String((c && c.assert) || "").trim();
+        if (!a) errs.push(tag + ": مفيش شرط تحقق (assert)");
+        else { try { new Function("return (" + a + ")"); } catch (e) { errs.push(tag + ": شرط التحقق مش صيغة صحيحة — " + e.message); } }
+        var lv = (c && c.level) || "";
+        if (["مبتدئ", "متوسط", "متقدم"].indexOf(lv) < 0) warns.push(tag + ": المستوى «" + lv + "» مش واحد من مبتدئ/متوسط/متقدم");
+      });
+    }
+
     var nl = (w.paths || []).reduce(function (a, p) { return a + ((p.lessons || []).length); }, 0);
     if ((w.paths || []).length !== 10 || nl !== 100) {
       errs.push("بوابة النشر: لازم ١٠ مسارات و١٠٠ درس — عندك دلوقتي " + (w.paths || []).length + " مسار و" + nl + " درس. اختبارات الأكاديمية في النشر بتفترض الأرقام دي، فالنشر هيفشل.");
@@ -313,6 +410,97 @@
     });
     if (!errs.length) notes.push("المولّد هنا هو نفس مولّد build-content.mjs، واختبار parity في الريبو بيأكد إن مخرجهم متطابق بايت ببايت.");
     return { errs: errs, warns: warns, notes: notes };
+  }
+
+  function viewTracks() {
+    if (!S.v2) {
+      return '<div class="card"><p>ملف المسارات التطبيقية مش محمّل. جرّب «اقرا من اللايف».</p>' +
+        '<button type="button" class="btn" data-act="reload">اقرا من اللايف</button></div>';
+    }
+    var tr = S.v2.tracks || {};
+    var pids = Object.keys(tr);
+    var selP = S.sel.tp && tr[S.sel.tp] ? S.sel.tp : (pids[0] || null);
+    S.sel.tp = selP;
+    var arr = selP ? (tr[selP] || []) : [];
+    var sel = S.sel.t;
+    if (sel == null || !arr[sel]) sel = arr.length ? 0 : null;
+    S.sel.t = sel;
+    var t = sel == null ? null : arr[sel];
+
+    var html = '<div class="card"><div class="row"><strong>المسارات التطبيقية</strong>' +
+      '<span class="badge">' + arNum(pids.reduce(function (a, k) { return a + (tr[k] || []).length; }, 0)) + ' مسار</span>' +
+      (v2Dirty() ? '<span class="badge ok">فيه تعديل مش منشور</span>' : '<span class="badge">زي المنشور</span>') +
+      '<span class="muted small">' + esc(V2_PATH) + '</span></div><div class="list">';
+    pids.forEach(function (pid) {
+      html += '<button type="button" class="item' + (pid === selP ? " on" : "") + '" data-act="pick-tp" data-id="' + esc(pid) + '">' +
+        '<b>' + esc(pid) + '</b><span class="muted small">' + arNum((tr[pid] || []).length) + ' مسار تطبيقي</span></button>';
+    });
+    html += '</div></div>';
+
+    if (selP) {
+      html += '<div class="card"><div class="row"><strong>' + esc(selP) + '</strong>' +
+        '<span class="muted small">بعد أي درس بيظهر المسار</span></div><div class="list">';
+      arr.forEach(function (it, i) {
+        html += '<button type="button" class="item' + (i === sel ? " on" : "") + '" data-act="pick-t" data-i="' + i + '">' +
+          '<b>' + esc(it.title || ("# " + (i + 1))) + '</b><span class="muted small">بعد ' + esc(it.after || "?") + '</span></button>';
+      });
+      html += '</div></div>';
+    }
+
+    if (t) {
+      html += '<div class="card"><div class="row"><strong>' + esc(t.title || "مسار تطبيقي") + '</strong></div>';
+      html += '<label class="fld"><span>العنوان</span><input id="t-title" value="' + esc(t.title || "") + '"></label>';
+      html += '<label class="fld"><span>الهدف</span><textarea id="t-goal" rows="2">' + esc(t.goal || "") + '</textarea></label>';
+      html += '<label class="fld"><span>الخطوات (سطر لكل خطوة)</span><textarea id="t-steps" rows="5">' + esc((t.steps || []).join("\n")) + '</textarea></label>';
+      html += '<label class="fld"><span>الناتج</span><input id="t-deliver" value="' + esc(t.deliver || "") + '"></label>';
+      html += '<label class="fld"><span>بيظهر بعد درس (id)</span><input id="t-after" value="' + esc(t.after || "") + '"></label>';
+      html += '<div class="row"><button type="button" class="btn primary" data-act="save-t" data-i="' + sel + '">احفظ في المسودة</button></div></div>';
+    }
+    return html;
+  }
+
+  function viewChallenges() {
+    if (!S.chal) {
+      return '<div class="card"><p>ملف التحديات مش محمّل. جرّب «اقرا من اللايف».</p>' +
+        '<button type="button" class="btn" data-act="reload">اقرا من اللايف</button></div>';
+    }
+    var items = S.chal.items || [];
+    var sel = S.sel.c;
+    if (sel == null || !items[sel]) sel = items.length ? 0 : null;
+    S.sel.c = sel;
+    var c = sel == null ? null : items[sel];
+
+    var html = '<div class="card"><div class="row"><strong>التحديات</strong>' +
+      '<span class="badge">' + arNum(items.length) + ' تحدي</span>' +
+      (chalDirty() ? '<span class="badge ok">فيه تعديل مش منشور</span>' : '<span class="badge">زي المنشور</span>') +
+      '<span class="muted small">' + esc(CHAL_PATH) + '</span></div>';
+    html += '<div class="list">';
+    items.forEach(function (it, i) {
+      html += '<button type="button" class="item' + (i === sel ? " on" : "") + '" data-act="pick-ch" data-i="' + i + '">' +
+        '<b>' + esc(it.title || it.id || ("تحدي " + (i + 1))) + '</b>' +
+        '<span class="muted small">' + esc(it.level || "") + ' · ' + esc(it.id || "") + '</span></button>';
+    });
+    html += '</div>';
+    html += '<div class="row"><button type="button" class="btn sm" data-act="add-ch">+ تحدي جديد</button>' +
+      (c ? '<button type="button" class="btn sm ghost" data-act="del-ch" data-i="' + sel + '">امسح التحدي ده</button>' : '') + '</div></div>';
+
+    if (c) {
+      html += '<div class="card"><div class="row"><strong>' + esc(c.title || c.id || "تحدي") + '</strong>' +
+        '<span class="muted small">المعرّف: ' + esc(c.id || "") + '</span></div>';
+      html += '<label class="fld"><span>العنوان</span><input id="ch-title" value="' + esc(c.title || "") + '"></label>';
+      html += '<label class="fld"><span>المعرّف (id)</span><input id="ch-id" value="' + esc(c.id || "") + '"></label>';
+      html += '<label class="fld"><span>المستوى</span><select id="ch-level">' +
+        ["مبتدئ", "متوسط", "متقدم"].map(function (v) {
+          return '<option value="' + v + '"' + (c.level === v ? " selected" : "") + ">" + v + "</option>";
+        }).join("") + "</select></label>";
+      html += '<label class="fld"><span>المطلوب (بيظهر للطالب)</span><textarea id="ch-prompt" rows="3">' + esc(c.prompt || "") + '</textarea></label>';
+      html += '<label class="fld"><span>كود البداية</span><textarea id="ch-starter" rows="6" dir="ltr">' + esc(c.starter || "") + '</textarea></label>';
+      html += '<label class="fld"><span>شرط التحقق (assert) — لازم يكون تعبير JavaScript صحيح</span><textarea id="ch-assert" rows="3" dir="ltr">' + esc(c.assert || "") + '</textarea></label>';
+      html += '<label class="fld"><span>التلميح</span><textarea id="ch-hint" rows="2">' + esc(c.hint || "") + '</textarea></label>';
+      html += '<div class="row"><button type="button" class="btn primary" data-act="save-ch" data-i="' + sel + '">احفظ في المسودة</button>' +
+        '<button type="button" class="btn ghost" data-act="revert-ch" data-i="' + sel + '">رجّع زي المنشور</button></div></div>';
+    }
+    return html;
   }
 
   function viewCheck() {
@@ -557,6 +745,8 @@
     if (!S.work && S.tab === "content") {
       v.innerHTML = "<h1>المحتوى</h1>" + tokenCard() + '<div class="card plain"><p class="muted">بيتم تحميل المحتوى…</p></div>';
     } else if (S.tab === "content") v.innerHTML = viewContent();
+    else if (S.tab === "chal") v.innerHTML = viewChallenges();
+    else if (S.tab === "tracks") v.innerHTML = viewTracks();
     else if (S.tab === "check") v.innerHTML = viewCheck();
     else if (S.tab === "publish") v.innerHTML = viewPublish();
     else if (S.tab === "log") v.innerHTML = viewLog();
@@ -657,6 +847,54 @@
     }
     if (act === "drop-draft") { dropDraft(); render(); toast("اتمسحت المسودة", "ok"); return; }
 
+    if (act === "pick-tp") { S.sel.tp = b.getAttribute("data-id"); S.sel.t = null; render(); return; }
+    if (act === "pick-t") { S.sel.t = Number(b.getAttribute("data-i")); render(); return; }
+    if (act === "save-t") {
+      var ti = Number(b.getAttribute("data-i"));
+      var tp = S.sel.tp;
+      var tt = (S.v2.tracks[tp] || [])[ti];
+      if (!tt) return;
+      tt.title = ($("#t-title") || {}).value || "";
+      tt.goal = ($("#t-goal") || {}).value || "";
+      tt.steps = (($("#t-steps") || {}).value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+      tt.deliver = ($("#t-deliver") || {}).value || "";
+      tt.after = (($("#t-after") || {}).value || "").trim();
+      S.check = null; render(); toast("اتحفظ في المسودة (مش منشور)", "ok"); return;
+    }
+
+    if (act === "pick-ch") { S.sel.c = Number(b.getAttribute("data-i")); render(); return; }
+    if (act === "add-ch") {
+      S.chal.items = S.chal.items || [];
+      S.chal.items.push({ id: "c" + (S.chal.items.length + 1), title: "", level: "مبتدئ", prompt: "", starter: "", assert: "", hint: "" });
+      S.sel.c = S.chal.items.length - 1; S.check = null; render(); return;
+    }
+    if (act === "del-ch") {
+      var di = Number(b.getAttribute("data-i"));
+      if (!confirm("امسح التحدي ده من الملف؟ (التغيير بيتنشر بس لما تنشر)")) return;
+      S.chal.items.splice(di, 1); S.sel.c = 0; S.check = null; render(); return;
+    }
+    if (act === "save-ch") {
+      var si = Number(b.getAttribute("data-i"));
+      var it = S.chal.items[si];
+      if (!it) return;
+      it.title = ($("#ch-title") || {}).value || "";
+      it.id = (($("#ch-id") || {}).value || "").trim();
+      it.level = ($("#ch-level") || {}).value || "مبتدئ";
+      it.prompt = ($("#ch-prompt") || {}).value || "";
+      it.starter = ($("#ch-starter") || {}).value || "";
+      it.assert = ($("#ch-assert") || {}).value || "";
+      it.hint = ($("#ch-hint") || {}).value || "";
+      S.check = null; render(); toast("اتحفظ في المسودة (مش منشور)", "ok"); return;
+    }
+    if (act === "revert-ch") {
+      var ri = Number(b.getAttribute("data-i"));
+      try {
+        var baseChal = JSON.parse(S.chalBase);
+        if (baseChal.items[ri]) { S.chal.items[ri] = clone(baseChal.items[ri]); S.check = null; render(); toast("رجع زي المنشور", "ok"); }
+      } catch (e) { toast("مش قادر أرجّع: " + e.message, "bad"); }
+      return;
+    }
+
     if (act === "run-check") { S.check = runCheck(); render(); return; }
 
     if (act === "dry-run") {
@@ -699,6 +937,6 @@
 
   /* ---------- البداية ---------- */
   render();
-  Promise.all([loadContent(), loadExams()]).then(function () { render(); })
+  Promise.all([loadContent(), loadExams(), loadChallenges(), loadV2()]).then(function () { render(); })
     .catch(function (e) { render(); toast(e.message, "bad"); });
 })();
