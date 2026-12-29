@@ -453,6 +453,25 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("التصدير بيشمل qlog", /qlog: state\.qlog/.test(appSrc));
   ok("الاستيراد بيدمج qlog", /src\.qlog/.test(appSrc));
 
+  /* ---------- محور ٨: الأداء (تحميل مكتبات الـPDF عند الحاجة) ---------- */
+  const htmlSrc8 = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  ok("مكتبات الـPDF مش بتتحمّل مع الصفحة", !/html2canvas\.min\.js/.test(htmlSrc8) && !/jspdf\.umd\.min\.js/.test(htmlSrc8));
+  ok("فيه محمّل للمكتبات وقت الحاجة", /function loadPdfLibs/.test(appSrc) && /loadPdfLibs\(\)\.then/.test(appSrc));
+  ok("مكتبات الـPDF لسه في كاش الأوفلاين", /vendor\/html2canvas\.min\.js/.test(fs.readFileSync(path.join(dir, "sw.js"), "utf8")));
+  const cv8 = (appSrc.match(/CONTENT_V = "(\d+(?:\.\d+)?)"/) || [])[1] || "";
+  ok("نسخة الستايل مربوطة بنفس رقم النسخة", !!cv8 && htmlSrc8.indexOf("style.css?v=" + cv8) > -1, cv8);
+  const wCert8 = boot(JSON.stringify({ v: 1, lessons, quiz, exam: { js: { best: 9, total: 10, passed: true, at: "2026-12-01T00:00:00Z" } }, name: "طالب" }));
+  await tick();
+  go(wCert8, "#/c/js");
+  await tick(20);
+  const pbtn8 = wCert8.document.getElementById("print-btn");
+  ok("صفحة الشهادة فيها زرار طباعة", !!pbtn8);
+  if (pbtn8) pbtn8.click();
+  await tick(20);
+  const vend8 = [...wCert8.document.querySelectorAll('script[src*="vendor/"]')].map((s) => s.src);
+  ok("الضغط على الطباعة بيحمّل المكتبات", vend8.length >= 1 && vend8[0].indexOf("html2canvas") > -1, vend8);
+  ok("المكتبتين في قائمة التحميل", /html2canvas\.min\.js/.test(appSrc) && /PDF_LIBS = \[[^\]]*jspdf\.umd\.min\.js/.test(appSrc));
+
   /* ---------- النتيجة ---------- */
   if (fails.length) {
     console.error("FAIL " + fails.length + " | PASS " + pass);
