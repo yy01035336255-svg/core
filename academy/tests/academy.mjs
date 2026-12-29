@@ -19,7 +19,7 @@ const ok = (name, cond, extra) => {
 };
 
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
-const files = ["content-a", "content-b", "content-c", "content-d", "content-e", "cloud", "app"];
+const files = ["content-a", "content-b", "content-c", "content-d", "content-e", "icons", "cloud", "app"];
 
 /* جلسة حساب جاهزة للاختبارات — الأكاديمية من v4.0 بتحتاج حساب. */
 const SESSION_JSON = JSON.stringify({
@@ -264,7 +264,7 @@ print(json.dumps(errs, ensure_ascii=False))
   const wLazy = boot();
   await tick();
   ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 5 && wLazy.__requests.indexOf("content/index.json") > -1 && wLazy.__requests.indexOf("content/ui.json") > -1 && wLazy.__requests.indexOf("https://core.yy01035336255.workers.dev/api/academy/site") > -1 && !wLazy.__requests.some((u) => /^content\/paths\//.test(u)), wLazy.__requests);
-  ok("الرئيسية بتترسم ٤ مربعات من غير أي ملف مسار", wLazy.document.querySelectorAll(".home-tile").length === 4);
+  ok("الرئيسية فيها ٤ مربعات (الكروت اتنقلت للأقسام)", wLazy.document.querySelectorAll(".home-tile").length === 4);
   ok("الرئيسية بتعرض إجمالي ١٠٠ درس", /من 100 درس/.test(wLazy.document.body.textContent));
 
   wLazy.__requests = [];
