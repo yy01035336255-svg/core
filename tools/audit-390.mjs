@@ -60,7 +60,7 @@ const PROBE = String.raw`(() => {
       p = p.parentElement;
     }
     /* قايمة جانبية مقفولة (position:fixed بره الشاشة) مش باچ — دي مخبّية بقصد */
-    let f = el.parentElement, offCanvas = false;
+    let f = el, offCanvas = false;
     while (f && f !== document.documentElement) {
       if (getComputedStyle(f).position === "fixed") {
         const fr = f.getBoundingClientRect();
