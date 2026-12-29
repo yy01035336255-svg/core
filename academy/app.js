@@ -2499,7 +2499,7 @@
     return '<label class="me-avatar-lg" style="position:relative;cursor:pointer;display:grid;place-items:center;overflow:visible">' +
       inner +
       '<input type="file" accept="image/*" hidden id="me-av-pick">' +
-      '<span style="position:absolute;bottom:-2px;inset-inline-end:-2px;width:24px;height:24px;border-radius:50%;background:#d9a520;color:#241c00;display:grid;place-items:center;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.25)">📷</span>' +
+      '<span style="position:absolute;bottom:-2px;inset-inline-end:-2px;width:26px;height:26px;border-radius:50%;background:#ffc928;display:grid;place-items:center;box-shadow:0 1px 4px rgba(11,27,74,.3)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" fill="none" stroke="#0b1b4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg></span>' +
       "</label>";
   }
 
