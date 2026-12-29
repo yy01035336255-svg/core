@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.27";
+  var CONTENT_V = "5.28";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -3023,6 +3023,19 @@
       try { after = JSON.stringify(fresh); } catch (e) { after = ""; }
       if (before !== after) { state = fresh; render(); }
     }
+
+    /* جلسة قديمة أو حساب اتمسح: منسيبش المستخدم على شاشة ببيانات مش بتاعته.
+       بنسأل السيرفر مرة واحدة؛ لو رد 401 (الجلسة اتشالت) نرجّعه للدخول بسبب واضح. */
+    (function checkSession() {
+      var C = cloud();
+      if (!C || !signedIn() || typeof C.me !== "function") return;
+      C.me().then(function () {}, function () {
+        if (session()) return; /* فشل شبكة — الجلسة لسه موجودة، مانلمسش حاجة */
+        AUTH_ERR = "الجلسة انتهت أو الحساب مش موجود — سجّل دخول تاني.";
+        if (location.hash !== "#/login") { try { location.hash = "#/login"; } catch (e) {} }
+        viewLogin();
+      });
+    })();
 
     if (!api || typeof api.kvSet !== "function") { HYDRATED = true; draw(); return; }
 
