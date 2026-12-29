@@ -349,7 +349,7 @@ print(json.dumps(errs, ensure_ascii=False))
 
   const wChOld = boot(JSON.stringify({ v: 1, lessons: {}, quiz: {}, exam: {}, name: "" }));
   await tick();
-  ok("تقدّم قديم من غير challenges/xp/streak بيفتح عادي", wChOld.document.querySelectorAll(".tile").length === 10 && !!wChOld.document.querySelector(".pts"));
+  ok("تقدّم قديم من غير challenges/xp/streak بيفتح عادي", wChOld.document.querySelectorAll(".home-tile").length === 4 && !!wChOld.document.querySelector(".home-hero"));
 
   ok("التصدير بيشمل xp وbadges وstreak وchallenges", /xp: state\.xp/.test(appSrc) && /badges: state\.badges/.test(appSrc) && /streak: state\.streak/.test(appSrc) && /challenges: state\.challenges/.test(appSrc));
 
@@ -372,11 +372,11 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("فتح درس بيسجّل lastOpened", saved.lastOpened && saved.lastOpened.id === "js-3", saved.lastOpened);
   go(wLO, "#/");
   await tick();
-  ok("الرئيسية بتكمّل من آخر درس مفتوح", /كمّل من آخر درس/.test(wLO.document.body.textContent));
+  ok("الرئيسية بتكمّل من آخر درس مفتوح", !!wLO.document.querySelector('.home-hero a[href="#/l/js-3"]'));
 
   const wOld2 = boot(JSON.stringify({ v: 1, lessons: { "js-1": { done: true, at: "2026-12-01T00:00:00Z" } }, quiz: {}, exam: {}, name: "" }));
   await tick();
-  ok("نسخة قديمة من غير lastOpened بتفتح عادي", wOld2.document.querySelectorAll(".tile").length === 10 && /كمّل من/.test(wOld2.document.body.textContent));
+  ok("نسخة قديمة من غير lastOpened بتفتح عادي", wOld2.document.querySelectorAll(".home-tile").length === 4 && !!wOld2.document.querySelector('.home-hero a[href^="#/l/"]'));
 
   const appSrc2 = fs.readFileSync(path.join(dir, "app.js"), "utf8");
   ok("التصدير بيشمل lastOpened", /lastOpened: state\.lastOpened/.test(appSrc2));
@@ -422,7 +422,7 @@ print(json.dumps(errs, ensure_ascii=False))
 
   const wFailed = bootSync({ syncFails: true });
   await tick(20);
-  ok("السيرفر مش راضي: الصفحة بتشتغل عادي", wFailed.document.querySelectorAll(".tile").length === 10);
+  ok("السيرفر مش راضي: الصفحة بتشتغل عادي", wFailed.document.querySelectorAll(".home-tile").length === 4);
   ok("السيرفر مش راضي: رسالة واضحة للطالب", /مش قادرين نوصل للسيرفر/.test(wFailed.document.getElementById("data-note").textContent));
 
   /* ---------- محور ٣: سجل الأسئلة + تحليل الأداء ---------- */
@@ -498,7 +498,7 @@ print(json.dumps(errs, ensure_ascii=False))
 
   const wIn = boot(undefined, {});
   await tick();
-  ok("بحساب: الأكاديمية بتفتح", !wIn.document.getElementById("auth-go") && !!wIn.document.querySelector(".tile, .hero"));
+  ok("بحساب: الأكاديمية بتفتح", !wIn.document.getElementById("auth-go") && !!wIn.document.querySelector(".home-hero, .home-tile"));
   ok("زرار الحساب بيعرض الاسم", /طالب تجربة/.test(wIn.document.getElementById("acct-btn").textContent));
 
   const wT = boot(undefined, { role: "teacher" });
@@ -517,7 +517,7 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("الطالب مش بيفتح شاشة الإدارة", !/إدارة المنصة/.test(wS.document.getElementById("app").textContent));
   go(wS, "#/me");
   await tick(20);
-  ok("صفحة حسابي فيها الإيميل والدور", /student@test\.local/.test(wS.document.getElementById("app").textContent) && /طالب/.test(wS.document.getElementById("app").textContent));
+  ok("صفحة حسابي فيها الاسم والدور", /طالب تجربة/.test(wS.document.getElementById("app").textContent) && /طالب في الأكاديمية/.test(wS.document.getElementById("app").textContent));
 
   const wO = boot(undefined, { role: "owner" });
   await tick();
