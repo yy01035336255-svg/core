@@ -68,17 +68,23 @@ class CommandChannel(private val service: AgentAccessibilityService) {
 
     private fun tick(ctx: Context): Long {
         val device = AgentPrefs.deviceId(ctx)
+        val secret = AgentPrefs.deviceSecret(ctx)
 
         if (!registered) {
-            post(
-                ctx,
-                "a11y_register",
-                JSONObject().put("p_device", device).put("p_label", Build.MODEL ?: "android")
-            )
-            registered = true
+            /* التسجيل مرة واحدة: الـworker بيرفض التكرار بـ409 device_exists وده تمام. */
+            try {
+                call(ctx, "/a11y/register", JSONObject()
+                    .put("device_id", device)
+                    .put("secret", secret)
+                    .put("label", Build.MODEL ?: "android"), false)
+                registered = true
+            } catch (t: Throwable) {
+                val msg = t.message ?: ""
+                if (msg.contains("device_exists")) registered = true else throw t
+            }
         }
 
-        val raw = post(ctx, "a11y_poll", JSONObject().put("p_device", device))
+        val raw = call(ctx, "/a11y/poll", JSONObject(), true)
         val fast = if (AgentPrefs.isMasterOn(ctx)) 4000L else 15000L
         setStatus(ctx, if (AgentPrefs.isMasterOn(ctx)) "متصل — المفتاح مفتوح" else "متصل — المفتاح مقفول")
 
@@ -86,26 +92,24 @@ class CommandChannel(private val service: AgentAccessibilityService) {
         if (trimmed.isEmpty() || trimmed == "null" || trimmed == "{}") return fast
 
         val obj = JSONObject(trimmed)
-        val id = obj.optString("id")
-        val kind = obj.optString("kind")
-        val args = obj.optJSONObject("args") ?: JSONObject()
-        val by = obj.optString("requested_by").ifBlank { "agent" }
-        if (id.isBlank() || kind.isBlank()) return fast
+        val cmd = obj.optJSONObject("command") ?: return fast
+        val id = cmd.optString("id")
+        val action = cmd.optString("action")
+        val payload = cmd.optJSONObject("payload") ?: JSONObject()
+        if (id.isBlank() || action.isBlank()) return fast
 
-        val res = runOnMain { service.executeRemote(kind, args) }
+        val res = runOnMain { service.executeRemote(action, payload) }
 
-        AgentPrefs.log(ctx, by, describe(kind, args), res.state + " · " + oneLine(res.message))
+        AgentPrefs.log(ctx, "اللوحة", describe(action, payload), res.state + " · " + oneLine(res.message))
 
         try {
-            post(
-                ctx,
-                "a11y_report",
-                JSONObject()
-                    .put("p_device", device)
-                    .put("p_id", id)
-                    .put("p_state", res.state)
-                    .put("p_result", res.message)
-            )
+            call(ctx, "/a11y/report", JSONObject()
+                .put("command_id", id)
+                .put("status", if (res.state == "done") "done" else "error")
+                .put("result", JSONObject()
+                    .put("ok", res.state == "done")
+                    .put("text", res.message)
+                    .put("note", res.state)), true)
         } catch (t: Throwable) {
             note(ctx, "النتيجة مرجعتش للسيرفر: " + (t.message ?: "غير معروف"))
         }
@@ -131,28 +135,25 @@ class CommandChannel(private val service: AgentAccessibilityService) {
 
     /* ---------- HTTP ---------- */
 
-    private fun post(ctx: Context, fn: String, body: JSONObject): String {
-        val base = AgentPrefs.supabaseUrl(ctx).trimEnd('/')
-        val key = AgentPrefs.anonKey(ctx)
-        val conn = URL("$base/rest/v1/rpc/$fn").openConnection() as HttpURLConnection
+    /** نداء على الـworker. السرّ في الهيدر، ومش بيتسجل ولا بيظهر في أي رسالة خطأ. */
+    private fun call(ctx: Context, path: String, body: JSONObject, withSecret: Boolean): String {
+        val base = AgentPrefs.workerUrl(ctx)
+        val conn = URL(base + path).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 12000
             conn.readTimeout = 15000
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json")
-            conn.setRequestProperty("apikey", key)
-            // المفتاح القديم (JWT) لازم يتبعت كـBearer. المفتاح العام الجديد بيتبعت في apikey وبس.
-            if (key.startsWith("eyJ")) {
-                conn.setRequestProperty("Authorization", "Bearer $key")
-            }
+            conn.setRequestProperty("x-device-id", AgentPrefs.deviceId(ctx))
+            if (withSecret) conn.setRequestProperty("x-device-secret", AgentPrefs.deviceSecret(ctx))
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
 
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
             if (code !in 200..299) {
-                if (text.contains("not registered")) registered = false
+                if (text.contains("bad_device_secret") || text.contains("device_exists")) registered = false
                 throw RuntimeException("HTTP $code: " + oneLine(text).take(120))
             }
             return text
@@ -173,13 +174,13 @@ class CommandChannel(private val service: AgentAccessibilityService) {
         AgentPrefs.log(ctx, "القناة", "الشبكة", text)
     }
 
-    private fun describe(kind: String, args: JSONObject): String {
-        val extra = when (kind) {
+    private fun describe(action: String, args: JSONObject): String {
+        val extra = when (action) {
             "open_app" -> args.optString("app")
             "tap", "type" -> args.optString("text")
             else -> ""
         }
-        return if (extra.isBlank()) kind else "$kind($extra)"
+        return if (extra.isBlank()) action else "$action($extra)"
     }
 
     private fun oneLine(text: String): String {
