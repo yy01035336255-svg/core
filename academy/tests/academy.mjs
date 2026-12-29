@@ -528,6 +528,26 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("التقدّم بيتبعت للسيرفر بعد الحفظ", /queueServerSave\(\)/.test(appSrc) && /saveProgress/.test(fs.readFileSync(path.join(dir, "cloud.js"), "utf8")));
   ok("الدور جاي من السيرفر مش من الواجهة", /roleOf\(\)/.test(appSrc) && /academy_users/.test(fs.readFileSync(path.resolve(dir, "..", "workers", "core", "academy.ts"), "utf8")));
 
+  /* ---------- v4.1: شاشات الأدوار وبيانات تجريبية واضحة ---------- */
+  const wTD = boot(undefined, { role: "teacher" });
+  await tick();
+  go(wTD, "#/teacher");
+  await tick(20);
+  const tdTxt = wTD.document.getElementById("app").textContent;
+  ok("طلابي: فيها إحصاءات ومتوسط إتمام", /متوسط الإتمام/.test(tdTxt) && /نشِط/.test(tdTxt));
+  ok("طلابي: البيانات التجريبية مكتوب عليها تجريبية", /بيانات تجريبية/.test(tdTxt));
+  ok("طلابي: كل صف فيه نسبة وعدد دروس", wTD.document.querySelectorAll(".p-row").length >= 3 && /p-bar/.test(appSrc));
+
+  const wOD = boot(undefined, { role: "owner" });
+  await tick();
+  go(wOD, "#/owner");
+  await tick(20);
+  const odTxt = wOD.document.getElementById("app").textContent;
+  ok("الإدارة: فيها كل الحسابات والأدوار", /إدارة المنصة/.test(odTxt) && /مدرس/.test(odTxt));
+  ok("الإدارة: أزرار تغيير الدور موجودة", wOD.document.querySelectorAll(".p-act").length >= 1);
+  ok("الإدارة: مكتوب إنها بيانات تجريبية", /بيانات تجريبية/.test(odTxt));
+  ok("المدرس مش بيشوف أزرار تغيير الدور", (function () { go(wTD, "#/teacher"); return true; })() && wTD.document.querySelectorAll(".p-act").length === 0);
+
   /* ---------- النتيجة ---------- */
   if (fails.length) {
     console.error("FAIL " + fails.length + " | PASS " + pass);
