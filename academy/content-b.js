@@ -821,7 +821,7 @@ window.ACADEMY_PATHS.push({
       },
       "exercise": "ضيف مثالين جداد لكل فئة، وجرّب جمل جديدة وشوف التصنيف صح ولا لأ.",
       "solution": "بنزوّد أمثلة لكل فئة، والتصنيف بيقارن كلمات الجملة الجديدة بأمثلة كل فئة ويختار الأعلى تطابق.",
-      "solCode": "samples = {\n    \"رياضة\": [\"مباراة كرة النهاردة\", \"اللاعب سجل هدف\", \"الدوري بدأ\"],\n    \"تقنية\": [\"نزل تحديث جديد\", \"الموبايل بطاريته ضعيفة\", \"برمجة تطبيق\"],\n    \"طبخ\": [\"وصفة كيك سهلة\", \"المطبخ فيه أكل\", \"طريقة عمل شوربة\"],\n}\n\ndef classify(text):\n    words = set(text.split())\n    best, score = None, 0\n    for label, rows in samples.items():\n        hits = sum(len(words & set(r.split())) for r in rows)\n        if hits > score:\n            best, score = label, hits\n    return best or \"مش لاقي\"\n\nprint(classify(\"هدف في المباراة\"))",
+      "solCode": "samples = {\n    \"رياضة\": [\"مباراة كرة النهاردة\", \"اللاعب سجل هدف\", \"الدوري بدأ\",\n              \"المنتخب فاز امبارح\", \"هدف في الشوط التاني\"],\n    \"تقنية\": [\"نزل تحديث جديد\", \"الموبايل بطاريته ضعيفة\", \"برمجة تطبيق\",\n              \"لابتوب جديد بكارت شاشة\", \"تطبيق ذكاء اصطناعي\"],\n    \"طبخ\": [\"وصفة كيك سهلة\", \"المطبخ فيه أكل\", \"طريقة عمل شوربة\",\n            \"وصفة مكرونة بالصلصة\", \"حلويات رمضان\"],\n}\n\ndef classify(text):\n    words = set(text.split())\n    best, score = None, 0\n    for label, rows in samples.items():\n        hits = sum(len(words & set(r.split())) for r in rows)\n        if hits > score:\n            best, score = label, hits\n    return best or \"مش لاقي\"\n\nprint(classify(\"وصفة مكرونة بالصلصة\"))   # طبخ\nprint(classify(\"هدف في المباراة\"))        # رياضة",
       "quiz": [
         {
           "q": "bag of words معناه إيه؟",
