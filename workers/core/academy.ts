@@ -333,6 +333,15 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
 
   /* ---------- أنا ---------- */
   if (action === "me") {
+    /* الاسم بيتعدّل من هنا (صفحة حسابي) — والتحقق على السيرفر مش في الواجهة.
+       المستوى/الدور مابيتغيّرش من المسار ده أبدًا: الدور لصاحب المنصة بس. */
+    if (req.method === "POST" && typeof body.name === "string") {
+      const name = String(body.name).trim().replace(/\s+/g, " ").slice(0, 40);
+      if (name.length < 3) return json({ error: "name_too_short" }, 400);
+      if (!/^[\u0600-\u06FF\u0750-\u077F A-Za-z0-9_.\-]+$/.test(name)) return json({ error: "name_invalid" }, 400);
+      await patchFields(env, USERS, user.uid, { name, updatedAt: nowISO() });
+      me.name = name;
+    }
     const prog = await stateOf(env, user.uid);
     let teacher: Record<string, any> | null = null;
     if (me.teacherUid) teacher = await getUser(env, String(me.teacherUid));
