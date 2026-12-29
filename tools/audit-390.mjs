@@ -162,6 +162,9 @@ async function main() {
   const pages = ONLY.length ? PAGES.filter(p => ONLY.includes(p.replace(/\/$/, "")) || ONLY.includes(p)) : PAGES;
   const { chrome, send, events } = await connect();
   await send("Page.enable"); await send("Runtime.enable");
+  /* كاش المتصفح بيخلّي إعادة الفحص بعد أي تعديل CSS ترجّع نتيجة قديمة */
+  await send("Network.enable");
+  await send("Network.setCacheDisabled", { cacheDisabled: true });
 
   const rows = [];
   for (const width of WIDTHS) {
