@@ -196,7 +196,10 @@ for (const file of htmlFiles) {
   if (before.indexOf("agentbar.js") !== -1) continue;
   if (before.indexOf("</body>") === -1) continue;
   const tag = '<script src="' + "../".repeat(depth) + "assets/agentbar.js?v=" + currentVersion + '" defer></script>';
-  writeFileSync(file, before.replace(/<\/body>(?!\s*$[\s\S]*<\/body>)/, tag + "\n</body>"));
+  /* آخر </body> في الملف هو الحقيقي — الأول ممكن يكون جوه سترينج جافاسكريبت
+     (صفحة code/ فيها قالب HTML جوه السكربت، والحقن جواها كان بيقفل السكربت). */
+  const cut = before.lastIndexOf("</body>");
+  writeFileSync(file, before.slice(0, cut) + tag + "\n" + before.slice(cut));
   barPages += 1;
 }
 console.log("الشريط العائم محقون في " + barPages + " صفحة");
