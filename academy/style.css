@@ -575,7 +575,7 @@ main:focus{outline:none}
   --shadow:0 6px 18px rgba(27,34,51,.07); --shadow-lg:0 12px 30px rgba(27,34,51,.12);
   --tab-h:64px;
 }
-body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom))}
+body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h) + 22px + env(safe-area-inset-bottom))}
 
 /* الهيدر الجديد */
 .topbar{background:linear-gradient(180deg,#FFF6DC,#FFFBF0);border-bottom:0}
@@ -597,8 +597,8 @@ body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h)
 .tabbar{position:fixed;inset-inline:0;bottom:0;z-index:60;height:calc(var(--tab-h) + env(safe-area-inset-bottom));
   padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);
   display:grid;grid-template-columns:repeat(4,1fr);box-shadow:0 -6px 18px rgba(27,34,51,.06)}
-.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  color:#9AA0AE;font-size:.68rem;font-weight:800;text-decoration:none}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:#9AA0AE;font-size:.66rem;font-weight:800;text-decoration:none;line-height:1.25;padding-bottom:6px}
 .tabbar a .ti{font-size:1.18rem;line-height:1}
 .tabbar a.on{color:var(--gold-2)}
 .tabbar a.on .ti{filter:drop-shadow(0 2px 6px rgba(255,179,0,.5))}
@@ -607,8 +607,11 @@ body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h)
 .home-hero{position:relative;border-radius:var(--radius);overflow:hidden;background:linear-gradient(135deg,#FFD54F,#FFC107 60%,#FFB300);
   box-shadow:var(--shadow-lg);margin:12px 0 14px;min-height:172px;display:flex;align-items:center;padding:18px 16px}
 .home-hero img{position:absolute;inset-inline-end:-8px;bottom:-10px;height:132%;opacity:.95;pointer-events:none}
-.home-hero .hh-in{position:relative;z-index:2;max-width:62%}
-.home-hero h2{margin:0 0 10px;font-size:1.12rem;line-height:1.45;font-weight:900;color:#2A2100}
+.home-hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(to left,rgba(255,213,79,.96) 0%,rgba(255,213,79,.9) 38%,rgba(255,193,7,.35) 62%,rgba(255,193,7,0) 82%)}
+.home-hero .hh-in{position:relative;z-index:2;max-width:64%}
+.home-hero h2{margin:0 0 10px;font-size:1.08rem;line-height:1.5;font-weight:900;color:#2A2100;
+  text-shadow:0 1px 0 rgba(255,255,255,.35)}
 .home-hero .hh-go{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#2A2100;border:0;
   border-radius:999px;padding:9px 16px;font-weight:900;font-size:.86rem;box-shadow:0 6px 14px rgba(0,0,0,.12);cursor:pointer}
 .home-dots{display:flex;gap:5px;justify-content:center;margin:-6px 0 14px}
@@ -629,7 +632,8 @@ body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h)
 .home-row .hr-ar{color:#B9BECD;font-size:1rem}
 
 /* دروسي */
-.lessons-head{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.lessons-head{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.lessons-head h1{margin:0;font-size:1.15rem;font-weight:900}
 .lessons-search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;
   padding:10px 14px;box-shadow:var(--shadow);margin-bottom:12px}
 .lessons-search input{border:0;background:transparent;flex:1 1 auto;font:inherit;font-size:.88rem;outline:none;color:var(--ink-2)}

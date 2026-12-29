@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.12";
+  var CONTENT_V = "5.13";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -1058,78 +1058,6 @@
     }
   };
 
-  /* ---------- تعديلات لوحة التحكم فوق ملف المحتوى ----------
-     content/ui.json هو الافتراضي، واللي بيتحفظ من اللوحة بيوصل من السيرفر
-     وبيغلب الملف — لكل المستخدمين، مش للجهاز ده بس. */
-  var UI_API = "https://core.yy01035336255.workers.dev/api/academy/site";
-  var UI_WORKER = "https://core.yy01035336255.workers.dev";
-
-  function uiImg(value) {
-    var v = String(value || "");
-    if (!v) return "";
-    if (v.charAt(0) === "/") return UI_WORKER + v;
-    return v;
-  }
-
-  function uiMerge(base, over) {
-    if (over == null) return base;
-    if (typeof over !== "object" || Array.isArray(over)) return over;
-    var out = {};
-    var src = (base && typeof base === "object" && !Array.isArray(base)) ? base : {};
-    Object.keys(src).forEach(function (k) { out[k] = src[k]; });
-    Object.keys(over).forEach(function (k) {
-      var v = over[k];
-      if (v === "" || v == null) return;
-      if (typeof v === "object") out[k] = uiMerge(out[k], v);
-      else out[k] = v;
-    });
-    return out;
-  }
-
-  function applyUiOverrides(over) {
-    if (!over || typeof over !== "object") return false;
-    var touched = false;
-    ["brand", "tabs", "home", "sections", "fav", "account", "info"].forEach(function (k) {
-      if (over[k] == null) return;
-      UI[k] = uiMerge(UI[k], over[k]);
-      touched = true;
-    });
-    return touched;
-  }
-
-  function loadUiRemote(done) {
-    if (typeof fetch !== "function") { if (done) done(false); return; }
-    var settled = false;
-    function finish(ok) { if (settled) return; settled = true; if (done) done(ok); }
-    var timer = setTimeout(function () { finish(false); }, 4000);
-    fetch(UI_API, { cache: "no-store" }).then(function (r) {
-      return r.json();
-    }).then(function (doc) {
-      clearTimeout(timer);
-      var touched = applyUiOverrides(doc && doc.ui);
-      paintBrand();
-      paintTabs();
-      finish(touched);
-    }).catch(function () {
-      clearTimeout(timer);
-      finish(false);
-    });
-  }
-
-  /* الهيدر: اللوجو والاسم والسطر اللي تحته من UI.brand */
-  function paintBrand() {
-    var b = UI.brand || {};
-    var logo = document.querySelector(".topbar .logo");
-    if (logo && b.logo) {
-      var src = uiImg(b.logo);
-      if (src && logo.getAttribute("src") !== src) logo.setAttribute("src", src);
-    }
-    var name = document.querySelector(".topbar-title b");
-    if (name && b.name) name.textContent = b.name;
-    var tag = document.querySelector(".topbar-title span");
-    if (tag && b.tagline) tag.textContent = b.tagline;
-  }
-
   function applyUi(cfg) {
     if (!cfg || typeof cfg !== "object") return false;
     ["brand", "tabs", "home", "sections", "fav", "account", "info"].forEach(function (k) {
@@ -1139,18 +1067,11 @@
   }
 
   function loadUi(done) {
-    function after(changed) {
-      loadUiRemote(function (remote) {
-        paintBrand();
-        paintTabs();
-        if (done) done(changed || remote);
-      });
-    }
     getJSON("content/ui.json").then(function (cfg) {
       var changed = applyUi(cfg);
-      if (changed) { paintBrand(); paintTabs(); }
-      after(changed);
-    }, function () { after(false); });
+      if (changed) { paintTabs(); }
+      if (done) done(changed);
+    }, function () { if (done) done(false); });
   }
 
   /* ---------- الرئيسية (تصميم مستر يوسف) ---------- */
@@ -1164,7 +1085,7 @@
     var html = '<section class="home">';
 
     html += '<div class="home-hero">';
-    html += '<img src="' + esc(uiImg(hero.image || "assets/cover.jpg")) + '" alt="">';
+    html += '<img src="' + esc(hero.image || "assets/cover.jpg") + '" alt="">';
     html += '<div class="hh-in">';
     html += "<h2>" + esc(hero.title || "") + "</h2>";
     html += '<a class="hh-go" href="' + (goLesson ? "#/l/" + esc(goLesson.id) : (H.tiles && H.tiles[1] ? H.tiles[1].href : "#/sections/lessons")) + '">' + esc(hero.cta || "ابدأ الآن") + " ‹</a>";
@@ -2461,19 +2382,16 @@
       });
     }
     var u = (ACCOUNT.data && ACCOUNT.data.user) || s || {};
+    if (s && s.name) u = { name: s.name, email: u.email || s.email, role: u.role || s.role, code: u.code || s.code };
     var o = overall();
     var role = u.role || roleOf();
     var lvl = (Number(state.xp) || 0) >= 2000 ? "المستوى الذهبي" : ((Number(state.xp) || 0) >= 800 ? "المستوى الفضي" : "المستوى البرونزي");
     var html = '<section class="me">';
     html += '<div class="me-hero">';
-    var avUrl = u.avatarUrl ? uiImg(u.avatarUrl) : "";
-    html += '<div class="me-avatar-lg">' + (avUrl
-      ? '<img src="' + esc(avUrl) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">'
-      : esc(String(u.name || u.email || "?").slice(0, 1))) + "</div>";
+    html += '<div class="me-avatar-lg">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
     html += '<div class="mh-t"><h1>' + esc(u.name || "طالب") + " 👑</h1>";
     html += '<p class="mh-sub">' + (role === "owner" ? "صاحب الأكاديمية" : role === "teacher" ? "مدرّس في الأكاديمية" : "طالب في الأكاديمية") + "</p>";
     html += '<span class="mh-badge">⭐ ' + esc(lvl) + "</span></div>";
-    html += '<label class="chip me-av-btn" style="cursor:pointer;display:inline-flex;gap:6px;align-items:center;margin-top:6px">📷 تغيير الصورة<input type="file" accept="image/*" hidden id="me-av-pick"></label>';
     html += "</div>";
 
     html += '<div class="dash-stats me-stats">';
@@ -2569,52 +2487,7 @@
     bindAccount();
   }
 
-  /* صورة مصغّرة في المتصفح قبل الرفع — ٣٢٠ بكسل كفاية للبروفايل */
-  function shrinkImage(file, maxSide) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
-        var scale = Math.min(1, maxSide / Math.max(w, h));
-        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
-        var c = document.createElement("canvas");
-        c.width = cw; c.height = ch;
-        var ctx = c.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, cw, ch);
-        ctx.drawImage(img, 0, 0, cw, ch);
-        URL.revokeObjectURL(url);
-        var data = c.toDataURL("image/jpeg", 0.82).split(",")[1] || "";
-        resolve({ mime: "image/jpeg", data: data });
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("الصورة مش مقروءة — جرّب صورة تانية.")); };
-      img.src = url;
-    });
-  }
-
   function bindAccount() {
-    var avPick = document.getElementById("me-av-pick");
-    if (avPick) avPick.addEventListener("change", function () {
-      var file = this.files && this.files[0];
-      this.value = "";
-      if (!file) return;
-      var C = cloud();
-      if (!C || !C.saveAvatar) return;
-      ACCOUNT.msg = "بنجهّز الصورة…";
-      render();
-      shrinkImage(file, 320).then(function (img) {
-        return C.saveAvatar(img.mime, img.data);
-      }).then(function (res) {
-        if (res && res.avatarUrl && ACCOUNT.data && ACCOUNT.data.user) ACCOUNT.data.user.avatarUrl = res.avatarUrl;
-        ACCOUNT.data = null; ACCOUNT.tried = false;
-        ACCOUNT.msg = "صورتك اتغيّرت ✓";
-        render();
-      }, function (e) {
-        ACCOUNT.msg = (e && e.message) ? e.message : "الصورة ما اترفعتش — جرّب تانية.";
-        render();
-      });
-    });
     var out = document.getElementById("me-out");
     if (out) out.addEventListener("click", function () {
       var C = cloud();
