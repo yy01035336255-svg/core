@@ -315,7 +315,7 @@ async function askModel(path, content, previous) {
 
 /* ---------- إشعار المستخدم ---------- */
 
-const OWNER = process.env.OWNER_UID || "239d4a93-00e1-4363-b561-aac117eab53d";
+const OWNER = process.env.OWNER_UID || "";
 
 async function notify(results) {
   if (!results.length) return false;

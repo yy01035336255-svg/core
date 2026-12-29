@@ -3,7 +3,6 @@ if (!window.YC_CONFIG) {
   window.YC_CONFIG = {
     backend: "firebase",
     fallback: null,
-    ownerEmail: "yy01035336255@gmail.com",
     firebase: {
       apiKey: "AIzaSyBJ4mcGtnn1SLZWrbsxbB4KkJ05vHYNR0c",
       authDomain: "youssef-core.firebaseapp.com",

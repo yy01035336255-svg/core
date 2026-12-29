@@ -21,9 +21,8 @@ const CFG = {
     messagingSenderId: "534401738647",
     appId: "1:534401738647:web:ef8ea3303cec770a46c6d2"
   },
-  ownerEmail: "yy01035336255@gmail.com",
-  ownerUid: "239d4a93-00e1-4363-b561-aac117eab53d",
   agentEmail: "runner2@core-agent.local",
+  worker: "https://core.yy01035336255.workers.dev",
   api: "https://generativelanguage.googleapis.com/v1beta/models/",
   models: ["gemini-flash-lite-latest", "gemini-flash-latest"],
   platformKeyList: "core.keys.v1",
@@ -147,12 +146,20 @@ async function initFirebase() {
   return fb;
 }
 
-function allowed(user) {
+async function allowed(user) {
   if (!user) return false;
   const email = String(user.email || "").toLowerCase();
-  if (user.uid === CFG.ownerUid) return true;
-  if (email && email === CFG.ownerEmail) return true;
   if (email && email === CFG.agentEmail) return true;
+  /* صاحب المنصة بيتحدد من السيرفر: الـworker عنده OWNER_EMAIL في إعداداته،
+     فمفيش إيميل ولا uid شخصي مكتوب في ملف منشور. */
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(CFG.worker + "/api/tokens/state", { headers: { Authorization: "Bearer " + token } });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.me && data.me.role === "owner") return true;
+    }
+  } catch (error) {}
   return false;
 }
 
@@ -836,7 +843,7 @@ async function start() {
   wireGate();
 
   fb.authMod.onAuthStateChanged(fb.auth, async (user) => {
-    if (!allowed(user)) {
+    if (!(await allowed(user))) {
       if (user) {
         await fb.authMod.signOut(fb.auth);
         $("gateMsg").classList.add("is-bad");

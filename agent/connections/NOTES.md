@@ -31,7 +31,7 @@ create policy "agent updates secrets" on public.agent_secret
 
 create policy "owner reads secrets" on public.agent_secret
   for select to authenticated
-  using ((auth.jwt() ->> 'email') = 'yy01035336255@gmail.com');
+  using ((auth.jwt() ->> 'email') = '<owner-email>');
 ```
 
 ولو عايزين الإيجنت يقرا مفتاح الموديل من `settings` بدل `agent_secret`:

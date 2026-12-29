@@ -12,7 +12,6 @@
     backend: "firebase",
     /* مفيش رجوع لسوبابيز: قاعدة واحدة بس — Firebase */
     fallback: null,
-    ownerEmail: "yy01035336255@gmail.com",
     firebase: {
       apiKey: "AIzaSyBJ4mcGtnn1SLZWrbsxbB4KkJ05vHYNR0c",
       authDomain: "youssef-core.firebaseapp.com",
