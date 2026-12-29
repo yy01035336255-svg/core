@@ -212,7 +212,7 @@ print(json.dumps(errs, ensure_ascii=False))
   /* ---------- ٥) التخزين ---------- */
   const wBad = boot("{تالف");
   await tick();
-  ok("تخزين تالف: بيبدأ من جديد", wBad.document.querySelectorAll(".tile").length === 10);
+  ok("تخزين تالف: بيبدأ من جديد", wBad.document.querySelectorAll(".home-tile").length === 4);
   ok("تخزين تالف: نسخة محفوظة", Object.keys(wBad.localStorage).some((k) => k.indexOf(".broken.") > -1));
   ok("تخزين تالف: رسالة للمستخدم", wBad.document.getElementById("store-issue").hidden === false);
 
@@ -264,7 +264,7 @@ print(json.dumps(errs, ensure_ascii=False))
   const wLazy = boot();
   await tick();
   ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 5 && wLazy.__requests.indexOf("content/index.json") > -1 && wLazy.__requests.indexOf("content/ui.json") > -1 && wLazy.__requests.indexOf("https://core.yy01035336255.workers.dev/api/academy/site") > -1 && !wLazy.__requests.some((u) => /^content\/paths\//.test(u)), wLazy.__requests);
-  ok("الرئيسية بتترسم ١٠ كروت من غير أي ملف مسار", wLazy.document.querySelectorAll(".tile").length === 10);
+  ok("الرئيسية بتترسم ٤ مربعات من غير أي ملف مسار", wLazy.document.querySelectorAll(".home-tile").length === 4);
   ok("الرئيسية بتعرض إجمالي ١٠٠ درس", /من 100 درس/.test(wLazy.document.body.textContent));
 
   wLazy.__requests = [];
@@ -291,7 +291,7 @@ print(json.dumps(errs, ensure_ascii=False))
   /* ---------- ١٠) الأوفلاين ---------- */
   const wOff = boot(undefined, { offline: true });
   await tick(12);
-  ok("أوفلاين: الرئيسية بتشتغل من المحتوى المدمج", wOff.document.querySelectorAll(".tile").length === 10);
+  ok("أوفلاين: الرئيسية بتشتغل من المحتوى المدمج", wOff.document.querySelectorAll(".home-tile").length === 4);
   go(wOff, "#/l/py-1");
   await tick(12);
   ok("أوفلاين: الدرس بيفتح كامل من المحتوى المدمج",
