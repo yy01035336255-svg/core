@@ -179,3 +179,21 @@ body{
     min-height:44px;
   }
 }
+
+/* عمود القراية على الديسكتوب: النص الطويل مايمدّش ١٨٨٠ بكسل (٢٩/١٢/٢٠٢٦)
+   النص بس — الكروت والجداول زي ما هي. */
+@media (min-width:1280px){
+  p,
+  li,
+  .lead,
+  .hint,
+  .sub,
+  .note,
+  .cta-note,
+  .meta,
+  .tk-hint,
+  .dv-hint,
+  .hb-card__desc{
+    max-width:78ch;
+  }
+}
