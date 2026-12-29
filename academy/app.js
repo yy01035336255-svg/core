@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.25";
+  var CONTENT_V = "5.24";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -1461,7 +1461,6 @@
     if (lang === "sql") return "جرّب حلك: الاستعلام بيتشغّل على قاعدة بيانات مؤقتة على جهازك — نفس محرّك SQLite، من غير سيرفر.";
     if (lang === "html") return "جرّب حلك: الصفحة بتتعرض في إطار معزول على جهازك، والتصحيح بيقرا العناصر اللي كتبتها.";
     if (lang === "json") return "جرّب حلك: الملف بيتقرا ويتحقق منه على جهازك، من غير سيرفر.";
-    if (lang === "text") return "اكتب أو الزق اللي عملته — التصحيح بيتأكد من العناصر المطلوبة (مش بينفّذ أوامر).";
     return "جرّب حلك: بيتشغّل على جهازك جوه sandbox بمهلة " + (SB_TIMEOUT / 1000) + " ثانية — من غير سيرفر.";
   }
   function sbPlaceholder(lang) {
@@ -1469,7 +1468,6 @@
     if (lang === "sql") return "-- اكتب استعلام SQL هنا";
     if (lang === "html") return "<!-- اكتب HTML هنا -->";
     if (lang === "json") return "{ }  // اكتب JSON هنا";
-    if (lang === "text") return "اكتب هنا";
     return "// اكتب الكود هنا";
   }
 
@@ -2095,6 +2093,56 @@
   }
 
   /* ======================== التحديات ======================== */
+  /* ---------- الامتحانات: قايمة الامتحانات نفسها ---------- */
+  function viewExams() {
+    var rows = DATA.paths.filter(function (p) { return examBankSize(p) > 0; });
+    var html = '<section class="sr-head">';
+    html += "<h1>الاختبارات والتقييمات</h1>";
+    html += '<p class="sr-count">' + (rows.length
+      ? rows.length + " مسار فيه امتحان نهائي — اختار المسار وابدأ."
+      : "لسه مفيش امتحانات جاهزة.") + "</p>";
+    html += "</section>";
+    if (!rows.length) {
+      renderInto(html + '<p class="empty">بنك الأسئلة لسه بيتجهز — الامتحانات هتظهر هنا أول ما تجهز.</p>');
+      return;
+    }
+    html += '<ul class="ch-list">';
+    rows.forEach(function (p) {
+      var r = examOf(p.id);
+      var mark = r ? (r.passed ? "ناجح" : (r.best || 0) + "٪") : "›";
+      html += '<li><a class="ch-item" href="#/e/' + esc(p.id) + '">';
+      html += '<span class="ch-lvl">' + esc(LEVEL_LABEL[levelOf(p)] || "") + "</span>";
+      html += '<span class="ch-title">' + esc(p.title) + "</span>";
+      html += '<span class="ch-mark">' + esc(mark) + "</span>";
+      html += "</a></li>";
+    });
+    html += "</ul>";
+    renderInto(html);
+  }
+
+  /* ---------- المكتبة: مصادر حقيقية، ولو مفيش بنقول ---------- */
+  function viewLibrary() {
+    var lib = (UI.library && UI.library.items) || [];
+    var html = '<section class="sr-head">';
+    html += "<h1>" + esc((UI.library && UI.library.title) || "المكتبة") + "</h1>";
+    html += '<p class="sr-count">' + (lib.length ? lib.length + " مصدر" : "مصادر مفيدة للتعلم") + "</p>";
+    html += "</section>";
+    if (!lib.length) {
+      renderInto(html + '<p class="empty">' + esc((UI.library && UI.library.empty) || "لسه مفيش مصادر في المكتبة.") + "</p>");
+      return;
+    }
+    html += '<ul class="ch-list">';
+    lib.forEach(function (it) {
+      var url = String((it && it.url) || "");
+      html += '<li><a class="ch-item" href="' + esc(url || "#/lib") + '"' + (url ? ' target="_blank" rel="noopener"' : "") + '>';
+      html += '<span class="ch-title">' + esc((it && it.title) || "") + "</span>";
+      html += '<span class="ch-mark">›</span>';
+      html += "</a></li>";
+    });
+    html += "</ul>";
+    renderInto(html);
+  }
+
   /* ---------- الامتحانات: قايمة الامتحانات نفسها ---------- */
   function viewExams() {
     var rows = DATA.paths.filter(function (p) { return examBankSize(p) > 0; });
@@ -2864,6 +2912,8 @@
     if (parts[0] === "profile") { viewProfile(); return; }
     if (parts[0] === "settings") { viewSettings(); return; }
     if (parts[0] === "notifications" || parts[0] === "help" || parts[0] === "about") { viewInfo(parts[0]); return; }
+    if (parts[0] === "exams") { viewExams(); return; }
+    if (parts[0] === "lib") { viewLibrary(); return; }
     if (parts[0] === "exams") { viewExams(); return; }
     if (parts[0] === "lib") { viewLibrary(); return; }
     if (parts[0] === "st") { viewStats(); return; }
