@@ -103,6 +103,11 @@ function bearerOf(req: Request): string {
   return (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
 }
 
+/* معرّف فهرس التوكن: h_ + أول ٦٠ حرف من الـhash */
+function accessIndexId(hash: string): string {
+  return "h_" + String(hash || "").slice(0, 60);
+}
+
 /* ------------------------------------------------------------------ */
 /* مين اللي بينده؟                                                    */
 /* ------------------------------------------------------------------ */
@@ -112,14 +117,24 @@ export async function resolveCaller(req: Request, env: any): Promise<Caller | nu
   if (!bearer) return null;
 
   if (isAccessTokenShape(bearer)) {
-    const hash = await sha256(bearer);
+    const hash = await sha256(bearer.trim());
     let rows: any[] = [];
     try {
       rows = await queryEq(env, ACCESS, "hash", hash, { limit: 5 });
-    } catch {
-      return null;
+    } catch (error) {
+      /* ما نبلعش السبب: بيتسجل عشان يتشخص من لوج الـworker */
+      console.error("[tokens] access lookup failed", String((error && (error as any).message) || error).slice(0, 240));
     }
-    const row = rows.find((item) => item && item.status === "active");
+    let row = rows.find((item) => item && item.status === "active");
+    /* الاستعلام ممكن يفشل أو يرجع فاضي — بنقرا فهرس المستند مباشرة بالـid */
+    if (!row) {
+      try {
+        const direct = await readDoc(env, ACCESS, accessIndexId(hash));
+        if (direct && direct.status === "active" && direct.uid) row = direct;
+      } catch (error) {
+        console.error("[tokens] access index read failed", String((error && (error as any).message) || error).slice(0, 240));
+      }
+    }
     if (!row || !row.uid) return null;
     return {
       uid: String(row.uid),
@@ -187,6 +202,10 @@ async function issueAccess(env: any, person: { uid: string; email: string; name?
   for (const row of previous) {
     if (!row || row.status !== "active") continue;
     await writeDoc(env, ACCESS, String(row.id), Object.assign({}, row, { status: "revoked", revoked_at: nowISO(), revoked_reason: reason }));
+    /* الفهرس المباشر بيتلغي معاه — وإلا التوكن القديم يفضل شغال */
+    if (row.hash) {
+      await writeDoc(env, ACCESS, accessIndexId(String(row.hash)), Object.assign({}, row, { status: "revoked", revoked_at: nowISO(), revoked_reason: reason }));
+    }
   }
 
   const token = newAccessToken();
@@ -204,6 +223,22 @@ async function issueAccess(env: any, person: { uid: string; email: string; name?
     uses: 0,
     last_used_at: "",
   });
+
+  /* فهرس بالـhash: التحقق مايعتمدش على استعلام Firestore */
+  await writeDoc(env, ACCESS, accessIndexId(hash), {
+    token_id: id,
+    uid: person.uid,
+    email: person.email || "",
+    name: person.name || nameFromEmail(person.email),
+    hash,
+    status: "active",
+    reason,
+    created_at: nowISO(),
+  });
+
+  /* اتأكد إن المستند اتكتب فعلًا — بلاش نسلم توكن ميت */
+  const check = await readDoc(env, ACCESS, accessIndexId(hash)).catch(() => null);
+  if (!check || check.status !== "active") throw new Error("تعذّر تثبيت توكن الوصول على السيرفر");
   return token;
 }
 
@@ -737,6 +772,9 @@ export async function tokensRoute(req: Request, env: any, url: URL): Promise<Res
     for (const item of tokens) {
       if (!item || item.status !== "active") continue;
       await writeDoc(env, ACCESS, String(item.id), Object.assign({}, item, { status: "revoked", revoked_at: nowISO(), revoked_reason: "member_removed" }));
+      if (item.hash) {
+        await writeDoc(env, ACCESS, accessIndexId(String(item.hash)), Object.assign({}, item, { status: "revoked", revoked_at: nowISO(), revoked_reason: "member_removed" }));
+      }
     }
     return json({ ok: true, uid, status: "removed" });
   }
