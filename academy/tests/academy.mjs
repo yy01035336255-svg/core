@@ -592,7 +592,7 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("صفحة حسابي بتحمّل الجسر الحقيقي قبل الأداپتر", accIndex.indexOf("backend.js") > -1 && accIndex.indexOf("backend.js") < accIndex.indexOf("adapter.js"));
   const backendSrc = fs.readFileSync(path.join(accDir, "backend.js"), "utf8");
   ok("الجسر مربوط بـ/api/academy عبر AcademyCloud", /AcademyCloud/.test(backendSrc) && /api\(\"me\"/.test(backendSrc));
-  ok("المستوى مرفوض من الواجهة (بيتبعتش للسيرفر)", !/level\s*:/.test(backendSrc.split("updateProfile")[1] || "") && /level: u\.level/.test(backendSrc));
+  ok("المستوى مرفوض من الواجهة (بيتبعتش للسيرفر)", !/level/.test((backendSrc.split("updateProfile")[1] || "").split("if (patch.avatar")[0]) && /function levelLabel/.test(backendSrc));
   const accAll = accFiles.map((f) => fs.readFileSync(path.join(accDir, f), "utf8")).join("\n");
   ok("صفر إيموجي في صفحة حسابي", !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(accAll));
   ok("الشريط السفلي في حسابي ٤ تبويبات مربوطة", /home/.test(backendSrc) && /sections/.test(backendSrc) && /favorites/.test(backendSrc));
