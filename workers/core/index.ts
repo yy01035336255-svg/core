@@ -513,6 +513,15 @@ export default {
       const found = await resolveCallerDetailed(req, env, exec);
       const caller = found.caller;
       /* فشل قراءة التوكن مش «مش مسجل دخول» — لازم يبان على حقيقته */
+      if (!caller && found.lookup === "quota") {
+        /* الحد اليومي لفايربيس خلص: بنقول الحقيقة بدل «مش مسجل دخول» */
+        return routerJson({
+          error: "quota_exhausted",
+          message: "الحد اليومي لقراءة قاعدة البيانات خلص — المنصة مش قادرة تقرا دلوقتي. بيرجع حوالي ١٠ الصبح بتوقيت القاهرة.",
+          hint: "دي مش مشكلة في حسابك ولا في التوكن. استنى لحد ما الحد يتجدد.",
+          retryable: true,
+        }, 503);
+      }
       if (!caller && found.lookup === "failed") {
         return routerJson({
           error: "token_lookup_failed",
@@ -657,12 +666,24 @@ export default {
   /* ---------- الـcron: كل دقيقة ----------
      بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
   async scheduled(event: any, env: Env, ctx: any): Promise<void> {
+    /* كل خطوة لوحدها: فشل واحدة مش بيوقف التانية، والسبب بيتسجل باسم
+       العملية عشان اللوج يقول إيه اللي وقع بالظبط (خصوصًا quota_exhausted). */
+    const step = async (name: string, fn: () => Promise<unknown>) => {
+      try {
+        return await fn();
+      } catch (error: any) {
+        const msg = String((error && error.message) || error || "unknown");
+        const quota = String((error && error.code) || "") === "quota_exhausted" || /quota_exhausted|firestore_429/i.test(msg);
+        console.error("[cron] " + name + (quota ? " QUOTA_EXHAUSTED " : " failed ") + msg.slice(0, 200));
+        return null;
+      }
+    };
     const run = async () => {
-      try { await tickSchedules(env); } catch { /* دورة فاشلة مش بتوقف اللي بعدها */ }
-      try { await runQueue(env, 5); } catch { /* نفس الحكاية */ }
-      try { await runDueAutomations(env); } catch { /* الأتمتة المجدولة مش حرجة */ }
-      try { await socialTick(env); } catch { /* النشر اليومي مش حرج */ }
-      try { await runAlmostasharChecks(env); } catch { /* فحص المستشار مش حرج */ }
+      await step("tickSchedules", () => tickSchedules(env));
+      await step("runQueue", () => runQueue(env, 5));
+      await step("runDueAutomations", () => runDueAutomations(env));
+      await step("socialTick", () => socialTick(env));
+      await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
       // جسر التقرير اليومي: كل ١٠ دقايق بيحاول، والكتابة نفسها مرة واحدة في اليوم.
       if (minute % 10 === 0) {
