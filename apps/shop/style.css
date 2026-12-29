@@ -576,5 +576,5 @@ textarea[aria-invalid="true"]:focus {
 
 /* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس */
 @media (min-width:1280px){
-  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:68ch}
+  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:600px}
 }
