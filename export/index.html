@@ -32,8 +32,8 @@
         </table>
       </div>
       <div class="ex-row" style="margin-top:12px">
-        <button class="ex-btn ex-btn--secondary ex-btn--sm" type="button" id="ex-add">+ صنف</button>
-        <button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" id="ex-reset">رجّع الافتراضي</button>
+        <a class="ex-btn ex-btn--secondary ex-btn--sm" href="../pharmacy/" id="ex-add">+ صنف من الصيدلية</a>
+        <button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" id="ex-reset">تحديث من الصيدلية</button>
       </div>
     </div>
   </section>
@@ -70,85 +70,105 @@
 <script src="export.js?v=1.0.0"></script>
 <script>
   (function () {
-    var DEMO = [
-      { name: "كفتة", qty: 4, unit: "كيلو", price: 80 },
-      { name: "فراخ", qty: 12, unit: "كيلو", price: 55 },
-      { name: "لحمة", qty: 2, unit: "كيلو", price: 280 }
-    ];
-    var rows = CoreExport.load();
+    /* الأصناف بقت من الصيدلية نفسها (Firestore) — مش لستة تجريبية في المتصفح.
+       لو مفيش أصناف في الصيدلية، الصفحة تقول كده، ومتعرضش كفتة وفراخ. */
+    var rows = [];
     var body = document.getElementById("ex-rows");
     var status = document.getElementById("ex-status");
+    var countEl = document.getElementById("ex-count");
+    var totalEl = document.getElementById("ex-total");
 
     function render() {
       body.innerHTML = "";
+      if (!rows.length) {
+        var tr = document.createElement("tr");
+        tr.innerHTML = '<td colspan="6" class="ex-empty">مفيش أصناف في الصيدلية لسه — ضيف صنف من صفحة الصيدلية وهيظهر هنا على طول.</td>';
+        body.appendChild(tr);
+      }
       rows.forEach(function (row, index) {
         var tr = document.createElement("tr");
         tr.innerHTML =
-          '<td><input class="ex-input" data-k="name" value="' + String(row.name || "").replace(/"/g, "&quot;") + '"></td>' +
-          '<td><input class="ex-input ex-num" data-k="qty" type="number" value="' + (row.qty || 0) + '"></td>' +
-          '<td><input class="ex-input" data-k="unit" value="' + String(row.unit || "").replace(/"/g, "&quot;") + '"></td>' +
-          '<td><input class="ex-input ex-num" data-k="price" type="number" value="' + (row.price || 0) + '"></td>' +
+          '<td><input class="ex-input" data-k="name" value="' + String(row.name || "").replace(/"/g, "&quot;") + '" readonly></td>' +
+          '<td><input class="ex-input ex-num" data-k="qty" type="number" value="' + (row.qty || 0) + '" readonly></td>' +
+          '<td><input class="ex-input" data-k="unit" value="' + String(row.unit || "").replace(/"/g, "&quot;") + '" readonly></td>' +
+          '<td><input class="ex-input ex-num" data-k="price" type="number" value="' + (row.price || 0) + '" readonly></td>' +
           '<td class="ex-total">' + CoreExport.money((Number(row.qty) || 0) * (Number(row.price) || 0)) + '</td>' +
-          '<td><button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" data-del="' + index + '">حذف</button></td>';
+          '<td><button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" data-del="' + index + '" hidden>حذف</button></td>';
         body.appendChild(tr);
       });
-      document.getElementById("ex-count").textContent = rows.length.toLocaleString("ar-EG") + " صنف";
-      document.getElementById("ex-total").textContent = "الإجمالي: " + CoreExport.money(CoreExport.grandTotal(rows));
+      countEl.textContent = rows.length.toLocaleString("ar-EG") + " صنف";
+      totalEl.textContent = "الإجمالي: " + CoreExport.money(CoreExport.grandTotal(rows));
     }
 
-    body.addEventListener("input", function (event) {
-      var input = event.target.closest("input[data-k]");
-      if (!input) return;
-      var tr = input.closest("tr");
-      var index = Array.prototype.indexOf.call(body.children, tr);
-      var key = input.getAttribute("data-k");
-      rows[index][key] = key === "qty" || key === "price" ? Number(input.value) || 0 : input.value;
-      CoreExport.save(rows);
-      render();
-    });
+    function setStatus(text) { status.textContent = text || ""; }
 
-    body.addEventListener("click", function (event) {
-      var btn = event.target.closest("[data-del]");
-      if (!btn) return;
-      rows.splice(Number(btn.getAttribute("data-del")), 1);
-      CoreExport.save(rows);
+    async function reload() {
+      setStatus("بقرا أصناف الصيدلية…");
+      var result = await CoreExport.loadFromPharmacy();
+      if (!result.ok) {
+        rows = [];
+        render();
+        setStatus("مش قادر أقرا أصناف الصيدلية: " + result.error);
+        return;
+      }
+      rows = result.rows;
       render();
-    });
+      setStatus(rows.length ? "الأصناف جاية من صفحة الصيدلية." : "مفيش أصناف في الصيدلية لسه.");
+    }
 
-    document.getElementById("ex-add").addEventListener("click", function () {
-      rows.push({ name: "صنف جديد", qty: 1, unit: "كيلو", price: 0 });
-      CoreExport.save(rows);
-      render();
-    });
-
-    document.getElementById("ex-reset").addEventListener("click", function () {
-      rows = DEMO.map(function (row) { return { name: row.name, qty: row.qty, unit: row.unit, price: row.price }; });
-      CoreExport.save(rows);
-      render();
-    });
+    /* لستة أداة التصدير القديمة: بنشيل التجريبيين، ولو فيه أصناف كتبها المستخدم بنفسه
+       بنعرضله شريط مرة واحدة ينقلهم للصيدلية. */
+    function legacyBanner() {
+      var leftover = CoreExport.legacyItems();
+      if (!leftover.length) { CoreExport.dropLegacy(); return; }
+      var box = document.createElement("div");
+      box.className = "ex-legacy";
+      box.innerHTML = '<span>عندك ' + leftover.length.toLocaleString("ar-EG") + ' صنف قديم في أداة التصدير (من قبل ما نوصلها بالصيدلية).</span>' +
+        '<button class="ex-btn ex-btn--primary ex-btn--sm" type="button" id="ex-legacy-move">ضيفهم للصيدلية</button>' +
+        '<button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" id="ex-legacy-drop">امسحهم</button>';
+      var host = document.querySelector(".ex-wrap");
+      if (host) host.insertBefore(box, host.querySelector(".ex-card"));
+      box.querySelector("#ex-legacy-drop").addEventListener("click", function () {
+        CoreExport.dropLegacy(); box.remove();
+      });
+      box.querySelector("#ex-legacy-move").addEventListener("click", async function () {
+        var btn = box.querySelector("#ex-legacy-move");
+        btn.disabled = true; btn.textContent = "بنقل…";
+        var result = await CoreExport.moveLegacyToPharmacy();
+        if (!result.ok) { btn.disabled = false; btn.textContent = "ضيفهم للصيدلية"; setStatus("النقل فشل: " + result.error); return; }
+        box.remove();
+        setStatus("اتنقل " + result.moved + " صنف للصيدلية.");
+        reload();
+      });
+    }
 
     document.getElementById("ex-pdf").addEventListener("click", function () {
-      status.textContent = "بيجهّز الـ PDF…";
+      if (!rows.length) { setStatus("مفيش أصناف تصدّرها."); return; }
+      setStatus("بيجهّز الـ PDF…");
       CoreExport.exportPDF(rows).then(function (result) {
-        status.textContent = "تم: " + result.pages + " صفحة، " + result.rows + " صنف.";
+        setStatus("تم: " + result.pages + " صفحة، " + result.rows + " صنف.");
       }).catch(function (error) {
-        status.textContent = "مشكلة في PDF: " + (error && error.message ? error.message : error);
+        setStatus("مشكلة في PDF: " + (error && error.message ? error.message : error));
       });
     });
 
     document.getElementById("ex-xlsx").addEventListener("click", function () {
-      status.textContent = "بيجهّز الـ Excel…";
+      if (!rows.length) { setStatus("مفيش أصناف تصدّرها."); return; }
+      setStatus("بيجهّز الـ Excel…");
       try {
         var result = CoreExport.exportExcel(rows);
-        status.textContent = "تم: " + result.rows + " صنف في ملف xlsx.";
+        setStatus("تم: " + result.rows + " صنف في ملف xlsx.");
       } catch (error) {
-        status.textContent = "مشكلة في Excel: " + (error && error.message ? error.message : error);
+        setStatus("مشكلة في Excel: " + (error && error.message ? error.message : error));
       }
     });
 
-    render();
+    document.getElementById("ex-reset").addEventListener("click", reload);
 
-    // الهوية + الدخول الموحّد: المحتوى مايظهرش قبل ما الدخول ينجح
+    render();
+    reload().then(legacyBanner);
+
+    // الهوية + الدخول الموحّد    // الهوية + الدخول الموحّد: المحتوى مايظهرش قبل ما الدخول ينجح
     if (window.CoreShell) CoreShell.mount({ name: "التصدير", logo: "../shared/logo.svg", hub: "../hub/" });
   
   /* زيب المنصة: رقم حقيقي من platform.json — بيتحضّر مع كل نشر.
