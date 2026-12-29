@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="الأكاديمية">
   <meta name="application-name" content="الأكاديمية">
-  <link rel="stylesheet" href="style.css?v=5.11">
+  <link rel="stylesheet" href="style.css?v=5.12">
 </head>
 <body>
 
@@ -32,21 +32,9 @@
       </label>
       <div class="bar-side">
         <button id="acct-btn" class="chip acct" type="button" aria-label="حسابي">دخول</button>
-        <button id="menu-btn" class="icon-btn" type="button" aria-label="القائمة" aria-expanded="false">☰</button>
       </div>
     </div>
   </header>
-
-  <div class="menu-sheet" id="menu-sheet" hidden>
-    <div class="ms-card">
-      <a href="#/"><span>🏠</span> الرئيسية</a>
-      <a href="#/lessons"><span>📚</span> دروسـي</a>
-      <a href="#/ch"><span>🔑</span> التحديات والأدوات</a>
-      <a href="#/st"><span>🏆</span> تحليل الأداء</a>
-      <a href="#/me"><span>👤</span> حسابي</a>
-      <a href="../"><span>🎛️</span> لوحة التحكم</a>
-    </div>
-  </div>
 
   <main id="app" class="wrap" aria-live="polite" tabindex="-1">
     <p class="empty">بيتم التحميل…</p>
@@ -64,14 +52,9 @@
     <p class="store-issue" id="store-issue" hidden></p>
   </footer>
 
-  <nav class="tabbar" aria-label="التنقل">
-    <a href="#/" data-tab="home"><span class="ti">🏠</span>الرئيسية</a>
-    <a href="#/lessons" data-tab="lessons"><span class="ti">📚</span>الأقسام</a>
-    <a href="#/ch" data-tab="ch"><span class="ti">⭐</span>التحديات</a>
-    <a href="#/me" data-tab="me"><span class="ti">👤</span>حسابي</a>
-  </nav>
+  <nav class="tabbar" id="tabbar" aria-label="التنقل"></nav>
 
-  <script src="cloud.js?v=5.11"></script>
-  <script src="app.js?v=5.11"></script>
+  <script src="cloud.js?v=5.12"></script>
+  <script src="app.js?v=5.12"></script>
 </body>
 </html>

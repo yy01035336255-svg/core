@@ -692,3 +692,10 @@ body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h)
   font-size:.9rem;font-weight:800;text-decoration:none}
 .ms-card a:hover{background:var(--gold-soft)}
 .ms-card a span{width:26px;text-align:center}
+
+/* المفضلة الفاضية */
+.fav-empty{background:#fff;border:1px dashed var(--gold-line);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:34px 20px;text-align:center;margin-top:8px}
+.fav-empty .fe-ico{font-size:2.6rem;line-height:1;margin-bottom:10px;filter:grayscale(.15)}
+.fav-empty b{display:block;font-size:.98rem;font-weight:900;margin-bottom:6px}
+.fav-empty p{font-size:.82rem;color:var(--muted);margin:0;line-height:1.8}

@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.11";
+  var CONTENT_V = "5.12";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -992,40 +992,123 @@
   }
 
   /* ======================== الرئيسية ======================== */
+  /* ======================== نصوص وصور الشاشات ========================
+     كل نص وصورة في الرئيسية والأقسام والمفضلة وحسابي بيتقرا من
+     content/ui.json — نفس مجلد المحتوى اللي لوحة التحكم بتعدّله.
+     الافتراضي هنا خطة ب لو الملف مش موجود (أول زيارة أوفلاين). */
+  var UI = {
+    brand: { name: "أكاديمية البرمجة", tagline: "تعلم .. طبق .. احترف", logo: "logo.png" },
+    tabs: [
+      { id: "home", label: "الرئيسية", icon: "🏠", href: "#/" },
+      { id: "sections", label: "الأقسام", icon: "📚", href: "#/sections" },
+      { id: "fav", label: "المفضلة", icon: "⭐", href: "#/fav" },
+      { id: "me", label: "حسابي", icon: "👤", href: "#/me" }
+    ],
+    home: {
+      hero: { title: "رحلتك في عالم البرمجة تبدأ من هنا", cta: "ابدأ الآن", image: "assets/cover.jpg" },
+      tiles: [
+        { id: "ach", icon: "🏆", title: "إنجازاتي", sub: "شاهد تقدّمك", href: "#/st" },
+        { id: "lessons", icon: "▶️", title: "دروسـي", sub: "ابدأ التعلم", href: "#/sections/lessons" },
+        { id: "library", icon: "📚", title: "المكتبة", sub: "مصادر مفيدة", href: "#/q/" },
+        { id: "tools", icon: "🔑", title: "الأدوات", sub: "أدوات المطوّر", href: "#/ch" }
+      ],
+      row: { icon: "⭐", title: "الاختبارات والتقييمات", sub: "اختر مستواك وتابع نتيجتك", href: "#/st" }
+    },
+    sections: {
+      title: "الأقسام", sub: "اختار قسم وابدأ من أول درس",
+      lessonsCard: { title: "دروسـي", sub: "كل الدروس والمسارات في مكان واحد", icon: "▶️", href: "#/sections/lessons" },
+      groups: [
+        { id: "ai", title: "الذكاء الاصطناعي", sub: "AI · وكلاء · تحليل بيانات", icon: "🤖", paths: ["ai", "agt", "data"] },
+        { id: "prog", title: "البرمجة", sub: "أساسيات · ويب · مشاريع", icon: "🧩", paths: ["js", "web", "prj"] },
+        { id: "langs", title: "لغات البرمجة", sub: "Python · موبايل · قواعد بيانات · أمن", icon: "💻", paths: ["py", "mob", "db", "sec"] }
+      ]
+    },
+    fav: { title: "المفضلة", emptyTitle: "لسه مفيش حاجة في المفضلة", emptySub: "أي درس أو مسار تحبه هيظهر هنا — الشاشة دي بتفضل فاضية لحد ما تضيف حاجة." },
+    account: {
+      title: "حسابي",
+      menu: [
+        { id: "profile", icon: "👤", title: "ملفي الشخصي", href: "#/profile" },
+        { id: "settings", icon: "⚙️", title: "إعدادات الحساب", href: "#/settings" },
+        { id: "notifications", icon: "🔔", title: "إشعاراتي", href: "#/notifications" },
+        { id: "help", icon: "🎧", title: "المساعدة والدعم", href: "#/help" },
+        { id: "about", icon: "ℹ️", title: "عن الأكاديمية", href: "#/about" },
+        { id: "logout", icon: "🚪", title: "تسجيل الخروج", action: "logout" }
+      ],
+      banner: { title: "معاً نحو\nمستقبل أفضل", icon: "🏆" }
+    },
+    info: {
+      notifications: { title: "إشعاراتي", empty: "مفيش إشعارات لسه. أول ما يحصل جديد هتلاقيه هنا." },
+      help: {
+        title: "المساعدة والدعم",
+        body: [
+          "تقدّمك بيتحفظ على جهازك، وبيتزامن مع حسابك على السيرفر أول ما تكون متصل.",
+          "لو غيّرت الجهاز: سجّل دخول بنفس الحساب، وبعدين من «إعدادات الحساب» اضغط «استرجع تقدّمي من السيرفر».",
+          "الشهادة بتفتح لما تخلّص كل دروس المسار وتحل اختباراته وتجيب ٧٠٪ أو أكتر.",
+          "الأكاديمية بتشتغل أوفلاين بعد أول زيارة — الدروس والامتحانات والشهادة."
+        ]
+      },
+      about: {
+        title: "عن الأكاديمية",
+        body: [
+          "أكاديمية عربية لتعليم البرمجة والذكاء الاصطناعي: ١٠ مسارات × ١٠ دروس = ١٠٠ درس.",
+          "كل درس فيه شرح + مثال كود + تمرين + تصحيح + اختبار قصير، وفي آخر كل مسار امتحان نهائي وشهادة إتمام.",
+          "من إعداد مستر يوسف."
+        ]
+      }
+    }
+  };
+
+  function applyUi(cfg) {
+    if (!cfg || typeof cfg !== "object") return false;
+    ["brand", "tabs", "home", "sections", "fav", "account", "info"].forEach(function (k) {
+      if (cfg[k]) UI[k] = cfg[k];
+    });
+    return true;
+  }
+
+  function loadUi(done) {
+    getJSON("content/ui.json").then(function (cfg) {
+      var changed = applyUi(cfg);
+      if (changed) { paintTabs(); }
+      if (done) done(changed);
+    }, function () { if (done) done(false); });
+  }
+
   /* ---------- الرئيسية (تصميم مستر يوسف) ---------- */
   function viewHome() {
     var o = overall();
     var nx = nextLesson();
     var lo = lastOpenedLesson();
     var goLesson = lo ? lo.lesson : (nx ? nx.lesson : null);
+    var H = UI.home || {};
+    var hero = H.hero || {};
     var html = '<section class="home">';
 
     html += '<div class="home-hero">';
-    html += '<img src="assets/cover.jpg" alt="">';
+    html += '<img src="' + esc(hero.image || "assets/cover.jpg") + '" alt="">';
     html += '<div class="hh-in">';
-    html += "<h2>رحلتك في عالم البرمجة تبدأ من هنا</h2>";
-    html += '<a class="hh-go" href="' + (goLesson ? "#/l/" + esc(goLesson.id) : "#/lessons") + '">' + (o.done ? "كمّل الآن" : "ابدأ الآن") + " ‹</a>";
+    html += "<h2>" + esc(hero.title || "") + "</h2>";
+    html += '<a class="hh-go" href="' + (goLesson ? "#/l/" + esc(goLesson.id) : (H.tiles && H.tiles[1] ? H.tiles[1].href : "#/sections/lessons")) + '">' + esc(hero.cta || "ابدأ الآن") + " ‹</a>";
     html += "</div></div>";
     html += '<div class="home-dots"><i class="on"></i><i></i><i></i></div>';
 
     html += '<div class="home-grid">';
-    html += '<a class="home-tile" href="#/st"><span class="ht-ico">🏆</span><b>إنجازاتي</b><span>شاهد تقدّمك</span></a>';
-    html += '<a class="home-tile" href="#/lessons"><span class="ht-ico">▶️</span><b>دروسـي</b><span>ابدأ التعلم</span></a>';
-    html += '<a class="home-tile" href="#/q/"><span class="ht-ico">📚</span><b>المكتبة</b><span>مصادر مفيدة</span></a>';
-    html += '<a class="home-tile" href="#/ch"><span class="ht-ico">🔑</span><b>الأدوات</b><span>أدوات المطوّر</span></a>';
+    (H.tiles || []).forEach(function (t) {
+      html += '<a class="home-tile" href="' + esc(t.href) + '"><span class="ht-ico">' + esc(t.icon) + "</span><b>" + esc(t.title) + "</b><span>" + esc(t.sub) + "</span></a>";
+    });
     html += "</div>";
 
-    html += '<a class="home-row" href="#/st">';
-    html += '<span class="hr-l"><span class="hr-ico">⭐</span><span><b>الاختبارات والتقييمات</b><small>اختر مستواك وتابع نتيجتك</small></span></span>';
-    html += '<span class="hr-ar">‹</span></a>';
+    if (H.row) {
+      html += '<a class="home-row" href="' + esc(H.row.href) + '">';
+      html += '<span class="hr-l"><span class="hr-ico">' + esc(H.row.icon) + "</span><span><b>" + esc(H.row.title) + "</b><small>" + esc(H.row.sub) + "</small></span></span>";
+      html += '<span class="hr-ar">‹</span></a>';
+    }
 
-    /* شريط تقدّم مختصر */
     html += '<div class="overall home-overall">';
     html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
     html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
     html += "</div>";
 
-    /* المسارات العشرة — نفس المحتوى اللي كان في الرئيسية، بشكل الثيم الجديد */
     html += '<h2 class="sec-h" id="paths-h">المسارات العشرة</h2>';
     html += '<div class="tiles">';
     DATA.paths.forEach(function (p) {
@@ -1057,6 +1140,79 @@
     renderInto(html);
   }
 
+  /* ---------- الأقسام ---------- */
+  function viewSections() {
+    var S = UI.sections || {};
+    var html = '<section class="lessons">';
+    html += '<div class="lessons-head"><a class="icon-btn" href="#/" aria-label="رجوع">‹</a><h1>' + esc(S.title || "الأقسام") + "</h1></div>";
+    if (S.sub) html += '<p class="people-sub">' + esc(S.sub) + "</p>";
+    if (S.lessonsCard) {
+      html += '<a class="home-row" href="' + esc(S.lessonsCard.href) + '">';
+      html += '<span class="hr-l"><span class="hr-ico">' + esc(S.lessonsCard.icon) + "</span><span><b>" + esc(S.lessonsCard.title) + "</b><small>" + esc(S.lessonsCard.sub) + "</small></span></span>";
+      html += '<span class="hr-ar">‹</span></a>';
+    }
+    (S.groups || []).forEach(function (g) {
+      var n = (g.paths || []).length;
+      html += '<a class="home-row" href="#/sections/' + esc(g.id) + '">';
+      html += '<span class="hr-l"><span class="hr-ico">' + esc(g.icon) + "</span><span><b>" + esc(g.title) + "</b><small>" + esc(g.sub || "") + "</small></span></span>";
+      html += '<span class="hr-ar">' + (n ? n + " ‹" : "‹") + "</span></a>";
+    });
+    html += "</section>";
+    renderInto(html);
+  }
+
+  function viewSectionGroup(id) {
+    var S = UI.sections || {};
+    var g = (S.groups || []).filter(function (x) { return x.id === id; })[0];
+    if (!g) { viewSections(); return; }
+    var html = '<section class="lessons">';
+    html += '<div class="lessons-head"><a class="icon-btn" href="#/sections" aria-label="رجوع">‹</a><h1>' + esc(g.title) + "</h1></div>";
+    var any = 0;
+    (g.paths || []).forEach(function (pid) {
+      var p = findPath(pid);
+      if (!p) return;
+      any++;
+      var s = stats(p);
+      html += '<a class="course-card" href="#/p/' + esc(p.id) + '">';
+      html += '<span class="cc-ico">' + logoImg(p, "cc-logo", 22) + "</span>";
+      html += '<span class="cc-t"><b>' + esc(p.title) + "</b><small>" + esc(p.desc || "") + "</small></span>";
+      html += '<span class="cc-bar"><i style="width:' + pct(s.done, s.total) + '%"></i></span>';
+      html += '<span class="cc-pct">' + pct(s.done, s.total) + "% · " + s.done + "/" + s.total + " درس</span>";
+      html += "</a>";
+    });
+    if (!any) html += '<p class="empty">القسم ده لسه مفيش فيه مسارات.</p>';
+    html += "</section>";
+    renderInto(html);
+  }
+
+  /* ---------- المفضلة (فاضية لحد ما تتحط حاجة) ---------- */
+  function viewFav() {
+    var F = UI.fav || {};
+    var html = '<section class="lessons">';
+    html += '<div class="lessons-head"><a class="icon-btn" href="#/" aria-label="رجوع">‹</a><h1>' + esc(F.title || "المفضلة") + "</h1></div>";
+    html += '<div class="fav-empty"><div class="fe-ico">⭐</div>';
+    html += "<b>" + esc(F.emptyTitle || "لسه مفيش حاجة في المفضلة") + "</b>";
+    html += "<p>" + esc(F.emptySub || "") + "</p>";
+    html += "</div></section>";
+    renderInto(html);
+  }
+
+  /* ---------- شاشات معلومات (إشعاراتي · المساعدة · عن الأكاديمية) ---------- */
+  function viewInfo(key) {
+    var I = (UI.info && UI.info[key]) || { title: "", body: [] };
+    var html = '<section class="lessons">';
+    html += '<div class="lessons-head"><a class="icon-btn" href="#/me" aria-label="رجوع">‹</a><h1>' + esc(I.title || "") + "</h1></div>";
+    if (I.empty) {
+      html += '<div class="fav-empty"><div class="fe-ico">🔔</div><b>' + esc(I.empty) + "</b></div>";
+    } else {
+      html += '<div class="me-box">';
+      (I.body || []).forEach(function (line) { html += '<p class="me-line">' + esc(line) + "</p>"; });
+      html += "</div>";
+    }
+    html += "</section>";
+    renderInto(html);
+  }
+
   /* ---------- دروسي: بحث + فلاتر + كروت المسارات ---------- */
   var LESSON_FILTER = "all";
   var LESSON_Q = "";
@@ -1070,7 +1226,7 @@
   function viewLessons() {
     var q = LESSON_Q.trim();
     var html = '<section class="lessons">';
-    html += '<div class="lessons-head"><a class="icon-btn" href="#/" aria-label="رجوع">‹</a><h1>دروسـي</h1></div>';
+    html += '<div class="lessons-head"><a class="icon-btn" href="#/sections" aria-label="رجوع">‹</a><h1>دروسـي</h1></div>';
     html += '<label class="lessons-search"><span aria-hidden="true">🔍</span><input id="lessons-q" type="search" placeholder="ابحث عن دورة أو موضوع…" value="' + esc(LESSON_Q) + '" autocomplete="off"></label>';
     html += '<div class="chips-row">';
     LESSON_FILTERS.forEach(function (f) {
@@ -2090,19 +2246,21 @@
     btn.setAttribute("data-on", s ? "1" : "");
   }
 
-  /* الشريط السفلي: التبويب النشط بيتظبط من الراوت */
+  /* الشريط السفلي: بيتبني من UI.tabs (قابل للتغيير من لوحة التحكم) */
   function paintTabs() {
+    var bar = document.getElementById("tabbar");
+    if (!bar) return;
     var hash = (location.hash || "").replace(/^#\/?/, "");
     var head = hash.split("/")[0] || "";
-    var tabs = document.querySelectorAll(".tabbar a");
-    for (var i = 0; i < tabs.length; i++) {
-      var want = tabs[i].getAttribute("data-tab");
-      var on = (want === "home" && (head === "" )) ||
-               (want === "lessons" && (head === "lessons" || head === "p" || head === "l")) ||
-               (want === "ch" && (head === "ch" || head === "st")) ||
-               (want === "me" && (head === "me" || head === "teacher" || head === "owner"));
-      if (on) tabs[i].className = "on"; else tabs[i].className = "";
-    }
+    var html = "";
+    (UI.tabs || []).forEach(function (t) {
+      var on = (t.id === "home" && head === "") ||
+               (t.id === "sections" && (head === "sections" || head === "p" || head === "l")) ||
+               (t.id === "fav" && head === "fav") ||
+               (t.id === "me" && (head === "me" || head === "profile" || head === "settings" || head === "notifications" || head === "help" || head === "about" || head === "teacher" || head === "owner"));
+      html += '<a href="' + esc(t.href) + '" data-tab="' + esc(t.id) + '"' + (on ? ' class="on"' : "") + '><span class="ti">' + esc(t.icon || "") + "</span>" + esc(t.label || "") + "</a>";
+    });
+    bar.innerHTML = html;
   }
 
   /* ---------- شاشة الدخول ---------- */
@@ -2245,13 +2403,18 @@
     if (ACCOUNT.err) html += '<p class="auth-err">' + esc(ACCOUNT.err) + "</p>";
 
     html += '<div class="me-menu">';
-    html += '<a href="#/st"><span class="mm-ico">🏆</span> تقدّمي وتحليلي <span class="mm-ar">‹</span></a>';
-    html += '<a href="#/lessons"><span class="mm-ico">▶️</span> دروسـي <span class="mm-ar">‹</span></a>';
-    html += '<a href="#/ch"><span class="mm-ico">🔑</span> التحديات والأدوات <span class="mm-ar">‹</span></a>';
+    var menu = (UI.account && UI.account.menu) || [];
+    menu.forEach(function (m) {
+      if (m.id === "teacher" && role !== "teacher") return;
+      if (m.id === "owner" && role !== "owner") return;
+      if (m.action === "logout") {
+        html += '<button type="button" id="me-out"><span class="mm-ico">' + esc(m.icon) + "</span> " + esc(m.title) + '<span class="mm-ar">‹</span></button>';
+      } else {
+        html += '<a href="' + esc(m.href) + '"><span class="mm-ico">' + esc(m.icon) + "</span> " + esc(m.title) + '<span class="mm-ar">‹</span></a>';
+      }
+    });
     if (role === "teacher") html += '<a href="#/teacher"><span class="mm-ico">👥</span> طلابـي <span class="mm-ar">‹</span></a>';
     if (role === "owner") html += '<a href="#/owner"><span class="mm-ico">🛡️</span> إدارة المنصة <span class="mm-ar">‹</span></a>';
-    html += '<button type="button" id="me-pull"><span class="mm-ico">🔄</span> استرجع تقدّمي من السيرفر <span class="mm-ar">‹</span></button>';
-    html += '<button type="button" id="me-out"><span class="mm-ico">🚪</span> تسجيل الخروج <span class="mm-ar">‹</span></button>';
     html += "</div>";
 
     if (role === "student") {
@@ -2276,7 +2439,48 @@
 
     if (ACCOUNT.msg) html += '<p class="me-msg">' + esc(ACCOUNT.msg) + "</p>";
 
-    html += '<div class="me-banner"><b>معاً نحو<br>مستقبل أفضل</b><span class="mb-ico">🏆</span></div>';
+    var bn = (UI.account && UI.account.banner) || { title: "معاً نحو\nمستقبل أفضل", icon: "🏆" };
+    html += '<div class="me-banner"><b>' + esc(String(bn.title || "").replace(/\n/g, "<br>")) + '</b><span class="mb-ico">' + esc(bn.icon || "🏆") + "</span></div>";
+    html += "</section>";
+    renderInto(html);
+    bindAccount();
+  }
+
+  function viewProfile() {
+    var s = session() || {};
+    var u = (ACCOUNT.data && ACCOUNT.data.user) || s;
+    var o = overall();
+    var html = '<section class="me">';
+    html += '<div class="me-hero">';
+    html += '<div class="me-avatar-lg">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
+    html += '<div class="mh-t"><h1>' + esc(u.name || "طالب") + "</h1>";
+    html += '<p class="mh-sub" dir="ltr">' + esc(u.email || s.email || "") + "</p>";
+    html += '<span class="mh-badge">' + esc(roleLabel(u.role || roleOf())) + "</span></div>";
+    html += "</div>";
+    html += '<div class="dash-stats me-stats">';
+    html += '<div class="stat"><b>' + o.done + "/" + o.total + "</b><span>درس خلصته</span></div>";
+    html += '<div class="stat"><b>' + o.certs + "</b><span>شهادة</span></div>";
+    html += '<div class="stat"><b>' + (Number(state.xp) || 0) + "</b><span>نقطة</span></div>";
+    html += "</div>";
+    html += '<a class="btn wide" href="#/me">رجوع لحسابي</a>';
+    html += "</section>";
+    renderInto(html);
+  }
+
+  function viewSettings() {
+    var s = session() || {};
+    var html = '<section class="me">';
+    html += '<div class="lessons-head"><a class="icon-btn" href="#/me" aria-label="رجوع">‹</a><h1>إعدادات الحساب</h1></div>';
+    html += '<div class="me-menu">';
+    html += '<a href="#/profile"><span class="mm-ico">👤</span> ملفي الشخصي <span class="mm-ar">‹</span></a>';
+    html += '<button type="button" id="me-pull"><span class="mm-ico">🔄</span> استرجع تقدّمي من السيرفر <span class="mm-ar">‹</span></button>';
+    html += '<button type="button" id="me-out"><span class="mm-ico">🚪</span> تسجيل الخروج <span class="mm-ar">‹</span></button>';
+    html += "</div>";
+    html += '<div class="me-box"><h2>حسابك</h2>';
+    html += '<p class="me-line">الإيميل: <b dir="ltr">' + esc(s.email || "") + "</b></p>";
+    html += '<p class="me-line">تقدّمك بيتحفظ على جهازك، وبيتزامن مع السيرفر باسم حسابك أول ما تكون متصل.</p>';
+    html += "</div>";
+    if (ACCOUNT.msg) html += '<p class="me-msg">' + esc(ACCOUNT.msg) + "</p>";
     html += "</section>";
     renderInto(html);
     bindAccount();
@@ -2495,6 +2699,15 @@
       return;
     }
     if (parts[0] === "lessons") { viewLessons(); return; }
+    if (parts[0] === "sections") {
+      if (parts[1] === "lessons") { viewLessons(); return; }
+      if (parts[1]) { viewSectionGroup(parts[1]); return; }
+      viewSections(); return;
+    }
+    if (parts[0] === "fav") { viewFav(); return; }
+    if (parts[0] === "profile") { viewProfile(); return; }
+    if (parts[0] === "settings") { viewSettings(); return; }
+    if (parts[0] === "notifications" || parts[0] === "help" || parts[0] === "about") { viewInfo(parts[0]); return; }
     if (parts[0] === "st") { viewStats(); return; }
     if (parts[0] === "ch") {
       if (parts[1]) viewChallenge(parts[1]); else viewChallenges();
@@ -2545,6 +2758,7 @@
     });
   }
 
+  loadUi(function (changed) { if (changed) { render(); } });
   bootContent();
 
   showStoreIssue();
