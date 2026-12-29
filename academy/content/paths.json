@@ -381,10 +381,9 @@
             "text": "function wait(ms) {\n  return new Promise((resolve) => setTimeout(resolve, ms));\n}\n\nasync function loadUser() {\n  await wait(500);                 // تخيّل إن ده طلب شبكة\n  return { name: \"يوسف\", age: 19 };\n}\n\nasync function main() {\n  try {\n    const user = await loadUser();\n    console.log(\"أهلاً \" + user.name);   // أهلاً يوسف\n  } catch (e) {\n    console.log(\"فشل التحميل: \" + e.message);\n  }\n}\n\nmain();"
           },
           "exercise": "اكتب دالة async اسمها getPrice بترجع رقم بعد انتظار نص ثانية، واطبع الناتج جوه دالة main بـ await.",
-          "solution": "getPrice بترجّع Promise بيخلص بعد انتظار نص ثانية، وmain بتناديها بـ await جوه try/catch.",
+          "solution": "getPrice بترجّع Promise بيخلص بعد انتظار نص ثانية، وmain بتناديها بـ await جوه try/catch. الطباعة بتحصل بعد ما الـPromise تخلص — عشان كده الـsandbox بيتأكد من الدالة نفسها مش من سطر الطباعة.",
           "solCode": "function wait(ms) {\n  return new Promise((resolve) => setTimeout(resolve, ms));\n}\n\nasync function getPrice() {\n  await wait(500);\n  return 199;\n}\n\nasync function main() {\n  const price = await getPrice();\n  console.log(\"السعر: \" + price);   // السعر: 199\n}\n\nmain();",
           "check": {
-            "minLogs": 1,
             "assert": "typeof getPrice === \"function\""
           },
           "quiz": [
@@ -425,9 +424,9 @@
           },
           "exercise": "زوّد دالة remove(id) بتحذف مهمة من المصفوفة، وطبّق عليها اختبار سريع.",
           "solution": "remove بتدوّر على المهمة بالـid وتشيلها بـ filter، ولو مش موجودة بترمي خطأ. الاختبار السريع بيتأكد إن العدد نقص.",
-          "solCode": "function remove(id) {\n  const i = tasks.findIndex((t) => t.id === id);\n  if (i === -1) throw new Error(\"مهمة مش موجودة\");\n  tasks.splice(i, 1);\n}\n\naddTask(\"مذاكرة\");\naddTask(\"تمرين\");\nremove(1);\nconsole.log(tasks.length);          // 1\nconsole.log(tasks[0].title);        // تمرين",
+          "solCode": "const tasks = [];\n\nfunction addTask(title) {\n  if (!title || !title.trim()) throw new Error(\"عنوان فاضي\");\n  tasks.push({ id: tasks.length + 1, title: title.trim(), done: false });\n}\n\nfunction remove(id) {\n  const i = tasks.findIndex((t) => t.id === id);\n  if (i === -1) throw new Error(\"مهمة مش موجودة\");\n  tasks.splice(i, 1);\n}\n\naddTask(\"مذاكرة\");\naddTask(\"تمرين\");\nremove(1);\nconsole.log(tasks.length);          // 1\nconsole.log(tasks[0].title);        // تمرين",
           "check": {
-            "minLogs": 1,
+            "minLogs": 2,
             "assert": "typeof remove === \"function\""
           },
           "quiz": [
