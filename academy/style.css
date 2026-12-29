@@ -379,3 +379,32 @@ main:focus{outline:none}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .badge-item{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);background:var(--bg)}
 .badge-item.on{border-color:#EDE2B8;background:var(--accent-soft);color:var(--ink);font-weight:700}
+
+/* ===== تحليل الأداء (محور ٣) ===== */
+.st{max-width:880px}
+.st-sub{color:var(--muted);font-size:.9rem;margin:6px 0 14px;line-height:1.7}
+.st-stats{margin-bottom:6px}
+.st-h{font-size:1rem;margin:20px 0 8px}
+.st-rows{display:flex;flex-direction:column;gap:8px}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--ink)}
+.st-row:hover,.st-row:focus-visible{border-color:var(--ink)}
+.st-row-q{align-items:flex-start}
+.st-name{display:block;font-weight:700;font-size:.9rem;line-height:1.6}
+.st-name small{display:block;font-weight:400;color:var(--muted);font-size:.75rem;margin-top:2px}
+.st-badge{flex:0 0 auto;background:var(--pcs,#FBF3D6);border:1px solid var(--line);border-radius:999px;
+  padding:3px 10px;font-size:.75rem;white-space:nowrap}
+.st-ok{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:.9rem}
+.st-empty{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+.st-empty p{margin:0 0 8px;font-size:.9rem;color:var(--muted)}
+.st-paths{display:flex;flex-direction:column;gap:8px}
+.st-path{display:grid;grid-template-columns:1fr 90px auto;align-items:center;gap:8px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.st-pname{font-size:.85rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-pnum{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.st-foot{font-size:.78rem;color:var(--muted);margin:16px 0 0;line-height:1.7}
+.st-link{margin-top:10px}
+@media (max-width:430px){
+  .st-path{grid-template-columns:1fr auto;row-gap:6px}
+  .st-pbar{grid-column:1 / -1;order:3}
+}

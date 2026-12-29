@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "3.9.5";
-  var CONTENT_V = "5.2";
+  var CONTENT_V = "5.3";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -244,7 +244,7 @@
   }
 
   /* ======================== التقدّم ======================== */
-  function emptyState() { return { v: 1, lessons: {}, quiz: {}, exam: {}, name: "", at: "", lastOpened: { id: "", at: "" }, xp: 0, badges: {}, streak: { days: 0, last: "" }, challenges: {} }; }
+  function emptyState() { return { v: 1, lessons: {}, quiz: {}, exam: {}, name: "", at: "", lastOpened: { id: "", at: "" }, xp: 0, badges: {}, streak: { days: 0, last: "" }, challenges: {}, qlog: {} }; }
 
   function examOf(id) { return (state.exam && state.exam[id]) || null; }
 
@@ -299,6 +299,7 @@
     if (typeof p.streak.days !== "number") p.streak.days = 0;
     if (typeof p.streak.last !== "string") p.streak.last = "";
     if (!p.challenges || typeof p.challenges !== "object") p.challenges = {};
+    if (!p.qlog || typeof p.qlog !== "object") p.qlog = {};
     return p;
   }
 
@@ -427,6 +428,20 @@
     }
     save();
     touchProgress();
+  }
+
+  /* ======================== سجل الأسئلة (تحليل الأداء) ======================== */
+  /* مفتاح: "<lessonId>|<رقم السؤال>" — n = مرات الإجابة، w = مرات الغلط.
+     بيتحفظ مع التقدّم ويدخل في التصدير/الاستيراد بدمج: n الأكبر وw الأكبر. */
+  function logAnswer(lessonId, qi, ok) {
+    if (!state.qlog) state.qlog = {};
+    var k = lessonId + "|" + qi;
+    var it = state.qlog[k];
+    if (!it || typeof it !== "object") it = { n: 0, w: 0, at: "" };
+    it.n = (it.n || 0) + 1;
+    if (!ok) it.w = (it.w || 0) + 1;
+    it.at = new Date().toISOString();
+    state.qlog[k] = it;
   }
 
   /* آخر درس فتحه المستخدم — بيستخدمه زرار «كمّل من» في الرئيسية */
@@ -563,7 +578,7 @@
       app: "academy",
       v: 1,
       exportedAt: new Date().toISOString(),
-      data: { v: 1, lessons: state.lessons, quiz: state.quiz, exam: state.exam || {}, name: state.name || "", at: state.at || "", lastOpened: state.lastOpened || {}, xp: state.xp || 0, badges: state.badges || {}, streak: state.streak || {}, challenges: state.challenges || {} }
+      data: { v: 1, lessons: state.lessons, quiz: state.quiz, exam: state.exam || {}, name: state.name || "", at: state.at || "", lastOpened: state.lastOpened || {}, xp: state.xp || 0, badges: state.badges || {}, streak: state.streak || {}, challenges: state.challenges || {}, qlog: state.qlog || {} }
     };
     var name = "academy-progress-" + new Date().toISOString().slice(0, 10) + ".json";
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -635,6 +650,19 @@
         var it = src.challenges[k];
         if (!it || !it.done) return;
         if (!state.challenges[k]) state.challenges[k] = { done: true, at: it.at || new Date().toISOString() };
+      });
+    }
+    if (src.qlog && typeof src.qlog === "object") {
+      if (!state.qlog) state.qlog = {};
+      Object.keys(src.qlog).forEach(function (k) {
+        var it = src.qlog[k];
+        if (!it || typeof it.n !== "number" || it.n <= 0) return;
+        var prev = state.qlog[k];
+        if (!prev) { state.qlog[k] = { n: it.n, w: it.w || 0, at: it.at || new Date().toISOString() }; return; }
+        prev.n = Math.max(prev.n || 0, it.n);
+        prev.w = Math.max(prev.w || 0, it.w || 0);
+        var pt = Date.parse(prev.at || "") || 0, nt = Date.parse(it.at || "") || 0;
+        if (nt > pt) prev.at = it.at;
       });
     }
     if (src.streak && typeof src.streak === "object" && (src.streak.days || 0) > ((state.streak && state.streak.days) || 0)) {
@@ -790,8 +818,134 @@
       html += "<td>" + examCell + "</td>";
       html += "<td>" + certCell + "</td></tr>";
     });
-    html += "</tbody></table></div></section>";
+    html += "</tbody></table></div>";
+    html += '<a class="btn ghost wide st-link" href="#/st">📊 تحليل الأداء — إيه اللي محتاج مراجعة</a>';
+    html += "</section>";
     return html;
+  }
+
+  /* ======================== تحليل الأداء ======================== */
+  /* بيقرا من سجل الأسئلة (qlog) — مفيش حقل جديد غير اللي اتوافق عليه */
+  function qlogRows() {
+    var rows = [];
+    Object.keys(state.qlog || {}).forEach(function (k) {
+      var it = state.qlog[k];
+      if (!it || !(it.n > 0)) return;
+      var bar = k.indexOf("|");
+      if (bar < 0) return;
+      var lid = k.slice(0, bar), qi = Number(k.slice(bar + 1));
+      var hit = findLesson(lid);
+      if (!hit) return;
+      var q = (hit.lesson.quiz && hit.lesson.quiz[qi]) || null;
+      rows.push({ lid: lid, qi: qi, n: it.n, w: it.w || 0, at: it.at || "", path: hit.path, lesson: hit.lesson, q: q });
+    });
+    return rows;
+  }
+
+  function viewStats() {
+    var rows = qlogRows();
+    /* نص السؤال في ملف المسار — بنحمّل المسارات الناقصة زي البحث */
+    if (rows.length && !allPathsReady()) {
+      renderInto('<p class="empty">بيتم تحميل تحليلك…</p>');
+      ensureAllPaths(function () { render(); });
+      return;
+    }
+
+    var attempts = 0, wrong = 0;
+    rows.forEach(function (r) { attempts += r.n; wrong += r.w; });
+    var right = attempts - wrong;
+    var acc = attempts ? Math.round((right / attempts) * 100) : 0;
+
+    var html = '<section class="st">';
+    html += '<a class="crumb" href="#/">← الرئيسية</a>';
+    html += "<h1>تحليل الأداء</h1>";
+    html += '<p class="st-sub">الأرقام دي من إجاباتك في اختبارات الدروس. كل مرة بتضغط «تحقق من الإجابة» بنسجّل إجابتك، فالتقرير بيتحدّث لوحده.</p>';
+
+    if (!attempts) {
+      html += '<div class="st-empty">';
+      html += "<p>لسه ما جاوبتش على أي سؤال.</p>";
+      html += "<p>افتح أي درس، جاوب على سؤال الاختبار، واضغط «تحقق من الإجابة» — وهتلاقي تحليلك هنا.</p>";
+      var nx0 = nextLesson();
+      if (nx0) html += '<a class="btn" href="#/l/' + esc(nx0.lesson.id) + '">ابدأ من: ' + esc(nx0.lesson.title) + "</a>";
+      html += "</div></section>";
+      renderInto(html);
+      return;
+    }
+
+    /* دروس محتاجة مراجعة: مجموع الغلط لكل درس */
+    var byLesson = {};
+    rows.forEach(function (r) {
+      var e = byLesson[r.lid];
+      if (!e) e = byLesson[r.lid] = { lid: r.lid, n: 0, w: 0, path: r.path, lesson: r.lesson };
+      e.n += r.n; e.w += r.w;
+    });
+    var weak = Object.keys(byLesson).map(function (k) { return byLesson[k]; })
+      .filter(function (e) { return e.w > 0; })
+      .sort(function (a, b) { return (b.w - a.w) || ((b.w / b.n) - (a.w / a.n)); });
+
+    var badQ = rows.filter(function (r) { return r.w > 0 && r.q; })
+      .sort(function (a, b) { return (b.w - a.w) || (b.n - a.n); });
+
+    html += '<div class="dash-stats st-stats">';
+    html += '<div class="stat"><b>' + acc + "%</b><span>دقة الإجابات</span></div>";
+    html += '<div class="stat"><b>' + right + "/" + attempts + '</b><span>إجابات صح</span></div>';
+    html += '<div class="stat"><b>' + wrong + '</b><span>إجابات غلط</span></div>';
+    html += '<div class="stat"><b>' + weak.length + '</b><span>دروس محتاجة مراجعة</span></div>';
+    html += "</div>";
+
+    if (weak.length) {
+      html += '<h2 class="st-h">📌 دروس محتاجة مراجعة</h2>';
+      html += '<div class="st-rows">';
+      weak.slice(0, 6).forEach(function (e) {
+        var rate = e.n ? Math.round(((e.n - e.w) / e.n) * 100) : 0;
+        html += '<a class="st-row" href="#/l/' + esc(e.lid) + '">';
+        html += '<span class="st-name">' + esc(e.lesson.title) + '<small>' + esc(e.path.title) + " · دقة " + rate + "%</small></span>";
+        html += '<span class="st-badge">غلط ' + e.w + " من " + e.n + "</span>";
+        html += "</a>";
+      });
+      html += "</div>";
+    } else {
+      html += '<p class="st-ok">مفيش درس محتاج مراجعة — كل إجاباتك صح 👏</p>';
+    }
+
+    if (badQ.length) {
+      html += '<h2 class="st-h">❌ أسئلة غلطت فيها أكتر</h2>';
+      html += '<div class="st-rows">';
+      badQ.slice(0, 6).forEach(function (r) {
+        html += '<a class="st-row st-row-q" href="#/l/' + esc(r.lid) + '">';
+        html += '<span class="st-name">' + esc(r.q.q) + '<small>' + esc(r.lesson.title) + " · " + esc(r.path.title) + "</small></span>";
+        html += '<span class="st-badge">×' + r.w + "</span>";
+        html += "</a>";
+      });
+      html += "</div>";
+    }
+
+    /* دقة كل مسار */
+    var byPath = {};
+    rows.forEach(function (r) {
+      var e = byPath[r.path.id];
+      if (!e) e = byPath[r.path.id] = { path: r.path, n: 0, w: 0 };
+      e.n += r.n; e.w += r.w;
+    });
+    var pathList = DATA.paths.filter(function (p) { return byPath[p.id]; });
+    if (pathList.length) {
+      html += '<h2 class="st-h">📚 دقتك في كل مسار</h2>';
+      html += '<div class="st-paths">';
+      pathList.forEach(function (p) {
+        var e = byPath[p.id];
+        var rate = e.n ? Math.round(((e.n - e.w) / e.n) * 100) : 0;
+        html += '<div class="st-path">';
+        html += '<span class="st-pname">' + esc(p.title) + "</span>";
+        html += '<span class="bar st-pbar"><i style="width:' + rate + '%"></i></span>';
+        html += '<span class="st-pnum">' + rate + "% · " + e.n + " سؤال</span>";
+        html += "</div>";
+      });
+      html += "</div>";
+    }
+
+    html += '<p class="st-foot">سجل الأسئلة محفوظ مع تقدّمك، وبيتصدّر ويتستورد معاه — ومش بيتشال لو غيّرت الجهاز.</p>';
+    html += "</section>";
+    renderInto(html);
   }
 
   /* ======================== الرئيسية ======================== */
@@ -1155,6 +1309,7 @@
           if (picked) {
             answered++;
             var val = Number(picked.value);
+            logAnswer(l.id, qi, val === q.answer);
             if (val === q.answer) {
               score++;
               if (right) right.classList.add("correct");
@@ -1728,6 +1883,7 @@
       viewSearch(q);
       return;
     }
+    if (parts[0] === "st") { viewStats(); return; }
     if (parts[0] === "ch") {
       if (parts[1]) viewChallenge(parts[1]); else viewChallenges();
       return;
