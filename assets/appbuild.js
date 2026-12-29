@@ -94,7 +94,9 @@
     title: "بناء تطبيق أو أداة ونشرها",
     desc: "بيبني تطبيق أو أداة كاملة من وصف في سطر، بينشرها على حسابك، وبيرجّع اللينك.",
     example: "اعمل أداة لإدارة المهام وانشرها",
-    params: [{ name: "brief", type: "string" }],
+    /* اسم الباراميتر «text» مقصود: محرّك الإيجنت بيملأه بنص الأمر نفسه،
+       فالوصف بيوصل من غير ما نحتاج مفتاح موديل أو سؤال زيادة. */
+    params: [{ name: "text", type: "string" }],
     /* الوصف بيتاخد من الأمر نفسه: بنشيل أفعال البداية وطلب النشر من الآخر،
        فـ«اعمل أداة لإدارة مهام وانشرها» تبقى وصفها «أداة لإدارة مهام». */
     parse: function (raw) {
@@ -106,7 +108,11 @@
       return { brief: text };
     },
     handler: function (p) {
-      var brief = String((p && (p.brief || p.description || p.topic || p.text)) || "").trim();
+      var brief = String((p && (p.brief || p.text || p.description || p.topic)) || "").trim()
+        .replace(/^(اعمل|ابني|ابنِ|أنشئ|انشئ|سوّي|جهّز|صمّم|صمم|هات)\s+/, "")
+        .replace(/^(لي|لى)\s+/, "")
+        .replace(/\s*(و?انشره?ا?|و?انشر|و?طلع\s*لينك|هات\s*اللينك)\s*$/i, "")
+        .trim();
       if (brief.length < 8) {
         return {
           ok: false,
