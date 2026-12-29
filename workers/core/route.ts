@@ -14,7 +14,7 @@
 
 import { json, preflight, readJson, clientIp } from "../_shared/http.ts";
 import { hit } from "../_shared/ratelimit.ts";
-import { fsJson } from "../_shared/firebase.ts";
+import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { TOOLS, type Tool } from "./tool-registry.ts";
 
 const SETTINGS_COLL = "settings";
@@ -52,7 +52,10 @@ export function candidates(cap: string): Tool[] {
 export async function switchOn(env: any): Promise<boolean> {
   try {
     const doc: any = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
-    const data = (doc && doc.data) || {};
+    /* fsJson بيرجّع مستند Firestore الخام (fields/mapValue)، مش الصف.
+       من غير docToRow المفتاح كان بيقرا دايمًا false → 503 حتى وهو مفتوح. */
+    const row: any = docToRow(doc) || {};
+    const data = (row && row.data) || {};
     return data[SWITCH_KEY] === true;
   } catch {
     return false;
