@@ -136,7 +136,7 @@
         var s = absorb(data);
         s.name = String(name || "").trim().slice(0, 60);
         write(s);
-        return me().then(function () { return session(); }).catch(function () { return session(); });
+        return me().then(function () { return read(); }).catch(function () { return read(); });
       });
   }
 
@@ -144,7 +144,7 @@
     return authCall("signInWithPassword", { email: String(email || "").trim(), password: String(password || ""), returnSecureToken: true })
       .then(function (data) {
         absorb(data);
-        return me().then(function () { return session(); }).catch(function () { return session(); });
+        return me().then(function () { return read(); }).catch(function () { return read(); });
       });
   }
 
