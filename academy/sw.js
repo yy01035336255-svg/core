@@ -12,7 +12,6 @@ var ASSETS = [
   "./index.html",
   "./style.css",
   "./app.js",
-  "./checks.js",
   "./cloud.js",
   "./icons.js",
   "./account/index.html",
