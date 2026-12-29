@@ -53,16 +53,14 @@ export async function fsJson(env: FirebaseEnv, path: string, init: RequestInit =
   let body: any = null;
   try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text }; }
   if (!res.ok) {
-    /* 429 = الحد اليومي لقراءة قاعدة البيانات خلص (مش معدّل لحظي).
-       بنرمي خطأ مميز عشان اللي فوق يقدر يقول للمستخدم الحقيقة
-       بدل ما يعرض قائمة فاضية أو «مش مسجل دخول». */
-    if (res.status === 429) {
-      const quota: any = new Error("quota_exhausted");
-      quota.code = "quota_exhausted";
-      quota.status = 429;
-      throw quota;
-    }
-    throw new Error("firestore_" + res.status);
+    /* كل خطأ بيشيل الحالة الرقمية معاه (status)، ومحدش بيقرا نص الرسالة
+       عشان يعرف نوعه — نص الرسالة بيتغير، والحالة لأ.
+       429 = الحد اليومي لقراءة قاعدة البيانات خلص (مش معدّل لحظي)،
+       وبنتعامل معاه كنوع مميز عشان المستخدم يشوف الحقيقة. */
+    const err: any = new Error(res.status === 429 ? "quota_exhausted" : "firestore_" + res.status);
+    err.status = res.status;
+    err.code = res.status === 429 ? "quota_exhausted" : "firestore_" + res.status;
+    throw err;
   }
   return body;
 }
