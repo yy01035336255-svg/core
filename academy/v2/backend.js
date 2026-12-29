@@ -136,6 +136,7 @@
       });
     },
     grade: function (quizId, answers) { return call("grading", { method: "POST", body: { quizId: quizId, answers: answers } }); },
+    trackLibrary: function (itemId) { return call("library-open", { method: "POST", body: { itemId: itemId } }); },
     saveState: function (s) {
       if (!C.session()) return Promise.reject(norm("sign_in_required"));
       var done = (s && s.done) ? Object.keys(s.done).length : 0;
@@ -144,4 +145,21 @@
       return C.saveProgress(JSON.stringify(s), stats).then(function () {}, function (e) { throw norm(e); });
     }
   };
+
+  /* تسجيل فتح عناصر المكتبة من غير أي تعديل في صفحات الطالب:
+     المسار #item/<id> هو نفسه اللي بيفتح العنصر، فبنسمعه من هنا. */
+  var SEEN_LIB = {};
+  function trackHash() {
+    var m = /^#item\/(.+)$/.exec(String(location.hash || ""));
+    if (!m) return;
+    var id = decodeURIComponent(m[1]);
+    if (!id || SEEN_LIB[id]) return;
+    if (!C.session()) return;
+    SEEN_LIB[id] = 1;
+    call("library-open", { method: "POST", body: { itemId: id } }).catch(function () {});
+  }
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("hashchange", trackHash);
+    setTimeout(trackHash, 1500);
+  }
 })();
