@@ -201,7 +201,7 @@ print(json.dumps(errs, ensure_ascii=False))
   /* ---------- ٥) التخزين ---------- */
   const wBad = boot("{تالف");
   await tick();
-  ok("تخزين تالف: بيبدأ من جديد", wBad.document.querySelectorAll(".card").length === 10);
+  ok("تخزين تالف: بيبدأ من جديد", wBad.document.querySelectorAll(".tile").length === 10);
   ok("تخزين تالف: نسخة محفوظة", Object.keys(wBad.localStorage).some((k) => k.indexOf(".broken.") > -1));
   ok("تخزين تالف: رسالة للمستخدم", wBad.document.getElementById("store-issue").hidden === false);
 
@@ -253,7 +253,7 @@ print(json.dumps(errs, ensure_ascii=False))
   const wLazy = boot();
   await tick();
   ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 3 && wLazy.__requests[0] === "content/index.json" && wLazy.__requests.join(",") === "content/index.json,content/v2.json,content/challenges.json", wLazy.__requests);
-  ok("الرئيسية بتترسم ١٠ كروت من غير أي ملف مسار", wLazy.document.querySelectorAll(".card").length === 10);
+  ok("الرئيسية بتترسم ١٠ كروت من غير أي ملف مسار", wLazy.document.querySelectorAll(".tile").length === 10);
   ok("الرئيسية بتعرض إجمالي ١٠٠ درس", /من 100 درس/.test(wLazy.document.body.textContent));
 
   wLazy.__requests = [];
@@ -280,7 +280,7 @@ print(json.dumps(errs, ensure_ascii=False))
   /* ---------- ١٠) الأوفلاين ---------- */
   const wOff = boot(undefined, { offline: true });
   await tick(12);
-  ok("أوفلاين: الرئيسية بتشتغل من المحتوى المدمج", wOff.document.querySelectorAll(".card").length === 10);
+  ok("أوفلاين: الرئيسية بتشتغل من المحتوى المدمج", wOff.document.querySelectorAll(".tile").length === 10);
   go(wOff, "#/l/py-1");
   await tick(12);
   ok("أوفلاين: الدرس بيفتح كامل من المحتوى المدمج",
@@ -338,7 +338,7 @@ print(json.dumps(errs, ensure_ascii=False))
 
   const wChOld = boot(JSON.stringify({ v: 1, lessons: {}, quiz: {}, exam: {}, name: "" }));
   await tick();
-  ok("تقدّم قديم من غير challenges/xp/streak بيفتح عادي", wChOld.document.querySelectorAll(".card").length === 10 && !!wChOld.document.querySelector(".pts"));
+  ok("تقدّم قديم من غير challenges/xp/streak بيفتح عادي", wChOld.document.querySelectorAll(".tile").length === 10 && !!wChOld.document.querySelector(".pts"));
 
   ok("التصدير بيشمل xp وbadges وstreak وchallenges", /xp: state\.xp/.test(appSrc) && /badges: state\.badges/.test(appSrc) && /streak: state\.streak/.test(appSrc) && /challenges: state\.challenges/.test(appSrc));
 
@@ -365,7 +365,7 @@ print(json.dumps(errs, ensure_ascii=False))
 
   const wOld2 = boot(JSON.stringify({ v: 1, lessons: { "js-1": { done: true, at: "2026-12-01T00:00:00Z" } }, quiz: {}, exam: {}, name: "" }));
   await tick();
-  ok("نسخة قديمة من غير lastOpened بتفتح عادي", wOld2.document.querySelectorAll(".card").length === 10 && /كمّل من/.test(wOld2.document.body.textContent));
+  ok("نسخة قديمة من غير lastOpened بتفتح عادي", wOld2.document.querySelectorAll(".tile").length === 10 && /كمّل من/.test(wOld2.document.body.textContent));
 
   const appSrc2 = fs.readFileSync(path.join(dir, "app.js"), "utf8");
   ok("التصدير بيشمل lastOpened", /lastOpened: state\.lastOpened/.test(appSrc2));
@@ -411,7 +411,7 @@ print(json.dumps(errs, ensure_ascii=False))
 
   const wFailed = bootSync({ syncFails: true });
   await tick(20);
-  ok("السيرفر مش راضي: الصفحة بتشتغل عادي", wFailed.document.querySelectorAll(".card").length === 10);
+  ok("السيرفر مش راضي: الصفحة بتشتغل عادي", wFailed.document.querySelectorAll(".tile").length === 10);
   ok("السيرفر مش راضي: رسالة واضحة للطالب", /مش قادرين نوصل للسيرفر/.test(wFailed.document.getElementById("data-note").textContent));
 
   /* ---------- محور ٣: سجل الأسئلة + تحليل الأداء ---------- */
