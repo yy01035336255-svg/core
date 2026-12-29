@@ -1,0 +1,240 @@
+/* ============================================================
+   الأكاديمية — الحساب والبيانات على السيرفر (v1.0)
+   ------------------------------------------------------------
+   الملف ده هو الطبقة الوحيدة اللي بتتكلم مع السيرفر:
+     • تسجيل حساب جديد / دخول / خروج  (Firebase Auth — إيميل وكلمة سر)
+     • إرسال واسترجاع التقدّم           (الـWorker: /academy/*)
+     • الأدوار: student · teacher · owner
+   والقاعدة: التقدّم بيتحفظ على الجهاز الأول (الأوفلاين زي ما هو)، وبعدين
+   بيترفع للسيرفر لو فيه حساب. لو مفيش نت، الشغل بيكمل وبيترفع بعدين.
+
+   مفيش أي سر في الملف ده — مفتاح Firebase العام معروف بطبيعته، والحماية
+   الحقيقية في التوكن والـWorker مش في المفتاح.
+   ============================================================ */
+(function (root) {
+  "use strict";
+
+  var CFG = (root.YC_CONFIG && root.YC_CONFIG.firebase) || {};
+  var KEY = CFG.apiKey || "AIzaSyBJ4mcGtnn1SLZWrbsxbB4KkJ05vHYNR0c";
+  var BASE = "https://core.yy01035336255.workers.dev/academy";
+  var SKEY = "academy.session.v1";
+  var PKEY = "academy.server.progress.at";
+  var V = "1.0";
+
+  function store() { try { return root.localStorage; } catch (e) { return null; } }
+
+  function read() {
+    var s = store();
+    if (!s) return null;
+    var raw = null;
+    try { raw = s.getItem(SKEY); } catch (e) { return null; }
+    if (!raw) return null;
+    var obj = null;
+    try { obj = JSON.parse(raw); } catch (e) { return null; }
+    if (!obj || !obj.idToken || !obj.uid) return null;
+    return obj;
+  }
+
+  function write(obj) {
+    var s = store();
+    if (!s) return null;
+    try { s.setItem(SKEY, JSON.stringify(obj)); } catch (e) {}
+    return obj;
+  }
+
+  function clear() {
+    var s = store();
+    if (!s) return;
+    try { s.removeItem(SKEY); s.removeItem(PKEY); } catch (e) {}
+  }
+
+  /* ---------- رسائل الأخطاء بالعربي ---------- */
+  var MSG = {
+    EMAIL_EXISTS: "الإيميل ده معمول عليه حساب بالفعل — جرّب تسجيل الدخول.",
+    EMAIL_NOT_FOUND: "مفيش حساب بالإيميل ده. اعمل حساب جديد.",
+    INVALID_LOGIN_CREDENTIALS: "الإيميل أو كلمة السر غلط.",
+    INVALID_PASSWORD: "كلمة السر غلط.",
+    INVALID_EMAIL: "الإيميل مش مظبوط — اكتبه بالشكل example@mail.com.",
+    MISSING_PASSWORD: "اكتب كلمة السر.",
+    WEAK_PASSWORD: "كلمة السر لازم ٦ حروف أو أكتر.",
+    PASSWORD_DOES_NOT_MEET_REQUIREMENTS: "كلمة السر ضعيفة — ٦ حروف على الأقل.",
+    TOO_MANY_ATTEMPTS_TRY_LATER: "محاولات كتير في وقت قصير — استنى شوية وجرّب تاني.",
+    OPERATION_NOT_ALLOWED: "تسجيل الحسابات بالإيميل مش مفعّل في المشروع دلوقتي. بلّغ مستر يوسف.",
+    ADMIN_ONLY_OPERATION: "تسجيل الحسابات بالإيميل مش مفعّل في المشروع دلوقتي. بلّغ مستر يوسف.",
+    USER_DISABLED: "الحساب ده متوقف.",
+    NETWORK: "مفيش اتصال بالنت — جرّب تاني لما الشبكة ترجع.",
+    sign_in_required: "لازم تسجّل دخول الأول.",
+    forbidden: "مالكش صلاحية للحاجة دي.",
+    code_not_found: "الكود مش صح — خد الكود من مدرسك.",
+    code_invalid: "الكود لازم ٤ حروف/أرقام على الأقل.",
+    user_not_found: "المستخدم مش موجود.",
+    state_too_large: "بيانات التقدّم أكبر من المسموح.",
+  };
+
+  function msg(code, fallback) {
+    return MSG[code] || fallback || "حصلت مشكلة — جرّب تاني.";
+  }
+
+  function post(url, body, headers) {
+    if (!root.fetch) return Promise.reject(new Error("NETWORK"));
+    var h = { "Content-Type": "application/json" };
+    if (headers) Object.keys(headers).forEach(function (k) { h[k] = headers[k]; });
+    return root.fetch(url, { method: "POST", headers: h, body: JSON.stringify(body || {}) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          return { status: r.status, ok: r.ok, data: data || {} };
+        });
+      });
+  }
+
+  function authError(data, status) {
+    var code = data && data.error && data.error.message ? String(data.error.message) : "";
+    code = code.split(" ")[0];
+    var e = new Error(msg(code, status === 403 ? MSG.OPERATION_NOT_ALLOWED : ""));
+    e.code = code || "unknown";
+    return e;
+  }
+
+  function authCall(path, body) {
+    return post("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + KEY, body)
+      .then(function (res) {
+        if (!res.ok || !res.data.idToken) throw authError(res.data, res.status);
+        return res.data;
+      });
+  }
+
+  function absorb(data) {
+    var prev = read() || {};
+    var now = Date.now();
+    var s = {
+      uid: data.localId || data.userId || prev.uid,
+      email: String(data.email || prev.email || "").toLowerCase(),
+      name: prev.name || "",
+      role: prev.role || "student",
+      idToken: data.idToken,
+      refreshToken: data.refreshToken || prev.refreshToken || "",
+      expiresAt: now + (Number(data.expiresIn || 3600) * 1000),
+      at: now,
+    };
+    write(s);
+    return s;
+  }
+
+  /* ---------- الدخول والخروج ---------- */
+  function signUp(email, password, name) {
+    return authCall("signUp", { email: String(email || "").trim(), password: String(password || ""), returnSecureToken: true })
+      .then(function (data) {
+        var s = absorb(data);
+        s.name = String(name || "").trim().slice(0, 60);
+        write(s);
+        return me().then(function () { return session(); }).catch(function () { return session(); });
+      });
+  }
+
+  function signIn(email, password) {
+    return authCall("signInWithPassword", { email: String(email || "").trim(), password: String(password || ""), returnSecureToken: true })
+      .then(function (data) {
+        absorb(data);
+        return me().then(function () { return session(); }).catch(function () { return session(); });
+      });
+  }
+
+  function signOut() { clear(); return true; }
+
+  /* بيجدد التوكن لو قرب يخلص (صالح ساعة) */
+  function token() {
+    var s = read();
+    if (!s) return Promise.reject(new Error("sign_in_required"));
+    if (s.expiresAt && s.expiresAt - 60000 > Date.now()) return Promise.resolve(s.idToken);
+    if (!s.refreshToken) { clear(); return Promise.reject(new Error("sign_in_required")); }
+    return post("https://securetoken.googleapis.com/v1/token?key=" + KEY, { grant_type: "refresh_token", refresh_token: s.refreshToken })
+      .then(function (res) {
+        if (!res.ok || !res.data.id_token) { clear(); throw new Error("sign_in_required"); }
+        return absorb({
+          localId: res.data.user_id,
+          idToken: res.data.id_token,
+          refreshToken: res.data.refresh_token,
+          expiresIn: res.data.expires_in,
+          email: s.email,
+        }).idToken;
+      });
+  }
+
+  /* ---------- نداء الـWorker ---------- */
+  function api(action, body) {
+    return token().then(function (tok) {
+      return post(BASE + "/" + action, body || {}, { Authorization: "Bearer " + tok });
+    }).then(function (res) {
+      if (res.status === 401) { clear(); throw new Error("sign_in_required"); }
+      if (!res.ok) {
+        var code = res.data && res.data.error ? String(res.data.error) : "";
+        throw new Error(msg(code, ""));
+      }
+      return res.data;
+    });
+  }
+
+  /* ---------- واجهة عالية ---------- */
+  function me() {
+    return api("me").then(function (data) {
+      var s = read();
+      if (s && data && data.user) {
+        s.role = data.user.role || s.role || "student";
+        s.name = data.user.name || s.name || "";
+        s.email = data.user.email || s.email;
+        s.teacherUid = data.user.teacherUid || "";
+        s.code = data.user.code || "";
+        s.stats = data.user.stats || s.stats || null;
+        s.at = Date.now();
+        write(s);
+      }
+      return data;
+    });
+  }
+
+  function saveProgress(stateText, stats) {
+    return api("save", { state: String(stateText || ""), stats: stats || {} }).then(function (data) {
+      var s = read();
+      if (s) { s.at = Date.now(); s.stats = stats || s.stats; write(s); }
+      try { store().setItem(PKEY, data.at || new Date().toISOString()); } catch (e) {}
+      return data;
+    });
+  }
+
+  function pullProgress() { return api("progress"); }
+  function join(code) { return api("join", { code: String(code || "") }); }
+  function leave() { return api("leave", {}); }
+  function students() { return api("students"); }
+  function users() { return api("users"); }
+  function setRole(uid, role) { return api("set-role", { uid: uid, role: role }); }
+  function assign(studentUid, teacherUid) { return api("assign", { studentUid: studentUid, teacherUid: teacherUid || "" }); }
+  function resetProgress(uid) { return api("reset-progress", { uid: uid }); }
+  function health() {
+    if (!root.fetch) return Promise.resolve(null);
+    return root.fetch(BASE + "/health").then(function (r) { return r.json(); }).catch(function () { return null; });
+  }
+
+  root.AcademyCloud = {
+    version: V,
+    base: BASE,
+    session: read,
+    signIn: signIn,
+    signUp: signUp,
+    signOut: signOut,
+    token: token,
+    api: api,
+    me: me,
+    saveProgress: saveProgress,
+    pullProgress: pullProgress,
+    join: join,
+    leave: leave,
+    students: students,
+    users: users,
+    setRole: setRole,
+    assign: assign,
+    resetProgress: resetProgress,
+    health: health,
+    message: msg,
+    serverSavedAt: function () { var s = store(); try { return s ? s.getItem(PKEY) : null; } catch (e) { return null; } },
+  };
+})(typeof window !== "undefined" ? window : this);

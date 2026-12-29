@@ -12,8 +12,8 @@
 (function () {
   "use strict";
 
-  var VERSION = "3.9.5";
-  var CONTENT_V = "5.8";
+  var VERSION = "4.0.0";
+  var CONTENT_V = "5.9";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -317,6 +317,7 @@
     try {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(state));
       markSaved();
+      queueServerSave();
       return true;
     } catch (e) {
       var full = e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
@@ -1906,9 +1907,419 @@
   }
 
   /* ======================== الراوتر ======================== */
+  /* ======================== الحساب والأدوار ========================
+     التطبيق بقى بحساب حقيقي: الطالب بيدخل بإيميله وكلمة سر، وتقدّمه
+     بيتحفظ على السيرفر باسم حسابه. الأدوار تلاتة (طالب · مدرس · صاحب
+     المنصة) والسيرفر هو اللي بيقول دور كل واحد — الواجهة بتعرض اللي
+     السيرفر قاله وبس، ومفيش شاشة بتظهر لحد مش من حقه. */
+
+  var ROLE_LABEL = { student: "طالب", teacher: "مدرس", owner: "صاحب المنصة" };
+  var AUTH_MODE = "in";
+  var AUTH_BUSY = false;
+  var AUTH_ERR = "";
+  var ACCOUNT = { loading: false, tried: false, data: null, err: "", msg: "" };
+  var PEOPLE = { loading: false, tried: false, rows: null, err: "", totals: null, busy: "" };
+  var SAVE_TIMER = null;
+  var SAVING = false;
+  var LAST_SENT = "";
+
+  function cloud() { return window.AcademyCloud || null; }
+  function session() {
+    var C = cloud();
+    if (!C || typeof C.session !== "function") return null;
+    try { return C.session(); } catch (e) { return null; }
+  }
+  function roleOf() { var s = session(); return (s && s.role) || "student"; }
+  function roleLabel(r) { return ROLE_LABEL[r] || "طالب"; }
+  function signedIn() { return !!session(); }
+
+  /* أرقام التقدّم اللي بتترفع مع الحفظ — عشان المدرس يشوف نسبة الإتمام */
+  function serverStats() {
+    var o = overall();
+    var pathsDone = 0;
+    DATA.paths.forEach(function (p) {
+      var s = stats(p);
+      if (s.total && s.done === s.total) pathsDone++;
+    });
+    var qScore = 0, qTotal = 0;
+    DATA.paths.forEach(function (p) {
+      var s = stats(p);
+      qScore += s.score; qTotal += s.totalQ;
+    });
+    return {
+      lessonsDone: o.done,
+      pathsDone: pathsDone,
+      certs: o.certs,
+      examsDone: Object.keys(state.exam || {}).length,
+      score: qTotal ? Math.round((qScore / qTotal) * 100) : 0,
+      xp: Number(state.xp) || 0
+    };
+  }
+
+  /* رفع التقدّم للسيرفر — بعد أي حفظ، بهدوء، ومن غير ما يعطّل الواجهة */
+  function queueServerSave() {
+    if (!signedIn()) return;
+    clearTimeout(SAVE_TIMER);
+    SAVE_TIMER = setTimeout(flushServerSave, 2500);
+  }
+
+  function flushServerSave() {
+    var C = cloud();
+    if (!C || !signedIn() || SAVING) return;
+    var text = "";
+    try { text = JSON.stringify(state); } catch (e) { return; }
+    if (!text || text === LAST_SENT) return;
+    SAVING = true;
+    C.saveProgress(text, serverStats()).then(function () {
+      SAVING = false; LAST_SENT = text;
+      syncNote("التقدّم اتحفظ على السيرفر ✓");
+    }, function () {
+      SAVING = false;
+      syncNote("التقدّم محفوظ على جهازك — هيترفع للسيرفر أول ما النت يرجع.");
+    });
+  }
+
+  function afterAuth() {
+    var C = cloud();
+    var local = localState();
+    var localEmpty = !local || !local.lessons || !Object.keys(local.lessons).length;
+    if (!C) { render(); return; }
+    /* أول دخول على جهاز جديد: بنجيب تقدّمه من السيرفر لو الجهاز فاضي */
+    if (!localEmpty) { LAST_SENT = ""; flushServerSave(); render(); return; }
+    C.pullProgress().then(function (res) {
+      if (res && res.state) {
+        try {
+          var incoming = JSON.parse(res.state);
+          state = emptyState();
+          mergeProgress({ data: incoming });
+          save();
+          syncNote("رجّعنا تقدّمك من السيرفر ✓");
+        } catch (e) {}
+      }
+      render();
+    }, function () { render(); });
+  }
+
+  function paintAcct() {
+    var btn = document.getElementById("acct-btn");
+    if (!btn) return;
+    var s = session();
+    btn.textContent = s ? (s.name || "حسابي") : "دخول";
+    btn.setAttribute("data-on", s ? "1" : "");
+  }
+
+  /* ---------- شاشة الدخول ---------- */
+  function viewLogin() {
+    if (signedIn()) { location.hash = "#/"; return; }
+    var up = AUTH_MODE === "up";
+    var html = '<section class="auth">';
+    html += '<div class="auth-card">';
+    html += '<img class="auth-logo" src="logo.png" alt="" width="56" height="56" onerror="this.style.display=\'none\'">';
+    html += "<h1>أكاديمية مستر يوسف</h1>";
+    html += '<p class="auth-sub">سجّل دخولك عشان تقدّمك وشهاداتك يتحفظوا على حسابك — وتفتحهم من أي جهاز.</p>';
+    html += '<div class="auth-tabs" role="tablist">';
+    html += '<button type="button" class="auth-tab' + (up ? "" : " on") + '" data-mode="in">دخول</button>';
+    html += '<button type="button" class="auth-tab' + (up ? " on" : "") + '" data-mode="up">حساب جديد</button>';
+    html += "</div>";
+    if (up) html += '<label class="field"><span>اسمك</span><input id="auth-name" type="text" autocomplete="name" maxlength="60" placeholder="الاسم اللي هيظهر في الشهادة"></label>';
+    html += '<label class="field"><span>الإيميل</span><input id="auth-email" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="example@mail.com"></label>';
+    html += '<label class="field"><span>كلمة السر</span><input id="auth-pass" type="password" dir="ltr" autocomplete="' + (up ? "new-password" : "current-password") + '" placeholder="٦ حروف على الأقل"></label>';
+    if (AUTH_ERR) html += '<p class="auth-err">' + esc(AUTH_ERR) + "</p>";
+    html += '<button type="button" class="btn btn-primary auth-go" id="auth-go"' + (AUTH_BUSY ? " disabled" : "") + ">" + (AUTH_BUSY ? "لحظة…" : (up ? "اعمل حساب وابدأ" : "دخول")) + "</button>";
+    html += '<p class="auth-note">تقدّمك بيتحفظ على جهازك دايماً، وبيتزامن مع حسابك أول ما تدخل. <a href="privacy.html">سياسة الخصوصية</a></p>';
+    html += "</div></section>";
+    renderInto(html);
+    bindAuth();
+  }
+
+  function bindAuth() {
+    var tabs = document.querySelectorAll(".auth-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener("click", function () {
+        AUTH_MODE = this.getAttribute("data-mode") === "up" ? "up" : "in";
+        AUTH_ERR = "";
+        viewLogin();
+      });
+    }
+    var go = document.getElementById("auth-go");
+    var pass = document.getElementById("auth-pass");
+    if (pass) pass.addEventListener("keydown", function (e) { if (e.key === "Enter") submitAuth(); });
+    if (go) go.addEventListener("click", submitAuth);
+  }
+
+  function submitAuth() {
+    if (AUTH_BUSY) return;
+    var C = cloud();
+    var emailEl = document.getElementById("auth-email");
+    var passEl = document.getElementById("auth-pass");
+    var nameEl = document.getElementById("auth-name");
+    var email = emailEl ? String(emailEl.value || "").trim() : "";
+    var pass = passEl ? String(passEl.value || "") : "";
+    var name = nameEl ? String(nameEl.value || "").trim() : "";
+    AUTH_ERR = "";
+    if (!C) { AUTH_ERR = "طبقة الحساب مش متحمّلة — حدّث الصفحة."; viewLogin(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { AUTH_ERR = "اكتب إيميل مظبوط."; viewLogin(); return; }
+    if (pass.length < 6) { AUTH_ERR = "كلمة السر لازم ٦ حروف أو أكتر."; viewLogin(); return; }
+    AUTH_BUSY = true;
+    viewLogin();
+    var work = AUTH_MODE === "up" ? C.signUp(email, pass, name) : C.signIn(email, pass);
+    work.then(function () {
+      AUTH_BUSY = false; AUTH_ERR = "";
+      ACCOUNT.data = null; ACCOUNT.tried = false; ACCOUNT.err = "";
+      PEOPLE.rows = null; PEOPLE.tried = false;
+      afterAuth();
+    }, function (e) {
+      AUTH_BUSY = false;
+      AUTH_ERR = (e && e.message) ? e.message : "مش قادرين نكمّل — جرّب تاني.";
+      viewLogin();
+    });
+  }
+
+  /* ---------- حسابي (الطالب) ---------- */
+  function viewAccount() {
+    var s = session();
+    if (!s) { location.hash = "#/login"; return; }
+    var C = cloud();
+    if (!ACCOUNT.data && !ACCOUNT.loading && !ACCOUNT.tried && C) {
+      ACCOUNT.loading = true;
+      ACCOUNT.tried = true;
+      C.me().then(function (d) {
+        ACCOUNT.loading = false; ACCOUNT.data = d; ACCOUNT.err = "";
+        if ((location.hash || "").indexOf("#/me") === 0) render();
+      }, function (e) {
+        ACCOUNT.loading = false;
+        ACCOUNT.err = (e && e.message) ? e.message : "مش قادرين نوصل للسيرفر دلوقتي.";
+        if ((location.hash || "").indexOf("#/me") === 0) render();
+      });
+    }
+    var u = (ACCOUNT.data && ACCOUNT.data.user) || s || {};
+    var o = overall();
+    var role = u.role || roleOf();
+    var html = '<section class="me">';
+    html += '<a class="crumb" href="#/">← الرئيسية</a>';
+    html += '<div class="me-head">';
+    html += '<div class="me-avatar">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
+    html += '<div class="me-id"><h1>' + esc(u.name || "طالب") + "</h1>";
+    html += '<p class="me-mail" dir="ltr">' + esc(u.email || s.email || "") + "</p>";
+    html += '<span class="role-chip role-' + esc(role) + '">' + esc(roleLabel(role)) + "</span></div>";
+    html += "</div>";
+
+    html += '<div class="dash-stats me-stats">';
+    html += '<div class="stat"><b>' + o.done + "/" + o.total + "</b><span>درس خلصته</span></div>";
+    html += '<div class="stat"><b>' + o.certs + "</b><span>شهادة</span></div>";
+    html += '<div class="stat"><b>' + (Number(state.xp) || 0) + "</b><span>نقطة</span></div>";
+    html += "</div>";
+
+    if (ACCOUNT.err) html += '<p class="auth-err">' + esc(ACCOUNT.err) + "</p>";
+
+    if (role === "student") {
+      var teacher = (ACCOUNT.data && ACCOUNT.data.teacher) || null;
+      html += '<div class="me-box">';
+      html += "<h2>مدرسي</h2>";
+      if (teacher) {
+        html += '<p class="me-line">أنت مع <b>' + esc(teacher.name || teacher.email) + "</b> — بيشوف تقدّمك ونسبة إتمامك.</p>";
+        html += '<button type="button" class="chip" id="me-leave">فكّ الارتباط</button>';
+      } else {
+        html += '<p class="me-line">لو مدرسك أدالك كود، اكتبه هنا عشان يتابع تقدّمك.</p>';
+        html += '<div class="me-join"><input id="me-code" type="text" dir="ltr" maxlength="10" placeholder="كود المدرس" autocomplete="off"><button type="button" class="btn btn-primary" id="me-join-btn">انضم</button></div>';
+      }
+      html += "</div>";
+    }
+
+    if (role === "teacher") {
+      html += '<div class="me-box">';
+      html += "<h2>كود مدرستك</h2>";
+      html += '<p class="me-line">ادي الكود ده لطلابك — أول ما يكتبوه في صفحتهم هتلاقيهم في «طلابي».</p>';
+      html += '<p class="me-code" dir="ltr" id="me-mycode">' + esc(u.code || (s && s.code) || "—") + "</p>";
+      html += '<a class="btn btn-primary" href="#/teacher">افتح طلابي</a>';
+      html += "</div>";
+    }
+
+    if (role === "owner") {
+      html += '<div class="me-box">';
+      html += "<h2>إدارة المنصة</h2>";
+      html += '<p class="me-line">كل الطلاب والمدرسين، والأدوار، والأرقام — من شاشة واحدة.</p>';
+      html += '<a class="btn btn-primary" href="#/owner">افتح الإدارة</a>';
+      html += "</div>";
+    }
+
+    html += '<div class="me-box">';
+    html += "<h2>بياناتك</h2>";
+    html += '<p class="me-line">تقدّمك محفوظ على جهازك، و' + (signedIn() ? "وعلى السيرفر باسم حسابك." : "مش على السيرفر.") + "</p>";
+    html += '<div class="me-actions">';
+    html += '<button type="button" class="chip" id="me-pull">استرجع تقدّمي من السيرفر</button>';
+    html += '<button type="button" class="chip" id="me-out">خروج من الحساب</button>';
+    html += "</div>";
+    if (ACCOUNT.msg) html += '<p class="me-msg">' + esc(ACCOUNT.msg) + "</p>";
+    html += "</div></section>";
+    renderInto(html);
+    bindAccount();
+  }
+
+  function bindAccount() {
+    var out = document.getElementById("me-out");
+    if (out) out.addEventListener("click", function () {
+      var C = cloud();
+      flushServerSave();
+      if (C) C.signOut();
+      ACCOUNT.data = null; ACCOUNT.tried = false; PEOPLE.rows = null; PEOPLE.tried = false;
+      location.hash = "#/login";
+      render();
+    });
+    var pull = document.getElementById("me-pull");
+    if (pull) pull.addEventListener("click", function () {
+      var C = cloud();
+      if (!C) return;
+      ACCOUNT.msg = "بنجيب من السيرفر…";
+      render();
+      C.pullProgress().then(function (res) {
+        if (!res || !res.state) { ACCOUNT.msg = "مفيش نسخة على السيرفر لسه."; render(); return; }
+        try {
+          var incoming = JSON.parse(res.state);
+          mergeProgress({ data: incoming });
+          save();
+          ACCOUNT.msg = "اترجّع تقدّمك من السيرفر ✓";
+        } catch (e) { ACCOUNT.msg = "النسخة اللي على السيرفر مش سليمة."; }
+        render();
+      }, function (e) {
+        ACCOUNT.msg = (e && e.message) ? e.message : "مش قادرين نوصل للسيرفر.";
+        render();
+      });
+    });
+    var joinBtn = document.getElementById("me-join-btn");
+    if (joinBtn) joinBtn.addEventListener("click", function () {
+      var C = cloud();
+      var el = document.getElementById("me-code");
+      var code = el ? String(el.value || "").trim() : "";
+      if (!C || !code) return;
+      ACCOUNT.msg = "بنتأكد من الكود…";
+      render();
+      C.join(code).then(function (res) {
+        ACCOUNT.data = null; ACCOUNT.tried = false; ACCOUNT.msg = "";
+        syncNote("اتربطت بمدرسك ✓");
+        render();
+      }, function (e) {
+        ACCOUNT.msg = (e && e.message) ? e.message : "الكود مش صح.";
+        render();
+      });
+    });
+    var leaveBtn = document.getElementById("me-leave");
+    if (leaveBtn) leaveBtn.addEventListener("click", function () {
+      var C = cloud();
+      if (!C) return;
+      C.leave().then(function () { ACCOUNT.data = null; ACCOUNT.tried = false; render(); }, function () {});
+    });
+  }
+
+  /* ---------- طلابي (المدرس / صاحب المنصة) ---------- */
+  function viewPeople(role) {
+    var C = cloud();
+    var key = role === "owner" ? "owner" : "teacher";
+    if (!PEOPLE.rows && !PEOPLE.loading && !PEOPLE.tried && C) {
+      PEOPLE.loading = true;
+      PEOPLE.tried = true;
+      var call = key === "owner" ? C.users() : C.students();
+      call.then(function (data) {
+        PEOPLE.loading = false;
+        PEOPLE.err = "";
+        if (key === "owner") { PEOPLE.rows = (data && data.users) || []; PEOPLE.totals = (data && data.totals) || null; }
+        else { PEOPLE.rows = (data && data.students) || []; PEOPLE.totals = null; }
+        if ((location.hash || "").indexOf(key === "owner" ? "#/owner" : "#/teacher") === 0) render();
+      }, function (e) {
+        PEOPLE.loading = false;
+        PEOPLE.err = (e && e.message) ? e.message : "مش قادرين نجيب البيانات.";
+        if ((location.hash || "").indexOf(key === "owner" ? "#/owner" : "#/teacher") === 0) render();
+      });
+    }
+
+    var s = session() || {};
+    var rows = PEOPLE.rows || [];
+    var html = '<section class="people">';
+    html += '<a class="crumb" href="#/me">← حسابي</a>';
+    html += "<h1>" + (key === "owner" ? "إدارة المنصة" : "طلابي") + "</h1>";
+
+    if (key === "owner" && PEOPLE.totals) {
+      html += '<div class="dash-stats">';
+      html += '<div class="stat"><b>' + PEOPLE.totals.students + "</b><span>طالب</span></div>";
+      html += '<div class="stat"><b>' + PEOPLE.totals.teachers + "</b><span>مدرس</span></div>";
+      html += '<div class="stat"><b>' + PEOPLE.totals.lessonsDone + "</b><span>درس مخلص</span></div>";
+      html += '<div class="stat"><b>' + PEOPLE.totals.certs + "</b><span>شهادة</span></div>";
+      html += "</div>";
+    }
+
+    if (key === "teacher" && s.code) {
+      html += '<p class="me-line">كود مدرستك: <b class="me-code" dir="ltr">' + esc(s.code) + "</b> — ابعته لطلابك.</p>";
+    }
+
+    if (PEOPLE.err) html += '<p class="auth-err">' + esc(PEOPLE.err) + "</p>";
+    if (PEOPLE.loading && !rows.length) html += '<p class="empty">بيتم التحميل…</p>';
+
+    if (!PEOPLE.loading && !rows.length && !PEOPLE.err) {
+      html += '<div class="me-box"><p class="me-line">' + (key === "owner" ? "لسه مفيش مستخدمين غيرك." : "لسه مفيش طلاب. ابعت كودك لطلابك يكتبوه في صفحة حسابهم.") + "</p></div>";
+    }
+
+    if (rows.length) {
+      html += '<div class="people-rows">';
+      rows.forEach(function (r) {
+        var st = r.stats || {};
+        var pct = Math.min(100, Math.round((Number(st.lessonsDone) || 0) / 100 * 100));
+        html += '<div class="p-row">';
+        html += '<div class="p-main"><b>' + esc(r.name || r.email || "—") + "</b>";
+        html += '<small dir="ltr">' + esc(r.email || "") + "</small></div>";
+        html += '<div class="p-bar"><i style="width:' + pct + '%"></i></div>';
+        html += '<div class="p-num">' + (Number(st.lessonsDone) || 0) + " درس · " + (Number(st.certs) || 0) + " شهادة</div>";
+        html += '<span class="role-chip role-' + esc(r.role || "student") + '">' + esc(roleLabel(r.role)) + "</span>";
+        if (key === "owner" && r.role !== "owner") {
+          var next = r.role === "teacher" ? "student" : "teacher";
+          html += '<button type="button" class="chip p-act" data-uid="' + esc(r.uid) + '" data-role="' + next + '">' + (next === "teacher" ? "خلّيه مدرس" : "خلّيه طالب") + "</button>";
+        }
+        if (key === "owner" && r.role === "teacher" && r.code) {
+          html += '<span class="p-code" dir="ltr">' + esc(r.code) + "</span>";
+        }
+        html += "</div>";
+      });
+      html += "</div>";
+    }
+    html += "</section>";
+    renderInto(html);
+    bindPeople(key);
+  }
+
+  function bindPeople(key) {
+    var acts = document.querySelectorAll(".p-act");
+    for (var i = 0; i < acts.length; i++) {
+      acts[i].addEventListener("click", function () {
+        var C = cloud();
+        var uid = this.getAttribute("data-uid");
+        var role = this.getAttribute("data-role");
+        if (!C || !uid) return;
+        PEOPLE.busy = uid;
+        C.setRole(uid, role).then(function () {
+          PEOPLE.busy = "";
+          PEOPLE.rows = null; PEOPLE.tried = false;
+          render();
+        }, function (e) {
+          PEOPLE.busy = "";
+          PEOPLE.err = (e && e.message) ? e.message : "مش قادرين نغيّر الدور.";
+          render();
+        });
+      });
+    }
+  }
+
   function render() {
     var hash = (location.hash || "").replace(/^#\/?/, "");
     var parts = hash.split("/").filter(Boolean);
+
+    /* الحساب أول حاجة: مفيش دخول = شاشة الدخول. الأكاديمية نفسها مش
+       مفتوحة لأي حد من غير حساب — ده اللي بيخلي لكل واحد بياناته. */
+    paintAcct();
+    if (!signedIn()) { viewLogin(); return; }
+
+    if (parts[0] === "login") { viewLogin(); return; }
+    if (parts[0] === "me") { viewAccount(); return; }
+    if (parts[0] === "teacher") { if (roleOf() === "student") { viewAccount(); return; } viewPeople("teacher"); return; }
+    if (parts[0] === "owner") { if (roleOf() !== "owner") { viewAccount(); return; } viewPeople("owner"); return; }
 
     if (!DATA.paths.length) { renderInto('<p class="empty">بيتم التحميل…</p>'); return; }
 
@@ -2009,6 +2420,14 @@
   var badge = document.getElementById("ver-badge");
   if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
 
+  var acctBtn = document.getElementById("acct-btn");
+  if (acctBtn) {
+    acctBtn.addEventListener("click", function () {
+      location.hash = signedIn() ? "#/me" : "#/login";
+      render();
+    });
+  }
+
   var exportBtn = document.getElementById("export-btn");
   if (exportBtn) {
     exportBtn.addEventListener("click", function () {
@@ -2046,7 +2465,7 @@
     /* رقم النسخة في الهيدر من مكان واحد (VERSION فوق) */
     var badge = document.getElementById("ver-badge");
     if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
-    window.addEventListener("pagehide", flushPush);
+    window.addEventListener("pagehide", function () { flushPush(); flushServerSave(); });
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") flushPush();
     });
