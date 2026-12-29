@@ -18,7 +18,7 @@
    ============================================================ */
 
 import { fsJson, docToRow } from "../_shared/firebase.ts";
-import { putDoc, queryEq, nowISO, docIdOf } from "../_shared/db.ts";
+import { putDoc, queryEq, nowISO, docIdOf, patchFields } from "../_shared/db.ts";
 import { json, preflight, readJson } from "../_shared/http.ts";
 import { verifyFirebaseIdToken } from "../_shared/auth.ts";
 import { seal, unseal } from "./permissions.ts";
@@ -99,6 +99,20 @@ async function writeDoc(env: any, coll: string, id: string, row: Record<string, 
   await putDoc(env, coll, docIdOf(id), next);
 }
 
+/* زوّد استخدام التوكن مرة واحدة: uses + last_used_at (تحديث جزئي، مش استبدال) */
+async function bumpAccessUse(env: any, row: any): Promise<void> {
+  try {
+    const id = String(row.token_id || row.id || "");
+    if (!id) return;
+    await patchFields(env, ACCESS, docIdOf(id), {
+      uses: Number(row.uses || 0) + 1,
+      last_used_at: nowISO(),
+    });
+  } catch (error) {
+    console.error("[tokens] usage bump failed", String((error && (error as any).message) || error).slice(0, 200));
+  }
+}
+
 function bearerOf(req: Request): string {
   return (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
 }
@@ -112,7 +126,7 @@ function accessIndexId(hash: string): string {
 /* مين اللي بينده؟                                                    */
 /* ------------------------------------------------------------------ */
 
-export async function resolveCaller(req: Request, env: any): Promise<Caller | null> {
+export async function resolveCaller(req: Request, env: any, ctx?: any): Promise<Caller | null> {
   const bearer = bearerOf(req);
   if (!bearer) return null;
 
@@ -136,6 +150,10 @@ export async function resolveCaller(req: Request, env: any): Promise<Caller | nu
       }
     }
     if (!row || !row.uid) return null;
+    /* عدّاد التوكن: كتابة واحدة خفيفة، من غير ما النداء يستناها */
+    const bump = bumpAccessUse(env, row);
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(bump);
+    else await bump;
     return {
       uid: String(row.uid),
       email: String(row.email || ""),
@@ -939,6 +957,17 @@ export async function tokensRoute(req: Request, env: any, url: URL): Promise<Res
   /* ---------- استهلاكي أنا ---------- */
   if (action === "usage") {
     const rows = await queryEq(env, USAGE, "bill_to_uid", caller.uid, { limit: 300 }).catch(() => []);
+    /* نداءات العضو اللي اتحسبت على حد تاني (مفتاح المنصة أو توكن مستعار) */
+    const mine = await queryEq(env, USAGE, "caller_uid", caller.uid, { limit: 300 }).catch(() => []);
+    const seen = new Set(rows.map((r) => String(r && r.id)));
+    for (const row of mine) {
+      if (!row) continue;
+      const id = String(row.id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      rows.push(row);
+    }
+    rows.sort((a, b) => String((b && b.at) || "").localeCompare(String((a && a.at) || "")));
     const totals = summarize(rows);
     const byToken = new Map<string, { token_id: string; provider: string; calls: number; chars: number }>();
     for (const row of rows) {
