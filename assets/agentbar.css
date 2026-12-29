@@ -646,3 +646,9 @@ html.core-locked #ph-ab-toast { display: none !important; }
   #ph-ab, #ph-orb, #ph-ab-panel, #ph-ab-toast { display: none !important; }
   body.ph-ab-bar.ph-ab-page .content { padding-top: var(--bar-h, 0px); }
 }
+
+/* الأورب بيغطي زرار؟ بيسيب الدوسة تعدّي ويرجع أول ما الزحمة تروح (٢٩/١٢/٢٠٢٦) */
+#ph-orb-wrap[data-yield] #ph-orb {
+  pointer-events: none;
+  opacity: .35;
+}
