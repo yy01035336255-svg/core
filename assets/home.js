@@ -371,6 +371,9 @@
     '.composer,.composer textarea{min-width:0}' +
     '#sec-panel{min-width:0}' +
     '}' +
+    /* قايمة الأقسام عمود واحد بيسكرول — بدل ما تلف لعمود تاني وتقلب الترتيب (٢٩/١٢/٢٠٢٦) */
+    '#nav-drawer .drawer #tabs{flex-direction:column;flex-wrap:nowrap;overflow-x:hidden;overflow-y:auto;min-height:0;scrollbar-width:thin}' +
+    '#nav-drawer .drawer .tab{flex:0 0 auto}' +
     /* زرار «اقفل الخزنة» كان قاعد فوق خانة الكتابة وبيغطيها — بيطلع فوقها وبره زرار الإيجنت (٢٩/١٢/٢٠٢٦) */
     '@media (max-width:900px){' +
     'body.chat-open #core-vault-chip{top:var(--vault-chip-top,auto) !important;bottom:auto !important;left:76px !important}' +
