@@ -185,9 +185,9 @@ function avatarPath(row: Record<string, any>): string {
   return SITE_ORIGIN + "/api/academy/avatar/" + encodeURIComponent(String(row.uid || "")) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, ""));
 }
 
-/* التوكن بيفضل صالح عند Firebase لحد ساعة بعد حذف الحساب، وأي نداء بيه
-   كان بيعمل مستند جديد لحساب متمسوح. قبل أي مستند جديد نتأكد إن حساب
-   الـAuth نفسه لسه موجود — النداء ذاتي (idToken صاحب الطلب) ومش محتاج أدمن. */
+/* التوكن بيفضل صالح عند Firebase لحد ساعة بعد حذف الحساب، فالنداءات بيه
+   كانت بتشتغل وتعمل مستند جديد لحساب متمسوح. بنتأكد من وجود حساب الـAuth
+   في كل نداء — النداء ذاتي (idToken صاحب الطلب) ومش محتاج أدمن. */
 async function authAccountExists(env: any, idToken: string): Promise<boolean> {
   const key = String((env && env.FIREBASE_API_KEY) || "");
   if (!key || !idToken) return true; /* مفيش مفتاح: مانقفلش الدخول بالغلط */
@@ -202,7 +202,7 @@ async function authAccountExists(env: any, idToken: string): Promise<boolean> {
       const data = JSON.parse(text || "{}") as any;
       return !!(data && Array.isArray(data.users) && data.users.length > 0);
     }
-    if (/USER_NOT_FOUND/.test(text)) return false;
+    if (/USER_NOT_FOUND|INVALID_ID_TOKEN/.test(text)) return false;
     return true;
   } catch {
     return true;
@@ -368,12 +368,9 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
   const limiter = await hit(env, { scope: "academy_uid", id: user.uid, windowSec: 60, max: 120 });
   if (!limiter.allowed) return tooMany(limiter.retryAfter);
 
-  /* مستند مش موجود؟ نتأكد الأول إن الحساب لسه في Auth قبل ما نعمل مستند */
-  const existing = await getUser(env, user.uid);
-  if (!existing) {
-    const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-    if (!(await authAccountExists(env, bearer))) return json({ error: "sign_in_required" }, 401);
-  }
+  /* حساب الـAuth موجود فعلًا؟ التوكن بيفضل صالح بعد الحذف، فبنرفضه هنا */
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!(await authAccountExists(env, bearer))) return json({ error: "sign_in_required" }, 401);
 
   const me = await ensureUser(env, user);
   const role = String(me.role || "student") as Role;
