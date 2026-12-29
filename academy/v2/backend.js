@@ -39,6 +39,49 @@
     return m ? { mime: m[1], data: m[2] } : null;
   }
 
+
+  /* ============================================================
+     نداءات لوحة التحكم — نفس الـworker بنفس التوكن.
+     موجودة هنا عشان أي ملف واجهة يقدر ينادي API.stats() / API.users()
+     من غير ما يعرف حاجة عن الـendpoints.
+     ============================================================ */
+  function call(action, opts) {
+    opts = opts || {};
+    return C.token().then(function (tok) {
+      var qs = "";
+      if (opts.query) {
+        var parts = [];
+        for (var k in opts.query) {
+          if (opts.query[k] === undefined || opts.query[k] === null || opts.query[k] === "") continue;
+          parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(String(opts.query[k])));
+        }
+        if (parts.length) qs = "?" + parts.join("&");
+      }
+      var init = { method: opts.method || "GET", headers: { "Authorization": "Bearer " + tok } };
+      if (opts.body) {
+        init.headers["Content-Type"] = "application/json";
+        init.body = JSON.stringify(opts.body);
+      }
+      return fetch(C.base + "/" + action + qs, init).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (r.status === 401) {
+            try { C.signOut(); } catch (e) {}
+            var e401 = new Error("sign_in_required");
+            e401.status = 401;
+            throw e401;
+          }
+          if (!r.ok) {
+            var err = new Error((data && data.error) || ("http_" + r.status));
+            err.status = r.status;
+            err.data = data;
+            throw err;
+          }
+          return data;
+        });
+      });
+    });
+  }
+
   window.AcademyBackend = {
     local: false,
     links: { home: "../", sections: "../#/sections", favorites: "../#/fav", login: "../#/login", assistant: "" },
@@ -67,6 +110,32 @@
         try { return JSON.parse(d.state); } catch (e) { return null; }
       }, function (e) { throw norm(e); });
     },
+    stats: function () { return call("stats"); },
+    users: function (opts) {
+      opts = opts || {};
+      return call("users", { query: { q: opts.q, role: opts.role, page: opts.page, size: opts.size } });
+    },
+    notifications: function (opts) {
+      opts = opts || {};
+      if (opts.create) return call("notifications", { method: "POST", body: opts.create });
+      if (opts.remove) return call("notifications", { method: "DELETE", query: { id: opts.remove } });
+      return call("notifications", { query: { scope: opts.scope } });
+    },
+    activity: function (uid) { return call("activity", { query: { uid: uid } }); },
+    upload: function (file) {
+      return new Promise(function (resolve, reject) {
+        if (!file) { reject(new Error("file_required")); return; }
+        var reader = new FileReader();
+        reader.onload = function () {
+          var m = /^data:([^;,]+);base64,(.*)$/.exec(String(reader.result || ""));
+          if (!m) { reject(new Error("file_read_failed")); return; }
+          call("uploads", { method: "POST", body: { name: file.name || "file", mime: m[1], data: m[2] } }).then(resolve, reject);
+        };
+        reader.onerror = function () { reject(new Error("file_read_failed")); };
+        reader.readAsDataURL(file);
+      });
+    },
+    grade: function (quizId, answers) { return call("grading", { method: "POST", body: { quizId: quizId, answers: answers } }); },
     saveState: function (s) {
       if (!C.session()) return Promise.reject(norm("sign_in_required"));
       var done = (s && s.done) ? Object.keys(s.done).length : 0;
