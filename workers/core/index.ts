@@ -313,9 +313,11 @@ export default {
     if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
 
     /* ---------- الأكاديمية: حسابات وأدوار ----------
-       قبل بوابة الجلسة عن قصد: أي حساب Firebase (طالب/مدرس) بيدخل هنا،
-       والمسار نفسه هو اللي بيتحقق من التوكن ومن الدور جواه. */
-    if (route === "academy") return await academyRoute(req, env, url);
+       تحت /api/ عن قصد: مجلد الصفحة الثابتة academy/ بيمسك كل /academy/*
+       قبل الراوتر (static.ts:83)، فالمسار هناك كان بيرد 404/405 ومش بيوصل
+       للدالة خالص. وقبل بوابة الجلسة كمان: أي حساب Firebase (طالب/مدرس)
+       بيدخل هنا، والدالة نفسها بتتحقق من التوكن ومن الدور جواها. */
+    if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
 
     const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
     const ctx = { user, uid: appUserId(env, user), ip };

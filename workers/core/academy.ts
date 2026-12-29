@@ -176,7 +176,8 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
   if (req.method === "OPTIONS") return preflight();
 
   const parts = url.pathname.replace(/^\/+/, "").split("/").filter(Boolean);
-  const action = String(parts[1] || "").toLowerCase();
+  /* /api/academy/<action> — الفعل هو الجزء التالت (كان التاني لما كان /academy/<action>) */
+  const action = String(parts[2] || "").toLowerCase();
   const ip = String(req.headers.get("cf-connecting-ip") || "").split(",")[0].trim() || "unknown";
 
   if (action === "health" || !action) {

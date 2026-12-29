@@ -16,7 +16,7 @@
 
   var CFG = (root.YC_CONFIG && root.YC_CONFIG.firebase) || {};
   var KEY = CFG.apiKey || "AIzaSyBJ4mcGtnn1SLZWrbsxbB4KkJ05vHYNR0c";
-  var BASE = "https://core.yy01035336255.workers.dev/academy";
+  var BASE = "https://core.yy01035336255.workers.dev/api/academy";
   var SKEY = "academy.session.v1";
   var PKEY = "academy.server.progress.at";
   var V = "1.0";
