@@ -8,6 +8,10 @@
 <link rel="canonical" href="../agent/">
 <meta http-equiv="refresh" content="0; url=../agent/">
 <style>
+  /* مساحة لمس ٤٤px من غير تغيير الشكل — طبقة شفافة حوالين الزرار */
+  button{position:relative}
+  button::after{content:"";position:absolute;inset:-7px -3px}
+
   :root{--bg:#FFFDF7;--ink:#15171A;--muted:#5C6470;--yellow:#FFD400;--line:#F0E6CC}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
