@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "3.9.5";
-  var CONTENT_V = "5.5";
+  var CONTENT_V = "5.6";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -179,10 +179,19 @@
   var CHALLENGES = [];
   var CH_DONE = {};   /* حلول الجلسة الحالية (قبل ما الحقل يتوافق عليه) */
 
+  /* نسخة مدمجة من التحديات — بتشتغل لما content/challenges.json ميوصلش
+     (أول زيارة من غير نت، أو الشبكة قطعت). من غيرها صفحة التحديات بتفضل فاضية. */
+  var CH_EMBED = "{\"v\":1,\"updated\":\"2026-12-29\",\"note\":\"تحديات برمجية قصيرة بتتشغّل في sandbox المتصفح (بدون سيرفر).\",\"items\":[{\"id\":\"c1\",\"title\":\"اجمع رقمين\",\"level\":\"beginner\",\"prompt\":\"اكتب دالة add(a, b) بترجع مجموع الرقمين.\",\"starter\":\"function add(a, b) {\\n  // كودك هنا\\n}\",\"assert\":\"add(2,3) === 5 && add(-1,1) === 0\",\"hint\":\"استخدم return جوه الدالة.\"},{\"id\":\"c2\",\"title\":\"أكبر رقم\",\"level\":\"beginner\",\"prompt\":\"اكتب دالة max2(a, b) بترجع الأكبر.\",\"starter\":\"function max2(a, b) {\\n}\",\"assert\":\"max2(4,9) === 9 && max2(7,7) === 7\",\"hint\":\"استخدم if أو Math.max.\"},{\"id\":\"c3\",\"title\":\"زوجي ولا فردي\",\"level\":\"beginner\",\"prompt\":\"اكتب دالة isEven(n) بترجع true لو الرقم زوجي.\",\"starter\":\"function isEven(n) {\\n}\",\"assert\":\"isEven(4) === true && isEven(7) === false\",\"hint\":\"استخدم باقي القسمة %.\"},{\"id\":\"c4\",\"title\":\"مجموع قائمة\",\"level\":\"beginner\",\"prompt\":\"اكتب دالة sum(arr) بترجع مجموع عناصر المصفوفة.\",\"starter\":\"function sum(arr) {\\n}\",\"assert\":\"sum([1,2,3]) === 6 && sum([]) === 0\",\"hint\":\"لف على العناصر أو استخدم reduce.\"},{\"id\":\"c5\",\"title\":\"اعكس النص\",\"level\":\"intermediate\",\"prompt\":\"اكتب دالة reverse(text) بترجع النص معكوس.\",\"starter\":\"function reverse(text) {\\n}\",\"assert\":\"reverse('abc') === 'cba' && reverse('') === ''\",\"hint\":\"split ثم reverse ثم join.\"},{\"id\":\"c6\",\"title\":\"عدّ الحروف\",\"level\":\"intermediate\",\"prompt\":\"اكتب دالة countChar(text, ch) بترجع عدد مرات الحرف.\",\"starter\":\"function countChar(text, ch) {\\n}\",\"assert\":\"countChar('banana','a') === 3 && countChar('xyz','a') === 0\",\"hint\":\"لف على الحروف وعدّ.\"},{\"id\":\"c7\",\"title\":\"الأرقام الفردية\",\"level\":\"intermediate\",\"prompt\":\"اكتب دالة odds(arr) بترجع مصفوفة الأرقام الفردية بس.\",\"starter\":\"function odds(arr) {\\n}\",\"assert\":\"JSON.stringify(odds([1,2,3,4,5])) === '[1,3,5]'\",\"hint\":\"استخدم filter.\"},{\"id\":\"c8\",\"title\":\"أطول كلمة\",\"level\":\"intermediate\",\"prompt\":\"اكتب دالة longest(words) بترجع أطول كلمة في مصفوفة.\",\"starter\":\"function longest(words) {\\n}\",\"assert\":\"longest(['a','bbb','cc']) === 'bbb'\",\"hint\":\"قارن الأطوال في حلقة.\"},{\"id\":\"c9\",\"title\":\"تكرار بدون تكرار\",\"level\":\"advanced\",\"prompt\":\"اكتب دالة unique(arr) بترجع العناصر من غير تكرار.\",\"starter\":\"function unique(arr) {\\n}\",\"assert\":\"JSON.stringify(unique([1,1,2,3,3])) === '[1,2,3]'\",\"hint\":\"استخدم Set أو includes.\"},{\"id\":\"c10\",\"title\":\"فاكتوريال\",\"level\":\"advanced\",\"prompt\":\"اكتب دالة fact(n) بترجع مضروب الرقم (بشكل تكراري أو حلقي).\",\"starter\":\"function fact(n) {\\n}\",\"assert\":\"fact(5) === 120 && fact(0) === 1\",\"hint\":\"fact(n) = n * fact(n-1).\"},{\"id\":\"c11\",\"title\":\"مجموع الأرقام الزوجية\",\"level\":\"advanced\",\"prompt\":\"اكتب دالة evenSum(arr) بترجع مجموع الأرقام الزوجية بس.\",\"starter\":\"function evenSum(arr) {\\n}\",\"assert\":\"evenSum([1,2,3,4]) === 6 && evenSum([1,3]) === 0\",\"hint\":\"filter ثم reduce.\"},{\"id\":\"c12\",\"title\":\"تحقق من كلمة سر\",\"level\":\"advanced\",\"prompt\":\"اكتب دالة strong(pw) بترجع true لو الطول ٨+ وفيه رقم وحرف.\",\"starter\":\"function strong(pw) {\\n}\",\"assert\":\"strong('abcd1234') === true && strong('abcdefgh') === false && strong('12345678') === false\",\"hint\":\"استخدم regex أو لف على الحروف.\"}]}";
+
   function applyChallenges(cfg) {
-    if (!cfg || !cfg.items) return false;
-    CHALLENGES = cfg.items;
-    return true;
+    if (cfg && cfg.items && cfg.items.length) { CHALLENGES = cfg.items; return true; }
+    if (!CHALLENGES.length && CH_EMBED) {
+      try {
+        var e = JSON.parse(CH_EMBED);
+        if (e && e.items && e.items.length) { CHALLENGES = e.items; return true; }
+      } catch (err) {}
+    }
+    return false;
   }
 
   function bootContent() {
