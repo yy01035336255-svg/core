@@ -86,7 +86,10 @@
       signal: ctrl ? ctrl.signal : undefined,
       body: JSON.stringify({
         prompt: SITE_SYSTEM + "\n\nاعمل التطبيق/الموقع ده كامل:\n" + brief + "\n\nلازم ملف واحد جاهز يفتح في المتصفح على طول، ومحتواه حقيقي وبيشتغل من غير نت.",
-        provider: "gemini"
+        provider: "gemini",
+        /* السيرفر بيرجع ٢٠٤٨ توكن لو الطلب مبعتلوش رقم — والتطبيق الكامل
+           بيعدّيهم فبيرجع مقطوع في النص. بنطلب السقف (٨١٩٢) صريح. */
+        maxTokens: 8192
       })
     }).then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
       .then(function (out) {
