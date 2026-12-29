@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.13";
+  var CONTENT_V = "5.14";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -1058,78 +1058,6 @@
     }
   };
 
-  /* ---------- تعديلات لوحة التحكم فوق ملف المحتوى ----------
-     content/ui.json هو الافتراضي، واللي بيتحفظ من اللوحة بيوصل من السيرفر
-     وبيغلب الملف — لكل المستخدمين، مش للجهاز ده بس. */
-  var UI_API = "https://core.yy01035336255.workers.dev/api/academy/site";
-  var UI_WORKER = "https://core.yy01035336255.workers.dev";
-
-  function uiImg(value) {
-    var v = String(value || "");
-    if (!v) return "";
-    if (v.charAt(0) === "/") return UI_WORKER + v;
-    return v;
-  }
-
-  function uiMerge(base, over) {
-    if (over == null) return base;
-    if (typeof over !== "object" || Array.isArray(over)) return over;
-    var out = {};
-    var src = (base && typeof base === "object" && !Array.isArray(base)) ? base : {};
-    Object.keys(src).forEach(function (k) { out[k] = src[k]; });
-    Object.keys(over).forEach(function (k) {
-      var v = over[k];
-      if (v === "" || v == null) return;
-      if (typeof v === "object") out[k] = uiMerge(out[k], v);
-      else out[k] = v;
-    });
-    return out;
-  }
-
-  function applyUiOverrides(over) {
-    if (!over || typeof over !== "object") return false;
-    var touched = false;
-    ["brand", "tabs", "home", "sections", "fav", "account", "info"].forEach(function (k) {
-      if (over[k] == null) return;
-      UI[k] = uiMerge(UI[k], over[k]);
-      touched = true;
-    });
-    return touched;
-  }
-
-  function loadUiRemote(done) {
-    if (typeof fetch !== "function") { if (done) done(false); return; }
-    var settled = false;
-    function finish(ok) { if (settled) return; settled = true; if (done) done(ok); }
-    var timer = setTimeout(function () { finish(false); }, 4000);
-    fetch(UI_API, { cache: "no-store" }).then(function (r) {
-      return r.json();
-    }).then(function (doc) {
-      clearTimeout(timer);
-      var touched = applyUiOverrides(doc && doc.ui);
-      paintBrand();
-      paintTabs();
-      finish(touched);
-    }).catch(function () {
-      clearTimeout(timer);
-      finish(false);
-    });
-  }
-
-  /* الهيدر: اللوجو والاسم والسطر اللي تحته من UI.brand */
-  function paintBrand() {
-    var b = UI.brand || {};
-    var logo = document.querySelector(".topbar .logo");
-    if (logo && b.logo) {
-      var src = uiImg(b.logo);
-      if (src && logo.getAttribute("src") !== src) logo.setAttribute("src", src);
-    }
-    var name = document.querySelector(".topbar-title b");
-    if (name && b.name) name.textContent = b.name;
-    var tag = document.querySelector(".topbar-title span");
-    if (tag && b.tagline) tag.textContent = b.tagline;
-  }
-
   function applyUi(cfg) {
     if (!cfg || typeof cfg !== "object") return false;
     ["brand", "tabs", "home", "sections", "fav", "account", "info"].forEach(function (k) {
@@ -1139,18 +1067,11 @@
   }
 
   function loadUi(done) {
-    function after(changed) {
-      loadUiRemote(function (remote) {
-        paintBrand();
-        paintTabs();
-        if (done) done(changed || remote);
-      });
-    }
     getJSON("content/ui.json").then(function (cfg) {
       var changed = applyUi(cfg);
-      if (changed) { paintBrand(); paintTabs(); }
-      after(changed);
-    }, function () { after(false); });
+      if (changed) { paintTabs(); }
+      if (done) done(changed);
+    }, function () { if (done) done(false); });
   }
 
   /* ---------- الرئيسية (تصميم مستر يوسف) ---------- */
@@ -1164,7 +1085,7 @@
     var html = '<section class="home">';
 
     html += '<div class="home-hero">';
-    html += '<img src="' + esc(uiImg(hero.image || "assets/cover.jpg")) + '" alt="">';
+    html += '<img src="' + esc(hero.image || "assets/cover.jpg") + '" alt="">';
     html += '<div class="hh-in">';
     html += "<h2>" + esc(hero.title || "") + "</h2>";
     html += '<a class="hh-go" href="' + (goLesson ? "#/l/" + esc(goLesson.id) : (H.tiles && H.tiles[1] ? H.tiles[1].href : "#/sections/lessons")) + '">' + esc(hero.cta || "ابدأ الآن") + " ‹</a>";
@@ -1186,18 +1107,6 @@
     html += '<div class="overall home-overall">';
     html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
     html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
-    html += "</div>";
-
-    html += '<h2 class="sec-h" id="paths-h">المسارات العشرة</h2>';
-    html += '<div class="tiles">';
-    DATA.paths.forEach(function (p) {
-      var s = stats(p);
-      html += '<a class="tile" href="#/p/' + esc(p.id) + '"' + pathStyle(p) + ">";
-      html += '<span class="tile-top"><span class="tile-icon">' + logoImg(p, "tile-logo", 18) + "</span><strong>" + esc(p.title) + "</strong>";
-      html += '<span class="tile-num">' + s.done + "/" + s.total + (certUnlocked(p) ? " 🏅" : "") + "</span></span>";
-      html += '<span class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></span>';
-      html += "</a>";
-    });
     html += "</div>";
 
     html += pointsHtml();
@@ -1269,10 +1178,10 @@
     var F = UI.fav || {};
     var html = '<section class="lessons">';
     html += '<div class="lessons-head"><a class="icon-btn" href="#/" aria-label="رجوع">‹</a><h1>' + esc(F.title || "المفضلة") + "</h1></div>";
-    html += '<div class="fav-empty"><div class="fe-ico">⭐</div>';
+    html += '<div class="fav-wrap"><div class="fav-empty"><div class="fe-ico">⭐</div>';
     html += "<b>" + esc(F.emptyTitle || "لسه مفيش حاجة في المفضلة") + "</b>";
     html += "<p>" + esc(F.emptySub || "") + "</p>";
-    html += "</div></section>";
+    html += "</div></div></section>";
     renderInto(html);
   }
 
@@ -2461,13 +2370,13 @@
       });
     }
     var u = (ACCOUNT.data && ACCOUNT.data.user) || s || {};
-    if (s && s.name) u = { name: s.name, email: u.email || s.email, role: u.role || s.role, code: u.code || s.code, avatarUrl: u.avatarUrl || (ACCOUNT.data && ACCOUNT.data.user && ACCOUNT.data.user.avatarUrl) || "" };
+    if (s && s.name) u = { name: s.name, email: u.email || s.email, role: u.role || s.role, code: u.code || s.code };
     var o = overall();
     var role = u.role || roleOf();
     var lvl = (Number(state.xp) || 0) >= 2000 ? "المستوى الذهبي" : ((Number(state.xp) || 0) >= 800 ? "المستوى الفضي" : "المستوى البرونزي");
     var html = '<section class="me">';
     html += '<div class="me-hero">';
-    html += avatarBlock(u, true);
+    html += '<div class="me-avatar-lg">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
     html += '<div class="mh-t"><h1>' + esc(u.name || "طالب") + " 👑</h1>";
     html += '<p class="mh-sub">' + (role === "owner" ? "صاحب الأكاديمية" : role === "teacher" ? "مدرّس في الأكاديمية" : "طالب في الأكاديمية") + "</p>";
     html += '<span class="mh-badge">⭐ ' + esc(lvl) + "</span></div>";
@@ -2532,7 +2441,7 @@
     var o = overall();
     var html = '<section class="me">';
     html += '<div class="me-hero">';
-    html += avatarBlock(u, true);
+    html += '<div class="me-avatar-lg">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
     html += '<div class="mh-t"><h1>' + esc(u.name || "طالب") + "</h1>";
     html += '<p class="mh-sub" dir="ltr">' + esc(u.email || s.email || "") + "</p>";
     html += '<span class="mh-badge">' + esc(roleLabel(u.role || roleOf())) + "</span></div>";
@@ -2554,6 +2463,10 @@
     html += '<div class="me-menu">';
     html += '<a href="#/profile"><span class="mm-ico">👤</span> ملفي الشخصي <span class="mm-ar">‹</span></a>';
     html += '<button type="button" id="me-pull"><span class="mm-ico">🔄</span> استرجع تقدّمي من السيرفر <span class="mm-ar">‹</span></button>';
+    html += '<button type="button" id="me-export"><span class="mm-ico">⬇️</span> تصدير التقدّم <span class="mm-ar">‹</span></button>';
+    html += '<label class="mm-row" for="me-import-input"><span class="mm-ico">⬆️</span> استيراد التقدّم <span class="mm-ar">‹</span></label>';
+    html += '<input id="me-import-input" type="file" accept="application/json,.json" hidden>';
+    html += '<button type="button" id="me-reset"><span class="mm-ico">🗑️</span> تصفير التقدّم <span class="mm-ar">‹</span></button>';
     html += '<button type="button" id="me-out"><span class="mm-ico">🚪</span> تسجيل الخروج <span class="mm-ar">‹</span></button>';
     html += "</div>";
     html += '<div class="me-box"><h2>حسابك</h2>';
@@ -2566,68 +2479,31 @@
     bindAccount();
   }
 
-  /* صورة البروفايل — الضغط على الصورة نفسها بيغيّرها */
-  function avatarBlock(u, editable) {
-    var av = (u && u.avatarUrl) ? uiImg(u.avatarUrl) : "";
-    var inner = av
-      ? '<img src="' + esc(av) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">'
-      : esc(String((u && (u.name || u.email)) || "?").slice(0, 1));
-    if (!editable) return '<div class="me-avatar-lg">' + inner + "</div>";
-    return '<label class="me-avatar-lg" style="position:relative;cursor:pointer;display:grid;place-items:center;overflow:visible">' +
-      inner +
-      '<input type="file" accept="image/*" hidden id="me-av-pick">' +
-      '<span style="position:absolute;bottom:-2px;inset-inline-end:-2px;width:24px;height:24px;border-radius:50%;background:#d9a520;color:#241c00;display:grid;place-items:center;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.25)">📷</span>' +
-      "</label>";
-  }
-
-  /* صورة مصغّرة في المتصفح قبل الرفع */
-  function shrinkImage(file, maxSide) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
-        var scale = Math.min(1, maxSide / Math.max(w, h));
-        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
-        var c = document.createElement("canvas");
-        c.width = cw; c.height = ch;
-        var ctx = c.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, cw, ch);
-        ctx.drawImage(img, 0, 0, cw, ch);
-        URL.revokeObjectURL(url);
-        resolve({ mime: "image/jpeg", data: c.toDataURL("image/jpeg", 0.82).split(",")[1] || "" });
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("الصورة مش مقروءة — جرّب صورة تانية.")); };
-      img.src = url;
-    });
-  }
-
-  /* مستمع واحد على الصفحة كلها — بيشتغل من أي شاشة فيها الصورة */
-  document.addEventListener("change", function (ev) {
-    var el = ev.target;
-    if (!el || el.id !== "me-av-pick") return;
-    var file = el.files && el.files[0];
-    el.value = "";
-    if (!file) return;
-    var C = cloud();
-    if (!C || !C.saveAvatar) return;
-    ACCOUNT.msg = "بنجهّز الصورة…";
-    render();
-    shrinkImage(file, 320).then(function (img) {
-      return C.saveAvatar(img.mime, img.data);
-    }).then(function (res) {
-      ACCOUNT.data = null; ACCOUNT.tried = false;
-      ACCOUNT.msg = "صورتك اتغيّرت ✓";
-      if (res && res.avatarUrl) ACCOUNT.avatarUrl = res.avatarUrl;
-      render();
-    }, function (e) {
-      ACCOUNT.msg = (e && e.message) ? e.message : "الصورة ما اترفعتش — جرّب تانية.";
-      render();
-    });
-  });
-
   function bindAccount() {
+    var exp = document.getElementById("me-export");
+    if (exp) exp.addEventListener("click", function () {
+      var name = exportProgress();
+      ACCOUNT.msg = "اتصدّر ملف " + name;
+      render();
+    });
+    var imp = document.getElementById("me-import-input");
+    if (imp) imp.addEventListener("change", function () {
+      var file = imp.files && imp.files[0];
+      if (!file) return;
+      importProgressFile(file, function (res) {
+        ACCOUNT.msg = res ? ("تم الاستيراد: " + res.added + " درس جديد، " + res.improved + " نتيجة اتحسّنت.") : "الملف مش ملف تقدّم صالح.";
+        render();
+      });
+    });
+    var rst = document.getElementById("me-reset");
+    if (rst) rst.addEventListener("click", function () {
+      if (!window.confirm("هتمسح كل التقدّم والشهادات. متأكد؟")) return;
+      state = emptyState();
+      state.clearedAt = new Date().toISOString();
+      save();
+      ACCOUNT.msg = "اتصفّر التقدّم.";
+      render();
+    });
     var out = document.getElementById("me-out");
     if (out) out.addEventListener("click", function () {
       var C = cloud();

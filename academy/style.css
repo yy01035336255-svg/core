@@ -703,3 +703,8 @@ body{background:var(--cream);color:var(--ink-2);padding-bottom:calc(var(--tab-h)
 .fav-empty .fe-ico{font-size:2.6rem;line-height:1;margin-bottom:10px;filter:grayscale(.15)}
 .fav-empty b{display:block;font-size:.98rem;font-weight:900;margin-bottom:6px}
 .fav-empty p{font-size:.82rem;color:var(--muted);margin:0;line-height:1.8}
+
+/* إعدادات الحساب: صفوف زي القائمة */
+.mm-row{display:flex;align-items:center;gap:10px;width:100%;padding:14px;font-size:.88rem;font-weight:800;color:var(--ink-2);cursor:pointer}
+/* المفضلة: الحالة الفاضية في نص الشاشة */
+.fav-wrap{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 260px)}

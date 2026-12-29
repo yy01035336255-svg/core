@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="الأكاديمية">
   <meta name="application-name" content="الأكاديمية">
-  <link rel="stylesheet" href="style.css?v=5.13">
+  <link rel="stylesheet" href="style.css?v=5.14">
 </head>
 <body>
 
@@ -40,8 +40,8 @@
     <p class="empty">بيتم التحميل…</p>
   </main>
 
-  <footer class="foot wrap">
-    <span>تقدّمك بيتحفظ على جهازك — وفي نسخة الويب بيتزامن كمان مع سيرفرك عشان يرجع على أي جهاز. <a class="foot-link" href="privacy.html">سياسة الخصوصية</a></span>
+  <footer class="foot wrap" id="legacy-foot" hidden>
+    <span>تقدّمك محفوظ على السيرفر باسم حسابك، وبيتزامن مع جهازك. <a class="foot-link" href="privacy.html">سياسة الخصوصية</a></span>
     <span class="foot-actions">
       <button id="export-btn" class="chip" type="button">⬇️ تصدير التقدّم</button>
       <label class="chip" for="import-input">⬆️ استيراد التقدّم</label>
@@ -54,7 +54,7 @@
 
   <nav class="tabbar" id="tabbar" aria-label="التنقل"></nav>
 
-  <script src="cloud.js?v=5.13"></script>
-  <script src="app.js?v=5.13"></script>
+  <script src="cloud.js?v=5.14"></script>
+  <script src="app.js?v=5.14"></script>
 </body>
 </html>
