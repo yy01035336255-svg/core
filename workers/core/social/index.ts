@@ -27,7 +27,7 @@ import { PLATFORMS, platformOf, providerOf, missingFields, mask } from "./adapte
 import type { Provider, ProviderCtx, Post, Step } from "./adapters.ts";
 import {
   listAccounts, getAccount, saveAccount, deleteAccount, patchAccount,
-  getSettings, saveSettings, allSettings, recordRun, listRuns,
+  getSettings, saveSettings, enabledSettings, recordRun, listRuns,
   encryptSecrets, decryptSecrets, defaultSettings,
 } from "./store.ts";
 import type { AccountRow, SettingsRow } from "./store.ts";
@@ -269,7 +269,7 @@ export async function runDay(env: any, tenant: string, opts: { live?: boolean; o
 
 export async function socialTick(env: any): Promise<number> {
   let rows: SettingsRow[] = [];
-  try { rows = await allSettings(env); } catch { return 0; }
+  try { rows = await enabledSettings(env); } catch { return 0; }
   const now = Date.now();
   const parts = cairoParts(now);
   const hhmm = String(parts.h).padStart(2, "0") + ":" + String(parts.mi).padStart(2, "0");
