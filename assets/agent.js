@@ -3075,18 +3075,46 @@
       m = norm.match(/(?:ضيف|أضف|اضف)\s+(?:صنف|منتج|عميل|بند|تذكير|مورد|مصروف)?\s*([^،,\n]+?)(?=\s+(?:بسعر|بـ|بس|ب\s|و\s)|[،,]|$)/);
       if (m && m[1]) name = m[1].trim();
     }
+    if (/^(صنف|منتج|عميل|بند|تذكير|مورد|مصروف)$/.test(name)) name = "";
 
-    var numbers = (norm.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    /* الأرقام: بنسيب اللي جوّه الاسم، وبنربط كل رقم بالكلمة اللي قبله
+       (بسعر/كمية/مبلغ…) قبل ما نوزّع الباقي بالترتيب. */
+    var nameAt = name ? norm.indexOf(name) : -1;
+    var nameEnd = nameAt >= 0 ? nameAt + name.length : -1;
+    var hits = [];
+    var reNum = /-?\d+(?:\.\d+)?/g, mm;
+    while ((mm = reNum.exec(norm))) {
+      if (nameAt >= 0 && mm.index >= nameAt && mm.index < nameEnd) continue;
+      hits.push({ v: Number(mm[0]), i: mm.index });
+    }
+    var HINTS = {
+      price: /(?:بسعر|سعر|بـ)\s*$/,
+      qty: /(?:كمية|كميات|عدد|كم)\s*$/,
+      amount: /(?:بمبلغ|مبلغ|مقدار|قيمة|بقيمة)\s*$/,
+      min: /(?:أقل من|اقل من|الحد|حد)\s*$/,
+      planned: /(?:مخطط|المخطط)\s*$/,
+      actual: /(?:فعلي|الفعلي|اتنفذ)\s*$/
+    };
     var unitMatch = norm.match(/(كيس|كرتونة|كرتون|علبة|علبه|قطعة|قطعه|كيلو|جرام|لتر|متر|شريط|زجاجة|زجاجه)/);
-    var numIdx = 0;
+    function takeHinted(n) {
+      var h = HINTS[n];
+      if (!h) return null;
+      for (var i = hits.length - 1; i >= 0; i--) {
+        var before = norm.slice(Math.max(0, hits[i].i - 14), hits[i].i);
+        if (h.test(before)) return hits.splice(i, 1)[0].v;
+      }
+      return null;
+    }
 
     params.forEach(function (p) {
       var n = p.name;
       if (n === "name") {
         if (name) out.name = name;
         else if (p.required) missing.push("اسم");
-      } else if (n === "price" || n === "amount" || n === "qty" || n === "min" || n === "actual" || n === "planned") {
-        if (numIdx < numbers.length) out[n] = numbers[numIdx++];
+      } else if (HINTS[n]) {
+        var hv = takeHinted(n);
+        if (hv != null) out[n] = hv;
+        else if (hits.length) out[n] = hits.shift().v;
         else if (p.required) missing.push(n);
       } else if (n === "unit") {
         if (unitMatch) out.unit = unitMatch[1];
