@@ -151,6 +151,7 @@ body{
 @media (max-width:719px){
   button,
   .btn,
+  a.dl,
   [role="button"],
   input[type="submit"]{
     position:relative;
@@ -164,6 +165,7 @@ body{
   }
   button::after,
   .btn::after,
+  a.dl::after,
   [role="button"]::after,
   input[type="submit"]::after{
     content:"";
