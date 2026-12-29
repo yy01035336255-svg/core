@@ -36,22 +36,17 @@ jobs:
         with:
           node-version: "20"
 
-      - name: تنفيذ
-        env:
-          AGENT_EMAIL: ${{ secrets.AGENT_EMAIL }}
-          AGENT_PASSWORD: ${{ secrets.AGENT_PASSWORD }}
-          AGENT_PAT: ${{ secrets.AGENT_PAT }}
-          SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
-          SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
-          # المستودع الهدف صريح: مفيش افتراضي جوه الكود، عشان مفيش كتابة تقع على ريبو تاني
-          APP_REPO: "yy01035336255-svg/core"
-          COMMAND: ${{ inputs.command }}
+      # المسار ده متقاعد (٢٨/١٢/٢٦): طابور سوبابيز اتقفل والمنصة بقت على Firestore،
+      # وحساب الإيجنت القديم بقى بيرجع «Invalid login credentials» كل ١٠ دقايق.
+      # التنفيذ الحقيقي من تاب 🧠 الأوركستراتور في /agent/ ومن /commands/.
+      - name: تنفيذ (متقاعد)
         run: |
-          if [ -n "$COMMAND" ]; then
-            node agent/run.mjs --command "$COMMAND"
-          else
-            node agent/run.mjs --queue
+          echo "agent-run: المسار متقاعد — مش بينفّذ طابور سوبابيز."
+          echo "التنفيذ الحقيقي من تاب 🧠 الأوركستراتور في /agent/ (Firestore)."
+          if [ -n "${{ inputs.command }}" ]; then
+            echo "الأمر اليدوي كمان مش بيتنفّذ هنا: استخدم تاب الأوركستراتور."
           fi
+          exit 0
 
       # الفحص اللي بيغذّي لوحة «التشغيل الذاتي» في صفحة المتابعة.
       # بيكتب في Supabase (مش كوميت على main) عشان ميزودش زحمة الدفع.
