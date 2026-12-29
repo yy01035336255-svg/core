@@ -29,10 +29,12 @@ object AgentPrefs {
     private const val KEY_MASTER = "master"
     private const val KEY_LOG = "log"
     private const val KEY_DEVICE = "device_id"
+    private const val KEY_SECRET = "device_secret"
     private const val KEY_LAST = "channel_last"
 
     /* عنوان المشروع. المفتاح العام (publishable) مفتاح عام بطبيعته ومش سر:
        هو بيسمح ينادي الدوال بس، والدوال نفسها بترفض أي أمر من غير سرّ الإيجنت. */
+    const val WORKER_URL = "https://core.yy01035336255.workers.dev"
     const val DEFAULT_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co"
     const val DEFAULT_ANON = "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
 
@@ -87,8 +89,27 @@ object AgentPrefs {
         return if (v.isBlank()) DEFAULT_ANON else v.trim()
     }
 
+    /* ---------- قناة الـworker (البروتوكول الحالي) ---------- */
+
+    fun workerUrl(ctx: Context): String {
+        val v = prefs(ctx).getString("worker_url", WORKER_URL) ?: WORKER_URL
+        return if (v.isBlank()) WORKER_URL else v.trim().trimEnd('/')
+    }
+
+    /** سرّ الجهاز — 32 بايت عشوائية، بيتولّد مرة واحدة وبيفضل على الجهاز.
+     *  الـworker بيحتفظ بالـhash بتاعه بس، ومش بيقدر يعيد تكوين السرّ. */
+    fun deviceSecret(ctx: Context): String {
+        val stored = prefs(ctx).getString(KEY_SECRET, null)
+        if (stored != null && stored.length >= 32) return stored
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        val secret = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        prefs(ctx).edit().putString(KEY_SECRET, secret).apply()
+        return secret
+    }
+
     fun isChannelReady(ctx: Context): Boolean =
-        anonKey(ctx).length > 20 && supabaseUrl(ctx).startsWith("http")
+        workerUrl(ctx).startsWith("http") && deviceSecret(ctx).length >= 32
 
     fun setChannelStatus(ctx: Context, text: String) {
         prefs(ctx).edit().putString(KEY_LAST, text).apply()
