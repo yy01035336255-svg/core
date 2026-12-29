@@ -21,6 +21,7 @@ import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, queryEq, nowISO, docIdOf, patchFields } from "../_shared/db.ts";
 import { json, preflight, readJson } from "../_shared/http.ts";
 import { verifyFirebaseIdToken } from "../_shared/auth.ts";
+import { SERVICE_UIDS } from "./service-uids.ts";
 import { seal, unseal } from "./permissions.ts";
 import {
   PROVIDERS,
@@ -48,6 +49,9 @@ export interface Caller {
   name: string;
   /* member = جلسة فايربيس، access = توكن وصول pk_… */
   kind: "member" | "access";
+  /* email_verified من التوكن نفسه (مش من الـbody). توكنات الوصول pk_… بتتولد
+     بموافقة المالك ومش مربوطة بإيميل، فبتتحسب متحقّقة. */
+  emailVerified: boolean;
   accessId?: string;
 }
 
@@ -159,13 +163,21 @@ export async function resolveCaller(req: Request, env: any, ctx?: any): Promise<
       email: String(row.email || ""),
       name: String(row.name || nameFromEmail(row.email)),
       kind: "access",
+      /* توكن وصول صادر بموافقة المالك: مش مربوط بإيميل، فمفيش إيميل يتفحص */
+      emailVerified: true,
       accessId: String(row.id || ""),
     };
   }
 
   try {
     const user = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
-    return { uid: user.uid, email: user.email, name: nameFromEmail(user.email), kind: "member" };
+    return {
+      uid: user.uid,
+      email: user.email,
+      name: nameFromEmail(user.email),
+      kind: "member",
+      emailVerified: user.emailVerified === true,
+    };
   } catch {
     return null;
   }
@@ -695,6 +707,24 @@ export async function tokensRoute(req: Request, env: any, url: URL): Promise<Res
 
   const caller = await resolveCaller(req, env);
   if (!caller) return json({ error: "sign_in_required" }, 401);
+
+  /* ---------- حارس email_verified ----------
+     جلسة فايربيس إيميلها مش متحقَّق: القراءة (GET) عادي، وأي كتابة 403.
+     لازم هنا بعد resolveCaller وقبل ensureMember، لأن ensureMember بيكتب
+     مستند عضو — لو الحارس اتأخر كان حساب مش متحقَّق يكتب قبل ما يتوقف.
+     الاستثناءات: صاحب المنصة (إيميله OWNER_EMAIL)، وحسابات الخدمة (SERVICE_UIDS)،
+     والـuid بتاع env.WORKER_UID، وتوكنات الوصول pk_… (emailVerified=true أصلًا). */
+  const callerEmail = String(caller.email || "").toLowerCase();
+  const isOwnerEmail = callerEmail !== "" && callerEmail === ownerEmail(env);
+  const isService = SERVICE_UIDS.indexOf(String(caller.uid)) !== -1 ||
+    String(caller.uid) === String((env && env.WORKER_UID) || "");
+  if (req.method !== "GET" && caller.kind === "member" && !caller.emailVerified &&
+      !isOwnerEmail && !isService) {
+    return json({
+      error: "email_not_verified",
+      message: "فعّل إيميلك الأول، وبعدها الكتابة تشتغل. القراءة شغالة عادي.",
+    }, 403);
+  }
 
   const member = await ensureMember(env, caller);
 

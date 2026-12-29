@@ -16,6 +16,7 @@ import site from "../site/index.ts";
 import push, { sendPushes } from "../push/index.ts";
 import cfPublish from "../cf_publish/index.ts";
 import automationEngine, { runDueAutomations } from "./automation-engine.ts";
+import { SERVICE_UIDS } from "./service-uids.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
@@ -100,7 +101,6 @@ const WRITE_PATHS = [
 const AUTOMATION_READ_ACTIONS = ["list", "runs", "ping", "types", "get", "run_get", "template"];
 
 /* حسابات خدمة داخلية (مش مستخدمين): مابنحطهاش تحت شرط الإيميل */
-const SERVICE_UIDS = ["48tn97LPclb2clnr29omZphvLUn1"]; /* runner2@core-agent.local */
 
 async function isWriteRequest(req: Request, pathname: string): Promise<boolean> {
   if (WRITE_METHODS.indexOf(req.method) === -1) return false;
