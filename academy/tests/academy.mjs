@@ -263,7 +263,7 @@ print(json.dumps(errs, ensure_ascii=False))
   /* ---------- ٩) تحميل المسار عند الحاجة ---------- */
   const wLazy = boot();
   await tick();
-  ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 4 && wLazy.__requests.indexOf("content/index.json") > -1 && wLazy.__requests.indexOf("content/ui.json") > -1 && !wLazy.__requests.some((u) => /^content\/paths\//.test(u)), wLazy.__requests);
+  ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 5 && wLazy.__requests.indexOf("content/index.json") > -1 && wLazy.__requests.indexOf("content/ui.json") > -1 && wLazy.__requests.indexOf("https://core.yy01035336255.workers.dev/api/academy/site") > -1 && !wLazy.__requests.some((u) => /^content\/paths\//.test(u)), wLazy.__requests);
   ok("الرئيسية بتترسم ١٠ كروت من غير أي ملف مسار", wLazy.document.querySelectorAll(".tile").length === 10);
   ok("الرئيسية بتعرض إجمالي ١٠٠ درس", /من 100 درس/.test(wLazy.document.body.textContent));
 
