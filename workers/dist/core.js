@@ -47604,7 +47604,7 @@ async function authAccountExists(env, idToken) {
       const data = JSON.parse(text2 || "{}");
       return !!(data && Array.isArray(data.users) && data.users.length > 0);
     }
-    if (/USER_NOT_FOUND/.test(text2)) return false;
+    if (/USER_NOT_FOUND|INVALID_ID_TOKEN/.test(text2)) return false;
     return true;
   } catch {
     return true;
@@ -47741,11 +47741,8 @@ async function academyRoute(req, env, url) {
   if (!user) return json({ error: "sign_in_required" }, 401);
   const limiter = await hit(env, { scope: "academy_uid", id: user.uid, windowSec: 60, max: 120 });
   if (!limiter.allowed) return tooMany(limiter.retryAfter);
-  const existing = await getUser(env, user.uid);
-  if (!existing) {
-    const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-    if (!await authAccountExists(env, bearer)) return json({ error: "sign_in_required" }, 401);
-  }
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!await authAccountExists(env, bearer)) return json({ error: "sign_in_required" }, 401);
   const me = await ensureUser(env, user);
   const role = String(me.role || "student");
   const body = req.method === "GET" ? {} : await readJson(req);
@@ -48587,6 +48584,61 @@ var blueskyAppPassword = {
     };
   }
 };
+var ntfyTopic = {
+  id: "topic",
+  label: "ntfy \u2014 \u0625\u0634\u0639\u0627\u0631 \u0641\u0648\u0631\u064A",
+  needs: [
+    { key: "topic", label: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u0636\u0648\u0639 (Topic)", required: true, hint: "\u0623\u064A \u0627\u0633\u0645 \u0645\u0646 \u0639\u0646\u062F\u0643\u060C \u0645\u062B\u0627\u0644: youssef-daily-2026. \u0623\u064A \u062D\u062F \u064A\u0639\u0631\u0641\u0647 \u064A\u0642\u062F\u0631 \u064A\u0642\u0631\u0627 \u2014 \u0627\u062E\u062A\u0627\u0631 \u0627\u0633\u0645 \u0637\u0648\u064A\u0644." },
+    { key: "server", label: "\u0627\u0644\u0633\u064A\u0631\u0641\u0631", required: false, hint: "\u0627\u0641\u062A\u0631\u0627\u0636\u064A https://ntfy.sh" }
+  ],
+  docs: [
+    "\u062E\u062F\u0645\u0629 \u0625\u0634\u0639\u0627\u0631\u0627\u062A \u0645\u062C\u0627\u0646\u064A\u0629 \u0628\u062F\u0648\u0646 \u062A\u0633\u062C\u064A\u0644 \u0648\u0644\u0627 \u0645\u0641\u062A\u0627\u062D \u2014 \u062A\u0641\u062A\u062D \u0627\u0644\u0645\u0648\u0636\u0648\u0639 \u0639\u0644\u0649 \u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644 (\u062A\u0637\u0628\u064A\u0642 ntfy) \u0648\u062A\u0648\u0635\u0644\u0643 \u0627\u0644\u0631\u0633\u0627\u0644\u0629.",
+    "\u0627\u0644\u0635\u064A\u063A\u0629: POST \u0639\u0644\u0649 https://ntfy.sh/<\u0627\u0644\u0645\u0648\u0636\u0648\u0639> \u0648\u0627\u0644\u0646\u0635 \u0641\u064A \u0627\u0644\u062C\u0633\u0645.",
+    "\u0645\u0646\u0627\u0633\u0628\u0629 \u0643\u0642\u0646\u0627\u0629 \u062A\u0642\u0631\u064A\u0631 \u0628\u062F\u064A\u0644\u0629 \u0644\u062D\u062F \u0645\u0627 \u0648\u0627\u062A\u0633\u0627\u0628 \u064A\u062A\u0631\u0628\u0651\u0637 (\u0648\u0627\u062A\u0633\u0627\u0628 \u0645\u062D\u062A\u0627\u062C \u062A\u0637\u0628\u064A\u0642 \u0645\u064A\u062A\u0627 \u0648\u0642\u0627\u0644\u0628 \u0645\u0639\u062A\u0645\u062F)."
+  ],
+  async check(c) {
+    const topic = String(c.creds.topic || "").trim();
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(topic)) return { ok: false, detail: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u0636\u0648\u0639 \u0644\u0627\u0632\u0645 \u062D\u0631\u0648\u0641 \u0648\u0623\u0631\u0642\u0627\u0645 \u0648\u0634\u0631\u0637\u0627\u062A\u060C \u0645\u0646 \u0663 \u0644\u0640\u0666\u0664 \u062D\u0631\u0641." };
+    const base2 = String(c.creds.server || "https://ntfy.sh").replace(/\/+$/, "");
+    const res = await c.json(base2 + "/" + topic + "/json?poll=1&since=all", { headers: {} });
+    if (!res.ok) return { ok: false, detail: "ntfy \u0631\u0641\u0636 \u0627\u0644\u0645\u0648\u0636\u0648\u0639: HTTP " + res.status };
+    return { ok: true, account: base2.replace("https://", "") + "/" + topic, detail: "\u0627\u0644\u0642\u0646\u0627\u0629 \u0634\u063A\u0627\u0644\u0629 \u2014 " + base2 + "/" + topic, metrics: { topic } };
+  },
+  async plan(c) {
+    const base2 = String(c.creds.server || "https://ntfy.sh").replace(/\/+$/, "");
+    return {
+      steps: [
+        {
+          label: "\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0643\u0625\u0634\u0639\u0627\u0631",
+          method: "POST",
+          url: base2 + "/" + String(c.creds.topic || ""),
+          headers: { Title: "\u062A\u0642\u0631\u064A\u0631 \u064A\u0648\u0645\u064A", Priority: "default", Tags: "bar_chart" },
+          body: String(c.post.caption || "")
+        }
+      ]
+    };
+  },
+  async execute(c) {
+    const done = [];
+    const base2 = String(c.creds.server || "https://ntfy.sh").replace(/\/+$/, "");
+    const topic = String(c.creds.topic || "");
+    const res = await c.json(base2 + "/" + topic, {
+      method: "POST",
+      headers: { Title: "\u062A\u0642\u0631\u064A\u0631 \u064A\u0648\u0645\u064A - \u0644\u0648\u062D\u0629 \u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641", Priority: "default", Tags: "bar_chart" },
+      body: String(c.post.caption || "")
+    });
+    done.push(viewOf({ label: "\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0643\u0625\u0634\u0639\u0627\u0631", method: "POST", url: base2 + "/" + topic }, res.status, res.body));
+    if (!res.ok) return { ok: false, detail: "ntfy \u0631\u0641\u0636 \u0627\u0644\u0631\u0633\u0627\u0644\u0629: HTTP " + res.status, steps: done, status: res.status };
+    const id = String(res.body && res.body.id || "");
+    return {
+      ok: true,
+      status: res.status,
+      detail: "\u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0627\u062A\u0628\u0639\u062A \u0643\u0625\u0634\u0639\u0627\u0631 \u0639\u0644\u0649 " + base2.replace("https://", "") + "/" + topic + (id ? " \u2014 id " + id : ""),
+      steps: done,
+      metrics: { id, url: base2 + "/" + topic }
+    };
+  }
+};
 var PLATFORMS = [
   {
     id: "tiktok",
@@ -48615,6 +48667,13 @@ var PLATFORMS = [
     color: "#25d366",
     note: "\u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u0625\u062D\u0635\u0627\u0626\u064A\u0627\u062A \u0627\u0644\u064A\u0648\u0645\u064A \u0639\u0644\u0649 \u0631\u0642\u0645\u0643.",
     providers: [whatsappCloud]
+  },
+  {
+    id: "ntfy",
+    label: "ntfy (\u0625\u0634\u0639\u0627\u0631 \u0641\u0648\u0631\u064A)",
+    color: "#338574",
+    note: "\u0642\u0646\u0627\u0629 \u062A\u0642\u0631\u064A\u0631 \u0645\u062C\u0627\u0646\u064A\u0629 \u0628\u062F\u0648\u0646 \u062A\u0633\u062C\u064A\u0644 \u2014 \u0628\u062F\u064A\u0644 \u062C\u0627\u0647\u0632 \u0644\u062D\u062F \u0645\u0627 \u0648\u0627\u062A\u0633\u0627\u0628 \u064A\u062A\u0631\u0628\u0651\u0637.",
+    providers: [ntfyTopic]
   },
   {
     id: "bluesky",
@@ -48772,12 +48831,13 @@ async function listRuns(env, tenant, limit = 20) {
 }
 
 // workers/core/social/index.ts
-function jsonCall(url, init = {}) {
-  return safeRequest(url, {
-    method: init.method || "GET",
-    headers: init.headers || {},
-    body: init.body
-  }).then(async (res) => {
+async function jsonCall(url, init = {}) {
+  try {
+    const res = await safeRequest(url, {
+      method: init.method || "GET",
+      headers: init.headers || {},
+      body: init.body
+    });
     const text2 = await res.text();
     let body = null;
     try {
@@ -48786,7 +48846,9 @@ function jsonCall(url, init = {}) {
       body = null;
     }
     return { ok: res.ok, status: res.status, body: body == null ? { raw: String(text2).slice(0, 400) } : body, text: text2, headers: res.headers };
-  });
+  } catch (error) {
+    return { ok: false, status: 0, body: { error: "network", message: String(error && error.message || error) }, text: "", headers: { get: () => null } };
+  }
 }
 var MAX_MEDIA = 64 * 1024 * 1024;
 async function mediaBytes(url) {
@@ -48800,6 +48862,13 @@ async function mediaBytes(url) {
     return { ok: true, status: res.status, buffer, type: res.headers.get("content-type") || "video/mp4", size: buffer.byteLength };
   } catch (error) {
     return { ok: false, status: 0, buffer: null, type: "", size: 0, error: String(error && error.message || error) };
+  }
+}
+async function safeCheck(provider, ctx) {
+  try {
+    return await provider.check(ctx);
+  } catch (error) {
+    return { ok: false, detail: "\u0627\u0644\u062A\u062D\u0642\u0642 \u0648\u0642\u0639: " + String(error && error.message || error).slice(0, 300) };
   }
 }
 function providerCtx(creds, meta, post, live) {
@@ -48919,9 +48988,10 @@ async function runDay(env, tenant, opts = {}) {
     else result.failed.push({ platform: platformId, provider: provider.id, ok: false, detail: run.detail });
   }
   result.digest.text = await buildDigest(env, tenant, settings, accounts, day);
-  const whatsapp = accounts.find((a) => a.platform === "whatsapp" && a.status === "connected");
-  if (whatsapp) {
-    const provider = providerOf2("whatsapp", whatsapp.provider);
+  const channel = reportChannel(accounts);
+  if (channel) {
+    const whatsapp = channel.account;
+    const provider = providerOf2(channel.platform, whatsapp.provider);
     if (provider) {
       const creds = await decryptSecrets(env.SOCIAL_KEY, whatsapp.secrets_enc);
       const ctx = providerCtx(creds, whatsapp.meta || {}, { title: "\u062A\u0642\u0631\u064A\u0631 \u064A\u0648\u0645\u064A", caption: result.digest.text }, live);
@@ -48936,7 +49006,7 @@ async function runDay(env, tenant, opts = {}) {
       }
     }
   } else {
-    result.digest.detail = "\u0645\u0641\u064A\u0634 \u0631\u0642\u0645 \u0648\u0627\u062A\u0633\u0627\u0628 \u0645\u062A\u0635\u0644";
+    result.digest.detail = "\u0645\u0641\u064A\u0634 \u0642\u0646\u0627\u0629 \u062A\u0642\u0631\u064A\u0631 \u0645\u0648\u0635\u0648\u0644\u0629 (\u0648\u0627\u062A\u0633\u0627\u0628 \u0623\u0648 ntfy)";
   }
   await recordRun(env, {
     tenant,
@@ -48987,6 +49057,13 @@ async function caller(req, env) {
   } catch {
     return null;
   }
+}
+function reportChannel(accounts) {
+  for (const id of ["whatsapp", "ntfy"]) {
+    const account = accounts.find((a) => a.platform === id && a.status === "connected");
+    if (account) return { platform: id, provider: account.provider, account };
+  }
+  return null;
 }
 function platformView(accounts) {
   return PLATFORMS.map((platform) => ({
@@ -49043,7 +49120,7 @@ async function socialRoute(req, env, url) {
       settings,
       post,
       post_source: source,
-      digest,
+      digest: { text: digest, channel: reportChannel(accounts) },
       runs,
       today: day
     });
@@ -49074,7 +49151,7 @@ async function socialRoute(req, env, url) {
     const missing = missingFields(provider, creds);
     if (missing.length) return json({ error: "missing_fields", missing }, 400);
     const ctx = providerCtx(creds, meta, buildPost(await getSettings(env, tenant), dayInCairo()).post, false);
-    const check = await provider.check(ctx);
+    const check = await safeCheck(provider, ctx);
     const finalCreds = { ...creds, ...check.credsUpdate || {} };
     const finalMeta = { ...meta, ...check.ok && check.metrics && check.metrics.page_id ? { page_id: String(check.metrics.page_id) } : {} };
     await saveAccount(env, {
@@ -49104,7 +49181,7 @@ async function socialRoute(req, env, url) {
     if (!provider) return json({ error: "unknown_provider" }, 400);
     const creds = await decryptSecrets(env.SOCIAL_KEY, account.secrets_enc);
     const ctx = providerCtx(creds, account.meta || {}, buildPost(await getSettings(env, tenant), dayInCairo()).post, false);
-    const check = await provider.check(ctx);
+    const check = await safeCheck(provider, ctx);
     await patchAccount(env, tenant, platformId, providerId, {
       status: check.ok ? "connected" : "error",
       last_error: check.ok ? "" : String(check.detail || "").slice(0, 400),
@@ -49170,13 +49247,13 @@ async function socialRoute(req, env, url) {
     const accounts = await listAccounts(env, tenant);
     const text2 = await buildDigest(env, tenant, settings, accounts, dayInCairo());
     if (body.send !== true) return json({ ok: true, text: text2, sent: false });
-    const whatsapp = accounts.find((a) => a.platform === "whatsapp" && a.status === "connected");
-    if (!whatsapp) return json({ ok: false, text: text2, sent: false, detail: "\u0645\u0641\u064A\u0634 \u0631\u0642\u0645 \u0648\u0627\u062A\u0633\u0627\u0628 \u0645\u062A\u0635\u0644" }, 400);
-    const provider = providerOf2("whatsapp", whatsapp.provider);
+    const channel = reportChannel(accounts);
+    if (!channel) return json({ ok: false, text: text2, sent: false, detail: "\u0645\u0641\u064A\u0634 \u0642\u0646\u0627\u0629 \u062A\u0642\u0631\u064A\u0631 \u0645\u0648\u0635\u0648\u0644\u0629 (\u0648\u0627\u062A\u0633\u0627\u0628 \u0623\u0648 ntfy)" }, 400);
+    const provider = providerOf2(channel.platform, channel.account.provider);
     if (!provider) return json({ ok: false, text: text2, sent: false, detail: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0645\u0634 \u0645\u0639\u0631\u0648\u0641" }, 400);
-    const creds = await decryptSecrets(env.SOCIAL_KEY, whatsapp.secrets_enc);
-    const run = await provider.execute(providerCtx(creds, whatsapp.meta || {}, { title: "\u062A\u0642\u0631\u064A\u0631 \u064A\u0648\u0645\u064A", caption: text2 }, true));
-    return json({ ok: run.ok, text: text2, sent: run.ok, detail: run.detail, steps: run.steps }, run.ok ? 200 : 400);
+    const creds = await decryptSecrets(env.SOCIAL_KEY, channel.account.secrets_enc);
+    const run = await provider.execute(providerCtx(creds, channel.account.meta || {}, { title: "\u062A\u0642\u0631\u064A\u0631 \u064A\u0648\u0645\u064A", caption: text2 }, true));
+    return json({ ok: run.ok, text: text2, sent: run.ok, detail: run.detail, steps: run.steps, channel: channel.platform }, run.ok ? 200 : 400);
   }
   if (action === "runs") {
     return json({ ok: true, runs: await listRuns(env, tenant, 20) });

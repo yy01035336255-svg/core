@@ -34,17 +34,21 @@ import type { AccountRow, SettingsRow } from "./store.ts";
 
 /* ---------- أدوات الشبكة ---------- */
 
-function jsonCall(url: string, init: any = {}) {
-  return safeRequest(url, {
-    method: init.method || "GET",
-    headers: init.headers || {},
-    body: init.body,
-  }).then(async (res) => {
+async function jsonCall(url: string, init: any = {}) {
+  try {
+    const res = await safeRequest(url, {
+      method: init.method || "GET",
+      headers: init.headers || {},
+      body: init.body,
+    });
     const text = await res.text();
     let body: any = null;
     try { body = text ? JSON.parse(text) : null; } catch { body = null; }
     return { ok: res.ok, status: res.status, body: body == null ? { raw: String(text).slice(0, 400) } : body, text, headers: res.headers as any };
-  });
+  } catch (error: any) {
+    /* نداء الشبكة وقع (DNS/تحويل/مهلة) — بنرجّعه كفشل واضح مش استثناء بيوقع المسار */
+    return { ok: false, status: 0, body: { error: "network", message: String((error && error.message) || error) }, text: "", headers: { get: () => null } as any };
+  }
 }
 
 const MAX_MEDIA = 64 * 1024 * 1024;
@@ -60,6 +64,15 @@ async function mediaBytes(url: string) {
     return { ok: true, status: res.status, buffer, type: res.headers.get("content-type") || "video/mp4", size: buffer.byteLength };
   } catch (error: any) {
     return { ok: false, status: 0, buffer: null, type: "", size: 0, error: String((error && error.message) || error) };
+  }
+}
+
+/* أي مزوّد بيرمي استثناء = فشل باسمه، مش 500 */
+async function safeCheck(provider: Provider, ctx: ProviderCtx): Promise<{ ok: boolean; account?: string; detail: string; metrics?: Record<string, any>; credsUpdate?: Record<string, string> }> {
+  try {
+    return await provider.check(ctx);
+  } catch (error: any) {
+    return { ok: false, detail: "التحقق وقع: " + String((error && error.message) || error).slice(0, 300) };
   }
 }
 
@@ -210,10 +223,11 @@ export async function runDay(env: any, tenant: string, opts: { live?: boolean; o
 
   result.digest.text = await buildDigest(env, tenant, settings, accounts, day);
 
-  /* تقرير واتساب */
-  const whatsapp = accounts.find((a) => a.platform === "whatsapp" && a.status === "connected");
-  if (whatsapp) {
-    const provider = providerOf("whatsapp", whatsapp.provider);
+  /* تقرير: واتساب لو موصول، وإلا إشعار ntfy */
+  const channel = reportChannel(accounts);
+  if (channel) {
+    const whatsapp = channel.account;
+    const provider = providerOf(channel.platform, whatsapp.provider);
     if (provider) {
       const creds = await decryptSecrets(env.SOCIAL_KEY, whatsapp.secrets_enc);
       const ctx = providerCtx(creds, whatsapp.meta || {}, { title: "تقرير يومي", caption: result.digest.text }, live);
@@ -228,7 +242,7 @@ export async function runDay(env: any, tenant: string, opts: { live?: boolean; o
       }
     }
   } else {
-    result.digest.detail = "مفيش رقم واتساب متصل";
+    result.digest.detail = "مفيش قناة تقرير موصولة (واتساب أو ntfy)";
   }
 
   await recordRun(env, {
@@ -282,6 +296,15 @@ async function caller(req: Request, env: any) {
   } catch {
     return null;
   }
+}
+
+/* قناة التقرير: واتساب لو موصول، وإلا إشعار ntfy المجاني */
+function reportChannel(accounts: AccountRow[]): { platform: string; provider: string; account: AccountRow } | null {
+  for (const id of ["whatsapp", "ntfy"]) {
+    const account = accounts.find((a) => a.platform === id && a.status === "connected");
+    if (account) return { platform: id, provider: account.provider, account };
+  }
+  return null;
 }
 
 function platformView(accounts: AccountRow[]) {
@@ -340,7 +363,7 @@ export async function socialRoute(req: Request, env: any, url: URL): Promise<Res
       settings,
       post,
       post_source: source,
-      digest,
+      digest: { text: digest, channel: reportChannel(accounts) },
       runs,
       today: day,
     });
@@ -378,7 +401,7 @@ export async function socialRoute(req: Request, env: any, url: URL): Promise<Res
     if (missing.length) return json({ error: "missing_fields", missing }, 400);
 
     const ctx = providerCtx(creds, meta, buildPost(await getSettings(env, tenant), dayInCairo()).post, false);
-    const check = await provider.check(ctx);
+    const check = await safeCheck(provider, ctx);
     const finalCreds = { ...creds, ...(check.credsUpdate || {}) };
     const finalMeta = { ...meta, ...(check.ok && check.metrics && check.metrics.page_id ? { page_id: String(check.metrics.page_id) } : {}) };
 
@@ -412,7 +435,7 @@ export async function socialRoute(req: Request, env: any, url: URL): Promise<Res
     if (!provider) return json({ error: "unknown_provider" }, 400);
     const creds = await decryptSecrets(env.SOCIAL_KEY, account.secrets_enc);
     const ctx = providerCtx(creds, account.meta || {}, buildPost(await getSettings(env, tenant), dayInCairo()).post, false);
-    const check = await provider.check(ctx);
+    const check = await safeCheck(provider, ctx);
     await patchAccount(env, tenant, platformId, providerId, {
       status: check.ok ? "connected" : "error",
       last_error: check.ok ? "" : String(check.detail || "").slice(0, 400),
@@ -488,13 +511,13 @@ export async function socialRoute(req: Request, env: any, url: URL): Promise<Res
     const accounts = await listAccounts(env, tenant);
     const text = await buildDigest(env, tenant, settings, accounts, dayInCairo());
     if (body.send !== true) return json({ ok: true, text, sent: false });
-    const whatsapp = accounts.find((a) => a.platform === "whatsapp" && a.status === "connected");
-    if (!whatsapp) return json({ ok: false, text, sent: false, detail: "مفيش رقم واتساب متصل" }, 400);
-    const provider = providerOf("whatsapp", whatsapp.provider);
+    const channel = reportChannel(accounts);
+    if (!channel) return json({ ok: false, text, sent: false, detail: "مفيش قناة تقرير موصولة (واتساب أو ntfy)" }, 400);
+    const provider = providerOf(channel.platform, channel.account.provider);
     if (!provider) return json({ ok: false, text, sent: false, detail: "المزوّد مش معروف" }, 400);
-    const creds = await decryptSecrets(env.SOCIAL_KEY, whatsapp.secrets_enc);
-    const run = await provider.execute(providerCtx(creds, whatsapp.meta || {}, { title: "تقرير يومي", caption: text }, true));
-    return json({ ok: run.ok, text, sent: run.ok, detail: run.detail, steps: run.steps }, run.ok ? 200 : 400);
+    const creds = await decryptSecrets(env.SOCIAL_KEY, channel.account.secrets_enc);
+    const run = await provider.execute(providerCtx(creds, channel.account.meta || {}, { title: "تقرير يومي", caption: text }, true));
+    return json({ ok: run.ok, text, sent: run.ok, detail: run.detail, steps: run.steps, channel: channel.platform }, run.ok ? 200 : 400);
   }
 
   /* ---------- السجل ---------- */

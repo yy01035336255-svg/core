@@ -47,7 +47,7 @@ console.log("\n[3] اللي ناقص من كل مزوّد");
   ok(missingFields(yt, { client_id: "a", client_secret: "b", refresh_token: "c" }).length === 0, "يوتيوب: مفيش ناقص لما الثلاثة موجودين");
   ok(missingFields(providerOf("facebook", "page_token"), { page_id: "1" }).length === 1, "فيسبوك: ناقص توكن الصفحة");
   ok(missingFields(providerOf("whatsapp", "meta_cloud"), { phone_number_id: "1", access_token: "t" }).length === 0, "واتساب: مكتمل");
-  ok(PLATFORMS.length === 5, "٥ منصات مسجّلة", PLATFORMS.map(p => p.id));
+  ok(PLATFORMS.length === 6, "٦ قنوات مسجّلة", PLATFORMS.map(p => p.id));
 }
 
 console.log("\n[4] خطط النشر (dry)");

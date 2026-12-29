@@ -246,14 +246,14 @@
 
     var host = $("sched-platforms");
     host.innerHTML = "";
-    ["tiktok", "facebook", "youtube"].forEach(function (id) {
+    ["tiktok", "facebook", "youtube", "bluesky"].forEach(function (id) {
       var label = el("label", "switch");
       var box = document.createElement("input");
       box.type = "checkbox";
       box.value = id;
       box.checked = (data.settings.platforms || []).indexOf(id) !== -1;
       label.appendChild(box);
-      label.appendChild(el("span", null, id === "tiktok" ? "تيك توك" : id === "facebook" ? "فيسبوك" : "يوتيوب"));
+      label.appendChild(el("span", null, id === "tiktok" ? "تيك توك" : id === "facebook" ? "فيسبوك" : id === "youtube" ? "يوتيوب" : "بلوسكاي"));
       host.appendChild(label);
     });
 

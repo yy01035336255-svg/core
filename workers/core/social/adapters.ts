@@ -783,6 +783,64 @@ const blueskyAppPassword: Provider = {
   },
 };
 
+/* ---------- ntfy (قناة تقرير فورية مجانية بدون تسجيل) ---------- */
+
+const ntfyTopic: Provider = {
+  id: "topic",
+  label: "ntfy — إشعار فوري",
+  needs: [
+    { key: "topic", label: "اسم الموضوع (Topic)", required: true, hint: "أي اسم من عندك، مثال: youssef-daily-2026. أي حد يعرفه يقدر يقرا — اختار اسم طويل." },
+    { key: "server", label: "السيرفر", required: false, hint: "افتراضي https://ntfy.sh" },
+  ],
+  docs: [
+    "خدمة إشعارات مجانية بدون تسجيل ولا مفتاح — تفتح الموضوع على الموبايل (تطبيق ntfy) وتوصلك الرسالة.",
+    "الصيغة: POST على https://ntfy.sh/<الموضوع> والنص في الجسم.",
+    "مناسبة كقناة تقرير بديلة لحد ما واتساب يتربّط (واتساب محتاج تطبيق ميتا وقالب معتمد).",
+  ],
+  async check(c) {
+    const topic = String(c.creds.topic || "").trim();
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(topic)) return { ok: false, detail: "اسم الموضوع لازم حروف وأرقام وشرطات، من ٣ لـ٦٤ حرف." };
+    const base = String(c.creds.server || "https://ntfy.sh").replace(/\/+$/, "");
+    const res = await c.json(base + "/" + topic + "/json?poll=1&since=all", { headers: {} });
+    if (!res.ok) return { ok: false, detail: "ntfy رفض الموضوع: HTTP " + res.status };
+    return { ok: true, account: base.replace("https://", "") + "/" + topic, detail: "القناة شغالة — " + base + "/" + topic, metrics: { topic } };
+  },
+  async plan(c) {
+    const base = String(c.creds.server || "https://ntfy.sh").replace(/\/+$/, "");
+    return {
+      steps: [
+        {
+          label: "إرسال التقرير كإشعار",
+          method: "POST",
+          url: base + "/" + String(c.creds.topic || ""),
+          headers: { Title: "تقرير يومي", Priority: "default", Tags: "bar_chart" },
+          body: String(c.post.caption || ""),
+        },
+      ],
+    };
+  },
+  async execute(c) {
+    const done: StepView[] = [];
+    const base = String(c.creds.server || "https://ntfy.sh").replace(/\/+$/, "");
+    const topic = String(c.creds.topic || "");
+    const res = await c.json(base + "/" + topic, {
+      method: "POST",
+      headers: { Title: "تقرير يومي - لوحة مستر يوسف", Priority: "default", Tags: "bar_chart" },
+      body: String(c.post.caption || ""),
+    });
+    done.push(viewOf({ label: "إرسال التقرير كإشعار", method: "POST", url: base + "/" + topic }, res.status, res.body));
+    if (!res.ok) return { ok: false, detail: "ntfy رفض الرسالة: HTTP " + res.status, steps: done, status: res.status };
+    const id = String((res.body && res.body.id) || "");
+    return {
+      ok: true,
+      status: res.status,
+      detail: "التقرير اتبعت كإشعار على " + base.replace("https://", "") + "/" + topic + (id ? " — id " + id : ""),
+      steps: done,
+      metrics: { id, url: base + "/" + topic },
+    };
+  },
+};
+
 /* ---------- المنصات ---------- */
 
 export const PLATFORMS: Platform[] = [
@@ -813,6 +871,13 @@ export const PLATFORMS: Platform[] = [
     color: "#25d366",
     note: "تقرير الإحصائيات اليومي على رقمك.",
     providers: [whatsappCloud],
+  },
+  {
+    id: "ntfy",
+    label: "ntfy (إشعار فوري)",
+    color: "#338574",
+    note: "قناة تقرير مجانية بدون تسجيل — بديل جاهز لحد ما واتساب يتربّط.",
+    providers: [ntfyTopic],
   },
   {
     id: "bluesky",
