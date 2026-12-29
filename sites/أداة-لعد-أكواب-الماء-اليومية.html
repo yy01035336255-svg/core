@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رويّة - عداد الماء اليومي</title>
+    <style>
+        :root {
+            --primary: #0284c7;
+            --primary-light: #e0f2fe;
+            --accent: #38bdf8;
+            --text: #0f172a;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --success: #10b981;
+            --gray: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            text-align: center;
+        }
+
+        header {
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        p.subtitle {
+            font-size: 0.875rem;
+            color: var(--gray);
+        }
+
+        .goal-container {
+            background: var(--primary-light);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .goal-container input {
+            width: 60px;
+            padding: 4px 8px;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary);
+            background: white;
+        }
+
+        .water-visual {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 4px solid var(--accent);
+            overflow: hidden;
+        }
+
+        .water-level {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--primary);
+            opacity: 0.2;
+            transition: height 0.5s ease;
+            z-index: 1;
+        }
+
+        .water-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .counter-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .counter-label {
+            font-size: 0.8rem;
+            color: var(--gray);
+            margin-top: 4px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .btn-minus {
+            background-color: #f1f5f9;
+            color: var(--gray);
+        }
+
+        .btn-minus:hover {
+            background-color: #e2e8f0;
+        }
+
+        .btn-plus {
+            background-color: var(--primary);
+            color: white;
+            flex: 2;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+        }
+
+        .btn-plus:hover {
+            background-color: #0369a1;
+        }
+
+        .cups-grid {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            max-height: 100px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+        .cup-icon {
+            font-size: 1.25rem;
+            opacity: 0.3;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .cup-icon.filled {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .message {
+            font-size: 0.9rem;
+            color: var(--success);
+            font-weight: 600;
+            min-height: 1.5em;
+            margin-bottom: 16px;
+        }
+
+        .reset-btn {
+            background: none;
+            border: none;
+            color: var(--gray);
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .reset-btn:hover {
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>💧 رويّة</h1>
+            <p class="subtitle">صحتك تبدأ بكوب ماء</p>
+        </header>
+
+        <div class="goal-container">
+            <span>الهدف اليومي:</span>
+            <div>
+                <input type="number" id="goalInput" value="8" min="1" max="20"> أكواب
+            </div>
+        </div>
+
+        <div class="water-visual">
+            <div class="water-level" id="waterLevel"></div>
+            <div class="water-content">
+                <div class="counter-number" id="currentCount">0</div>
+                <div class="counter-label">من <span id="maxGoal">8</span> أكواب</div>
+            </div>
+        </div>
+
+        <div class="message" id="message">اجعل جسمك مرطباً اليوم! 🌱</div>
+
+        <div class="controls">
+            <button class="btn-minus" onclick="updateCount(-1)">- إزالة</button>
+            <button class="btn-plus" onclick="updateCount(1)">+ كوب ماء</button>
+        </div>
+
+        <div class="cups-grid" id="cupsGrid">
+            <!-- سيتم تعبئتها بواسطة الجافاسكريبت -->
+        </div>
+
+        <button class="reset-btn" onclick="resetData()">إعادة ضبط اليوم</button>
+    </div>
+
+    <script>
+        let currentCount = 0;
+        let dailyGoal = 8;
+
+        const currentCountEl = document.getElementById('currentCount');
+        const maxGoalEl = document.getElementById('maxGoal');
+        const goalInput = document.getElementById('goalInput');
+        const waterLevel = document.getElementById('waterLevel');
+        const cupsGrid = document.getElementById('cupsGrid');
+        const messageEl = document.getElementById('message');
+
+        const messages = [
+            "اجعل جسمك مرطباً اليوم! 🌱",
+            "بداية موفقة، استمر! 💪",
+            "أنت تنصف خلايا جسمك الآن 🌟",
+            "أكثر من نصف الطريق، ممتاز! 🚀",
+            "قريب جداً من تحقيق الهدف! 🎯",
+            "رائع! أتممت هدفك اليومي بنجاح 🏆✨"
+        ];
+
+        function loadData() {
+            const savedDate = localStorage.getItem('waterDate');
+            const today = new Date().toDateString();
+
+            if (savedDate === today) {
+                currentCount = parseInt(localStorage.getItem('waterCount')) || 0;
+                dailyGoal = parseInt(localStorage.getItem('waterGoal')) || 8;
+            } else {
+                currentCount = 0;
+                localStorage.setItem('waterDate', today);
+                localStorage.setItem('waterCount', 0);
+            }
+            
+            goalInput.value = dailyGoal;
+            updateUI();
+        }
+
+        function saveData() {
+            const today = new Date().toDateString();
+            localStorage.setItem('waterDate', today);
+            localStorage.setItem('waterCount', currentCount);
+            localStorage.setItem('waterGoal', dailyGoal);
+        }
+
+        function updateCount(change) {
+            currentCount += change;
+            if (currentCount < 0) currentCount = 0;
+            if (currentCount > 30) currentCount = 30; // حد أقصى لمنع التصميم من الانهيار
+            saveData();
+            updateUI();
+        }
+
+        goalInput.addEventListener('change', function() {
+            let val = parseInt(this.value);
+            if (val && val > 0 && val <= 30) {
+                dailyGoal = val;
+            } else {
+                dailyGoal = 8;
+                this.value = 8;
+            }
+            saveData();
+            updateUI();
+        });
+
+        function updateUI() {
+            currentCountEl.textContent = currentCount;
+            maxGoalEl.textContent = dailyGoal;
+
+            // تحديث مستوى الماء البصري
+            let percentage = (currentCount / dailyGoal) * 100;
+            if (percentage > 100) percentage = 100;
+            waterLevel.style.height = percentage + '%';
+
+            // رسالة التحفيز
+            let msgIndex = Math.floor((currentCount / dailyGoal) * (messages.length - 1));
+            if (msgIndex >= messages.length) msgIndex = messages.length - 1;
+            if (currentCount === 0) msgIndex = 0;
+            messageEl.textContent = messages[msgIndex];
+
+            // تحديث شبكة الأكواب
+            cupsGrid.innerHTML = '';
+            // نعرض لحد الهدف أو العدد الحالي أيهما أكبر، بحد أقصى 20 للأيقونات لعدم زحمة الشاشة
+            let displayCups = Math.max(dailyGoal, currentCount);
+            if (displayCups > 20) displayCups = 20;
+
+            for (let i = 0; i < displayCups; i++) {
+                const cup = document.createElement('span');
+                cup.className = 'cup-icon';
+                cup.textContent = '🥛';
+                if (i < currentCount) {
+                    cup.classList.add('filled');
+                }
+                cupsGrid.appendChild(cup);
+            }
+        }
+
+        function resetData() {
+            if (confirm('هل تريد إعادة ضبط عداد اليوم؟')) {
+                currentCount = 0;
+                saveData();
