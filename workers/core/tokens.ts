@@ -87,6 +87,19 @@ async function readDoc(env: any, coll: string, id: string): Promise<any | null> 
   }
 }
 
+/* نسخة من readDoc بتبلّغ عن الفشل بدل ما تبلعه: «مفيش مستند» غير «مش قادر
+   أقرا». الـ404 بس هي اللي بتتحول لـnull، وأي عطل تاني بيطلع لفوق. */
+async function readDocStrict(env: any, coll: string, id: string): Promise<any | null> {
+  try {
+    const doc = await fsJson(env, "/" + coll + "/" + docIdOf(id));
+    return doc ? docToRow(doc) : null;
+  } catch (error) {
+    const msg = String((error && (error as any).message) || error);
+    if (/\b404\b|not.?found/i.test(msg)) return null;
+    throw error;
+  }
+}
+
 async function listAll(env: any, coll: string): Promise<any[]> {
   try {
     const body = await fsJson(env, "/" + coll + "?pageSize=300");
@@ -155,7 +168,7 @@ export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): 
     /* الاستعلام ممكن يفشل أو يرجع فاضي — بنقرا فهرس المستند مباشرة بالـid */
     if (!row) {
       try {
-        const direct = await readDoc(env, ACCESS, accessIndexId(hash));
+        const direct = await readDocStrict(env, ACCESS, accessIndexId(hash));
         if (direct && direct.status === "active" && direct.uid) row = direct;
         readFailed = false;
       } catch (error) {
