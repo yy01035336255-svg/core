@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <!-- الصفحة دي بتتخدم من أصلين: أصل الـWorker المعزول (المكان الصح، والتوكن
+       بتاعها في sessionStorage بيتخزن هناك) وأصل GitHub Pages المشترك.
+       أي فتح من غير أصل الـWorker بيتنقل فورًا على الأصل المعزول، قبل أي سكربت
+       أو أي قراءة لـsessionStorage. -->
+  <script>
+    (function () {
+      var ISOLATED = "core.yy01035336255.workers.dev";
+      if (location.hostname !== ISOLATED) {
+        location.replace("https://" + ISOLATED + "/academy-admin/" + location.search + location.hash);
+      }
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fffdf7">
