@@ -74,6 +74,21 @@
     return askOnce(brief).catch(function () { return askOnce(brief); });
   }
 
+  /* أي وعد خارجي بيتقفل بمهلة — عشان مفيش حاجة تعلّق الشريط */
+  function withTimeout(promise, ms, fallback) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(fallback); } }, ms);
+      Promise.resolve(promise).then(function (value) {
+        if (done) return;
+        done = true; clearTimeout(timer); resolve(value);
+      }, function () {
+        if (done) return;
+        done = true; clearTimeout(timer); resolve(fallback);
+      });
+    });
+  }
+
   /* النشر: CorePath.publish (GitHub Pages على حساب صاحب المنصة) الأول —
      ده المسار اللي بيطلّع لينك من غير ما صاحب المنصة يفتح حاجة.
      لو مفيش توكن GitHub، بنجرّب /cf_publish، ولو ده رفض (عضو) بنقول السبب. */
@@ -84,10 +99,16 @@
     try { token = String(P.ghToken() || ""); } catch (error) { token = ""; }
     var ready = token
       ? Promise.resolve(token)
-      : (root.YC && root.YC.ghToken && root.YC.ghToken.load ? Promise.resolve(root.YC.ghToken.load()).catch(function () { return ""; }) : Promise.resolve(""));
+      : withTimeout(
+        (root.YC && root.YC.ghToken && root.YC.ghToken.load) ? root.YC.ghToken.load() : Promise.resolve(""),
+        6000, ""
+      );
     return ready.then(function (tok) {
       if (!tok) return Promise.reject(new Error("no_gh_token"));
-      return P.publish(html, slug);
+      return withTimeout(P.publish(html, slug), 25000, null).then(function (out) {
+        if (!out) throw new Error("publish_timeout");
+        return out;
+      });
     });
   }
 
