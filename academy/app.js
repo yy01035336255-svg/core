@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.10";
+  var CONTENT_V = "5.11";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -992,31 +992,40 @@
   }
 
   /* ======================== الرئيسية ======================== */
+  /* ---------- الرئيسية (تصميم مستر يوسف) ---------- */
   function viewHome() {
     var o = overall();
     var nx = nextLesson();
-    var html = "";
-
-    html += '<section class="hero">';
-    html += '<div class="cover">';
-    html += '<img src="assets/cover.jpg" alt="" width="1672" height="941" loading="eager">';
-    html += '<div class="cover-in">';
-    html += "<h1>أكاديمية مستر يوسف</h1>";
-    html += "</div></div>";
-    html += '<p class="hero-sub">١٠ مسارات: شرح وكود وتمرين واختبار في كل درس.</p>';
-    html += "</section>";
-
-    html += statsStripHtml();
-
     var lo = lastOpenedLesson();
     var goLesson = lo ? lo.lesson : (nx ? nx.lesson : null);
-    if (goLesson) {
-      var lbl = lo ? "كمّل من آخر درس: " : (o.done ? "كمّل من: " : "ابدأ من: ");
-      html += '<a class="btn wide go-btn" href="#/l/' + esc(goLesson.id) + '">' + lbl + esc(goLesson.title) + "</a>";
-    } else if (o.total) {
-      html += '<p class="done-note">خلصت كل الدروس 👏 تقدر تطبع شهادة أي مسار خلصته.</p>';
-    }
+    var html = '<section class="home">';
 
+    html += '<div class="home-hero">';
+    html += '<img src="assets/cover.jpg" alt="">';
+    html += '<div class="hh-in">';
+    html += "<h2>رحلتك في عالم البرمجة تبدأ من هنا</h2>";
+    html += '<a class="hh-go" href="' + (goLesson ? "#/l/" + esc(goLesson.id) : "#/lessons") + '">' + (o.done ? "كمّل الآن" : "ابدأ الآن") + " ‹</a>";
+    html += "</div></div>";
+    html += '<div class="home-dots"><i class="on"></i><i></i><i></i></div>';
+
+    html += '<div class="home-grid">';
+    html += '<a class="home-tile" href="#/st"><span class="ht-ico">🏆</span><b>إنجازاتي</b><span>شاهد تقدّمك</span></a>';
+    html += '<a class="home-tile" href="#/lessons"><span class="ht-ico">▶️</span><b>دروسـي</b><span>ابدأ التعلم</span></a>';
+    html += '<a class="home-tile" href="#/q/"><span class="ht-ico">📚</span><b>المكتبة</b><span>مصادر مفيدة</span></a>';
+    html += '<a class="home-tile" href="#/ch"><span class="ht-ico">🔑</span><b>الأدوات</b><span>أدوات المطوّر</span></a>';
+    html += "</div>";
+
+    html += '<a class="home-row" href="#/st">';
+    html += '<span class="hr-l"><span class="hr-ico">⭐</span><span><b>الاختبارات والتقييمات</b><small>اختر مستواك وتابع نتيجتك</small></span></span>';
+    html += '<span class="hr-ar">‹</span></a>';
+
+    /* شريط تقدّم مختصر */
+    html += '<div class="overall home-overall">';
+    html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
+    html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
+    html += "</div>";
+
+    /* المسارات العشرة — نفس المحتوى اللي كان في الرئيسية، بشكل الثيم الجديد */
     html += '<h2 class="sec-h" id="paths-h">المسارات العشرة</h2>';
     html += '<div class="tiles">';
     DATA.paths.forEach(function (p) {
@@ -1046,6 +1055,70 @@
     }
 
     renderInto(html);
+  }
+
+  /* ---------- دروسي: بحث + فلاتر + كروت المسارات ---------- */
+  var LESSON_FILTER = "all";
+  var LESSON_Q = "";
+  var LESSON_FILTERS = [
+    { id: "all", t: "الكل" }, { id: "js", t: "برمجة" }, { id: "web", t: "Web" },
+    { id: "py", t: "Python" }, { id: "mob", t: "موبايل" }, { id: "ai", t: "ذكاء اصطناعي" },
+    { id: "data", t: "بيانات" }, { id: "db", t: "قواعد بيانات" }, { id: "sec", t: "أمن" },
+    { id: "agt", t: "وكلاء" }, { id: "prj", t: "مشاريع" }
+  ];
+
+  function viewLessons() {
+    var q = LESSON_Q.trim();
+    var html = '<section class="lessons">';
+    html += '<div class="lessons-head"><a class="icon-btn" href="#/" aria-label="رجوع">‹</a><h1>دروسـي</h1></div>';
+    html += '<label class="lessons-search"><span aria-hidden="true">🔍</span><input id="lessons-q" type="search" placeholder="ابحث عن دورة أو موضوع…" value="' + esc(LESSON_Q) + '" autocomplete="off"></label>';
+    html += '<div class="chips-row">';
+    LESSON_FILTERS.forEach(function (f) {
+      html += '<button type="button" class="chip-f' + (LESSON_FILTER === f.id ? " on" : "") + '" data-f="' + esc(f.id) + '">' + esc(f.t) + "</button>";
+    });
+    html += "</div>";
+
+    var shown = 0;
+    DATA.paths.forEach(function (p) {
+      if (LESSON_FILTER !== "all" && p.id !== LESSON_FILTER) return;
+      if (q) {
+        var hay = (p.title + " " + (p.desc || "")).toLowerCase();
+        var hit = hay.indexOf(q.toLowerCase()) > -1;
+        if (!hit) {
+          hit = p.lessons.some(function (l) { return String(l.title).toLowerCase().indexOf(q.toLowerCase()) > -1; });
+        }
+        if (!hit) return;
+      }
+      shown++;
+      var s = stats(p);
+      html += '<a class="course-card" href="#/p/' + esc(p.id) + '">';
+      html += '<span class="cc-ico">' + logoImg(p, "cc-logo", 22) + "</span>";
+      html += '<span class="cc-t"><b>' + esc(p.title) + "</b><small>" + esc(p.desc || "") + "</small></span>";
+      html += '<span class="cc-bar"><i style="width:' + pct(s.done, s.total) + '%"></i></span>';
+      html += '<span class="cc-pct">' + pct(s.done, s.total) + "% · " + s.done + "/" + s.total + " درس</span>";
+      html += "</a>";
+    });
+    if (!shown) html += '<p class="empty">مفيش مسار بالاسم ده — جرّب كلمة تانية.</p>';
+    html += "</section>";
+    renderInto(html);
+
+    var box = document.getElementById("lessons-q");
+    if (box) {
+      box.addEventListener("input", function () {
+        LESSON_Q = box.value;
+        var at = box.selectionStart;
+        viewLessons();
+        var again = document.getElementById("lessons-q");
+        if (again) { again.focus(); try { again.setSelectionRange(at, at); } catch (e) {} }
+      });
+    }
+    var chips = document.querySelectorAll(".chip-f");
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].addEventListener("click", function () {
+        LESSON_FILTER = this.getAttribute("data-f") || "all";
+        viewLessons();
+      });
+    }
   }
 
   function galleryHtml() {
@@ -2017,6 +2090,21 @@
     btn.setAttribute("data-on", s ? "1" : "");
   }
 
+  /* الشريط السفلي: التبويب النشط بيتظبط من الراوت */
+  function paintTabs() {
+    var hash = (location.hash || "").replace(/^#\/?/, "");
+    var head = hash.split("/")[0] || "";
+    var tabs = document.querySelectorAll(".tabbar a");
+    for (var i = 0; i < tabs.length; i++) {
+      var want = tabs[i].getAttribute("data-tab");
+      var on = (want === "home" && (head === "" )) ||
+               (want === "lessons" && (head === "lessons" || head === "p" || head === "l")) ||
+               (want === "ch" && (head === "ch" || head === "st")) ||
+               (want === "me" && (head === "me" || head === "teacher" || head === "owner"));
+      if (on) tabs[i].className = "on"; else tabs[i].className = "";
+    }
+  }
+
   /* ---------- شاشة الدخول ---------- */
   function viewLogin() {
     if (signedIn()) { location.hash = "#/"; return; }
@@ -2138,13 +2226,13 @@
     var u = (ACCOUNT.data && ACCOUNT.data.user) || s || {};
     var o = overall();
     var role = u.role || roleOf();
+    var lvl = (Number(state.xp) || 0) >= 2000 ? "المستوى الذهبي" : ((Number(state.xp) || 0) >= 800 ? "المستوى الفضي" : "المستوى البرونزي");
     var html = '<section class="me">';
-    html += '<a class="crumb" href="#/">← الرئيسية</a>';
-    html += '<div class="me-head">';
-    html += '<div class="me-avatar">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
-    html += '<div class="me-id"><h1>' + esc(u.name || "طالب") + "</h1>";
-    html += '<p class="me-mail" dir="ltr">' + esc(u.email || s.email || "") + "</p>";
-    html += '<span class="role-chip role-' + esc(role) + '">' + esc(roleLabel(role)) + "</span></div>";
+    html += '<div class="me-hero">';
+    html += '<div class="me-avatar-lg">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
+    html += '<div class="mh-t"><h1>' + esc(u.name || "طالب") + " 👑</h1>";
+    html += '<p class="mh-sub">' + (role === "owner" ? "صاحب الأكاديمية" : role === "teacher" ? "مدرّس في الأكاديمية" : "طالب في الأكاديمية") + "</p>";
+    html += '<span class="mh-badge">⭐ ' + esc(lvl) + "</span></div>";
     html += "</div>";
 
     html += '<div class="dash-stats me-stats">';
@@ -2156,7 +2244,15 @@
 
     if (ACCOUNT.err) html += '<p class="auth-err">' + esc(ACCOUNT.err) + "</p>";
 
-    html += '<div class="me-grid">';
+    html += '<div class="me-menu">';
+    html += '<a href="#/st"><span class="mm-ico">🏆</span> تقدّمي وتحليلي <span class="mm-ar">‹</span></a>';
+    html += '<a href="#/lessons"><span class="mm-ico">▶️</span> دروسـي <span class="mm-ar">‹</span></a>';
+    html += '<a href="#/ch"><span class="mm-ico">🔑</span> التحديات والأدوات <span class="mm-ar">‹</span></a>';
+    if (role === "teacher") html += '<a href="#/teacher"><span class="mm-ico">👥</span> طلابـي <span class="mm-ar">‹</span></a>';
+    if (role === "owner") html += '<a href="#/owner"><span class="mm-ico">🛡️</span> إدارة المنصة <span class="mm-ar">‹</span></a>';
+    html += '<button type="button" id="me-pull"><span class="mm-ico">🔄</span> استرجع تقدّمي من السيرفر <span class="mm-ar">‹</span></button>';
+    html += '<button type="button" id="me-out"><span class="mm-ico">🚪</span> تسجيل الخروج <span class="mm-ar">‹</span></button>';
+    html += "</div>";
 
     if (role === "student") {
       var teacher = (ACCOUNT.data && ACCOUNT.data.teacher) || null;
@@ -2172,34 +2268,16 @@
       html += "</div>";
     }
 
-    if (role === "teacher") {
-      html += '<div class="me-box">';
-      html += "<h2>كود مدرستك</h2>";
+    if (role === "teacher" && (u.code || (s && s.code))) {
+      html += '<div class="me-box"><h2>كود مدرستك</h2>';
       html += '<p class="me-line">ادي الكود ده لطلابك — أول ما يكتبوه في صفحتهم هتلاقيهم في «طلابي».</p>';
-      html += '<p class="me-code" dir="ltr" id="me-mycode">' + esc(u.code || (s && s.code) || "—") + "</p>";
-      html += '<a class="btn btn-primary" href="#/teacher">افتح طلابي</a>';
-      html += "</div>";
+      html += '<p class="me-code" dir="ltr">' + esc(u.code || s.code) + "</p></div>";
     }
 
-    if (role === "owner") {
-      html += '<div class="me-box">';
-      html += "<h2>إدارة المنصة</h2>";
-      html += '<p class="me-line">كل الطلاب والمدرسين، والأدوار، والأرقام — من شاشة واحدة.</p>';
-      html += '<a class="btn btn-primary" href="#/owner">افتح الإدارة</a>';
-      html += "</div>";
-    }
-
-    html += '<div class="me-box">';
-    html += "<h2>بياناتك</h2>";
-    html += '<p class="me-line">تقدّمك محفوظ على جهازك، و' + (signedIn() ? "وعلى السيرفر باسم حسابك." : "مش على السيرفر.") + "</p>";
-    html += '<div class="me-actions">';
-    html += '<button type="button" class="chip" id="me-pull">استرجع تقدّمي من السيرفر</button>';
-    html += '<button type="button" class="chip" id="me-out">خروج من الحساب</button>';
-    html += "</div>";
     if (ACCOUNT.msg) html += '<p class="me-msg">' + esc(ACCOUNT.msg) + "</p>";
-    html += "</div>";
 
-    html += "</div></section>";
+    html += '<div class="me-banner"><b>معاً نحو<br>مستقبل أفضل</b><span class="mb-ico">🏆</span></div>';
+    html += "</section>";
     renderInto(html);
     bindAccount();
   }
@@ -2366,6 +2444,7 @@
     /* الحساب أول حاجة: مفيش دخول = شاشة الدخول. الأكاديمية نفسها مش
        مفتوحة لأي حد من غير حساب — ده اللي بيخلي لكل واحد بياناته. */
     paintAcct();
+    paintTabs();
     if (!signedIn()) { viewLogin(); return; }
 
     if (parts[0] === "login") { viewLogin(); return; }
@@ -2415,6 +2494,7 @@
       viewSearch(q);
       return;
     }
+    if (parts[0] === "lessons") { viewLessons(); return; }
     if (parts[0] === "st") { viewStats(); return; }
     if (parts[0] === "ch") {
       if (parts[1]) viewChallenge(parts[1]); else viewChallenges();
@@ -2471,6 +2551,19 @@
 
   var badge = document.getElementById("ver-badge");
   if (badge) badge.textContent = "الأكاديمية · v" + VERSION;
+
+  var menuBtn = document.getElementById("menu-btn");
+  var menuSheet = document.getElementById("menu-sheet");
+  if (menuBtn && menuSheet) {
+    menuBtn.addEventListener("click", function () {
+      var open = menuSheet.hasAttribute("hidden");
+      if (open) menuSheet.removeAttribute("hidden"); else menuSheet.setAttribute("hidden", "");
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    menuSheet.addEventListener("click", function (e) {
+      if (e.target === menuSheet) { menuSheet.setAttribute("hidden", ""); menuBtn.setAttribute("aria-expanded", "false"); }
+    });
+  }
 
   var acctBtn = document.getElementById("acct-btn");
   if (acctBtn) {

@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="الأكاديمية">
   <meta name="application-name" content="الأكاديمية">
-  <link rel="stylesheet" href="style.css?v=5.10">
+  <link rel="stylesheet" href="style.css?v=5.11">
 </head>
 <body>
 
@@ -23,20 +23,30 @@
 
   <header class="topbar">
     <div class="bar-inner">
-      <a class="brand" href="../">
-        <img class="logo" src="logo.png" alt="" width="34" height="34" onerror="this.style.display='none'">
-        <span class="brand-text">أكاديمية مستر يوسف</span><span class="brand-short">الأكاديمية</span>
+      <a class="brand" href="#/">
+        <img class="logo" src="logo.png" alt="" width="38" height="38" onerror="this.style.display='none'">
+        <span class="topbar-title"><b>أكاديمية البرمجة</b><span>تعلم .. طبق .. احترف</span></span>
       </a>
       <label class="search">
         <input id="q" type="search" placeholder="ابحث في الـ100 درس…" autocomplete="off" spellcheck="false" aria-label="بحث في الدروس">
       </label>
       <div class="bar-side">
         <button id="acct-btn" class="chip acct" type="button" aria-label="حسابي">دخول</button>
-        <span class="badge" id="ver-badge">الأكاديمية · v4.0</span>
-        <a class="back" href="../">اللوحة</a>
+        <button id="menu-btn" class="icon-btn" type="button" aria-label="القائمة" aria-expanded="false">☰</button>
       </div>
     </div>
   </header>
+
+  <div class="menu-sheet" id="menu-sheet" hidden>
+    <div class="ms-card">
+      <a href="#/"><span>🏠</span> الرئيسية</a>
+      <a href="#/lessons"><span>📚</span> دروسـي</a>
+      <a href="#/ch"><span>🔑</span> التحديات والأدوات</a>
+      <a href="#/st"><span>🏆</span> تحليل الأداء</a>
+      <a href="#/me"><span>👤</span> حسابي</a>
+      <a href="../"><span>🎛️</span> لوحة التحكم</a>
+    </div>
+  </div>
 
   <main id="app" class="wrap" aria-live="polite" tabindex="-1">
     <p class="empty">بيتم التحميل…</p>
@@ -54,7 +64,14 @@
     <p class="store-issue" id="store-issue" hidden></p>
   </footer>
 
-  <script src="cloud.js?v=5.10"></script>
-  <script src="app.js?v=5.10"></script>
+  <nav class="tabbar" aria-label="التنقل">
+    <a href="#/" data-tab="home"><span class="ti">🏠</span>الرئيسية</a>
+    <a href="#/lessons" data-tab="lessons"><span class="ti">📚</span>الأقسام</a>
+    <a href="#/ch" data-tab="ch"><span class="ti">⭐</span>التحديات</a>
+    <a href="#/me" data-tab="me"><span class="ti">👤</span>حسابي</a>
+  </nav>
+
+  <script src="cloud.js?v=5.11"></script>
+  <script src="app.js?v=5.11"></script>
 </body>
 </html>
