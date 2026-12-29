@@ -495,16 +495,28 @@
     window.addEventListener("resize", function () { if (!modalSide()) back.classList.remove("show"); });
 
     /*  بتاعة الصفحة نفسها بتفتح البرامج وتقفلها بدل قايمة قديمة */
+    /* ☰ بتاعت الصفحة بتفتح قايمة الأقسام (المحادثة، اللوحة، شغل، برمجة…) — دي التنقّل الأساسي
+       على الموبايل. قبل كده كانت بتتخطّف وتفتح «البرامج» بس، والأقسام مكانتش توصل خالص.
+       «البرامج» بقت بند جوّه القايمة نفسها. (٢٩/١٢/٢٠٢٦) */
     var ham = document.getElementById("menu-toggle");
     if (ham) {
       document.body.classList.add("has-menu");
       ham.setAttribute("aria-expanded", "false");
-      ham.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (side.classList.contains("open")) { closeSide(); ham.setAttribute("aria-expanded", "false"); }
-        else { openSide(); ham.setAttribute("aria-expanded", "true"); }
-      }, true);
+    }
+    var tabsBox = document.getElementById("tabs");
+    if (tabsBox && !document.getElementById("pside-open")) {
+      var pbtn = document.createElement("button");
+      pbtn.type = "button";
+      pbtn.className = "tab nav-sec";
+      pbtn.id = "pside-open";
+      pbtn.textContent = "البرامج";
+      pbtn.addEventListener("click", function () {
+        var d = document.getElementById("nav-drawer");
+        if (d) d.hidden = true;
+        if (ham) ham.setAttribute("aria-expanded", "false");
+        openSide();
+      });
+      tabsBox.appendChild(pbtn);
     }
     side.addEventListener("click", function (e) {
       var sw = e.target.closest("[data-sw]");
