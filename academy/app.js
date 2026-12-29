@@ -816,19 +816,28 @@
     };
   }
 
-  function dashHtml() {
+  /* شريط الأرقام المختصر — كل الأرقام موجودة، بس مضغوطة في سطرين */
+  function statsStripHtml() {
     var d = dashStats();
+    var o = overall();
+    var html = '<section class="kpi" aria-labelledby="kpi-h">';
+    html += '<div class="kpi-top"><span id="kpi-h">تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
+    html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
+    html += '<div class="kpi-grid">';
+    html += '<div class="k"><b>' + d.pctDone + '%</b><span>نسبة</span></div>';
+    html += '<div class="k"><b>' + d.done + "/" + d.total + '</b><span>دروس</span></div>';
+    html += '<div class="k"><b>' + d.solved + "/" + d.total + '</b><span>اختبارات</span></div>';
+    html += '<div class="k"><b>' + d.certs + "/" + DATA.paths.length + '</b><span>شهادات</span></div>';
+    html += '<div class="k k2"><b>' + d.avg + '%</b><span>متوسط درجات الاختبارات</span></div>';
+    html += '<div class="k k2"><b>' + d.examsPassed + "/" + DATA.paths.length + '</b><span>امتحانات ناجحة</span></div>';
+    html += "</div></section>";
+    return html;
+  }
+
+  /* لوحة الإنجازات الكاملة — تحت المسارات، زي ما كانت */
+  function dashHtml() {
     var html = '<section class="dash" aria-labelledby="dash-h">';
     html += '<h2 id="dash-h" class="dash-h">لوحة التقدّم</h2>';
-    html += '<div class="dash-stats">';
-    html += '<div class="stat"><b>' + d.pctDone + '%</b><span>نسبة التقدّم</span></div>';
-    html += '<div class="stat"><b>' + d.done + "/" + d.total + '</b><span>دروس مخلصة</span></div>';
-    html += '<div class="stat"><b>' + d.solved + "/" + d.total + '</b><span>اختبارات محلولة</span></div>';
-    html += '<div class="stat"><b>' + d.avg + '%</b><span>متوسط درجات الاختبارات</span></div>';
-    html += '<div class="stat"><b>' + d.examsPassed + "/" + DATA.paths.length + '</b><span>امتحانات ناجحة</span></div>';
-    html += '<div class="stat"><b>' + d.certs + "/" + DATA.paths.length + '</b><span>شهادات</span></div>';
-    html += "</div>";
-
     html += '<div class="ach-wrap"><table class="ach"><caption class="sr-only">إنجازاتك في كل مسار</caption>';
     html += '<thead><tr><th scope="col">المسار</th><th scope="col">الدروس</th><th scope="col">الاختبارات</th><th scope="col">الامتحان</th><th scope="col">الشهادة</th></tr></thead><tbody>';
     DATA.paths.forEach(function (p) {
@@ -984,23 +993,35 @@
     html += '<div class="cover-in">';
     html += "<h1>أكاديمية مستر يوسف</h1>";
     html += "</div></div>";
-    html += '<p class="hero-sub">١٠ مسارات بالعربي في البرمجة والذكاء الاصطناعي: شرح مختصر، مثال كود، تمرين، واختبار قصير في كل درس. تقدّمك بيتحفظ على جهازك.</p>';
-    html += '<div class="overall">';
-    html += '<div class="overall-top"><span>تقدّمك الكلي</span><strong>' + o.done + " من " + o.total + " درس</strong></div>";
-    html += '<div class="bar"><i style="width:' + pct(o.done, o.total) + '%"></i></div>';
-    html += '<div class="overall-meta"><span>شهادات: ' + o.certs + " من " + DATA.paths.length + "</span><span>" + DATA.paths.length + " مسار</span></div>";
+    html += '<p class="hero-sub">١٠ مسارات: شرح وكود وتمرين واختبار في كل درس.</p>';
+    html += "</section>";
+
+    html += statsStripHtml();
+
     var lo = lastOpenedLesson();
     var goLesson = lo ? lo.lesson : (nx ? nx.lesson : null);
     if (goLesson) {
       var lbl = lo ? "كمّل من آخر درس: " : (o.done ? "كمّل من: " : "ابدأ من: ");
-      html += '<a class="btn wide" href="#/l/' + esc(goLesson.id) + '">' + lbl + esc(goLesson.title) + "</a>";
+      html += '<a class="btn wide go-btn" href="#/l/' + esc(goLesson.id) + '">' + lbl + esc(goLesson.title) + "</a>";
     } else if (o.total) {
       html += '<p class="done-note">خلصت كل الدروس 👏 تقدر تطبع شهادة أي مسار خلصته.</p>';
     }
-    html += "</div></section>";
 
-    html += dashHtml();
+    html += '<h2 class="sec-h" id="paths-h">المسارات العشرة</h2>';
+    html += '<div class="tiles">';
+    DATA.paths.forEach(function (p) {
+      var s = stats(p);
+      html += '<a class="tile" href="#/p/' + esc(p.id) + '"' + pathStyle(p) + ">";
+      html += '<span class="tile-top"><span class="tile-icon">' + logoImg(p, "tile-logo", 18) + "</span><strong>" + esc(p.title) + "</strong>";
+      html += '<span class="tile-num">' + s.done + "/" + s.total + (certUnlocked(p) ? " 🏅" : "") + "</span></span>";
+      html += '<span class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></span>';
+      html += "</a>";
+    });
+    html += "</div>";
+
     html += pointsHtml();
+    html += '<details class="more"><summary>لوحة التقدّم — إنجازاتك في كل مسار</summary>' + dashHtml() + "</details>";
+    html += '<details class="more"><summary>معرض مشاريع المسارات</summary>' + galleryHtml() + "</details>";
 
     var daysSince = 999;
     if (state.lastExport) {
@@ -1014,7 +1035,11 @@
         ' اضغط «تصدير التقدّم» تحت عشان ما تضيعش لو غيّرت الجهاز.</div>';
     }
 
-    html += '<section class="gallery"><h2 class="dash-h">معرض مشاريع المسارات</h2><div class="gal-grid">';
+    renderInto(html);
+  }
+
+  function galleryHtml() {
+    var html = '<div class="gal-grid">';
     DATA.paths.forEach(function (p) {
       if (!p.project) return;
       var s2 = stats(p);
@@ -1025,21 +1050,8 @@
       html += '<span class="gal-s">' + (full ? "جاهز ✓" : s2.done + " من " + s2.total + " درس") + "</span>";
       html += "</a>";
     });
-    html += "</div></section>";
-
-    html += '<div class="cards">';
-    DATA.paths.forEach(function (p) {
-      var s = stats(p);
-      html += '<a class="card" href="#/p/' + esc(p.id) + '"' + pathStyle(p) + ">";
-      html += '<div class="card-top"><span class="card-icon">' + logoImg(p, "card-logo", 26) + '</span><h2 class="card-title">' + esc(p.title) + "</h2></div>";
-      html += '<p class="card-desc">' + esc(p.desc) + "</p>";
-      html += '<div class="bar"><i style="width:' + pct(s.done, s.total) + '%"></i></div>';
-      html += '<div class="card-meta"><span>' + s.total + " دروس</span><span>" + s.done + " مخلص" + (certUnlocked(p) ? " · 🏅" : "") + "</span></div>";
-      html += "</a>";
-    });
     html += "</div>";
-
-    renderInto(html);
+    return html;
   }
 
   /* ======================== المسار ======================== */
@@ -1788,17 +1800,19 @@
     var li = levelInfo(state.xp || d.xp);
     var earned = badgesEarned();
     var html = '<section class="pts" aria-labelledby="pts-h">';
-    html += '<h2 id="pts-h" class="dash-h">نقاطك ومستواك</h2>';
-    html += '<div class="pts-top"><div class="pts-xp"><b>' + (state.xp || d.xp) + '</b><span>نقطة</span></div>';
-    html += '<div class="pts-lvl"><b>المستوى ' + li.n + " · " + li.name + '</b><span>' + (li.toNext ? "فاضل " + li.toNext + " نقطة للمستوى اللي بعده" : "أعلى مستوى") + "</span></div></div>";
+    html += '<div class="pts-strip">';
+    html += '<span class="pts-xp"><b>' + (state.xp || d.xp) + "</b><span>نقطة</span></span>";
+    html += '<span class="pts-lvl"><b id="pts-h">المستوى ' + li.n + " · " + li.name + "</b><span>" + (li.toNext ? "فاضل " + li.toNext + " نقطة للمستوى اللي بعده" : "أعلى مستوى") + "</span></span>";
+    html += '<span class="pts-meta"><span>🔥 متابعة: ' + d.streakDays + " يوم</span><span>🏅 شارات: " + earned.length + " من " + BADGES.length + "</span></span>";
+    html += "</div>";
     html += '<div class="bar"><i style="width:' + li.pct + '%"></i></div>';
-    html += '<div class="pts-meta"><span>🔥 متابعة: ' + d.streakDays + " يوم</span><span>🏅 شارات: " + earned.length + " من " + BADGES.length + "</span></div>";
+    html += '<details class="pts-more"><summary>الشارات (' + earned.length + " من " + BADGES.length + ")</summary>";
     html += '<div class="badges">';
     BADGES.forEach(function (b) {
       var got = !!(state.badges && state.badges[b.id]);
       html += '<span class="badge-item' + (got ? " on" : "") + '" title="' + esc(b.desc) + '">' + (got ? "✓ " : "○ ") + esc(b.name) + "</span>";
     });
-    html += "</div></section>";
+    html += "</div></details></section>";
     return html;
   }
 

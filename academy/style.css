@@ -32,15 +32,15 @@ a{color:var(--accent);text-decoration:none}
 .back:hover{background:var(--accent-soft)}
 
 /* ---------- الهيرو ---------- */
-.hero{padding:18px 0 6px}
-.cover{position:relative;border-radius:var(--radius);overflow:hidden;margin:0 0 14px;background:#0d1b2a}
-.cover img{display:block;width:100%;height:auto}
+.hero{padding:10px 0 4px}
+.cover{position:relative;border-radius:var(--radius);overflow:hidden;margin:0 0 10px;background:#0d1b2a;height:clamp(124px,16vw,168px)}
+.cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 38%}
 .cover-in{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
   padding:12px 14px;color:#fff;
   background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.55) 34%,rgba(0,0,0,0) 72%)}
 .cover-in h1{font-size:clamp(17px,4.6vw,28px);margin:0;color:#fff;line-height:1.3;
   text-shadow:0 1px 5px rgba(0,0,0,.7)}
-.hero-sub{margin:0 0 14px;color:var(--muted);font-size:.92rem;line-height:1.75}
+.hero-sub{margin:0 0 10px;color:var(--muted);font-size:.84rem;line-height:1.6}
 .hero h1{font-size:clamp(22px,5.6vw,32px);margin:0 0 8px;line-height:1.35}
 .hero p{margin:0 0 14px;color:var(--muted);font-size:.95rem}
 .overall{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
@@ -57,21 +57,33 @@ a{color:var(--accent);text-decoration:none}
 .bar{height:9px;background:#EFE9D9;border-radius:999px;overflow:hidden}
 .bar > i{display:block;height:100%;width:0;background:var(--stripe);border-radius:999px;transition:width .35s ease}
 
+/* ---------- شريط الأرقام ---------- */
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 11px;margin:0 0 10px}
+.kpi-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:.76rem;color:var(--muted);margin-bottom:6px}
+.kpi-top strong{font-size:.86rem;color:var(--ink)}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+.kpi-grid .k{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:5px 3px;text-align:center;min-width:0}
+.kpi-grid .k b{display:block;font-size:.92rem;line-height:1.4;font-weight:800}
+.kpi-grid .k span{display:block;font-size:.62rem;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-grid .k2{grid-column:span 2}
+.go-btn{margin:0 0 12px;padding:9px 14px;font-size:.87rem}
+.sec-h{font-size:.98rem;margin:0 0 8px}
+
 /* ---------- كروت المسارات ---------- */
-.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:16px 0 28px}
-.card{display:block;position:relative;border:0;border-radius:var(--radius);padding:16px;color:#fff;
+.cards{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:0 0 22px}
+.card{display:block;position:relative;border:0;border-radius:var(--radius);padding:12px 14px;color:#fff;
   background:linear-gradient(145deg,var(--pcd1,#16150F),var(--pcd2,#0B0B08));
   box-shadow:0 6px 16px rgba(16,21,15,.16);transition:transform .18s ease,box-shadow .18s ease}
 .card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(16,21,15,.24)}
 .card:active{transform:translateY(0)}
-.card-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.card-top{display:flex;align-items:center;gap:9px;margin-bottom:5px}
 .card-icon{line-height:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-  width:40px;height:40px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28)}
-.card-logo{width:26px;height:26px;display:block}
-.card-title{font-weight:800;font-size:1.04rem;margin:0;color:#fff}
-.card-desc{margin:0 0 14px;color:rgba(255,255,255,.97);font-size:.85rem;line-height:1.75}
-.card-meta{display:flex;align-items:center;justify-content:space-between;font-size:.78rem;
-  color:rgba(255,255,255,.97);margin-top:9px;font-weight:600}
+  width:34px;height:34px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28)}
+.card-logo{width:22px;height:22px;display:block}
+.card-title{font-weight:800;font-size:.98rem;margin:0;color:#fff}
+.card-desc{margin:0 0 9px;color:rgba(255,255,255,.97);font-size:.79rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-meta{display:flex;align-items:center;justify-content:space-between;font-size:.74rem;
+  color:rgba(255,255,255,.97);margin-top:7px;font-weight:600}
 .card .bar{background:rgba(255,255,255,.3)}
 .card .bar>i{background:#fff}
 .with-logo{display:flex;align-items:center;gap:10px}
@@ -416,4 +428,40 @@ main:focus{outline:none}
 .search input{min-height:44px}
 @media (max-width:430px){
   .foot-link,.st-foot a{display:inline-flex;align-items:center;min-height:44px}
+}
+
+/* ---------- الرئيسية المختصرة: بلاطات المسارات + أقسام مطوية ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px;margin:0 0 16px}
+.tile{display:flex;flex-direction:column;gap:6px;border-radius:12px;padding:8px 10px;color:#fff;
+  background:linear-gradient(145deg,var(--pcd1,#16150F),var(--pcd2,#0B0B08));
+  box-shadow:0 4px 12px rgba(16,21,15,.14);transition:transform .16s ease,box-shadow .16s ease}
+.tile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(16,21,15,.22)}
+.tile-top{display:flex;align-items:center;gap:7px;min-width:0}
+.tile-icon{width:26px;height:26px;border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.tile-logo{width:18px;height:18px;display:block}
+.tile strong{font-size:.83rem;line-height:1.35;font-weight:800;min-width:0}
+.tile-num{font-size:.68rem;color:rgba(255,255,255,.95);font-weight:700;flex:0 0 auto;margin-right:auto}
+.tile-meta{font-size:.68rem;color:rgba(255,255,255,.94);line-height:1.4}
+.tile .bar{height:6px;background:rgba(255,255,255,.3)}
+.tile .bar>i{background:#fff}
+.more{margin:0 0 10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.more>summary,.pts-more>summary{cursor:pointer;font-weight:800;font-size:.88rem;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.more>summary::-webkit-details-marker,.pts-more>summary::-webkit-details-marker{display:none}
+.more>summary::after,.pts-more>summary::after{content:"▾";color:var(--muted);font-size:.9rem}
+.more[open]>summary::after,.pts-more[open]>summary::after{content:"▴"}
+.more[open]>summary{margin-bottom:10px}
+.more .dash{margin:0}
+.more .gallery{margin:0}
+.pts{margin:0 0 10px;padding:10px 12px}
+.pts-strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:7px}
+.pts-xp b{font-size:1.15rem;display:block;line-height:1.2}
+.pts-xp span{font-size:.68rem;color:var(--muted)}
+.pts-lvl b{display:block;font-size:.88rem;line-height:1.35}
+.pts-lvl span{font-size:.7rem;color:var(--muted)}
+.pts-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:.72rem;color:var(--muted);margin-right:auto}
+.pts-more{margin-top:9px}
+.pts-more .badges{margin-top:9px}
+@media (max-width:400px){
+  .pts-meta{margin-right:0}
+  .tile strong{font-size:.82rem}
 }
