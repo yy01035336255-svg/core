@@ -50,15 +50,14 @@ jobs:
 
       # الفحص اللي بيغذّي لوحة «التشغيل الذاتي» في صفحة المتابعة.
       # بيكتب في Supabase (مش كوميت على main) عشان ميزودش زحمة الدفع.
+      # الفحص بقى بيسأل المسار الحقيقي (worker/core على Firestore) بدل حساب
+      # الإيجنت القديم على سوبابيز. مفيش || true: لو المسار وقع، التشغيل بيبان فاشل.
       - name: فحص التشغيل الذاتي
         if: always()
         env:
-          AGENT_EMAIL: ${{ secrets.AGENT_EMAIL }}
-          AGENT_PASSWORD: ${{ secrets.AGENT_PASSWORD }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SB_URL: "https://jbmhwoxrvcokvsaerlla.supabase.co"
-          SB_KEY: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa"
-        run: node agent/health.mjs || true
+          CORE_REPO: "yy01035336255-svg/core"
+        run: node agent/health.mjs
 
       # ضمان التقرير اليومي: لو تقرير النهاردة (القاهرة) مش موجود، بيشغّله.
       # جدولة daily-report نفسها بتتأخر عند جيت هاب، فده شبكة أمان.
