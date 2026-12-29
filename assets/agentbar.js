@@ -236,11 +236,11 @@
       if (!base) base = { x: 16, y: v.h - ORB - 96 };
       var p = clampPos(base.x, base.y);
       var tries = 0;
-      while (tries < 5) {
+      while (tries < 8) {
         orbWrap.style.left = Math.round(p.x) + "px";
         orbWrap.style.top = Math.round(p.y) + "px";
         if (!orbHits()) break;
-        var next = clampPos(p.x, p.y - (ORB + 14));
+        var next = clampPos(p.x, p.y - (ORB + 20));
         if (next.y === p.y) break;
         p = next;
         tries++;
@@ -1483,6 +1483,10 @@
         setTimeout(function () { orbTick = false; avoidOrb(); }, 120);
       }, { passive: true });
       root.addEventListener("resize", function () { avoidOrb(); }, { passive: true });
+      /* المحتوى بيتغيّر بعد أول رسم — بنعيد الحساب بعد ما يستقر */
+      setTimeout(function () { avoidOrb(); }, 1200);
+      setTimeout(function () { avoidOrb(); }, 3000);
+      setTimeout(function () { avoidOrb(); }, 5000);
     } catch (e) {}
   }
 
