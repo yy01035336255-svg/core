@@ -513,7 +513,21 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
       lessonsDone: all.reduce((n, r) => n + num(r.stats && r.stats.lessonsDone), 0),
       certs: all.reduce((n, r) => n + num(r.stats && r.stats.certs), 0),
     };
-    return json({ ok: true, totals, users: all });
+    /* بحث وتصفية وصفحات — من نفس القائمة المسحوبة، من غير قراءة زيادة */
+    const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+    const wantRole = String(url.searchParams.get("role") || "all").toLowerCase();
+    if (wantRole !== "all" && wantRole !== "student" && wantRole !== "teacher" && wantRole !== "owner") return json({ error: "role_invalid" }, 400);
+    const size = Math.max(1, Math.min(Number(url.searchParams.get("size") || 50) || 50, 200));
+    const page = Math.max(1, Number(url.searchParams.get("page") || 1) || 1);
+    const rows = all.filter((r) => {
+      if (wantRole !== "all" && String(r.role || "student") !== wantRole) return false;
+      if (!q) return true;
+      return (String(r.name || "") + " " + String(r.email || "") + " " + String(r.code || "")).toLowerCase().indexOf(q) > -1;
+    });
+    rows.sort((a, b) => String(b.lastSeenAt || "").localeCompare(String(a.lastSeenAt || "")));
+    const matched = rows.length;
+    const pages = Math.max(1, Math.ceil(matched / size));
+    return json({ ok: true, totals, matched, page, size, pages, q, role: wantRole, users: rows.slice((page - 1) * size, page * size) });
   }
 
   /* ---------- صاحب المنصة: حذف حساب ---------- */
@@ -538,6 +552,7 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     try {
       await fsJson(env, "/" + PROGRESS + "/" + encodeURIComponent(target), { method: "DELETE" });
     } catch { /* التقدّم ممكن يكون مش موجود أصلًا */ }
+    await logActivity(env, me, "user_delete", { uid: target, email: String(targetDoc.email || ""), docs: docsDeleted });
     return json({
       ok: docsDeleted,
       deleted: target,
@@ -710,6 +725,7 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     if (next === "teacher" && !target.code) fix.code = codeOf(String(target.uid));
     if (next === "student") fix.teacherUid = target.teacherUid || "";
     await patchFields(env, USERS, String(target.uid), fix);
+    await logActivity(env, me, "set_role", { uid: String(target.uid), from: String(target.role || ""), to: next });
     return json({ ok: true, user: publicRow({ ...target, ...fix }) });
   }
 
@@ -745,6 +761,7 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     if (role === "teacher" && String(target.teacherUid || "") !== user.uid) return json({ error: "forbidden" }, 403);
     await putDoc(env, PROGRESS, targetUid, { uid: targetUid, state: "", updatedAt: nowISO() });
     await patchFields(env, USERS, targetUid, { stats: cleanStats(null), updatedAt: nowISO() });
+    await logActivity(env, me, "reset_progress", { uid: targetUid });
     return json({ ok: true });
   }
 
