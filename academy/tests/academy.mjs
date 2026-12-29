@@ -414,6 +414,45 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("السيرفر مش راضي: الصفحة بتشتغل عادي", wFailed.document.querySelectorAll(".card").length === 10);
   ok("السيرفر مش راضي: رسالة واضحة للطالب", /مش قادرين نوصل للسيرفر/.test(wFailed.document.getElementById("data-note").textContent));
 
+  /* ---------- محور ٣: سجل الأسئلة + تحليل الأداء ---------- */
+  const wSt = boot();
+  await tick();
+  go(wSt, "#/l/js-1");
+  await tick(20);
+  const stChk = wSt.document.getElementById("check-btn");
+  ok("الدرس فيه زرار «تحقق من الإجابة»", !!stChk);
+  const stQs = wSt.document.querySelectorAll(".q[data-q]");
+  stQs.forEach((box) => { const r = box.querySelector('input[type="radio"]'); if (r) r.checked = true; });
+  if (stChk) stChk.click();
+  const stLog = JSON.parse(wSt.localStorage.getItem("academy.progress.v1") || "{}");
+  const stKeys = Object.keys(stLog.qlog || {});
+  ok("سجل الأسئلة بيتحفظ بعد التحقق", stKeys.length === stQs.length && stQs.length > 0, stKeys);
+  ok("سجل الأسئلة مفتاحه درس|سؤال", stKeys.every((k) => /^js-1\|\d+$/.test(k)), stKeys);
+  ok("سجل الأسئلة بيسجّل عدد المحاولات", stKeys.every((k) => stLog.qlog[k].n === 1 && typeof stLog.qlog[k].w === "number"));
+
+  /* محاولة تانية على نفس الأسئلة: المحاولات بتزيد */
+  if (stChk) stChk.click();
+  const stLog2 = JSON.parse(wSt.localStorage.getItem("academy.progress.v1") || "{}");
+  ok("كل محاولة جديدة بتزيد العدد", stKeys.every((k) => stLog2.qlog[k].n === 2), stLog2.qlog);
+
+  go(wSt, "#/");
+  await tick(20);
+  ok("من الرئيسية فيه لينك لتحليل الأداء", !!wSt.document.querySelector('a[href="#/st"]'));
+  go(wSt, "#/st");
+  await tick(60);
+  const stTxt = wSt.document.getElementById("app").textContent;
+  ok("صفحة تحليل الأداء بتفتح", /تحليل الأداء/.test(stTxt));
+  ok("تحليل الأداء فيه دقة الإجابات", /دقة الإجابات/.test(stTxt), stTxt.slice(0, 80));
+  ok("تحليل الأداء فيه دقة كل مسار", wSt.document.querySelectorAll(".st-path").length >= 1, wSt.document.querySelectorAll(".st-path").length);
+  const wStEmpty = boot(JSON.stringify({ v: 1, lessons: {}, quiz: {}, exam: {}, name: "" }));
+  await tick();
+  go(wStEmpty, "#/st");
+  await tick(20);
+  ok("تحليل الأداء من غير إجابات بيقول للطالب يبدأ", /لسه ما جاوبتش/.test(wStEmpty.document.getElementById("app").textContent));
+
+  ok("التصدير بيشمل qlog", /qlog: state\.qlog/.test(appSrc));
+  ok("الاستيراد بيدمج qlog", /src\.qlog/.test(appSrc));
+
   /* ---------- النتيجة ---------- */
   if (fails.length) {
     console.error("FAIL " + fails.length + " | PASS " + pass);
