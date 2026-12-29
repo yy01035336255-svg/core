@@ -1451,13 +1451,9 @@
   /* ---------- تحميل الستايل ---------- */
 
   function injectCss() {
-    var critical = doc.createElement("style");
-    critical.setAttribute("data-ph-ab", "critical");
-    critical.textContent =
-      "#ph-orb-wrap{position:fixed;z-index:1400;width:52px;height:52px}" +
-      "#ph-ab{position:fixed;top:var(--ph-ab-top,0px);left:0;right:0;z-index:1390}" +
-      "#ph-ab-panel{position:fixed;z-index:1401;left:12px;top:12px}";
-    doc.head.appendChild(critical);
+    /* القواعد الحرجة بقت في أول assets/agentbar.css بدل <style> محقون:
+       الصفحات اللي فيها Content-Security-Policy (الرئيسية والمخزن) بتمنع
+       الستايل الـinline، وكانت بتطلع خطأ في الكونسول. (٢٩/١٢/٢٠٢٦) */
 
     var href = CSS_HREF;
     try {
