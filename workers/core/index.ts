@@ -24,6 +24,7 @@ import { tokensRoute, resolveCaller, pickToken, recordUsage, projectForUse } fro
 import { isAccessTokenShape } from "./token-core.ts";
 import ask from "./ask.ts";
 import { routeRun } from "./route.ts";
+import { academyRoute } from "./academy.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 
@@ -42,7 +43,7 @@ export interface Env {
 }
 
 /* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth"];
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
@@ -118,7 +119,7 @@ async function isWriteRequest(req: Request, pathname: string): Promise<boolean> 
 }
 
 /* المسارات اللي بتتقري/بتتكتب من غير جلسة (لينك الفورم، الموقع المنشور، API عامة) */
-const PUBLIC_ROUTES = ["forms", "site", "mini-api", "push", "oauth"];
+const PUBLIC_ROUTES = ["forms", "site", "mini-api", "push", "oauth", "academy"];
 
 function routerJson(body: unknown, status = 200): Response {
   return sharedJson(body, status);
@@ -310,6 +311,11 @@ export default {
     }
 
     if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
+
+    /* ---------- الأكاديمية: حسابات وأدوار ----------
+       قبل بوابة الجلسة عن قصد: أي حساب Firebase (طالب/مدرس) بيدخل هنا،
+       والمسار نفسه هو اللي بيتحقق من التوكن ومن الدور جواه. */
+    if (route === "academy") return await academyRoute(req, env, url);
 
     const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
     const ctx = { user, uid: appUserId(env, user), ip };
