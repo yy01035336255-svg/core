@@ -28,6 +28,65 @@
     return T.defs.make_site;
   }
 
+  /* البناء والنشر من نفس المسار الحقيقي اللي اللوحة بتستخدمه:
+     الموديل من worker/core (بمفتاح المنصة، والفاتورة على صاحبها)،
+     والنشر من /cf_publish. كده الشريط بيبني من غير ما يحتاج مفتاح
+     موديل في ⚙️ (app.js بيرفض يبني لو مفيش مفتاح في المتصفح). */
+  var WORKER = "https://core.yy01035336255.workers.dev";
+  var SITE_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
+  var SITE_SYSTEM = "انت بتكتب مواقع كاملة لمستر يوسف. رجّع ملف HTML واحد بس: <!doctype html> في الأول و</html> في الآخر، وCSS و JavaScript جواه في <style> و <script>، من غير أي ملفات خارجية ومن غير أي مكتبة من CDN ومن غير صور من النت (استخدم إيموجي أو SVG جواه). الموقع عربي RTL، موبايل أولاً، ألوان هادية، وواضح وسريع. من غير أي شرح حوالين الكود ومن غير ```.";
+
+  function sessionToken() {
+    try {
+      var s = JSON.parse(root.localStorage.getItem("core.auth.session") || "null");
+      return (s && s.token) ? String(s.token) : "";
+    } catch (error) { return ""; }
+  }
+
+  function askSite(brief) {
+    var token = sessionToken();
+    var headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    return fetch(WORKER + "/api/model/generate", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        prompt: SITE_SYSTEM + "\n\nاعمل التطبيق/الموقع ده كامل:\n" + brief + "\n\nلازم ملف واحد جاهز يفتح في المتصفح على طول، ومحتواه حقيقي وبيشتغل من غير نت.",
+        provider: "gemini"
+      })
+    }).then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
+      .then(function (out) {
+        if (!out.d || !out.d.ok) throw new Error((out.d && (out.d.error || out.d.message)) || ("HTTP " + out.status));
+        var html = String(out.d.text || "").trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim();
+        if (html.indexOf("<") > 0) html = html.slice(html.indexOf("<"));
+        if (html.length < 200 || html.toLowerCase().indexOf("<html") === -1) throw new Error("الموديل رجّع صفحة مش كاملة — جرب تاني بوصف أوضح.");
+        return html;
+      });
+  }
+
+  function publishSite(html, slug) {
+    var token = sessionToken();
+    var headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    return fetch(WORKER + "/cf_publish", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({ name: slug, html: html, account: SITE_ACCOUNT })
+    }).then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
+      .then(function (out) {
+        if (out.status === 401) throw new Error("النشر محتاج تسجيل دخول من ⚙️.");
+        if (out.status === 403) throw new Error("النشر متاح لحساب صاحب المنصة بس — التطبيق اتبنى بس مش اتنشر من الحساب ده.");
+        if (!out.d || !out.d.ok) throw new Error("النشر فشل: " + String((out.d && (out.d.hint || out.d.detail || out.d.error)) || ("HTTP " + out.status)).slice(0, 140));
+        return String(out.d.url || "");
+      });
+  }
+
+  function slugOf(text) {
+    var s = String(text || "").replace(/[^\u0621-\u064Aa-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28);
+    if (s.length < 3) s = "app-" + Date.now().toString(36);
+    return s;
+  }
+
   A.register({
     id: "app.build",
     section: "tools",
@@ -54,24 +113,27 @@
           text: "قوللي التطبيق بيعمل إيه في سطر واحد (ولمين) وأنا أبني وأنشر — مثال: «أداة لإدارة مهام بمواعيد وتذكير»."
         };
       }
-      var site = siteTool();
-      if (!site) return { ok: false, text: "مولّد المواقع مش متحمّل في الصفحة دي — افتح اللوحة وجرب تاني." };
-      return Promise.resolve()
-        .then(function () { return site.run({ brief: brief, publish: true }); })
-        .then(function (note) {
-          var url = String(storeGet("core.site.published") || "").trim();
-          if (url) {
+      var slug = slugOf(brief);
+      return askSite(brief)
+        .then(function (html) {
+          root.__agSite = { topic: brief, html: html, slug: slug };
+          try {
+            var b = root.CoreBridge && root.CoreBridge.store;
+            if (b) { b.set("core.site.last", html); b.set("core.site.slug", slug); } else { root.localStorage.setItem("core.site.last", html); }
+          } catch (error) {}
+          return publishSite(html, slug).then(function (url) {
+            try {
+              var b2 = root.CoreBridge && root.CoreBridge.store;
+              if (b2) b2.set("core.site.published", url); else root.localStorage.setItem("core.site.published", url);
+            } catch (error) {}
+            return { ok: true, text: "بنيت التطبيق ونشرته.\nاللينك: " + url, data: { url: url, brief: brief } };
+          }, function (publishError) {
             return {
               ok: true,
-              text: "بنيت التطبيق ونشرته.\nاللينك: " + url + "\n(الكود اتحفظ في مكتبتك — تقدر تعدّل وتنشر تاني.)",
-              data: { url: url, brief: brief }
+              text: "بنيت التطبيق (" + Math.round(html.length / 1024) + " كيلو) بس النشر وقف: " + String((publishError && publishError.message) || "خطأ"),
+              data: { brief: brief }
             };
-          }
-          return {
-            ok: true,
-            text: String(note || "بنيت التطبيق.") + "\nالنشر محتاج تسجيل دخول من ⚙️ — بعدها «انشر» هيطلّع اللينك.",
-            data: { brief: brief }
-          };
+          });
         })
         .catch(function (error) {
           return { ok: false, text: "البناء وقف: " + String((error && error.message) || "خطأ") };
