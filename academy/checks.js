@@ -129,10 +129,12 @@
           p = p || {};
           if (type === "log") {
             var t = String(p.text == null ? "" : p.text);
-            if (p.kind === "error") errs.push(t);
-            logs.push(t);
-            if (started && status && p.kind === "info") status("sb-out", t);
-            onEvent && onEvent("log", t, p.kind);
+            var kind = p.kind || "log";
+            /* رسايل المشغّل نفسه (info) مش من مخرجات الطالب — مبتتحسبش. */
+            if (kind === "error") errs.push(t);
+            if (kind !== "info") logs.push(t);
+            if (started && status && kind === "info") status("sb-out", t);
+            onEvent && onEvent("log", t, kind);
           } else if (type === "status") {
             if (p.text && !started && status) status("sb-out", p.text);
           } else if (type === "done") {
