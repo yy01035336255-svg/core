@@ -140,6 +140,44 @@ function accessIndexId(hash: string): string {
 }
 
 /* ------------------------------------------------------------------ */
+/* كاش قصير لتوكنات الوصول                                            */
+/* ------------------------------------------------------------------ */
+/* كل نداء كان بيقرا التوكن من فايربيس. فايربيس بقى يحدّ مننا (429)،
+   فالقراءة المتكررة لنفس التوكن في نفس الـisolate مش مستاهلة.
+   الأمان: أقصى عمر ٦٠ ثانية، فتوكن اتلغى بيسيب شغال دقيقة على الأكثر،
+   والحجم محدود (٥٠٠) عشان الذاكرة ما تتضخمش. */
+const ACCESS_CACHE_TTL_MS = 60 * 1000;
+const ACCESS_CACHE_MAX = 500;
+const accessCache = new Map<string, { caller: Caller; expires: number }>();
+
+function accessCacheGet(hash: string): Caller | null {
+  const hit = accessCache.get(hash);
+  if (!hit) return null;
+  if (hit.expires <= Date.now()) {
+    accessCache.delete(hash);
+    return null;
+  }
+  /* نحرّكه لآخر الطابور عشان الأكثر استخدامًا يفضل */
+  accessCache.delete(hash);
+  accessCache.set(hash, hit);
+  return hit.caller;
+}
+
+function accessCacheSet(hash: string, caller: Caller): void {
+  if (accessCache.size >= ACCESS_CACHE_MAX) {
+    const oldest = accessCache.keys().next();
+    if (!oldest.done) accessCache.delete(oldest.value);
+  }
+  accessCache.set(hash, { caller, expires: Date.now() + ACCESS_CACHE_TTL_MS });
+}
+
+/* إلغاء فوري من الذاكرة — بينده عليه مسار الإلغاء عشان التوكن الملغي
+   ما يستناش الـTTL */
+export function forgetAccessToken(hash: string): void {
+  accessCache.delete(hash);
+}
+
+/* ------------------------------------------------------------------ */
 /* مين اللي بينده؟                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -155,6 +193,9 @@ export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): 
 
   if (isAccessTokenShape(bearer)) {
     const hash = await sha256(bearer.trim());
+    /* لو التوكن مقروء قبل كده في نفس الـisolate ومعدّاش ٦٠ ثانية، مش محتاجين فايربيس */
+    const cached = accessCacheGet(hash);
+    if (cached) return { caller: cached, lookup: "ok" };
     let rows: any[] = [];
     let readFailed = false;
     try {
@@ -177,22 +218,22 @@ export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): 
       }
     }
     if (!row || !row.uid) return { caller: null, lookup: readFailed ? "failed" : "none" };
-    /* عدّاد التوكن: كتابة واحدة خفيفة، من غير ما النداء يستناها */
+    /* عدّاد التوكن: كتابة واحدة خفيفة، من غير ما النداء يستناها.
+       بقت مرة كل ٦٠ ثانية (مع القراءة) بدل كل نداء. */
     const bump = bumpAccessUse(env, row);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(bump);
     else await bump;
-    return {
-      lookup: "ok",
-      caller: {
-        uid: String(row.uid),
-        email: String(row.email || ""),
-        name: String(row.name || nameFromEmail(row.email)),
-        kind: "access",
-        /* توكن وصول صادر بموافقة المالك: مش مربوط بإيميل، فمفيش إيميل يتفحص */
-        emailVerified: true,
-        accessId: String(row.id || ""),
-      },
+    const found: Caller = {
+      uid: String(row.uid),
+      email: String(row.email || ""),
+      name: String(row.name || nameFromEmail(row.email)),
+      kind: "access",
+      /* توكن وصول صادر بموافقة المالك: مش مربوط بإيميل، فمفيش إيميل يتفحص */
+      emailVerified: true,
+      accessId: String(row.id || ""),
     };
+    accessCacheSet(hash, found);
+    return { lookup: "ok", caller: found };
   }
 
   try {
