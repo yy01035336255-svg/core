@@ -94,8 +94,9 @@ async function readDocStrict(env: any, coll: string, id: string): Promise<any | 
     const doc = await fsJson(env, "/" + coll + "/" + docIdOf(id));
     return doc ? docToRow(doc) : null;
   } catch (error) {
-    const msg = String((error && (error as any).message) || error);
-    if (/\b404\b|not.?found/i.test(msg)) return null;
+    /* الحالة الرقمية مش نص الرسالة: «firestore_404» مش فيها 404 ككلمة مستقلة،
+       فمطابقة النص كانت بتحوّل كل مستند مش موجود لفشل قراءة. */
+    if (Number((error && (error as any).status) || 0) === 404) return null;
     throw error;
   }
 }
@@ -192,8 +193,9 @@ export type CallerLookup = { caller: Caller | null; lookup: "ok" | "none" | "fai
 
 function isQuotaError(error: any): boolean {
   if (!error) return false;
+  if (Number(error.status || 0) === 429) return true;
   if (String(error.code || "") === "quota_exhausted") return true;
-  return /quota_exhausted|firestore_429/i.test(String(error.message || error));
+  return /quota_exhausted/i.test(String(error.message || ""));
 }
 
 export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): Promise<CallerLookup> {
