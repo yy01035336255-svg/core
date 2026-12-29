@@ -692,12 +692,31 @@
 
   /* ---------- التشغيل ---------- */
   function fresh() {
-    var at = readJson(ss(), PULLED_KEY, 0);
+    /* آخر سحب في localStorage مش sessionStorage: كل صفحة جديدة كانت بتعتبر
+       نفسها "مفيش سحب" وتعيد سحب ٩ collections كاملة من السيرفر. */
+    var at = 0;
+    try { at = readJson(ls(), PULLED_KEY, 0); } catch (e) { at = 0; }
+    if (!at) { try { at = readJson(ss(), PULLED_KEY, 0); } catch (e) { at = 0; } }
     return at && (Date.now() - Number(at)) < TTL_MS;
+  }
+  /* تحديث بالإكراه: يتخطى الكاش والـTTL ويقرا من السيرفر فعلًا.
+     مخرج الزرار/الدالة اللي بتستخدمها الشاشات لو البيانات بايتة. */
+  function refresh() {
+    try { root.YC_FORCE_FRESH = true; } catch (e) {}
+    try { writeJson(ls(), PULLED_KEY, 0); writeJson(ss(), PULLED_KEY, 0); } catch (e) {}
+    return pullAll(true).then(function (out) {
+      try { root.YC_FORCE_FRESH = false; } catch (e) {}
+      return out;
+    }, function (e) {
+      try { root.YC_FORCE_FRESH = false; } catch (e2) {}
+      throw e;
+    });
   }
   function pullAll(force) {
     if (readyPromise && !force) return readyPromise;
     if (!force && fresh() && !queue().length) return Promise.resolve(result({ cached: true }));
+    /* force = اقرا من السيرفر فعلًا (حدث online أو تغيّر حساب أو زرار تحديث). */
+    try { root.YC_FORCE_FRESH = !!force; } catch (e) {}
     /* المعلّق بيترفع الأول، وبعدين بنقرا */
     readyPromise = flush()
       .then(function () { return Promise.all(Object.keys(MAP).map(function (k) { return pull(k); })); })
@@ -707,7 +726,10 @@
       .then(function (seen) { return seen ? kvSeed(seen) : 0; })
       .then(function () { return flush(); })
       .then(function () {
-        if (syncState() === "synced") writeJson(ss(), PULLED_KEY, Date.now());
+        if (syncState() === "synced") {
+          writeJson(ss(), PULLED_KEY, Date.now());
+          try { writeJson(ls(), PULLED_KEY, Date.now()); } catch (e) {}
+        }
         /* البيانات اتغيّرت من جهاز تاني؟ نعرض الصح على طول مرة واحدة في الجلسة */
         try {
           var flag = ss() && ss().getItem("core.api.reloaded");
@@ -717,9 +739,11 @@
           }
         } catch (e) {}
         report();
+        try { root.YC_FORCE_FRESH = false; } catch (e) {}
         return result({ changed: !!(changed || changedKeys) });
       })
       .catch(function (e) {
+        try { root.YC_FORCE_FRESH = false; } catch (e2) {}
         failed("sync", e);
         return result();
       });
@@ -770,6 +794,9 @@
     push: push,
     pull: pull,
     pullAll: pullAll,
+    /* تحديث بالإكراه: يتخطى الكاش والـTTL ويقرا من السيرفر فعلًا.
+       ده المخرج لأي شاشة البيانات فيها بايتة (زرار «تحديث»). */
+    refresh: refresh,
     kvSet: kvSet,
     kvDel: kvDel,
     kvPull: kvPull,

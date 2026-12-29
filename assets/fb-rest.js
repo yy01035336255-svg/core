@@ -156,8 +156,16 @@
     var filters = filtersOf(params);
     var ref = fs.collection(c.db, table);
     ref = applyFilters(ref, fs, filters);
-    /* من السيرفر فعلًا، مش من كاش المكتبة */
-    var snap = await (fs.getDocsFromServer || fs.getDocs)(ref);
+    /* الكاش أولًا. قبل كده كنا بنستخدم getDocsFromServer، يعني كل نداء قراءة
+       من السيرفر مهما تكرر — وده اللي وصّل قراءات Firestore لـ163 ألف في يوم
+       (الحد المجاني 50 ألف). دلوقتي getDocs بيستعمل كاش المكتبة، والسيرفر
+       بيتقرا لما نطلب إحنا كده صراحة (YC.data.refresh() أو زرار التحديث)
+       عبر العلم YC_FORCE_FRESH. */
+    var force = false;
+    try { force = !!window.YC_FORCE_FRESH; } catch (e) { force = false; }
+    var snap = (force && fs.getDocsFromServer)
+      ? await fs.getDocsFromServer(ref)
+      : await fs.getDocs(ref);
     var rows = [];
     snap.forEach(function (d) {
       var data = d.data() || {};
