@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>قناة أوامر الوصولية</title>
 <style>
+  /* مساحة لمس ٤٤px من غير تغيير الشكل — طبقة شفافة حوالين الزرار */
+  button{position:relative}
+  button::after{content:"";position:absolute;inset:-7px -3px}
+
   :root { --bg:#111111; --card:#111111; --line:#111111; --text:#F8FAFC; --soft:#fffaeb; --green:#111111; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif; }
