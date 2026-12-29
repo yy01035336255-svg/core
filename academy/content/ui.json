@@ -30,7 +30,7 @@
       "id": "me",
       "label": "حسابي",
       "icon": "user",
-      "href": "#/me"
+      "href": "account/"
     }
   ],
   "home": {
@@ -134,31 +134,31 @@
         "id": "profile",
         "icon": "user",
         "title": "ملفي الشخصي",
-        "href": "#/profile"
+        "href": "account/#profile"
       },
       {
         "id": "settings",
         "icon": "gear",
         "title": "إعدادات الحساب",
-        "href": "#/settings"
+        "href": "account/#settings"
       },
       {
         "id": "notifications",
         "icon": "bell",
         "title": "إشعاراتي",
-        "href": "#/notifications"
+        "href": "account/#notifications"
       },
       {
         "id": "help",
         "icon": "headset",
         "title": "المساعدة والدعم",
-        "href": "#/help"
+        "href": "account/#help"
       },
       {
         "id": "about",
         "icon": "info",
         "title": "عن الأكاديمية",
-        "href": "#/about"
+        "href": "account/#about"
       },
       {
         "id": "logout",
