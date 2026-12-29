@@ -20,7 +20,7 @@ import { SERVICE_UIDS } from "./service-uids.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
-import { tokensRoute, resolveCaller, pickToken, recordUsage, projectForUse } from "./tokens.ts";
+import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse } from "./tokens.ts";
 import { isAccessTokenShape } from "./token-core.ts";
 import ask from "./ask.ts";
 import { routeRun } from "./route.ts";
@@ -510,7 +510,17 @@ export default {
       if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
 
       /* exec بيتنقل عشان عدّاد التوكن يشتغل في الخلفية (waitUntil) بدل ما النداء يستناه */
-      const caller = await resolveCaller(req, env, exec);
+      const found = await resolveCallerDetailed(req, env, exec);
+      const caller = found.caller;
+      /* فشل قراءة التوكن مش «مش مسجل دخول» — لازم يبان على حقيقته */
+      if (!caller && found.lookup === "failed") {
+        return routerJson({
+          error: "token_lookup_failed",
+          message: "مش قادرين نقرا توكن الوصول دلوقتي — دي مش مشكلة في تسجيل دخولك",
+          hint: "جرّب تاني بعد شوية. لو اتكرر، قول لمستر يوسف إن قراءة التوكنات واقعة.",
+          retryable: true,
+        }, 503);
+      }
       if (!caller) return routerJson({ error: "sign_in_required" }, 401);
 
       const perCaller = await hit(limiterEnv, { scope: "model_" + caller.uid, id: caller.uid, ...LIMITS.authedPerUid });
