@@ -556,3 +556,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   .card { transition: border-color .15s ease; }
   .btn { transition: background .15s ease, border-color .15s ease; }
 }
+
+/* <details> مقفول = محتواه مخفي. قاعدة display:grid على .legend ul كانت بتكسر
+   الإخفاء الأصلي، فالقايمة تفضل مرسومة وتتراكب مع العنوان اللي تحتها (٢٩/١٢/٢٠٢٦) */
+.legend:not([open]) > ul { display: none; }
