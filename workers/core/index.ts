@@ -142,6 +142,9 @@ const DEFAULT_MODELS: Record<string, string> = {
   groq: "llama-3.3-70b-versatile",
 };
 
+/* موديل Groq احتياطي شغال على مفتاح الشريك: llama-3.3-70b-versatile مش متاح عليه */
+const FALLBACK_GROQ_MODEL = "openai/gpt-oss-120b";
+
 async function callModelOnce(
   provider: string,
   key: string,
@@ -541,8 +544,8 @@ export default {
       const prompt = String((body && (body.prompt || body.text)) || "").trim();
       if (!prompt || prompt.length > 30000) return routerJson({ error: "prompt_required" }, 400);
       const system = String((body && body.system) || "").slice(0, 4000);
-      const provider = String((body && body.provider) || "gemini").trim().toLowerCase();
-      const model = String((body && body.model) || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
+      let provider = String((body && body.provider) || "gemini").trim().toLowerCase();
+      let model = String((body && body.model) || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
       const maxTokens = Math.max(64, Math.min(8192, Number(body && body.maxTokens) || 2048));
 
       /* مشروع؟ لازم اللي بينده يشوفه، وإلا النداء بيترفض */
@@ -554,15 +557,22 @@ export default {
       }
 
       let pick = await pickToken(env, caller, provider);
+      /* مفتاح الشريك: النداء اللي جاي بتوكن وصول (مش صاحب المنصة) ومفيش له توكن
+         ولا إذن، بيروح على مفتاح الشريك (Groq) بموديل شغال عليه — استهلاكه على
+         الشريك ومش بياكل من مفتاح صاحب المنصة. لو السر مش متسجّل، زي ما كان. */
       const partnerKey = String(env.AI_KEY_PARTNER || "").trim();
-      if (pick && pick.kind === "platform" && partnerKey && caller.kind === "access") {
+      if (partnerKey && caller.kind === "access") {
         const ownerAddr = String(env.OWNER_EMAIL || "").toLowerCase().trim();
         const mineAddr = String(caller.email || "").toLowerCase().trim();
-        if (!ownerAddr || mineAddr !== ownerAddr) {
+        const isPartner = !ownerAddr || mineAddr !== ownerAddr;
+        if (isPartner && (provider === "groq" || (pick && pick.kind === "platform"))) {
+          const askedGroq = provider === "groq";
+          provider = "groq";
+          model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
           pick = {
             kind: "platform",
-            tokenId: "platform:gemini:partner",
-            provider: pick.provider,
+            tokenId: "platform:groq:partner",
+            provider: "groq",
             ownerUid: caller.uid,
             ownerEmail: caller.email,
             secret: partnerKey,
@@ -577,7 +587,13 @@ export default {
         }, 409);
       }
 
-      const answer = await callModel(provider, pick.secret, { prompt, system, model, maxTokens });
+      let answer = await callModel(provider, pick.secret, { prompt, system, model, maxTokens });
+      /* Groq: مش كل مفتاح متاح عليه الموديل الافتراضي — 404 «موديل مش موجود»
+         بيترجع بموديل شغال بدل ما النداء يفشل. */
+      if (!answer.ok && provider === "groq" && Number(answer.status) === 404 && model !== FALLBACK_GROQ_MODEL) {
+        model = FALLBACK_GROQ_MODEL;
+        answer = await callModel(provider, pick.secret, { prompt, system, model, maxTokens });
+      }
       if (!answer.ok) {
         await recordUsage(env, pick, caller, {
           model: answer.model || model,
@@ -612,7 +628,7 @@ export default {
         model: answer.model || model,
         billed_to: pick.ownerEmail,
         token_kind: pick.kind,
-        key_source: pick.tokenId === "platform:gemini:partner" ? "partner" : pick.kind,
+        key_source: pick.tokenId === "platform:groq:partner" ? "partner" : pick.kind,
       });
     }
 
