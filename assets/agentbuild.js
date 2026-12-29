@@ -51,11 +51,15 @@
       contents: [{ role: "user", parts: [{ text: (system ? system + "\n\n" : "") + prompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: maxTokens || 4096, responseMimeType: "application/json" }
     };
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 28000) : 0;
     return fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify(body)
     }).then(function (r) {
+      if (timer) clearTimeout(timer);
       return r.json().then(function (data) {
         if (!r.ok) {
           var msg = (data && data.error && data.error.message) || ("HTTP " + r.status);

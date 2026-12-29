@@ -65,8 +65,11 @@
   async function askModel(system, user) {
     var groqKey = store.get("core.key.groq", "");
     if (groqKey) {
+      var gctl = new AbortController();
+      var gtimer = setTimeout(function () { gctl.abort(); }, 120000);
       var response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
+        signal: gctl.signal,
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + groqKey },
         body: JSON.stringify({
           model: MODEL_GROQ,
@@ -76,6 +79,7 @@
           response_format: { type: "json_object" }
         })
       });
+      clearTimeout(gtimer);
       if (!response.ok) throw new Error("Groq: HTTP " + response.status);
       var data = await response.json();
       return String((((data.choices || [])[0] || {}).message || {}).content || "");

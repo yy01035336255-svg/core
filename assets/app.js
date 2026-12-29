@@ -988,11 +988,15 @@
   // نداء واحد، ولو المزوّد رفض سقف التوكنز بنجرب تاني بسقف أصغر بدل ما الطلب يفشل.
   async function postChat(url, headers, body) {
     var response;
+    /* مهلة على نداء الموديل: من غيرها الطلب يعلّق للأبد لو المزوّد ما ردّش */
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 28000) : 0;
     try {
-      response = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body) });
+      response = await fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
     } catch (networkError) {
+      if (networkError && networkError.name === "AbortError") throw new Error("المزوّد اتأخر أكتر من ٢٨ ثانية — وقفنا الطلب بدل ما يعلّق. جرّب تاني.");
       throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
-    }
+    } finally { if (timer) clearTimeout(timer); }
     if (response.ok) return response;
     var detail = "";
     try { detail = await response.text(); } catch (e) {}
@@ -1000,15 +1004,19 @@
       && body.max_tokens > MAX_TOKENS_RETRY
       && /token/i.test(detail);
     if (!canRetry) return response;
+    var ctl2 = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer2 = ctl2 ? setTimeout(function () { try { ctl2.abort(); } catch (e) {} }, 28000) : 0;
     try {
       return await fetch(url, {
         method: "POST",
         headers: headers,
-        body: JSON.stringify(Object.assign({}, body, { max_tokens: MAX_TOKENS_RETRY }))
+        body: JSON.stringify(Object.assign({}, body, { max_tokens: MAX_TOKENS_RETRY })),
+        signal: ctl2 ? ctl2.signal : undefined
       });
     } catch (networkError) {
+      if (networkError && networkError.name === "AbortError") throw new Error("المزوّد اتأخر أكتر من ٢٨ ثانية — وقفنا الطلب بدل ما يعلّق. جرّب تاني.");
       throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
-    }
+    } finally { if (timer2) clearTimeout(timer2); }
   }
 
   // Google AI Studio (Gemini): شكل مختلف
@@ -1029,10 +1037,13 @@
       return { role: item.role === "assistant" ? "model" : "user", parts: parts };
     });
     var response;
+    var gctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var gtimer = gctl ? setTimeout(function () { try { gctl.abort(); } catch (e) {} }, 28000) : 0;
     try {
       response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: gctl ? gctl.signal : undefined,
         body: JSON.stringify({
           system_instruction: { parts: [{ text: system || SYSTEM }] },
           contents: contents,
@@ -1040,8 +1051,9 @@
         })
       });
     } catch (networkError) {
+      if (networkError && networkError.name === "AbortError") throw new Error("المزوّد اتأخر أكتر من ٢٨ ثانية — وقفنا الطلب بدل ما يعلّق. جرّب تاني.");
       throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
-    }
+    } finally { if (gtimer) clearTimeout(gtimer); }
     if (!response.ok) {
       var geminiFailure = new Error(friendlyError(response.status, "Google AI Studio", "google"));
       if (response.status === 404) geminiFailure.modelMissing = true;
@@ -1070,9 +1082,12 @@
   // Anthropic (Claude): شكل مختلف عن OpenAI
   async function callClaude(key, model, messages, maxTokens, system) {
     var response;
+    var cctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var ctimer = cctl ? setTimeout(function () { try { cctl.abort(); } catch (e) {} }, 28000) : 0;
     try {
       response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
+        signal: cctl ? cctl.signal : undefined,
         headers: {
           "Content-Type": "application/json",
           "x-api-key": key,
@@ -1089,8 +1104,9 @@
         })
       });
     } catch (networkError) {
+      if (networkError && networkError.name === "AbortError") throw new Error("المزوّد اتأخر أكتر من ٢٨ ثانية — وقفنا الطلب بدل ما يعلّق. جرّب تاني.");
       throw new Error("مفيش اتصال بالإنترنت، أو المتصفح منع الطلب. راجع الاتصال وجرب تاني.");
-    }
+    } finally { if (ctimer) clearTimeout(ctimer); }
     if (!response.ok) throw new Error(friendlyError(response.status, "Anthropic", "anthropic"));
     var data = await response.json();
     var text = ((data && data.content) || []).map(function (part) { return part.text || ""; }).join("").trim();

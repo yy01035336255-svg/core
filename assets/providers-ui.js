@@ -81,9 +81,13 @@
   // اختبار حقيقي لكل مزوّد عنده endpoint معروف (نداء واحد)
   async function testProvider(id, key) {
     if (!key) return { ok: false, note: "مفيش مفتاح محفوظ." };
+    /* كل اختبار مفتاح بمهلة: اختبار معلّق = زر «اختبر» بيلف للأبد */
+    var tctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var ttimer = tctl ? setTimeout(function () { try { tctl.abort(); } catch (e) {} }, 12000) : 0;
+    var tsig = tctl ? tctl.signal : undefined;
     try {
       if (id === "gemini") {
-        var g = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key));
+        var g = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key), { signal: tsig });
         return { ok: g.ok, status: g.status, note: g.ok ? "المفتاح شغال " : ("جوجل رفضت المفتاح (" + g.status + ")") };
       }
       if (id === "groq" || id === "together" || id === "openai" || id === "perplexity" || id === "xai" || id === "deepseek") {
@@ -95,21 +99,22 @@
           xai: "https://api.x.ai/v1/models",
           deepseek: "https://api.deepseek.com/models"
         };
-        var r = await fetch(urls[id], { headers: { Authorization: "Bearer " + key } });
+        var r = await fetch(urls[id], { headers: { Authorization: "Bearer " + key }, signal: tsig });
         return { ok: r.ok, status: r.status, note: r.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + r.status + ")") };
       }
       if (id === "anthropic") {
-        var a = await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
+        var a = await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, signal: tsig });
         return { ok: a.ok, status: a.status, note: a.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + a.status + ")") };
       }
       if (id === "cohere") {
-        var c = await fetch("https://api.cohere.com/v1/models", { headers: { Authorization: "Bearer " + key } });
+        var c = await fetch("https://api.cohere.com/v1/models", { headers: { Authorization: "Bearer " + key }, signal: tsig });
         return { ok: c.ok, status: c.status, note: c.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + c.status + ")") };
       }
       return { ok: false, note: "الاختبار التلقائي لسه مش متاح للمزوّد ده — المفتاح بيتحفظ ويتستخدم عادي." };
     } catch (error) {
+      if (error && error.name === "AbortError") return { ok: false, note: "الاختبار خد أكتر من ١٢ ثانية ووقفناه — المزوّد مش بيرد." };
       return { ok: false, note: "الاختبار مش قادر يوصل (" + ((error && error.message) || "شبكة") + ") — ممكن المتصفح يمنع الطلب (CORS)." };
-    }
+    } finally { if (ttimer) clearTimeout(ttimer); }
   }
 
   function statusOf(id, key) {

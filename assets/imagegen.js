@@ -145,14 +145,18 @@
   async function aiImage(prompt) {
     var key = googleKey();
     if (!key) throw new Error("محتاج مفتاح Google في الإعدادات عشان صور الـAI — «تصميم محلي» شغال من غيره.");
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 28000) : 0;
     var response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + encodeURIComponent(key), {
       method: "POST",
+      signal: ctl ? ctl.signal : undefined,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: "اعمل صورة لهذا الوصف، من غير أي كلام: " + prompt }] }],
         generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
       })
     });
+    if (timer) clearTimeout(timer);
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error && data.error.message ? data.error.message : "HTTP " + response.status;

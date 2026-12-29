@@ -3367,7 +3367,7 @@
     var prompt = "المشروع المطلوب: «" + String(text).slice(0, 400) + "»\n" +
       "حوّل الطلب لقايمة ملفات. لازم من ٥ لـ٨ ملفات: HTML للواجهة + CSS + JS للتخزين + JS للعمليات + JS للتقارير.\n" +
       'رد JSON فقط: {"title":"اسم المشروع","files":[{"path":"index.html","purpose":"وصف","spec":"المطلوب بالتفصيل"}]}';
-    return askModel(prompt, "انت مهندس مشاريع ويب صغيرة. رد JSON صحيح بس.", 1200).then(function (out) {
+    return askModel(prompt, "انت مهندس مشاريع ويب صغيرة. رد JSON صحيح بس.", 1200, 28000).then(function (out) {
       var raw = String(out || "");
       var a = raw.indexOf("{"), b = raw.lastIndexOf("}");
       if (a === -1 || b === -1) return { ok: false, text: "الموديل مرجّعش خطة مفهومة." };
