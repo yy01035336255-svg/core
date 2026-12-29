@@ -4091,7 +4091,17 @@
               "answer": 0,
               "why": "معيار واضح بيخليك تعرف تقف وتراجع."
             }
-          ]
+          ],
+          "check": {
+            "lang": "text",
+            "minLines": 4,
+            "need": [
+              "الاسم",
+              "ليه",
+              "MVP",
+              "معيار"
+            ]
+          }
         },
         {
           "id": "prj-2",
@@ -4130,7 +4140,12 @@
               "answer": 0,
               "why": "بيصفّر قيمة الشاشة."
             }
-          ]
+          ],
+          "check": {
+            "lang": "javascript",
+            "starter": "function divide(a, b) {\n  return String(a / b);\n}\n\nconsole.log(divide(10, 2));\n",
+            "assert": "backspace(\"123\") === \"12\" && backspace(\"5\") === \"0\" && divide(10, 0) === \"مش بنقسم على صفر\" && divide(10, 2) === \"5\""
+          }
         },
         {
           "id": "prj-3",
@@ -4147,7 +4162,7 @@
           },
           "exercise": "ضيف عدّاد «فاضل كام مهمة» فوق القايمة، ويتحدث مع كل تعديل.",
           "solution": "بنحسب الفاضل = الطول − عدد المخلصين، وبنعيد الحساب في كل إضافة أو حذف أو تعليم.",
-          "solCode": "function render() {\n  const left = tasks.filter((t) => !t.done).length;\n  document.getElementById(\"left\").textContent = `فاضل ${left} مهمة`;\n  document.getElementById(\"list\").innerHTML = tasks\n    .map((t) => `<li>${t.done ? \"✓ \" : \"\"}${t.title}</li>`)\n    .join(\"\");\n}",
+          "solCode": "<p id=\"left\"></p>\n<ul id=\"list\"></ul>\n\n<script>\n  const tasks = [\n    { title: \"مذاكرة\", done: true },\n    { title: \"تمرين\", done: false },\n  ];\n\n  function render() {\n    const left = tasks.filter((t) => !t.done).length;\n    document.getElementById(\"left\").textContent = `فاضل ${left} مهمة`;\n    document.getElementById(\"list\").innerHTML = tasks\n      .map((t) => `<li>${t.done ? \"✓ \" : \"\"}${t.title}</li>`)\n      .join(\"\");\n  }\n\n  render();\n</script>",
           "quiz": [
             {
               "q": "ليه بنعمل render بعد كل تعديل؟",
@@ -4169,7 +4184,18 @@
               "answer": 0,
               "why": "معرف فريد بيميز المهمة في التعديل والحذف."
             }
-          ]
+          ],
+          "check": {
+            "lang": "html",
+            "starter": "<p id=\"left\"></p>\n<ul id=\"list\"></ul>\n\n<script>\n  const tasks = [\n    { title: \"مذاكرة\", done: true },\n    { title: \"تمرين\", done: false },\n  ];\n\n  function render() {\n    document.getElementById(\"list\").innerHTML = tasks\n      .map((t) => `<li>${t.done ? \"✓ \" : \"\"}${t.title}</li>`)\n      .join(\"\");\n  }\n\n  render();\n</script>\n",
+            "dom": [
+              "#left",
+              "#list"
+            ],
+            "text": [
+              "فاضل 1 مهمة"
+            ]
+          }
         },
         {
           "id": "prj-4",
@@ -4208,7 +4234,12 @@
               "answer": 0,
               "why": "الحروف المتشابهة بتخلي النسخ اليدوي غلط."
             }
-          ]
+          ],
+          "check": {
+            "lang": "javascript",
+            "starter": "const LETTERS = \"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789\";\nconst WITH_SYMBOLS = LETTERS + \"!@#$%^&*\";\n\nfunction generate(len = 14) {\n  const pool = WITH_SYMBOLS;\n  let out = \"\";\n  for (let i = 0; i < len; i++) {\n    out += pool[Math.floor(Math.random() * pool.length)];\n  }\n  return out;\n}\n\nconsole.log(generate(14));\n",
+            "assert": "generate(14, false).length === 14 && !/[!@#$%^&*]/.test(generate(14, false)) && /[!@#$%^&*]/.test(generate(14, true))"
+          }
         },
         {
           "id": "prj-5",
@@ -4225,7 +4256,7 @@
           },
           "exercise": "اعمل ملف CSV تجريبي وشغّل السكربت عليه، وتأكد من الأرقام بإيدك.",
           "solution": "السكربت بيقرا الصفوف ويجمع ويقسم، وبنراجع الأرقام بإيدك قبل ما تعتمد التقرير.",
-          "solCode": "import csv\n\ntotal = 0\ncount = 0\nwith open(\"sales.csv\", encoding=\"utf-8\") as f:\n    for row in csv.DictReader(f):\n        total += float(row[\"amount\"])\n        count += 1\n\nprint(f\"عدد الطلبات: {count}\")\nprint(f\"الإجمالي: {total}\")\nprint(f\"المتوسط: {total / count:.2f}\")",
+          "solCode": "import csv\n\nrows = [[\"amount\"], [\"100\"], [\"250\"], [\"50\"]]\nwith open(\"sales.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    csv.writer(f).writerows(rows)\n\ntotal = 0\ncount = 0\nwith open(\"sales.csv\", encoding=\"utf-8\") as f:\n    for row in csv.DictReader(f):\n        total += float(row[\"amount\"])\n        count += 1\n\nprint(f\"عدد الطلبات: {count}\")\nprint(f\"الإجمالي: {total}\")\nprint(f\"المتوسط: {total / count:.2f}\")",
           "quiz": [
             {
               "q": "sys.argv بتحتوي إيه؟",
@@ -4247,7 +4278,16 @@
               "answer": 0,
               "why": "كل صف بيبقى قاموس بمفاتيح = أسماء الأعمدة."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "import csv\n\n# ١) اعمل ملف تجريبي\nrows = [[\"amount\"], [\"100\"], [\"250\"], [\"50\"]]\nwith open(\"sales.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    csv.writer(f).writerows(rows)\n\n# ٢) اقرا الملف واطبع التقرير\n",
+            "lines": [
+              "عدد الطلبات.*3",
+              "الإجمالي.*400",
+              "المتوسط.*133"
+            ]
+          }
         },
         {
           "id": "prj-6",
@@ -4265,7 +4305,7 @@
           },
           "exercise": "غيّر العنوان والزر لخدمة عندك انت، وخلّي كل الكلام عن فايدة واحدة.",
           "solution": "فايدة واحدة بس في العنوان، وزرار واحد بيفعلها — كل الزيادة بتشتت.",
-          "solCode": "<section class=\"hero\">\n  <h1>سجّل مصاريفك في ١٠ ثواني</h1>\n  <p>بدون حساب ولا تحميل — يفتح من المتصفح ويحفظ على جهازك.</p>\n  <a class=\"btn\" href=\"#/app\">ابدأ مجانًا</a>\n</section>",
+          "solCode": "<section class=\"hero\">\n  <h1>ورقك وحساباتك في مكان واحد</h1>\n  <p>مكتبة رقمية بسيطة تفتح من المتصفح وتحفظ شغلك على جهازك.</p>\n  <a class=\"btn\" href=\"#/app\">افتح المكتبة</a>\n</section>",
           "quiz": [
             {
               "q": "قاعدة صفحة الهبوط؟",
@@ -4287,7 +4327,24 @@
               "answer": 0,
               "why": "السرعة بتأثر على التجربة والتحويل."
             }
-          ]
+          ],
+          "check": {
+            "lang": "html",
+            "starter": "<section class=\"hero\">\n  <h1>سجّل مصاريفك في ١٠ ثواني</h1>\n  <p>بدون حساب ولا تحميل — يفتح من المتصفح ويحفظ على جهازك.</p>\n  <a class=\"btn\" href=\"#/app\">ابدأ مجانًا</a>\n</section>\n",
+            "dom": [
+              "h1",
+              "a"
+            ],
+            "attr": [
+              {
+                "sel": "a",
+                "name": "href"
+              }
+            ],
+            "not": [
+              "سجّل مصاريفك في ١٠ ثواني"
+            ]
+          }
         },
         {
           "id": "prj-7",
@@ -4326,7 +4383,16 @@
               "answer": 0,
               "why": "مع بيانات صغيرة، الفلترة المحلية كافية وسريعة."
             }
-          ]
+          ],
+          "check": {
+            "lang": "text",
+            "minLines": 3,
+            "need": [
+              "filter",
+              "includes",
+              "addEventListener"
+            ]
+          }
         },
         {
           "id": "prj-8",
@@ -4365,7 +4431,13 @@
               "answer": 0,
               "why": "الامتدادات ممكن تيجي بحالات مختلفة."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "import shutil, os\n\nRULES = [\n    (\".jpg\", \"صور\"),\n    (\".pdf\", \"مستندات\"),\n]\n\nfor name in os.listdir(\"inbox\"):\n    for ext, folder in RULES:\n        if name.endswith(ext):\n            os.makedirs(folder, exist_ok=True)\n            shutil.move(os.path.join(\"inbox\", name), os.path.join(folder, name))\n            break\n",
+            "setup": "import os\nos.makedirs('inbox', exist_ok=True)\nfor n in ['a.txt', 'b.jpg', 'c.txt']:\n    open(os.path.join('inbox', n), 'w').write('x')\n",
+            "assert": "sorted(__import__('os').listdir('ملاحظات')) == ['a.txt', 'c.txt'] and sorted(__import__('os').listdir('صور')) == ['b.jpg'] and __import__('os').listdir('inbox') == []"
+          }
         },
         {
           "id": "prj-9",
@@ -4404,7 +4476,17 @@
               "answer": 0,
               "why": "التعديل ممكن يكسر وظيفة كانت شغالة."
             }
-          ]
+          ],
+          "check": {
+            "lang": "javascript",
+            "starter": "function area(w, h) {\n  if (w <= 0 || h <= 0) throw new Error(\"أبعاد غير صالحة\");\n  return w * h;\n}\n\nconst cases = [];\n\nfor (const c of cases) {\n  const got = c.run();\n  console.log(got === c.expect ? \"PASS\" : \"FAIL\", c.name, got);\n}\n",
+            "minLogs": 3,
+            "contains": [
+              "PASS عادي",
+              "PASS حدّي",
+              "PASS غلط"
+            ]
+          }
         },
         {
           "id": "prj-10",
@@ -4443,7 +4525,16 @@
               "answer": 0,
               "why": "الإصدارات بتنظّم التحديث والرجوع."
             }
-          ]
+          ],
+          "check": {
+            "lang": "text",
+            "minLines": 3,
+            "need": [
+              "git add",
+              "git commit",
+              "git push"
+            ]
+          }
         }
       ]
     }

@@ -80,7 +80,8 @@
       "    print('" + MARK + "' + _mry_json.dumps({'ok': False, 'err': str(_mry_e)}))",
       ""
     ].join("\n");
-    return head + "\n" + code + "\n" + tail;
+    var setup = check.setup ? String(check.setup) + "\n" : "";
+    return head + "\n" + setup + "\n" + code + "\n" + tail;
   }
 
   /* برنامج SQL: قاعدة مؤقتة على الجهاز، سكربت التهيئة، كود الطالب، وبعدها الاستعلامات. */
@@ -294,17 +295,22 @@
       dom: check.dom || [],
       text: check.text || [],
       not: check.not || [],
-      attr: check.attr || []
+      attr: check.attr || [],
+      act: check.act || []
     });
     return [
       "(function(){",
       "var S=" + spec + ";",
       "function send(ok,msg){try{parent.postMessage({mryCheck:1,ok:ok,msg:msg},'*')}catch(e){}}",
       "try{",
+      "var acts=S.act||[];",
+      "for(var a2=0;a2<acts.length;a2++){var el2=document.querySelector(acts[a2].sel);if(!el2){send(false,'مش لاقي '+acts[a2].sel);return}el2.value=acts[a2].value;el2.dispatchEvent(new Event('input',{bubbles:true}));el2.dispatchEvent(new Event('change',{bubbles:true}))}",
       "var miss=[];",
       "for(var i=0;i<S.dom.length;i++){if(!document.querySelector(S.dom[i]))miss.push(S.dom[i])}",
-      "var body=document.body?document.body.innerText:'';",
-      "var html=document.documentElement?document.documentElement.outerHTML:'';",
+      "var cl=document.body?document.body.cloneNode(true):null;",
+      "if(cl){var sc=cl.querySelectorAll('script');for(var si=0;si<sc.length;si++){sc[si].parentNode.removeChild(sc[si])}}",
+      "var body=cl?(cl.innerText||cl.textContent||''):'';",
+      "var html=body;",
       "for(var j=0;j<S.text.length;j++){if(body.indexOf(S.text[j])===-1)miss.push('نص: '+S.text[j])}",
       "for(var k=0;k<S.not.length;k++){if(html.indexOf(S.not[k])!==-1)miss.push('شيل: '+S.not[k])}",
       "for(var a=0;a<S.attr.length;a++){var it=S.attr[a];var el=document.querySelector(it.sel);if(!el){miss.push(it.sel);continue}if(!el.getAttribute(it.name)){miss.push(it.sel+' من غير '+it.name)}}",
@@ -355,6 +361,28 @@
     });
   }
 
+  /* ---------------- نص (أوامر ترمنال / خطة مكتوبة) ---------------- */
+  function textCheck(check, code) {
+    var txt = String(code || "");
+    var low = txt.toLowerCase();
+    var lines = txt.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) return { pass: false, msg: "اكتب الأول." };
+    if (check.minLines && lines.length < check.minLines) {
+      return { pass: false, msg: "محتاج " + check.minLines + " سطر على الأقل (كتبت " + lines.length + ")." };
+    }
+    var miss = [];
+    (check.need || []).forEach(function (n) {
+      if (low.indexOf(String(n).toLowerCase()) === -1) miss.push(String(n));
+    });
+    if (miss.length) return { pass: false, msg: "ناقص: " + miss.join(" · ") };
+    var extra = [];
+    (check.not || []).forEach(function (n) {
+      if (low.indexOf(String(n).toLowerCase()) !== -1) extra.push(String(n));
+    });
+    if (extra.length) return { pass: false, msg: "شيل: " + extra.join(" · ") };
+    return { pass: true, msg: "تمام ✓ كل العناصر المطلوبة موجودة." };
+  }
+
   /* ---------------- JSON ---------------- */
   function jsonCheck(check, code) {
     var data;
@@ -369,7 +397,7 @@
 
   /* ---------------- الواجهة ---------------- */
   window.ACADEMY_CHECKS = {
-    langs: ["javascript", "python", "sql", "html", "json"],
+    langs: ["javascript", "python", "sql", "html", "json", "text"],
     /* أدوات الاختبار الآلي — بتستخدم نفس دوال التشغيل اللي فوق، مش نسخة تانية. */
     _t: {
       pyProgram: pyProgram,
@@ -378,6 +406,7 @@
       judgeSql: judgeSql,
       htmlProbe: htmlProbe,
       jsonCheck: jsonCheck,
+      textCheck: textCheck,
       shapeFail: shapeFail,
       outLines: outLines
     },
@@ -390,6 +419,7 @@
         if (lang === "sql") return sqlCheck(check, code, status);
         if (lang === "html") return htmlCheck(check, code, status);
         if (lang === "json") return Promise.resolve(jsonCheck(check, code));
+        if (lang === "text") return Promise.resolve(textCheck(check, code));
       } catch (e) {
         return Promise.resolve({ pass: false, msg: "حصلت مشكلة في التشغيل: " + String((e && e.message) || e) });
       }

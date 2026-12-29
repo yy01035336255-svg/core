@@ -105,6 +105,7 @@ function verdict(check, code) {
   if (lang === "sql") return Promise.resolve(sqlVerdict(check, code));
   if (lang === "html") return htmlVerdict(check, code);
   if (lang === "json") return Promise.resolve(T.jsonCheck(check, code));
+  if (lang === "text") return Promise.resolve(T.textCheck(check, code));
   return Promise.resolve(jsVerdict(check, code));
 }
 
@@ -112,7 +113,11 @@ function verdict(check, code) {
    (التمرين بيطلب زيادة عليها)، وإجابات غلط للتمارين اللي مثالها نفسه إجابة صح. */
 const SOLUTION = {};
 const WRONG = {
-  "ai-5": 'prompt = "اكتب لي مقال عن الأكاديمية"\n'
+  "ai-5": 'prompt = "اكتب لي مقال عن الأكاديمية"\n',
+  "prj-10": '# لسه ما نشرتش\n',
+  "prj-1": 'الاسم: مشروع\n',
+  "prj-7": 'const items = [];\n',
+  "prj-6": '<section class="hero"><h1>سجّل مصاريفك في ١٠ ثواني</h1><a href="#/app">ابدأ</a></section>\n'
 };
 
 let total = 0;
