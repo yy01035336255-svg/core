@@ -1104,13 +1104,13 @@
 
     html += '<div class="home-grid">';
     (H.tiles || []).forEach(function (t) {
-      html += '<a class="home-tile" href="' + esc(t.href) + '"><span class="ht-ico">' + esc(t.icon) + "</span><b>" + esc(t.title) + "</b><span>" + esc(t.sub) + "</span></a>";
+      html += '<a class="home-tile" href="' + esc(t.href) + '"><span class="ht-ico">' + iconOf(t.icon) + "</span><b>" + esc(t.title) + "</b><span>" + esc(t.sub) + "</span></a>";
     });
     html += "</div>";
 
     if (H.row) {
       html += '<a class="home-row" href="' + esc(H.row.href) + '">';
-      html += '<span class="hr-l"><span class="hr-ico">' + esc(H.row.icon) + "</span><span><b>" + esc(H.row.title) + "</b><small>" + esc(H.row.sub) + "</small></span></span>";
+      html += '<span class="hr-l"><span class="hr-ico">' + iconOf(H.row.icon) + "</span><span><b>" + esc(H.row.title) + "</b><small>" + esc(H.row.sub) + "</small></span></span>";
       html += '<span class="hr-ar">‹</span></a>';
     }
 
@@ -1146,13 +1146,13 @@
     if (S.sub) html += '<p class="people-sub">' + esc(S.sub) + "</p>";
     if (S.lessonsCard) {
       html += '<a class="home-row" href="' + esc(S.lessonsCard.href) + '">';
-      html += '<span class="hr-l"><span class="hr-ico">' + esc(S.lessonsCard.icon) + "</span><span><b>" + esc(S.lessonsCard.title) + "</b><small>" + esc(S.lessonsCard.sub) + "</small></span></span>";
+      html += '<span class="hr-l"><span class="hr-ico">' + iconOf(S.lessonsCard.icon) + "</span><span><b>" + esc(S.lessonsCard.title) + "</b><small>" + esc(S.lessonsCard.sub) + "</small></span></span>";
       html += '<span class="hr-ar">‹</span></a>';
     }
     (S.groups || []).forEach(function (g) {
       var n = (g.paths || []).length;
       html += '<a class="home-row" href="#/sections/' + esc(g.id) + '">';
-      html += '<span class="hr-l"><span class="hr-ico">' + esc(g.icon) + "</span><span><b>" + esc(g.title) + "</b><small>" + esc(g.sub || "") + "</small></span></span>";
+      html += '<span class="hr-l"><span class="hr-ico">' + iconOf(g.icon) + "</span><span><b>" + esc(g.title) + "</b><small>" + esc(g.sub || "") + "</small></span></span>";
       html += '<span class="hr-ar">' + (n ? n + " ‹" : "‹") + "</span></a>";
     });
     html += "</section>";
@@ -2256,7 +2256,7 @@
                (t.id === "sections" && (head === "sections" || head === "p" || head === "l")) ||
                (t.id === "fav" && head === "fav") ||
                (t.id === "me" && (head === "me" || head === "profile" || head === "settings" || head === "notifications" || head === "help" || head === "about" || head === "teacher" || head === "owner"));
-      html += '<a href="' + esc(t.href) + '" data-tab="' + esc(t.id) + '"' + (on ? ' class="on"' : "") + '><span class="ti">' + esc(t.icon || "") + "</span>" + esc(t.label || "") + "</a>";
+      html += '<a href="' + esc(t.href) + '" data-tab="' + esc(t.id) + '"' + (on ? ' class="on"' : "") + '><span class="ti">' + iconOf(t.icon) + "</span>" + esc(t.label || "") + "</a>";
     });
     bar.innerHTML = html;
   }
@@ -2407,9 +2407,9 @@
       if (m.id === "teacher" && role !== "teacher") return;
       if (m.id === "owner" && role !== "owner") return;
       if (m.action === "logout") {
-        html += '<button type="button" id="me-out"><span class="mm-ico">' + esc(m.icon) + "</span> " + esc(m.title) + '<span class="mm-ar">‹</span></button>';
+        html += '<button type="button" id="me-out"><span class="mm-ico">' + iconOf(m.icon) + "</span> " + esc(m.title) + '<span class="mm-ar">‹</span></button>';
       } else {
-        html += '<a href="' + esc(m.href) + '"><span class="mm-ico">' + esc(m.icon) + "</span> " + esc(m.title) + '<span class="mm-ar">‹</span></a>';
+        html += '<a href="' + esc(m.href) + '"><span class="mm-ico">' + iconOf(m.icon) + "</span> " + esc(m.title) + '<span class="mm-ar">‹</span></a>';
       }
     });
     if (role === "teacher") html += '<a href="#/teacher"><span class="mm-ico">'+iconOf("user")+'</span> طلابـي <span class="mm-ar">‹</span></a>';
