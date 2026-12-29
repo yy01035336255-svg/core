@@ -272,7 +272,15 @@ export default {
         const u = new URL(req.url);
         u.pathname = path;
         u.search = "?q=" + encodeURIComponent(task);
-        return await ask(new Request(u.toString(), { method: "POST" }), env, ctx, { callModel, pickToken, recordUsage });
+        /* الهاندلر بيقرا السؤال من جسم JSON (body.q) مش من الـquery */
+        return await ask(
+          new Request(u.toString(), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ q: task, question: task }),
+          }),
+          env, ctx, { callModel, pickToken, recordUsage },
+        );
       };
       return await routeRun(req, env, ctx, { inner });
     }
