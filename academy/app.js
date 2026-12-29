@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.26";
+  var CONTENT_V = "5.27";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -2343,7 +2343,8 @@
 
   /* ---------- شاشة الدخول ---------- */
   function viewLogin() {
-    if (signedIn()) { location.hash = "#/"; return; }
+    /* لو فيه جلسة قديمة باظت، منعرضهاش على طول — لازم رسالة الخطأ تبان */
+    if (signedIn() && !AUTH_ERR) { location.hash = "#/"; return; }
     var up = AUTH_MODE === "up";
     var html = '<section class="auth">';
     html += '<div class="auth-card">';
@@ -2404,6 +2405,8 @@
     }, function (e) {
       AUTH_BUSY = false;
       AUTH_ERR = errText(e);
+      /* جلسة قديمة/منتهية بتخلّي الشاشة ترجع للدخول من غير رسالة — بنشيلها */
+      try { if (AUTH_MODE !== "up" && C.signOut) C.signOut(); } catch (x) {}
       viewLogin();
     });
   }
