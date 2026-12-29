@@ -468,20 +468,41 @@
     var token = ghToken();
     if (!token) return Promise.reject(new Error("محتاج تحط مفتاح جيت هاب مرة واحدة عشان يبقى فيه لينك."));
     var path = ghPathOf(name);
-    var body = {
-      message: "site: " + name,
-      content: toBase64(html),
-      branch: GH_BRANCH
-    };
-    return fetch("https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path, {
-      method: "PUT",
-      headers: ghHeaders(token),
-      body: JSON.stringify(body)
-    }).then(function (response) {
-      if (response.status === 401 || response.status === 403) throw new Error("المفتاح مش مسموح له يكتب في المستودع — اتأكد إن صلاحية Contents = Read and write.");
-      if (!response.ok && response.status !== 422) throw new Error("مش قادر أنشر الموقع — جرّب تاني بعد شوية.");
-      return { path: path, url: GH_PAGES + "/" + path, isPublic: true };
-    });
+    var content = toBase64(html);
+    var api = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path;
+    var want = String(content).replace(/\s+/g, "");
+
+    /* ١) نجيب sha الملف لو موجود — من غيره جيت هاب بيرفض التعديل بـ422
+          والكود القديم كان بيعتبر الـ422 نجاح ويرجّع لينك وهمي. */
+    return fetch(api + "?ref=" + GH_BRANCH, { headers: ghHeaders(token) })
+      .then(function (response) {
+        if (response.status === 404) return null;
+        if (response.status === 401 || response.status === 403) throw new Error("المفتاح مش مسموح له يقرا المستودع — اتأكد إن صلاحية Contents = Read and write.");
+        return response.ok ? response.json() : null;
+      })
+      .then(function (existing) {
+        var body = { message: "site: " + name, content: content, branch: GH_BRANCH };
+        if (existing && existing.sha) body.sha = existing.sha;
+        return fetch(api, { method: "PUT", headers: ghHeaders(token), body: JSON.stringify(body) });
+      })
+      .then(function (response) {
+        if (response.status === 401 || response.status === 403) throw new Error("المفتاح مش مسموح له يكتب في المستودع — اتأكد إن صلاحية Contents = Read and write.");
+        if (response.status === 409 || response.status === 422) throw new Error("الملف اتغيّر من حد تاني وقت النشر — اضغط انشر تاني.");
+        if (!response.ok) throw new Error("مش قادر أنشر الموقع (HTTP " + response.status + ") — جرّب تاني بعد شوية.");
+        return true;
+      })
+      /* ٢) تحقق فعلي: نقرا الملف من الريبو ونقارن المحتوى. مفيش «تم» من غير ده. */
+      .then(function () {
+        return fetch(api + "?ref=" + GH_BRANCH + "&cb=" + Date.now(), { headers: ghHeaders(token) })
+          .then(function (response) { return response.ok ? response.json() : null; })
+          .then(function (file) {
+            var got = file && file.content ? String(file.content).replace(/\s+/g, "") : "";
+            if (!got || got !== want) {
+              throw new Error("النشر ما اتأكدش — الملف اللي في الريبو مش مطابق اللي اتبعت. جرّب تاني، ولو اتكرر قول لمستر يوسف.");
+            }
+            return { path: path, url: GH_PAGES + "/" + path, isPublic: true, verified: true };
+          });
+      });
   }
 
   function unpublish(path) {
