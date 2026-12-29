@@ -607,7 +607,24 @@ async function publicState(env: any, caller: Caller, member: any): Promise<any> 
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   }
 
-  const myUsageRows = await queryEq(env, USAGE, "bill_to_uid", caller.uid, { limit: 300 }).catch(() => []);
+  const myUsageRows = await queryEq(env, USAGE, "bill_to_uid", caller.uid, { limit: 300 }).catch((error) => {
+    console.error("[tokens] usage bill_to_uid query failed", String((error && (error as any).message) || error).slice(0, 200));
+    return [] as Record<string, any>[];
+  });
+  /* نداءات اتحسبت على حد تاني (مفتاح المنصة أو توكن مستعار) — قراءة واحدة زيادة بس،
+     ونفس الصفوف المتكررة بتتشال قبل الجمع. */
+  const myCallerRows = await queryEq(env, USAGE, "caller_uid", caller.uid, { limit: 300 }).catch((error) => {
+    console.error("[tokens] usage caller_uid query failed", String((error && (error as any).message) || error).slice(0, 200));
+    return [] as Record<string, any>[];
+  });
+  const seenUsage = new Set(myUsageRows.map((row) => String((row && row.id) || "")));
+  for (const row of myCallerRows) {
+    if (!row) continue;
+    const id = String(row.id || "");
+    if (id && seenUsage.has(id)) continue;
+    if (id) seenUsage.add(id);
+    myUsageRows.push(row);
+  }
 
   return {
     ok: true,
