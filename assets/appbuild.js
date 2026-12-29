@@ -36,6 +36,16 @@
     desc: "بيبني تطبيق أو أداة كاملة من وصف في سطر، بينشرها على حسابك، وبيرجّع اللينك.",
     example: "اعمل أداة لإدارة المهام وانشرها",
     params: [{ name: "brief", type: "string" }],
+    /* الوصف بيتاخد من الأمر نفسه: بنشيل أفعال البداية وطلب النشر من الآخر،
+       فـ«اعمل أداة لإدارة مهام وانشرها» تبقى وصفها «أداة لإدارة مهام». */
+    parse: function (raw) {
+      var text = String(raw || "").trim();
+      text = text.replace(/^(اعمل|ابني|ابنِ|أنشئ|انشئ|سوّي|جهّز|صمّم|صمم|هات)\s+/, "")
+        .replace(/^(لي|لى)\s+/, "")
+        .replace(/\s*(و?انشره?ا?|و?انشر|و?طلع\s*لينك|هات\s*اللينك)\s*$/i, "")
+        .trim();
+      return { brief: text };
+    },
     handler: function (p) {
       var brief = String((p && (p.brief || p.description || p.topic || p.text)) || "").trim();
       if (brief.length < 8) {
