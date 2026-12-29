@@ -269,6 +269,7 @@
      مفتاح واحد على السيرفر (settings/owner.ask_enabled). الصفحة بتقراه
      وبتقلبه، ومفيش أي مفتاح ولا سر هنا. */
   var searchOn = null;
+  var searchErr = "";
 
   function renderSearch() {
     var chip = $("search-chip");
@@ -277,8 +278,11 @@
     if (!chip || !button || !meta) return;
 
     if (searchOn === null) {
-      /* من غير جلسة: مفيش تحكم، والحالة نفسها مش معروفة */
-      chip.textContent = "لازم تدخل حسابك";
+      /* من غير جلسة: مفيش تحكم، والحالة نفسها مش معروفة.
+         عضو مسجّل بس مش صاحب المنصة: الرسالة لازم تقول الحقيقة (403 owner_only). */
+      chip.textContent = searchErr === "owner"
+        ? "صاحب المنصة بس"
+        : (searchErr === "no_session" ? "لازم تدخل حسابك" : "مش قادر أقرا الحالة");
       chip.className = "chip ghost";
       button.hidden = true;
       button.style.display = "none";
@@ -304,8 +308,12 @@
     try {
       var data = await api("/api/ask/status");
       searchOn = Boolean(data && data.enabled === true);
+      searchErr = "";
     } catch (error) {
       searchOn = null;
+      if (error && error.status === 403) searchErr = "owner";
+      else if (error && error.message === "no_session") searchErr = "no_session";
+      else searchErr = "other";
     }
     renderSearch();
   }
