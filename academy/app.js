@@ -2370,13 +2370,13 @@
       });
     }
     var u = (ACCOUNT.data && ACCOUNT.data.user) || s || {};
-    if (s && s.name) u = { name: s.name, email: u.email || s.email, role: u.role || s.role, code: u.code || s.code };
+    if (s && s.name) u = { name: s.name, email: u.email || s.email, role: u.role || s.role, code: u.code || s.code, avatarUrl: u.avatarUrl || (ACCOUNT.data && ACCOUNT.data.user && ACCOUNT.data.user.avatarUrl) || "" };
     var o = overall();
     var role = u.role || roleOf();
     var lvl = (Number(state.xp) || 0) >= 2000 ? "المستوى الذهبي" : ((Number(state.xp) || 0) >= 800 ? "المستوى الفضي" : "المستوى البرونزي");
     var html = '<section class="me">';
     html += '<div class="me-hero">';
-    html += '<div class="me-avatar-lg">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
+    html += avatarBlock(u, true);
     html += '<div class="mh-t"><h1>' + esc(u.name || "طالب") + " 👑</h1>";
     html += '<p class="mh-sub">' + (role === "owner" ? "صاحب الأكاديمية" : role === "teacher" ? "مدرّس في الأكاديمية" : "طالب في الأكاديمية") + "</p>";
     html += '<span class="mh-badge">⭐ ' + esc(lvl) + "</span></div>";
@@ -2441,7 +2441,7 @@
     var o = overall();
     var html = '<section class="me">';
     html += '<div class="me-hero">';
-    html += '<div class="me-avatar-lg">' + esc(String(u.name || u.email || "?").slice(0, 1)) + "</div>";
+    html += avatarBlock(u, true);
     html += '<div class="mh-t"><h1>' + esc(u.name || "طالب") + "</h1>";
     html += '<p class="mh-sub" dir="ltr">' + esc(u.email || s.email || "") + "</p>";
     html += '<span class="mh-badge">' + esc(roleLabel(u.role || roleOf())) + "</span></div>";
@@ -2478,6 +2478,66 @@
     renderInto(html);
     bindAccount();
   }
+
+  /* صورة البروفايل — الضغط على الصورة نفسها بيغيّرها (الرابط كامل من الـWorker) */
+  function avatarBlock(u, editable) {
+    var av = (u && u.avatarUrl) ? String(u.avatarUrl) : "";
+    var inner = av
+      ? '<img src="' + esc(av) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">'
+      : esc(String((u && (u.name || u.email)) || "?").slice(0, 1));
+    if (!editable) return '<div class="me-avatar-lg">' + inner + "</div>";
+    return '<label class="me-avatar-lg" style="position:relative;cursor:pointer;display:grid;place-items:center;overflow:visible">' +
+      inner +
+      '<input type="file" accept="image/*" hidden id="me-av-pick">' +
+      '<span style="position:absolute;bottom:-2px;inset-inline-end:-2px;width:24px;height:24px;border-radius:50%;background:#d9a520;color:#241c00;display:grid;place-items:center;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.25)">📷</span>' +
+      "</label>";
+  }
+
+  function shrinkImage(file, maxSide) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+        var scale = Math.min(1, maxSide / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+        var c = document.createElement("canvas");
+        c.width = cw; c.height = ch;
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        resolve({ mime: "image/jpeg", data: c.toDataURL("image/jpeg", 0.82).split(",")[1] || "" });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("الصورة مش مقروءة — جرّب صورة تانية.")); };
+      img.src = url;
+    });
+  }
+
+  /* مستمع واحد على الصفحة كلها — بيشتغل من أي شاشة فيها الصورة */
+  document.addEventListener("change", function (ev) {
+    var el = ev.target;
+    if (!el || el.id !== "me-av-pick") return;
+    var file = el.files && el.files[0];
+    el.value = "";
+    if (!file) return;
+    var C = cloud();
+    if (!C || !C.saveAvatar) return;
+    ACCOUNT.msg = "بنجهّز الصورة…";
+    render();
+    shrinkImage(file, 320).then(function (img) {
+      return C.saveAvatar(img.mime, img.data);
+    }).then(function (res) {
+      if (res && res.avatarUrl && ACCOUNT.data && ACCOUNT.data.user) ACCOUNT.data.user.avatarUrl = res.avatarUrl;
+      ACCOUNT.data = null; ACCOUNT.tried = false;
+      ACCOUNT.msg = "صورتك اتغيّرت ✓";
+      render();
+    }, function (e) {
+      ACCOUNT.msg = (e && e.message) ? e.message : "الصورة ما اترفعتش — جرّب تانية.";
+      render();
+    });
+  });
 
   function bindAccount() {
     var exp = document.getElementById("me-export");
