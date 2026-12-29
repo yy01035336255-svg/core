@@ -46,6 +46,31 @@ export async function queryEq(
   return rows;
 }
 
+/* استعلام array-contains: حقل واحد بس، فمش محتاج فهرس مركّب.
+   بيستخدمه فحص المستشار عشان يسأل عن المستندات المستحقة في الدقيقة دي. */
+export async function queryArrayContains(
+  env: FirebaseEnv,
+  coll: string,
+  field: string,
+  value: unknown,
+  opts: QueryOpts = {},
+): Promise<Record<string, any>[]> {
+  const limit = Math.max(1, Math.min(Number(opts.limit || 300), 3000));
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: coll }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "ARRAY_CONTAINS", value: toValue(value) } },
+      limit,
+    },
+  };
+  const res = await fsJson(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  const rows: Record<string, any>[] = [];
+  for (const item of (Array.isArray(res) ? res : [])) {
+    if (item && item.document) rows.push(docToRow(item.document));
+  }
+  return rows;
+}
+
 export function sortBy(rows: Record<string, any>[], field: string, desc = true): Record<string, any>[] {
   return rows.slice().sort((a, b) => {
     const av = a[field], bv = b[field];
