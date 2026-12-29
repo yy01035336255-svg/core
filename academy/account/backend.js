@@ -9,6 +9,17 @@
 (function (root) {
   "use strict";
 
+  /* المستوى بييجي من السيرفر (me.level). لو الـworker لسه النسخة القديمة،
+     بنحسبه من stats.xp اللي جايّة من السيرفر كمان — الطالب مايقدرش يغيّرها. */
+  var LEVELS = [{ key: "bronze", label: "برونزي", min: 0 }, { key: "silver", label: "فضي", min: 500 }, { key: "gold", label: "ذهبي", min: 2000 }];
+  function levelLabel(u) {
+    if (u && u.level && (u.level.label || typeof u.level === "string")) return u.level.label || u.level;
+    var xp = Math.max(0, Number((u && u.stats && u.stats.xp) || 0));
+    var i = 0;
+    while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1].min) i++;
+    return LEVELS[i].label;
+  }
+
   var C = root.AcademyCloud;
   var PREF_KEY = "academy.prefs.v1";
 
@@ -33,7 +44,7 @@
       name: (s.name || u.name || email.split("@")[0] || "طالب"),
       username: email.split("@")[0] || "",
       email: email,
-      level: u.level || "",
+      level: levelLabel(u),
       joinedAt: u.createdAt ? String(u.createdAt).slice(0, 10) : "",
       avatar: u.avatarUrl || "",
       prefs: prefs()
