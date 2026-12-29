@@ -10,7 +10,8 @@
 //   almostashar_watch  ·  almostashar_alerts  ·  almostashar_push
 // مفيش أي لمس لـ watch_reports أو push_subs.
 
-import { listDocs, createDoc, patchDoc } from "../_shared/fsquery.ts";
+import { listDocs, createDoc, patchDoc, getDoc } from "../_shared/fsquery.ts";
+import { queryArrayContains } from "../_shared/db.ts";
 import { nowISO } from "../_shared/db.ts";
 import { sendOne } from "../push/index.ts";
 import { safeFetch, stripHtml } from "../_shared/net.ts";
@@ -47,6 +48,30 @@ function slotOf(id: string): number {
   return sum;
 }
 
+/* المفاتيح اللي بنخزّنها على المستند: كل دقيقة في اليوم ممكن يكون مستحق فيها.
+   slotOf(id) ثابت للـid، فالاستحقاق بيتكرر كل EVERY_HOURS ساعة عند نفس الدقيقة.
+   بنخزّنها في حقل واحد (مصفوفة) عشان الفحص يسأل بـarray-contains على حقل واحد
+   بدل ما يمسح كل المستندات كل دقيقة. */
+const DUE_KEYS = "due_keys";
+const STATE_COLL = "almostashar_state";
+const READY_DOC = "slots_ready";
+
+function hhmm(hour: number, minute: number): string {
+  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+}
+
+export function dueKeysOf(id: string): string[] {
+  const slot = slotOf(id);
+  const blocks = 24 / EVERY_HOURS;
+  const block = Math.floor(slot / 60) % blocks;
+  const minute = slot % 60;
+  const keys: string[] = [];
+  for (let hour = 0; hour < 24; hour++) {
+    if (Math.floor(hour / EVERY_HOURS) === block) keys.push(hhmm(hour, minute));
+  }
+  return keys;
+}
+
 function due(row: Record<string, any>, now: Date): boolean {
   if (row.active === false || row.archived) return false;
   const id = String(row.id || "");
@@ -68,9 +93,52 @@ function freshSentences(before: string, after: string): string {
 
 /** بيعدّي على البنود المستحقة ويحدّثها. بيرجّع ملخص. */
 export async function runAlmostasharChecks(env: any, max = MAX_PER_RUN): Promise<{ due: number; checked: number; changed: number }> {
-  const rows = await listDocs(env, "almostashar_watch", { max: 500 });
-  if (!rows.length) return { due: 0, checked: 0, changed: 0 };
   const now = new Date();
+  const current = hhmm(now.getUTCHours(), now.getUTCMinutes());
+  let rows: Record<string, any>[] = [];
+  let ready = false;
+  try {
+    const flag = await getDoc(env, STATE_COLL, READY_DOC);
+    ready = !!(flag && flag.ready === true);
+  } catch { ready = false; }
+
+  if (ready) {
+    /* المسار الرخيص: المستندات المستحقة في الدقيقة دي بس (array-contains على حقل واحد).
+       مرة كل ساعة بنعمل مسحة كاملة عشان نلتقط أي مستند جديد لسه من غير مفاتيح
+       ونكتب له مفاتيحه — كده أي إضافة جديدة بتتصحّح لوحدها. */
+    if (now.getUTCMinutes() === 0) {
+      rows = await listDocs(env, "almostashar_watch", { max: 500 });
+      let fixed = 0;
+      for (const row of rows) {
+        if (row && Array.isArray(row[DUE_KEYS])) continue;
+        const id = String(row && row.id || "");
+        if (!id || fixed >= 25) continue;
+        try { await patchDoc(env, "almostashar_watch", id, { [DUE_KEYS]: dueKeysOf(id) }); fixed++; } catch { /* مش حرج */ }
+      }
+    } else {
+      rows = await queryArrayContains(env, "almostashar_watch", DUE_KEYS, current, { limit: 100 });
+    }
+  } else {
+    /* قبل ما البذور تكتمل: مسحة كاملة + نكتب المفاتيح الناقصة على دفعات صغيرة،
+       ولما المسحة تخلص من غير ولا مستند ناقص بنعلّم إننا جاهزين. */
+    rows = await listDocs(env, "almostashar_watch", { max: 500 });
+    let fixed = 0;
+    let missing = 0;
+    for (const row of rows) {
+      if (!row) continue;
+      const id = String(row.id || "");
+      if (!id) continue;
+      if (Array.isArray(row[DUE_KEYS])) continue;
+      missing++;
+      if (fixed >= 25) continue;
+      try { await patchDoc(env, "almostashar_watch", id, { [DUE_KEYS]: dueKeysOf(id) }); fixed++; } catch { /* مش حرج */ }
+    }
+    if (!missing) {
+      try { await patchDoc(env, STATE_COLL, READY_DOC, { ready: true, at: nowISO() }); } catch { /* نحاول تاني */ }
+    }
+  }
+
+  if (!rows.length) return { due: 0, checked: 0, changed: 0 };
   const dueRows = rows.filter((row) => due(row, now)).slice(0, max);
   let checked = 0;
   let changed = 0;
