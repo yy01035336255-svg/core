@@ -10,7 +10,7 @@
    ============================================================ */
 
 import { createDoc, patchDoc, listDocs, getDoc, deleteDoc } from "../../_shared/fsquery.ts";
-import { nowISO, putDoc } from "../../_shared/db.ts";
+import { nowISO, putDoc, queryEq } from "../../_shared/db.ts";
 
 const ACCOUNTS = "social_accounts";
 const SETTINGS = "social_settings";
@@ -191,6 +191,13 @@ export async function saveSettings(env: any, row: SettingsRow): Promise<void> {
 
 export async function allSettings(env: any): Promise<SettingsRow[]> {
   const rows = await listDocs(env, SETTINGS, { limit: 200 });
+  return rows as unknown as SettingsRow[];
+}
+
+/* للـtick: المفعّل بس. كان بيمسح كل الإعدادات كل دقيقة (لحد ٢٠٠ مستند)
+   واللوب بعدها بيرمي غير المفعّل — نفس النتيجة بقراءات أقل. */
+export async function enabledSettings(env: any): Promise<SettingsRow[]> {
+  const rows = await queryEq(env, SETTINGS, "enabled", true, { limit: 200 });
   return rows as unknown as SettingsRow[];
 }
 
