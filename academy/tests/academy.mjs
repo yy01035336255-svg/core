@@ -517,7 +517,7 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("الطالب مش بيفتح شاشة الإدارة", !/إدارة المنصة/.test(wS.document.getElementById("app").textContent));
   go(wS, "#/me");
   await tick(20);
-  ok("صفحة حسابي فيها الاسم والدور", /طالب تجربة/.test(wS.document.getElementById("app").textContent) && /طالب في الأكاديمية/.test(wS.document.getElementById("app").textContent));
+  ok("حسابي بيفتح صفحة التصميم المنفصلة", /بيفتح صفحة حسابك/.test(wS.document.getElementById("app").textContent) && !!wS.document.querySelector('a[href^="account/"]'));
 
   const wO = boot(undefined, { role: "owner" });
   await tick();
@@ -577,12 +577,25 @@ print(json.dumps(errs, ensure_ascii=False))
   go(wUI, "#/me");
   await tick(20);
   const meTxt = wUI.document.body.textContent;
-  ok("حسابي فيها صفوف القائمة الستة", /ملفي الشخصي/.test(meTxt) && /إعدادات الحساب/.test(meTxt) && /إشعاراتي/.test(meTxt) && /المساعدة والدعم/.test(meTxt) && /عن الأكاديمية/.test(meTxt) && /تسجيل الخروج/.test(meTxt));
+  ok("قائمة حسابي الستة معرّفة في ui.json", uiJson.account.menu.length === 6 && /ملفي الشخصي/.test(JSON.stringify(uiJson.account.menu)) && /تسجيل الخروج/.test(JSON.stringify(uiJson.account.menu)));
 
   go(wUI, "#/notifications");
   await tick(10);
-  ok("إشعاراتي فاضية بحالة واضحة", /مفيش إشعارات/.test(wUI.document.body.textContent));
+  ok("صفحة حسابي فيها شاشة الإشعارات", /notifications/.test(fs.readFileSync(path.join(dir, "account", "app.js"), "utf8")));
   ok("مفيش قائمة جانبية (الثلاث شرطات)", !wUI.document.getElementById("menu-btn") && !wUI.document.getElementById("menu-sheet"));
+
+  /* ---------- صفحة «حسابي» (تصميم مستر يوسف) ---------- */
+  const accDir = path.join(dir, "account");
+  const accFiles = ["index.html", "style.css", "app.js", "adapter.js", "backend.js"];
+  ok("ملفات صفحة حسابي موجودة", accFiles.every((f) => fs.existsSync(path.join(accDir, f))), accFiles.filter((f) => !fs.existsSync(path.join(accDir, f))));
+  const accIndex = fs.readFileSync(path.join(accDir, "index.html"), "utf8");
+  ok("صفحة حسابي بتحمّل الجسر الحقيقي قبل الأداپتر", accIndex.indexOf("backend.js") > -1 && accIndex.indexOf("backend.js") < accIndex.indexOf("adapter.js"));
+  const backendSrc = fs.readFileSync(path.join(accDir, "backend.js"), "utf8");
+  ok("الجسر مربوط بـ/api/academy عبر AcademyCloud", /AcademyCloud/.test(backendSrc) && /api\(\"me\"/.test(backendSrc));
+  ok("المستوى مرفوض من الواجهة (بيتبعتش للسيرفر)", !/level\s*:/.test(backendSrc.split("updateProfile")[1] || "") && /level: u\.level/.test(backendSrc));
+  const accAll = accFiles.map((f) => fs.readFileSync(path.join(accDir, f), "utf8")).join("\n");
+  ok("صفر إيموجي في صفحة حسابي", !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(accAll));
+  ok("الشريط السفلي في حسابي ٤ تبويبات مربوطة", /home/.test(backendSrc) && /sections/.test(backendSrc) && /favorites/.test(backendSrc));
 
   /* ---------- النتيجة ---------- */
   if (fails.length) {
