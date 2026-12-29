@@ -126,7 +126,8 @@ const WRONG = {
   "mob-2": '{"name": "x"}\n',
   "mob-3": 'console.log(1)\n',
   "mob-6": '<input type="file">\n',
-  "mob-7": 'localStorage.setItem("a", "b")\n'
+  "mob-7": 'localStorage.setItem("a", "b")\n',
+  "sec-2": 'import hashlib\n\ndef hash_password(pw):\n    return hashlib.sha256(pw.encode()).hexdigest()\n\nprint(hash_password("1"))\n'
 };
 
 let total = 0;

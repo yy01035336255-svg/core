@@ -601,7 +601,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "كل ما يقل، كل ما يبقى أسهل تأمينه."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 4,
+        "need": [
+          "الاحتمال",
+          "التأثير"
+        ]
+      }
     },
     {
       "id": "sec-2",
@@ -640,7 +648,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "لو القاعدة اتسرّبت، كلمات السر بتتكشف فورًا."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "import hashlib\n\ndef hash_password(pw):\n    return hashlib.sha256(pw.encode()).hexdigest()\n\nprint(hash_password(\"123456\"))\nprint(hash_password(\"123456\"))   # نفس النتيجة كل مرة\n",
+        "assert": "hash_password('x') != hash_password('x')"
+      }
     },
     {
       "id": "sec-3",
@@ -679,7 +692,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "تجزئة بمفتاح سري بتمنع التلاعب."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "import hmac, hashlib\n\nkey = b\"secret-key\"\nmsg = b\"transfer 100\"\nsig = hmac.new(key, msg, hashlib.sha256).hexdigest()\n\nprint(sig)\n",
+        "assert": "not hmac.compare_digest(sig, hmac.new(key, tampered, hashlib.sha256).hexdigest())"
+      }
     },
     {
       "id": "sec-4",
@@ -718,7 +736,12 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الدومين الحقيقي هو آخر جزئين قبل المسار."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "minLines": 3,
+        "assert": "'github.com.evil-site.com' in __out and 'paypal-secure.example.net' in __out and 'github.com' in __out"
+      }
     },
     {
       "id": "sec-5",
@@ -757,7 +780,29 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الفصل بين النص والكود بيمنع التنفيذ."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<input id=\"name\" placeholder=\"اسمك\">\n<p id=\"out\"></p>\n\n<script>\n  document.getElementById(\"name\").addEventListener(\"input\", (e) => {\n    document.getElementById(\"out\").innerHTML = e.target.value;   // خطر\n  });\n</script>\n",
+        "act": [
+          {
+            "sel": "#name",
+            "value": "<b>خطر</b>"
+          }
+        ],
+        "dom": [
+          "#out"
+        ],
+        "text": [
+          "<b>خطر</b>"
+        ],
+        "count": [
+          {
+            "sel": "#out b",
+            "n": 0
+          }
+        ]
+      }
     },
     {
       "id": "sec-6",
@@ -796,7 +841,16 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "6 = قراءة وكتابة للمالك، وصفر للباقي."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 3,
+        "need": [
+          "chmod 600",
+          ".gitignore",
+          "git status"
+        ]
+      }
     },
     {
       "id": "sec-7",
@@ -835,7 +889,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الفحص بدون إذن مخالف للقانون والأخلاق."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 2,
+        "need": [
+          "ss -tulpn",
+          "systemctl stop"
+        ]
+      }
     },
     {
       "id": "sec-8",
@@ -874,7 +936,17 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "لازم تتأكد إن الإصلاح شغال فعلًا."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 5,
+        "need": [
+          "الخطورة",
+          "المكان",
+          "التأثير",
+          "الحل"
+        ]
+      }
     },
     {
       "id": "sec-9",
@@ -913,7 +985,13 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "محاولات فاشلة كتير = احتمال هجوم."
         }
-      ]
+      ],
+      "check": {
+        "lang": "python",
+        "starter": "from datetime import datetime\n\ndef log(ok, user):\n    with open(\"auth.log\", \"a\", encoding=\"utf-8\") as f:\n        f.write(f\"{datetime.now().isoformat()} {user} {'OK' if ok else 'FAIL'}\\n\")\n\nlog(True, \"youssef\")\nlog(False, \"youssef\")\nlog(False, \"admin\")\n",
+        "setup": "import os\nos.path.exists('auth.log') and os.remove('auth.log')\n",
+        "assert": "fails == 2"
+      }
     },
     {
       "id": "sec-10",
@@ -952,7 +1030,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "محتاج كود إضافي، فكلمة السر المسروقة مش كفاية."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 4,
+        "need": [
+          "✅",
+          "⬜"
+        ]
+      }
     }
   ]
 });
