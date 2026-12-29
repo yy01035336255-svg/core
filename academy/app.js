@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.17";
+  var CONTENT_V = "5.22";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -2329,29 +2329,6 @@
   }
 
   /* ---------- حسابي (الطالب) ---------- */
-  /* بيانات تجريبية للشاشات اللي محتاجة سيرفر — بتظهر بس لما السيرفر مايردش،
-     ومكتوب عليها بخط واضح إنها تجريبية. مفيش رقم حقيقي بيتخبى تحتها. */
-  var DEMO_STUDENTS = [
-    { uid: "demo-s1", name: "أحمد سامي", email: "ahmed.samy@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 63, pathsDone: 4, certs: 3, examsDone: 5, score: 82, xp: 1840 }, lastSeenAt: "2026-12-29T11:20:00Z" },
-    { uid: "demo-s2", name: "مريم عبد الله", email: "maryam@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 41, pathsDone: 2, certs: 1, examsDone: 2, score: 74, xp: 980 }, lastSeenAt: "2026-12-28T21:05:00Z" },
-    { uid: "demo-s3", name: "يوسف طارق", email: "youssef.t@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 18, pathsDone: 1, certs: 0, examsDone: 1, score: 66, xp: 410 }, lastSeenAt: "2026-12-27T18:40:00Z" },
-    { uid: "demo-s4", name: "سلمى حسن", email: "salma@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 92, pathsDone: 9, certs: 7, examsDone: 9, score: 91, xp: 3260 }, lastSeenAt: "2026-12-29T12:55:00Z" },
-    { uid: "demo-s5", name: "كريم فؤاد", email: "karim@example.com", role: "student", teacherUid: "", teacherName: "", stats: { lessonsDone: 7, pathsDone: 0, certs: 0, examsDone: 0, score: 58, xp: 120 }, lastSeenAt: "2026-12-26T16:10:00Z" }
-  ];
-  var DEMO_TEACHERS = [
-    { uid: "demo-t1", name: "أ. منى عبد الرحمن", email: "mona@example.com", role: "teacher", code: "K7QM4P", stats: { lessonsDone: 100, pathsDone: 10, certs: 10, examsDone: 10, score: 96, xp: 4200 }, lastSeenAt: "2026-12-29T12:10:00Z" },
-    { uid: "demo-t2", name: "أ. حسام الدين", email: "hossam@example.com", role: "teacher", code: "B3XR9T", stats: { lessonsDone: 84, pathsDone: 8, certs: 6, examsDone: 8, score: 88, xp: 2900 }, lastSeenAt: "2026-12-28T20:30:00Z" }
-  ];
-
-  function demoRows(key) {
-    if (key === "owner") return DEMO_TEACHERS.concat(DEMO_STUDENTS);
-    return DEMO_STUDENTS.filter(function (r) { return r.teacherUid === "demo-t1"; });
-  }
-
-  function demoBanner() {
-    return '<p class="demo-note">🧪 <b>بيانات تجريبية</b> — أمثلة عشان تشوف شكل الشاشة. الأرقام الحقيقية بتظهر أول ما الاتصال بالسيرفر يشتغل.</p>';
-  }
-
   function summaryOf(rows) {
     var n = rows.length, sum = 0, certs = 0, active = 0;
     rows.forEach(function (r) {
@@ -2651,8 +2628,6 @@
 
     var s = session() || {};
     var rows = (PEOPLE.rows || []).slice();
-    var demo = false;
-    if (!rows.length && !PEOPLE.loading) { rows = demoRows(key); demo = true; }
     var sum = summaryOf(rows);
 
     var html = '<section class="people">';
@@ -2662,7 +2637,6 @@
       ? "كل الطلاب والمدرسين في مكان واحد: مين مسجّل، مين بيكمّل، ومين محتاج متابعة."
       : "الطلاب اللي انضمّوا بكودك. نسبة الإتمام بتتحدّث مع كل حفظ لتقدّمهم.") + "</p>";
 
-    if (demo) html += demoBanner();
 
     html += '<div class="dash-stats">';
     html += '<div class="stat"><b>' + sum.count + "</b><span>" + (key === "owner" ? "حساب" : "طالب") + "</span></div>";
@@ -2674,8 +2648,13 @@
     if (key === "teacher") {
       html += '<p class="me-line people-code">كود مدرستك: <b class="me-code" dir="ltr">' + esc(s.code || "—") + "</b> — ابعته لطلابك يكتبوه في صفحة حسابهم.</p>";
     }
-    if (PEOPLE.err && !demo) html += '<p class="auth-err">' + esc(PEOPLE.err) + "</p>";
+    if (PEOPLE.err) html += '<p class="auth-err">' + esc(PEOPLE.err) + "</p>";
     if (PEOPLE.loading && !rows.length) html += '<p class="empty">بيتم التحميل…</p>';
+    if (!rows.length && !PEOPLE.loading && !PEOPLE.err) {
+      html += '<div class="st-empty"><p>' + (key === "owner" ? "لسه مفيش حسابات." : "لسه مفيش طلاب.") + '</p><p>' + (key === "owner"
+        ? "أول ما حد يسجّل في الأكاديمية هيتكتب هنا."
+        : "أول ما طالب ينضم بكودك هيتكتب هنا بكل أرقامه.") + '</p></div>';
+    }
 
     if (rows.length) {
       html += '<div class="people-rows">';
