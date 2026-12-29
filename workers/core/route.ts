@@ -83,9 +83,15 @@ async function internal(req: Request, path: string, init: RequestInit = {}): Pro
   });
 }
 
-export async function routeRun(req: Request, env: any, ctx: any) {
+export async function routeRun(req: Request, env: any, ctx: any, deps?: { inner?: (path: string, task: string) => Promise<Response> }) {
   if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  /* النداء الداخلي: من غير شبكة — fetch لنفس الـworker على نفس الدومين بيرجع
+     Cloudflare error 1042 (subrequest loop). index.ts بيمرر دالة بتنادي
+     الهاندلر على طول. */
+  const inner = (deps && deps.inner) || (async (path: string, task: string) =>
+    internal(req, path + (path.indexOf("?") > -1 ? "&" : "?") + "q=" + encodeURIComponent(task)));
 
   const ip = clientIp(req);
   const v = await hit(env, { scope: "route_ip", id: ip, windowSec: 60, max: LIMITS.perIpPerMinute });
@@ -108,14 +114,14 @@ export async function routeRun(req: Request, env: any, ctx: any) {
     const stepStart = Date.now();
     try {
       if (cap === "text") {
-        const r = await internal(req, "/api/ask", { method: "POST", body: JSON.stringify({ q: task }) });
+        const r = await inner("/api/ask", task);
         const d: any = await r.json();
         trace.push({ tool: tool.name, ok: r.ok, ms: Date.now() - stepStart });
         if (!r.ok) throw new Error(d && d.error ? String(d.error) : "ask_" + r.status);
         return json({ ok: true, capability: cap, tool: tool.name, ms: Date.now() - t0, result: d, trace });
       }
       if (cap === "search") {
-        const r = await internal(req, "/api/search?q=" + encodeURIComponent(task));
+        const r = await inner("/api/search", task);
         const d: any = await r.json();
         trace.push({ tool: tool.name, ok: r.ok, ms: Date.now() - stepStart });
         if (!r.ok) throw new Error(d && d.error ? String(d.error) : "search_" + r.status);

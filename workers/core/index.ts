@@ -266,7 +266,15 @@ export default {
     /* ---------- /api/route: مدخل واحد للمنظومة ----------
        بيقرا نفس مفتاح الإيقاف جوه (ask_enabled). مفيش مفتاح هنا. */
     if (route === "api" && sub === "route") {
-      return await routeRun(req, env, ctx);
+      /* النداء الداخلي لـ/api/ask و/api/search على طول، مش fetch لنفس الدومين
+         (ده بيرجع Cloudflare 1042). */
+      const inner = async (path: string, task: string) => {
+        const u = new URL(req.url);
+        u.pathname = path;
+        u.search = "?q=" + encodeURIComponent(task);
+        return await ask(new Request(u.toString(), { method: "POST" }), env, ctx, { callModel, pickToken, recordUsage });
+      };
+      return await routeRun(req, env, ctx, { inner });
     }
 
     /* ---------- اقرا لينك ---------- */
