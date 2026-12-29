@@ -22,6 +22,7 @@ import { permissionsRoute, oauthRoute } from "./permissions.ts";
 import { tokensRoute, resolveCaller, pickToken, recordUsage, projectForUse } from "./tokens.ts";
 import { isAccessTokenShape } from "./token-core.ts";
 import ask from "./ask.ts";
+import { routeRun } from "./route.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 
@@ -262,6 +263,12 @@ export default {
       return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
     }
 
+    /* ---------- /api/route: مدخل واحد للمنظومة ----------
+       بيقرا نفس مفتاح الإيقاف جوه (ask_enabled). مفيش مفتاح هنا. */
+    if (route === "api" && sub === "route") {
+      return await routeRun(req, env, ctx);
+    }
+
     /* ---------- اقرا لينك ---------- */
     if (route === "readlink") {
       if (!user) return routerJson({ error: "sign_in_required" }, 401);
@@ -436,7 +443,16 @@ export default {
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
       // جسر التقرير اليومي: كل ١٠ دقايق بيحاول، والكتابة نفسها مرة واحدة في اليوم.
       if (minute % 10 === 0) {
-        try { await syncDailyReport(env); } catch { /* الجسر مش حرج */ }
+        try {
+          const bridge = await syncDailyReport(env);
+          /* الجسر بيرجع سبب الفشل في note بدل ما يرمي — لازم يبان في اللوج،
+             إلا حالة «التقرير موجود بالفعل» لأنها الحالة الطبيعية. */
+          if (bridge && bridge.written === false && bridge.note && bridge.note.indexOf("موجود بالفعل") === -1) {
+            console.error("[jobs] daily report bridge:", String(bridge.note).slice(0, 240));
+          }
+        } catch (error) {
+          console.error("[jobs] daily report bridge threw:", String((error && (error as any).message) || error).slice(0, 240));
+        }
       }
       if (minute % 5 === 0) {
         try { await sendPushes(env); } catch { /* الإشعارات مش حرجة */ }
