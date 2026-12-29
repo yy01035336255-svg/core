@@ -3643,7 +3643,12 @@
               "answer": 0,
               "why": "من غير حد، أي حلقة غلط بتاكل وقت وتكلفة."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "TOOLS = {\n    \"time\": lambda: \"12:00\",\n    \"calc\": lambda expr: str(eval(expr)),\n}\n\ndef agent(step):\n    name = step[\"tool\"]\n    if name not in TOOLS:\n        return \"الأداة مش متاحة\"\n    return TOOLS[name](**step.get(\"args\", {}))\n\nprint(agent({\"tool\": \"time\"}))\n",
+            "assert": "'upper' in TOOLS and agent({'tool': 'upper', 'args': {'text': 'abc'}}) == 'ABC'"
+          }
         },
         {
           "id": "agt-2",
@@ -3682,7 +3687,12 @@
               "answer": 0,
               "why": "كل أداة بتعمل حاجة واحدة بوضوح."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "TOOLS = {}\n\n# سجّل أداة اسمها words هنا\n",
+            "assert": "'words' in TOOLS and TOOLS['words']['run']('أنا بتعلم بناء الوكلاء') == 4 and isinstance(TOOLS['words'].get('desc'), str)"
+          }
         },
         {
           "id": "agt-3",
@@ -3721,7 +3731,12 @@
               "answer": 0,
               "why": "الشكل المنظم بيقلل الأخطاء وقت التنفيذ."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "SYSTEM = \"\"\"\nانت وكيل بيساعد في المهام.\n- استخدم الأدوات المسجلة بس: time, calc, upper.\n\"\"\"\n\nprint(SYSTEM)\n",
+            "assert": "isinstance(SYSTEM, str) and 'الأدوات' in SYSTEM and 'مش متاحة' in SYSTEM"
+          }
         },
         {
           "id": "agt-4",
@@ -3760,7 +3775,12 @@
               "answer": 0,
               "why": "بدون سجل، التشخيص بيبقى تخمين."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "def run_loop(plan, tools):\n    log = []\n    for step in plan:\n        result = tools[step[\"tool\"]](**step.get(\"args\", {}))\n        log.append(f\"{step['tool']} -> {result}\")\n    return log\n\ntools = {\n    \"time\": lambda: \"12:00\",\n    \"calc\": lambda expr: str(eval(expr)),\n}\n\nplan = [\n    {\"tool\": \"time\"},\n    {\"tool\": \"calc\", \"args\": {\"expr\": \"2*21\"}},\n]\nprint(\"\\n\".join(run_loop(plan, tools)))\n",
+            "assert": "'upper' in tools and run_loop([{'tool': 'upper', 'args': {'text': 'ok'}}], tools) == ['upper -> OK']"
+          }
         },
         {
           "id": "agt-5",
@@ -3799,7 +3819,12 @@
               "answer": 0,
               "why": "بيقلل حجم السياق وبيحافظ على الجوهر."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "def trim(history, limit=5):\n    return history\n\nhistory = [f\"خطوة {i}\" for i in range(1, 21)]\nprint(len(trim(history)))\nprint(trim(history)[0])\n",
+            "assert": "len(trim([str(i) for i in range(20)])) == 6 and trim([str(i) for i in range(20)])[0].startswith('[ملخص')"
+          }
         },
         {
           "id": "agt-6",
@@ -3838,7 +3863,12 @@
               "answer": 0,
               "why": "الوكيل الجيد بيعالج الفشل ويكمّل بخطة معدّلة."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "plan = [\n    {\"step\": \"جمع البيانات\", \"tool\": \"fetch\"},\n    {\"step\": \"تحليل\", \"tool\": \"calc\"},\n    {\"step\": \"كتابة\", \"tool\": \"draft\"},\n]\n\nfor p in plan:\n    print(f\"{p['step']} ← {p['tool']}\")\n",
+            "assert": "len(plan) == 4 and ('مراجعة' in plan[-1]['step'] or 'review' in str(plan[-1]['tool']))"
+          }
         },
         {
           "id": "agt-7",
@@ -3877,7 +3907,12 @@
               "answer": 0,
               "why": "قايمة الأدوات المسموحة هي حدود الوكيل."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "SCHEMA = {\n    \"calc\": [\"expr\"],\n    \"upper\": [\"text\"],\n}\n\ndef validate(name, args):\n    if name not in SCHEMA:\n        return \"أداة غير معروفة\"\n    return None\n\nprint(validate(\"calc\", {}))\n",
+            "assert": "validate('calc', {}) == 'أرجومنت ناقص: expr' and validate('calc', {'expr': '1+1'}) is None and validate('nope', {}) == 'أداة غير معروفة'"
+          }
         },
         {
           "id": "agt-8",
@@ -3916,7 +3951,12 @@
               "answer": 0,
               "why": "الحلقات الغلط بتاكل توكنز وفلوس."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "def dangerous_delete(path, approved=False):\n    return f\"تم حذف {path}\"\n\nprint(dangerous_delete(\"/tmp/data\"))\n",
+            "assert": "'مرفوض' in dangerous_delete('/tmp/x') and 'تم' in dangerous_delete('/tmp/x', approved=True)"
+          }
         },
         {
           "id": "agt-9",
@@ -3955,7 +3995,12 @@
               "answer": 0,
               "why": "المهام البسيطة مش محتاجة أغلى موديل."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "def tokens(text):\n    return len(text.split())\n\nsteps = [f\"الخطوة رقم {i} نفذت أداة calc وطلعت نتيجة {i * 7}\" for i in range(1, 11)]\n\nfull = \" \".join(steps)\n\nprint(\"قبل:\", tokens(full))\n",
+            "assert": "'بعد' in __out and tokens(short) < tokens(full)"
+          }
         },
         {
           "id": "agt-10",
@@ -3994,7 +4039,12 @@
               "answer": 0,
               "why": "الأفضل يقول مش عارف بدل معلومة غلط."
             }
-          ]
+          ],
+          "check": {
+            "lang": "python",
+            "starter": "doc = [\n    \"الأكاديمية فيها ١٠ مسارات.\",\n    \"مسار أساسيات البرمجة بيبدأ بجافاسكريبت.\",\n    \"الموقع شغال أوفلاين بعد أول زيارة.\",\n]\n\ndef ask(q):\n    words = set(q.split())\n    hits = [line for line in doc if words & set(line.split())]\n    return hits[0] if hits else \"مش لاقي\"\n\nprint(ask(\"الشهادة بتفتح امتى\"))\nprint(ask(\"فيه تطبيق أندرويد\"))\n",
+            "assert": "len(doc) >= 6 and ask('كلام مش موجود خالص') == 'مش لاقي' and ask('الشهادة بتفتح امتى') != 'مش لاقي'"
+          }
         }
       ]
     },
