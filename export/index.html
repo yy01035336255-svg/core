@@ -26,7 +26,7 @@
       <div class="ex-tablewrap">
         <table class="ex-table" id="ex-table">
           <thead>
-            <tr><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th><th></th></tr>
+            <tr><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>
           </thead>
           <tbody id="ex-rows"></tbody>
         </table>
@@ -82,7 +82,7 @@
       body.innerHTML = "";
       if (!rows.length) {
         var tr = document.createElement("tr");
-        tr.innerHTML = '<td colspan="6" class="ex-empty">مفيش أصناف في الصيدلية لسه — ضيف صنف من صفحة الصيدلية وهيظهر هنا على طول.</td>';
+        tr.innerHTML = '<td colspan="5" class="ex-empty">مفيش أصناف في الصيدلية لسه — ضيف صنف من صفحة الصيدلية وهيظهر هنا على طول.</td>';
         body.appendChild(tr);
       }
       rows.forEach(function (row, index) {
@@ -92,8 +92,7 @@
           '<td><input class="ex-input ex-num" data-k="qty" type="number" value="' + (row.qty || 0) + '" readonly></td>' +
           '<td><input class="ex-input" data-k="unit" value="' + String(row.unit || "").replace(/"/g, "&quot;") + '" readonly></td>' +
           '<td><input class="ex-input ex-num" data-k="price" type="number" value="' + (row.price || 0) + '" readonly></td>' +
-          '<td class="ex-total">' + CoreExport.money((Number(row.qty) || 0) * (Number(row.price) || 0)) + '</td>' +
-          '<td><button class="ex-btn ex-btn--ghost ex-btn--sm" type="button" data-del="' + index + '" hidden>حذف</button></td>';
+          '<td class="ex-total">' + CoreExport.money((Number(row.qty) || 0) * (Number(row.price) || 0)) + '</td>';
         body.appendChild(tr);
       });
       countEl.textContent = rows.length.toLocaleString("ar-EG") + " صنف";
