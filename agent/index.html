@@ -210,7 +210,9 @@ body.ag-page{min-height:100vh;min-height:100dvh;max-width:100vw;overflow-x:hidde
       if (!text) return;
       input.value = "";
       render();
-      Promise.resolve(CoreAgent.answer(text)).then(render).catch(function () { render(); });
+      var pending = Promise.resolve(CoreAgent.answer(text));
+      setTimeout(render, 60);            /* زرار «وقّف» يظهر أول ما الحالة تبقى running */
+      pending.then(render).catch(function () { render(); });
     });
 
     document.getElementById("ag-run").addEventListener("click", async function () {
