@@ -71,6 +71,31 @@ export async function queryArrayContains(
   return rows;
 }
 
+/* استعلام نطاق على حقل واحد (<=): مفيش فهرس مركّب، وفايربيس بيرجّع المستحق بس
+   بدل ما نقرا المجموعة كلها. بيستخدمه الـtick بتاع الجدولة على next_run. */
+export async function queryFieldLte(
+  env: FirebaseEnv,
+  coll: string,
+  field: string,
+  value: unknown,
+  opts: QueryOpts = {},
+): Promise<Record<string, any>[]> {
+  const limit = Math.max(1, Math.min(Number(opts.limit || 300), 3000));
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: coll }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "LESS_THAN_OR_EQUAL", value: toValue(value) } },
+      limit,
+    },
+  };
+  const res = await fsJson(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  const rows: Record<string, any>[] = [];
+  for (const item of (Array.isArray(res) ? res : [])) {
+    if (item && item.document) rows.push(docToRow(item.document));
+  }
+  return rows;
+}
+
 export function sortBy(rows: Record<string, any>[], field: string, desc = true): Record<string, any>[] {
   return rows.slice().sort((a, b) => {
     const av = a[field], bv = b[field];
