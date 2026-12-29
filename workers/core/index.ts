@@ -298,7 +298,8 @@ export default {
     if (route === "api" && sub === "model" && parts[2] === "generate") {
       if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
 
-      const caller = await resolveCaller(req, env);
+      /* exec بيتنقل عشان عدّاد التوكن يشتغل في الخلفية (waitUntil) بدل ما النداء يستناه */
+      const caller = await resolveCaller(req, env, exec);
       if (!caller) return routerJson({ error: "sign_in_required" }, 401);
 
       const perCaller = await hit(limiterEnv, { scope: "model_" + caller.uid, id: caller.uid, ...LIMITS.authedPerUid });

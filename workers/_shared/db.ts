@@ -6,7 +6,8 @@ export function nowISO(): string {
   return new Date().toISOString();
 }
 
-export function toValue(v: unknown): Record<string, unknown> {  if (v === null || v === undefined) return { nullValue: null };
+export function toValue(v: unknown): Record<string, unknown> {
+  if (v === null || v === undefined) return { nullValue: null };
   if (typeof v === "boolean") return { booleanValue: v };
   if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   if (typeof v === "string") return { stringValue: v };
