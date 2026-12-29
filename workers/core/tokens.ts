@@ -186,7 +186,15 @@ export function forgetAccessToken(hash: string): void {
    (فشل قراءة من قاعدة البيانات). التالت مش «مش مسجل دخول» — كان بيتقال
    كده وده بيضلّل: المستخدم يشوف «سجّل الدخول» وهو مسجل، والتوكن سليم.
    (اتشاف ٢٩/١٢: نفس التوكن رجّع ok مرة وبعدها 401 sign_in_required.) */
-export type CallerLookup = { caller: Caller | null; lookup: "ok" | "none" | "failed" };
+/* quota = الحد اليومي لفايربيس خلص — حالة مختلفة عن «قراءة فشلت» لأنها
+   مش عطل لحظي ومش ذنب المستخدم. لازم تبان على حقيقتها في الرد. */
+export type CallerLookup = { caller: Caller | null; lookup: "ok" | "none" | "failed" | "quota" };
+
+function isQuotaError(error: any): boolean {
+  if (!error) return false;
+  if (String(error.code || "") === "quota_exhausted") return true;
+  return /quota_exhausted|firestore_429/i.test(String(error.message || error));
+}
 
 export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): Promise<CallerLookup> {
   const bearer = bearerOf(req);
@@ -198,11 +206,11 @@ export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): 
     const cached = accessCacheGet(hash);
     if (cached) return { caller: cached, lookup: "ok" };
     let rows: any[] = [];
-    let readFailed = false;
+    let readReason: "" | "failed" | "quota" = "";
     try {
       rows = await queryEq(env, ACCESS, "hash", hash, { limit: 5 });
     } catch (error) {
-      readFailed = true;
+      readReason = isQuotaError(error) ? "quota" : "failed";
       /* ما نبلعش السبب: بيتسجل عشان يتشخص من لوج الـworker */
       console.error("[tokens] access lookup failed", String((error && (error as any).message) || error).slice(0, 240));
     }
@@ -212,13 +220,13 @@ export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): 
       try {
         const direct = await readDocStrict(env, ACCESS, accessIndexId(hash));
         if (direct && direct.status === "active" && direct.uid) row = direct;
-        readFailed = false;
+        readReason = "";
       } catch (error) {
-        readFailed = true;
+        readReason = isQuotaError(error) ? "quota" : "failed";
         console.error("[tokens] access index read failed", String((error && (error as any).message) || error).slice(0, 240));
       }
     }
-    if (!row || !row.uid) return { caller: null, lookup: readFailed ? "failed" : "none" };
+    if (!row || !row.uid) return { caller: null, lookup: readReason || "none" };
     /* عدّاد التوكن: كتابة واحدة خفيفة، من غير ما النداء يستناها.
        بقت مرة كل ٦٠ ثانية (مع القراءة) بدل كل نداء. */
     const bump = bumpAccessUse(env, row);
