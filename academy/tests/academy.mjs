@@ -263,7 +263,7 @@ print(json.dumps(errs, ensure_ascii=False))
   /* ---------- ٩) تحميل المسار عند الحاجة ---------- */
   const wLazy = boot();
   await tick();
-  ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 3 && wLazy.__requests[0] === "content/index.json" && wLazy.__requests.join(",") === "content/index.json,content/v2.json,content/challenges.json", wLazy.__requests);
+  ok("البدء بيطلب ملفات المحتوى الخفيفة بس", wLazy.__requests.length === 4 && wLazy.__requests.indexOf("content/index.json") > -1 && wLazy.__requests.indexOf("content/ui.json") > -1 && !wLazy.__requests.some((u) => /^content\/paths\//.test(u)), wLazy.__requests);
   ok("الرئيسية بتترسم ١٠ كروت من غير أي ملف مسار", wLazy.document.querySelectorAll(".tile").length === 10);
   ok("الرئيسية بتعرض إجمالي ١٠٠ درس", /من 100 درس/.test(wLazy.document.body.textContent));
 
@@ -547,6 +547,42 @@ print(json.dumps(errs, ensure_ascii=False))
   ok("الإدارة: أزرار تغيير الدور موجودة", wOD.document.querySelectorAll(".p-act").length >= 1);
   ok("الإدارة: مكتوب إنها بيانات تجريبية", /بيانات تجريبية/.test(odTxt));
   ok("المدرس مش بيشوف أزرار تغيير الدور", (function () { go(wTD, "#/teacher"); return true; })() && wTD.document.querySelectorAll(".p-act").length === 0);
+
+  /* ---------- v5: التصميم — تبويبات · أقسام · مفضلة · حسابي ---------- */
+  const uiJson = JSON.parse(fs.readFileSync(path.join(dir, "content", "ui.json"), "utf8"));
+  ok("نصوص الشاشات في ملف واحد قابل للتعديل", !!uiJson.home && !!uiJson.sections && !!uiJson.fav && !!uiJson.account);
+  ok("التبويبات الأربعة بالترتيب المطلوب", uiJson.tabs.map((t) => t.label).join("·") === "الرئيسية·الأقسام·المفضلة·حسابي", uiJson.tabs.map((t) => t.label));
+
+  const wUI = boot();
+  await tick(20);
+  const tabEls = [...wUI.document.querySelectorAll("#tabbar a")];
+  ok("الشريط السفلي فيه ٤ تبويبات من الملف", tabEls.length === 4 && /الرئيسية/.test(tabEls[0].textContent), tabEls.map((a) => a.textContent));
+  ok("الرئيسية فيها الهيرو والزر", /رحلتك في عالم البرمجة/.test(wUI.document.body.textContent) && !!wUI.document.querySelector(".hh-go"));
+  ok("الرئيسية فيها ٤ مربعات بالعناوين", wUI.document.querySelectorAll(".home-tile").length === 4 && /إنجازاتي/.test(wUI.document.body.textContent) && /الأدوات/.test(wUI.document.body.textContent));
+
+  go(wUI, "#/sections");
+  await tick(10);
+  const secTxt = wUI.document.body.textContent;
+  ok("الأقسام فيها التلات مجموعات", /الذكاء الاصطناعي/.test(secTxt) && /البرمجة/.test(secTxt) && /لغات البرمجة/.test(secTxt));
+  ok("دروسـي جوه الأقسام", /دروسـي/.test(secTxt) && !!wUI.document.querySelector('a[href="#/sections/lessons"]'));
+
+  go(wUI, "#/sections/lessons");
+  await tick(10);
+  ok("دروسـي فيها بحث وفلاتر وكروت", !!wUI.document.getElementById("lessons-q") && wUI.document.querySelectorAll(".chip-f").length >= 3 && wUI.document.querySelectorAll(".course-card").length >= 3);
+
+  go(wUI, "#/fav");
+  await tick(10);
+  ok("المفضلة فاضية بحالة واضحة", !!wUI.document.querySelector(".fav-empty") && /لسه مفيش حاجة/.test(wUI.document.body.textContent));
+
+  go(wUI, "#/me");
+  await tick(20);
+  const meTxt = wUI.document.body.textContent;
+  ok("حسابي فيها صفوف القائمة الستة", /ملفي الشخصي/.test(meTxt) && /إعدادات الحساب/.test(meTxt) && /إشعاراتي/.test(meTxt) && /المساعدة والدعم/.test(meTxt) && /عن الأكاديمية/.test(meTxt) && /تسجيل الخروج/.test(meTxt));
+
+  go(wUI, "#/notifications");
+  await tick(10);
+  ok("إشعاراتي فاضية بحالة واضحة", /مفيش إشعارات/.test(wUI.document.body.textContent));
+  ok("مفيش قائمة جانبية (الثلاث شرطات)", !wUI.document.getElementById("menu-btn") && !wUI.document.getElementById("menu-sheet"));
 
   /* ---------- النتيجة ---------- */
   if (fails.length) {
