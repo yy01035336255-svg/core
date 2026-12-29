@@ -207,9 +207,63 @@
     }
   });
 
+  /* الشريط ما يفضلش «بيكتب» للأبد:
+     المحرّك (assets/agent.js) بيعمل نداء توجيه للموديل من غير مهلة، ولو علّق
+     الشريط بيفضل مفتوح. بنلف CoreAgent.run بمهلة ٤٥ ثانية، ولو عدّت بننفّذ
+     فعل البناء مباشرة لو الأمر بيطلب بناء، وإلا بنقول للمستخدم بصراحة. */
+  var ENGINE_MS = 45000;
+
+  function directBuild(text) {
+    var raw = String(text || "");
+    if (!/أداة|تطبيق|برنامج|موقع|صفحة/i.test(raw)) return null;
+    if (!/اعمل|ابني|ابنِ|أنشئ|انشئ|سوّي|جهّز|صمّم|صمم/i.test(raw)) return null;
+    return A.run("app.build", { text: raw });
+  }
+
+  function wrapEngine() {
+    var C = root.CoreAgent;
+    if (!C || typeof C.run !== "function" || C.__deadlined) return;
+    var original = C.run;
+    C.run = function (text) {
+      return new Promise(function (resolve) {
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return;
+          done = true;
+          var fallback = directBuild(text);
+          if (fallback && typeof fallback.then === "function") {
+            fallback.then(function (res) {
+              resolve({ entry: { ok: !!(res && res.ok), text: String((res && res.text) || ""), link: String((res && res.data && res.data.url) || "") } });
+            }, function () {
+              resolve({ entry: { ok: false, text: "المحرّك اتأخر في الرد — جرّب تكتب الأمر تاني." } });
+            });
+            return;
+          }
+          resolve({ entry: { ok: false, text: "المحرّك اتأخر في الرد — جرّب تكتب الأمر تاني، أو استخدم تاب 🧠 الأوركستراتور." } });
+        }, ENGINE_MS);
+        Promise.resolve(original.call(C, text)).then(function (value) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(value);
+        }, function (error) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve({ entry: { ok: false, text: "المحرّك وقع: " + String((error && error.message) || "خطأ") } });
+        });
+      });
+    };
+    C.__deadlined = true;
+  }
+
   /* سؤال واحد مفهوم بدل «محتاج: client · items»:
      بنود الفاتورة بقت اختيارية في التعريف، والـhandler نفسه بيقول
      «محتاج بنود الفاتورة — مثال: سكر 2 × 30» بالعربي. */
+  try { wrapEngine(); } catch (error) {}
+  /* لو المحرّك اتحمّل بعد الملف ده، بنلفّه أول ما يظهر */
+  try { root.addEventListener("load", function () { try { wrapEngine(); } catch (error) {} }); } catch (error) {}
+
   try {
     var invoice = A.get("invoices.create");
     if (invoice && invoice.params) {
