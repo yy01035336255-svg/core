@@ -129,8 +129,10 @@ b, strong, h1, h2, h3 { font-weight: 800; }
   background: var(--card); border-top: 2px solid var(--line);
   box-shadow: 0 -6px 20px rgba(11,27,74,.08);
 }
+.savebar[hidden] { display: none; }
 .savebar span { font-size: 13px; color: var(--mut); flex: 1; font-weight: 700; }
 
+.auth[hidden] { display: none; }
 .auth { position: fixed; inset: 0; background: rgba(11,27,74,.6); display: grid; place-items: center; padding: 16px; z-index: 50; }
 .auth-card { background: var(--card); border-radius: 22px; padding: 20px; width: 100%; max-width: 380px; border: 2px solid var(--line); }
 .auth-card h1 { font-size: 18px; margin: 0 0 6px; }
@@ -139,6 +141,7 @@ b, strong, h1, h2, h3 { font-weight: 800; }
 .auth-card input { width: 100%; border: 0; outline: 0; font-size: 15px; background: transparent; }
 .err { color: var(--bad); font-size: 13px; min-height: 18px; margin: 8px 0 0; font-weight: 700; }
 
+.toast[hidden] { display: none; }
 .toast {
   position: fixed; bottom: 84px; inset-inline: 16px; z-index: 60;
   background: var(--navy); color: #fff; border-radius: 14px;
