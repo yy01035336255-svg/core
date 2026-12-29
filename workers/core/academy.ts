@@ -238,6 +238,22 @@ async function ensureUser(env: any, user: FirebaseUser, name?: string): Promise<
   return { ...row, ...fix };
 }
 
+/* ---------- المستوى: بيتحسب على السيرفر من النقاط (مصدر واحد للأرقام) ---------- */
+/* الطالب مايقدرش يغيّر مستواه: القيمة بتتحسب من stats.xp اللي بيجمعها السيرفر. */
+const LEVELS = [
+  { key: "bronze", label: "برونزي", min: 0 },
+  { key: "silver", label: "فضي", min: 500 },
+  { key: "gold", label: "ذهبي", min: 2000 },
+];
+function levelOf(stats: any): { key: string; label: string; xp: number; next: number; toNext: number } {
+  const xp = Math.max(0, Number((stats && stats.xp) || 0));
+  let i = 0;
+  while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1].min) i++;
+  const cur = LEVELS[i];
+  const next = i + 1 < LEVELS.length ? LEVELS[i + 1].min : 0;
+  return { key: cur.key, label: cur.label, xp, next, toNext: next ? Math.max(0, next - xp) : 0 };
+}
+
 function publicRow(row: Record<string, any>, extra: Record<string, any> = {}): Record<string, any> {
   return {
     uid: row.uid || "",
@@ -248,6 +264,7 @@ function publicRow(row: Record<string, any>, extra: Record<string, any> = {}): R
     teacherName: row.teacherName || "",
     code: row.role === "teacher" ? (row.code || "") : "",
     stats: cleanStats(row.stats),
+    level: levelOf(row.stats),
     avatarUrl: avatarPath(row),
     createdAt: row.createdAt || "",
     lastSeenAt: row.lastSeenAt || "",
