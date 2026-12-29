@@ -110,15 +110,21 @@
         if (found) {
           var qty = num(found.qty) + num(p.qty || 0);
           var body = { qty: qty };
-          if (p.price != null) body.price = num(p.price);
+          if (p.price != null) body.sellPrice = num(p.price);
           return rest("/rest/v1/" + ITEMS + "?id=eq." + encodeURIComponent(found.id), { method: "PATCH", body: body })
             .then(function () { return ok("«" + name + "» كان موجود — الكمية بقت " + money(qty) + ".", { id: found.id, qty: qty }); });
         }
+        /* شكل الصف زي ما شاشة الصيدلية بتقراه بالحرف:
+           sellPrice · buyPrice · minQty. قبل كده كنا بنكتب price
+           فالشاشة كانت بتعرض 0.00. */
         var row = {
           id: newId("item"),
           name: name,
-          price: num(p.price || 0),
+          barcode: "",
+          buyPrice: num(p.buy || 0),
+          sellPrice: num(p.price || 0),
           qty: num(p.qty || 0),
+          minQty: num(p.min || 0),
           unit: clean(p.unit, 12),
           created_at: new Date().toISOString()
         };
