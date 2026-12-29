@@ -1,0 +1,102 @@
+name: daily-video
+
+# فيديو النشر اليومي — يتولّد كل يوم الصبح وبيتحفظ في المستودع،
+# فبيبقى له رابط MP4 عام على GitHub Pages (مجاني بالكامل، بدون كارت ولا R2):
+#   https://yy01035336255-svg.github.io/core/social/media/latest.mp4
+# ونسخة بتاريخ اليوم: social/media/daily-YYYY-MM-DD.mp4
+# الـworker بياخد الرابط ده في النشر على تيك توك/يوتيوب.
+on:
+  workflow_dispatch:
+    inputs:
+      caption:
+        description: "نص الفيديو (اختياري — الافتراضي كابشن اليوم)"
+        required: false
+  schedule:
+    # ٠٤:٠٠ UTC = ٠٦:٠٠ بتوقيت القاهرة
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-video
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: أدوات
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-ui-core
+          pip install --quiet pillow
+
+      - name: نص اليوم
+        env:
+          CAPTION_INPUT: ${{ inputs.caption }}
+        run: |
+          python3 - <<'PY'
+          import os, json, datetime
+          caption = (os.environ.get("CAPTION_INPUT") or "").strip()
+          if not caption:
+              # نفس بنك الأفكار اللي في الـworker — بيدور بالتاريخ
+              ideas = [
+                  "كل يوم ببني أداة صغيرة بتوفّر وقت.\n\nالنهاردة: أداة بتجمّع أرقامك في رسالة واحدة توصلك أول ما تصحى.",
+                  "الشغل اليدوي المتكرر هو اللي بياكل اليوم.\n\nأي حاجة بتعملها أكتر من مرتين في الأسبوع، اعملها أداة مرة واحدة.",
+                  "مش عايز ذكاء اصطناعي يكتبلك كل حاجة.\n\nعايزه يخلّص الروتين ويسيبلك القرار.",
+                  "الفكرة اللي في دماغك مش هتتنفذ لوحدها.\n\nاكتبها في سطر واحد، وابدأ بأصغر نسخة تشتغل.",
+                  "لو أرقام شغلك متفرقة على ٥ تطبيقات، انت مش عارف حاجة.\n\nلمّها في لوحة واحدة وشوفها كل صبح.",
+              ]
+              day = datetime.date.today()
+              caption = ideas[day.toordinal() % len(ideas)]
+          open("caption.txt", "w", encoding="utf-8").write(caption)
+          print(caption[:120])
+          PY
+
+      - name: كادر الفيديو
+        run: python3 social/render.py "$(cat caption.txt)" "مستر يوسف" frame.png
+
+      - name: MP4
+        run: |
+          DAY=$(date -u +%Y-%m-%d)
+          mkdir -p social/media
+          ffmpeg -y -loglevel error -loop 1 -i frame.png -t 6 -r 30 \
+            -vf "fade=t=in:st=0:d=0.6,format=yuv420p" \
+            -c:v libx264 -preset veryfast -crf 25 -movflags +faststart social/media/daily-$DAY.mp4
+          cp social/media/daily-$DAY.mp4 social/media/latest.mp4
+          SIZE=$(stat -c%s social/media/latest.mp4)
+          python3 - "$DAY" "$SIZE" <<'PY'
+          import json, sys, datetime, os
+          day, size = sys.argv[1], int(sys.argv[2])
+          path = "social/media/index.json"
+          data = {"latest": "latest.mp4", "items": []}
+          if os.path.exists(path):
+              try: data = json.load(open(path))
+              except Exception: pass
+          items = [i for i in data.get("items", []) if i.get("date") != day]
+          items.append({"date": day, "file": "daily-%s.mp4" % day, "bytes": size, "seconds": 6})
+          items.sort(key=lambda i: i.get("date", ""), reverse=True)
+          data["items"] = items[:30]
+          data["updated_at"] = datetime.datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+          json.dump(data, open(path, "w"), ensure_ascii=False, indent=2)
+          print(day, size)
+          PY
+
+      - name: حفظ في المستودع
+        run: |
+          git config user.name "daily-video"
+          git config user.email "yy01035336255@gmail.com"
+          git add social/media/latest.mp4 social/media/daily-*.mp4 social/media/index.json
+          if git diff --cached --quiet; then
+            echo "مفيش تغيير — الفيديو موجود بالفعل."
+            exit 0
+          fi
+          git commit -m "فيديو النشر اليومي $(date -u +%Y-%m-%d) [skip ci]"
+          git push

@@ -54,8 +54,13 @@ console.log("\n[4] خطط النشر (dry)");
 {
   const ctx = (creds, meta, p) => ({ creds, meta, post: p, live: false, json: stub({}), bytes: async () => ({ ok: false, status: 0, buffer: null, type: "", size: 0, error: "no" }) });
 
-  const tk = await providerOf("tiktok", "oauth").plan(ctx({ client_key: "k", client_secret: "s", access_token: "a" }, {}, post));
-  ok(tk.steps.length >= 1 && tk.steps[0].url.indexOf("publish/video/init") !== -1, "تيك توك: بيبدأ من publish/video/init");
+  const ctxBytes = (creds, meta, p) => ({ creds, meta, post: p, live: false, json: stub({}), bytes: async () => ({ ok: true, status: 200, buffer: new ArrayBuffer(1024), type: "video/mp4", size: 1024 }) });
+  const tk = await providerOf("tiktok", "oauth").plan(ctxBytes({ client_key: "k", client_secret: "s", access_token: "a" }, {}, post));
+  ok(tk.steps.length === 2 && tk.steps[0].url.indexOf("publish/video/init") !== -1, "تيك توك: بيبدأ من publish/video/init", tk.error);
+  ok(tk.steps[1] && tk.steps[1].method === "PUT", "تيك توك: بيرفع الملف بنفسه (FILE_UPLOAD) مش محتاج دومين متحقَّق");
+  ok(tk.steps[0].body.source_info.source === "FILE_UPLOAD" && tk.steps[0].body.source_info.video_size === 1024, "تيك توك: source_info فيها الحجم الصح");
+  const tkPull = await providerOf("tiktok", "oauth").plan(ctxBytes({ client_key: "k", client_secret: "s", access_token: "a" }, { source: "pull" }, post));
+  ok(tkPull.steps.length === 1 && tkPull.steps[0].body.source_info.source === "PULL_FROM_URL", "تيك توك: وضع PULL لو اتحط في الإعدادات");
   const tkNoVideo = await providerOf("tiktok", "oauth").plan(ctx({ access_token: "a" }, {}, { ...post, video_url: "" }));
   ok(!!tkNoVideo.error, "تيك توك من غير فيديو: بيقول السبب", tkNoVideo.error);
 

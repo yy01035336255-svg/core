@@ -484,6 +484,16 @@ const facebookUserToken: Provider = {
 
 /* ---------- تيك توك ---------- */
 
+function tiktokPostInfo(c: ProviderCtx) {
+  return {
+    title: String(c.post.caption || "").slice(0, 2200),
+    privacy_level: String(c.meta.privacy || "SELF_ONLY"),
+    disable_comment: false,
+    disable_duet: false,
+    disable_stitch: false,
+  };
+}
+
 const tiktokOauth: Provider = {
   id: "oauth",
   label: "تيك توك OAuth",
@@ -498,7 +508,7 @@ const tiktokOauth: Provider = {
     "نوع التوكن: OAuth access_token + refresh_token (Login Kit).",
     "الصلاحيات: video.publish (نشر مباشر) وvideo.list + user.info.stats للإحصائيات.",
     "مراجعة المنصة: **مطلوبة** للنشر العام. قبل المراجعة، أي فيديو بيطلع SELF_ONLY (خاص بيك) — ده قيد تيك توك نفسه مش عندنا.",
-    "مصدر الفيديو: PULL_FROM_URL بيلزمه دومين متحقَّق في التطبيق (URL properties). البديل: رفع الملف مباشرة (FILE_UPLOAD).",
+    "مصدر الفيديو: افتراضيًا رفع مباشر (FILE_UPLOAD) — مش محتاج دومين متحقَّق. لو عايز PULL_FROM_URL، حط source = pull في إعدادات المزوّد ودومين الفيديو لازم يكون متحقَّق في التطبيق.",
   ],
   metaFields: [
     { key: "privacy", label: "الخصوصية", hint: "SELF_ONLY افتراضي لحد المراجعة، بعدها PUBLIC_TO_EVERYONE" },
@@ -545,26 +555,41 @@ const tiktokOauth: Provider = {
     if (!c.post.video_url) return { steps: [], error: "تيك توك بياخد فيديو بس — مفيش رابط فيديو في المنشور." };
     const r = await (this as any).refresh(c);
     if (!r.token) return { steps: [], error: r.error };
+    const mode = String(c.meta.source || "upload");
+    if (mode === "pull") {
+      return {
+        steps: [
+          {
+            label: "بدء نشر فيديو (بيسحب من الرابط)",
+            method: "POST",
+            url: "https://open.tiktokapis.com/v2/post/publish/video/init/",
+            headers: { Authorization: "Bearer ••••", "Content-Type": "application/json; charset=UTF-8" },
+            body: {
+              post_info: tiktokPostInfo(c),
+              source_info: { source: "PULL_FROM_URL", video_url: c.post.video_url },
+            },
+            note: "الدومين بتاع الفيديو لازم يكون متحقَّق في تطبيق تيك توك",
+          },
+        ],
+        credsUpdate: r.credsUpdate,
+      };
+    }
+    const media = await c.bytes(c.post.video_url);
+    if (!media.ok || !media.buffer) return { steps: [], error: "مش قادر أحمّل الفيديو من الرابط: " + (media.error || ("HTTP " + media.status)) };
     return {
       steps: [
         {
-          label: "بدء نشر فيديو",
+          label: "بدء نشر فيديو (رفع مباشر من عندنا)",
           method: "POST",
           url: "https://open.tiktokapis.com/v2/post/publish/video/init/",
           headers: { Authorization: "Bearer ••••", "Content-Type": "application/json; charset=UTF-8" },
           body: {
-            post_info: {
-              title: String(c.post.caption || "").slice(0, 2200),
-              privacy_level: String(c.meta.privacy || "SELF_ONLY"),
-              disable_comment: false,
-              disable_duet: false,
-              disable_stitch: false,
-            },
-            source_info: { source: "PULL_FROM_URL", video_url: c.post.video_url },
+            post_info: tiktokPostInfo(c),
+            source_info: { source: "FILE_UPLOAD", video_size: media.size, chunk_size: media.size, total_chunk_count: 1 },
           },
-          note: "الدومين بتاع الفيديو لازم يكون متحقَّق في تطبيق تيك توك",
+          note: "مش محتاج دومين متحقَّق — بنرفع الملف بنفسنا",
         },
-        { label: "متابعة حالة النشر", method: "POST", url: "https://open.tiktokapis.com/v2/post/publish/status/fetch/", headers: { Authorization: "Bearer ••••" }, body: { publish_id: "<من الخطوة اللي قبلها>" } },
+        { label: "رفع الفيديو (" + Math.round(media.size / 1024) + " كيلو)", method: "PUT", url: "<upload_url من الخطوة اللي قبلها>", headers: { "Content-Type": media.type || "video/mp4", "Content-Range": "bytes 0-" + (media.size - 1) + "/" + media.size }, note: "بيانات الفيديو" },
       ],
       credsUpdate: r.credsUpdate,
     };
@@ -573,19 +598,18 @@ const tiktokOauth: Provider = {
     const done: StepView[] = [];
     const r = await (this as any).refresh(c);
     if (!r.token) return { ok: false, detail: r.error || "توكن تيك توك مش شغال.", steps: done };
+    const mode = String(c.meta.source || "upload");
+    let source: any = { source: "PULL_FROM_URL", video_url: c.post.video_url };
+    let media: any = null;
+    if (mode !== "pull") {
+      media = await c.bytes(c.post.video_url || "");
+      if (!media.ok || !media.buffer) return { ok: false, detail: "مش قادر أحمّل الفيديو من الرابط: " + (media.error || ""), steps: done, credsUpdate: r.credsUpdate };
+      source = { source: "FILE_UPLOAD", video_size: media.size, chunk_size: media.size, total_chunk_count: 1 };
+    }
     const init = await c.json("https://open.tiktokapis.com/v2/post/publish/video/init/", {
       method: "POST",
       headers: { Authorization: "Bearer " + r.token, "Content-Type": "application/json; charset=UTF-8" },
-      body: JSON.stringify({
-        post_info: {
-          title: String(c.post.caption || "").slice(0, 2200),
-          privacy_level: String(c.meta.privacy || "SELF_ONLY"),
-          disable_comment: false,
-          disable_duet: false,
-          disable_stitch: false,
-        },
-        source_info: { source: "PULL_FROM_URL", video_url: c.post.video_url },
-      }),
+      body: JSON.stringify({ post_info: tiktokPostInfo(c), source_info: source }),
     });
     done.push(viewOf({ label: "بدء نشر فيديو", method: "POST", url: "https://open.tiktokapis.com/v2/post/publish/video/init/" }, init.status, init.body));
     const errCode = init.body && init.body.error && init.body.error.code;
@@ -596,6 +620,26 @@ const tiktokOauth: Provider = {
       return { ok: false, detail: failText("تيك توك", init) + hint, steps: done, status: init.status, credsUpdate: r.credsUpdate };
     }
     const publishId = String((init.body && init.body.data && init.body.data.publish_id) || "");
+    const uploadUrl = String((init.body && init.body.data && init.body.data.upload_url) || "");
+    if (media && media.buffer) {
+      if (!uploadUrl) return { ok: false, detail: "تيك توك مدّاش رابط رفع — جرّب تاني.", steps: done, status: init.status, credsUpdate: r.credsUpdate };
+      try {
+        const put = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": media.type || "video/mp4",
+            "Content-Range": "bytes 0-" + (media.size - 1) + "/" + media.size,
+          },
+          body: media.buffer,
+        });
+        let body: any = null;
+        try { body = await put.json(); } catch { body = null; }
+        done.push(viewOf({ label: "رفع الفيديو", method: "PUT", url: uploadUrl }, put.status, body));
+        if (!put.ok) return { ok: false, detail: "رفع الفيديو على تيك توك فشل (HTTP " + put.status + ").", steps: done, status: put.status, credsUpdate: r.credsUpdate };
+      } catch (error: any) {
+        return { ok: false, detail: "رفع الفيديو وقع: " + String((error && error.message) || error), steps: done, credsUpdate: r.credsUpdate };
+      }
+    }
     return {
       ok: true,
       status: init.status,

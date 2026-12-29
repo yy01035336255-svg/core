@@ -96,9 +96,13 @@ function pickIdea(day: string): { title: string; caption: string } {
   return IDEAS[index];
 }
 
+export /* الفيديو الافتراضي: بيتولّد كل يوم على GitHub Actions وبيتحفظ على Pages (مجاني) */
+const DEFAULT_MEDIA = "https://yy01035336255-svg.github.io/core/social/media/latest.mp4";
+
 export function buildPost(settings: SettingsRow, day: string): { post: Post; source: string } {
   const idea = pickIdea(day);
-  const media = Array.isArray(settings.post.media) ? settings.post.media.filter(Boolean) : [];
+  const configured = Array.isArray(settings.post.media) ? settings.post.media.filter(Boolean) : [];
+  const media = configured.length ? configured : [DEFAULT_MEDIA];
   const index = media.length ? Math.abs(Number(String(day).replace(/-/g, ""))) % media.length : -1;
   const picked = index >= 0 ? String(media[index]) : "";
   const isVideo = /\.(mp4|mov|m4v|webm)(\?|$)/i.test(picked);

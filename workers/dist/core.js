@@ -48297,6 +48297,15 @@ var facebookUserToken = {
     };
   }
 };
+function tiktokPostInfo(c) {
+  return {
+    title: String(c.post.caption || "").slice(0, 2200),
+    privacy_level: String(c.meta.privacy || "SELF_ONLY"),
+    disable_comment: false,
+    disable_duet: false,
+    disable_stitch: false
+  };
+}
 var tiktokOauth = {
   id: "oauth",
   label: "\u062A\u064A\u0643 \u062A\u0648\u0643 OAuth",
@@ -48311,7 +48320,7 @@ var tiktokOauth = {
     "\u0646\u0648\u0639 \u0627\u0644\u062A\u0648\u0643\u0646: OAuth access_token + refresh_token (Login Kit).",
     "\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A: video.publish (\u0646\u0634\u0631 \u0645\u0628\u0627\u0634\u0631) \u0648video.list + user.info.stats \u0644\u0644\u0625\u062D\u0635\u0627\u0626\u064A\u0627\u062A.",
     "\u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0645\u0646\u0635\u0629: **\u0645\u0637\u0644\u0648\u0628\u0629** \u0644\u0644\u0646\u0634\u0631 \u0627\u0644\u0639\u0627\u0645. \u0642\u0628\u0644 \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629\u060C \u0623\u064A \u0641\u064A\u062F\u064A\u0648 \u0628\u064A\u0637\u0644\u0639 SELF_ONLY (\u062E\u0627\u0635 \u0628\u064A\u0643) \u2014 \u062F\u0647 \u0642\u064A\u062F \u062A\u064A\u0643 \u062A\u0648\u0643 \u0646\u0641\u0633\u0647 \u0645\u0634 \u0639\u0646\u062F\u0646\u0627.",
-    "\u0645\u0635\u062F\u0631 \u0627\u0644\u0641\u064A\u062F\u064A\u0648: PULL_FROM_URL \u0628\u064A\u0644\u0632\u0645\u0647 \u062F\u0648\u0645\u064A\u0646 \u0645\u062A\u062D\u0642\u064E\u0651\u0642 \u0641\u064A \u0627\u0644\u062A\u0637\u0628\u064A\u0642 (URL properties). \u0627\u0644\u0628\u062F\u064A\u0644: \u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641 \u0645\u0628\u0627\u0634\u0631\u0629 (FILE_UPLOAD)."
+    "\u0645\u0635\u062F\u0631 \u0627\u0644\u0641\u064A\u062F\u064A\u0648: \u0627\u0641\u062A\u0631\u0627\u0636\u064A\u064B\u0627 \u0631\u0641\u0639 \u0645\u0628\u0627\u0634\u0631 (FILE_UPLOAD) \u2014 \u0645\u0634 \u0645\u062D\u062A\u0627\u062C \u062F\u0648\u0645\u064A\u0646 \u0645\u062A\u062D\u0642\u064E\u0651\u0642. \u0644\u0648 \u0639\u0627\u064A\u0632 PULL_FROM_URL\u060C \u062D\u0637 source = pull \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0648\u062F\u0648\u0645\u064A\u0646 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u062A\u062D\u0642\u064E\u0651\u0642 \u0641\u064A \u0627\u0644\u062A\u0637\u0628\u064A\u0642."
   ],
   metaFields: [
     { key: "privacy", label: "\u0627\u0644\u062E\u0635\u0648\u0635\u064A\u0629", hint: "SELF_ONLY \u0627\u0641\u062A\u0631\u0627\u0636\u064A \u0644\u062D\u062F \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629\u060C \u0628\u0639\u062F\u0647\u0627 PUBLIC_TO_EVERYONE" }
@@ -48358,26 +48367,41 @@ var tiktokOauth = {
     if (!c.post.video_url) return { steps: [], error: "\u062A\u064A\u0643 \u062A\u0648\u0643 \u0628\u064A\u0627\u062E\u062F \u0641\u064A\u062F\u064A\u0648 \u0628\u0633 \u2014 \u0645\u0641\u064A\u0634 \u0631\u0627\u0628\u0637 \u0641\u064A\u062F\u064A\u0648 \u0641\u064A \u0627\u0644\u0645\u0646\u0634\u0648\u0631." };
     const r = await this.refresh(c);
     if (!r.token) return { steps: [], error: r.error };
+    const mode = String(c.meta.source || "upload");
+    if (mode === "pull") {
+      return {
+        steps: [
+          {
+            label: "\u0628\u062F\u0621 \u0646\u0634\u0631 \u0641\u064A\u062F\u064A\u0648 (\u0628\u064A\u0633\u062D\u0628 \u0645\u0646 \u0627\u0644\u0631\u0627\u0628\u0637)",
+            method: "POST",
+            url: "https://open.tiktokapis.com/v2/post/publish/video/init/",
+            headers: { Authorization: "Bearer \u2022\u2022\u2022\u2022", "Content-Type": "application/json; charset=UTF-8" },
+            body: {
+              post_info: tiktokPostInfo(c),
+              source_info: { source: "PULL_FROM_URL", video_url: c.post.video_url }
+            },
+            note: "\u0627\u0644\u062F\u0648\u0645\u064A\u0646 \u0628\u062A\u0627\u0639 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u062A\u062D\u0642\u064E\u0651\u0642 \u0641\u064A \u062A\u0637\u0628\u064A\u0642 \u062A\u064A\u0643 \u062A\u0648\u0643"
+          }
+        ],
+        credsUpdate: r.credsUpdate
+      };
+    }
+    const media = await c.bytes(c.post.video_url);
+    if (!media.ok || !media.buffer) return { steps: [], error: "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0645\u0651\u0644 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0646 \u0627\u0644\u0631\u0627\u0628\u0637: " + (media.error || "HTTP " + media.status) };
     return {
       steps: [
         {
-          label: "\u0628\u062F\u0621 \u0646\u0634\u0631 \u0641\u064A\u062F\u064A\u0648",
+          label: "\u0628\u062F\u0621 \u0646\u0634\u0631 \u0641\u064A\u062F\u064A\u0648 (\u0631\u0641\u0639 \u0645\u0628\u0627\u0634\u0631 \u0645\u0646 \u0639\u0646\u062F\u0646\u0627)",
           method: "POST",
           url: "https://open.tiktokapis.com/v2/post/publish/video/init/",
           headers: { Authorization: "Bearer \u2022\u2022\u2022\u2022", "Content-Type": "application/json; charset=UTF-8" },
           body: {
-            post_info: {
-              title: String(c.post.caption || "").slice(0, 2200),
-              privacy_level: String(c.meta.privacy || "SELF_ONLY"),
-              disable_comment: false,
-              disable_duet: false,
-              disable_stitch: false
-            },
-            source_info: { source: "PULL_FROM_URL", video_url: c.post.video_url }
+            post_info: tiktokPostInfo(c),
+            source_info: { source: "FILE_UPLOAD", video_size: media.size, chunk_size: media.size, total_chunk_count: 1 }
           },
-          note: "\u0627\u0644\u062F\u0648\u0645\u064A\u0646 \u0628\u062A\u0627\u0639 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u062A\u062D\u0642\u064E\u0651\u0642 \u0641\u064A \u062A\u0637\u0628\u064A\u0642 \u062A\u064A\u0643 \u062A\u0648\u0643"
+          note: "\u0645\u0634 \u0645\u062D\u062A\u0627\u062C \u062F\u0648\u0645\u064A\u0646 \u0645\u062A\u062D\u0642\u064E\u0651\u0642 \u2014 \u0628\u0646\u0631\u0641\u0639 \u0627\u0644\u0645\u0644\u0641 \u0628\u0646\u0641\u0633\u0646\u0627"
         },
-        { label: "\u0645\u062A\u0627\u0628\u0639\u0629 \u062D\u0627\u0644\u0629 \u0627\u0644\u0646\u0634\u0631", method: "POST", url: "https://open.tiktokapis.com/v2/post/publish/status/fetch/", headers: { Authorization: "Bearer \u2022\u2022\u2022\u2022" }, body: { publish_id: "<\u0645\u0646 \u0627\u0644\u062E\u0637\u0648\u0629 \u0627\u0644\u0644\u064A \u0642\u0628\u0644\u0647\u0627>" } }
+        { label: "\u0631\u0641\u0639 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 (" + Math.round(media.size / 1024) + " \u0643\u064A\u0644\u0648)", method: "PUT", url: "<upload_url \u0645\u0646 \u0627\u0644\u062E\u0637\u0648\u0629 \u0627\u0644\u0644\u064A \u0642\u0628\u0644\u0647\u0627>", headers: { "Content-Type": media.type || "video/mp4", "Content-Range": "bytes 0-" + (media.size - 1) + "/" + media.size }, note: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0641\u064A\u062F\u064A\u0648" }
       ],
       credsUpdate: r.credsUpdate
     };
@@ -48386,19 +48410,18 @@ var tiktokOauth = {
     const done = [];
     const r = await this.refresh(c);
     if (!r.token) return { ok: false, detail: r.error || "\u062A\u0648\u0643\u0646 \u062A\u064A\u0643 \u062A\u0648\u0643 \u0645\u0634 \u0634\u063A\u0627\u0644.", steps: done };
+    const mode = String(c.meta.source || "upload");
+    let source = { source: "PULL_FROM_URL", video_url: c.post.video_url };
+    let media = null;
+    if (mode !== "pull") {
+      media = await c.bytes(c.post.video_url || "");
+      if (!media.ok || !media.buffer) return { ok: false, detail: "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0645\u0651\u0644 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0646 \u0627\u0644\u0631\u0627\u0628\u0637: " + (media.error || ""), steps: done, credsUpdate: r.credsUpdate };
+      source = { source: "FILE_UPLOAD", video_size: media.size, chunk_size: media.size, total_chunk_count: 1 };
+    }
     const init = await c.json("https://open.tiktokapis.com/v2/post/publish/video/init/", {
       method: "POST",
       headers: { Authorization: "Bearer " + r.token, "Content-Type": "application/json; charset=UTF-8" },
-      body: JSON.stringify({
-        post_info: {
-          title: String(c.post.caption || "").slice(0, 2200),
-          privacy_level: String(c.meta.privacy || "SELF_ONLY"),
-          disable_comment: false,
-          disable_duet: false,
-          disable_stitch: false
-        },
-        source_info: { source: "PULL_FROM_URL", video_url: c.post.video_url }
-      })
+      body: JSON.stringify({ post_info: tiktokPostInfo(c), source_info: source })
     });
     done.push(viewOf({ label: "\u0628\u062F\u0621 \u0646\u0634\u0631 \u0641\u064A\u062F\u064A\u0648", method: "POST", url: "https://open.tiktokapis.com/v2/post/publish/video/init/" }, init.status, init.body));
     const errCode = init.body && init.body.error && init.body.error.code;
@@ -48407,6 +48430,30 @@ var tiktokOauth = {
       return { ok: false, detail: failText("\u062A\u064A\u0643 \u062A\u0648\u0643", init) + hint, steps: done, status: init.status, credsUpdate: r.credsUpdate };
     }
     const publishId = String(init.body && init.body.data && init.body.data.publish_id || "");
+    const uploadUrl = String(init.body && init.body.data && init.body.data.upload_url || "");
+    if (media && media.buffer) {
+      if (!uploadUrl) return { ok: false, detail: "\u062A\u064A\u0643 \u062A\u0648\u0643 \u0645\u062F\u0651\u0627\u0634 \u0631\u0627\u0628\u0637 \u0631\u0641\u0639 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.", steps: done, status: init.status, credsUpdate: r.credsUpdate };
+      try {
+        const put = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": media.type || "video/mp4",
+            "Content-Range": "bytes 0-" + (media.size - 1) + "/" + media.size
+          },
+          body: media.buffer
+        });
+        let body = null;
+        try {
+          body = await put.json();
+        } catch {
+          body = null;
+        }
+        done.push(viewOf({ label: "\u0631\u0641\u0639 \u0627\u0644\u0641\u064A\u062F\u064A\u0648", method: "PUT", url: uploadUrl }, put.status, body));
+        if (!put.ok) return { ok: false, detail: "\u0631\u0641\u0639 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0639\u0644\u0649 \u062A\u064A\u0643 \u062A\u0648\u0643 \u0641\u0634\u0644 (HTTP " + put.status + ").", steps: done, status: put.status, credsUpdate: r.credsUpdate };
+      } catch (error) {
+        return { ok: false, detail: "\u0631\u0641\u0639 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0648\u0642\u0639: " + String(error && error.message || error), steps: done, credsUpdate: r.credsUpdate };
+      }
+    }
     return {
       ok: true,
       status: init.status,
@@ -48885,9 +48932,11 @@ function pickIdea(day) {
   const index = Math.abs(Number(String(day).replace(/-/g, ""))) % IDEAS.length;
   return IDEAS[index];
 }
+var DEFAULT_MEDIA = "https://yy01035336255-svg.github.io/core/social/media/latest.mp4";
 function buildPost(settings, day) {
   const idea = pickIdea(day);
-  const media = Array.isArray(settings.post.media) ? settings.post.media.filter(Boolean) : [];
+  const configured = Array.isArray(settings.post.media) ? settings.post.media.filter(Boolean) : [];
+  const media = configured.length ? configured : [DEFAULT_MEDIA];
   const index = media.length ? Math.abs(Number(String(day).replace(/-/g, ""))) % media.length : -1;
   const picked = index >= 0 ? String(media[index]) : "";
   const isVideo = /\.(mp4|mov|m4v|webm)(\?|$)/i.test(picked);
