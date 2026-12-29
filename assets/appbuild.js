@@ -43,13 +43,17 @@
     } catch (error) { return ""; }
   }
 
-  function askSite(brief) {
+  /* نداء واحد بمهلة ٤٥ ثانية — عشان الفعل ما يعلّقش لو الموديل اتأخر */
+  function askOnce(brief) {
     var token = sessionToken();
     var headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 45000);
     return fetch(WORKER + "/api/model/generate", {
       method: "POST",
       headers: headers,
+      signal: ctrl ? ctrl.signal : undefined,
       body: JSON.stringify({
         prompt: SITE_SYSTEM + "\n\nاعمل التطبيق/الموقع ده كامل:\n" + brief + "\n\nلازم ملف واحد جاهز يفتح في المتصفح على طول، ومحتواه حقيقي وبيشتغل من غير نت.",
         provider: "gemini"
@@ -59,12 +63,35 @@
         if (!out.d || !out.d.ok) throw new Error((out.d && (out.d.error || out.d.message)) || ("HTTP " + out.status));
         var html = String(out.d.text || "").trim().replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim();
         if (html.indexOf("<") > 0) html = html.slice(html.indexOf("<"));
-        if (html.length < 200 || html.toLowerCase().indexOf("<html") === -1) throw new Error("الموديل رجّع صفحة مش كاملة — جرب تاني بوصف أوضح.");
+        if (html.length < 200 || html.toLowerCase().indexOf("<html") === -1) throw new Error("الموديل رجّع صفحة مش كاملة.");
         return html;
-      });
+      })
+      .then(function (html) { clearTimeout(timer); return html; }, function (error) { clearTimeout(timer); throw error; });
   }
 
-  function publishSite(html, slug) {
+  /* محاولتين كحد أقصى — لو الاتنين وقعوا، رسالة واضحة للمستخدم */
+  function askSite(brief) {
+    return askOnce(brief).catch(function () { return askOnce(brief); });
+  }
+
+  /* النشر: CorePath.publish (GitHub Pages على حساب صاحب المنصة) الأول —
+     ده المسار اللي بيطلّع لينك من غير ما صاحب المنصة يفتح حاجة.
+     لو مفيش توكن GitHub، بنجرّب /cf_publish، ولو ده رفض (عضو) بنقول السبب. */
+  function publishViaGitHub(html, slug) {
+    var P = root.CorePath;
+    if (!P || typeof P.publish !== "function") return Promise.reject(new Error("no_corepath"));
+    var token = "";
+    try { token = String(P.ghToken() || ""); } catch (error) { token = ""; }
+    var ready = token
+      ? Promise.resolve(token)
+      : (root.YC && root.YC.ghToken && root.YC.ghToken.load ? Promise.resolve(root.YC.ghToken.load()).catch(function () { return ""; }) : Promise.resolve(""));
+    return ready.then(function (tok) {
+      if (!tok) return Promise.reject(new Error("no_gh_token"));
+      return P.publish(html, slug);
+    });
+  }
+
+  function publishViaWorker(html, slug) {
     var token = sessionToken();
     var headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = "Bearer " + token;
@@ -75,9 +102,21 @@
     }).then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
       .then(function (out) {
         if (out.status === 401) throw new Error("النشر محتاج تسجيل دخول من ⚙️.");
-        if (out.status === 403) throw new Error("النشر متاح لحساب صاحب المنصة بس — التطبيق اتبنى بس مش اتنشر من الحساب ده.");
+        if (out.status === 403) throw new Error("owner_only");
         if (!out.d || !out.d.ok) throw new Error("النشر فشل: " + String((out.d && (out.d.hint || out.d.detail || out.d.error)) || ("HTTP " + out.status)).slice(0, 140));
         return String(out.d.url || "");
+      });
+  }
+
+  function publishSite(html, slug) {
+    return publishViaGitHub(html, slug)
+      .then(function (out) { return String((out && out.url) || ""); })
+      .catch(function () {
+        return publishViaWorker(html, slug).catch(function (error) {
+          var why = String((error && error.message) || "خطأ");
+          if (why === "owner_only") throw new Error("النشر محتاج حساب صاحب المنصة — التطبيق اتبنى بس مش اتنشر من الحساب ده.");
+          throw error;
+        });
       });
   }
 
