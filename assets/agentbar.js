@@ -204,6 +204,57 @@
     if (save) set(K_POS, JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y) }));
   }
 
+  /* ---------- الأورب ميزحمش زرار ----------
+     لو الأورب واقف فوق زرار/لينك، بيتراجع لفوق أول. لو مفيش مكان فاضي
+     بيسيب الدوسة تعدّي (شفاف شوية) ويرجع أول ما الزحمة تروح.
+     الشكل والحجم ثابتين — اللي بيتغير مكانه بس وقت الزحمة. (٢٩/١٢/٢٠٢٦) */
+  var orbBusy = false;
+
+  function orbHits() {
+    if (!orbWrap) return null;
+    var r = orbWrap.getBoundingClientRect();
+    if (!r.width) return null;
+    var els = doc.querySelectorAll("button, a, input, select, textarea, [role=button]");
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (orbWrap.contains(e)) continue;
+      var er = e.getBoundingClientRect();
+      if (er.width < 2 || er.height < 2) continue;
+      if (er.right <= r.left + 2 || er.left >= r.right - 2) continue;
+      if (er.bottom <= r.top + 2 || er.top >= r.bottom - 2) continue;
+      return e;
+    }
+    return null;
+  }
+
+  function avoidOrb() {
+    if (!orbWrap || orbBusy) return;
+    orbBusy = true;
+    try {
+      var v = vp();
+      var base = savedPos();
+      if (!base) base = { x: 16, y: v.h - ORB - 96 };
+      var p = clampPos(base.x, base.y);
+      var tries = 0;
+      while (tries < 5) {
+        orbWrap.style.left = Math.round(p.x) + "px";
+        orbWrap.style.top = Math.round(p.y) + "px";
+        if (!orbHits()) break;
+        var next = clampPos(p.x, p.y - (ORB + 14));
+        if (next.y === p.y) break;
+        p = next;
+        tries++;
+      }
+      if (orbHits()) {
+        orbWrap.style.left = Math.round(p.x) + "px";
+        orbWrap.style.top = Math.round(p.y) + "px";
+        orbWrap.setAttribute("data-yield", "1");
+      } else {
+        orbWrap.removeAttribute("data-yield");
+      }
+    } catch (e) {} finally { orbBusy = false; }
+  }
+
   function placeOrb() {
     if (!orbWrap) return;
     var v = vp();
@@ -213,6 +264,7 @@
       p = { x: 16, y: v.h - ORB - 96 };
     }
     moveOrb(p.x, p.y, false);
+    avoidOrb();
   }
 
   function buildOrb() {
@@ -294,6 +346,7 @@
     orbWrap.appendChild(orbX);
     doc.body.appendChild(orbWrap);
     placeOrb();
+    watchOrb();
   }
 
   function orbTap() {
@@ -1420,6 +1473,18 @@
   }
 
   /* ---------- التشغيل ---------- */
+
+  var orbTick = false;
+  function watchOrb() {
+    try {
+      root.addEventListener("scroll", function () {
+        if (orbTick) return;
+        orbTick = true;
+        setTimeout(function () { orbTick = false; avoidOrb(); }, 120);
+      }, { passive: true });
+      root.addEventListener("resize", function () { avoidOrb(); }, { passive: true });
+    } catch (e) {}
+  }
 
   function boot() {
     if (!doc.body) {
