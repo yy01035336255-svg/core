@@ -38,7 +38,7 @@ export const ACADEMY_ACTIONS = [
   "health", "me", "save", "progress", "join", "leave",
   "students", "users", "set-role", "assign", "reset-progress", "delete-user",
   "site", "save-site", "save-image", "img", "avatar",
-  "stats", "notifications", "activity", "uploads", "grading",
+  "stats", "notifications", "activity", "uploads", "grading", "library-open",
 ];
 
 /* حدود الحجم — مستند Firestore أقصى حاجة فيه ١ ميجا.
@@ -324,6 +324,7 @@ const ACTIVITY = "academy_activity";
 const UPLOADS = "academy_uploads";
 const QUIZ_KEYS = "academy_quiz_keys";
 const QUIZ_TRIES = "academy_quiz_attempts";
+const LIBOPEN = "academy_library_opens";
 
 async function aggValue(env: any, coll: string, where: { field: string; value: unknown } | null, agg: Record<string, unknown>): Promise<number> {
   const structuredQuery: Record<string, any> = { from: [{ collectionId: coll }] };
@@ -597,6 +598,11 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
       if ((e as any)?.code === "quota_exhausted") throw e;
       partial.push("stats.certs");
     }
+    let libraryOpens: number | null = null;
+    try { libraryOpens = await countAgg(env, LIBOPEN); } catch (e) {
+      if ((e as any)?.code === "quota_exhausted") throw e;
+      partial.push("library_opens");
+    }
     let lastActivity: string | null = null;
     try {
       const res = await fsJson(env, ":runQuery", {
@@ -617,8 +623,9 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
       certs,
       avgLessonsDone: avg,
       lastActivity,
-      libraryUsage: null,
-      note: "استخدام المكتبة مش متتبَّع لحد دلوقتي — محتاج تسجيل فتح العناصر.",
+      libraryOpens,
+      libraryUsage: libraryOpens,
+      note: libraryOpens === null ? "استخدام المكتبة مش متتبَّع — تسجيل الفتح مش شغال." : "استخدام المكتبة = عدد مرات فتح عناصر المكتبة.",
       partial,
       at: nowISO(),
     });
@@ -710,6 +717,21 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
       });
     } catch (e) { /* المحاولة مش حرجة */ }
     return json({ ok: true, quizId, score, total, pct, passed, review });
+  }
+
+  /* ---------- فتح عنصر في المكتبة (طالب مسجّل) ---------- */
+  if (action === "library-open") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const itemId = String(body.itemId || "").trim().slice(0, 80);
+    if (!itemId) return json({ error: "item_required" }, 400);
+    const id = docIdOf(String(me.uid) + "-" + itemId + "-" + Date.now());
+    try {
+      await putDoc(env, LIBOPEN, id, { uid: String(me.uid || ""), itemId, at: nowISO() });
+    } catch (e) {
+      if ((e as any)?.code === "quota_exhausted") throw e;
+      return json({ error: "not_recorded" }, 503);
+    }
+    return json({ ok: true });
   }
 
   /* ---------- صاحب المنصة: تغيير دور ---------- */
