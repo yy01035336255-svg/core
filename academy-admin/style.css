@@ -98,5 +98,5 @@ hr.sep{border:0;border-top:1px solid #efe7cf;margin:16px 0}
 
 /* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس */
 @media (min-width:1280px){
-  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:78ch}
+  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:68ch}
 }
