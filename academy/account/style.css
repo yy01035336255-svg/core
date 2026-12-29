@@ -30,5 +30,4 @@ dialog{border:0;border-radius:22px;padding:20px;width:min(88vw,360px);margin:aut
 #top{direction:ltr}h1{direction:rtl}.profile{flex-direction:row-reverse}
 
 /* نجمة البادج مرسومة بدل الرمز */
-.badge{display:inline-flex;align-items:center;gap:6px}
-.badge svg.bstar{width:16px;height:16px;stroke-width:2.2}
+.badge svg.bstar{width:15px;height:15px;vertical-align:-2px;margin-inline-end:5px;stroke-width:2.2}
