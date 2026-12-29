@@ -10,7 +10,7 @@
    والقديم يتمسح في activate. لو version.json مش متاح، بنرجع لاسم افتراضي. */
 var CACHE_PREFIX = "core-";
 var CACHE = CACHE_PREFIX + "boot";
-var SHELL = ["./", "index.html", "manifest.webmanifest", "assets/styles.min.css", "assets/logo.svg", "assets/bundle.min.js"];
+var SHELL = ["./", "index.html", "downloads/", "manifest.webmanifest", "assets/styles.min.css", "assets/logo.svg", "assets/bundle.min.js"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(

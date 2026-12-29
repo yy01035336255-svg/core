@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaeb">
+<meta name="color-scheme" content="light">
+<title>التنزيل — كل التطبيقات · مستر يوسف</title>
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#fffdf7; --surface:#fffaeb; --ink:#111111; --muted:#6b6b6b;
+    --line:#f0e9d8; --line2:#e3d9bf; --yellow:#facc15; --ysoft:#fff6d6;
+    --font:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.75;font-size:15px}
+  a{color:inherit}
+  img{max-width:100%}
+
+  /* ---------- هيدر الهوية ---------- */
+  .shell{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .shell__brand{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none}
+  .shell__brand img{width:30px;height:30px;border-radius:8px;flex:0 0 auto}
+  .shell__brand b{font-size:.92rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shell__nav{display:flex;gap:6px;flex:0 0 auto}
+  .shell__nav a{font-size:.76rem;font-weight:700;text-decoration:none;border:1px solid var(--line2);
+    border-radius:999px;padding:4px 10px;background:#fff}
+
+  /* ---------- العنوان ---------- */
+  .head{padding:18px 14px 4px;text-align:center}
+  .head h1{margin:0;font-size:1.24rem;font-weight:900;line-height:1.45}
+  .head p{margin:6px 0 0;color:var(--muted);font-size:.84rem}
+  .strip{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 0;padding:0 10px}
+  .strip span{font-size:.72rem;font-weight:800;background:var(--ysoft);border:1px solid var(--line2);
+    border-radius:999px;padding:3px 10px}
+
+  main{max-width:760px;margin:0 auto;padding:12px 12px 30px}
+  .note{background:var(--ysoft);border:1px solid var(--line2);border-radius:14px;padding:10px 13px;
+    font-size:.8rem;margin:8px 0 4px}
+  h2{font-size:1rem;margin:20px 2px 10px;font-weight:900;display:flex;align-items:center;gap:8px}
+  h2 .n{width:24px;height:24px;border-radius:8px;background:var(--ysoft);border:1.5px solid var(--ink);
+    display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:900;flex:0 0 auto}
+  h2 small{font-size:.72rem;font-weight:600;color:var(--muted)}
+
+  /* ---------- كارت التطبيق ---------- */
+  .app{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 10px;
+    box-shadow:0 1px 2px rgba(16,33,29,.05)}
+  .app__top{display:flex;gap:10px;align-items:flex-start}
+  .ico{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:var(--ysoft);border:1px solid var(--line2);
+    display:flex;align-items:center;justify-content:center}
+  .ico svg{width:24px;height:24px;display:block;stroke:#111;fill:none;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round}
+  .app__t{min-width:0;flex:1 1 auto}
+  .app__t h3{margin:0;font-size:.95rem;font-weight:900;line-height:1.4}
+  .app__t p{margin:2px 0 0;font-size:.79rem;color:#3a3427;line-height:1.7}
+  .app__meta{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 0}
+  .app__meta span{font-size:.68rem;font-weight:700;color:#4a4436;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .btn{display:block;width:100%;margin:10px 0 0;text-align:center;text-decoration:none;
+    background:var(--yellow);color:#111;font-weight:900;font-size:.88rem;
+    border-radius:11px;padding:11px 10px;border:1px solid #e6b800}
+  .btn:active{transform:scale(.99)}
+  .btn.ghost{background:#fff;border-color:var(--line2);color:#111}
+  .btn.off{background:#f4f1e8;border-color:var(--line2);color:#7a7466;font-weight:800}
+
+  /* ---------- قائمة اللي اتعمل ---------- */
+  .grp{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:0 0 10px}
+  .grp h3{margin:2px 0 8px;font-size:.85rem;font-weight:900;color:#3a3427}
+  .row{display:block;text-decoration:none;padding:8px 2px;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:0}
+  .row b{display:block;font-size:.84rem;font-weight:800}
+  .row span{display:block;font-size:.74rem;color:var(--muted);line-height:1.65}
+  .row:active{background:#fff8e0;border-radius:8px}
+
+  .open{background:#fff5f5;border:1px solid #f0d6d6;border-radius:16px;padding:12px 14px;margin:0 0 10px}
+  .open ul{margin:0;padding-inline-start:18px;font-size:.8rem}
+  .open li{margin:0 0 7px}
+  .open li:last-child{margin-bottom:0}
+  .open b{font-weight:900}
+
+  footer{max-width:760px;margin:0 auto;padding:6px 14px 34px;text-align:center;color:var(--muted);font-size:.74rem}
+  footer a{color:#111;font-weight:700}
+  @media (max-width:400px){
+    body{font-size:14.5px}
+    .head h1{font-size:1.12rem}
+    .app{padding:11px}
+    .ico{width:40px;height:40px;border-radius:11px}
+    .ico svg{width:22px;height:22px}
+  }
+</style>
+</head>
+<body>
+
+<header class="shell">
+  <a class="shell__brand" href="../"><img src="../assets/logo.svg" alt="مستر يوسف"><b>مستر يوسف</b></a>
+  <nav class="shell__nav">
+    <a href="../">اللوحة</a>
+    <a href="../apps/review/">مراجعة ٣١</a>
+  </nav>
+</header>
+
+<div class="head">
+  <h1>التنزيل — كل التطبيقات في مكان واحد</h1>
+  <p>نزّل من هنا يوم ٣١ ديسمبر · كل ملف متحقَّق إنه موجود ويفتح</p>
+  <div class="strip">
+    <span>١٣ ملف</span>
+    <span>١١ تطبيق أندرويد</span>
+    <span>٢ ملف نشر</span>
+    <span>تحقّق: ٢٩ ديسمبر</span>
+  </div>
+</div>
+
+<main>
+  <div class="note">
+    <b>التثبيت في خطوة واحدة:</b> اضغط «نزّل» ← افتح الملف ← «تثبيت». لو ظهر «مصدر غير معروف»، اسمح بيه من الإعدادات مرة واحدة.
+  </div>
+
+  <h2><span class="n">١</span> تطبيقاتك <small>تفتحها وتستخدمها</small></h2>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+      <div class="app__t">
+        <h3>مستر يوسف — اللوحة</h3>
+        <p>لوحتك جوه تطبيق على التليفون، ومعاه صفحة بديل لو النت قطع.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>3.6 ميجا</span><span>آخر تحديث ٢٩ ديسمبر</span></div>
+    <a class="btn" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-web.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
+      <div class="app__t">
+        <h3>أكاديمية مستر يوسف</h3>
+        <p>١٠ مسارات برمجة وذكاء اصطناعي، ١٠٠ درس، وشهادة PDF — شغالة أوفلاين.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>5.1 ميجا</span><span>آخر تحديث ٢٧ ديسمبر</span></div>
+    <a class="btn" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/academy.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 6.5v6"/><path d="M6 10h12"/><path d="M12 12.5l-3 7"/><path d="M12 12.5l3 7"/></svg></span>
+      <div class="app__t">
+        <h3>مساعد يوسف — إمكانية الوصول</h3>
+        <p>يستقبل أوامرك من اللوحة: افتح تطبيق · اضغط · اكتب · اقرا الشاشة. الإصدار 2.2.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>61 كيلو</span><span>الإصدار 2.2</span><span>آخر تحديث ٢٨ ديسمبر</span></div>
+    <a class="btn" href="https://yy01035336255-svg.github.io/core/apps/a11y/app-a11y.apk" download="youssef-assistant-2.2.apk">نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg></span>
+      <div class="app__t">
+        <h3>عُهدة — إيصال تسليم</h3>
+        <p>إيصال بيتوقّع من الجهازين وجه لوجه بكودين، من غير نت ولا حساب.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>3 ميجا</span><span>آخر تحديث ٢٦ ديسمبر</span></div>
+    <a class="btn" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-ohda.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <div class="app__t">
+        <h3>ضمان — جواز الجهاز</h3>
+        <p>لمحلات الصيانة: جواز ضمان بكود QR بيتولّد على الجهاز، شغال أوفلاين. الإصدار 1.2.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>205 كيلو</span><span>الإصدار 1.2</span><span>آخر تحديث ٢٨ ديسمبر</span></div>
+    <a class="btn" href="https://yy01035336255-svg.github.io/core/apps/daman/app-daman.apk" download="daman-1.2.apk">نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 5.5c0-1.4 3.6-2.5 8-2.5s8 1.1 8 2.5v13c0 1.4-3.6 2.5-8 2.5s-8-1.1-8-2.5v-13z"/><path d="M4 5.5c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/><path d="M12 8v13"/></svg></span>
+      <div class="app__t">
+        <h3>نور الإسلام</h3>
+        <p>قرآن وأذكار وأحاديث ومواقيت صلاة، الحساب على الجهاز. أكبر ملف — نزّله على واي فاي.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>133 ميجا</span><span>الإصدار 1.3.0</span><span>آخر تحديث ٢٧ ديسمبر</span></div>
+    <a class="btn" href="https://github.com/yy01035336255-svg/core/releases/download/noor-v1.3.0/app-noor.apk" download>نزّل APK</a>
+  </article>
+
+  <h2><span class="n">٢</span> نماذج بلغات <small>كل لغة في تطبيق</small></h2>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg></span>
+      <div class="app__t">
+        <h3>Kotlin + واجهة ويب</h3>
+        <p>تطبيق أصلي بواجهة ويب، وفيه جسر بيرجّع رد من Kotlin.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>3 ميجا</span><span>آخر تحديث ٢٦ ديسمبر</span></div>
+    <a class="btn ghost" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-kotlin.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/><path d="M13 5l-2 14"/></svg></span>
+      <div class="app__t">
+        <h3>Java + واجهة ويب</h3>
+        <p>تطبيق أصلي بلغة Java، والواجهة HTML جوه WebView بجسر لـJava.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>9 كيلو</span><span>آخر تحديث ٢٨ ديسمبر</span></div>
+    <a class="btn ghost" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-java.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9z"/><path d="M7 7h10v13H7z"/><path d="M10 12h4"/><path d="M10 16h4"/></svg></span>
+      <div class="app__t">
+        <h3>Kotlin + Python</h3>
+        <p>المنطق ببايثون جوه التطبيق (Chaquopy) — شغال من غير نت.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>27 ميجا</span><span>آخر تحديث ٢٦ ديسمبر</span></div>
+    <a class="btn ghost" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-pycha.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 15c1.5-4 6.5-4 8 0"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/></svg></span>
+      <div class="app__t">
+        <h3>C# أصلي (.NET)</h3>
+        <p>تطبيق أندرويد أصلي بلغة C#، وزرار بيرجّع رد من C#.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>12 ميجا</span><span>آخر تحديث ٢٨ ديسمبر</span></div>
+    <a class="btn ghost" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-csharp.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 15c1.6-5 4.4-5 6 0"/><path d="M8 10h.01"/><path d="M16 10h.01"/></svg></span>
+      <div class="app__t">
+        <h3>Go + واجهة fyne</h3>
+        <p>تطبيق أصلي بلغة Go، وزرار بيرجّع رد من Go. أكبر ملف في النماذج — نزّله على واي فاي.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>APK</span><span>85 ميجا</span><span>آخر تحديث ٢٨ ديسمبر</span></div>
+    <a class="btn ghost" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-go.apk" download>نزّل APK</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6"/><path d="M9 16h4"/></svg></span>
+      <div class="app__t">
+        <h3>PHP — API جاهز</h3>
+        <p>ارفع الملفات على هوست PHP وافتح index.php — بيرجّع JSON. مش تطبيق يتثبت.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>ZIP</span><span>2 كيلو</span><span>آخر تحديث ٢٨ ديسمبر</span></div>
+    <a class="btn ghost" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/php-api.zip" download>نزّل ZIP</a>
+  </article>
+
+  <article class="app">
+    <div class="app__top">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11l2 2-2 2"/><path d="M9 15l-1.5-1.5L9 12"/></svg></span>
+      <div class="app__t">
+        <h3>Ruby — موقع/PWA</h3>
+        <p>ارفع الملفات على أي هوست ستاتيك وافتح index.html — يشتغل زي PWA.</p>
+      </div>
+    </div>
+    <div class="app__meta"><span>ZIP</span><span>3 كيلو</span><span>آخر تحديث ٢٨ ديسمبر</span></div>
+    <a class="btn ghost" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/ruby-site.zip" download>نزّل ZIP</a>
+  </article>
+
+  <h2><span class="n">٣</span> اللي اتعمل في المنصة <small>كل شاشة بمكانها</small></h2>
+
+  <div class="grp">
+    <h3>الشغل والبيع</h3>
+    <a class="row" href="../pharmacy/"><b>صيدلية مستر يوسف</b><span>نظام صيدلية: الأصناف · الكاشير · المخزون · الموردين · التقارير (نسخة ٢.٠).</span></a>
+    <a class="row" href="../stock/"><b>المخزون والبيع</b><span>حركة الأصناف والبيع في شاشة واحدة.</span></a>
+    <a class="row" href="../export/"><b>التصدير</b><span>قايمة الأصناف ← PDF عربي أو Excel، من غير نت.</span></a>
+    <a class="row" href="../books/"><b>الحسابات</b><span>حسابات الشغل في مكان واحد.</span></a>
+    <a class="row" href="../storehouse/"><b>المخزن</b><span>المشاريع المركونة — ترجع للشغل بضغطة.</span></a>
+    <a class="row" href="../apps/shop/"><b>أداة المحل</b><span>حاسبة ربح القطع + فاتورة صيانة بكود QR، شغالة أوفلاين.</span></a>
+  </div>
+
+  <div class="grp">
+    <h3>البناء والتطوير</h3>
+    <a class="row" href="../dev/"><b>المطوّر — ٢٠ أداة</b><span>محوّل ZIP ← موقع+API، مدقّق كود وإصلاح، اختبارات، README، ERD، سيرفر وهمي، مراقبة مواقع، فحص أمان، خزنة مفاتيح، قياس أداء.</span></a>
+    <a class="row" href="../editor/"><b>محرر الأكواد v2.1.2</b><span>مشاريع وملفات، استيراد، تصدير ZIP، مشاركة، ومعاينة حيّة.</span></a>
+    <a class="row" href="../studio/"><b>استوديو البناء</b><span>اوصف البرنامج بالعربي وهو يتبني قدامك كملف شغال.</span></a>
+    <a class="row" href="../automation/"><b>الأتمتة (كانفاس)</b><span>عُقد وجدولة وسجل، وربطها بـ٣٨ أتمتة على GitHub Actions.</span></a>
+    <a class="row" href="../terminal/"><b>الطرفية</b><span>محرك أوامر آمن في المتصفح + تنفيذ حقيقي على Actions.</span></a>
+    <a class="row" href="../commands/"><b>الأوامر</b><span>أمر جديد، «وافق ونفّذ»، وسجل كل أمر.</span></a>
+    <a class="row" href="../project/"><b>مشروع ZIP</b><span>تجميع المشروع في ملف واحد للتنزيل.</span></a>
+    <a class="row" href="../api/"><b>APIs</b><span>تضيف أي API وتجرّبه وتشوف الكود والزمن والرد.</span></a>
+    <a class="row" href="../code/"><b>البرمجة</b><span>أدوات جاهزة (QR، وحدات، تحويلات) بتتنفّذ في المتصفح.</span></a>
+    <a class="row" href="../data/"><b>البيانات</b><span>جداول وبيانات المنصة.</span></a>
+    <a class="row" href="../files/"><b>الملفات</b><span>ملفات المنصة وتنزيلها.</span></a>
+    <a class="row" href="../versions/"><b>النسخ</b><span>كل نسخة من المنصة وتاريخها.</span></a>
+    <a class="row" href="../front/"><b>الباب الواحد</b><span>مدخل واحد لكل حاجة.</span></a>
+  </div>
+
+  <div class="grp">
+    <h3>الإيجنت والذكاء</h3>
+    <a class="row" href="../agent/"><b>إيجنت مستر يوسف</b><span>محادثة · خطة · موديلات · لوحة — وكل خطوة بتظهر بدليلها.</span></a>
+    <a class="row" href="../agent/connections/"><b>دخول الإيجنت على المنصات</b><span>ربط حساباتك اللي بيشتغل عليها.</span></a>
+    <a class="row" href="../hub/"><b>المركز</b><span>صندوق أوامر بالعربي: «ضيف صنف… سجّل مصروف… اعمل فاتورة…».</span></a>
+    <a class="row" href="../permissions/"><b>الصلاحيات</b><span>٦٠ أداة بمفتاح تشغيل/إيقاف + مفتاح رئيسي، والفصل حقيقي.</span></a>
+    <a class="row" href="../usage/"><b>عدّاد التوكنز</b><span>استهلاك كل مزوّد وحدوده المجانية.</span></a>
+    <a class="row" href="../tokens/"><b>التوكنات</b><span>مفاتيح المزوّدين مشفّرة، ليك لوحدك.</span></a>
+    <a class="row" href="../almostashar/"><b>المستشار</b><span>مستشارك في الورق والقانون والحكومة، على حسابك.</span></a>
+    <a class="row" href="../content/"><b>المحتوى</b><span>أفكار وكتابة محتوى للنشر.</span></a>
+    <a class="row" href="../rules/"><b>قواعد التعلم</b><span>قواعد الإيجنت اللي بيتعلم منها.</span></a>
+  </div>
+
+  <div class="grp">
+    <h3>التعلّم</h3>
+    <a class="row" href="../academy/"><b>الأكاديمية</b><span>١٠ مسارات · ١٠٠ درس · شهادة PDF · شغالة أوفلاين.</span></a>
+    <a class="row" href="../academy-admin/"><b>إدارة الأكاديمية</b><span>التحكم في المسارات والدروس.</span></a>
+  </div>
+
+  <div class="grp">
+    <h3>النظام والمتابعة</h3>
+    <a class="row" href="../progress/"><b>المتابعة</b><span>العشرين حاجة — الحالة والإصدار وسجل التغيير.</span></a>
+    <a class="row" href="../operations/"><b>التشغيل</b><span>حالة الخدمات والتشغيل.</span></a>
+    <a class="row" href="../syscheck/"><b>افحص نظامي</b><span>تقرير أمان وسرعة لأي موقع.</span></a>
+    <a class="row" href="../apps/"><b>صفحة التطبيقات</b><span>نفس التطبيقات بترتيب تاني.</span></a>
+    <a class="row" href="../apps/review/"><b>مراجعة ٣١ ديسمبر</b><span>حالة كل ملف بتتحقق لحظة ما تفتح الصفحة.</span></a>
+  </div>
+
+  <h2><span class="n">٤</span> اللي لسه مفتوح <small>بصراحة، قبل ٣١</small></h2>
+  <div class="open">
+    <ul>
+      <li><b>طابور الإيجنت واقف:</b> تشغيلات <span dir="ltr">agent-run</span> بتفشل من ٢٧ ديسمبر (كل ١٠ دقايق). محتاج يتصلح عشان تنفيذ الأوامر من اللوحة يشتغل.</li>
+      <li><b>مساعد يوسف:</b> التطبيق نفسه بيتثبت وبيفتح، لكن تنفيذ أمر من الآخر لآخره لسه مااتأكدش على تليفون حقيقي.</li>
+      <li><b>ضمان 1.2:</b> متجرّبش على موبايل حقيقي لسه.</li>
+      <li><b>نور الإسلام 1.3:</b> الملف اتبني واتنشر، التشغيل على الجهاز لسه مااتأكدش.</li>
+      <li><b>١٦ موضع</b> فيهم <span dir="ltr">confirm()</span> بتاع المتصفح (مش دايلوج جوه الشاشة) — ممكن ميظهرش في تطبيق ملفوف.</li>
+      <li><b>مساعد الوصولية</b> محتاج خطوات بإيدك على تليفونك يوم ٣١: تنزيل ← تثبيت ← «شغّل الوصولية» ← تفعيل «مساعد يوسف».</li>
+    </ul>
+  </div>
+</main>
+
+<footer>
+  كل الملفات من مستودع المنصة نفسه · <a href="../apps/review/">مراجعة ٣١ ديسمبر</a> · <a href="../">رجوع للوحة</a>
+</footer>
+
+</body>
+</html>
