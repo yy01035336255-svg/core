@@ -1,0 +1,397 @@
+/* ============================================================
+   أكاديمية مستر يوسف — تشغيل وتصحيح تمارين اللغات التانية
+   ------------------------------------------------------------
+   كل لغة بتستخدم المشغّل اللي موجود في المنصة أصلًا:
+     python → editor/js/runner-python.js  (Pyodide جوه Web Worker)
+     sql    → نفس مشغّل بايثون + sqlite3 المدمج في بايثون
+     html   → editor/js/runner-page.js    (buildDoc + iframe معزول)
+     json   → JSON.parse في الصفحة نفسها
+     javascript → الـsandbox بتاع app.js نفسه (مش هنا)
+   النتيجة زي حكم الـsandbox: { pass: bool, msg: string }
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var MARK = "__MRY__";
+  var PY_TIMEOUT = 40000;
+  var HTML_TIMEOUT = 6000;
+
+  function url(rel) { return new URL(rel, document.baseURI).href; }
+
+  /* ---------------- مشغّل بايثون (نفس مشغّل المحرر) ---------------- */
+  var pyRunner = null, pyReady = null;
+
+  function pythonRunner() {
+    if (pyReady) return pyReady;
+    pyReady = import(url("../editor/js/runner-python.js")).then(function (mod) {
+      pyRunner = mod.createPythonRunner();
+      return pyRunner;
+    });
+    return pyReady;
+  }
+
+  /* برنامج التصحيح: كود الطالب زي ما هو، وقبله الإدخال الوهمي، وبعده الشرط.
+     __out بيدّي الشرط المخرجات اللي الكود طبعها (سطر بسطر). */
+  function pyProgram(check, code) {
+    var stdin = JSON.stringify(JSON.stringify(check.stdin || []));
+    var head = [
+      "import json as _mry_json, sys as _mry_sys",
+      "_mry_in = _mry_json.loads(" + stdin + ")",
+      "_mry_i = [0]",
+      "def _mry_input(prompt=''):",
+      "    if _mry_i[0] < len(_mry_in):",
+      "        v = _mry_in[_mry_i[0]]",
+      "        _mry_i[0] += 1",
+      "        return str(v)",
+      "    raise EOFError('مفيش إدخال متاح في التمرين')",
+      "import builtins as _mry_b",
+      "_mry_b.input = _mry_input",
+      "_mry_cap = []",
+      "_mry_real = _mry_sys.stdout",
+      "class _MryTee:",
+      "    def write(self, s):",
+      "        _mry_cap.append(s)",
+      "        return _mry_real.write(s)",
+      "    def flush(self):",
+      "        return _mry_real.flush()",
+      "class _MryOut:",
+      "    def text(self):",
+      "        return ''.join(_mry_cap)",
+      "    def lines(self):",
+      "        return self.text().splitlines()",
+      "    def __contains__(self, x):",
+      "        return str(x) in self.text()",
+      "    def __iter__(self):",
+      "        return iter(self.lines())",
+      "    def __len__(self):",
+      "        return len(self.lines())",
+      "__out = _MryOut()",
+      "_mry_sys.stdout = _MryTee()",
+      ""
+    ].join("\n");
+    var tail = [
+      "",
+      "try:",
+      check.assert ? "    __mry_ok = bool(" + String(check.assert) + ")" : "    __mry_ok = True",
+      "    _mry_sys.stdout = _mry_real",
+      "    print('" + MARK + "' + _mry_json.dumps({'ok': __mry_ok}))",
+      "except Exception as _mry_e:",
+      "    _mry_sys.stdout = _mry_real",
+      "    print('" + MARK + "' + _mry_json.dumps({'ok': False, 'err': str(_mry_e)}))",
+      ""
+    ].join("\n");
+    return head + "\n" + code + "\n" + tail;
+  }
+
+  /* برنامج SQL: قاعدة مؤقتة على الجهاز، سكربت التهيئة، كود الطالب، وبعدها الاستعلامات. */
+  function sqlProgram(check, code) {
+    var q = JSON.stringify(check.expect || []);
+    var setup = JSON.stringify(String(check.setup || ""));
+    var student = JSON.stringify(String(code || ""));
+    return [
+      "import sqlite3, json",
+      "__mry_db = sqlite3.connect(':memory:')",
+      "__mry_setup = " + setup,
+      "__mry_code = " + student,
+      "__mry_q = " + q,
+      "__mry_err = None",
+      "__mry_rows = []",
+      "try:",
+      "    if __mry_setup.strip():",
+      "        __mry_db.executescript(__mry_setup)",
+      "    __mry_db.executescript(__mry_code)",
+      "except Exception as __mry_e:",
+      "    __mry_err = str(__mry_e)",
+      "if __mry_err is None:",
+      "    for __mry_item in __mry_q:",
+      "        try:",
+      "            __mry_rows.append(__mry_db.execute(__mry_item['q']).fetchall())",
+      "        except Exception as __mry_e:",
+      "            __mry_err = 'الاستعلام رجّع خطأ: ' + str(__mry_e)",
+      "            break",
+      "print('" + MARK + "' + json.dumps({'ok': __mry_err is None, 'err': __mry_err, 'rows': __mry_rows}, ensure_ascii=False))",
+      ""
+    ].join("\n");
+  }
+
+  function runPython(program, onEvent, status) {
+    return pythonRunner().then(function (runner) {
+      return new Promise(function (resolve) {
+        var logs = [], errs = [], done = false, timer = null, started = false;
+        function finish(v) {
+          if (done) return;
+          done = true;
+          if (timer) clearTimeout(timer);
+          try { runner.onEvent(function () {}); } catch (e) {}
+          resolve(v);
+        }
+        runner.onEvent(function (type, p) {
+          p = p || {};
+          if (type === "log") {
+            var t = String(p.text == null ? "" : p.text);
+            if (p.kind === "error") errs.push(t);
+            logs.push(t);
+            if (started && status && p.kind === "info") status("sb-out", t);
+            onEvent && onEvent("log", t, p.kind);
+          } else if (type === "status") {
+            if (p.text && !started && status) status("sb-out", p.text);
+          } else if (type === "done") {
+            finish({ logs: logs, errs: errs });
+          }
+        });
+        started = true;
+        timer = setTimeout(function () { finish({ logs: logs, errs: errs, timeout: true }); }, PY_TIMEOUT);
+        try {
+          runner.run({ files: [{ name: "main.py", lang: "py", content: program }] });
+        } catch (e) {
+          finish({ logs: logs, errs: errs, crash: String((e && e.message) || e) });
+        }
+      });
+    });
+  }
+
+  /* ---------------- أدوات مشتركة ---------------- */
+  function marker(logs) {
+    for (var i = logs.length - 1; i >= 0; i--) {
+      var t = String(logs[i] || "");
+      var at = t.indexOf(MARK);
+      if (at === -1) continue;
+      try { return JSON.parse(t.slice(at + MARK.length)); } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  function outLines(logs) {
+    var out = [];
+    for (var i = 0; i < logs.length; i++) {
+      var t = String(logs[i] == null ? "" : logs[i]);
+      if (t.indexOf(MARK) !== -1) continue;
+      if (t.trim() === "") continue;
+      out.push(t.trim());
+    }
+    return out;
+  }
+
+  function missingText(check, lines) {
+    var joined = lines.join("\n");
+    var want = check.expect || [];
+    for (var i = 0; i < want.length; i++) {
+      if (joined.indexOf(String(want[i])) === -1) return String(want[i]);
+    }
+    return "";
+  }
+
+  /* check.lines: نمط لكل سطر مطلوب، بنفس الترتيب وبنفس العدد. */
+  function shapeFail(check, lines) {
+    var want = check.lines;
+    if (!want || !want.length) return "";
+    if (lines.length !== want.length) {
+      return "محتاج تطبع " + want.length + " سطر بالظبط، وطلع " + lines.length + ": " + shortList(lines);
+    }
+    for (var i = 0; i < want.length; i++) {
+      var re;
+      try { re = new RegExp(want[i]); } catch (e) { continue; }
+      if (!re.test(lines[i])) {
+        return "السطر " + (i + 1) + " مش زي اللي التمرين طلبه: " + lines[i];
+      }
+    }
+    return "";
+  }
+
+  function passMsg(lines) {
+    return "تمام ✓ الكود بيطلع المطلوب." + (lines.length ? " المخرجات: " + lines.slice(0, 6).join(" · ") : "");
+  }
+
+  function shortList(lines) {
+    return lines.length ? lines.slice(0, 6).join(" · ") : "مفيش حاجة";
+  }
+
+  /* ---------------- بايثون ---------------- */
+  /* الحكم على تشغيل واحد: الشرط + المخرجات. */
+  function judgePython(spec, r) {
+    if (r.timeout) return { pass: false, msg: "بايثون واخد وقت أطول من اللازم — يمكن فيه لفة مش بتقف. جرّب تاني." };
+    if (r.crash) return { pass: false, msg: "مش قادر أشغّل بايثون: " + r.crash };
+    var m = marker(r.logs || []);
+    if (!m) {
+      var err = (r.errs && r.errs.length) ? r.errs[r.errs.length - 1] : "";
+      if (/pyodide|import|fetch|network|Failed/i.test(err) && !/Traceback|Error/.test(err)) {
+        return { pass: false, msg: "محرّك بايثون مش اتحمّل. محتاج نت أول مرة (بينزّل حوالي ١٠ ميجا) وبعدها بيشتغل أوفلاين." };
+      }
+      return { pass: false, msg: "الكود وقف بخطأ: " + (err || "غير معروف") };
+    }
+    if (!m.ok) {
+      if (m.err) return { pass: false, msg: "الشرط مش اتحقق: " + m.err };
+      return { pass: false, msg: "الكود اشتغل، بس النتيجة مش المطلوبة. راجع الشرط في التمرين." };
+    }
+    var lines = outLines(r.logs || []);
+    if (spec.minLines && lines.length < spec.minLines) {
+      return { pass: false, msg: "محتاج تطبع " + spec.minLines + " سطر على الأقل (طبع " + lines.length + ")." };
+    }
+    var miss = missingText(spec, lines);
+    if (miss) return { pass: false, msg: "ناقص في الطباعة: " + miss + ". اللي طبعته: " + shortList(lines) };
+    var shape = shapeFail(spec, lines);
+    if (shape) return { pass: false, msg: shape };
+    return { pass: true, msg: passMsg(lines) };
+  }
+
+  /* لو التمرين محتاج أكتر من تشغيل (حالات إدخال مختلفة) بنلف عليهم بالترتيب. */
+  function pythonCheck(check, code, status) {
+    var base = {};
+    for (var k in check) if (Object.prototype.hasOwnProperty.call(check, k) && k !== "runs") base[k] = check[k];
+    var specs = (check.runs && check.runs.length) ? check.runs : [{}];
+    var i = 0;
+    function next() {
+      if (i >= specs.length) return Promise.resolve({ pass: true, msg: "تمام ✓ الكود بيطلع المطلوب في كل الحالات." });
+      var spec = {};
+      for (var k2 in base) spec[k2] = base[k2];
+      for (var k3 in specs[i]) spec[k3] = specs[i][k3];
+      i++;
+      if (specs.length > 1) status("sb-out", "بشتغل… حالة " + i + " من " + specs.length);
+      return runPython(pyProgram(spec, code), null, status).then(function (r) {
+        var v = judgePython(spec, r);
+        if (!v.pass) return v;
+        return next();
+      });
+    }
+    return next();
+  }
+
+  /* ---------------- SQL ---------------- */
+  function judgeSql(check, r) {
+    if (r.timeout) return { pass: false, msg: "الاستعلام واخد وقت أطول من اللازم. جرّب تاني." };
+    if (r.crash) return { pass: false, msg: "مش قادر أشغّل قاعدة البيانات: " + r.crash };
+    var m = marker(r.logs || []);
+    if (!m) {
+      var err = (r.errs && r.errs.length) ? r.errs[r.errs.length - 1] : "";
+      return { pass: false, msg: "محرّك SQL مش اتحمّل: " + (err || "محتاج نت أول مرة") };
+    }
+    if (!m.ok) return { pass: false, msg: "قاعدة البيانات رجّعت خطأ: " + (m.err || "غير معروف") };
+    var want = check.expect || [];
+    for (var i = 0; i < want.length; i++) {
+      var got = (m.rows && m.rows[i]) || [];
+      var exp = want[i].v;
+      if (JSON.stringify(got) !== JSON.stringify(exp)) {
+        return {
+          pass: false,
+          msg: "النتيجة مش المطلوبة في: " + want[i].q + " — متوقع " + JSON.stringify(exp) + " وطلع " + JSON.stringify(got)
+        };
+      }
+    }
+    return { pass: true, msg: "تمام ✓ قاعدة البيانات فيها اللي التمرين طلبه." };
+  }
+
+  function sqlCheck(check, code, status) {
+    return runPython(sqlProgram(check, code), null, status).then(function (r) {
+      return judgeSql(check, r);
+    });
+  }
+
+  /* ---------------- HTML ---------------- */
+  function htmlProbe(check) {
+    var spec = JSON.stringify({
+      dom: check.dom || [],
+      text: check.text || [],
+      not: check.not || [],
+      attr: check.attr || []
+    });
+    return [
+      "(function(){",
+      "var S=" + spec + ";",
+      "function send(ok,msg){try{parent.postMessage({mryCheck:1,ok:ok,msg:msg},'*')}catch(e){}}",
+      "try{",
+      "var miss=[];",
+      "for(var i=0;i<S.dom.length;i++){if(!document.querySelector(S.dom[i]))miss.push(S.dom[i])}",
+      "var body=document.body?document.body.innerText:'';",
+      "var html=document.documentElement?document.documentElement.outerHTML:'';",
+      "for(var j=0;j<S.text.length;j++){if(body.indexOf(S.text[j])===-1)miss.push('نص: '+S.text[j])}",
+      "for(var k=0;k<S.not.length;k++){if(html.indexOf(S.not[k])!==-1)miss.push('شيل: '+S.not[k])}",
+      "for(var a=0;a<S.attr.length;a++){var it=S.attr[a];var el=document.querySelector(it.sel);if(!el){miss.push(it.sel);continue}if(!el.getAttribute(it.name)){miss.push(it.sel+' من غير '+it.name)}}",
+      "send(miss.length===0, miss.join(' · '));",
+      "}catch(e){send(false,'خطأ في الصفحة: '+(e&&e.message?e.message:e))}",
+      "})();"
+    ].join("\n");
+  }
+
+  function htmlCheck(check, code, status) {
+    return import(url("../editor/js/runner-page.js")).then(function (mod) {
+      return new Promise(function (resolve) {
+        var token = "c" + Math.random().toString(36).slice(2);
+        var box = document.createElement("div");
+        box.style.cssText = "position:absolute;left:-9999px;top:0;width:640px;height:480px;overflow:hidden";
+        var frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-scripts");
+        frame.setAttribute("title", "تصحيح التمرين");
+        frame.setAttribute("referrerpolicy", "no-referrer");
+        var done = false, timer = null;
+        function finish(v) {
+          if (done) return;
+          done = true;
+          if (timer) clearTimeout(timer);
+          window.removeEventListener("message", onMsg);
+          try { box.parentNode && box.parentNode.removeChild(box); } catch (e) {}
+          resolve(v);
+        }
+        function onMsg(ev) {
+          var d = ev && ev.data;
+          if (!d || d.mryCheck !== 1) return;
+          if (d.ok) return finish({ pass: true, msg: "تمام ✓ الصفحة فيها اللي التمرين طلبه." });
+          return finish({ pass: false, msg: "ناقص في الصفحة: " + (d.msg || "مش واضح") });
+        }
+        window.addEventListener("message", onMsg);
+        box.appendChild(frame);
+        document.body.appendChild(box);
+        var files = [
+          { name: "index.html", lang: "html", content: String(code || "") },
+          { name: "__check.js", lang: "js", content: htmlProbe(check) }
+        ];
+        try { frame.srcdoc = mod.buildDoc(files, token, false, false); }
+        catch (e) { return finish({ pass: false, msg: "مش قادر أعرض الصفحة: " + String((e && e.message) || e) }); }
+        timer = setTimeout(function () { finish({ pass: false, msg: "الصفحة واخدة وقت أطول من اللازم — يمكن فيه لفة مش بتقف." }); }, HTML_TIMEOUT);
+      });
+    }).catch(function (e) {
+      return { pass: false, msg: "مش قادر أفتح إطار التصحيح: " + String((e && e.message) || e) };
+    });
+  }
+
+  /* ---------------- JSON ---------------- */
+  function jsonCheck(check, code) {
+    var data;
+    try { data = JSON.parse(String(code || "")); }
+    catch (e) { return { pass: false, msg: "ده مش JSON صحيح: " + String((e && e.message) || e) }; }
+    var want = check.keys || [];
+    var missing = [];
+    for (var i = 0; i < want.length; i++) if (!(want[i] in (data || {}))) missing.push(want[i]);
+    if (missing.length) return { pass: false, msg: "ناقص في الـJSON: " + missing.join(" · ") };
+    return { pass: true, msg: "تمام ✓ الـJSON مقروء وفيه المفاتيح المطلوبة." };
+  }
+
+  /* ---------------- الواجهة ---------------- */
+  window.ACADEMY_CHECKS = {
+    langs: ["javascript", "python", "sql", "html", "json"],
+    /* أدوات الاختبار الآلي — بتستخدم نفس دوال التشغيل اللي فوق، مش نسخة تانية. */
+    _t: {
+      pyProgram: pyProgram,
+      sqlProgram: sqlProgram,
+      judgePython: judgePython,
+      judgeSql: judgeSql,
+      htmlProbe: htmlProbe,
+      jsonCheck: jsonCheck,
+      shapeFail: shapeFail,
+      outLines: outLines
+    },
+    run: function (check, code, status) {
+      check = check || {};
+      status = status || function () {};
+      var lang = check.lang || "javascript";
+      try {
+        if (lang === "python") return pythonCheck(check, code, status);
+        if (lang === "sql") return sqlCheck(check, code, status);
+        if (lang === "html") return htmlCheck(check, code, status);
+        if (lang === "json") return Promise.resolve(jsonCheck(check, code));
+      } catch (e) {
+        return Promise.resolve({ pass: false, msg: "حصلت مشكلة في التشغيل: " + String((e && e.message) || e) });
+      }
+      return Promise.resolve({ pass: false, msg: "لغة التمرين مش مدعومة: " + lang });
+    }
+  };
+})();

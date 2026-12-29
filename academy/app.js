@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.23";
+  var CONTENT_V = "5.24";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -1451,6 +1451,26 @@
     return { pass: true, msg: "تمام ✓ الكود بيطلع المطلوب." + (logs.length ? " المخرجات: " + logs.join(" · ") : "") };
   }
 
+  /* ======================== لغات التمارين ======================== */
+  /* الدرس اللي مالوش check.lang بيتعامل جافاسكريبت (زي ما كان). */
+  function sbLangOf(check) {
+    return (check && check.lang) || "javascript";
+  }
+  function sbLabel(lang) {
+    if (lang === "python") return "جرّب حلك: بايثون بيتشغّل على جهازك في المتصفح — أول مرة بينزّل المحرّك (حوالي ١٠ ميجا) وبعدها بيشتغل أوفلاين.";
+    if (lang === "sql") return "جرّب حلك: الاستعلام بيتشغّل على قاعدة بيانات مؤقتة على جهازك — نفس محرّك SQLite، من غير سيرفر.";
+    if (lang === "html") return "جرّب حلك: الصفحة بتتعرض في إطار معزول على جهازك، والتصحيح بيقرا العناصر اللي كتبتها.";
+    if (lang === "json") return "جرّب حلك: الملف بيتقرا ويتحقق منه على جهازك، من غير سيرفر.";
+    return "جرّب حلك: بيتشغّل على جهازك جوه sandbox بمهلة " + (SB_TIMEOUT / 1000) + " ثانية — من غير سيرفر.";
+  }
+  function sbPlaceholder(lang) {
+    if (lang === "python") return "# اكتب كود بايثون هنا";
+    if (lang === "sql") return "-- اكتب استعلام SQL هنا";
+    if (lang === "html") return "<!-- اكتب HTML هنا -->";
+    if (lang === "json") return "{ }  // اكتب JSON هنا";
+    return "// اكتب الكود هنا";
+  }
+
   /* ======================== الدرس ======================== */
   function viewLesson(p, l) {
     setLastOpened(l.id);
@@ -1483,9 +1503,10 @@
       html += "</div>";
     }
     if (l.check) {
+      var sbLang = sbLangOf(l.check);
       html += '<div class="sandbox">';
-      html += '<p class="sb-label">جرّب حلك: بيتشغّل على جهازك جوه sandbox بمهلة ' + (SB_TIMEOUT / 1000) + " ثانية — من غير سيرفر.</p>";
-      html += '<textarea id="sb-code" class="sb-code" dir="ltr" spellcheck="false" rows="7" placeholder="// اكتب الكود هنا"></textarea>';
+      html += '<p class="sb-label">' + esc(sbLabel(sbLang)) + "</p>";
+      html += '<textarea id="sb-code" class="sb-code" dir="ltr" spellcheck="false" rows="7" placeholder="' + esc(sbPlaceholder(sbLang)) + '"></textarea>';
       html += '<div class="sb-actions"><button class="btn" id="sb-run" type="button">صحّح حلي</button>';
       html += '<button class="btn ghost" id="sb-reset" type="button">امسح</button></div>';
       html += '<div class="sb-out" id="sb-out" aria-live="polite"></div>';
@@ -1550,6 +1571,7 @@
     var sbCode = document.getElementById("sb-code");
     var sbReset = document.getElementById("sb-reset");
     if (sbCode && SB_DRAFT[l.id]) sbCode.value = SB_DRAFT[l.id];
+    else if (sbCode && l.check && l.check.starter) sbCode.value = l.check.starter;
     if (sbOut && SB_MSG[l.id]) { sbOut.className = SB_MSG[l.id].cls; sbOut.textContent = SB_MSG[l.id].msg; }
     function sbSet(cls, msg) {
       SB_MSG[l.id] = { cls: cls, msg: msg };
@@ -1564,8 +1586,14 @@
         if (!code.trim()) { sbSet("sb-out bad", "اكتب كود الأول."); return; }
         sbSet("sb-out", "بشتغل…");
         sbRun.disabled = true;
-        runSandbox(code, (l.check && l.check.assert) || "").then(function (r) {
-          var v = judge(l.check || {}, r);
+        var sbLang = sbLangOf(l.check);
+        /* جافاسكريبت: الـsandbox بتاع الأكاديمية زي ما هو.
+           اللغات التانية: checks.js بيستخدم مشغّل المحرر الموجود للمنصة. */
+        var run = sbLang === "javascript"
+          ? runSandbox(code, (l.check && l.check.assert) || "").then(function (r) { return judge(l.check || {}, r); })
+          : (window.ACADEMY_CHECKS ? window.ACADEMY_CHECKS.run(l.check, code, sbSet) : Promise.reject(new Error("مشغّل التصحيح مش محمّل")));
+        run.then(function (v) {
+          v = v || { pass: false, msg: "مفيش نتيجة من التصحيح." };
           sbSet("sb-out " + (v.pass ? "ok" : "bad"), v.msg);
           var b = document.getElementById("sb-run");
           if (b) b.disabled = false;
