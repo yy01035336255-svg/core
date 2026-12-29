@@ -324,10 +324,13 @@
       mo.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
     } catch (e) {}
     cloudRead();
+    /* ٢٠ ثانية كانت قراءة سحابية كل دورة لكل تاب مفتوح. ٦٠ ثانية كفاية:
+       فيه قراءة فورية عند التحميل، وقراءة عند رجوع التاب (visibilitychange)،
+       وتزامن مع أي تغيير في الصفحة (MutationObserver) — فالاستطلاع ده احتياط بس. */
     setInterval(function () {
       if (doc.visibilityState === "hidden") return;
       cloudRead();
-    }, 20000);
+    }, 60000);
     doc.addEventListener("visibilitychange", function () {
       if (doc.visibilityState === "visible") cloudRead();
     });
