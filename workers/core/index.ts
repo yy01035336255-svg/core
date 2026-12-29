@@ -132,7 +132,7 @@ function clientIpOf(req: Request): string {
 }
 
 /* ---------- نداء المزوّد: المفتاح بيتقرا من الخزنة، والرد نص بس ---------- */
-type ModelAnswer = { ok: boolean; status: number; message?: string; text: string; model?: string };
+type ModelAnswer = { ok: boolean; status: number; message?: string; text: string; model?: string; timedOut?: boolean; attempts?: number };
 
 const DEFAULT_MODELS: Record<string, string> = {
   gemini: "gemini-flash-lite-latest",
@@ -142,7 +142,7 @@ const DEFAULT_MODELS: Record<string, string> = {
   groq: "llama-3.3-70b-versatile",
 };
 
-async function callModel(
+async function callModelOnce(
   provider: string,
   key: string,
   opts: { prompt: string; system: string; model: string; maxTokens: number },
@@ -226,10 +226,109 @@ async function callModel(
     const text = String((choice && choice.message && choice.message.content) || "");
     return { ok: true, status: 200, text, model };
   } catch (error: any) {
-    return { ok: false, status: 0, message: "مفيش اتصال بالمزوّد — جرّب تاني", text: "", model };
+    const aborted = !!(error && (error.name === "AbortError" || /abort/i.test(String(error.message || ""))));
+    return {
+      ok: false,
+      status: aborted ? 504 : 0,
+      timedOut: aborted,
+      message: aborted ? "المزوّد مردّش في ٤٥ ثانية" : "مفيش اتصال بالمزوّد",
+      text: "",
+      model,
+    };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/* ---------- إعادة المحاولة على الأعطال العابرة ----------
+   اتشاف ٢٩/١٢: أول نداء على /api/model/generate بيرجع خطأ من المزوّد،
+   ونفس النداء بالحرف بينجح في المحاولة اللي بعده. الأعطال دي (5xx و«مشغول»)
+   عابرة وملهاش علاقة بالطلب ولا بالمفتاح، فإعادة المحاولة بتحلها.
+   بس مش كل خطأ يستاهل محاولة تانية: مفتاح مرفوض أو طلب غلط أو تجاوز حد
+   إعادة المحاولة معاهم بتضاعف الضغط وبتطوّل انتظار المستخدم على خطأ مش هيتصلح.
+   والمهلة (timeout) مش بتتعاد — المحاولة كانت مستنية ٤٥ ثانية خلاص. */
+const RETRY_STATUSES = [500, 502, 503, 504, 529];
+const RETRY_DELAYS_MS = [400, 900];
+
+export async function retryTransient<T extends { ok: boolean; status: number; timedOut?: boolean }>(
+  attempt: () => Promise<T>,
+  delays: number[] = RETRY_DELAYS_MS,
+): Promise<T & { attempts: number }> {
+  let last = await attempt();
+  let attempts = 1;
+  for (const delay of delays) {
+    if (last.ok || last.timedOut || RETRY_STATUSES.indexOf(last.status) === -1) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    last = await attempt();
+    attempts++;
+  }
+  return { ...last, attempts };
+}
+
+async function callModel(
+  provider: string,
+  key: string,
+  opts: { prompt: string; system: string; model: string; maxTokens: number },
+): Promise<ModelAnswer> {
+  return retryTransient(() => callModelOnce(provider, key, opts));
+}
+
+/* رسالة الفشل النهائية: بتقول للمستخدم إيه اللي حصل بالظبط وإيه اللي يعمله،
+   بدل «model_error» وخلاص. retryable بتقول للواجهة تعرض «جرّب تاني» ولا لأ. */
+function describeModelFailure(answer: ModelAnswer) {
+  const raw = String(answer.message || "").trim();
+  const status = Number(answer.status) || 0;
+  const tried = Number(answer.attempts || 1);
+
+  if (
+    status === 401 || status === 403 ||
+    /api[\s_-]?key not valid|invalid[\s_-]?api[\s_-]?key|incorrect api key|unauthorized|permission|invalid authentication/i.test(raw)
+  ) {
+    return {
+      message: "مفتاح المزوّد مرفوض — النداء مش هيعرف يعدّي بالمفتاح ده",
+      hint: "راجع التوكن في صفحة التوكنات، أو اطلب من صاحبه يسمحلك باستخدامه. إعادة المحاولة مش هتصلحه.",
+      retryable: false,
+      httpStatus: 502,
+    };
+  }
+  if (status === 429) {
+    return {
+      message: "المزوّد رفض النداء لأن الحد المسموح منه خلص",
+      hint: "استنى شوية وجرّب تاني، أو بدّل المزوّد.",
+      retryable: true,
+      httpStatus: 429,
+    };
+  }
+  if (answer.timedOut) {
+    return {
+      message: "المزوّد اتأخر ومردّش في ٤٥ ثانية",
+      hint: "جرّب تاني، ولو الطلب طويل قصّره — الرد بياخد وقت أطول مع الطلبات الطويلة.",
+      retryable: true,
+      httpStatus: 504,
+    };
+  }
+  if (status === 0) {
+    return {
+      message: "مفيش اتصال بين السيرفر والمزوّد",
+      hint: "الطلب عدّى من المنصة بس المزوّد مردّش خالص — جرّب تاني.",
+      retryable: true,
+      httpStatus: 502,
+    };
+  }
+  if (status >= 500) {
+    return {
+      message: "المزوّد رجع خطأ من عنده بعد " + tried + " محاولات",
+      hint: "ده عطل عابر عند المزوّد غالبًا، مش في المنصة — جرّب تاني بعد شوية.",
+      retryable: true,
+      httpStatus: 502,
+    };
+  }
+  return {
+    message: raw || "الموديل مردّش",
+    hint: "راجع الطلب — ممكن يكون فيه حاجة المزوّد رفضها (طول، أو صيغة، أو موديل مش متاح).",
+    retryable: false,
+    httpStatus: 502,
+  };
 }
 
 /* أي مسار بيقع في استثناء كان بيرجّع صفحة خطأ من Cloudflare من غير CORS،
@@ -454,7 +553,15 @@ export default {
           project_id: projectId,
           project_name: project ? String(project.name || "") : "",
         });
-        return routerJson({ error: "model_error", status: answer.status, message: answer.message }, answer.status === 429 ? 429 : 502);
+        const fail = describeModelFailure(answer);
+        return routerJson({
+          error: "model_error",
+          status: answer.status,
+          message: fail.message,
+          hint: fail.hint,
+          retryable: fail.retryable,
+          attempts: Number(answer.attempts || 1),
+        }, fail.httpStatus);
       }
 
       await recordUsage(env, pick, caller, {
