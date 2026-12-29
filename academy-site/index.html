@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffdf7">
+  <title>محتوى الأكاديمية — مستر يوسف</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+  <header class="top">
+    <a class="back" href="../" aria-label="رجوع للوحة التحكم">›</a>
+    <div class="top-t">
+      <b>محتوى الأكاديمية</b>
+      <span id="who">…</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn ghost" href="../academy/" target="_blank" rel="noopener">معاينة</a>
+      <button class="btn primary" id="save" type="button" disabled>حفظ ونشر</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <nav class="chips" id="chips" aria-label="الأقسام"></nav>
+    <span class="state" id="state"></span>
+  </div>
+
+  <main id="app" class="wrap">
+    <p class="loading" id="loading">بيتم التحميل…</p>
+  </main>
+
+  <div class="savebar" id="savebar" hidden>
+    <span id="savebar-text">فيه تغييرات لسه ما اتحفظتش</span>
+    <button class="btn primary" id="save2" type="button">حفظ ونشر</button>
+  </div>
+
+  <section class="auth" id="auth" hidden>
+    <div class="auth-card">
+      <h1>دخول صاحب المنصة</h1>
+      <p>الصفحة دي بتعدّل محتوى الأكاديمية، وبتفتح لحساب صاحب المنصة بس.</p>
+      <label class="field"><span>الإيميل</span><input id="au-email" type="email" inputmode="email" dir="ltr" autocomplete="username" placeholder="example@mail.com"></label>
+      <label class="field"><span>كلمة السر</span><input id="au-pass" type="password" dir="ltr" autocomplete="current-password"></label>
+      <button class="btn primary wide" id="au-go" type="button">دخول</button>
+      <p class="err" id="au-err"></p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="../assets/backend-config.js"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>

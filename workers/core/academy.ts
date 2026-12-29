@@ -23,16 +23,30 @@ import { verifyFirebaseIdToken } from "../_shared/auth.ts";
 import type { FirebaseUser } from "../_shared/auth.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, patchFields, queryEq, nowISO } from "../_shared/db.ts";
-import { json, preflight, readJson } from "../_shared/http.ts";
+import { json, preflight, readJson, CORS } from "../_shared/http.ts";
 import { hit, tooMany } from "../_shared/ratelimit.ts";
 
 const USERS = "academy_users";
 const PROGRESS = "academy_progress";
+/* محتوى الموقع (نصوص + صور) وصور المستخدمين — القراءة العامة بتخرج من الـWorker
+   مش من Firestore مباشرة، فقواعد Firestore نفسها مالمسناهاش. */
+const SITE = "academy_site";
+const SITE_IMG = "academy_site_img";
+const AVATARS = "academy_avatars";
 
 export const ACADEMY_ACTIONS = [
   "health", "me", "save", "progress", "join", "leave",
   "students", "users", "set-role", "assign", "reset-progress",
+  "site", "save-site", "save-image", "img", "avatar",
 ];
+
+/* حدود الحجم — مستند Firestore أقصى حاجة فيه ١ ميجا.
+   الصور بتتصغّر في المتصفح قبل الرفع، والسقف هنا ٩٠٠ ألف حرف base64. */
+const MAX_IMAGE = 900000;
+const MAX_AVATAR = 320000;
+const MAX_TEXT = 4000;
+const MAX_SITE = 200000;
+const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
 
 /* أقصى حجم لحالة التقدّم — أكبر تقدّم حقيقي عندنا ~٢٠ ك.ب، فالسقف واسع وآمن */
 const MAX_STATE = 300000;
@@ -81,6 +95,92 @@ function codeOf(seed: string): string {
     x = Math.floor(x / alphabet.length) + (i + 1) * 7919;
   }
   return out;
+}
+
+/* ---------- أدوات المحتوى والصور ---------- */
+
+function keyOk(key: string): boolean {
+  return /^[a-zA-Z0-9._-]{1,60}$/.test(key);
+}
+
+function imageMimeOk(mime: string): boolean {
+  return IMAGE_MIMES.indexOf(mime) !== -1;
+}
+
+function b64Bytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function publicJson(body: unknown, maxAge = 30): Response {
+  return new Response(JSON.stringify(body == null ? null : body), {
+    status: 200,
+    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=" + maxAge },
+  });
+}
+
+function publicImage(bytes: Uint8Array, mime: string, maxAge = 31536000): Response {
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      ...CORS,
+      "Content-Type": mime,
+      "Cache-Control": "public, max-age=" + maxAge + ", immutable",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+async function readDoc(env: any, coll: string, id: string): Promise<Record<string, any>> {
+  try {
+    const doc = await fsJson(env, "/" + coll + "/" + encodeURIComponent(id));
+    return docToRow(doc) || {};
+  } catch {
+    return {};
+  }
+}
+
+async function siteDoc(env: any): Promise<Record<string, any>> {
+  return await readDoc(env, SITE, "main");
+}
+
+/* محتوى الموقع شجرة زي content/ui.json — نصوص وأرقام ومصفوفات بحدود،
+   وأي مفتاح غريب أو عمق زيادة بيترمي. */
+function cleanUi(raw: any, depth = 0): any {
+  if (raw === null || raw === undefined) return null;
+  if (depth > 6) return null;
+  if (typeof raw === "string") return raw.slice(0, MAX_TEXT);
+  if (typeof raw === "number" || typeof raw === "boolean") return raw;
+  if (Array.isArray(raw)) {
+    const items: any[] = [];
+    for (const item of raw.slice(0, 40)) {
+      const v = cleanUi(item, depth + 1);
+      if (v !== null) items.push(v);
+    }
+    return items;
+  }
+  if (typeof raw === "object") {
+    const out: Record<string, any> = {};
+    let n = 0;
+    for (const k of Object.keys(raw)) {
+      if (n >= 60) break;
+      if (!/^[a-zA-Z0-9_-]{1,40}$/.test(k)) continue;
+      const v = cleanUi((raw as any)[k], depth + 1);
+      if (v === null) continue;
+      out[k] = v;
+      n++;
+    }
+    return out;
+  }
+  return null;
+}
+
+function avatarPath(row: Record<string, any>): string {
+  const at = String(row.avatarAt || "");
+  if (!at) return "";
+  return "/api/academy/avatar/" + encodeURIComponent(String(row.uid || "")) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, ""));
 }
 
 async function callerOf(req: Request, env: any): Promise<FirebaseUser | null> {
@@ -146,6 +246,7 @@ function publicRow(row: Record<string, any>, extra: Record<string, any> = {}): R
     teacherName: row.teacherName || "",
     code: row.role === "teacher" ? (row.code || "") : "",
     stats: cleanStats(row.stats),
+    avatarUrl: avatarPath(row),
     createdAt: row.createdAt || "",
     lastSeenAt: row.lastSeenAt || "",
     ...extra,
@@ -185,6 +286,36 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
   }
   if (ACADEMY_ACTIONS.indexOf(action) === -1) {
     return json({ error: "not_found", route: "academy", action, actions: ACADEMY_ACTIONS }, 404);
+  }
+
+  /* ---------- المحتوى والصور: قراءة عامة من غير توكن ----------
+     الأكاديمية صفحة ثابتة، والزائر لازم يشوف النصوص والصور قبل ما يسجّل دخول.
+     القراءة بتخرج من الـWorker (حساب الخدمة) مش من Firestore، فقواعد Firestore
+     نفسها مالمسناهاش، ومفيش مستند بيتفتح للعالم مباشرة. */
+  if (action === "site") {
+    const doc = await siteDoc(env);
+    return publicJson({
+      ok: true,
+      version: String(doc.version || ""),
+      updatedAt: String(doc.updatedAt || ""),
+      ui: (doc.ui && typeof doc.ui === "object") ? doc.ui : {},
+    }, 30);
+  }
+
+  if (action === "img") {
+    const key = String(parts[3] || "");
+    if (!keyOk(key)) return json({ error: "key_invalid" }, 400);
+    const doc = await readDoc(env, SITE_IMG, key);
+    if (!doc.b64) return json({ error: "not_found" }, 404);
+    return publicImage(b64Bytes(String(doc.b64)), String(doc.mime || "image/jpeg"));
+  }
+
+  if (action === "avatar" && req.method === "GET") {
+    const uid = String(parts[3] || "");
+    if (!uid) return json({ error: "uid_required" }, 400);
+    const doc = await readDoc(env, AVATARS, uid);
+    if (!doc.b64) return json({ error: "not_found" }, 404);
+    return publicImage(b64Bytes(String(doc.b64)), String(doc.mime || "image/jpeg"), 300);
   }
 
   const user = await callerOf(req, env);
@@ -334,6 +465,50 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     await putDoc(env, PROGRESS, targetUid, { uid: targetUid, state: "", updatedAt: nowISO() });
     await patchFields(env, USERS, targetUid, { stats: cleanStats(null), updatedAt: nowISO() });
     return json({ ok: true });
+  }
+
+  /* ---------- صاحب المنصة: حفظ المحتوى ---------- */
+  if (action === "save-site") {
+    if (role !== "owner") return json({ error: "forbidden" }, 403);
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const ui = cleanUi(body.ui, 0);
+    if (!ui || typeof ui !== "object") return json({ error: "ui_required" }, 400);
+    const size = JSON.stringify(ui).length;
+    if (size > MAX_SITE) return json({ error: "ui_too_large", max: MAX_SITE }, 413);
+    const version = String(Date.now());
+    await putDoc(env, SITE, "main", { ui, version, updatedAt: nowISO(), bytes: size });
+    return json({ ok: true, version, bytes: size });
+  }
+
+  /* ---------- صاحب المنصة: رفع صورة ---------- */
+  if (action === "save-image") {
+    if (role !== "owner") return json({ error: "forbidden" }, 403);
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const key = String(body.key || "");
+    if (!keyOk(key)) return json({ error: "key_invalid" }, 400);
+    const mime = String(body.mime || "").toLowerCase();
+    if (!imageMimeOk(mime)) return json({ error: "mime_invalid" }, 400);
+    const data = String(body.data || "").replace(/\s+/g, "");
+    if (!data) return json({ error: "data_required" }, 400);
+    if (data.length > MAX_IMAGE) return json({ error: "image_too_large", max: MAX_IMAGE }, 413);
+    if (!/^[A-Za-z0-9+/=]+$/.test(data)) return json({ error: "data_invalid" }, 400);
+    const version = String(Date.now());
+    await putDoc(env, SITE_IMG, key, { key, mime, b64: data, version, updatedAt: nowISO() });
+    return json({ ok: true, key, version, url: "/api/academy/img/" + key + "?v=" + version, bytes: data.length });
+  }
+
+  /* ---------- أي مستخدم: صورته الشخصية ---------- */
+  if (action === "avatar" && req.method === "POST") {
+    const mime = String(body.mime || "").toLowerCase();
+    if (!imageMimeOk(mime)) return json({ error: "mime_invalid" }, 400);
+    const data = String(body.data || "").replace(/\s+/g, "");
+    if (!data) return json({ error: "data_required" }, 400);
+    if (data.length > MAX_AVATAR) return json({ error: "image_too_large", max: MAX_AVATAR }, 413);
+    if (!/^[A-Za-z0-9+/=]+$/.test(data)) return json({ error: "data_invalid" }, 400);
+    const at = nowISO();
+    await putDoc(env, AVATARS, user.uid, { uid: user.uid, mime, b64: data, updatedAt: at });
+    await patchFields(env, USERS, user.uid, { avatarAt: at, updatedAt: at });
+    return json({ ok: true, avatarUrl: "/api/academy/avatar/" + encodeURIComponent(user.uid) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, "")) });
   }
 
   return json({ error: "not_found", action }, 404);

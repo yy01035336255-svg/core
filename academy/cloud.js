@@ -215,6 +215,14 @@
   function setRole(uid, role) { return api("set-role", { uid: uid, role: role }); }
   function assign(studentUid, teacherUid) { return api("assign", { studentUid: studentUid, teacherUid: teacherUid || "" }); }
   function resetProgress(uid) { return api("reset-progress", { uid: uid }); }
+  /* صورة البروفايل — بتترفع على حساب المستخدم نفسه */
+  function saveAvatar(mime, data) { return api("avatar", { mime: String(mime || ""), data: String(data || "") }); }
+  function absUrl(path) {
+    var p = String(path || "");
+    if (!p) return "";
+    if (/^https?:/i.test(p)) return p;
+    return BASE.replace(/\/api\/academy$/, "") + p;
+  }
   function health() {
     if (!root.fetch) return Promise.resolve(null);
     return root.fetch(BASE + "/health").then(function (r) { return r.json(); }).catch(function () { return null; });
@@ -239,6 +247,8 @@
     setRole: setRole,
     assign: assign,
     resetProgress: resetProgress,
+    saveAvatar: saveAvatar,
+    absUrl: absUrl,
     health: health,
     message: msg,
     serverSavedAt: function () { var s = store(); try { return s ? s.getItem(PKEY) : null; } catch (e) { return null; } },
