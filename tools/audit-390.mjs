@@ -60,12 +60,11 @@ const PROBE = String.raw`(() => {
       p = p.parentElement;
     }
     /* قايمة جانبية مقفولة (position:fixed بره الشاشة) مش باچ — دي مخبّية بقصد */
+    /* أي أب بره الشاشة أفقيًا = لوحة مخبّية (drawer/sheet) — مش باچ */
     let f = el, offCanvas = false;
     while (f && f !== document.documentElement) {
-      if (getComputedStyle(f).position === "fixed") {
-        const fr = f.getBoundingClientRect();
-        if (fr.right <= 0 || fr.left >= W) { offCanvas = true; break; }
-      }
+      const fr = f.getBoundingClientRect();
+      if (fr.width > 0 && (fr.right <= 0 || fr.left >= W)) { offCanvas = true; break; }
       f = f.parentElement;
     }
     if (!scrollOk && !offCanvas) off.push({ el: desc(el), x: Math.round(r.left), right: Math.round(r.right) });
@@ -83,6 +82,8 @@ const PROBE = String.raw`(() => {
     if (r.right <= 0 || r.left >= W) continue; /* بره الشاشة — مش قابل للقياس */
     /* استثناءات مقصودة: نقط ربط السحب في محرّر الأتمتة وزرارين الزوم المتلاصقين */
     if (el.matches(".au-port, #au-zoom-in, #au-zoom-out")) continue;
+    /* عنصر بيسيب الدوسة تعدّي (زي الأورب اللي بيتراجع) مش بيزحم */
+    if (getComputedStyle(el).pointerEvents === "none") continue;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const okX = (() => { const e = hitEl(cx - 21, cy) || hitEl(cx + 21, cy); return !!e && (el.contains(e) || e === el); })();
     const okY = (() => { const e = hitEl(cx, cy - 21) || hitEl(cx, cy + 21); return !!e && (el.contains(e) || e === el); })();
@@ -115,8 +116,44 @@ const PROBE = String.raw`(() => {
     if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) covered.push({ el: desc(el), by: desc(hit) });
   }
 
+  /* ٦) على الديسكتوب: سطر طويل أوتوي (>٩٠ حرف) وصعب يتقري */
+  const longLines = [], wideText = [];
+  /* عرض الحرف بنقيسه فعليًا (٤٠ حرف في سبان مخفي) بدل تخمين 0.5em —
+     العربي أعرض من اللاتيني والتخمين كان بيبالغ في عدد الحروف. */
+  const cwCache = {};
+  function charWidth(el) {
+    const s = getComputedStyle(el);
+    const key = s.fontSize + "|" + s.fontFamily + "|" + s.fontWeight;
+    if (cwCache[key]) return cwCache[key];
+    const sp = document.createElement("span");
+    sp.textContent = "م".repeat(40);
+    sp.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:" + s.font + ";letter-spacing:" + s.letterSpacing;
+    (el.parentElement || document.body).appendChild(sp);
+    const w = sp.getBoundingClientRect().width / 40;
+    sp.remove();
+    cwCache[key] = w > 0 ? w : s.fontSize * 0.5;
+    return cwCache[key];
+  }
+  if (W >= 1200) {
+    for (const el of all) {
+      if (el.children.length) continue;
+      const txt = el.textContent.trim();
+      if (txt.length < 60) continue;
+      const s = getComputedStyle(el);
+      const fs = parseFloat(s.fontSize) || 16;
+      const lh = parseFloat(s.lineHeight) || fs * 1.5;
+      const r = el.getBoundingClientRect();
+      if (r.width < 200) continue;
+      const charsPerLine = Math.round(r.width / charWidth(el));
+      if (r.height <= lh * 1.6 && charsPerLine > 90) longLines.push({ el: desc(el), chars: charsPerLine, w: Math.round(r.width), t: txt.slice(0, 20) });
+      if (r.width > W * 0.8 && txt.length > 80) wideText.push({ el: desc(el), w: Math.round(r.width), pct: Math.round(r.width / W * 100), t: txt.slice(0, 20) });
+    }
+  }
+
   return {
     W, hscroll,
+    longCount: longLines.length, long: longLines.slice(0, 4),
+    wideCount: wideText.length, wide: wideText.slice(0, 4),
     offCount: off.length, off: off.slice(0, 4),
     smallCount: small.length, small: small.slice(0, 5),
     overlapCount: overlaps, overlaps: overlapSample,
@@ -183,7 +220,7 @@ async function main() {
         const res = await send("Runtime.evaluate", { expression: PROBE, returnByValue: true, awaitPromise: false });
         const v = res.result && res.result.value;
         if (!v) throw new Error("الفحص رجّع فاضي");
-        const bad = v.offCount + (v.hscroll ? 1 : 0) + v.smallCount + v.clipCount + v.coverCount + (v.overlapCount || 0);
+        const bad = v.offCount + (v.hscroll ? 1 : 0) + v.smallCount + v.clipCount + v.coverCount + (v.overlapCount || 0) + (v.longCount || 0) + (v.wideCount || 0);
         rows.push({ page: path || "/", width, loaded, ...v, bad });
       } catch (e) {
         rows.push({ page: path || "/", width, loaded, error: String(e.message || e).slice(0, 90), bad: -1 });
@@ -208,6 +245,8 @@ async function main() {
     if (r.hscroll) console.log("  سكرول أفقي: " + r.hscroll + "px");
     if (r.small.length) console.log("  مساحة لمس صغيرة: " + r.small.map(o => o.t + " " + o.w + "×" + o.h).join(" | "));
     if (r.overlaps && r.overlaps.length) console.log("  تراكب: " + r.overlaps.join(" | "));
+    if (r.long && r.long.length) console.log("  سطر طويل: " + r.long.map(o => o.t + " (~" + o.chars + " حرف/سطر)").join(" | "));
+    if (r.wide && r.wide.length) console.log("  عرض كامل: " + r.wide.map(o => o.t + " (" + o.pct + "%)").join(" | "));
     if (r.clipped.length) console.log("  نص مقطوع: " + r.clipped.map(o => o.t + " (−" + o.cut + ")").join(" | "));
     if (r.covered.length) console.log("  مغطّى: " + r.covered.map(o => o.el + " ← " + o.by).join(" | "));
   }
