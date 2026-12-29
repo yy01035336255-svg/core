@@ -6,7 +6,7 @@
 import { json, preflight } from "../_shared/http.ts";
 import { createDoc, patchDoc, getDoc, deleteDoc, listDocs } from "../_shared/fsquery.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
-import { docIdOf, nowISO, putDoc } from "../_shared/db.ts";
+import { docIdOf, nowISO, putDoc, queryEq } from "../_shared/db.ts";
 import { runWorkflow, validateWorkflow, normalizeWorkflow, ENGINE_VERSION, DEFAULT_LIMITS } from "../../automation/engine/engine.js";
 import { CORE_NODES } from "../../automation/engine/nodes-core.js";
 import { registryFromNodes } from "../../automation/engine/bridge.js";
@@ -270,7 +270,10 @@ export async function runDueAutomations(env: any): Promise<number> {
   if (await agentPaused(env)) return 0;
   const now = Date.now();
   let rows: Record<string, any>[] = [];
-  try { rows = await listDocs(env, WORKFLOWS, { limit: 400 }); } catch { return 0; }
+  /* كنا بنقرا كل الـworkflows كل دقيقة (لحد ٤٠٠ مستند). الأتمتة بتشتغل
+     على المفّعل بس أصلًا، فنسأل فايربيس عن المفعّل بدل ما نمسح الكل.
+     استعلام على حقل واحد — مش محتاج فهرس مركّب. */
+  try { rows = await queryEq(env, WORKFLOWS, "schedule.enabled", true, { limit: 400 }); } catch { return 0; }
   const due = rows.filter((row) => {
     const schedule = row.schedule;
     return schedule && schedule.enabled === true && schedule.next_due_at && Date.parse(String(schedule.next_due_at)) <= now;
