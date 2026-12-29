@@ -22,7 +22,7 @@
 import { verifyFirebaseIdToken } from "../_shared/auth.ts";
 import type { FirebaseUser } from "../_shared/auth.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
-import { putDoc, patchFields, queryEq, nowISO, toValue } from "../_shared/db.ts";
+import { putDoc, patchFields, queryEq, nowISO, toValue, docIdOf } from "../_shared/db.ts";
 import { json, preflight, readJson, CORS } from "../_shared/http.ts";
 import { hit, tooMany } from "../_shared/ratelimit.ts";
 
