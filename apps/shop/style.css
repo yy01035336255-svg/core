@@ -573,3 +573,8 @@ textarea[aria-invalid="true"]:focus {
 
   @page { size: A5; margin: 10mm; }
 }
+
+/* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس */
+@media (min-width:1280px){
+  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:78ch}
+}
