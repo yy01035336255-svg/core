@@ -19,7 +19,14 @@ const ok = (name, cond, extra) => {
 };
 
 const html = fs.readFileSync(path.join(dir, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "");
-const files = ["content-a", "content-b", "content-c", "content-d", "content-e", "app"];
+const files = ["content-a", "content-b", "content-c", "content-d", "content-e", "cloud", "app"];
+
+/* جلسة حساب جاهزة للاختبارات — الأكاديمية من v4.0 بتحتاج حساب. */
+const SESSION_JSON = JSON.stringify({
+  uid: "test-uid", email: "student@test.local", name: "طالب تجربة", role: "student",
+  idToken: "test-token", refreshToken: "test-refresh", expiresAt: Date.now() + 3600000, at: Date.now(),
+});
+const sessionFor = (role) => JSON.stringify(Object.assign(JSON.parse(SESSION_JSON), { role: role || "student" }));
 
 const tick = (n = 8) => new Promise((resolve) => {
   let i = 0;
@@ -44,6 +51,9 @@ function boot(seedRaw, opts = {}) {
     return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(body)) });
   };
   if (seedRaw !== undefined) w.localStorage.setItem("academy.progress.v1", seedRaw);
+  /* من v4.0 الأكاديمية بتحتاج حساب. الاختبارات بتفتح بحساب طالب جاهز،
+     وopts.guest بيفتح من غير حساب عشان نختبر شاشة الدخول نفسها. */
+  if (!opts.guest) w.localStorage.setItem("academy.session.v1", sessionFor(opts.role));
   files.forEach((f) => w.eval(fs.readFileSync(path.join(dir, f + ".js"), "utf8")));
   return w;
 }
@@ -62,6 +72,7 @@ function bootSync(opts = {}) {
     if (!fs.existsSync(file)) return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
     return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(file, "utf8"))) });
   };
+  w.localStorage.setItem("academy.session.v1", sessionFor(opts.role));
   w.__pushed = [];
   w.__pulls = 0;
   w.YC = {
@@ -208,7 +219,7 @@ print(json.dumps(errs, ensure_ascii=False))
   const wFull = boot(JSON.stringify({ v: 1, lessons: {}, quiz: {}, name: "" }));
   await tick();
   Object.defineProperty(wFull, "localStorage", { configurable: true, value: {
-    getItem: () => null,
+    getItem: (k) => (k === "academy.session.v1" ? sessionFor("student") : null),
     setItem: () => { const e = new Error("full"); e.name = "QuotaExceededError"; throw e; },
     removeItem: () => {}, key: () => null, length: 0
   } });
@@ -471,6 +482,51 @@ print(json.dumps(errs, ensure_ascii=False))
   const vend8 = [...wCert8.document.querySelectorAll('script[src*="vendor/"]')].map((s) => s.src);
   ok("الضغط على الطباعة بيحمّل المكتبات", vend8.length >= 1 && vend8[0].indexOf("html2canvas") > -1, vend8);
   ok("المكتبتين في قائمة التحميل", /html2canvas\.min\.js/.test(appSrc) && /PDF_LIBS = \[[^\]]*jspdf\.umd\.min\.js/.test(appSrc));
+
+  /* ---------- v4.0: الحساب والأدوار ---------- */
+  const htmlAuth = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  ok("طبقة الحساب متحمّلة قبل التطبيق", /cloud\.js/.test(htmlAuth) && htmlAuth.indexOf("cloud.js") < htmlAuth.indexOf("app.js?v="));
+  ok("زرار الحساب في الهيدر", /id="acct-btn"/.test(htmlAuth));
+  ok("cloud.js في كاش الأوفلاين", /"\.\/cloud\.js"/.test(fs.readFileSync(path.join(dir, "sw.js"), "utf8")));
+
+  const wGuest = boot(undefined, { guest: true });
+  await tick();
+  const gTxt = wGuest.document.getElementById("app").textContent;
+  ok("من غير حساب: شاشة الدخول", /سجّل دخولك/.test(gTxt) && !!wGuest.document.getElementById("auth-go"));
+  ok("من غير حساب: الأكاديمية مش معروضة", !/المسارات/.test(gTxt) || !wGuest.document.querySelector(".tile"));
+  ok("شاشة الدخول فيها تبويب حساب جديد", !!wGuest.document.querySelector('.auth-tab[data-mode="up"]'));
+
+  const wIn = boot(undefined, {});
+  await tick();
+  ok("بحساب: الأكاديمية بتفتح", !wIn.document.getElementById("auth-go") && !!wIn.document.querySelector(".tile, .hero"));
+  ok("زرار الحساب بيعرض الاسم", /طالب تجربة/.test(wIn.document.getElementById("acct-btn").textContent));
+
+  const wT = boot(undefined, { role: "teacher" });
+  await tick();
+  go(wT, "#/teacher");
+  await tick(20);
+  ok("المدرس بيفتح شاشة طلابي", /طلابي/.test(wT.document.getElementById("app").textContent));
+  go(wT, "#/owner");
+  await tick(20);
+  ok("المدرس مش بيفتح شاشة الإدارة", !/إدارة المنصة/.test(wT.document.getElementById("app").textContent));
+
+  const wS = boot(undefined, {});
+  await tick();
+  go(wS, "#/owner");
+  await tick(20);
+  ok("الطالب مش بيفتح شاشة الإدارة", !/إدارة المنصة/.test(wS.document.getElementById("app").textContent));
+  go(wS, "#/me");
+  await tick(20);
+  ok("صفحة حسابي فيها الإيميل والدور", /student@test\.local/.test(wS.document.getElementById("app").textContent) && /طالب/.test(wS.document.getElementById("app").textContent));
+
+  const wO = boot(undefined, { role: "owner" });
+  await tick();
+  go(wO, "#/owner");
+  await tick(20);
+  ok("صاحب المنصة بيفتح الإدارة", /إدارة المنصة/.test(wO.document.getElementById("app").textContent));
+
+  ok("التقدّم بيتبعت للسيرفر بعد الحفظ", /queueServerSave\(\)/.test(appSrc) && /saveProgress/.test(fs.readFileSync(path.join(dir, "cloud.js"), "utf8")));
+  ok("الدور جاي من السيرفر مش من الواجهة", /roleOf\(\)/.test(appSrc) && /academy_users/.test(fs.readFileSync(path.resolve(dir, "..", "workers", "core", "academy.ts"), "utf8")));
 
   /* ---------- النتيجة ---------- */
   if (fails.length) {
