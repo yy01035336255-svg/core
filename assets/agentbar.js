@@ -267,6 +267,52 @@
     avoidOrb();
   }
 
+  /* ---------- الحد اليومي لقاعدة البيانات ----------
+     لما فايربيس يرد 429، الصفحة كانت بتعرض قائمة فاضية وكأن مفيش بيانات —
+     وده بيبان للمستخدم كأن شغله ضاع. الشريط هنا بيقول الحقيقة في وش الصفحة.
+     بيلتقط كمان رد الـWorker اللي بيقول quota_exhausted. */
+  var quotaShown = false;
+  function showQuotaBanner() {
+    if (quotaShown) return;
+    quotaShown = true;
+    try {
+      var host = document.body || document.documentElement;
+      if (!host) return;
+      var el = document.createElement("div");
+      el.className = "au-quota";
+      el.setAttribute("role", "alert");
+      el.setAttribute("dir", "rtl");
+      el.textContent = "الحد اليومي لقراءة قاعدة البيانات خلص — البيانات مش هتظهر لحد ما يتجدد، حوالي ١٠ الصبح بتوقيت القاهرة. ده مش عطل في حسابك ولا في بياناتك.";
+      host.appendChild(el);
+    } catch (e) {}
+  }
+  (function watchQuota() {
+    try {
+      if (window.__auQuotaWatch) return;
+      window.__auQuotaWatch = true;
+      var realFetch = window.fetch;
+      if (typeof realFetch !== "function") return;
+      window.fetch = function (input, init) {
+        var url = "";
+        try { url = String((input && input.url) || input || ""); } catch (e) { url = ""; }
+        var p = realFetch.apply(this, arguments);
+        try {
+          p.then(function (res) {
+            try {
+              if (res && res.status === 429 && /firestore\.googleapis\.com|identitytoolkit\.googleapis\.com/.test(url)) { showQuotaBanner(); return; }
+              if (res && res.status === 503 && /\/api\//.test(url) && res.clone) {
+                res.clone().json().then(function (body) {
+                  if (body && String(body.error || "") === "quota_exhausted") showQuotaBanner();
+                }, function () {});
+              }
+            } catch (e) {}
+          }, function () {});
+        } catch (e) {}
+        return p;
+      };
+    } catch (e) {}
+  })();
+
   function buildOrb() {
     orbWrap = el("div");
     orbWrap.id = "ph-orb-wrap";
