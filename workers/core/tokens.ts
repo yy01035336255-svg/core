@@ -311,6 +311,8 @@ async function issueAccess(env: any, person: { uid: string; email: string; name?
     /* الفهرس المباشر بيتلغي معاه — وإلا التوكن القديم يفضل شغال */
     if (row.hash) {
       await writeDoc(env, ACCESS, accessIndexId(String(row.hash)), Object.assign({}, row, { status: "revoked", revoked_at: nowISO(), revoked_reason: reason }));
+      /* والكاش في الذاكرة كمان — وإلا التوكن الملغي يفضل شغال لحد ما الـTTL يخلص */
+      forgetAccessToken(String(row.hash));
     }
   }
 
@@ -915,6 +917,7 @@ export async function tokensRoute(req: Request, env: any, url: URL): Promise<Res
       await writeDoc(env, ACCESS, String(item.id), Object.assign({}, item, { status: "revoked", revoked_at: nowISO(), revoked_reason: "member_removed" }));
       if (item.hash) {
         await writeDoc(env, ACCESS, accessIndexId(String(item.hash)), Object.assign({}, item, { status: "revoked", revoked_at: nowISO(), revoked_reason: "member_removed" }));
+        forgetAccessToken(String(item.hash));
       }
     }
     return json({ ok: true, uid, status: "removed" });
