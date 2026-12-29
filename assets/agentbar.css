@@ -658,3 +658,9 @@ html.core-locked #ph-ab-toast { display: none !important; }
   pointer-events: none;
   opacity: .35;
 }
+
+/* شريط الحد اليومي — بيظهر من agentbar.js لما فايربيس يرد 429 */
+.au-quota{position:fixed;left:0;right:0;bottom:0;z-index:1500;background:#7f1d1d;color:#fff;
+  padding:12px 18px;font:15px/1.65 system-ui,Tahoma,sans-serif;text-align:center;
+  box-shadow:0 -2px 14px rgba(0,0,0,.28)}
+@media (max-width:420px){.au-quota{font-size:14px;padding:10px 14px}}
