@@ -404,7 +404,6 @@
     state.messages.push({ role: "user", text: request });
     state.status = "running";
     writeState(state);
-    notify();
 
     var ok = await loadEngines();
     if (!ok || !enginesReady()) {
@@ -501,7 +500,6 @@
       state.messages.push({ role: "agent", text: "الأمر ده فيه أكتر من جزء — شغّلته على الأوركستراتور (تاب 🧠): هيطلّع خطة، يوزّعها على وكلاء، ويراجع وراهم قبل ما يسلّمك. النتيجة هتظهر هناك." });
       state.status = "running";
       writeState(state);
-      notify();
       try { root.Orchestrator.run(clean); } catch (error) { /* الأوركستراتور هيقول خطأه بنفسه */ }
       try { if (root.OrchestratorUI && root.OrchestratorUI.view) root.OrchestratorUI.view("orch"); } catch (error) { /* الواجهة مش موجودة */ }
       return readState();
