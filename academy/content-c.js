@@ -508,7 +508,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "من غيره الموبايل بيصغّر الصفحة كأنها كمبيوتر."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 2,
+        "need": [
+          "شريط",
+          "تطبيق"
+        ]
+      }
     },
     {
       "id": "mob-2",
@@ -547,7 +555,17 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "هي نقطة البداية للتطبيق المثبت."
         }
-      ]
+      ],
+      "check": {
+        "lang": "json",
+        "keys": [
+          "name",
+          "short_name",
+          "start_url",
+          "display",
+          "icons"
+        ]
+      }
     },
     {
       "id": "mob-3",
@@ -586,7 +604,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الشبكة أولًا بتمنع عرض محتوى قديم."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 2,
+        "need": [
+          "serviceworker.register",
+          "sw.js"
+        ]
+      }
     },
     {
       "id": "mob-4",
@@ -625,7 +651,27 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بتحط مساحة أمان تحت."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<style>\n  .actions { display: flex; gap: 8px; }\n</style>\n\n<div class=\"actions\">\n  <button>حفظ</button>\n  <button>إلغاء</button>\n</div>\n",
+        "dom": [
+          ".actions button"
+        ],
+        "count": [
+          {
+            "sel": ".actions button",
+            "n": 2
+          }
+        ],
+        "css": [
+          {
+            "sel": ".actions button",
+            "prop": "minHeight",
+            "min": 44
+          }
+        ]
+      }
     },
     {
       "id": "mob-5",
@@ -664,7 +710,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "إعادة الطلب بإصرار بتبوّظ التجربة وبتقفل الإذن."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 2,
+        "need": [
+          "navigator.vibrate",
+          "click"
+        ]
+      }
     },
     {
       "id": "mob-6",
@@ -703,7 +757,20 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الملفات الكبيرة بتاكل ذاكرة ووقت رفع."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "dom": [
+          "input[type=file]",
+          "#preview"
+        ],
+        "attr": [
+          {
+            "sel": "input[type=file]",
+            "name": "accept"
+          }
+        ]
+      }
     },
     {
       "id": "mob-7",
@@ -742,7 +809,16 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "بيتحمل بيانات أكبر بكثير من localStorage."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 3,
+        "need": [
+          "localstorage.getitem",
+          "json.parse",
+          "json.stringify"
+        ]
+      }
     },
     {
       "id": "mob-8",
@@ -781,7 +857,16 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الـ https مطلوب للـ PWA وللـ service worker."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 3,
+        "need": [
+          "npm i",
+          "npx cap",
+          "gradlew"
+        ]
+      }
     },
     {
       "id": "mob-9",
@@ -820,7 +905,15 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "الـ WebView بيعرض الصفحة الحالية على اللينك."
         }
-      ]
+      ],
+      "check": {
+        "lang": "text",
+        "minLines": 2,
+        "need": [
+          "versioncode",
+          "versionname"
+        ]
+      }
     },
     {
       "id": "mob-10",
@@ -837,7 +930,7 @@ window.ACADEMY_PATHS.push({
       },
       "exercise": "ضيف زرار حذف لكل مهمة، وارفع التطبيق وثبّته على موبايلك.",
       "solution": "كل مهمة ليها id، وزرار الحذف بيفلتر القايمة ويحفظها من جديد.",
-      "solCode": "function removeTask(id) {\n  const rest = tasks.filter((t) => t.id !== id);\n  tasks.length = 0;\n  tasks.push(...rest);\n  save();\n  render();\n}\n\n// في الرسم:\n// <button onclick=\"removeTask(${t.id})\">حذف</button>",
+      "solCode": "<ul id=\"list\"></ul>\n\n<script>\n  let tasks = [\n    { id: 1, title: \"مذاكرة\" },\n    { id: 2, title: \"تمرين\" },\n  ];\n\n  function save() {\n    localStorage.setItem(\"tasks\", JSON.stringify(tasks));\n  }\n\n  function render() {\n    document.getElementById(\"list\").innerHTML = tasks\n      .map((t) => `<li>${t.title} <button class=\"del\" data-del=\"${t.id}\">حذف</button></li>`)\n      .join(\"\");\n  }\n\n  function removeTask(id) {\n    tasks = tasks.filter((t) => t.id !== id);\n    save();\n    render();\n  }\n\n  document.getElementById(\"list\").addEventListener(\"click\", (e) => {\n    const btn = e.target.closest(\".del\");\n    if (btn) removeTask(Number(btn.dataset.del));\n  });\n\n  render();\n</script>",
       "quiz": [
         {
           "q": "ليه بنعمل render بعد كل تعديل؟",
@@ -859,7 +952,26 @@ window.ACADEMY_PATHS.push({
           "answer": 0,
           "why": "المانيفست هو تعريف التطبيق للموبايل."
         }
-      ]
+      ],
+      "check": {
+        "lang": "html",
+        "starter": "<ul id=\"list\"></ul>\n\n<script>\n  const tasks = [\n    { id: 1, title: \"مذاكرة\" },\n    { id: 2, title: \"تمرين\" },\n  ];\n\n  function save() {\n    localStorage.setItem(\"tasks\", JSON.stringify(tasks));\n  }\n\n  function render() {\n    document.getElementById(\"list\").innerHTML = tasks\n      .map((t) => `<li>${t.title} <button class=\"del\" data-del=\"${t.id}\">حذف</button></li>`)\n      .join(\"\");\n  }\n\n  render();\n</script>\n",
+        "act": [
+          {
+            "sel": ".del[data-del='1']",
+            "click": true
+          }
+        ],
+        "dom": [
+          "#list"
+        ],
+        "text": [
+          "تمرين"
+        ],
+        "not": [
+          "مذاكرة"
+        ]
+      }
     }
   ]
 });

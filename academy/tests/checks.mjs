@@ -56,7 +56,7 @@ function sqlVerdict(check, code) {
 
 function htmlVerdict(check, code) {
   const files = [
-    { name: "index.html", lang: "html", content: String(code || "") },
+    { name: "index.html", lang: "html", content: T.htmlShim + String(code || "") },
     { name: "__check.js", lang: "js", content: T.htmlProbe(check) }
   ];
   const doc = buildDoc(files, "t", false, false);
@@ -122,7 +122,11 @@ const WRONG = {
   "web-6": '<div class="cards"><div class="card">١</div></div>\n',
   "web-7": '<img src="logo.png">\n',
   "web-9": 'console.log("hi")\n',
-  "web-10": 'git add style.css\n'
+  "web-10": 'git add style.css\n',
+  "mob-2": '{"name": "x"}\n',
+  "mob-3": 'console.log(1)\n',
+  "mob-6": '<input type="file">\n',
+  "mob-7": 'localStorage.setItem("a", "b")\n'
 };
 
 let total = 0;

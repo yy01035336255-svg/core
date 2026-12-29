@@ -12,6 +12,9 @@
 (function () {
   "use strict";
 
+  /* الإطار المعزول مالوش localStorage — بديل في الذاكرة عشان تمارين التخزين تشتغل. */
+  var HTML_SHIM = '<script>try{localStorage.getItem("x")}catch(e){var _mry={};try{Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:function(k){return k in _mry?_mry[k]:null},setItem:function(k,v){_mry[k]=String(v)},removeItem:function(k){delete _mry[k]},clear:function(){_mry={}}}})}catch(e2){}}</scr' + 'ipt>';
+
   var MARK = "__MRY__";
   var PY_TIMEOUT = 40000;
   var HTML_TIMEOUT = 6000;
@@ -332,7 +335,8 @@
       not: check.not || [],
       attr: check.attr || [],
       act: check.act || [],
-      count: check.count || []
+      count: check.count || [],
+      css: check.css || []
     });
     return [
       "(function(){",
@@ -349,6 +353,7 @@
       "var html=body;",
       "for(var j=0;j<S.text.length;j++){if(body.indexOf(S.text[j])===-1)miss.push('نص: '+S.text[j])}",
       "for(var k=0;k<S.not.length;k++){if(html.indexOf(S.not[k])!==-1)miss.push('شيل: '+S.not[k])}",
+      "for(var q2=0;q2<(S.css||[]).length;q2++){var cq=S.css[q2];var eq=document.querySelector(cq.sel);if(!eq){miss.push(cq.sel);continue}var vq=window.getComputedStyle(eq)[cq.prop];var nq=parseFloat(vq);if(!(nq>=cq.min))miss.push(cq.sel+' '+cq.prop+'='+vq)}",
       "for(var c2=0;c2<(S.count||[]).length;c2++){var cc=S.count[c2];var got2=document.querySelectorAll(cc.sel).length;if(got2!==cc.n)miss.push(cc.sel+': متوقع '+cc.n+' وطلع '+got2)}",
       "for(var a=0;a<S.attr.length;a++){var it=S.attr[a];var el=document.querySelector(it.sel);if(!el){miss.push(it.sel);continue}if(!el.getAttribute(it.name)){miss.push(it.sel+' من غير '+it.name)}}",
       "send(miss.length===0, miss.join(' · '));",
@@ -385,8 +390,10 @@
         window.addEventListener("message", onMsg);
         box.appendChild(frame);
         document.body.appendChild(box);
+        /* الإطار المعزول مالوش localStorage — بنحط بديل في الذاكرة عشان
+           تمارين التخزين تشتغل من غير ما نكسر عزل الإطار. */
         var files = [
-          { name: "index.html", lang: "html", content: String(code || "") },
+          { name: "index.html", lang: "html", content: HTML_SHIM + String(code || "") },
           { name: "__check.js", lang: "js", content: htmlProbe(check) }
         ];
         try { frame.srcdoc = mod.buildDoc(files, token, false, false); }
@@ -422,9 +429,16 @@
 
   /* ---------------- JSON ---------------- */
   function jsonCheck(check, code) {
+    var txt = String(code || "");
     var data;
-    try { data = JSON.parse(String(code || "")); }
-    catch (e) { return { pass: false, msg: "ده مش JSON صحيح: " + String((e && e.message) || e) }; }
+    try { data = JSON.parse(txt); }
+    catch (e1) {
+      /* الإجابة ممكن تكون صفحة فيها المانيفست جواها — بناخد أول { لآخر } ونجرّب. */
+      var a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+      if (a === -1 || b <= a) return { pass: false, msg: "ده مش JSON صحيح: " + String((e1 && e1.message) || e1) };
+      try { data = JSON.parse(txt.slice(a, b + 1)); }
+      catch (e2) { return { pass: false, msg: "ده مش JSON صحيح: " + String((e2 && e2.message) || e2) }; }
+    }
     var want = check.keys || [];
     var missing = [];
     for (var i = 0; i < want.length; i++) if (!(want[i] in (data || {}))) missing.push(want[i]);
@@ -442,6 +456,7 @@
       judgePython: judgePython,
       judgeSql: judgeSql,
       htmlProbe: htmlProbe,
+      htmlShim: HTML_SHIM,
       jsonCheck: jsonCheck,
       textCheck: textCheck,
       shapeFail: shapeFail,
