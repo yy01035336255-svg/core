@@ -180,7 +180,27 @@
   }
   function pageHref(p) { return /^https?:/i.test(p) ? p : "../" + p; }
 
-  function probe(href) {
+  /* الحجم من GitHub API مش من الملف نفسه: جيت هاب مش بيسمح للمتصفح يقرا
+     هيدرز ملفات الإصدارات (CORS)، فالـHEAD كان بيرجع «مش مقروء» لكل ملف
+     والجدول يطلع كله «—». الـAPI بيسمح بالقراءة من المتصفح وبيدّي الحجم. */
+  var API_RELEASES = "https://api.github.com/repos/yy01035336255-svg/core/releases?per_page=20";
+  var assetsPromise = null;
+  function loadAssets() {
+    if (assetsPromise) return assetsPromise;
+    assetsPromise = fetch(API_RELEASES, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (list) {
+        var m = {};
+        (list || []).forEach(function (rel) {
+          (rel.assets || []).forEach(function (a) { if (a && a.name && !(a.name in m)) m[a.name] = a.size; });
+        });
+        return m;
+      })
+      .catch(function () { return null; });
+    return assetsPromise;
+  }
+
+  function headProbe(href) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : 0;
     return fetch(href, { method: "HEAD", cache: "no-store", signal: ctl ? ctl.signal : undefined })
@@ -191,6 +211,16 @@
         return { state: "ok", size: len ? Number(len) : null };
       })
       .catch(function () { if (timer) clearTimeout(timer); return { state: "unknown" }; });
+  }
+
+  function probe(href) {
+    var name = href.split("?")[0].split("/").pop();
+    if (!/^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\//.test(href)) return headProbe(href);
+    return loadAssets().then(function (m) {
+      if (m && name in m) return { state: "ok", size: m[name] };
+      if (m) return { state: "missing" };
+      return headProbe(href);
+    });
   }
 
   function row(a, res) {
