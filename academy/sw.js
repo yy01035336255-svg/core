@@ -6,7 +6,7 @@
    (مسار كامل). الاتنين بيتحفظوا هنا عشان الأوفلاين يفضل شغال بالكامل.
    لما تعدّل أي ملف: غيّر CACHE و CONTENT_V في app.js.
    ============================================================ */
-var CACHE = "academy-v5.16";
+var CACHE = "academy-v5.17";
 var ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,11 @@ var ASSETS = [
   "./app.js",
   "./cloud.js",
   "./icons.js",
+  "./account/index.html",
+  "./account/style.css",
+  "./account/app.js",
+  "./account/adapter.js",
+  "./account/backend.js",
   "./logo.svg",
   "./logo.png",
   "./assets/cover.jpg",

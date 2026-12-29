@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "4.0.0";
-  var CONTENT_V = "5.16";
+  var CONTENT_V = "5.17";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -2739,7 +2739,14 @@
     if (!signedIn()) { viewLogin(); return; }
 
     if (parts[0] === "login") { viewLogin(); return; }
-    if (parts[0] === "me") { viewAccount(); return; }
+    /* صفحة «حسابي» بقت صفحة التصميم بتاعة مستر يوسف (academy/account/) */
+    if (parts[0] === "me" || parts[0] === "profile" || parts[0] === "settings" || parts[0] === "notifications" || parts[0] === "help" || parts[0] === "about") {
+      var sub = parts[0] === "me" ? "" : parts[0];
+      var target = "account/" + (sub ? "#" + sub : "");
+      renderInto('<p class="empty">بيفتح صفحة حسابك… <a href="' + target + '">اضغط هنا لو مافتحتش</a></p>');
+      try { location.href = target; } catch (e) {}
+      return;
+    }
     if (parts[0] === "teacher") { if (roleOf() === "student") { viewAccount(); return; } viewPeople("teacher"); return; }
     if (parts[0] === "owner") { if (roleOf() !== "owner") { viewAccount(); return; } viewPeople("owner"); return; }
 

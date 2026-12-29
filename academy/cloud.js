@@ -303,6 +303,7 @@
   root.AcademyCloud = {
     version: V,
     base: BASE,
+    key: function () { return KEY; },
     session: read,
     signIn: signIn,
     signUp: signUp,
