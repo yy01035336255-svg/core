@@ -4,7 +4,7 @@
 import { json, preflight, readJson } from "../_shared/http.ts";
 import { safeUrl } from "../_shared/net.ts";
 import { createDoc, patchDoc, deleteDoc } from "../_shared/fsquery.ts";
-import { queryEq, sortBy, nowISO } from "../_shared/db.ts";
+import { queryEq, queryFieldLte, sortBy, nowISO } from "../_shared/db.ts";
 import { nextRun } from "../_shared/cairo.ts";
 
 const KINDS = ["fetch_page", "probe_url", "csv_stats", "api_ping"];
@@ -16,11 +16,44 @@ export interface SchCtx { uid: string; ip: string }
 /** المستحق دلوقتي → مهمة في الطابور + الميعاد الجاي */
 export async function tickSchedules(env: any): Promise<number> {
   const now = Date.now();
-  const rows = await queryEq(env, "tool_schedules", "enabled", true, { limit: 200 });
+  const nowIso = new Date(now).toISOString();
+
+  /* المسار الرخيص: المستحق بس. استعلام نطاق على حقل واحد (next_run) — من غير
+     فهرس مركّب، وبيرجّع اللي وقته جه بدل ما نقرا كل الجدولات المفعّلة كل دقيقة. */
+  let rows: Record<string, any>[] = [];
+  try {
+    rows = await queryFieldLte(env, "tool_schedules", "next_run", nowIso, { limit: 200 });
+  } catch {
+    /* الاستعلام وقع؟ منسيبش الجدولة تتعطل — نرجع للمسحة القديمة. */
+    rows = await queryEq(env, "tool_schedules", "enabled", true, { limit: 200 });
+  }
+
+  /* مرة كل ساعة: مسحة كاملة بتصلّح أي جدولة مفعّلة من غير next_run (مش هتظهر
+     في استعلام النطاق أبدًا)، فمفيش جدولة بتتوه. */
+  if (new Date(now).getUTCMinutes() === 0) {
+    try {
+      const all = await queryEq(env, "tool_schedules", "enabled", true, { limit: 200 });
+      let fixed = 0;
+      for (const row of all) {
+        const id = String(row.id || "");
+        if (!id || fixed >= 25) continue;
+        if (Number.isFinite(Date.parse(String(row.next_run || "")))) continue;
+        const every = EVERY.indexOf(String(row.every)) !== -1 ? String(row.every) : "daily";
+        const at = TIME.test(String(row.at_time)) ? String(row.at_time) : "09:00";
+        try {
+          await patchDoc(env, "tool_schedules", id, { next_run: nextRun(now, every, at, Number(row.weekday)) });
+          fixed++;
+        } catch { /* نحاول في الساعة الجاية */ }
+      }
+    } catch { /* المسحة مش حرجة */ }
+  }
+
   let fired = 0;
   for (const row of rows) {
     const id = String(row.id || "");
     if (!id) continue;
+    /* استعلام النطاق مش بيفلتر على enabled — أي جدولة متقفلة بتتخطى هنا */
+    if (row && row.enabled === false) continue;
     const due = Date.parse(String(row.next_run || ""));
     if (Number.isFinite(due) && due > now) continue;
     const url = safeUrl(row.params && row.params.url);
