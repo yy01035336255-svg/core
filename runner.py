@@ -137,6 +137,107 @@ def build_history(repo: str, number: str, token: str, owner: str,
     return history
 
 
+# ---------------------------------------------------------------------------
+# المزوّدين: بنجرّب بالترتيب لحد ما واحد يرد
+#   ١) OpenRouter / DeepSeek (router.py)
+#   ٢) Gemini بمفتاح مجاني
+#   ٣) Groq بمفتاح مجاني
+# لو الكل رفض، بنرجّع سبب كل واحد بالحرف عشان يتقال للمستخدم.
+# ---------------------------------------------------------------------------
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+
+def _post_json(url: str, payload: dict, headers: dict, timeout: int = 90) -> dict:
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json", **headers},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", "replace")[:300]
+        raise RuntimeError(f"HTTP {error.code}: {detail}") from None
+
+
+def ask_gemini(prompt: str, system: str, history: list[dict]) -> str:
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("مفيش مفتاح Gemini")
+    model = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3-flash-preview"
+    contents = []
+    for item in history or []:
+        role = "model" if item.get("role") == "assistant" else "user"
+        if item.get("content"):
+            contents.append({"role": role, "parts": [{"text": item["content"]}]})
+    contents.append({"role": "user", "parts": [{"text": prompt}]})
+    body = {
+        "system_instruction": {"parts": [{"text": system}]},
+        "contents": contents,
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2000},
+    }
+    data = _post_json(GEMINI_URL.format(model=model) + "?key=" + key, body, {})
+    try:
+        parts = data["candidates"][0]["content"]["parts"]
+        return "".join(part.get("text", "") for part in parts).strip()
+    except (KeyError, IndexError, TypeError):
+        raise RuntimeError("رد Gemini مش مفهوم: " + json.dumps(data, ensure_ascii=False)[:300]) from None
+
+
+def ask_groq(prompt: str, system: str, history: list[dict]) -> str:
+    key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("مفيش مفتاح Groq")
+    model = os.environ.get("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile"
+    messages = [{"role": "system", "content": system}]
+    for item in history or []:
+        if item.get("role") in ("user", "assistant") and item.get("content"):
+            messages.append({"role": item["role"], "content": item["content"]})
+    messages.append({"role": "user", "content": prompt})
+    data = _post_json(
+        GROQ_URL,
+        {"model": model, "messages": messages, "max_tokens": 2000, "temperature": 0.2},
+        {"Authorization": f"Bearer {key}"},
+    )
+    try:
+        return (data["choices"][0]["message"]["content"] or "").strip()
+    except (KeyError, IndexError, TypeError):
+        raise RuntimeError("رد Groq مش مفهوم: " + json.dumps(data, ensure_ascii=False)[:300]) from None
+
+
+class AllProvidersFailed(RuntimeError):
+    def __init__(self, tries: list[str]):
+        self.tries = tries
+        super().__init__(" | ".join(tries))
+
+
+def ask_with_fallback(prompt: str, task: str, history: list[dict], system: str) -> tuple[str, str]:
+    """بيرجع (الرد، اسم المزوّد) — أو يرفع AllProvidersFailed بسبب كل مزوّد."""
+    tries: list[str] = []
+    if os.environ.get("OPENROUTER_API_KEY", "").strip() or os.environ.get("DEEPSEEK_API_KEY", "").strip():
+        try:
+            return router.ask(prompt, task=task, history=history, system=system), "openrouter"
+        except router.ModelError as error:
+            tries.append("OpenRouter: " + str(error)[:220])
+        except Exception as error:  # noqa: BLE001
+            tries.append("OpenRouter: " + f"{type(error).__name__}: {error}"[:220])
+    else:
+        tries.append("OpenRouter: مفيش مفتاح OPENROUTER_API_KEY")
+    for name, call in (("Gemini", ask_gemini), ("Groq", ask_groq)):
+        try:
+            answer = call(prompt, system, history)
+            if answer:
+                return answer, name.lower()
+            tries.append(f"{name}: رد فاضي")
+        except Exception as error:  # noqa: BLE001
+            tries.append(f"{name}: " + f"{type(error).__name__}: {error}"[:220])
+    raise AllProvidersFailed(tries)
+
+
 def write_summary(text: str) -> None:
     path = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if path:
@@ -199,15 +300,28 @@ def main() -> int:
     related = rules_book.match(live_rules, command)
     system = router.DEFAULT_SYSTEM + rules_book.block(live_rules)
 
-    footer = (
-        f"\n\n---\n_الرسائل في الموضوع: {len(history)} · "
-        f"النوع: `{task}` · الموديل: `{model}` · قواعد: {len(live_rules)}_"
-    )
+    provider = ""
+
+    def footer() -> str:
+        # بيتحسب بعد الرد، عشان يبان اسم المزوّد اللي رد فعلًا
+        return (
+            f"\n\n---\n_الرسائل في الموضوع: {len(history)} · "
+            f"النوع: `{task}` · المزوّد: `{provider or model}` · قواعد: {len(live_rules)}_"
+        )
 
     try:
-        answer = router.ask(command, task=task, history=history, system=system)
+        answer, provider = ask_with_fallback(command, task, history, system)
+    except AllProvidersFailed as error:
+        rules_book.learn(
+            f"كل المزوّدين رفضوا أمر من نوع «{task}» — قبل إعادته: راجع المفاتيح والحدود.",
+            why=" | ".join(error.tries)[:200],
+            source="فشل: كل المزوّدين رفضوا",
+        )
+        detail = "\n".join(f"- {line}" for line in error.tries)
+        reply(f"كل المزوّدين رفضوا الطلب.\n\n{detail}" + footer())
+        return 1
     except router.MissingKey as error:
-        reply(str(error) + footer)
+        reply(str(error) + footer())
         return 0
     except router.ModelError as error:
         rules_book.learn(
@@ -215,7 +329,7 @@ def main() -> int:
             why=str(error)[:200],
             source="فشل: موديل رفض الأمر",
         )
-        reply(f"الموديل رفض الطلب.\n\n```\n{error}\n```" + footer)
+        reply(f"الموديل رفض الطلب.\n\n```\n{error}\n```" + footer())
         return 1
     except Exception as error:  # noqa: BLE001 - report anything unexpected in the Issue
         rules_book.learn(
@@ -223,7 +337,7 @@ def main() -> int:
             why=str(error)[:200],
             source="فشل: خطأ مش متوقع",
         )
-        reply(f"حصل خطأ مش متوقع.\n\n```\n{type(error).__name__}: {error}\n```" + footer)
+        reply(f"حصل خطأ مش متوقع.\n\n```\n{type(error).__name__}: {error}\n```" + footer())
         return 1
 
     rules_book.touch(related)
@@ -231,7 +345,7 @@ def main() -> int:
     if related:
         hint = "\n\n_قواعد اتبعتت في الشغل ده: " + " · ".join(
             f"{item.get('id')}) {item.get('text')}" for item in related[:3]) + "_"
-    reply(header + answer + footer + hint)
+    reply(header + answer + footer() + hint)
     return 0
 
 
