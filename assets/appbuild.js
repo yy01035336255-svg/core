@@ -89,6 +89,21 @@
     });
   }
 
+  /* مين اللي بينده؟ صاحب المنصة ولا عضو؟ (من /api/tokens — me.role) */
+  var ownerCache = null;
+  function isOwner() {
+    if (ownerCache !== null) return Promise.resolve(ownerCache);
+    var token = sessionToken();
+    if (!token) { ownerCache = false; return Promise.resolve(false); }
+    return withTimeout(
+      fetch(WORKER + "/api/tokens", { headers: { Authorization: "Bearer " + token }, cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return !!(d && d.me && d.me.role === "owner"); })
+        .catch(function () { return false; }),
+      6000, false
+    ).then(function (owner) { ownerCache = !!owner; return ownerCache; });
+  }
+
   /* النشر: CorePath.publish (GitHub Pages على حساب صاحب المنصة) الأول —
      ده المسار اللي بيطلّع لينك من غير ما صاحب المنصة يفتح حاجة.
      لو مفيش توكن GitHub، بنجرّب /cf_publish، ولو ده رفض (عضو) بنقول السبب. */
@@ -130,15 +145,24 @@
   }
 
   function publishSite(html, slug) {
-    return publishViaGitHub(html, slug)
-      .then(function (out) { return String((out && out.url) || ""); })
-      .catch(function () {
-        return publishViaWorker(html, slug).catch(function (error) {
-          var why = String((error && error.message) || "خطأ");
-          if (why === "owner_only") throw new Error("النشر محتاج حساب صاحب المنصة — التطبيق اتبنى بس مش اتنشر من الحساب ده.");
-          throw error;
+    /* صاحب المنصة: /cf_publish على طول (ده المسار اللي بيشتغل معاه).
+       عضو: CorePath.publish الأول (توكن GitHub بتاعه)، وبعده /cf_publish. */
+    return isOwner().then(function (owner) {
+      if (owner) {
+        return publishViaWorker(html, slug).catch(function () {
+          return publishViaGitHub(html, slug).then(function (out) { return String((out && out.url) || ""); });
         });
-      });
+      }
+      return publishViaGitHub(html, slug)
+        .then(function (out) { return String((out && out.url) || ""); })
+        .catch(function () {
+          return publishViaWorker(html, slug).catch(function (error) {
+            var why = String((error && error.message) || "خطأ");
+            if (why === "owner_only") throw new Error("النشر محتاج حساب صاحب المنصة — التطبيق اتبنى بس مش اتنشر من الحساب ده.");
+            throw error;
+          });
+        });
+    });
   }
 
   function slugOf(text) {
