@@ -3,8 +3,9 @@
 // ومش بيرجع ولا بيظهر في أي رسالة خطأ.
 //
 // حدود الأمان:
-//   • صاحب الحساب بس اللي ينادي (OWNER_APP_UID) — أي حساب تاني 403.
-//   • ١٠ عمليات نشر في الساعة لكل مستخدم.
+//   • صاحب الحساب بس اللي ينادي — الفحص من التوكن المتحقق (إيميل المالك + متحقَّق،
+//     أو uid حساب الخدمة). لو OWNER_APP_UID مش متظبط بنرفض (503) — مفيش تخطي.
+//   • ١٠ عمليات نشر في الساعة لكل مستخدم + ٣٠ لكل IP.
 //   • اسم المشروع لازم يبدأ بـ site- وطوله محدود — ممنوع يلمس أي مشروع تاني.
 //   • HTML من ١٠٠ بايت لـ ٥٠٠ كيلو، ولازم يبقى HTML.
 
@@ -15,6 +16,7 @@ const API = "https://api.cloudflare.com/client/v4";
 const NAME_RE = /^site-[a-z0-9-]{2,30}$/;
 const MAX_HTML = 500_000;
 const PER_HOUR = 10;
+const PER_HOUR_PER_IP = 30;
 
 /* محاولة Cloudflare متوقفة دلوقتي: خدمتهم بتقبل الرفع بس اللينك بيطلع 500،
    وكل محاولة بتخلق مشروع site-* ميت على حساب يوسف. الكود باقي زي ما هو
@@ -28,7 +30,12 @@ const GH_REPO = "core";
 const GH_BRANCH = "main";
 const PAGES_BASE = "https://yy01035336255-svg.github.io/core/";
 
-export interface CfCtx { uid: string; ip: string }
+export interface CfCtx {
+  uid: string;
+  ip: string;
+  /* التوكن المتحقق — الهوية بتتقرا منه، مش من الـuid المحوّل */
+  user?: { uid: string; email: string; emailVerified: boolean } | null;
+}
 
 function cleanName(raw: unknown): string {
   const name = String(raw || "").toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
@@ -162,9 +169,21 @@ export default async function cfPublish(req: Request, env: any, ctx: CfCtx): Pro
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
 
-  /* صاحب الحساب بس */
-  const owner = String(env.OWNER_APP_UID || "").trim();
-  if (owner && ctx.uid !== owner) return json({ error: "owner_only" }, 403);
+  /* صاحب الحساب بس — والفشل مقفول:
+     ١) لو OWNER_APP_UID مش متظبط، بنرفض الطلب كله بدل ما نتخطى الفحص.
+     ٢) الهوية بتتقرا من التوكن المتحقق: إيميل المالك + email_verified،
+        أو uid حساب الخدمة. مش من الـuid المحوّل لوحده. */
+  const ownerAppUid = String(env.OWNER_APP_UID || "").trim();
+  if (!ownerAppUid) return json({ error: "owner_not_configured", hint: "OWNER_APP_UID مش متظبط في الـworker" }, 503);
+
+  const ownerEmail = String(env.OWNER_EMAIL || "").toLowerCase().trim();
+  const serviceUid = String(env.WORKER_UID || "").trim();
+  /* مفيش هوية مالك متظبطة خالص = نفس الفشل المقفول */
+  if (!ownerEmail && !serviceUid) return json({ error: "owner_not_configured", hint: "OWNER_EMAIL وWORKER_UID مش متظبطين" }, 503);
+  const caller = ctx.user || null;
+  const isOwner = !!caller && !!ownerEmail && caller.email === ownerEmail && caller.emailVerified === true;
+  const isService = !!caller && !!serviceUid && caller.uid === serviceUid;
+  if (!isOwner && !isService) return json({ error: "owner_only", hint: "النشر لحساب صاحب المنصة بس" }, 403);
 
   /* التوكن من أسرار الـworker بس — أي توكن في الطلب بيتم تجاهله */
   const token = String(env.CF_PAGES_TOKEN || env.CLOUDFLARE_API_TOKEN || "").trim();
@@ -172,6 +191,9 @@ export default async function cfPublish(req: Request, env: any, ctx: CfCtx): Pro
 
   const limited = await hit(env, { scope: "cf_publish", id: ctx.uid, windowSec: 3600, max: PER_HOUR });
   if (!limited.allowed) return tooMany(limited.retryAfter);
+  /* حد تاني بالـIP: بيمسك لو أكتر من حساب بيطلع من نفس الجهاز/الشبكة */
+  const perIp = await hit(env, { scope: "cf_publish_ip", id: ctx.ip || "unknown", windowSec: 3600, max: PER_HOUR_PER_IP });
+  if (!perIp.allowed) return tooMany(perIp.retryAfter);
 
   const body = await readJson(req);
   const account = String(env.CF_ACCOUNT_ID || body.account || "").trim();
