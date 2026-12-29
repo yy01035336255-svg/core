@@ -408,3 +408,12 @@ main:focus{outline:none}
   .st-path{grid-template-columns:1fr auto;row-gap:6px}
   .st-pbar{grid-column:1 / -1;order:3}
 }
+
+/* ===== محور ٨: أهداف لمس ٤٤px على الموبايل ===== */
+.opt{min-height:44px;align-items:center}
+.opt input{margin-top:0}
+.crumb{min-height:44px;display:inline-flex;align-items:center}
+.search input{min-height:44px}
+@media (max-width:430px){
+  .foot-link,.st-foot a{display:inline-flex;align-items:center;min-height:44px}
+}
