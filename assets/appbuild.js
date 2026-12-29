@@ -384,21 +384,18 @@
     chatWired = true;
 
     var pendingBuild = "";
-    var remember = function () {
-      var t = String(prompt.value || "");
-      if (isBuildRequest(t)) pendingBuild = t;
-    };
-    run.addEventListener("click", remember, true);
-    prompt.addEventListener("keydown", function (event) {
-      if (event.key === "Enter" && !event.shiftKey) remember();
-    }, true);
+    var pendingAt = 0;
 
-    var addButton = function () {
+    /* الزرار بيتحط في رد المحادثة لو جه؛ ولو المحادثة وقعت أو مردّتش
+       (مفتاح موديل ناقص مثلاً) بيتحط تحت رسالة المستخدم نفسها بعد ٤ ثواني —
+       عشان الطلب ما يضيعش والمسار يفضل متاح. */
+    function attachButton() {
       if (!pendingBuild) return;
-      var bots = answer.querySelectorAll(".msg.bot");
-      if (!bots.length) return;
-      var last = bots[bots.length - 1];
+      var rows = answer.querySelectorAll(".msg.bot, .msg.me");
+      if (!rows.length) return;
+      var last = rows[rows.length - 1];
       if (last.getAttribute("data-build-btn")) return;
+      if (last.className.indexOf("me") !== -1 && Date.now() - pendingAt < 4000) return;
       last.setAttribute("data-build-btn", "1");
       var text = pendingBuild;
       pendingBuild = "";
@@ -423,10 +420,22 @@
         } catch (error) { failed(error); }
       });
       last.appendChild(btn);
+    }
+
+    var remember = function () {
+      var t = String(prompt.value || "");
+      if (!isBuildRequest(t)) return;
+      pendingBuild = t;
+      pendingAt = Date.now();
+      setTimeout(attachButton, 4200);
     };
+    run.addEventListener("click", remember, true);
+    prompt.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey) remember();
+    }, true);
 
     if (typeof MutationObserver !== "undefined") {
-      new MutationObserver(addButton).observe(answer, { childList: true });
+      new MutationObserver(attachButton).observe(answer, { childList: true, subtree: false });
     }
   }
 
