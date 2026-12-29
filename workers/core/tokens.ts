@@ -144,9 +144,10 @@ function accessIndexId(hash: string): string {
 /* ------------------------------------------------------------------ */
 /* كل نداء كان بيقرا التوكن من فايربيس. فايربيس بقى يحدّ مننا (429)،
    فالقراءة المتكررة لنفس التوكن في نفس الـisolate مش مستاهلة.
-   الأمان: أقصى عمر ٦٠ ثانية، فتوكن اتلغى بيسيب شغال دقيقة على الأكثر،
-   والحجم محدود (٥٠٠) عشان الذاكرة ما تتضخمش. */
-const ACCESS_CACHE_TTL_MS = 60 * 1000;
+   الأمان: الإلغاء بيمسح المدخل فورًا (forgetAccessToken)، فأقصى عمر ٥ دقايق
+   مش بيخلي توكن ملغي يشتغل — الإلغاء بيوصل قبل الـTTL. والحجم محدود (٥٠٠)
+   عشان الذاكرة ما تتضخمش. */
+const ACCESS_CACHE_TTL_MS = 5 * 60 * 1000;
 const ACCESS_CACHE_MAX = 500;
 const accessCache = new Map<string, { caller: Caller; expires: number }>();
 
@@ -193,7 +194,7 @@ export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): 
 
   if (isAccessTokenShape(bearer)) {
     const hash = await sha256(bearer.trim());
-    /* لو التوكن مقروء قبل كده في نفس الـisolate ومعدّاش ٦٠ ثانية، مش محتاجين فايربيس */
+    /* لو التوكن مقروء قبل كده في نفس الـisolate ومعدّاش ٥ دقايق، مش محتاجين فايربيس */
     const cached = accessCacheGet(hash);
     if (cached) return { caller: cached, lookup: "ok" };
     let rows: any[] = [];
