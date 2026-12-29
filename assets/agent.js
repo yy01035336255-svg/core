@@ -3056,6 +3056,51 @@
     }
   };
 
+  /* استخراج باراميترات الفعل من الجملة العربية — لما الفعل نفسه مفيهوش parse.
+     بيملأ الاسم والأرقام والوحدة، واللي ناقص بيرجع __missing عشان الوكيل يسأل عنه. */
+  var AR_DIGITS = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+
+  function parseActionParams(a, text) {
+    var raw = String(text || "");
+    var norm = raw.replace(/[٠-٩]/g, function (d) { return AR_DIGITS[d] || d; });
+    var params = a.params || [];
+    var out = {};
+    var missing = [];
+
+    /* الاسم: بعد «اسمه» أو «اسم» أو «اسمها» */
+    var name = "";
+    var m = norm.match(/(?:اسمه|اسمها|اسم|باسم)\s*[:：]?\s*([^،,\n]+?)(?=\s+(?:بسعر|بـ|بس|ب\s|و\s|في\s|على\s)|[،,]|$)/);
+    if (m && m[1]) name = m[1].trim();
+    if (!name) {
+      m = norm.match(/(?:ضيف|أضف|اضف)\s+(?:صنف|منتج|عميل|بند|تذكير|مورد|مصروف)?\s*([^،,\n]+?)(?=\s+(?:بسعر|بـ|بس|ب\s|و\s)|[،,]|$)/);
+      if (m && m[1]) name = m[1].trim();
+    }
+
+    var numbers = (norm.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    var unitMatch = norm.match(/(كيس|كرتونة|كرتون|علبة|علبه|قطعة|قطعه|كيلو|جرام|لتر|متر|شريط|زجاجة|زجاجه)/);
+    var numIdx = 0;
+
+    params.forEach(function (p) {
+      var n = p.name;
+      if (n === "name") {
+        if (name) out.name = name;
+        else if (p.required) missing.push("اسم");
+      } else if (n === "price" || n === "amount" || n === "qty" || n === "min" || n === "actual" || n === "planned") {
+        if (numIdx < numbers.length) out[n] = numbers[numIdx++];
+        else if (p.required) missing.push(n);
+      } else if (n === "unit") {
+        if (unitMatch) out.unit = unitMatch[1];
+      } else if (n === "text" || n === "note" || n === "desc" || n === "title") {
+        out[n] = name || norm;
+      } else if (p.required) {
+        missing.push(n);
+      }
+    });
+
+    if (missing.length) out.__missing = missing;
+    return out;
+  }
+
   function refreshToolOrder() {
     if (typeof TOOL_ORDER === "undefined" || !TOOL_ORDER) return;
     var ids = Object.keys(TOOLS);
@@ -3072,10 +3117,17 @@
       var params = (a.params || []).map(function (p) { return p.name + (p.required ? "*" : ""); });
       /* كلمات مفتاحية خفيفة: وزن ١ بس، فالأدوات القديمة (وزن ٢ وأكتر)
          بتكسب دايمًا لما تكون مناسبة — الجديد بيشتغل بس لما مفيش أداة تانية. */
+      /* كلمة مفتاحية لكل كلمة بوزن ١: الأمر اللي فيه كلمتين من عنوان الفعل
+         بيوصل للعتبة (٢)؛ كلمة واحدة لوحدها مش كفاية فمابتخطفش أوامر تانية. */
       var kw = [];
       try {
         var words = (a.title + " " + (a.sectionName || "")).split(/\s+/).filter(function (w) { return w && w.length > 2; });
-        if (words.length) kw = [[new RegExp(words.join("|")), 1]];
+        var seenWord = {};
+        words.forEach(function (w) {
+          if (seenWord[w]) return;
+          seenWord[w] = 1;
+          try { kw.push([new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), 1]); } catch (error) {}
+        });
       } catch (error) { kw = []; }
       TOOLS[id] = {
         title: a.title,
@@ -3093,7 +3145,7 @@
           if (raw.charAt(0) === "{") {
             try { params2 = JSON.parse(raw); } catch (error) { params2 = null; }
           }
-          if (!params2) params2 = a.parse ? a.parse(raw) : { text: raw };
+          if (!params2) params2 = a.parse ? a.parse(raw) : parseActionParams(a, raw);
           if (params2 && params2.__missing && params2.__missing.length) {
             return { ok: false, text: "محتاج: " + params2.__missing.join(" · ") };
           }
