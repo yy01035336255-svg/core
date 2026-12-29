@@ -3297,6 +3297,63 @@
     return false;
   }
 
+  /* ============================================================
+     تأكيد التنفيذ — دايلوج جوّه اللوحة، مش window.confirm
+     ------------------------------------------------------------
+     ديالوج المتصفح بيتلغى أوتوماتيك في المتصفح الآلي (وفي بعض إعدادات
+     المتصفح)، فالأداة كانت تترفض من غير ما المستخدم يشوف أي حاجة.
+     الدايلوج ده HTML عادي: «نفّذ» و«إلغاء»، وبيرجّع Promise<boolean>.
+     ============================================================ */
+  function confirmAction(text) {
+    var doc = window.document;
+    if (!doc || !doc.body) {
+      try { return Promise.resolve(typeof window.confirm === "function" ? window.confirm(text) : false); }
+      catch (e) { return Promise.resolve(false); }
+    }
+    return new Promise(function (resolve) {
+      var old = doc.getElementById("ca-modal");
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var wrap = doc.createElement("div");
+      wrap.id = "ca-modal";
+      wrap.setAttribute("role", "dialog");
+      wrap.setAttribute("aria-modal", "true");
+      wrap.setAttribute("aria-label", "تأكيد التنفيذ");
+      wrap.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+      var box = doc.createElement("div");
+      box.style.cssText = "background:#fff;color:#16211d;border-radius:16px;max-width:420px;width:100%;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:inherit";
+      var t = doc.createElement("h3");
+      t.textContent = "تأكيد التنفيذ";
+      t.style.cssText = "margin:0 0 8px;font-size:1rem";
+      var p = doc.createElement("p");
+      p.textContent = String(text || "");
+      p.style.cssText = "margin:0 0 14px;font-size:.86rem;line-height:1.7;color:#3a4742";
+      var row = doc.createElement("div");
+      row.style.cssText = "display:flex;gap:8px;justify-content:flex-start";
+      var yes = doc.createElement("button");
+      yes.type = "button"; yes.id = "ca-yes"; yes.textContent = "نفّذ";
+      yes.style.cssText = "background:#111;color:#fff;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer";
+      var no = doc.createElement("button");
+      no.type = "button"; no.id = "ca-no"; no.textContent = "إلغاء";
+      no.style.cssText = "background:#fff;color:#16211d;border:1px solid #d8dcd9;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer";
+      var settled = false;
+      function done(ok) {
+        if (settled) return;
+        settled = true;
+        try { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); } catch (e) {}
+        resolve(ok);
+      }
+      yes.addEventListener("click", function () { done(true); });
+      no.addEventListener("click", function () { done(false); });
+      wrap.addEventListener("click", function (e) { if (e.target === wrap) done(false); });
+      doc.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { doc.removeEventListener("keydown", esc); done(false); } });
+      row.appendChild(yes); row.appendChild(no);
+      box.appendChild(t); box.appendChild(p); box.appendChild(row);
+      wrap.appendChild(box);
+      doc.body.appendChild(wrap);
+      try { yes.focus(); } catch (e) {}
+    });
+  }
+
   function runChain(text, steps) {
     CHAIN_STOP = false;
     var out = [];
@@ -3316,15 +3373,13 @@
       if (step.needsResultFrom && prev) input = text + "\n\nنتيجة الخطوة السابقة: " + String(prev).slice(0, 1200);
       else if (step.args) input = String(step.args) + (prev ? "\n\nنتيجة الخطوة السابقة: " + String(prev).slice(0, 1200) : "");
       var impact = TOOLS[id].impact;
-      if (impact) {
-        var ask = "هينفّذ «" + TOOLS[id].title + "» على: " + String(input).slice(0, 120) + " — " + impact + " موافق؟";
-        var ok = true;
-        try { ok = typeof window.confirm === "function" ? window.confirm(ask) : false; } catch (e) { ok = false; }
-        if (!ok) { stopped = true; out.push("اتوقفت عند الخطوة " + (i + 1) + " («" + TOOLS[id].title + "») — محتاج تأكيدك."); return Promise.resolve(); }
-      }
-      var result;
-      try { result = TOOLS[id].run(input); } catch (error) { result = { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") }; }
-      return Promise.resolve(result).then(function (res) {
+      var ask = impact ? ("هينفّذ «" + TOOLS[id].title + "» على: " + String(input).slice(0, 120) + " — " + impact + " موافق؟") : "";
+      var gate = impact ? confirmAction(ask) : Promise.resolve(true);
+      return gate.then(function (ok) {
+        if (!ok) { stopped = true; out.push("اتوقفت عند الخطوة " + (i + 1) + " («" + TOOLS[id].title + "») — محتاج تأكيدك."); return; }
+        var result;
+        try { result = TOOLS[id].run(input); } catch (error) { result = { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") }; }
+        return Promise.resolve(result).then(function (res) {
         res = res || { ok: false, text: "مفيش نتيجة" };
         names.push(id);
         out.push("(" + (i + 1) + ") " + TOOLS[id].title + ": " + String(res.text || "").slice(0, 500));
@@ -3333,6 +3388,7 @@
         return stepAt(i + 1);
       }, function (error) {
         failed = "الخطوة " + (i + 1) + " («" + TOOLS[id].title + "») وقعت: " + ((error && error.message) || "خطأ");
+      });
       });
     }
 
@@ -3358,21 +3414,22 @@
     if (!permOn(name)) {
       return Promise.resolve({ result: { ok: false, text: "القدرة «" + TOOLS[name].title + "» مقفولة من لوحة التحكم — افتحها الأول." }, name: name });
     }
-    // أي أداة ليها أثر حقيقي بره الجهاز (نشر، رفع، دفع) لازم تأكيد صريح قبل التنفيذ.
+    // أي أداة ليها أثر حقيقي (كتابة في المنصة، نشر، رفع، دفع) لازم تأكيد صريح قبل التنفيذ.
     var impact = TOOLS[name].impact;
-    if (impact && typeof window.confirm === "function" && !window.confirm(impact)) {
-      return Promise.resolve({ result: { ok: false, text: "اتلغى — مش هينفّذ «" + TOOLS[name].title + "» من غير تأكيدك." }, name: name });
-    }
-    var result;
-    try {
-      result = TOOLS[name].run(text);
-    } catch (error) {
-      result = { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") };
-    }
-    return Promise.resolve(result).then(function (res) {
-      return { result: res || { ok: false, text: "مفيش نتيجة" }, name: name };
-    }, function (error) {
-      return { result: { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") }, name: name };
+    var gate = impact ? confirmAction(impact) : Promise.resolve(true);
+    return gate.then(function (ok) {
+      if (!ok) return { result: { ok: false, text: "اتلغى — مش هينفّذ «" + TOOLS[name].title + "» من غير تأكيدك." }, name: name };
+      var result;
+      try {
+        result = TOOLS[name].run(text);
+      } catch (error) {
+        result = { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") };
+      }
+      return Promise.resolve(result).then(function (res) {
+        return { result: res || { ok: false, text: "مفيش نتيجة" }, name: name };
+      }, function (error) {
+        return { result: { ok: false, text: "الأداة وقعت: " + ((error && error.message) || "خطأ") }, name: name };
+      });
     });
   }
 
