@@ -553,7 +553,22 @@ export default {
         if (!project) return routerJson({ error: "project_not_allowed" }, 403);
       }
 
-      const pick = await pickToken(env, caller, provider);
+      let pick = await pickToken(env, caller, provider);
+      const partnerKey = String(env.AI_KEY_PARTNER || "").trim();
+      if (pick && pick.kind === "platform" && partnerKey && caller.kind === "access") {
+        const ownerAddr = String(env.OWNER_EMAIL || "").toLowerCase().trim();
+        const mineAddr = String(caller.email || "").toLowerCase().trim();
+        if (!ownerAddr || mineAddr !== ownerAddr) {
+          pick = {
+            kind: "platform",
+            tokenId: "platform:gemini:partner",
+            provider: pick.provider,
+            ownerUid: caller.uid,
+            ownerEmail: caller.email,
+            secret: partnerKey,
+          };
+        }
+      }
       if (!pick) {
         return routerJson({
           error: "no_token",
@@ -597,6 +612,7 @@ export default {
         model: answer.model || model,
         billed_to: pick.ownerEmail,
         token_kind: pick.kind,
+        key_source: pick.tokenId === "platform:gemini:partner" ? "partner" : pick.kind,
       });
     }
 
