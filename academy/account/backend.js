@@ -42,6 +42,7 @@
     var email = u.email || s.email || "";
     return {
       name: (s.name || u.name || email.split("@")[0] || "طالب"),
+      role: (u.role || s.role || "student"),
       username: email.split("@")[0] || "",
       email: email,
       level: levelLabel(u),
