@@ -228,6 +228,78 @@
     return root.fetch(BASE + "/health").then(function (r) { return r.json(); }).catch(function () { return null; });
   }
 
+
+  /* ============================================================
+     محتوى الأكاديمية من لوحة التحكم
+     ------------------------------------------------------------
+     الشاشات بتقرا content/ui.json. الملف ده هو الافتراضي، واللي
+     بيتحفظ من اللوحة بيوصل من الـWorker. هنا بنلفّ fetch بحيث أي طلب
+     لـ content/ui.json يرجّع الملف مدموج بتعديلات اللوحة — فالتعديل
+     بيوصل لكل المستخدمين من غير ما نلمس كود الشاشات.
+     ============================================================ */
+  var SITE_API = "https://core.yy01035336255.workers.dev/api/academy/site";
+  var brandNow = null;
+
+  function uiMerge(base, over) {
+    if (over == null) return base;
+    if (typeof over !== "object" || Array.isArray(over)) return over;
+    var out = {};
+    var src = (base && typeof base === "object" && !Array.isArray(base)) ? base : {};
+    Object.keys(src).forEach(function (k) { out[k] = src[k]; });
+    Object.keys(over).forEach(function (k) {
+      var v = over[k];
+      if (v === "" || v == null) return;
+      out[k] = (typeof v === "object") ? uiMerge(out[k], v) : v;
+    });
+    return out;
+  }
+
+  function paintBrand(brand) {
+    if (brand) brandNow = brand;
+    if (!brandNow || typeof document === "undefined") return;
+    var logo = document.querySelector(".topbar .logo");
+    if (logo && brandNow.logo) logo.setAttribute("src", brandNow.logo);
+    var name = document.querySelector(".topbar-title b");
+    if (name && brandNow.name) name.textContent = brandNow.name;
+    var tag = document.querySelector(".topbar-title span");
+    if (tag && brandNow.tagline) tag.textContent = brandNow.tagline;
+  }
+
+  if (root.fetch && !root.__siteFetchWrapped) {
+    root.__siteFetchWrapped = true;
+    var realFetch = root.fetch.bind(root);
+    var overPromise = null;
+    function overrides() {
+      if (!overPromise) {
+        overPromise = realFetch(SITE_API, { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (doc) { return (doc && doc.ui) || {}; })
+          .catch(function () { return {}; });
+      }
+      return overPromise;
+    }
+    root.fetch = function (input, init) {
+      var url = typeof input === "string" ? input : ((input && input.url) || "");
+      if (!/content\/ui\.json(\?|$)/.test(url)) return realFetch(input, init);
+      return Promise.all([realFetch(input, init), overrides()]).then(function (both) {
+        var res = both[0], over = both[1];
+        return res.json().then(function (file) {
+          var merged = uiMerge(file || {}, over);
+          if (merged && merged.brand) paintBrand(merged.brand);
+          return new Response(JSON.stringify(merged), {
+            status: 200,
+            headers: { "Content-Type": "application/json; charset=utf-8" }
+          });
+        });
+      });
+    };
+    if (typeof document !== "undefined" && document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () { paintBrand(); });
+    } else {
+      paintBrand();
+    }
+  }
+
   root.AcademyCloud = {
     version: V,
     base: BASE,

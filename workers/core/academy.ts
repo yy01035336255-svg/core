@@ -47,6 +47,8 @@ const MAX_AVATAR = 320000;
 const MAX_TEXT = 4000;
 const MAX_SITE = 200000;
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
+/* أصل الـWorker — بيتظبط أول كل طلب، عشان روابط الصور تخرج كاملة */
+let SITE_ORIGIN = "https://core.yy01035336255.workers.dev";
 
 /* أقصى حجم لحالة التقدّم — أكبر تقدّم حقيقي عندنا ~٢٠ ك.ب، فالسقف واسع وآمن */
 const MAX_STATE = 300000;
@@ -180,7 +182,7 @@ function cleanUi(raw: any, depth = 0): any {
 function avatarPath(row: Record<string, any>): string {
   const at = String(row.avatarAt || "");
   if (!at) return "";
-  return "/api/academy/avatar/" + encodeURIComponent(String(row.uid || "")) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, ""));
+  return SITE_ORIGIN + "/api/academy/avatar/" + encodeURIComponent(String(row.uid || "")) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, ""));
 }
 
 async function callerOf(req: Request, env: any): Promise<FirebaseUser | null> {
@@ -275,6 +277,7 @@ async function stateOf(env: any, uid: string): Promise<Record<string, any> | nul
 
 export async function academyRoute(req: Request, env: any, url: URL): Promise<Response> {
   if (req.method === "OPTIONS") return preflight();
+  SITE_ORIGIN = url.origin;
 
   const parts = url.pathname.replace(/^\/+/, "").split("/").filter(Boolean);
   /* /api/academy/<action> — الفعل هو الجزء التالت (كان التاني لما كان /academy/<action>) */
@@ -494,7 +497,7 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     if (!/^[A-Za-z0-9+/=]+$/.test(data)) return json({ error: "data_invalid" }, 400);
     const version = String(Date.now());
     await putDoc(env, SITE_IMG, key, { key, mime, b64: data, version, updatedAt: nowISO() });
-    return json({ ok: true, key, version, url: "/api/academy/img/" + key + "?v=" + version, bytes: data.length });
+    return json({ ok: true, key, version, url: SITE_ORIGIN + "/api/academy/img/" + key + "?v=" + version, bytes: data.length });
   }
 
   /* ---------- أي مستخدم: صورته الشخصية ---------- */
@@ -508,7 +511,7 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     const at = nowISO();
     await putDoc(env, AVATARS, user.uid, { uid: user.uid, mime, b64: data, updatedAt: at });
     await patchFields(env, USERS, user.uid, { avatarAt: at, updatedAt: at });
-    return json({ ok: true, avatarUrl: "/api/academy/avatar/" + encodeURIComponent(user.uid) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, "")) });
+    return json({ ok: true, avatarUrl: SITE_ORIGIN + "/api/academy/avatar/" + encodeURIComponent(user.uid) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, "")) });
   }
 
   return json({ error: "not_found", action }, 404);
