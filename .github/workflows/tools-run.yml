@@ -34,15 +34,21 @@ jobs:
           python-version: "3.11"
       - name: تثبيت MarkItDown
         run: pip install "markitdown[all]"
+      # القيمة بتتقرا من env جوّه السكربت، مش بتتحط في نص الأمر (منع injection)
       - name: تحقق من المسار
+        env:
+          TOOL_PATH: ${{ inputs.path }}
         run: |
-          if [ -z "${{ inputs.path }}" ]; then echo "::error::مفيش مسار"; exit 1; fi
-          if [ ! -f "${{ inputs.path }}" ]; then echo "::error::الملف مش موجود: ${{ inputs.path }}"; exit 1; fi
+          if [ -z "$TOOL_PATH" ]; then echo "::error::مفيش مسار"; exit 1; fi
+          if [ ! -f "$TOOL_PATH" ]; then echo "::error::الملف مش موجود: $TOOL_PATH"; exit 1; fi
       - name: تحويل
+        env:
+          TOOL_PATH: ${{ inputs.path }}
         run: |
           mkdir -p out
-          python -m markitdown "${{ inputs.path }}" > "out/$(basename "${{ inputs.path }}").md"
-          echo "chars=$(wc -c < "out/$(basename "${{ inputs.path }}").md")"
+          base="$(basename "$TOOL_PATH")"
+          python -m markitdown "$TOOL_PATH" > "out/$base.md"
+          echo "chars=$(wc -c < "out/$base.md")"
       - uses: actions/upload-artifact@v4
         with:
           name: markitdown-out
@@ -63,17 +69,19 @@ jobs:
         env:
           KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          TOOL_PATH: ${{ inputs.path }}
         run: |
           if [ -z "$KEY_B64" ]; then echo "::error::سر ANDROID_KEYSTORE_B64 مش موجود — التوقيع مستحيل"; exit 1; fi
-          if [ -z "${{ inputs.path }}" ] || [ ! -f "${{ inputs.path }}" ]; then echo "::error::ملف APK مش موجود"; exit 1; fi
+          if [ -z "$TOOL_PATH" ] || [ ! -f "$TOOL_PATH" ]; then echo "::error::ملف APK مش موجود"; exit 1; fi
           echo "$KEY_B64" | base64 -d > /tmp/keystore.jks
       - name: توقيع
         env:
           KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          TOOL_PATH: ${{ inputs.path }}
         run: |
           mkdir -p out
           apksigner sign --ks /tmp/keystore.jks --ks-pass "pass:$KEY_PASS" \
-            --out "out/signed.apk" "${{ inputs.path }}"
+            --out "out/signed.apk" "$TOOL_PATH"
           apksigner verify "out/signed.apk"
       - uses: actions/upload-artifact@v4
         with:
