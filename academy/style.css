@@ -537,3 +537,28 @@ main:focus{outline:none}
   .me-avatar{width:44px;height:44px;font-size:1.05rem}
   .p-row{padding:9px 10px}
 }
+
+/* ============================================================
+   v4.1 — شاشات الأدوار: حسابي · طلابي · إدارة المنصة
+   ============================================================ */
+.me-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.me-grid .me-box{margin-bottom:0}
+.people-sub{font-size:.85rem;color:var(--muted);margin:0 0 12px;line-height:1.85}
+.demo-note{background:#FFF7DC;border:1px solid #EBD9A0;color:#5A4600;border-radius:12px;
+  padding:9px 12px;font-size:.79rem;line-height:1.75;margin:0 0 12px}
+.demo-note b{font-weight:800}
+.p-side{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.p-teacher{color:var(--muted)}
+.people-code{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.people-code .me-code{margin:0}
+@media(min-width:760px){
+  .me-grid{grid-template-columns:1fr 1fr}
+  .me-stats{grid-template-columns:repeat(4,1fr)}
+}
+@media(min-width:900px){
+  .people-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+}
+@media(max-width:420px){
+  .me-stats{grid-template-columns:repeat(2,1fr)}
+  .people-code{font-size:.8rem}
+}

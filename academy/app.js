@@ -2085,6 +2085,40 @@
   }
 
   /* ---------- حسابي (الطالب) ---------- */
+  /* بيانات تجريبية للشاشات اللي محتاجة سيرفر — بتظهر بس لما السيرفر مايردش،
+     ومكتوب عليها بخط واضح إنها تجريبية. مفيش رقم حقيقي بيتخبى تحتها. */
+  var DEMO_STUDENTS = [
+    { uid: "demo-s1", name: "أحمد سامي", email: "ahmed.samy@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 63, pathsDone: 4, certs: 3, examsDone: 5, score: 82, xp: 1840 }, lastSeenAt: "2026-12-29T11:20:00Z" },
+    { uid: "demo-s2", name: "مريم عبد الله", email: "maryam@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 41, pathsDone: 2, certs: 1, examsDone: 2, score: 74, xp: 980 }, lastSeenAt: "2026-12-28T21:05:00Z" },
+    { uid: "demo-s3", name: "يوسف طارق", email: "youssef.t@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 18, pathsDone: 1, certs: 0, examsDone: 1, score: 66, xp: 410 }, lastSeenAt: "2026-12-27T18:40:00Z" },
+    { uid: "demo-s4", name: "سلمى حسن", email: "salma@example.com", role: "student", teacherUid: "demo-t1", teacherName: "أ. منى", stats: { lessonsDone: 92, pathsDone: 9, certs: 7, examsDone: 9, score: 91, xp: 3260 }, lastSeenAt: "2026-12-29T12:55:00Z" },
+    { uid: "demo-s5", name: "كريم فؤاد", email: "karim@example.com", role: "student", teacherUid: "", teacherName: "", stats: { lessonsDone: 7, pathsDone: 0, certs: 0, examsDone: 0, score: 58, xp: 120 }, lastSeenAt: "2026-12-26T16:10:00Z" }
+  ];
+  var DEMO_TEACHERS = [
+    { uid: "demo-t1", name: "أ. منى عبد الرحمن", email: "mona@example.com", role: "teacher", code: "K7QM4P", stats: { lessonsDone: 100, pathsDone: 10, certs: 10, examsDone: 10, score: 96, xp: 4200 }, lastSeenAt: "2026-12-29T12:10:00Z" },
+    { uid: "demo-t2", name: "أ. حسام الدين", email: "hossam@example.com", role: "teacher", code: "B3XR9T", stats: { lessonsDone: 84, pathsDone: 8, certs: 6, examsDone: 8, score: 88, xp: 2900 }, lastSeenAt: "2026-12-28T20:30:00Z" }
+  ];
+
+  function demoRows(key) {
+    if (key === "owner") return DEMO_TEACHERS.concat(DEMO_STUDENTS);
+    return DEMO_STUDENTS.filter(function (r) { return r.teacherUid === "demo-t1"; });
+  }
+
+  function demoBanner() {
+    return '<p class="demo-note">🧪 <b>بيانات تجريبية</b> — أمثلة عشان تشوف شكل الشاشة. الأرقام الحقيقية بتظهر أول ما الاتصال بالسيرفر يشتغل.</p>';
+  }
+
+  function summaryOf(rows) {
+    var n = rows.length, sum = 0, certs = 0, active = 0;
+    rows.forEach(function (r) {
+      var st = r.stats || {};
+      sum += Math.min(100, Math.round((Number(st.lessonsDone) || 0)));
+      certs += Number(st.certs) || 0;
+      if (r.lastSeenAt && r.lastSeenAt > "2026-12-28") active++;
+    });
+    return { count: n, avg: n ? Math.round(sum / n) : 0, certs: certs, active: active };
+  }
+
   function viewAccount() {
     var s = session();
     if (!s) { location.hash = "#/login"; return; }
@@ -2117,9 +2151,12 @@
     html += '<div class="stat"><b>' + o.done + "/" + o.total + "</b><span>درس خلصته</span></div>";
     html += '<div class="stat"><b>' + o.certs + "</b><span>شهادة</span></div>";
     html += '<div class="stat"><b>' + (Number(state.xp) || 0) + "</b><span>نقطة</span></div>";
+    html += '<div class="stat"><b>' + (Object.keys(state.exam || {}).length) + "</b><span>امتحان</span></div>";
     html += "</div>";
 
     if (ACCOUNT.err) html += '<p class="auth-err">' + esc(ACCOUNT.err) + "</p>";
+
+    html += '<div class="me-grid">';
 
     if (role === "student") {
       var teacher = (ACCOUNT.data && ACCOUNT.data.teacher) || null;
@@ -2160,6 +2197,8 @@
     html += '<button type="button" class="chip" id="me-out">خروج من الحساب</button>';
     html += "</div>";
     if (ACCOUNT.msg) html += '<p class="me-msg">' + esc(ACCOUNT.msg) + "</p>";
+    html += "</div>";
+
     html += "</div></section>";
     renderInto(html);
     bindAccount();
@@ -2220,7 +2259,7 @@
     });
   }
 
-  /* ---------- طلابي (المدرس / صاحب المنصة) ---------- */
+  /* ---------- طلابي (المدرس) / إدارة المنصة (صاحب المنصة) ---------- */
   function viewPeople(role) {
     var C = cloud();
     var key = role === "owner" ? "owner" : "teacher";
@@ -2242,52 +2281,56 @@
     }
 
     var s = session() || {};
-    var rows = PEOPLE.rows || [];
+    var rows = (PEOPLE.rows || []).slice();
+    var demo = false;
+    if (!rows.length && !PEOPLE.loading) { rows = demoRows(key); demo = true; }
+    var sum = summaryOf(rows);
+
     var html = '<section class="people">';
     html += '<a class="crumb" href="#/me">← حسابي</a>';
     html += "<h1>" + (key === "owner" ? "إدارة المنصة" : "طلابي") + "</h1>";
+    html += '<p class="people-sub">' + (key === "owner"
+      ? "كل الطلاب والمدرسين في مكان واحد: مين مسجّل، مين بيكمّل، ومين محتاج متابعة."
+      : "الطلاب اللي انضمّوا بكودك. نسبة الإتمام بتتحدّث مع كل حفظ لتقدّمهم.") + "</p>";
 
-    if (key === "owner" && PEOPLE.totals) {
-      html += '<div class="dash-stats">';
-      html += '<div class="stat"><b>' + PEOPLE.totals.students + "</b><span>طالب</span></div>";
-      html += '<div class="stat"><b>' + PEOPLE.totals.teachers + "</b><span>مدرس</span></div>";
-      html += '<div class="stat"><b>' + PEOPLE.totals.lessonsDone + "</b><span>درس مخلص</span></div>";
-      html += '<div class="stat"><b>' + PEOPLE.totals.certs + "</b><span>شهادة</span></div>";
-      html += "</div>";
+    if (demo) html += demoBanner();
+
+    html += '<div class="dash-stats">';
+    html += '<div class="stat"><b>' + sum.count + "</b><span>" + (key === "owner" ? "حساب" : "طالب") + "</span></div>";
+    html += '<div class="stat"><b>' + sum.avg + "%</b><span>متوسط الإتمام</span></div>";
+    html += '<div class="stat"><b>' + sum.active + "</b><span>نشِط آخر يومين</span></div>";
+    html += '<div class="stat"><b>' + sum.certs + "</b><span>شهادة</span></div>";
+    html += "</div>";
+
+    if (key === "teacher") {
+      html += '<p class="me-line people-code">كود مدرستك: <b class="me-code" dir="ltr">' + esc(s.code || "—") + "</b> — ابعته لطلابك يكتبوه في صفحة حسابهم.</p>";
     }
-
-    if (key === "teacher" && s.code) {
-      html += '<p class="me-line">كود مدرستك: <b class="me-code" dir="ltr">' + esc(s.code) + "</b> — ابعته لطلابك.</p>";
-    }
-
-    if (PEOPLE.err) html += '<p class="auth-err">' + esc(PEOPLE.err) + "</p>";
+    if (PEOPLE.err && !demo) html += '<p class="auth-err">' + esc(PEOPLE.err) + "</p>";
     if (PEOPLE.loading && !rows.length) html += '<p class="empty">بيتم التحميل…</p>';
-
-    if (!PEOPLE.loading && !rows.length && !PEOPLE.err) {
-      html += '<div class="me-box"><p class="me-line">' + (key === "owner" ? "لسه مفيش مستخدمين غيرك." : "لسه مفيش طلاب. ابعت كودك لطلابك يكتبوه في صفحة حسابهم.") + "</p></div>";
-    }
 
     if (rows.length) {
       html += '<div class="people-rows">';
       rows.forEach(function (r) {
         var st = r.stats || {};
-        var pct = Math.min(100, Math.round((Number(st.lessonsDone) || 0) / 100 * 100));
+        var pct = Math.max(0, Math.min(100, Math.round(Number(st.lessonsDone) || 0)));
         html += '<div class="p-row">';
         html += '<div class="p-main"><b>' + esc(r.name || r.email || "—") + "</b>";
         html += '<small dir="ltr">' + esc(r.email || "") + "</small></div>";
-        html += '<div class="p-bar"><i style="width:' + pct + '%"></i></div>';
-        html += '<div class="p-num">' + (Number(st.lessonsDone) || 0) + " درس · " + (Number(st.certs) || 0) + " شهادة</div>";
-        html += '<span class="role-chip role-' + esc(r.role || "student") + '">' + esc(roleLabel(r.role)) + "</span>";
+        html += '<div class="p-side"><span class="role-chip role-' + esc(r.role || "student") + '">' + esc(roleLabel(r.role)) + "</span>";
         if (key === "owner" && r.role !== "owner") {
           var next = r.role === "teacher" ? "student" : "teacher";
           html += '<button type="button" class="chip p-act" data-uid="' + esc(r.uid) + '" data-role="' + next + '">' + (next === "teacher" ? "خلّيه مدرس" : "خلّيه طالب") + "</button>";
         }
-        if (key === "owner" && r.role === "teacher" && r.code) {
-          html += '<span class="p-code" dir="ltr">' + esc(r.code) + "</span>";
-        }
+        html += "</div>";
+        html += '<div class="p-bar"><i style="width:' + pct + '%"></i></div>';
+        html += '<div class="p-num">' + pct + "% · " + (Number(st.lessonsDone) || 0) + " درس · " + (Number(st.certs) || 0) + " شهادة"
+          + (r.teacherName ? ' · <span class="p-teacher">مدرسه: ' + esc(r.teacherName) + "</span>" : "")
+          + (r.code ? ' · <span class="p-code" dir="ltr">' + esc(r.code) + "</span>" : "") + "</div>";
         html += "</div>";
       });
       html += "</div>";
+    } else if (!PEOPLE.loading) {
+      html += '<div class="me-box"><p class="me-line">' + (key === "owner" ? "لسه مفيش مستخدمين غيرك." : "لسه مفيش طلاب. ابعت كودك لطلابك يكتبوه في صفحة حسابهم.") + "</p></div>";
     }
     html += "</section>";
     renderInto(html);
