@@ -52,9 +52,10 @@ b, strong, h1, h2, h3 { font-weight: 800; }
   font-weight: 700; font-size: 14px; cursor: pointer;
   text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
 }
-.btn.primary { background: var(--gold); color: var(--navy); box-shadow: 0 2px 0 var(--gold-4); }
+.btn.primary { background: var(--gold); color: #0b1b4a; font-weight: 800; box-shadow: 0 2px 0 var(--gold-4); }
+.btn.primary * { color: #0b1b4a; }
 .btn.primary:active { box-shadow: none; transform: translateY(1px); }
-.btn.primary[disabled] { opacity: .5; cursor: default; box-shadow: none; }
+.btn.primary[disabled] { background: #efe7cf; color: #9a9384; cursor: not-allowed; box-shadow: none; border: 2px dashed #d9cfae; }
 .btn.ghost { background: var(--gold-2); color: var(--navy); }
 .btn.small { padding: 6px 10px; font-size: 13px; border-radius: 10px; }
 .btn.wide { width: 100%; justify-content: center; margin-top: 8px; }
@@ -139,6 +140,7 @@ b, strong, h1, h2, h3 { font-weight: 800; }
 .auth-card p { font-size: 13px; color: var(--mut); margin: 0 0 14px; }
 .auth-card .field { margin-bottom: 10px; }
 .auth-card input { width: 100%; border: 0; outline: 0; font-size: 15px; background: transparent; }
+.auth-card .btn.primary { color: #0b1b4a; font-weight: 800; font-size: 16px; padding: 12px 14px; }
 .err { color: var(--bad); font-size: 13px; min-height: 18px; margin: 8px 0 0; font-weight: 700; }
 
 .toast[hidden] { display: none; }
