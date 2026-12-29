@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "3.9.5";
-  var CONTENT_V = "5.6";
+  var CONTENT_V = "5.8";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -1148,6 +1148,9 @@
   /* الكود بيشتغل على جهاز المستخدم جوه Web Worker، بمهلة ٢.٥ ثانية،
      من غير سيرفر ومن غير أي CDN — شغال أوفلاين. */
   var SB_TIMEOUT = 2500;
+  /* مسودة كود الطالب وآخر رسالة — بنحفظهم في الذاكرة عشان أي إعادة رسم
+     للصفحة (مزامنة أو تحديث تقدّم) ما تمسحش اللي هو كاتبه ولا نتيجة آخر تشغيل. */
+  var SB_DRAFT = {}, SB_MSG = {}, CH_DRAFT = {}, CH_MSG = {};
   var SB_SRC = [
     /* قفل الشبكة جوّه الـsandbox: أي محاولة fetch/XHR/WebSocket/importScripts
        بترمي خطأ بدل ما تروح للشبكة. التواصل الوحيد المسموح هو postMessage. */
@@ -1318,25 +1321,33 @@
     var sbOut = document.getElementById("sb-out");
     var sbCode = document.getElementById("sb-code");
     var sbReset = document.getElementById("sb-reset");
+    if (sbCode && SB_DRAFT[l.id]) sbCode.value = SB_DRAFT[l.id];
+    if (sbOut && SB_MSG[l.id]) { sbOut.className = SB_MSG[l.id].cls; sbOut.textContent = SB_MSG[l.id].msg; }
+    function sbSet(cls, msg) {
+      SB_MSG[l.id] = { cls: cls, msg: msg };
+      var o = document.getElementById("sb-out");
+      if (o) { o.className = cls; o.textContent = msg; }
+    }
     if (sbRun && sbCode && sbOut) {
+      sbCode.addEventListener("input", function () { SB_DRAFT[l.id] = sbCode.value; });
       sbRun.addEventListener("click", function () {
         var code = sbCode.value || "";
-        if (!code.trim()) { sbOut.className = "sb-out bad"; sbOut.textContent = "اكتب كود الأول."; return; }
-        sbOut.className = "sb-out";
-        sbOut.textContent = "بشتغل…";
+        SB_DRAFT[l.id] = code;
+        if (!code.trim()) { sbSet("sb-out bad", "اكتب كود الأول."); return; }
+        sbSet("sb-out", "بشتغل…");
         sbRun.disabled = true;
         runSandbox(code, (l.check && l.check.assert) || "").then(function (r) {
           var v = judge(l.check || {}, r);
-          sbOut.className = "sb-out " + (v.pass ? "ok" : "bad");
-          sbOut.textContent = v.msg;
-          sbRun.disabled = false;
+          sbSet("sb-out " + (v.pass ? "ok" : "bad"), v.msg);
+          var b = document.getElementById("sb-run");
+          if (b) b.disabled = false;
         }, function () {
-          sbOut.className = "sb-out bad";
-          sbOut.textContent = "حصلت مشكلة في التشغيل. جرّب تاني.";
-          sbRun.disabled = false;
+          sbSet("sb-out bad", "حصلت مشكلة في التشغيل. جرّب تاني.");
+          var b = document.getElementById("sb-run");
+          if (b) b.disabled = false;
         });
       });
-      if (sbReset) sbReset.addEventListener("click", function () { sbCode.value = ""; sbOut.textContent = ""; sbOut.className = "sb-out"; });
+      if (sbReset) sbReset.addEventListener("click", function () { SB_DRAFT[l.id] = ""; sbCode.value = ""; sbSet("sb-out", ""); });
     }
 
     var checkBtn = document.getElementById("check-btn");
@@ -1864,23 +1875,32 @@
 
     var runBtn = document.getElementById("ch-run");
     var hintBtn = document.getElementById("ch-hint");
+    var chCode = document.getElementById("ch-code");
+    if (chCode && CH_DRAFT[c.id]) chCode.value = CH_DRAFT[c.id];
+    function chSet(cls, msg) {
+      CH_MSG[c.id] = { cls: cls, msg: msg };
+      var o = document.getElementById("ch-out");
+      if (o) { o.className = cls; o.textContent = msg; }
+    }
+    if (CH_MSG[c.id]) chSet(CH_MSG[c.id].cls, CH_MSG[c.id].msg);
+    if (chCode) chCode.addEventListener("input", function () { CH_DRAFT[c.id] = chCode.value; });
     if (hintBtn) hintBtn.addEventListener("click", function () {
       var h = document.getElementById("ch-hint-txt");
       if (h) h.hidden = !h.hidden;
     });
     if (runBtn) runBtn.addEventListener("click", function () {
-      var out = document.getElementById("ch-out");
       var code = document.getElementById("ch-code").value;
+      CH_DRAFT[c.id] = code;
       runBtn.disabled = true;
       runSandbox(code, c.assert).then(function (r) {
-        runBtn.disabled = false;
-        if (r.timeout) { out.className = "sb-out bad"; out.textContent = "الكود واخد وقت أطول من " + (SB_TIMEOUT / 1000) + " ثانية."; return; }
-        if (r.blocked) { out.className = "sb-out bad"; out.textContent = "المتصفح مش مسموح له يشغّل الكود هنا."; return; }
-        if (!r.ok) { out.className = "sb-out bad"; out.textContent = "خطأ: " + (r.error || "الكود مش شغال"); return; }
-        if (r.assert === false) { out.className = "sb-out bad"; out.textContent = "الحل مش مظبوط لسه — جرّب تاني أو افتح التلميح."; return; }
+        var b = document.getElementById("ch-run");
+        if (b) b.disabled = false;
+        if (r.timeout) { chSet("sb-out bad", "الكود واخد وقت أطول من " + (SB_TIMEOUT / 1000) + " ثانية — غالبًا فيه حلقة مش بتقف."); return; }
+        if (r.blocked) { chSet("sb-out bad", "المتصفح مش مسموح له يشغّل الكود هنا."); return; }
+        if (!r.ok) { chSet("sb-out bad", "خطأ: " + (r.error || "الكود مش شغال")); return; }
+        if (r.assert === false) { chSet("sb-out bad", "الحل مش مظبوط لسه — جرّب تاني أو افتح التلميح."); return; }
         setChallengeDone(c.id);
-        out.className = "sb-out ok";
-        out.textContent = "صح ✓ التحدي اتحل.";
+        chSet("sb-out ok", "صح ✓ التحدي اتحل.");
       });
     });
   }

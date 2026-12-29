@@ -272,7 +272,7 @@ mark{background:var(--yellow);color:var(--ink);border-radius:3px;padding:0 2px}
 .cert-inner.has-bg[data-tone="dark"] .cert-path,
 .cert-inner.has-bg[data-tone="dark"] .cert-name{color:#fff}
 .cert-badge{font-size:clamp(18px,4.6vw,34px);line-height:1;margin-bottom:4px}
-.cert-kicker{margin:0 0 3px;font-size:clamp(9px,2.5vw,.78rem);letter-spacing:.5px;color:var(--muted)}
+.cert-kicker{margin:0 0 3px;font-size:clamp(9px,2.5vw,.78rem);color:var(--muted)}
 .cert-title{margin:0 0 clamp(8px,2.6vw,16px);font-size:clamp(17px,4.6vw,30px);color:var(--pc,var(--accent));line-height:1.25}
 .cert-for{margin:0;font-size:clamp(9px,2.5vw,.82rem);color:var(--muted)}
 .cert-name{margin:clamp(3px,1.4vw,7px) 0 clamp(6px,2.4vw,14px);font-size:clamp(15px,4vw,26px);font-weight:800;line-height:1.25}
@@ -464,4 +464,12 @@ main:focus{outline:none}
 @media (max-width:400px){
   .pts-meta{margin-right:0}
   .tile strong{font-size:.82rem}
+}
+
+/* اسم الموقع في الهيدر: على الموبايل الضيق بنقصّره بدل ما يتقطع بنقط */
+.brand-short{display:none;font-weight:800;font-size:.95rem;white-space:nowrap}
+@media (max-width:480px){
+  .brand-text{display:none}
+  .brand-short{display:inline}
+  .bar-inner{gap:8px}
 }
