@@ -17,6 +17,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: حارس — ممنوع بناء قناة سوبابيز القديمة
+        run: |
+          set -e
+          F=apk/a11y/CommandChannel.kt
+          if grep -qE 'rest/v1/rpc/a11y_|a11y_poll|a11y_push|a11y_register' "$F"; then
+            echo "::error file=$F::القناة القديمة (سوبابيز) لسه موجودة. التطبيق المنشور بيستخدم worker /a11y/* بهيدرز x-device-id و x-device-secret. انقل القناة للـworker الأول، وبعدها ابني."
+            exit 1
+          fi
+          if ! grep -q 'x-device-secret' "$F"; then
+            echo "::error file=$F::CommandChannel مش بيكلم الـworker (مفيش x-device-secret). البناء اتوقف."
+            exit 1
+          fi
+          echo "حارس القناة: تمام — البروتوكول الجديد."
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
