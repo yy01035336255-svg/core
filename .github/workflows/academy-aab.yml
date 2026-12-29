@@ -123,7 +123,6 @@ jobs:
           ./gradlew bundleRelease --no-daemon --stacktrace
 
       - name: توقيع الـAAB (لو المفتاح موجود في الـsecrets)
-        if: ${{ secrets.ACADEMY_KEYSTORE_B64 != '' }}
         env:
           KS_B64: ${{ secrets.ACADEMY_KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.ACADEMY_KEYSTORE_PASSWORD }}
@@ -131,6 +130,10 @@ jobs:
           KS_KEYPASS: ${{ secrets.ACADEMY_KEY_PASSWORD }}
         run: |
           set -e
+          if [ -z "${KS_B64:-}" ]; then
+            echo "مفيش keystore في الـsecrets — البناء هيفضل غير موقّع."
+            exit 0
+          fi
           AAB=$(ls apk/aab/android/app/build/outputs/bundle/release/*.aab | head -1)
           echo "AAB: $AAB"
           printf '%s' "$KS_B64" | base64 -d > /tmp/release.keystore
@@ -160,8 +163,6 @@ jobs:
 
       - name: نشر الـAAB في dist (لينك تحميل مباشر)
         if: success()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           SRC=$(ls apk/aab/android/app/build/outputs/bundle/release/*.aab | head -1)
