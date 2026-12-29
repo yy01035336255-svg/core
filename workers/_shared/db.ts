@@ -6,8 +6,7 @@ export function nowISO(): string {
   return new Date().toISOString();
 }
 
-export function toValue(v: unknown): Record<string, unknown> {
-  if (v === null || v === undefined) return { nullValue: null };
+export function toValue(v: unknown): Record<string, unknown> {  if (v === null || v === undefined) return { nullValue: null };
   if (typeof v === "boolean") return { booleanValue: v };
   if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   if (typeof v === "string") return { stringValue: v };
@@ -71,6 +70,16 @@ export async function putDoc(env: FirebaseEnv, coll: string, id: string, row: Re
     method: "PATCH",
     body: JSON.stringify({ fields: toValue(row) && Object.keys(row).length ? Object.fromEntries(Object.keys(row).map((k) => [k, toValue(row[k])])) : {} }),
   });
+}
+
+/** تحديث حقول محددة بس من غير مسح باقي المستند — كتابة واحدة */
+export async function patchFields(env: FirebaseEnv, coll: string, id: string, fields: Record<string, unknown>): Promise<void> {
+  const paths = Object.keys(fields);
+  if (!paths.length) return;
+  const mask = paths.map((p) => "updateMask.fieldPaths=" + encodeURIComponent(p)).join("&");
+  const body: Record<string, unknown> = { fields: {} };
+  for (const p of paths) (body.fields as Record<string, unknown>)[p] = toValue(fields[p]);
+  await fsJson(env, "/" + coll + "/" + encodeURIComponent(id) + "?" + mask, { method: "PATCH", body: JSON.stringify(body) });
 }
 
 /** معرّف مستند آمن من نص (بدون / أو رموز ممنوعة) */
