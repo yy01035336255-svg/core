@@ -2000,6 +2000,15 @@
     }, function () { render(); });
   }
 
+  /* رسالة خطأ مفهومة: أخطاء الشبكة بتطلع من المتصفح بالإنجليزي، فبنترجمها */
+  function errText(e) {
+    var m = (e && e.message) ? String(e.message) : "";
+    if (!m || /fetch|network|load failed|timeout|aborted/i.test(m)) {
+      return "مش قادرين نوصل بالسيرفر دلوقتي — تقدّمك محفوظ على جهازك، وهيترفع أول ما يرجع.";
+    }
+    return m;
+  }
+
   function paintAcct() {
     var btn = document.getElementById("acct-btn");
     if (!btn) return;
@@ -2070,7 +2079,7 @@
       afterAuth();
     }, function (e) {
       AUTH_BUSY = false;
-      AUTH_ERR = (e && e.message) ? e.message : "مش قادرين نكمّل — جرّب تاني.";
+      AUTH_ERR = errText(e);
       viewLogin();
     });
   }
@@ -2088,7 +2097,7 @@
         if ((location.hash || "").indexOf("#/me") === 0) render();
       }, function (e) {
         ACCOUNT.loading = false;
-        ACCOUNT.err = (e && e.message) ? e.message : "مش قادرين نوصل للسيرفر دلوقتي.";
+        ACCOUNT.err = errText(e);
         if ((location.hash || "").indexOf("#/me") === 0) render();
       });
     }
@@ -2182,7 +2191,7 @@
         } catch (e) { ACCOUNT.msg = "النسخة اللي على السيرفر مش سليمة."; }
         render();
       }, function (e) {
-        ACCOUNT.msg = (e && e.message) ? e.message : "مش قادرين نوصل للسيرفر.";
+        ACCOUNT.msg = errText(e);
         render();
       });
     });
@@ -2199,7 +2208,7 @@
         syncNote("اتربطت بمدرسك ✓");
         render();
       }, function (e) {
-        ACCOUNT.msg = (e && e.message) ? e.message : "الكود مش صح.";
+        ACCOUNT.msg = errText(e);
         render();
       });
     });
@@ -2227,7 +2236,7 @@
         if ((location.hash || "").indexOf(key === "owner" ? "#/owner" : "#/teacher") === 0) render();
       }, function (e) {
         PEOPLE.loading = false;
-        PEOPLE.err = (e && e.message) ? e.message : "مش قادرين نجيب البيانات.";
+        PEOPLE.err = errText(e);
         if ((location.hash || "").indexOf(key === "owner" ? "#/owner" : "#/teacher") === 0) render();
       });
     }
@@ -2300,7 +2309,7 @@
           render();
         }, function (e) {
           PEOPLE.busy = "";
-          PEOPLE.err = (e && e.message) ? e.message : "مش قادرين نغيّر الدور.";
+          PEOPLE.err = errText(e);
           render();
         });
       });

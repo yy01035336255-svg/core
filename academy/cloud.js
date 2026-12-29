@@ -79,7 +79,13 @@
     if (!root.fetch) return Promise.reject(new Error("NETWORK"));
     var h = { "Content-Type": "application/json" };
     if (headers) Object.keys(headers).forEach(function (k) { h[k] = headers[k]; });
-    return root.fetch(url, { method: "POST", headers: h, body: JSON.stringify(body || {}) })
+    var p;
+    try {
+      p = root.fetch(url, { method: "POST", headers: h, body: JSON.stringify(body || {}) });
+    } catch (e) {
+      return Promise.reject(new Error(msg("NETWORK")));
+    }
+    return p.catch(function () { throw new Error(msg("NETWORK")); })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (data) {
           return { status: r.status, ok: r.ok, data: data || {} };
