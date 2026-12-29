@@ -145,3 +145,35 @@ body{
   .pg-stat b{font-size:1.7rem}
   .tk-wrap,.hb-wrap,.pg-wrap,.dv-wrap{padding-left:10px;padding-right:10px}
 }
+
+/* مساحة لمس ٤٤×٤٤ على الموبايل من غير ما الشكل يتغير (٢٩/١٢/٢٠٢٦)
+   العنصر الظاهر زي ما هو — طبقة شفافة ::after هي اللي بتوسّع منطقة الدوس. */
+@media (max-width:719px){
+  button,
+  .btn,
+  [role="button"],
+  input[type="submit"]{
+    position:relative;
+  }
+  /* استثناءات: نقط الربط في محرّر الأتمتة (١٢×١٢) بتتسحب — توسيعها يخلي السحب غلط،
+     وزرارين الزوم جنب بعض فمساحتهم هتتراكب. (٢٩/١٢/٢٠٢٦) */
+  .au-port::after,
+  #au-zoom-in::after,
+  #au-zoom-out::after{
+    content:none;
+  }
+  button::after,
+  .btn::after,
+  [role="button"]::after,
+  input[type="submit"]::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    width:100%;
+    height:100%;
+    min-width:44px;
+    min-height:44px;
+  }
+}
