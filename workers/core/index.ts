@@ -20,6 +20,7 @@ import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/inde
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
 import { tokensRoute, resolveCaller, pickToken, recordUsage, projectForUse } from "./tokens.ts";
+import { isAccessTokenShape } from "./token-core.ts";
 import ask from "./ask.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
@@ -179,6 +180,19 @@ async function routeGuard<T>(name: string, run: () => Promise<T>): Promise<T | R
   }
 }
 
+/* مسارات الموديل اللي بتقبل توكن وصول pk_… — الاستثناء مربوط بالمسار ده
+   وبشكل التوكن مع بعض. مفيش استثناء عام ولا أي مسار تاني. */
+const ACCESS_MODEL_PATHS = ["/api/model/generate"];
+
+/* البوابة دي بتحدد مين يقدر يعدّي قبل أي حد. اللي شايل توكن فايربيس (جلسة)
+   بيمشي زي ما هو. اللي شايل توكن وصول pk_ على مسار موديل بنعديه لـresolveCaller
+   هو اللي يقرر — غير كده 401. */
+function passesWithAccessToken(req: Request, pathname: string): boolean {
+  if (ACCESS_MODEL_PATHS.indexOf(pathname) === -1) return false;
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  return isAccessTokenShape(bearer);
+}
+
 export default {
   async fetch(req: Request, env: Env, exec?: any): Promise<Response> {
     const url = new URL(req.url);
@@ -262,6 +276,11 @@ export default {
         const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS.authedPerUid });
         if (!v.allowed) return tooMany(v.retryAfter);
       } else if (PUBLIC_ROUTES.indexOf(route) !== -1) {
+        const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS.publicPerIp });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      } else if (passesWithAccessToken(req, url.pathname)) {
+        /* توكن وصول على مسار موديل: بنحدّه بالـIP هنا، وresolveCaller جوه هو اللي
+           بيتحقق من التوكن ويقرر (لو رجّع null → 401 من المسار نفسه). */
         const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS.publicPerIp });
         if (!v.allowed) return tooMany(v.retryAfter);
       } else {
