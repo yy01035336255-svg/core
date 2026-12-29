@@ -52,7 +52,18 @@ export async function fsJson(env: FirebaseEnv, path: string, init: RequestInit =
   const text = await res.text();
   let body: any = null;
   try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text }; }
-  if (!res.ok) throw new Error("firestore_" + res.status);
+  if (!res.ok) {
+    /* 429 = الحد اليومي لقراءة قاعدة البيانات خلص (مش معدّل لحظي).
+       بنرمي خطأ مميز عشان اللي فوق يقدر يقول للمستخدم الحقيقة
+       بدل ما يعرض قائمة فاضية أو «مش مسجل دخول». */
+    if (res.status === 429) {
+      const quota: any = new Error("quota_exhausted");
+      quota.code = "quota_exhausted";
+      quota.status = 429;
+      throw quota;
+    }
+    throw new Error("firestore_" + res.status);
+  }
   return body;
 }
 
