@@ -116,6 +116,7 @@
       params: Array.isArray(def.params) ? def.params : [],
       example: def.example || "",
       impact: def.impact || "",
+      store: def.store || "local",
       level: typeof def.level === "number" ? def.level : 2,
       enabled: def.enabled !== false,
       reason: def.reason || "",
@@ -145,7 +146,7 @@
       return {
         id: a.id, section: a.section, sectionName: a.sectionName || SECTIONS[a.section] || a.section,
         title: a.title, desc: a.desc, params: a.params, example: a.example,
-        impact: a.impact, level: a.level, enabled: ready,
+        impact: a.impact, store: a.store, level: a.level, enabled: ready,
         reason: ready ? "" : (a.reason || "مش جاهز في الصفحة دي")
       };
     });
