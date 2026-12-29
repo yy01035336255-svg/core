@@ -13,7 +13,7 @@
   "use strict";
 
   var VERSION = "3.9.5";
-  var CONTENT_V = "5.3";
+  var CONTENT_V = "5.4";
   var STORE_KEY = "academy.progress.v1";
   /* المحتوى على مرحلتين: فهرس خفيف أول (index.json)، وبعدها ملف المسار
      اللي المستخدم فتحه (content/paths/<id>.json). لو أي ملف مش موجود
@@ -544,6 +544,30 @@
 
   /* حفظ الـPDF: جوه التطبيق بنكتب الملف ونفتح قائمة المشاركة/الحفظ،
      وعلى المتصفح بننزّله عادي. */
+  /* مكتبات الـPDF (٥٦٢ كيلوبايت) مش بتتحمّل مع الصفحة — بتتجاب بس وقت
+     الضغط على «اطبع أو احفظ PDF». الملفين لسه في كاش الأوفلاين، فبتشتغل من غير نت. */
+  var PDF_LIBS = ["vendor/html2canvas.min.js?v=2.9", "vendor/jspdf.umd.min.js?v=2.9"];
+  var PDF_LOADING = null;
+  function loadPdfLibs() {
+    if (typeof window.html2canvas === "function" && window.jspdf) return Promise.resolve(true);
+    if (PDF_LOADING) return PDF_LOADING;
+    PDF_LOADING = PDF_LIBS.reduce(function (chain, src) {
+      return chain.then(function () {
+        return new Promise(function (res) {
+          var s = document.createElement("script");
+          s.src = src;
+          s.onload = function () { res(true); };
+          s.onerror = function () { res(false); };
+          document.head.appendChild(s);
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      PDF_LOADING = null;
+      return typeof window.html2canvas === "function" && !!window.jspdf;
+    });
+    return PDF_LOADING;
+  }
+
   function savePdf(doc, filename, btn) {
     function done(msg) {
       if (!btn) return;
@@ -1411,20 +1435,22 @@
     if (printBtn) {
       printBtn.addEventListener("click", function () {
         var node = document.querySelector(".cert-inner");
-        var hasLibs = typeof window.html2canvas === "function" && window.jspdf && node;
-        if (!hasLibs) { window.print(); return; }
+        if (!node) { window.print(); return; }
         printBtn.textContent = "بجهّز الـPDF…";
-        window.html2canvas(node, { scale: 3, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
-          var img = canvas.toDataURL("image/jpeg", 0.95);
-          var doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-          doc.addImage(img, "JPEG", 0, 0, 210, 297);
-          savePdf(doc, "academy-certificate-" + p.id + ".pdf", printBtn);
-          if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) {
+        loadPdfLibs().then(function (hasLibs) {
+          if (!hasLibs) { printBtn.textContent = "اطبع أو احفظ PDF"; window.print(); return; }
+          return window.html2canvas(node, { scale: 3, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+            var img = canvas.toDataURL("image/jpeg", 0.95);
+            var doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+            doc.addImage(img, "JPEG", 0, 0, 210, 297);
+            savePdf(doc, "academy-certificate-" + p.id + ".pdf", printBtn);
+            if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) {
+              printBtn.textContent = "اطبع أو احفظ PDF";
+            }
+          }).catch(function () {
             printBtn.textContent = "اطبع أو احفظ PDF";
-          }
-        }).catch(function () {
-          printBtn.textContent = "اطبع أو احفظ PDF";
-          window.print();
+            window.print();
+          });
         });
       });
     }
