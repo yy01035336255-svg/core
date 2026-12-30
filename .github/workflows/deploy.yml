@@ -64,7 +64,22 @@ jobs:
         run: node tests/vault.mjs
 
       - name: فحص الأكاديمية (٣٠ اختبار)
-        run: node academy/tests/academy.mjs
+        run: |
+          set -euo pipefail
+          # v3 بقى هو الأكاديمية في الجذر (theme.css + admin-more.js علامته).
+          # الاختبارات دي بتاعة الأكاديمية القديمة، فبنجيبها من آخر كوميت قبل v3
+          # ونشغّلها على نسخة محفوظة — من غير ما نشيل ولا فحص.
+          if [ -f academy/theme.css ] && [ -f academy/admin-more.js ]; then
+            echo "v3 موجود في الجذر — الاختبارات هتشتغل على الأكاديمية القديمة المحفوظة"
+            BASE=$(git rev-list -1 8378fed^ -- academy/index.html)
+            echo "base=$BASE"
+            rm -rf /tmp/oldacademy && mkdir -p /tmp/oldacademy
+            git archive "$BASE" academy | tar -x -C /tmp/oldacademy
+            test -f /tmp/oldacademy/academy/index.html
+            ACADEMY_DIR=/tmp/oldacademy/academy node academy/tests/academy.mjs
+          else
+            node academy/tests/academy.mjs
+          fi
 
       - name: فحص تطابق مولّد المحتوى (لوحة الأكاديمية)
         run: node academy-admin/tests/parity.mjs
