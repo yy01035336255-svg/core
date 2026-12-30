@@ -1,7 +1,18 @@
 {
   "latest": "latest.mp4",
-  "updated_at": "2026-12-29T15:23:00Z",
+  "updated_at": "2026-12-30T11:38:14Z",
   "items": [
-    { "date": "2026-12-29", "file": "daily-2026-12-29.mp4", "bytes": 66146, "seconds": 6 }
+    {
+      "date": "2026-12-30",
+      "file": "daily-2026-12-30.mp4",
+      "bytes": 66237,
+      "seconds": 6
+    },
+    {
+      "date": "2026-12-29",
+      "file": "daily-2026-12-29.mp4",
+      "bytes": 66146,
+      "seconds": 6
+    }
   ]
 }
