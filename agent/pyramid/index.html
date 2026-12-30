@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>هرم الوكلاء — مستر يوسف</title>
+<link rel="stylesheet" href="../../shared/brand.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body class="py-page">
+
+<header class="py-head">
+  <a class="py-back" href="../">→ رجوع للإيجنت</a>
+  <div class="py-head__t">
+    <h1>هرم الوكلاء</h1>
+    <p>كل ملف له وكيل · فوقه مشرف · فوقه المشرف الرئيسي · فوقهم الإيجنت · والقرار النهائي لمستر يوسف</p>
+  </div>
+  <span class="py-chip" id="py-ver">v1</span>
+</header>
+
+<main class="py-wrap">
+
+  <section class="py-card" id="py-pyramid-card">
+    <div class="py-card__head">
+      <h2>الشغل بيطلع لفوق مستوى مستوى</h2>
+      <span class="py-hint">دوس على أي مستوى تشوف دوره وحدوده</span>
+    </div>
+    <div class="py-pyramid" id="py-pyramid" aria-label="مستويات الهرم"></div>
+    <div class="py-legend">
+      <span><b>5</b> مستويات</span>
+      <span><b id="py-count-work">0</b> بنود شغالة</span>
+      <span><b id="py-count-log">0</b> مراجعة مسجلة</span>
+    </div>
+  </section>
+
+  <section class="py-card py-level" id="py-level-card">
+    <div class="py-card__head">
+      <h2 id="py-level-name">—</h2>
+      <span class="py-chip" id="py-level-num">مستوى 1</span>
+    </div>
+    <p class="py-role" id="py-level-role"></p>
+    <div class="py-grid2">
+      <div class="py-box">
+        <h3>بيعمل إيه</h3>
+        <ul id="py-level-does"></ul>
+      </div>
+      <div class="py-box">
+        <h3>حدوده</h3>
+        <ul id="py-level-limits"></ul>
+      </div>
+    </div>
+    <div class="py-chain">
+      <div><span>بيراجعه</span><b id="py-level-up">—</b></div>
+      <div><span>بيراجع</span><b id="py-level-down">—</b></div>
+    </div>
+  </section>
+
+  <section class="py-card">
+    <div class="py-card__head">
+      <h2>بنود الشغل — مين راجع مين</h2>
+      <span class="py-hint">كل بند لازم يعدّي على المشرف ← المشرف الرئيسي ← الإيجنت</span>
+    </div>
+    <div class="py-work" id="py-work"></div>
+  </section>
+
+  <section class="py-card">
+    <div class="py-card__head">
+      <h2>سجل المراجعات</h2>
+      <div class="py-tools">
+        <button type="button" class="py-btn py-btn--sm" id="py-filter-all">الكل</button>
+        <button type="button" class="py-btn py-btn--sm" id="py-filter-approved">معتمد</button>
+        <button type="button" class="py-btn py-btn--sm" id="py-filter-rejected">مرجوع</button>
+        <button type="button" class="py-btn py-btn--sm" id="py-export">نزّل السجل JSON</button>
+      </div>
+    </div>
+    <div class="py-logwrap">
+      <table class="py-log">
+        <thead>
+          <tr><th>#</th><th>الوقت</th><th>البند</th><th>اللي راجعه</th><th>النتيجة</th><th>السبب / الدليل</th></tr>
+        </thead>
+        <tbody id="py-log-body"></tbody>
+      </table>
+    </div>
+    <p class="py-empty" id="py-log-empty" hidden>مفيش مراجعات في الفلتر ده.</p>
+  </section>
+
+  <section class="py-card py-id">
+    <div class="py-card__head">
+      <h2>هوية الإيجنت — اللي بيقوله عن صاحبه</h2>
+      <span class="py-chip">agent/identity.json</span>
+    </div>
+    <blockquote class="py-quote" id="py-intro">—</blockquote>
+    <div class="py-tools">
+      <button type="button" class="py-btn py-btn--primary py-btn--sm" id="py-copy">انسخ التعريف</button>
+      <span class="py-hint" id="py-copy-note"></span>
+    </div>
+    <div class="py-grid2">
+      <div class="py-box">
+        <h3>بيمدح بالحقيقة — الحقائق اللي مسموح يستخدمها</h3>
+        <ul id="py-facts"></ul>
+      </div>
+      <div class="py-box">
+        <h3>ممنوع</h3>
+        <ul id="py-never"></ul>
+      </div>
+    </div>
+    <div class="py-box">
+      <h3>لو حد سأله</h3>
+      <ul id="py-asked"></ul>
+    </div>
+    <div class="py-box">
+      <h3>حدوده</h3>
+      <ul id="py-limits"></ul>
+    </div>
+  </section>
+
+  <p class="py-foot">مستر يوسف · لوحة التحكم · <span id="py-foot-ver">v1</span></p>
+</main>
+
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
