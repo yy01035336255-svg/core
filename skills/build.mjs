@@ -3,7 +3,7 @@
    بناء سجل المهارات — skills/build.mjs
    ------------------------------------------------------------
    بيقرا كل مصدر مهارات في المنصة (من مكانه الأصلي، مش من نسخة تانية)
-   وبيضيف الكتالوج المتجمّع، ويطلع ملف واحد: skills/data/registry.json
+   وبيضيف الكتالوج المتجمّع، ويطلع ملف واحد: skills/data/skills.json
 
    المصادر:
      ١. assets/agent.js                 أفعال الإيجنت (TOOLS.*)
@@ -173,9 +173,27 @@ function shellSkills() {
 /* ---------- ٦) المتجمّع ---------- */
 function collected(catalog) {
   if (!catalog) return [];
-  const wiredById = new Map((catalog.wired || []).map(w => [w.id, w]));
+  const wiredList = catalog.wired || [];
+  const wiredById = new Map(wiredList.map(w => [w.id, w]));
   const out = [];
+
+  /* المهارات المربوطة بتدخل السجل بنفسها — مش لازم تكون في كتالوج،
+     وهي الوحيدة اللي بتاخد زرار «شغّل» لأنها الوحيدة اللي فحصها حقيقي. */
+  for (const w of wiredList) {
+    const k = w.cat5 ? { cat: w.cat5, prio: w.prio5 || 7 } : classify(w.name, w.desc, w.cat);
+    const ok = !!(w.check && w.check.ok);
+    out.push({
+      id: w.id, name: oneLine(w.name, 60), desc: oneLine(w.desc, 90),
+      cat: k.cat, prio: k.prio, layer: "مربوطة",
+      status: ok ? ST.WORKING : ST.BROKEN,
+      why: ok ? "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (" + w.check.ms + " ms)." : "مربوطة بس آخر فحص فشل.",
+      href: w.url, hrefLabel: "افتح الـAPI",
+      run: { url: w.url }, auth: "—"
+    });
+  }
+
   for (const it of (catalog.items || [])) {
+    if (wiredById.has(it.id)) continue;
     if (it.broken) continue;
     let status = ST.COLLECTED, why = "متجمّعة من " + (it.source || "كتالوج") + " — لسه مش مربوطة.", href = it.url, hrefLabel = "افتح الموقع", run = null;
     if (it.kind === "model" || (it.auth && it.auth !== "—" && it.auth !== "No" && it.auth !== "none")) {
@@ -257,7 +275,7 @@ function main() {
     skills: skills.sort((a, b) => a.name.localeCompare(b.name, "ar"))
   };
 
-  writeFileSync(join(DATA, "registry.json"), JSON.stringify(registry, null, 1) + "\n");
+  writeFileSync(join(DATA, "skills.json"), JSON.stringify(registry, null, 1) + "\n");
   console.log("الإجمالي: " + totals.all + " · شغالة: " + totals.working + " · محتاجة ربط: " + totals.needs + " · متجمّعة: " + totals.collected + " · معطّلة: " + totals.broken);
   console.log("الطبقات: " + JSON.stringify(byLayer));
 }
