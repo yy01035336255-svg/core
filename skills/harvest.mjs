@@ -173,6 +173,26 @@ function providerCatalog() {
 }
 
 /* ---------- ٤) فحص المهارات المربوطة ---------- */
+/* 200 + جسم بيقول إنه فشل = فشل. نفس القاعدة اللي في sandbox.html. */
+function bodyFails(text) {
+  const t = String(text || "");
+  if (/deprecated/i.test(t.slice(0, 4000))) return "deprecated";
+  try {
+    const j = JSON.parse(t);
+    if (j && typeof j === "object" && !Array.isArray(j)) {
+      if (j.success === false || j.ok === false) return "success:false";
+      if (j.error && j.error !== false && j.error !== 0 && j.error !== "") return "error";
+      if (typeof j.status === "string") {
+        if (/^(success|ok|done)$/i.test(j.status)) return "";
+        if (/error|fail/i.test(j.status)) return "status:" + j.status;
+      }
+      if (typeof j.statusCode === "number" && j.statusCode >= 400) return "statusCode:" + j.statusCode;
+    }
+  } catch (e) {}
+  if (/^\s*(error|deprecated|not found)/i.test(t)) return "body";
+  return "";
+}
+
 async function probe(url) {
   const started = Date.now();
   const ctrl = new AbortController();
@@ -180,7 +200,8 @@ async function probe(url) {
   try {
     const r = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "core-skills-probe/1", Accept: "application/json,*/*" } });
     const body = await r.text();
-    return { ok: r.ok, code: r.status, ms: Date.now() - started, bytes: body.length };
+    const flag = r.ok ? bodyFails(body) : "";
+    return { ok: r.ok && !flag, code: r.status, ms: Date.now() - started, bytes: body.length, bodyFlag: flag };
   } catch (e) {
     return { ok: false, code: 0, ms: Date.now() - started, error: String(e.message || e).slice(0, 120) };
   } finally { clearTimeout(timer); }
@@ -244,7 +265,7 @@ async function main() {
       { id: "npm", name: "npm registry", url: "https://www.npmjs.com/", count: npm.filter(x => !x.broken).length },
       { id: "platform-providers", name: "مزوّدين اللوحة", url: "../assets/providers.js", count: prov.length }
     ],
-    wired: wired.map(w => ({ id: w.id, name: w.name, cat: w.cat, desc: w.desc, url: w.url, check: checks[w.id] || null })),
+    wired: wired.map(w => ({ id: w.id, name: w.name, cat: w.cat, cat5: w.cat5 || "", prio5: w.prio5 || 0, desc: w.desc, url: w.url, check: checks[w.id] || null })),
     items: Array.from(byKey.values()),
     log
   };
