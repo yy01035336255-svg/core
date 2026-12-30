@@ -409,6 +409,7 @@
     "أداة platform": "أداة الجرد",
     "سجل التشغيل": "سجل التشغيل"
   };
+  var READABLE_RE = new RegExp(Object.keys(SOURCE_NAMES).map(function (k) { return SOURCE_NAMES[k]; }).join("|"));
   function sourceName(src) {
     var key = String(src || "").trim();
     if (SOURCE_NAMES[key]) return SOURCE_NAMES[key];
@@ -427,7 +428,7 @@
   function scanNumbers(value) {
     var s = normalizeDigits(value);
     var out = [];
-    var re = /\d[\d,]*(?:\.\d+)?/g;
+    var re = /\d[\d,]*(?:\.[\d]+)*/g;
     var m;
     while ((m = re.exec(s))) {
       var raw = String(m[0]).replace(/,/g, "");
@@ -504,8 +505,17 @@
       out += s.slice(last, hit.index) + s.slice(hit.index, hit.index + hit.length);
       last = hit.index + hit.length;
       if (hit.listMarker || hit.inWord || ignore[hit.raw] || !map[hit.raw]) return;
-      var tail = s.slice(last, last + 90);
-      var cited = /المصدر|مصدر|\.json|\.mjs|https?:\/\/|hub\/|assets\/|workers\/|platform|سجل التشغيل/.test(tail);
+      /* المصدر لازم يبقى قريب من الرقم: قوس فاتح في أول ١٢ حرف وبعديه اسم مصدر */
+      var near = s.slice(last, last + 12);
+      var open = near.indexOf("(");
+      if (open === -1) open = near.indexOf("（");
+      var cited = false;
+      if (open !== -1) {
+        var rest = s.slice(last + open + 1);
+        var close = rest.search(/[)）]/);
+        var inside = close === -1 ? rest.slice(0, 40) : rest.slice(0, close);
+        cited = READABLE_RE.test(inside) || /المصدر|مصدر|\.json|\.mjs|https?:\/\/|platform|سجل التشغيل/.test(inside);
+      }
       if (!cited) out += " (المصدر: " + sourceName(map[hit.raw][0]) + ")";
     });
     return out + s.slice(last);
