@@ -186,6 +186,8 @@ function bodyFails(text) {
         if (/^(success|ok|done)$/i.test(j.status)) return "";
         if (/error|fail/i.test(j.status)) return "status:" + j.status;
       }
+      if (typeof j.status === "string" && /not[_ ]?found|denied|invalid|unknown/i.test(j.status)) return "status:" + j.status;
+      if (typeof j.result === "string" && /^(error|fail|failed)$/i.test(j.result)) return "result:" + j.result;
       if (typeof j.statusCode === "number" && j.statusCode >= 400) return "statusCode:" + j.statusCode;
     }
   } catch (e) {}
