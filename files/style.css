@@ -1,0 +1,26 @@
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.fs-wrap{max-width:920px;margin:0 auto;padding:14px}
+.fs-tabs{display:flex;gap:6px;overflow:auto;padding:8px 0 12px}
+.fs-tab{font:inherit;font-size:.85rem;font-weight:800;border:1px solid var(--my-line);background:var(--my-surface);color:inherit;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.fs-tab--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.fs-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);margin-bottom:14px;overflow:hidden}
+.fs-head{padding:11px 14px;border-bottom:1px solid var(--my-line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs-head h2{margin:0;font-size:.95rem;font-weight:800}
+.fs-body{padding:12px 14px}
+.fs-in,.fs-area{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%}
+.fs-area{min-height:120px;resize:vertical;line-height:1.8}
+.fs-area--code{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;font-size:.82rem}
+.fs-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.fs-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.fs-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.fs-btn--sm{padding:5px 10px;font-size:.8rem}
+.fs-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.fs-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
+.fs-out{white-space:pre-wrap;font-size:.88rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:360px;overflow:auto}
+.fs-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
+.fs-table th,.fs-table td{padding:6px 8px;border-bottom:1px solid var(--my-line);text-align:right}
+.fs-table thead th{font-size:.76rem;color:var(--my-muted)}
+.tk-card--wide .fs-card{border:0;box-shadow:none;margin:0;background:transparent}
+.tk-card--wide .fs-head{display:none}
+
+body{font-family:system-ui;line-height:1.9;padding:24px;max-width:800px;margin:auto}
