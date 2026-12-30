@@ -6,7 +6,7 @@
    (مسار كامل). الاتنين بيتحفظوا هنا عشان الأوفلاين يفضل شغال بالكامل.
    لما تعدّل أي ملف: غيّر CACHE و CONTENT_V في app.js.
    ============================================================ */
-var CACHE = "academy-v5.35";
+var CACHE = "academy-v5.36";
 var ASSETS = [
   "./",
   "./index.html",
@@ -93,7 +93,7 @@ self.addEventListener("fetch", function (event) {
 
   /* /academy/v2/ صفحة واحدة مش محتاجة أوفلاين — الكاش هنا بيكسر كل تحديث،
      فبنسيبها للشبكة على طول ومن غير أي تدخّل من الـSW. */
-  if (url.pathname.indexOf("/academy/v2/") > -1) return;
+  if (url.pathname.indexOf("/academy/") > -1) return;
 
   /* الصفحة نفسها: الشبكة الأول (عشان التحديثات)، والكاش لو مفيش نت */
   if (req.mode === "navigate" || req.destination === "document") {
