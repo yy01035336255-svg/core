@@ -16,8 +16,10 @@
     var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/data-api.js" + (ver ? "?v=" + ver : ""), "assets/sb-compat.js", "assets/latin-digits.js"];
     for (var i = 0; i < srcs.length; i++) {
       if (document.querySelector('script[data-fb-compat-boot="' + srcs[i] + '"]')) continue;
-      /* لو الصفحة حاطّة data-api.js بنفسها قبلنا، منحطهاش تاني */
-      if (i === 2 && document.querySelector('script[src*="data-api.js"]')) continue;
+      /* لو الصفحة حاطّة نفس الملف بنفسها قبلنا (بمسار نسبي أو بنسخة تانية)،
+         منحطهاش تاني — كان بيتحمّل مرتين ويتنفّذ مرتين. */
+      var bare = String(srcs[i]).replace(/\?.*$/, "");
+      if (document.querySelector('script[src*="' + bare + '"]')) continue;
       document.write('<script data-fb-compat-boot="' + srcs[i] + '" src="' + base + srcs[i] + '"><\/script>');
     }
   } catch (e) {}
