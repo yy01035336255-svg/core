@@ -196,6 +196,7 @@
 
   function mount(host) {
     if (!host) return;
+    window.__a11yMounted = true;   /* الصفحة ركّبت الكارت بنفسها — مفيش داعي لكارت تاني (٣١/١٢/٢٠٢٦) */
     host.innerHTML = "";
 
     var state = { action: "read_screen", device: "any", rows: [], devs: [], note: "" };
@@ -640,6 +641,10 @@
 
   function autoMount() {
     if (document.querySelector(".ac-a11y-card")) return true;
+    /* لو الصفحة عندها مضيف وركّبت فيه، أو مأخدتش الكارت — منعملش كارت منفصل */
+    if (window.__a11yMounted) return true;
+    /* أي صفحة بتوفر #card معناها إنها بتركّب الكارت بنفسها (apps/agent) */
+    if (document.getElementById("card")) return true;
     var target = null;
     var root = document.getElementById("ac-root");
     if (root && root.getAttribute("data-ready") === "1") target = root;
