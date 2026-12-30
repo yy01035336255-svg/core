@@ -2,19 +2,32 @@
   button{position:relative}
   button::after{content:"";position:absolute;inset:-7px -3px}
 
-  :root { --bg:var(--c-ink,#111111); --card:var(--c-ink,#111111); --line:var(--c-ink,#111111); --text:#F8FAFC; --soft:var(--c-surface,#fffaeb); --green:var(--c-ink,#111111); }
+  /* الهوية الغامقة من shared/brand.css: أسود المنصة + الأصفر، مفيش لون تالت (٣١/١٢/٢٠٢٦).
+     القيم الافتراضية احتياط لو brand.css مش متحمّل. */
+  :root {
+    --bg:var(--c-ink,#111111);      /* أسود المنصة */
+    --card:#171717;                  /* كارت بدرجة أعلى شوية من الخلفية */
+    --line:#5a5a5a;                  /* حدود ٣:١ على الخلفية */
+    --text:#f5f5f0;
+    --soft:#c9c6bd;
+    --accent:var(--c-accent,#facc15);
+    --ink:var(--c-ink,#111111);
+  }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif; }
   .wrap { max-width: 820px; margin: 0 auto; padding: 22px 16px 48px; }
-  h1 { font-size: 21px; margin: 4px 0 14px; text-align:center; }
+  h1 { font-size: 21px; margin: 4px 0 14px; text-align:center; color:var(--text); }
   .sub { text-align:center; color:var(--soft); font-size:12.5px; margin:0 0 18px; }
   .login { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; max-width:420px; margin:0 auto; }
   .login label { display:block; font-size:12.5px; color:var(--soft); margin:10px 0 6px; }
-  .login input { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--c-ink,#111111); color:var(--text); font-size:14px; }
-  .login button { width:100%; margin-top:14px; padding:12px; border:0; border-radius:10px; background:var(--green); color:var(--c-surface-2,#fff); font-weight:700; font-size:15px; cursor:pointer; }
-  .msg { margin-top:10px; font-size:12.5px; color:#FCA5A5; min-height:18px; }
+  .login input { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0b0b0b; color:var(--text); font-size:14px; }
+  .login input::placeholder { color:#9a968c; }
+  .login button { width:100%; margin-top:14px; padding:12px; border:0; border-radius:10px; background:var(--accent); color:var(--ink); font-weight:800; font-size:15px; cursor:pointer; }
+  .login button:hover { filter:brightness(1.06); }
+  .msg { margin-top:10px; font-size:12.5px; color:#fca5a5; min-height:18px; }
   .who { text-align:center; font-size:12.5px; color:var(--soft); margin-bottom:12px; }
-  .who b { color:var(--c-surface-2,#fff); }
+  .who b { color:var(--accent); }
+  a { color:var(--accent); }
   .hidden { display:none !important; }
 
 /* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس، الكروت والجداول زي ما هي */
