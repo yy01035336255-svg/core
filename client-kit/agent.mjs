@@ -156,6 +156,16 @@ async function handle(row) {
   return { status: status, url: shipped.url || "", note: shipped.note || "" };
 }
 
+/* لو مفاتيح قاعدة البيانات مش متظبّطة (سر ناقص في GitHub)، الوكيل مالوش أي شغل
+   يقدر يعمله — قبل كده كان بيرمي استثناء ويطلع أحمر كل ١٠ دقايق (١٤٤ تشغيل
+   فاشل في اليوم) واللون الأحمر ده كان بيغطي على أي فشل حقيقي. */
+if (!SUPABASE_URL || !SERVICE_KEY) {
+  const msg = "الوكيل مش متظبّط: مفاتيح قاعدة البيانات (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY) مش موجودة — مفيش طلبات هتتنفّذ.";
+  console.log("[agent] " + msg);
+  if (process.env.GITHUB_ACTIONS) console.log("::warning::" + msg);
+  process.exit(0);
+}
+
 const queue = await loadQueue();
 log("طلبات في الطابور: " + queue.length);
 const summary = [];
