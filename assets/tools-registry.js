@@ -49,6 +49,7 @@
     { id: "planner", name: "المخطّط", desc: "اكتب فكرتك وهو يطلعلك خطة مرقّمة.", group: "برمجة", view: "planner" },
     { id: "designer", name: "المصمّم", desc: "اوصف الشاشة وهو يطلّعلك واجهة كاملة.", group: "برمجة", view: "designer" },
     { id: "page-imgcode", name: "صورة إلى كود", desc: "ارفع تصميم أو سكرين شوت وخد HTML وCSS شغال.", group: "برمجة", path: "apps/imgcode/" },
+    { id: "page-castom", name: "أدوات castomAPI", desc: "22 أداة مجانية: تحقق وتحويل وتوليد وتنظيف، من غير مفتاح.", group: "برمجة", path: "castom/" },
     { id: "unified", name: "ذاكرة المشاريع", desc: "كل اللي عملته المشاريع في مكان واحد.", group: "برمجة", view: "unified" },
     { id: "tools", name: "الأدوات", desc: "أدوات المساعد: ضيف رابط ومفتاح وتستخدمها.", group: "برمجة", view: "tools" },
     { id: "zip", name: "المشاريع", desc: "ارفع ZIP وهو بيتفك وتفتح أي ملف جواه.", group: "برمجة", view: "zip" },
