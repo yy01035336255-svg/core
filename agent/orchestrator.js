@@ -408,6 +408,7 @@
     "فحص /api/tokens/health": "فحص السيرفر",
     "أداة platform": "أداة الجرد",
     "شجرة المستودع (GitHub)": "شجرة المستودع",
+    "فحص الصفحات على الموقع": "فحص الصفحات",
     "سجل التشغيل": "سجل التشغيل"
   };
   var READABLE_RE = new RegExp(Object.keys(SOURCE_NAMES).map(function (k) { return SOURCE_NAMES[k]; }).join("|"));
@@ -557,6 +558,36 @@
     return "all";
   }
 
+  /* صفحة في المستودع مش معناها صفحة منشورة: بنفتحها على الموقع ونسجّل اللي بيرجع 200 */
+  async function probePages(paths) {
+    var out = { total: paths.length, live: 0, dead: [], done: false };
+    if (!root.fetch || !paths.length) return out;
+    var queue = paths.slice();
+    async function worker() {
+      while (queue.length) {
+        var row = queue.shift();
+        var rel = String(row.path || "").replace(/index\.html$/i, "");
+        var target = "../" + rel;
+        var ok = false;
+        try {
+          var res = await root.fetch(target, { method: "GET", cache: "no-store", redirect: "follow" });
+          ok = !!(res && res.ok);
+          if (!ok && res && res.status) out.dead.push({ path: rel, status: res.status });
+          else if (!ok) out.dead.push({ path: rel, status: 0 });
+        } catch (error) {
+          out.dead.push({ path: rel, status: 0 });
+          ok = false;
+        }
+        if (ok) out.live += 1;
+      }
+    }
+    var workers = [];
+    for (var i = 0; i < 6; i += 1) workers.push(worker());
+    await Promise.all(workers);
+    out.done = true;
+    return out;
+  }
+
   async function fetchInventory() {
     if (inventoryCache) return inventoryCache;
     var files = [];
@@ -593,7 +624,10 @@
         if (tres && tres.ok) {
           var tdata = await tres.json();
           var paths = ((tdata && tdata.tree) || []).filter(function (row) { return row && row.type === "blob"; });
-          tree.pages = paths.filter(function (row) { return /(^|\/)index\.html$/i.test(String(row.path || "")); }).length;
+          var pageRows = paths.filter(function (row) { return /(^|\/)index\.html$/i.test(String(row.path || "")); });
+          tree.pages = pageRows.length;
+          tree.pageRows = pageRows;
+          tree.probe = await probePages(pageRows);
           tree.ok = tree.pages > 0;
           if (!tree.ok) tree.error = "الشجرة رجعت من غير صفحات";
         } else tree.error = "HTTP " + ((tres && tres.status) || "?");
@@ -708,8 +742,16 @@
 
     if (want("tools") || want("all") || want("pages")) {
       var tree = inv.tree || {};
-      if (tree.ok) fact("عدد صفحات الموقع", tree.pages + " صفحة", "شجرة المستودع (GitHub)", "كل index.html في المستودع");
-      else errors.push("عدّ الصفحات (" + (tree.error || "فشل") + ")");
+      if (tree.ok && tree.probe && tree.probe.done) {
+        fact("صفحات في المستودع", tree.pages + " صفحة", "شجرة المستودع (GitHub)", "كل index.html في المستودع");
+        fact("صفحات منشورة فعلًا", tree.probe.live + " صفحة", "فحص الصفحات على الموقع", "اللي بترجع 200 دلوقتي");
+        if (tree.probe.dead.length) {
+          fact("صفحات في المستودع ومش منشورة", tree.probe.dead.length + " صفحة", "فحص الصفحات على الموقع",
+            tree.probe.dead.slice(0, 12).map(function (d) { return d.path + " (" + d.status + ")"; }).join(" · "));
+        }
+      } else if (tree.ok) {
+        fact("صفحات في المستودع", tree.pages + " صفحة", "شجرة المستودع (GitHub)", "كل index.html — الفحص على الموقع ماحصلش");
+      } else errors.push("عدّ الصفحات (" + (tree.error || "فشل") + ")");
     }
 
     if (want("health") || want("all")) {
