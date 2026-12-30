@@ -407,6 +407,7 @@
     "assets/changelog.json": "سجل التحديثات",
     "فحص /api/tokens/health": "فحص السيرفر",
     "أداة platform": "أداة الجرد",
+    "شجرة المستودع (GitHub)": "شجرة المستودع",
     "سجل التشغيل": "سجل التشغيل"
   };
   var READABLE_RE = new RegExp(Object.keys(SOURCE_NAMES).map(function (k) { return SOURCE_NAMES[k]; }).join("|"));
@@ -539,12 +540,15 @@
     { path: "../assets/changelog.json", label: "assets/changelog.json", scope: "changelog" }
   ];
   var WORKER_HEALTH = "https://core.yy01035336255.workers.dev/api/tokens/health";
+  /* عدد الصفحات مش مكتوب في أي ملف — بنعدّه من شجرة المستودع نفسها */
+  var TREE_API = "https://api.github.com/repos/yy01035336255-svg/core/git/trees/main?recursive=1";
   /* الموقع ممكن مابيخدمش ملف معيّن (404) — بنقراه من المستودع نفسه بدل ما نقول «مفيش بيانات» */
   var RAW_BASE = "https://raw.githubusercontent.com/yy01035336255-svg/core/main/";
   var inventoryCache = null;
 
   function inventoryScope(arg) {
     var s = String(arg || "").toLowerCase();
+    if (/صفح|pages/.test(s)) return "pages";
     if (/tools|أدوات|ادوات/.test(s)) return "tools";
     if (/stage|مراحل|خطة العشر/.test(s)) return "stages";
     if (/progress|تقدم|عشرين/.test(s)) return "progress";
@@ -582,7 +586,20 @@
         else worker.error = "HTTP " + ((hres && hres.status) || "?");
       } catch (error) { worker.error = (error && error.message) || "فشل"; }
     }
-    inventoryCache = { files: files, worker: worker, at: new Date().toISOString() };
+    var tree = { ok: false, pages: 0, error: "" };
+    if (root.fetch) {
+      try {
+        var tres = await root.fetch(TREE_API, { cache: "no-store" });
+        if (tres && tres.ok) {
+          var tdata = await tres.json();
+          var paths = ((tdata && tdata.tree) || []).filter(function (row) { return row && row.type === "blob"; });
+          tree.pages = paths.filter(function (row) { return /(^|\/)index\.html$/i.test(String(row.path || "")); }).length;
+          tree.ok = tree.pages > 0;
+          if (!tree.ok) tree.error = "الشجرة رجعت من غير صفحات";
+        } else tree.error = "HTTP " + ((tres && tres.status) || "?");
+      } catch (error) { tree.error = (error && error.message) || "فشل"; }
+    } else tree.error = "مفيش اتصال";
+    inventoryCache = { files: files, worker: worker, tree: tree, at: new Date().toISOString() };
     return inventoryCache;
   }
 
@@ -686,6 +703,12 @@
         fact("آخر تحديث مسجّل", String(last.version || "") + " — " + String(last.title || ""), "assets/changelog.json", last.date ? "تاريخه " + last.date : "");
         fact("عدد التحديثات المسجّلة", entries.length + " تحديث", "assets/changelog.json", "");
       }
+    }
+
+    if (want("tools") || want("all") || want("pages")) {
+      var tree = inv.tree || {};
+      if (tree.ok) fact("عدد صفحات الموقع", tree.pages + " صفحة", "شجرة المستودع (GitHub)", "كل index.html في المستودع");
+      else errors.push("عدّ الصفحات (" + (tree.error || "فشل") + ")");
     }
 
     if (want("health") || want("all")) {
