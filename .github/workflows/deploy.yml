@@ -74,7 +74,8 @@ jobs:
             BASE=$(git rev-list -1 8378fed^ -- academy/index.html)
             echo "base=$BASE"
             rm -rf /tmp/oldacademy && mkdir -p /tmp/oldacademy
-            git archive "$BASE" academy | tar -x -C /tmp/oldacademy
+            # الاختبارات بتقرأ workers/core/academy.ts كمان، فلازم يتفك معاها
+            git archive "$BASE" academy workers | tar -x -C /tmp/oldacademy
             test -f /tmp/oldacademy/academy/index.html
             ACADEMY_DIR=/tmp/oldacademy/academy node academy/tests/academy.mjs
           else
