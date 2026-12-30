@@ -1,7 +1,7 @@
 /* ============================================================
    المهارات — app.js
    ------------------------------------------------------------
-   مصدر واحد: data/registry.json (مولّد بـbuild.mjs).
+   مصدر واحد: data/skills.json (مولّد بـbuild.mjs).
    الصفحة مجموعات: كل تصنيف كارت واحد بيتفتح ويقفل، فيه عدّاد ومفتاح
    للمجموعة كلها، وتحته مهاراته بمفتاح لكل واحدة.
    مفيش تنفيذ هنا: كل تشغيل بيتبعت لـsandbox.html في iframe معزول.
@@ -327,11 +327,11 @@
     render();
   }
 
-  fetch("data/registry.json?t=" + Date.now(), { cache: "no-store" })
+  fetch("data/skills.json?t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(boot)
     .catch(function (e) {
-      $("meta").textContent = "مقدرتش أقرا سجل المهارات (data/registry.json): " + e.message;
+      $("meta").textContent = "مقدرتش أقرا سجل المهارات (data/skills.json): " + e.message;
       $("empty").hidden = false;
       $("empty").textContent = "السجل مش موجود — شغّل node skills/build.mjs.";
     });
