@@ -1,0 +1,2 @@
+/* البوابة القديمة في brand.css بتخفي أي بوابة مش .my-gate — بنصلّحها هنا للصفحة دي بس */
+  html.my-pending #core-wall { visibility: visible !important; }
