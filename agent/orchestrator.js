@@ -441,6 +441,17 @@
   function scanNumbers(value) {
     var s = normalizeDigits(value);
     var out = [];
+    /* تواريخ ISO بتتشال من الفحص: 2026-12-30T17:25:28Z مش رقم ادعاء */
+    var dateRanges = [];
+    var dre = /\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?/g;
+    var dm;
+    while ((dm = dre.exec(s))) dateRanges.push([dm.index, dm.index + dm[0].length]);
+    function insideDate(idx) {
+      for (var i = 0; i < dateRanges.length; i += 1) {
+        if (idx >= dateRanges[i][0] && idx < dateRanges[i][1]) return true;
+      }
+      return false;
+    }
     var re = /\d[\d,]*(?:\.[\d]+)*/g;
     var m;
     while ((m = re.exec(s))) {
@@ -452,14 +463,19 @@
       /* ترقيم القوايم: "٢)" في أي مكان، أو "٢." في أول السطر بس.
          "2." في آخر جملة مش ترقيم — ده رقم حقيقي. */
       var listMarker = /^\d{1,2}$/.test(raw) && (next1 === ")" || (next1 === "." && (before === "" || before === "\n")));
+      /* تاريخ أو وقت أو رمز حالة جوه قوس: مش رقم ادعاء — منسيبوش يتزق جنبه مصدر */
+      var prevCh = s.charAt(m.index - 1);
+      var inParen = prevCh === "(" || prevCh === "（";
+      var tail2 = s.slice(m.index, m.index + m[0].length + 1);
       var inWord = /[A-Za-z_#]/.test(before);
-      out.push({ raw: raw, index: m.index, length: m[0].length, listMarker: listMarker, inWord: inWord });
+      var dateLike = insideDate(m.index) || /^\d{1,2}:\d{2}/.test(s.slice(m.index));
+      out.push({ raw: raw, index: m.index, length: m[0].length, listMarker: listMarker, inWord: inWord, inParen: inParen, dateLike: dateLike });
     }
     return { text: s, hits: out };
   }
 
   function numberTokens(value) {
-    return scanNumbers(value).hits.filter(function (h) { return !h.listMarker && !h.inWord; })
+    return scanNumbers(value).hits.filter(function (h) { return !h.listMarker && !h.inWord && !h.inParen && !h.dateLike; })
       .map(function (h) { return h.raw; });
   }
 
@@ -493,6 +509,8 @@
     var ignore = Object.create(null);
     (ignoreTokens || []).forEach(function (t) { ignore[t] = true; });
     var tokens = numberTokens(text).filter(function (t) { return !ignore[t]; });
+    /* الأرقام اللي جوه قوس أو جزء من تاريخ مش ادعاءات */
+    var scan = scanNumbers(text);
     var sourced = [];
     var unsourced = [];
     var seen = Object.create(null);
@@ -517,7 +535,7 @@
     scan.hits.forEach(function (hit) {
       out += s.slice(last, hit.index) + s.slice(hit.index, hit.index + hit.length);
       last = hit.index + hit.length;
-      if (hit.listMarker || hit.inWord || ignore[hit.raw] || !map[hit.raw]) return;
+      if (hit.listMarker || hit.inWord || hit.inParen || hit.dateLike || ignore[hit.raw] || !map[hit.raw]) return;
       /* المصدر لازم يبقى قريب من الرقم: قوس فاتح في أول ١٢ حرف وبعديه اسم مصدر */
       var near = s.slice(last, last + 12);
       var open = near.indexOf("(");
@@ -1367,7 +1385,7 @@
       audit = auditNumbers(text, evidence, runCommandTokens);
     }
 
-    var cited = readableText(citeNumbers(text, evidence, runCommandTokens));
+    var cited = source === "rules" ? readableText(text) : readableText(citeNumbers(text, evidence, runCommandTokens));
     var unsourced = audit.unsourced.slice();
     if (unsourced.length) {
       cited = "⚠️ تسليم بتحذير — الأرقام دي مش موثقة بأي أداة أو ملف في التشغيل ده: " + unsourced.join(" · ") +
