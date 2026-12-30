@@ -1,0 +1,20 @@
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.dv-wrap{max-width:940px;margin:0 auto;padding:14px}
+.dv-in,.dv-area,.dv-sel{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box}
+.dv-area{min-height:130px;resize:vertical;line-height:1.8;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;font-size:.82rem}
+.dv-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.dv-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.dv-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.dv-btn--sm{padding:5px 10px;font-size:.8rem}
+.dv-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.dv-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
+.dv-out{white-space:pre-wrap;font-size:.84rem;line-height:1.9;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:320px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.dv-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:10px}
+.dv-table th,.dv-table td{padding:6px 8px;border-bottom:1px solid var(--my-line);text-align:right}
+.dv-table thead th{font-size:.74rem;color:var(--my-muted)}
+.dv-scroll{overflow-x:auto;max-width:100%}
+.dv-file{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--my-line);border-radius:10px;margin-bottom:6px;font-size:.82rem}
+.dv-file b{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;font-size:.78rem}
+
+.ui-ic{width:1.15em;height:1.15em;vertical-align:-0.2em;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body{font-family:system-ui,sans-serif;margin:0;padding:24px;line-height:1.8}h1{font-size:1.4rem}
