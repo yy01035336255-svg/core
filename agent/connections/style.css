@@ -2,7 +2,7 @@
 a{position:relative}
 a::after{content:"";position:absolute;inset:-6px -4px}
 
-  body{margin:0;font-family:Tahoma,system-ui,sans-serif;background:#f6f7f5;color:#16211d;line-height:1.8}
+  body{margin:0;font-family:Tahoma,system-ui,sans-serif;background:var(--c-bg,#fffdf7);color:#16211d;line-height:1.8}
   header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:var(--c-primary);color:#fff;flex-wrap:wrap}
   header b{font-size:1.05rem}
   header a{color:#fff;text-decoration:none;font-size:.85rem;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 12px}
