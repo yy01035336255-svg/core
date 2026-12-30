@@ -311,7 +311,7 @@
 
     var when = data.generated ? new Date(data.generated) : null;
     var srcs = (data.sources || []).map(function (s) { return s.name + ": " + s.count; }).join(" · ");
-    $("meta").textContent = "آخر تحديث للسجل: " + (when ? when.toLocaleString("ar-EG-u-nu-latn") : "—") + (srcs ? " · " + srcs : "");
+    $("meta").textContent = "آخر تحديث للسجل: " + (when ? when.toLocaleString("ar-EG-u-nu-latn") : "—") + (srcs ? " · " + srcs : "") + " · الرقم الكبير إجمالي المسجّل؛ اللي بيشتغل فعلًا هو اللي مكتوب عليه «شغالة».";
 
     $("q").addEventListener("input", function (e) { state.q = e.target.value.trim().toLowerCase(); render(); });
     catSel.addEventListener("change", function (e) { state.cat = e.target.value; render(); });
