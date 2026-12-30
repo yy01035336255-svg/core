@@ -1,0 +1,78 @@
+:root{
+    --white:var(--c-surface-2,#ffffff); --paper:#FFFDF6; --yellow:#FFD426; --yellow-2:#F7C61C;
+    --yellow-soft:#FFF6D2; --yellow-line:#F0DE9E;
+    --ink:#16181D; --muted:#5F5B51; --faint:#8C8779;
+    --line:#EDE4CB; --ok:#16181D; --ok-bg:#FFF6D2; --bad:var(--c-danger,#b3261e);
+    --blue:#1B62C9; --blue-bg:#EAF1FE;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--white);color:var(--ink);line-height:1.75;
+    font-family:"Cairo","Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+    font-size:16px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px 70px}
+  a{color:#8A6200}
+  .band{background:var(--yellow);border-bottom:1px solid #E9BE0C}
+  .band .wrap{padding-top:34px;padding-bottom:30px}
+  .kicker{font-size:13px;color:#5A4500;letter-spacing:.4px;margin-bottom:8px}
+  h1{font-size:36px;margin:0 0 10px;line-height:1.25;letter-spacing:-.3px}
+  .sub{font-size:16.5px;max-width:660px;margin:0 0 22px;color:#2B2617}
+  .cta{
+    display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--c-surface-2,#ffffff);
+    text-decoration:none;font-weight:700;padding:15px 28px;border-radius:14px;font-size:17px;
+  }
+  .cta:active{transform:translateY(1px)}
+  .cta-note{font-size:12.5px;color:#5A4500;margin-top:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{
+    background:var(--c-surface-2,#ffffff);border:1px solid #E9BE0C;border-radius:999px;
+    padding:5px 13px;font-size:12.5px;color:#3A3208;
+  }
+  h2{font-size:22px;margin:48px 0 6px}
+  h2 .n{color:var(--yellow-2);margin-inline-end:8px;font-variant-numeric:tabular-nums}
+  .lead{color:var(--muted);font-size:14.5px;margin:0 0 18px}
+  h3{font-size:16px;margin:0 0 6px}
+  p{margin:0 0 12px}
+  .hero{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start;margin-top:34px}
+  .phone{
+    border:1px solid var(--line);border-radius:26px;padding:9px;background:var(--paper);
+    box-shadow:0 18px 40px rgba(22,24,29,.08);justify-self:center;
+  }
+  .phone img{width:100%;border-radius:19px;display:block}
+  .cards{display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .card p{color:var(--muted);font-size:14px;margin:0}
+  .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .shots figure{margin:0}
+  .shots img{width:100%;border-radius:16px;border:1px solid var(--line);display:block;background:var(--paper)}
+  .shots figcaption{color:var(--muted);font-size:12.5px;margin-top:8px;text-align:center}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  td:first-child{color:var(--muted);width:36%}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;unicode-bidi:isolate;text-align:right;word-break:break-all;font-size:12.5px}
+  ol,ul{padding-inline-start:20px;margin:0 0 12px}
+  li{margin-bottom:9px}
+  .ok{color:var(--ok);font-weight:700}
+  .note{background:var(--yellow-soft);border:1px solid var(--yellow-line);border-radius:14px;padding:16px 18px;font-size:14.5px;color:#3A3208}
+  .note b{color:#16181D}
+  .warnbox{background:var(--c-surface-2,#ffffff);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14.5px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .box{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .box h3{color:#16181D}
+  .box ul{margin-bottom:0}
+  .box li{font-size:14px;color:var(--muted)}
+  footer{margin-top:52px;border-top:1px solid var(--line);padding-top:18px;color:var(--faint);font-size:13px}
+  @media (max-width:760px){
+    .hero{grid-template-columns:1fr}
+    .shots{grid-template-columns:1fr 1fr}
+    .two{grid-template-columns:1fr}
+    h1{font-size:27px}
+    h2{font-size:19px}
+  }
+
+/* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس، الكروت والجداول زي ما هي */
+@media (min-width:1280px){
+  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:600px}
+}
