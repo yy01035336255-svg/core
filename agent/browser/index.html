@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <script src="../../shared/tool-gate.js?v=1.0.0" data-tool="page-agent-browser" data-name="متصفح الإيجنت"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>متصفح الإيجنت — مستر يوسف</title>
+<link rel="stylesheet" href="../../shared/brand.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body class="br-page">
+<header class="br-head">
+  <a class="br-back" href="../">→ الإيجنت</a>
+  <b>متصفح الإيجنت</b>
+  <span class="br-chip" id="br-status">جاهز</span>
+</header>
+
+<main class="br-wrap">
+
+  <section class="br-card">
+    <h2 class="br-title">اكتب الأمر بالمصري</h2>
+    <p class="br-hint">مثال: «افتح ar.wikipedia.org/wiki/مصر، اقرا الصفحة، دوس على القاهرة». كل خطوة بتتنفّذ على متصفح حقيقي وبتحصل على صورتها.</p>
+    <textarea id="br-command" class="br-input" rows="3" placeholder="افتح … / دوس على … / اكتب … في … / اقرا / انزل / ارجع"></textarea>
+    <div class="br-row">
+      <button class="br-btn br-btn--main" type="button" id="br-run">نفّذ</button>
+      <button class="br-btn" type="button" id="br-plan">شوف الخطة</button>
+      <button class="br-btn" type="button" id="br-stop" hidden>وقّف العرض</button>
+      <span class="br-note" id="br-count"></span>
+    </div>
+    <div class="br-plan" id="br-plan-list" hidden></div>
+  </section>
+
+  <section class="br-card" id="br-run-card" hidden>
+    <div class="br-row br-row--between">
+      <h2 class="br-title" id="br-run-title">التنفيذ</h2>
+      <span class="br-chip" id="br-run-chip">بيبدأ</span>
+    </div>
+    <p class="br-hint" id="br-run-note"></p>
+    <ol class="br-steps" id="br-steps"></ol>
+    <div class="br-confirm" id="br-confirm" hidden>
+      <p>الخطوة دي محتاجة تأكيدك: <b id="br-confirm-why"></b></p>
+      <button class="br-btn br-btn--main" type="button" id="br-confirm-go">كمّل بالتأكيد</button>
+    </div>
+    <div class="br-final" id="br-final" hidden>
+      <h3>النتيجة</h3>
+      <pre id="br-final-text"></pre>
+      <img id="br-final-shot" alt="آخر صورة من المتصفح" hidden>
+    </div>
+  </section>
+
+  <section class="br-card">
+    <h2 class="br-title">الأمان</h2>
+    <ul class="br-safe">
+      <li>مفيش دفع ولا شراء ولا تحويل فلوس.</li>
+      <li>المواقع الحساسة (بنوك، دفع، حكومة) بتقف وتطلب تأكيدك الأول.</li>
+      <li>مفيش كتابة باسوردات ولا دوس إرسال/حذف من غير تأكيدك.</li>
+      <li>كل خطوة مسجلة بصورة ونص، وكل تشغيل جديد بيمسح اللي قبله من الفرع.</li>
+    </ul>
+  </section>
+
+  <section class="br-card" id="br-token-card" hidden>
+    <h2 class="br-title">محتاج مفتاح GitHub</h2>
+    <p class="br-hint">المفتاح ده بيبعت الأمر للمنفّذ. الصلاحية المطلوبة: Contents = Read and write على مستودع core.</p>
+    <div class="br-row">
+      <input id="br-token" class="br-input" type="password" autocomplete="off" placeholder="github_pat_…">
+      <button class="br-btn br-btn--main" type="button" id="br-token-save">احفظ على الجهاز</button>
+    </div>
+  </section>
+
+  <section class="br-card" id="br-history-card" hidden>
+    <h2 class="br-title">آخر التشغيلات</h2>
+    <ol class="br-steps" id="br-history"></ol>
+  </section>
+
+</main>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>

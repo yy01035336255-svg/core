@@ -186,6 +186,7 @@ function label(step) {
   if (t === "scroll") return "انزل " + (step.dir === "up" ? "لفوق" : "لتحت");
   if (t === "wait") return "استنى " + Math.round((Number(step.ms) || 1000) / 1000) + " ثانية";
   if (t === "select") return "اختار «" + String(step.value || "") + "»";
+  if (t === "upload") return "ارفع ملف في «" + String(step.text || "خانة الملف") + "»";
   if (t === "back") return "ارجع";
   if (t === "shot") return "صورة";
   return t;
@@ -321,6 +322,30 @@ async function runStep(page, step, index) {
       const ms = Math.min(Math.max(Number(step.ms) || 1000, 200), 5000);
       await page.waitForTimeout(ms);
       return record(step, index, { ok: true, ms: Date.now() - started });
+    }
+
+    if (type === "upload") {
+      const field = await findField(page, step);
+      if (!field) throw new Error("مش لاقي خانة الملف «" + String(step.text || "") + "»");
+      const url = cleanUrl(step.url);
+      if (!url) throw new Error("محتاج رابط الملف (url)");
+      if (denied(url) && !CONFIRM) {
+        const row = record(step, index, { blocked: true, note: "رابط حساس — محتاج تأكيد منك" });
+        out.note = "وقفت على رفع ملف من: " + hostOf(url);
+        out.done = true;
+        return row;
+      }
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("تنزيل الملف فشل: HTTP " + response.status);
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (buffer.length > 10 * 1024 * 1024) throw new Error("الملف أكبر من 10 ميجا");
+      const tmp = "/tmp/upload-" + index + ".bin";
+      writeFileSync(tmp, buffer);
+      await field.setInputFiles(tmp);
+      await page.waitForTimeout(900);
+      const row = record(step, index, { ok: true, ms: Date.now() - started, note: "اترفع " + Math.round(buffer.length / 1024) + " كيلو" });
+      row.shot = await shot(page, index);
+      return row;
     }
 
     if (type === "select") {
