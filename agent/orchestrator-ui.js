@@ -23,6 +23,7 @@
     stopped: "متوقف",
     error: "خطأ",
     pending: "منتظر",
+    warned: "تسلّم بتحذير",
     reviewing: "بيراجع",
     retrying: "بيعيد المحاولة",
     replacing: "وكيل بديل",
@@ -33,6 +34,32 @@
   function esc(v) {
     return String(v == null ? "" : v)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /* المهمة لو رجّعت JSON خام، بنعرض الناتج المقروء بدل الأكواد */
+  function prettyOut(value) {
+    var text = String(value == null ? "" : value).trim();
+    if (!text) return "";
+    if (text.indexOf("```") !== -1 || text.charAt(0) === "{") {
+      var raw = text.replace(/```(?:json)?/gi, "```");
+      var fence = raw.indexOf("```");
+      if (fence !== -1) {
+        var end = raw.indexOf("```", fence + 3);
+        if (end !== -1) raw = raw.slice(fence + 3, end);
+      }
+      var start = raw.indexOf("{");
+      var stop = raw.lastIndexOf("}");
+      if (start !== -1 && stop > start) {
+        var obj = null;
+        try { obj = JSON.parse(raw.slice(start, stop + 1)); } catch (e) { obj = null; }
+        if (obj && typeof obj === "object") {
+          var out = obj.output || obj.text || obj.message || obj.result;
+          if (typeof out === "string" && out.trim()) return prettyOut(out);
+          if (obj.action === "tool") return "أداة: " + String(obj.tool || "") + " — " + String(obj.arg || "");
+        }
+      }
+    }
+    return text;
   }
 
   var CSS = [
@@ -56,6 +83,10 @@
     ".orch-task--done{border-color:color-mix(in srgb,var(--my-ok,#1f7a3d) 45%,transparent)}",
     ".orch-task--done .orch-task__state{color:var(--my-ok,#1f7a3d)}",
     ".orch-task--failed{border-color:color-mix(in srgb,var(--my-danger,#b3261e) 55%,transparent)}",
+    ".orch-task--warned{border-color:color-mix(in srgb,var(--my-danger,#b3261e) 40%,transparent)}",
+    ".orch-task--warned .orch-task__state{color:var(--my-danger,#b3261e)}",
+    ".orch-warn{border-color:color-mix(in srgb,var(--my-danger,#b3261e) 55%,transparent)}",
+    ".orch-warn__title{font-weight:800;color:var(--my-danger,#b3261e);font-size:.82rem}",
     ".orch-task--failed .orch-task__state{color:var(--my-danger,#b3261e)}",
     ".orch-task--running,.orch-task--reviewing{border-color:color-mix(in srgb,var(--my-accent,#111) 55%,transparent)}",
     ".orch-issues{margin:6px 0 0;padding-inline-start:16px;font-size:.76rem;color:var(--my-danger,#b3261e)}",
@@ -89,7 +120,7 @@
       tasks.forEach(function (task, index) {
         var cls = "orch-task" + (task.status ? " orch-task--" + task.status : "");
         var review = task.review || null;
-        var out = String(task.output || "").trim();
+        var out = prettyOut(task.output);
         parts.push('<li class="' + cls + '">' +
           '<div class="orch-task__top"><span class="orch-task__title">' + esc((index + 1) + ". " + task.title) + '</span>' +
           '<span class="orch-task__state">' + esc(label(task.status || "pending")) + '</span></div>' +
@@ -99,6 +130,7 @@
           (task.attempts ? " · محاولات: " + esc(task.attempts) : "") +
           (review && review.score != null ? " · تقييم المراجعة: " + esc(review.score) : "") +
           (review && review.source === "unverified" ? " · مراجعة غير مؤكدة" : "") +
+          (review && review.warned ? " · بدون درجة (تحذير مصادر)" : "") +
           '</div>' +
           ((review && review.issues && review.issues.length) ? '<ul class="orch-issues">' + review.issues.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + '</ul>' : '') +
           (out ? '<div class="orch-task__out">' + esc(out.length > 900 ? out.slice(0, 900) + "\n…" : out) + '</div>' : '') +
@@ -111,8 +143,13 @@
       parts.push('<div class="orch-box orch-empty">بيفكر… بيطلّع الخطة دلوقتي.</div>');
     }
 
+    if (state && state.unverified && state.unverified.length) {
+      parts.push('<div class="orch-box orch-warn"><div class="orch-warn__title">أرقام مش موثقة — مش هتتحسب</div>' +
+        '<ul class="orch-issues">' + state.unverified.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + '</ul></div>');
+    }
+
     if (state && state.final) {
-      parts.push('<div class="orch-box"><div class="ag-label">التسليم' + (state.finalSource === "rules" ? " (تجميع محلي)" : "") + '</div>' +
+      parts.push('<div class="orch-box"><div class="ag-label">التسليم' + (state.finalSource === "rules" ? " (تجميع محلي)" : "") + (state.finalWarned ? " — بتحذير" : "") + '</div>' +
         '<div class="orch-final" id="orch-final">' + esc(state.final) + '</div>' +
         '<div class="orch-row" style="margin-top:8px">' +
         '<button class="ag-btn ag-btn--secondary ag-btn--sm" type="button" id="orch-copy">انسخ التسليم</button>' +

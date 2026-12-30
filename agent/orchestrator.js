@@ -22,7 +22,7 @@
 (function (root) {
   "use strict";
 
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
   var KEY = "agent.orch.v1";          // آخر تشغيل (عشان الريفريش ما يضيّعش الشغل)
   var HISTORY_KEY = "agent.orch.history.v1";
 
@@ -34,13 +34,15 @@
     agentTimeoutMs: 120000,
     reviewTimeoutMs: 60000,
     maxModelCalls: 40,    // سقف النداءات لكل تشغيل (حماية من الحلقة)
-    maxOutputChars: 20000
+    maxOutputChars: 20000,
+    maxSourceRetries: 2   // محاولات إعادة كتابة التسليم عشان الأرقام تبقى موثقة
   };
 
   var state = null;
   var running = false;
   var cancelled = false;
   var listeners = [];
+  var runCommandTokens = [];   // أرقام المستخدم نفسه — مش ادعاءات من الوكيل
 
   /* ---------- أدوات صغيرة ---------- */
 
@@ -186,7 +188,10 @@
     "٤) المهام اللي بتعتمد على غيرها تحطّها في needs بأرقام المهام السابقة بس.",
     "٥) متخترعش متطلبات من عندك، ومتضيّعش حاجة طلبها المستخدم.",
     "٦) لو الأمر صغير (سؤال أو مهمة واحدة)، رجّع مهمة واحدة بس.",
-    "٧) tools: اختار من [model, files, read, calc] — files للبناء، read لقراءة صفحة/بحث، calc للحساب.",
+    "٧) tools: اختار من [model, platform, files, read, calc] — platform لجرد المنصة الحقيقي (أدوات، نسخ، صحة، مراحل، تقدم)، files للبناء، read لقراءة صفحة على الويب، calc للحساب.",
+    "٨) أي أمر عن المنصة نفسها (حالتها، أدواتها، صفحاتها، أرقامها، تقرير عنها) يتقسّم ٣-٤ مهام فحص: مهمة للأدوات، مهمة للنسخ والصحة، مهمة للمراحل والتقدم، ومهمة أخيرة للتجميع بتحتاج اللي قبلها. ممنوع مهمة واحدة تشيل الجرد كله.",
+    "٩) أي مهمة فيها رقم أو إحصاء عن المنصة: أداة platform هي الطريقة الوحيدة. ممنوع تعتمد على بحث ويب في حاجة عن المنصة نفسها.",
+    "١٠) في brief كل مهمة فحص اكتب إن الوكيل ينفّذ أداة platform وياخد الأرقام من نتيجتها بس.",
     "الشكل المطلوب:",
     '{"title":"عنوان قصير","goal":"الهدف في سطر","kind":"build|research|content|ops|mixed",' +
     '"tasks":[{"id":"t1","title":"اسم المهمة","brief":"اللي الوكيل يعمله بالتفصيل",' +
@@ -208,7 +213,7 @@
       var accept = Array.isArray(task.accept) ? task.accept : (task.accept ? [task.accept] : []);
       var tools = Array.isArray(task.tools) ? task.tools : [];
       tools = tools.map(function (t) { return String(t || "").toLowerCase(); })
-        .filter(function (t, i, arr) { return ["model", "files", "read", "calc"].indexOf(t) !== -1 && arr.indexOf(t) === i; });
+        .filter(function (t, i, arr) { return ["model", "platform", "files", "read", "calc"].indexOf(t) !== -1 && arr.indexOf(t) === i; });
       if (tools.indexOf("model") === -1) tools.push("model");
       clean.push({
         id: id,
@@ -253,6 +258,68 @@
         needs: [],
         tools: ["model"]
       }]
+    };
+  }
+
+  /* ============================================================
+     ١-ب) تقسيم أوامر الفحص — أمر عن المنصة يتقسّم مهام
+     ============================================================ */
+
+  var PLATFORM_WORDS = /(المنصة|اللوحة|التطبيق|الموقع ده|موقعي)/;
+  var INSPECT_WORDS = /(جرد|حالة|إحصائ|احصائ|كام أداة|عدد الأدوات|تقرير|صفحات|مراحل|نسخة|صحة|فحص)/;
+
+  function needsInspectionSplit(command) {
+    var s = String(command || "");
+    return PLATFORM_WORDS.test(s) && INSPECT_WORDS.test(s);
+  }
+
+  function platformTaskCount(plan) {
+    if (!plan || !plan.tasks) return 0;
+    return plan.tasks.filter(function (t) { return (t.tools || []).indexOf("platform") !== -1; }).length;
+  }
+
+  function inspectionPlan(command, previous) {
+    return {
+      title: "جرد المنصة",
+      goal: clamp(command, 300),
+      kind: "research",
+      final: "تقرير مختصر: كل رقم ومصدره",
+      source: "inspection",
+      note: previous ? "الخطة اتقسّمت مهام فحص" : "",
+      tasks: [
+        {
+          id: "t1",
+          title: "جرد الأدوات",
+          brief: "نفّذ أداة platform بالمدخل tools. اكتب الأرقام اللي رجّعت بالظبط: عدد أدوات الهَب، وتوزيعها على الأقسام، وعدد أدوات سجل المنظومة. ممنوع أي رقم من بره نتيجة الأداة.",
+          accept: ["كل رقم جايب من نتيجة أداة platform", "مفيش رقم واحد من غير مصدر"],
+          needs: [],
+          tools: ["platform"]
+        },
+        {
+          id: "t2",
+          title: "جرد النسخ والصحة",
+          brief: "نفّذ أداة platform بالمدخل health. اكتب نسخة المنصة، وحالة فحص الصحة وآخر فحص، والنسخة اللي كانت على الموقع، وهل السيرفر شغال. ممنوع أي رقم من بره نتيجة الأداة.",
+          accept: ["كل رقم جايب من نتيجة أداة platform", "ذكرت حالة فحص الصحة بالحرف زي ما الأداة رجّعتها"],
+          needs: [],
+          tools: ["platform"]
+        },
+        {
+          id: "t3",
+          title: "جرد المراحل والتقدم",
+          brief: "نفّذ أداة platform بالمدخل stages ثم بالمدخل progress. اكتب عدد المراحل وحالتها بالأرقام، وعدد بنود خطة العشرين حاجة وحالتها. ممنوع أي رقم من بره نتيجة الأداة.",
+          accept: ["كل رقم جايب من نتيجة أداة platform", "حالة كل مرحلة مكتوبة زي الأداة"],
+          needs: [],
+          tools: ["platform"]
+        },
+        {
+          id: "t4",
+          title: "تجميع التقرير",
+          brief: "اكتب تقرير قصير بالعربي من نواتج المهام t1 وt2 وt3. كل رقم لازم يبقى متبوع بمصدره بين قروض. ممنوع أي رقم مش موجود في نواتجهم، وممنوع تدوّر أي رقم أو تقدّره.",
+          accept: ["كل رقم في التقرير متبوع بمصدره", "مفيش أرقام من بره نواتج المهام", "ذكرت صريح أي محور مامقاسش"],
+          needs: ["t1", "t2", "t3"],
+          tools: ["model"]
+        }
+      ]
     };
   }
 
@@ -325,6 +392,288 @@
     } catch (error) { return { ok: false, text: "قراءة الصفحة وقعت: " + ((error && error.message) || error) }; }
   }
 
+  /* ============================================================
+     ٢-ب) توثيق الأرقام — كل رقم لازم مصدره
+     ------------------------------------------------------------
+     الأدلة بتتجمّع من نداءات الأدوات الفعلية (نص النتيجة + الأرقام
+     اللي رجّعتها). أي رقم في ناتج وكيل أو في التسليم لازم يكون
+     موجود في الدليل ده؛ غير كده = رقم مخترع.
+     ============================================================ */
+
+  function normalizeDigits(value) {
+    return String(value == null ? "" : value)
+      .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+      .replace(/[٬\u066c]/g, "");
+  }
+
+  /* أرقام نص: بنشيل ترقيم القوايم (١) ٢.) وأرقام جوّه الكلمات (t1) لأنها مش ادعاء */
+  function scanNumbers(value) {
+    var s = normalizeDigits(value);
+    var out = [];
+    var re = /\d[\d,]*(?:\.\d+)?/g;
+    var m;
+    while ((m = re.exec(s))) {
+      var raw = String(m[0]).replace(/,/g, "");
+      if (!raw) continue;
+      var before = m.index === 0 ? "" : s.charAt(m.index - 1);
+      var next1 = s.charAt(m.index + m[0].length);
+      var next2 = s.slice(m.index + m[0].length + 1, m.index + m[0].length + 2);
+      /* ترقيم القوايم: "٢)" في أي مكان، أو "٢." في أول السطر بس.
+         "2." في آخر جملة مش ترقيم — ده رقم حقيقي. */
+      var listMarker = /^\d{1,2}$/.test(raw) && (next1 === ")" || (next1 === "." && (before === "" || before === "\n")));
+      var inWord = /[A-Za-z_#]/.test(before);
+      out.push({ raw: raw, index: m.index, length: m[0].length, listMarker: listMarker, inWord: inWord });
+    }
+    return { text: s, hits: out };
+  }
+
+  function numberTokens(value) {
+    return scanNumbers(value).hits.filter(function (h) { return !h.listMarker && !h.inWord; })
+      .map(function (h) { return h.raw; });
+  }
+
+  /* خريطة: رقم → مصادر (من الأدلة) */
+  function evidenceTokens(evidence) {
+    var map = Object.create(null);
+    function add(token, label, first) {
+      if (!token) return;
+      if (!map[token]) map[token] = [];
+      if (map[token].indexOf(label) !== -1) return;
+      /* مصدر الملف بيتقدّم على اسم الأداة: «hub/tools.json» أدق من «أداة platform» */
+      if (first) map[token].unshift(label);
+      else map[token].push(label);
+    }
+    (evidence || []).forEach(function (row) {
+      if (!row) return;
+      var label = row.label || (row.tool ? ("أداة " + row.tool) : "دليل");
+      numberTokens(row.text || "").forEach(function (t) { add(t, label); });
+      (row.facts || []).forEach(function (f) {
+        if (!f) return;
+        var src = f.source || label;
+        numberTokens(String(f.value == null ? "" : f.value)).forEach(function (t) { add(t, src, true); });
+        numberTokens(f.name || "").forEach(function (t) { add(t, src, true); });
+      });
+    });
+    return map;
+  }
+
+  function auditNumbers(text, evidence, ignoreTokens) {
+    var map = evidenceTokens(evidence);
+    var ignore = Object.create(null);
+    (ignoreTokens || []).forEach(function (t) { ignore[t] = true; });
+    var tokens = numberTokens(text).filter(function (t) { return !ignore[t]; });
+    var sourced = [];
+    var unsourced = [];
+    var seen = Object.create(null);
+    tokens.forEach(function (t) {
+      if (seen[t]) return;
+      seen[t] = true;
+      if (map[t]) sourced.push({ n: t, source: map[t][0], sources: map[t] });
+      else unsourced.push(t);
+    });
+    return { total: tokens.length, sourced: sourced, unsourced: unsourced };
+  }
+
+  /* بيلزق مصدر جنب كل رقم مالوش مصدر مكتوب، ويرجّع النص بالأرقام الغربية */
+  function citeNumbers(text, evidence, ignoreTokens) {
+    var map = evidenceTokens(evidence);
+    var ignore = Object.create(null);
+    (ignoreTokens || []).forEach(function (t) { ignore[t] = true; });
+    var scan = scanNumbers(text);
+    var s = scan.text;
+    var out = "";
+    var last = 0;
+    scan.hits.forEach(function (hit) {
+      out += s.slice(last, hit.index) + s.slice(hit.index, hit.index + hit.length);
+      last = hit.index + hit.length;
+      if (hit.listMarker || hit.inWord || ignore[hit.raw] || !map[hit.raw]) return;
+      var tail = s.slice(last, last + 90);
+      var cited = /المصدر|مصدر|\.json|\.mjs|https?:\/\/|hub\/|assets\/|workers\/|platform|سجل التشغيل/.test(tail);
+      if (!cited) out += " (المصدر: " + map[hit.raw][0] + ")";
+    });
+    return out + s.slice(last);
+  }
+
+  /* ============================================================
+     ٢-ج) أداة جرد المنصة — أرقام حقيقية من ملفات المنصة نفسها
+     ------------------------------------------------------------
+     الوكيل ممنوع يبحث في الويب عن حاجة عن المنصة نفسها. الأداة دي
+     بتقرا ملفات المنصة (النسخة، الصحة، الأدوات، المراحل، التقدم،
+     السجل) + صحة السيرفر، وترجّع الأرقام ومعاها مصدر كل رقم.
+     ============================================================ */
+
+  var INVENTORY = [
+    { path: "../version.json", label: "version.json", scope: "version" },
+    { path: "../assets/health.json", label: "assets/health.json", scope: "health" },
+    { path: "../hub/tools.json", label: "hub/tools.json", scope: "tools" },
+    { path: "../workers/core/tool-registry.json", label: "workers/core/tool-registry.json", scope: "tools" },
+    { path: "../agent/stages.json", label: "agent/stages.json", scope: "stages" },
+    { path: "../progress.json", label: "progress.json", scope: "progress" },
+    { path: "../assets/changelog.json", label: "assets/changelog.json", scope: "changelog" }
+  ];
+  var WORKER_HEALTH = "https://core.yy01035336255.workers.dev/api/tokens/health";
+  /* الموقع ممكن مابيخدمش ملف معيّن (404) — بنقراه من المستودع نفسه بدل ما نقول «مفيش بيانات» */
+  var RAW_BASE = "https://raw.githubusercontent.com/yy01035336255-svg/core/main/";
+  var inventoryCache = null;
+
+  function inventoryScope(arg) {
+    var s = String(arg || "").toLowerCase();
+    if (/tools|أدوات|ادوات/.test(s)) return "tools";
+    if (/stage|مراحل|خطة العشر/.test(s)) return "stages";
+    if (/progress|تقدم|عشرين/.test(s)) return "progress";
+    if (/health|صحة|version|نسخة|نسخ|صحة/.test(s)) return "health";
+    if (/change|تحديث|جديد/.test(s)) return "changelog";
+    return "all";
+  }
+
+  async function fetchInventory() {
+    if (inventoryCache) return inventoryCache;
+    var files = [];
+    for (var i = 0; i < INVENTORY.length; i += 1) {
+      var item = INVENTORY[i];
+      var row = { label: item.label, scope: item.scope, ok: false, data: null, error: "" };
+      if (!root.fetch) { row.error = "مفيش اتصال"; files.push(row); continue; }
+      var urls = [item.path + "?v=" + now(), RAW_BASE + item.path.replace(/^\.\.\//, "") + "?v=" + now()];
+      for (var u = 0; u < urls.length && !row.ok; u += 1) {
+        try {
+          var res = await root.fetch(urls[u], { cache: "no-store" });
+          if (!res || !res.ok) { row.error = "HTTP " + ((res && res.status) || "?"); continue; }
+          row.data = await res.json();
+          row.ok = true;
+          if (u > 0) row.via = "raw.githubusercontent.com";
+        } catch (error) { row.error = (error && error.message) || "فشل القراءة"; }
+      }
+      files.push(row);
+    }
+    var worker = { ok: false, data: null, error: "" };
+    if (!root.fetch) worker.error = "مفيش اتصال";
+    else {
+      try {
+        var hres = await root.fetch(WORKER_HEALTH, { cache: "no-store" });
+        worker.ok = !!(hres && hres.ok);
+        if (worker.ok) worker.data = await hres.json();
+        else worker.error = "HTTP " + ((hres && hres.status) || "?");
+      } catch (error) { worker.error = (error && error.message) || "فشل"; }
+    }
+    inventoryCache = { files: files, worker: worker, at: new Date().toISOString() };
+    return inventoryCache;
+  }
+
+  function groupCounts(list, key) {
+    var out = [];
+    var seen = Object.create(null);
+    (list || []).forEach(function (row) {
+      var g = String((row && row[key]) || "غير مصنّف");
+      if (!seen[g]) { seen[g] = 0; out.push(g); }
+      seen[g] += 1;
+    });
+    return out.map(function (g) { return g + " " + seen[g]; }).join(" · ");
+  }
+
+  function statusCounts(list) {
+    var counts = Object.create(null);
+    (list || []).forEach(function (row) {
+      var s = String((row && row.status) || "غير معروف");
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    var names = { done: "خلص", doing: "شغال", todo: "متظر", blocked: "واقف" };
+    return Object.keys(counts).map(function (s) { return (names[s] || s) + " " + counts[s]; }).join(" · ");
+  }
+
+  function inventoryReport(inv, scope) {
+    var facts = [];
+    var lines = [];
+    var errors = [];
+    function fact(name, value, source, note) {
+      facts.push({ name: name, value: String(value), source: source, note: note || "" });
+      lines.push("- " + name + ": " + value + " («" + source + "»" + (note ? " · " + note : "") + ")");
+    }
+    function want(s) { return scope === "all" || scope === s; }
+    var byLabel = Object.create(null);
+    (inv.files || []).forEach(function (row) { byLabel[row.label] = row; });
+    (inv.files || []).forEach(function (row) {
+      if (!row.ok && row.error) errors.push(row.label + " (" + row.error + ")");
+    });
+
+    var version = byLabel["version.json"];
+    if (version && version.ok && version.data && want("version")) {
+      fact("نسخة المنصة", String(version.data.version || "غير معروف"), "version.json", version.data.at ? "تاريخها " + version.data.at : "");
+    }
+
+    var health = byLabel["assets/health.json"];
+    if (health && health.ok && health.data && (want("health") || want("version"))) {
+      var h = health.data;
+      fact("حالة فحص صحة الموقع", String(h.status || "غير معروف"), "assets/health.json", h.checked_at ? "آخر فحص " + h.checked_at : "");
+      if (h.live_version) fact("النسخة اللي كانت على الموقع وقت الفحص", String(h.live_version), "assets/health.json", "");
+      if (h.main_version) fact("نسخة main وقت الفحص", String(h.main_version), "assets/health.json", "");
+      if (h.site_code) fact("كود رد الموقع وقت الفحص", String(h.site_code), "assets/health.json", "");
+    }
+
+    var hub = byLabel["hub/tools.json"];
+    if (hub && hub.ok && hub.data && want("tools")) {
+      var hubTools = Array.isArray(hub.data.tools) ? hub.data.tools : [];
+      fact("عدد أدوات الهَب", hubTools.length + " أداة", "hub/tools.json", hub.data.updated ? "تحديث " + hub.data.updated : "");
+      if (hubTools.length) fact("توزيع أدوات الهَب على الأقسام", groupCounts(hubTools, "g"), "hub/tools.json", "");
+    }
+
+    var registry = byLabel["workers/core/tool-registry.json"];
+    if (registry && registry.ok && registry.data && want("tools")) {
+      var regTools = Array.isArray(registry.data.tools) ? registry.data.tools : [];
+      fact("عدد أدوات سجل المنظومة", regTools.length + " أداة", "workers/core/tool-registry.json", registry.data.generated ? "اتولّد " + registry.data.generated : "");
+    }
+
+    var stages = byLabel["agent/stages.json"];
+    if (stages && stages.ok && stages.data && want("stages")) {
+      var stageList = Array.isArray(stages.data.stages) ? stages.data.stages : [];
+      fact("عدد المراحل", stageList.length + " مرحلة", "agent/stages.json", stages.data.updated ? "تحديث " + stages.data.updated : "");
+      if (stageList.length) fact("حالة المراحل", statusCounts(stageList), "agent/stages.json", "");
+    }
+
+    var progress = byLabel["progress.json"];
+    if (progress && progress.ok && progress.data && want("progress")) {
+      var items = Array.isArray(progress.data.items) ? progress.data.items : [];
+      fact("عدد بنود خطة العشرين حاجة", items.length + " بند", "progress.json", progress.data.updated ? "تحديث " + progress.data.updated : "");
+      if (items.length) fact("حالة بنود العشرين حاجة", statusCounts(items), "progress.json", "");
+    }
+
+    var changelog = byLabel["assets/changelog.json"];
+    if (changelog && changelog.ok && changelog.data && want("changelog")) {
+      var entries = Array.isArray(changelog.data.entries) ? changelog.data.entries : [];
+      if (entries.length) {
+        var last = entries[0] || {};
+        fact("آخر تحديث مسجّل", String(last.version || "") + " — " + String(last.title || ""), "assets/changelog.json", last.date ? "تاريخه " + last.date : "");
+        fact("عدد التحديثات المسجّلة", entries.length + " تحديث", "assets/changelog.json", "");
+      }
+    }
+
+    if (want("health") || want("all")) {
+      var w = inv.worker || {};
+      if (w.ok && w.data) {
+        fact("السيرفر (worker/core)", "شغال", "فحص /api/tokens/health", "vault_ready " + String(w.data.vault_ready) + " · platform_gemini " + String(w.data.platform_gemini));
+      } else {
+        errors.push("فحص السيرفر (" + (w.error || "مش رادّ") + ")");
+      }
+    }
+    return { facts: facts, lines: lines, errors: errors };
+  }
+
+  async function toolInventory(arg) {
+    var scope = inventoryScope(arg);
+    var inv = await fetchInventory();
+    var rep = inventoryReport(inv, scope);
+    if (!rep.facts.length) {
+      return {
+        ok: false,
+        text: "الجرد ماقدرش يقرا ملفات المنصة: " + (rep.errors.join(" · ") || "مفيش بيانات"),
+        facts: []
+      };
+    }
+    var text = "جرد المنصة (مقروء دلوقتي من ملفات المنصة نفسها، وقت القراءة " + inv.at + "):\n" + rep.lines.join("\n");
+    if (rep.errors.length) text += "\n\nملفات/فحوص مامقدرتش أقراها: " + rep.errors.join(" · ");
+    return { ok: true, text: text, facts: rep.facts, source: "platform" };
+  }
+
   /* حساب من غير eval: أرقام وعمليات بس */
   function toolCalc(expr) {
     var clean = String(expr || "").replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
@@ -388,6 +737,7 @@
     if (tools.indexOf("read") !== -1) { belt.search = toolSearch; belt.read = toolRead; }
     if (tools.indexOf("calc") !== -1) { belt.calc = toolCalc; }
     if (tools.indexOf("files") !== -1) { belt.files = toolFiles; }
+    if (tools.indexOf("platform") !== -1) { belt.platform = toolInventory; }
     return belt;
   }
 
@@ -398,11 +748,13 @@
   var AGENT_SYSTEM = [
     "أنت وكيل فرعي في منصة مستر يوسف. بتنفّذ مهمة واحدة بس، وبترجّع ناتج جاهز.",
     "ردّك في كل خطوة JSON صالح بس، بالشكل:",
-    '{"action":"tool","tool":"search|read|calc|files","arg":"المدخل"}',
+    '{"action":"tool","tool":"platform|search|read|calc|files","arg":"المدخل"}',
     "أو لما تخلص:",
     '{"action":"done","output":"الناتج الكامل بالعربي، جاهز للتسليم"}',
     "قواعد: استخدم أداة بس لو فعلاً محتاجها. متخترعش معلومة. متسألش المستخدم أي سؤال — قرّر بنفسك.",
-    "الناتج لازم يحقق معايير القبول المكتوبة، ويكتب صريح لو حاجة مش متأكد منها."
+    "الناتج لازم يحقق معايير القبول المكتوبة، ويكتب صريح لو حاجة مش متأكد منها.",
+    "أي حاجة عن المنصة نفسها (عدد الأدوات، الصفحات، النسخة، حالة المراحل، الأرقام) بتتجاب بأداة platform بس. ممنوع بحث ويب عن المنصة، وممنوع رقم من معرفتك.",
+    "كل رقم تكتبه في الناتج لازم يبقى موجود في نتيجة أداة، واكتب جنبه مصدره بين قروض: (hub/tools.json) أو (أداة platform). رقم من غير مصدر = مرفوض."
   ].join("\n");
 
   function agentSystem(task, belt, rules) {
@@ -411,10 +763,22 @@
       (rules ? "\n\nقواعد اتعلمناها من فشل سابق (التزم بيها):\n" + rules : "");
   }
 
+  function unwrapOutput(value) {
+    var text = String(value == null ? "" : value).trim();
+    if (!text || text.charAt(0) !== "{") return text;
+    var parsed = null;
+    try { parsed = JSON.parse(text); } catch (error) { parsed = jsonFrom(text); }
+    if (!parsed || typeof parsed !== "object") return text;
+    var out = parsed.output || parsed.text || parsed.message || parsed.result;
+    if (typeof out === "string" && out.trim()) return out.trim();
+    return text;
+  }
+
   async function runAgent(task, ctx, feedback) {
     var belt = toolbelt(task);
     var rules = await learningRules();
     var steps = [];
+    var evidence = [];
     var deps = (task.needs || []).map(function (id) {
       var dep = ctx.results[id];
       return dep && dep.ok ? ("[" + id + "] " + clamp(dep.output, 900)) : "";
@@ -434,17 +798,17 @@
     var started = now();
 
     for (var step = 0; step < 4; step += 1) {
-      if (cancelled) return { ok: false, output: "", steps: steps, reason: "اتلغى" };
+      if (cancelled) return { ok: false, output: "", steps: steps, evidence: evidence, reason: "اتلغى" };
       if (now() - started > LIMITS.agentTimeoutMs) break;
       var ask = await (ctx.ask || callModel)(prompt + (transcript.length ? "\n\nسجل خطواتك:\n" + transcript.join("\n") : ""), agentSystem(task, belt, rules), {});
-      if (!ask.ok) return { ok: false, output: "", steps: steps, reason: "الموديل مش رادّ: " + ask.reason };
+      if (!ask.ok) return { ok: false, output: "", steps: steps, evidence: evidence, reason: "الموديل مش رادّ: " + ask.reason };
       var parsed = jsonFrom(ask.text);
       if (!parsed || !parsed.action) {
-        if (String(ask.text || "").trim().length > 60) { finalOutput = String(ask.text).trim(); break; }
+        if (String(ask.text || "").trim().length > 60) { finalOutput = unwrapOutput(ask.text); break; }
         transcript.push("الرد اللي فات مش JSON. رجّع JSON بالشكل المطلوب.");
         continue;
       }
-      if (parsed.action === "done") { finalOutput = String(parsed.output || "").trim(); break; }
+      if (parsed.action === "done") { finalOutput = unwrapOutput(parsed.output); break; }
       if (parsed.action === "tool") {
         var name = String(parsed.tool || "").toLowerCase();
         var arg = String(parsed.arg || "").trim();
@@ -453,6 +817,8 @@
         if (!arg) { transcript.push("نداء " + name + " من غير مدخل."); continue; }
         var res = await fn(arg);
         steps.push({ tool: name, arg: clamp(arg, 120), ok: !!res.ok, note: clamp(res.text, 200) });
+        var label = name === "platform" ? "أداة platform" : (name === "read" ? "قراءة " + clamp(arg, 80) : "أداة " + name);
+        evidence.push({ tool: name, arg: clamp(arg, 160), label: label, ok: !!res.ok, text: String(res.text || ""), facts: res.facts || [] });
         if (res.files && res.files.length) { files = res.files; artifact = res.artifact || ""; link = res.link || ""; }
         transcript.push("أداة " + name + "(" + clamp(arg, 80) + ") → " + (res.ok ? "نجحت:\n" + clamp(res.text, 1800) : "فشلت: " + clamp(res.text, 300)));
         emit();
@@ -466,7 +832,7 @@
     }
     if (!finalOutput) {
       var last = await (ctx.ask || callModel)(prompt + "\n\nمفيش وقت لأدوات. اكتب الناتج النهائي دلوقتي كنص عربي كامل.", agentSystem(task, {}, rules), {});
-      finalOutput = last.ok ? String(last.text).trim() : "";
+      finalOutput = last.ok ? unwrapOutput(last.text) : "";
     }
     return {
       ok: !!finalOutput,
@@ -475,6 +841,7 @@
       artifact: artifact,
       link: link,
       steps: steps,
+      evidence: evidence,
       reason: finalOutput ? "" : "الوكيل مرجّعش ناتج"
     };
   }
@@ -484,33 +851,80 @@
      ============================================================ */
 
   var REVIEW_SYSTEM = [
-    "أنت مراجع صارم في منصة مستر يوسف. بتقيس ناتج وكيل على معايير القبول المكتوبة.",
-    "ممنوع المجاملة: لو الناتج عام أو ناقص أو مش بيحقق معيار، ارفضه.",
+    "أنت مراجع صارم في منصة مستر يوسف. مهمتك إنك تقارن كل ادعاء في ناتج الوكيل بأدلة الأدوات الحقيقية، مش تقرا كلامه وتديله درجة.",
+    "قواعد صارمة:",
+    "١) كل رقم أو حقيقة عن المنصة لازم يكون موجود حرفيًا في «أدلة الأدوات» اللي تحت. مش موجود = ادعاء غير مدعوم = ارفض (ok:false).",
+    "٢) ممنوع تدّي 100 لأي ناتج فيه رقم من غير مصدر. الدرجة العالية للرقم المدعوم بدليل بس.",
+    "٣) الوكيل اللي كتب أرقام من غير ما ينفّذ أداة = مرفوض.",
+    "٤) الناتج العام أو الناقص بالنسبة لمعايير القبول = مرفوض.",
+    "٥) اكتب في unsupported كل ادعاء مش مدعوم (اقتبس الرقم/الجملة)، وفي issues المشاكل، وفي fix اللي الوكيل يعمله بالظبط.",
     "ردّك JSON صالح بس:",
-    '{"ok":true,"score":85,"issues":["مشكلة محددة"],"fix":"اللي الوكيل يعمله بالظبط في المحاولة الجاية"}'
+    '{"ok":true,"score":85,"unsupported":["ادعاء غير مدعوم"],"issues":["مشكلة محددة"],"fix":"اللي الوكيل يعمله بالظبط في المحاولة الجاية"}'
   ].join("\n");
+
+  function evidenceDigest(evidence) {
+    var rows = [];
+    (evidence || []).slice(0, 8).forEach(function (e) {
+      if (!e) return;
+      rows.push("• " + (e.label || e.tool || "دليل") + (e.ok === false ? " (فشلت)" : "") + ":\n" + clamp(e.text || "", 1400));
+    });
+    return rows.join("\n\n");
+  }
 
   function localReview(task, result) {
     var problems = [];
     var output = String((result && result.output) || "").trim();
+    var evidence = (result && result.evidence) || [];
     if (!output) problems.push("الناتج فاضي");
     else if (output.length < 30) problems.push("الناتج قصير جدًا ومش بيغطي المهمة");
     if ((task.tools || []).indexOf("files") !== -1 && (!result || !result.files || !result.files.length)) {
       problems.push("مطلوب ملفات ومفيش أي ملف اتبنى");
     }
-    return problems;
+    /* مهمة فحص/قراءة: لازم يكون فيه نداء أداة فعلي — الكلام من غير دليل مرفوض */
+    var needsTool = (task.tools || []).some(function (t) { return t === "platform" || t === "read"; });
+    var toolCalls = (result && result.steps) ? result.steps.length : 0;
+    if (needsTool && !toolCalls) {
+      problems.push("المهمة محتاجة أداة (جرد/قراءة) ومفيش ولا نداء أداة — الأرقام جاية من غير دليل");
+    }
+    var audit = auditNumbers(output, evidence, runCommandTokens);
+    if (audit.unsourced.length) problems.push("أرقام بلا مصدر: " + audit.unsourced.join(" · "));
+    else if (!evidence.length && numberTokens(output).length) problems.push("فيه أرقام ومفيش أي دليل أدوات");
+    return { problems: problems, unsourced: audit.unsourced };
+  }
+
+  /* مشاكل الناتج نوعين: مشاكل جودة/شكل، ومشاكل مصادر أرقام.
+     الفرق مهم: مشكلة جودة = فشل حقيقي. مشكلة مصادر بس = الشغل نفسه عدّى. */
+  function splitProblems(problems) {
+    var sources = [];
+    var quality = [];
+    (problems || []).forEach(function (p) {
+      if (/^أرقام بلا مصدر/.test(p) || /^فيه أرقام ومفيش/.test(p)) sources.push(p);
+      else quality.push(p);
+    });
+    return { sources: sources, quality: quality };
   }
 
   async function reviewTask(task, result, askFn) {
-    var problems = localReview(task, result);
-    if (problems.length) {
-      return { ok: false, score: 20, issues: problems, fix: "اكتب ناتج كامل بيحقق: " + (task.accept.join(" / ") || "المهمة"), source: "rules" };
+    var local = localReview(task, result);
+    var audit = auditNumbers(result.output, result.evidence || [], runCommandTokens);
+    var split = splitProblems(local.problems);
+    if (split.quality.length) {
+      return {
+        ok: false,
+        score: 20,
+        issues: local.problems,
+        fix: "اكتب ناتج مبني على نتائج الأدوات، وكل رقم بمصدره: " + (task.accept.join(" / ") || "المهمة"),
+        source: "rules",
+        unsourced: audit.unsourced,
+        warnable: false
+      };
     }
     var prompt = "المهمة: " + task.title + "\n" + task.brief +
       "\n\nمعايير القبول:\n" + (task.accept.length ? task.accept.map(function (a, i) { return (i + 1) + ") " + a; }).join("\n") : "١) ناتج مكتمل وواضح") +
+      "\n\nأدلة الأدوات (نتايج حقيقية اتقرات في التشغيل ده):\n" + (evidenceDigest(result.evidence) || "مفيش أي دليل أدوات — الوكيل مانفّذش ولا أداة") +
       "\n\nناتج الوكيل:\n" + clamp(result.output, 6000) +
       ((result.files && result.files.length) ? "\n\nملفات اتبنت: " + result.files.map(function (f) { return f.path; }).join(", ") : "") +
-      "\n\nقيّم الناتج JSON بس.";
+      "\n\nقارن كل ادعاء في الناتج بالأدلة. أي ادعاء/رقم مش موجود في الأدلة = ok:false. رد JSON بس.";
     /* لو المستخدم ظابط موديل مراجعة مختلف، المراجعة بتحصل بيه — مش بنفس موديل الشغل */
     var reviewProvider = "";
     try {
@@ -519,18 +933,39 @@
     } catch (error) { reviewProvider = ""; }
     var ask = await (askFn || callModel)(prompt, REVIEW_SYSTEM, reviewProvider ? { provider: reviewProvider } : {});
     if (!ask.ok) {
+      /* المراجعة بالموديل ماحصلتش: فحص الأرقام المحلي هو الحكم */
+      if (audit.unsourced.length) {
+        return { ok: false, score: 40, issues: ["أرقام بلا مصدر: " + audit.unsourced.join(" · ")], fix: "استخدم نتايج الأدوات واذكر مصدر كل رقم", source: "audit", unsourced: audit.unsourced, warnable: true };
+      }
       return { ok: true, score: null, issues: [], fix: "", source: "unverified", note: "المراجعة بالموديل ماحصلتش (" + ask.reason + ")" };
     }
     var verdict = jsonFrom(ask.text);
     if (!verdict || typeof verdict.ok !== "boolean") {
+      if (audit.unsourced.length) {
+        return { ok: false, score: 40, issues: ["أرقام بلا مصدر: " + audit.unsourced.join(" · ")], fix: "استخدم نتايج الأدوات واذكر مصدر كل رقم", source: "audit", unsourced: audit.unsourced, warnable: true };
+      }
       return { ok: true, score: null, issues: [], fix: "", source: "unverified", note: "رد المراجع مش مفهوم" };
     }
+    var issues = (Array.isArray(verdict.issues) ? verdict.issues : []).map(function (i) { return String(i).slice(0, 240); });
+    var unsupported = (Array.isArray(verdict.unsupported) ? verdict.unsupported : []).map(function (i) { return "ادعاء غير مدعوم: " + String(i).slice(0, 200); });
+    issues = unsupported.concat(issues).slice(0, 8);
+    var ok = verdict.ok === true;
+    var score = typeof verdict.score === "number" ? verdict.score : null;
+    /* حكم الكود بيلغي كلام الموديل: رقم بلا مصدر = مرفوض مهما كان التقييم */
+    if (audit.unsourced.length) {
+      ok = false;
+      score = Math.min(score == null ? 40 : score, 40);
+      issues.push("أرقام بلا مصدر: " + audit.unsourced.join(" · "));
+    }
     return {
-      ok: verdict.ok === true,
-      score: typeof verdict.score === "number" ? verdict.score : null,
-      issues: (Array.isArray(verdict.issues) ? verdict.issues : []).map(function (i) { return String(i).slice(0, 240); }).slice(0, 6),
+      ok: ok,
+      score: score,
+      issues: issues.slice(0, 8),
       fix: String(verdict.fix || "").slice(0, 500),
-      source: "model"
+      source: "model",
+      unsourced: audit.unsourced,
+      /* الجودة عدّت والكود بس رافض المصادر؟ يبقى يتسلّم بتحذير بدل ضياع الشغل */
+      warnable: audit.unsourced.length > 0 && verdict.ok === true
     };
   }
 
@@ -591,9 +1026,10 @@
             artifact: result.artifact || "",
             link: result.link || "",
             review: lastReview,
-            steps: result.steps
+            steps: result.steps,
+            evidence: result.evidence || []
           });
-          ctx.results[task.id] = { ok: true, output: result.output, files: result.files || [], artifact: result.artifact || "", link: result.link || "" };
+          ctx.results[task.id] = { ok: true, output: result.output, files: result.files || [], artifact: result.artifact || "", link: result.link || "", evidence: result.evidence || [] };
           return { ok: true, result: result, review: lastReview, attempts: attempts };
         }
         feedback = (lastReview.issues || []).join("\n") + (lastReview.fix ? "\nالمطلوب: " + lastReview.fix : "");
@@ -616,6 +1052,33 @@
       }
     }
 
+    /* استنفدنا المحاولات: لو المشكلة الوحيدة أرقام مش موثقة، بنسلّم الشغل
+       بتحذير واضح وبدون درجة — أحسن من درجة كاذبة أو ضياع الشغل كله. */
+    var unsourced = (lastReview && lastReview.unsourced) || [];
+    if (lastResult && lastResult.ok && unsourced.length && lastReview && lastReview.warnable && !cancelled) {
+      var warn = {
+        ok: false,
+        warned: true,
+        score: null,
+        issues: (lastReview.issues || []).slice(0, 6),
+        fix: "",
+        source: "audit",
+        unsourced: unsourced
+      };
+      setStatus(task.id, "warned", {
+        output: lastResult.output,
+        files: (lastResult.files || []).map(function (f) { return { path: f.path, size: String(f.content || "").length }; }),
+        artifact: lastResult.artifact || "",
+        link: lastResult.link || "",
+        review: warn,
+        steps: lastResult.steps,
+        evidence: lastResult.evidence || [],
+        unsourced: unsourced
+      });
+      ctx.results[task.id] = { ok: true, warned: true, output: lastResult.output, files: lastResult.files || [], evidence: lastResult.evidence || [] };
+      return { ok: true, warned: true, result: lastResult, review: warn, attempts: attempts };
+    }
+
     var why = cancelled ? "اتلغى التشغيل" : ((lastReview && lastReview.issues && lastReview.issues.join(" · ")) || "الوكيل مقفلش المهمة");
     setStatus(task.id, "failed", { review: lastReview, reason: why, attempts: attempts });
     ctx.results[task.id] = { ok: false, output: "", reason: why };
@@ -636,7 +1099,7 @@
           var task = pending[i];
           var ready = (task.needs || []).every(function (id) {
             var dep = taskById(id);
-            return dep && (dep.status === "done" || dep.status === "failed");
+            return dep && (dep.status === "done" || dep.status === "failed" || dep.status === "warned");
           });
           if (!ready) continue;
           pending.splice(i, 1);
@@ -670,12 +1133,24 @@
     "اكتب بالعربي المصري، بنقط مختصرة، ومن غير مقدمات ولا مبالغة.",
     "قواعد: (١) ابدأ بالنتيجة نفسها مش بسرد الخطوات. (٢) ادمج نواتج المهام في رد واحد متماسك. " +
     "(٣) لو مهمة فشلت، اكتب في الآخر سطر «اللي مقدرتش أعمله» واذكر السبب بصراحة. " +
-    "(٤) متقولش إن حاجة نجحت وهي فاشلة. (٥) مفيش روابط مخترعة."
+    "(٤) متقولش إن حاجة نجحت وهي فاشلة. (٥) مفيش روابط مخترعة.",
+    "(٦) كل رقم تكتبه لازم يكون موجود في «أدلة الأدوات» اللي تحت، ومتبوع بمصدره بين قوسين: (hub/tools.json) أو (أداة platform) أو (assets/health.json).",
+    "(٧) رقم مالوش مصدر في الأدلة = ممنوع تكتبه خالص، ولا تقدّره. لو مش موجود، اكتب «مش مقاس» بدل ما تخترع.",
+    "(٨) اكتب الأرقام بالأرقام الغربية (0-9)."
   ].join("\n");
 
+  function runMetaEvidence(tasks) {
+    var done = tasks.filter(function (t) { return t.status === "done" || t.status === "warned"; }).length;
+    var failed = tasks.length - done;
+    var text = "تاريخ التشغيل: " + new Date().toISOString().slice(0, 10) +
+      " · عدد المهام: " + tasks.length + " · خلصت: " + done + " · فشلت: " + failed +
+      " · نداءات الموديل: " + ((state && state.calls) || 0);
+    return { tool: "run", label: "سجل التشغيل", text: text, facts: [] };
+  }
+
   function localDeliver(plan, tasks) {
-    var done = tasks.filter(function (t) { return t.status === "done"; });
-    var failed = tasks.filter(function (t) { return t.status !== "done"; });
+    var done = tasks.filter(function (t) { return t.status === "done" || t.status === "warned"; });
+    var failed = tasks.filter(function (t) { return t.status !== "done" && t.status !== "warned"; });
     var lines = [];
     lines.push("خلصت " + done.length + " من " + tasks.length + " مهمة" + (failed.length ? " — و" + failed.length + " وقفت" : "") + ".");
     done.forEach(function (t, i) {
@@ -695,26 +1170,67 @@
   }
 
   async function deliver(command, plan, tasks, askFn) {
-    var done = tasks.filter(function (t) { return t.status === "done"; });
+    var done = tasks.filter(function (t) { return t.status === "done" || t.status === "warned"; });
     if (!done.length) {
       return {
         ok: false,
         text: "مقدرتش أنفّذ الأمر. " + (tasks.map(function (t) {
           return t.title + ": " + ((t.review && t.review.issues && t.review.issues[0]) || t.reason || "فشل");
         }).join(" · ") || "كل الوكلاء وقعوا"),
-        source: "rules"
+        source: "rules",
+        unsourced: []
       };
     }
+    /* كل الأدلة اللي جمعها الوكلاء + سجل التشغيل (عشان أعداد المهام والتاريخ يبقوا موثقين) */
+    var evidence = [];
+    tasks.forEach(function (t) {
+      (t.evidence || []).forEach(function (e) { evidence.push(e); });
+    });
+    evidence.push(runMetaEvidence(tasks));
+
     var body = tasks.map(function (t) {
-      return "## " + t.title + " (" + (t.status === "done" ? "خلصت" : "فشلت") + ")\n" + clamp(t.output || t.reason || "", 2500);
+      var state = t.status === "done" ? "خلصت" : (t.status === "warned" ? "خلصت بتحذير" : "فشلت");
+      return "## " + t.title + " (" + state + ")\n" + clamp(t.output || t.reason || "", 2500);
     }).join("\n\n");
     var prompt = "أمر المستخدم: " + command + "\n\nهدف الخطة: " + plan.goal +
       "\n\nشكل التسليم المطلوب: " + (plan.final || "رد مباشر") +
       "\n\nنواتج الوكلاء:\n" + body +
-      "\n\nاكتب التسليم النهائي للمستخدم.";
+      "\n\nأدلة الأدوات (الأرقام المسموح بها كلها موجودة هنا):\n" + evidenceDigest(evidence) +
+      "\n\nاكتب التسليم النهائي للمستخدم. كل رقم بمصدره، وممنوع أي رقم مش في الأدلة.";
     var ask = await (askFn || callModel)(prompt, DELIVER_SYSTEM, {});
-    if (ask.ok) return { ok: true, text: ask.text, source: "model" };
-    return { ok: true, text: localDeliver(plan, tasks), source: "rules", note: ask.reason };
+    var text = ask.ok ? ask.text : localDeliver(plan, tasks);
+    var source = ask.ok ? "model" : "rules";
+    var audit = auditNumbers(text, evidence, runCommandTokens);
+
+    /* إعادة كتابة: الأرقام المش موثقة تتحذف أو تتبدّل بأرقام من الأدلة */
+    var tries = 0;
+    while (audit.unsourced.length && ask.ok && tries < LIMITS.maxSourceRetries) {
+      tries += 1;
+      var fixPrompt = "التسليم اللي كتبته فيه أرقام مش موثقة بأي أداة أو ملف: " + audit.unsourced.join(" · ") +
+        "\n\nأعد كتابة التسليم كله: احذف الأرقام دي أو استبدلها بأرقام موجودة فعلًا في أدلة الأدوات، وكل رقم يبقى متبوع بمصدره بين قوسين." +
+        "\n\nأدلة الأدوات:\n" + evidenceDigest(evidence) +
+        "\n\nالتسليم السابق:\n" + clamp(text, 3000);
+      var again = await (askFn || callModel)(fixPrompt, DELIVER_SYSTEM, {});
+      if (!again.ok) break;
+      text = again.text;
+      audit = auditNumbers(text, evidence, runCommandTokens);
+    }
+
+    var cited = citeNumbers(text, evidence, runCommandTokens);
+    var unsourced = audit.unsourced.slice();
+    if (unsourced.length) {
+      cited = "⚠️ تسليم بتحذير — الأرقام دي مش موثقة بأي أداة أو ملف في التشغيل ده: " + unsourced.join(" · ") +
+        "\nمش بدّي عليها درجة ولا بعتبرها متأكدة.\n\n" + cited;
+    }
+    return {
+      ok: true,
+      text: cited,
+      source: source,
+      warned: unsourced.length > 0,
+      unsourced: unsourced,
+      attempts: tries,
+      evidence: evidence
+    };
   }
 
   /* ============================================================
@@ -734,6 +1250,8 @@
       plan: null,
       final: "",
       finalSource: "",
+      finalWarned: false,
+      unverified: [],
       error: "",
       log: []
     };
@@ -772,6 +1290,8 @@
     if (running) return { ok: false, reason: "فيه تشغيل شغال — استنى أو دوس وقّف" };
     running = true;
     cancelled = false;
+    inventoryCache = null;                     // جرد جديد لكل تشغيل — مفيش أرقام قديمة
+    runCommandTokens = numberTokens(text);     // أرقام المستخدم نفسه مش ادعاءات
     state = freshState(text);
     save();
     log("start", "الأمر: " + clamp(text, 200));
@@ -791,6 +1311,12 @@
       state.status = "planning";
       emit();
       var plan = await makePlan(text);
+      /* أمر عن المنصة نفسها: الخطة تتقسّم مهام فحص، مش مهمة واحدة تجمع الأرقام من دماغها */
+      if (needsInspectionSplit(text) && platformTaskCount(plan) < 2) {
+        var split = inspectionPlan(text, plan);
+        log("plan", "الأمر عن المنصة — الخطة اتقسّمت " + split.tasks.length + " مهام فحص بدل " + plan.tasks.length);
+        plan = split;
+      }
       state.plan = plan;
       plan.tasks.forEach(function (t) {
         t.status = "pending"; t.attempts = 0; t.output = ""; t.review = null; t.agent = "";
@@ -808,16 +1334,20 @@
       var out = await deliver(text, plan, plan.tasks);
       state.final = out.text;
       state.finalSource = out.source;
+      state.finalWarned = !!out.warned;
+      state.unverified = (out.unsourced || []).slice();
       state.endedAt = new Date().toISOString();
-      var failed = plan.tasks.filter(function (t) { return t.status !== "done"; }).length;
-      state.status = cancelled ? "stopped" : (failed ? "partial" : "done");
-      log("final", "التسليم (" + out.source + ") — " + (failed ? failed + " مهمة فشلت" : "كل المهام خلصت"));
+      var failed = plan.tasks.filter(function (t) { return t.status !== "done" && t.status !== "warned"; }).length;
+      var warned = plan.tasks.filter(function (t) { return t.status === "warned"; }).length;
+      state.status = cancelled ? "stopped" : ((failed || warned || (state.unverified || []).length) ? "partial" : "done");
+      log("final", "التسليم (" + out.source + ")" + (out.warned ? " — بتحذير: " + (out.unsourced || []).join(" · ") : (failed ? " — " + failed + " مهمة فشلت" : " — كل المهام خلصت")));
       pushHistory({
         at: state.endedAt,
         command: clamp(text, 120),
         title: plan.title,
         tasks: plan.tasks.length,
-        done: plan.tasks.length - failed,
+        done: plan.tasks.length - failed - warned,
+        warned: warned,
         status: state.status,
         calls: state.calls
       });
@@ -852,6 +1382,7 @@
     var s = String(text || "").trim();
     if (s.length > 160) return true;
     if (/(خطة|خطّط|خطط|قسّم|قسم|مهام|وكلاء|مراحل|كام حاجة|أكتر من حاجة)/.test(s)) return true;
+    if (needsInspectionSplit(s)) return true;
     var verbs = (s.match(/(اعمل|ابني|اكتب|حلّل|ابحث|جهّز|راجع|لخّص|صمّم|اختبر)/g) || []).length;
     return verbs >= 2;
   }
@@ -878,9 +1409,18 @@
       runTask: runTask,
       runAllTasks: runAllTasks,
       reviewTask: reviewTask,
+      localReview: localReview,
       toolCalc: toolCalc,
       toolSearch: toolSearch,
       toolRead: toolRead,
+      toolInventory: toolInventory,
+      inventoryReport: inventoryReport,
+      auditNumbers: auditNumbers,
+      citeNumbers: citeNumbers,
+      numberTokens: numberTokens,
+      unwrapOutput: unwrapOutput,
+      needsInspectionSplit: needsInspectionSplit,
+      inspectionPlan: inspectionPlan,
       deliver: deliver,
       localDeliver: localDeliver,
       setState: function (next) { state = next; emit(); return state; }
