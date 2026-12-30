@@ -419,6 +419,17 @@
     return key.replace(/^\.\.\//, "").replace(/\.json$/i, "").replace(/^\//, "");
   }
 
+  /* نص التسليم مابيعرضش مسارات ملفات — بتتبدل بأسمائها المقروءة */
+  function readableText(value) {
+    var out = String(value == null ? "" : value);
+    Object.keys(SOURCE_NAMES).forEach(function (key) {
+      if (key.indexOf("/") === -1 && key.indexOf(".json") === -1) return;
+      var name = SOURCE_NAMES[key];
+      out = out.split(key).join(name);
+    });
+    return out;
+  }
+
   function normalizeDigits(value) {
     return String(value == null ? "" : value)
       .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
@@ -1338,7 +1349,7 @@
       "\n\nأدلة الأدوات (الأرقام المسموح بها كلها موجودة هنا):\n" + evidenceDigest(evidence) +
       "\n\nاكتب التسليم النهائي للمستخدم. كل رقم بمصدره، وممنوع أي رقم مش في الأدلة.";
     var ask = await (askFn || callModel)(prompt, DELIVER_SYSTEM, {});
-    var text = ask.ok ? ask.text : localDeliver(plan, tasks);
+    var text = ask.ok ? readableText(ask.text) : readableText(localDeliver(plan, tasks));
     var source = ask.ok ? "model" : "rules";
     var audit = auditNumbers(text, evidence, runCommandTokens);
 
@@ -1356,7 +1367,7 @@
       audit = auditNumbers(text, evidence, runCommandTokens);
     }
 
-    var cited = citeNumbers(text, evidence, runCommandTokens);
+    var cited = readableText(citeNumbers(text, evidence, runCommandTokens));
     var unsourced = audit.unsourced.slice();
     if (unsourced.length) {
       cited = "⚠️ تسليم بتحذير — الأرقام دي مش موثقة بأي أداة أو ملف في التشغيل ده: " + unsourced.join(" · ") +
