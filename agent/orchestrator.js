@@ -28,14 +28,15 @@
 
   var LIMITS = {
     maxTasks: 6,          // سقف المهام في الخطة الواحدة
-    maxAttempts: 2,       // محاولات لنفس الوكيل قبل ما نستبدله
-    maxAgents: 2,         // وكيل أصلي + وكيل بديل
+    maxAttempts: 1,       // محاولة واحدة — إعادة واحدة كانت بتاكل الحصة المجانية
+    maxAgents: 1,         // مفيش وكيل بديل: المحاولة الواحدة كفاية
     concurrency: 3,       // وكلاء شغالين في نفس الوقت
     agentTimeoutMs: 120000,
     reviewTimeoutMs: 60000,
-    maxModelCalls: 40,    // سقف النداءات لكل تشغيل (حماية من الحلقة)
+    maxModelCalls: 8,     // سقف نداءات الموديل لكل تشغيل — المفتاح المجاني مش بتاع الأوركستراتور لوحده
+    maxSteps: 3,          // خطوات الوكيل الواحد (أداة + ناتج + احتياطي)
     maxOutputChars: 20000,
-    maxSourceRetries: 2   // محاولات إعادة كتابة التسليم عشان الأرقام تبقى موثقة
+    maxSourceRetries: 1   // إعادة واحدة للتسليم لو فيه رقم بلا مصدر
   };
 
   var state = null;
@@ -343,19 +344,11 @@
     var rules = await learningRules();
     var system = PLANNER_SYSTEM + (rules ? "\n\nقواعد اتعلمناها من فشل سابق (التزم بيها):\n" + rules : "");
     var prompt = "أمر المستخدم:\n" + command + "\n\nرجّع الخطة JSON بس.";
+    /* نداء واحد بس للتخطيط — إعادة التخطيط كانت بتاكل نداء زيادة من غير فايدة */
     var first = await ask(prompt, system, {});
     var parsed = first.ok ? jsonFrom(first.text) : null;
     var plan = normalizePlan(parsed, command);
     if (plan) { plan.raw = first.text; return plan; }
-
-    /* محاولة تصليح واحدة: نطلب نفس الشكل بس */
-    if (first.ok) {
-      var repairPrompt = "الرد اللي فات مش JSON صالح أو ناقص مهام. رجّع نفس الخطة JSON بس بالشكل المطلوب، من غير أي كلام تاني.\n" +
-        "الأمر: " + command + "\nردك السابق:\n" + clamp(first.text, 2000);
-      var second = await ask(repairPrompt, system, {});
-      var plan2 = second.ok ? normalizePlan(jsonFrom(second.text), command) : null;
-      if (plan2) { plan2.raw = second.text; return plan2; }
-    }
     return fallbackPlan(command, first.ok ? "رد الموديل مش خطة صالحة" : ("الموديل مش رادّ: " + first.reason));
   }
 
@@ -797,7 +790,7 @@
     var link = "";
     var started = now();
 
-    for (var step = 0; step < 4; step += 1) {
+    for (var step = 0; step < LIMITS.maxSteps; step += 1) {
       if (cancelled) return { ok: false, output: "", steps: steps, evidence: evidence, reason: "اتلغى" };
       if (now() - started > LIMITS.agentTimeoutMs) break;
       var ask = await (ctx.ask || callModel)(prompt + (transcript.length ? "\n\nسجل خطواتك:\n" + transcript.join("\n") : ""), agentSystem(task, belt, rules), {});
@@ -904,9 +897,12 @@
     return { sources: sources, quality: quality };
   }
 
-  async function reviewTask(task, result, askFn) {
-    var local = localReview(task, result);
-    var audit = auditNumbers(result.output, result.evidence || [], runCommandTokens);
+  async function reviewTask(task, result, askFn, depEvidence) {
+    /* مهمة بتجمّع شغل مهام قبلها: أدلتهم جزء من أدلتها، وإلا هترفض أرقام صحيحة */
+    var evidence = (result.evidence || []).concat(depEvidence || []);
+    var withEvidence = { output: result.output, files: result.files, steps: result.steps, evidence: evidence };
+    var local = localReview(task, withEvidence);
+    var audit = auditNumbers(result.output, evidence, runCommandTokens);
     var split = splitProblems(local.problems);
     if (split.quality.length) {
       return {
@@ -921,7 +917,7 @@
     }
     var prompt = "المهمة: " + task.title + "\n" + task.brief +
       "\n\nمعايير القبول:\n" + (task.accept.length ? task.accept.map(function (a, i) { return (i + 1) + ") " + a; }).join("\n") : "١) ناتج مكتمل وواضح") +
-      "\n\nأدلة الأدوات (نتايج حقيقية اتقرات في التشغيل ده):\n" + (evidenceDigest(result.evidence) || "مفيش أي دليل أدوات — الوكيل مانفّذش ولا أداة") +
+      "\n\nأدلة الأدوات (نتايج حقيقية اتقرات في التشغيل ده):\n" + (evidenceDigest(evidence) || "مفيش أي دليل أدوات — الوكيل مانفّذش ولا أداة") +
       "\n\nناتج الوكيل:\n" + clamp(result.output, 6000) +
       ((result.files && result.files.length) ? "\n\nملفات اتبنت: " + result.files.map(function (f) { return f.path; }).join(", ") : "") +
       "\n\nقارن كل ادعاء في الناتج بالأدلة. أي ادعاء/رقم مش موجود في الأدلة = ok:false. رد JSON بس.";
@@ -993,7 +989,30 @@
   }
 
   /* مهمة واحدة: وكيل → مراجعة → إعادة أو وكيل بديل */
+  /* مهمة جرد صافية (أداة platform بس): بننفّذها من غير موديل خالص.
+     ناتجها هو نص الأداة نفسه، فكل رقم فيها موثق بحكم التعريف، وتوفير نداءات. */
+  async function runToolOnlyTask(task) {
+    var res = await toolInventory((task.brief || "") + " " + (task.title || ""));
+    var evidence = [{ tool: "platform", label: "أداة platform", ok: !!res.ok, text: String(res.text || ""), facts: res.facts || [] }];
+    var steps = [{ tool: "platform", arg: clamp(task.brief || "", 120), ok: !!res.ok, note: clamp(res.text, 200) }];
+    if (!res.ok) {
+      setStatus(task.id, "failed", { reason: res.text, steps: steps, evidence: evidence, review: { ok: false, score: null, issues: [res.text], source: "tool" } });
+      return { ok: false, reason: res.text };
+    }
+    var review = { ok: true, score: null, issues: [], fix: "", source: "tool", note: "ناتج أداة الجرد نفسه — كل رقم بمصدره" };
+    setStatus(task.id, "done", { output: res.text, review: review, steps: steps, evidence: evidence, attempts: 0 });
+    return { ok: true, output: res.text, steps: steps, evidence: evidence, files: [], review: review };
+  }
+
   async function runTask(task, ctx) {
+    var only = (task.tools || []).filter(function (t) { return t !== "model"; });
+    if (only.length === 1 && only[0] === "platform") {
+      if (cancelled) return { ok: false };
+      setStatus(task.id, "running", { attempts: 0, agent: "أداة الجرد" });
+      var toolRun = await runToolOnlyTask(task);
+      if (toolRun.ok) ctx.results[task.id] = { ok: true, output: toolRun.output, files: [], evidence: toolRun.evidence || [] };
+      return toolRun;
+    }
     var attempts = 0;
     var feedback = "";
     var lastResult = null;
@@ -1018,7 +1037,12 @@
         feedback = lastReview.issues.join(" · ");
       } else {
         setStatus(task.id, "reviewing", {});
-        lastReview = await reviewTask(task, result, ctx.reviewAsk);
+        var depEvidence = [];
+        (task.needs || []).forEach(function (id) {
+          var dep = ctx.results[id];
+          if (dep && dep.evidence && dep.evidence.length) depEvidence = depEvidence.concat(dep.evidence);
+        });
+        lastReview = await reviewTask(task, result, ctx.reviewAsk, depEvidence);
         if (lastReview.ok) {
           setStatus(task.id, "done", {
             output: result.output,
