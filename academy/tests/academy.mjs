@@ -9,7 +9,7 @@ import { JSDOM } from "jsdom";
 import { spawnSync } from "node:child_process";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = path.resolve(here, "..");
+const dir = process.env.ACADEMY_DIR ? path.resolve(process.env.ACADEMY_DIR) : path.resolve(here, "..");
 
 let pass = 0;
 const fails = [];
