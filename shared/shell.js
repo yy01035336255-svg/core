@@ -110,9 +110,15 @@
     } catch (e) {}
   }
   try {
+    /* بنستنى نهاية التحليل قبل ما نحقن الشريط: الباكنج بيحط وسم agentbar.js
+       في آخر كل صفحة، وساعتها الفحص بيلاقيه ومايتحمّلش مرتين. زمان كنا بنحقن
+       وقت التحليل فالصفحة كانت بتطلب agentbar.js بنسختين وتنفّذه مرتين. */
     if (root.document) {
-      if (root.document.body) ensureAgentBar(root.document);
-      else root.document.addEventListener("DOMContentLoaded", function () { ensureAgentBar(root.document); });
+      if (root.document.readyState === "loading") {
+        root.document.addEventListener("DOMContentLoaded", function () { ensureAgentBar(root.document); });
+      } else {
+        ensureAgentBar(root.document);
+      }
     }
   } catch (e) {}
 
