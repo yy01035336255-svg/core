@@ -7,6 +7,14 @@
 <meta name="theme-color" content="#111111">
 <title>تطبيقات مستر يوسف — صفحة واحدة</title>
 <style>
+/* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
+a{position:relative}
+a::after{content:"";position:absolute;inset:-10px -4px}
+
+/* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
+a.dl{position:relative}
+a.dl::after{content:"";position:absolute;inset:-3px -4px}
+
   :root { --bg:#111111; --card:#111111; --card2:#111111; --line:rgba(255,255,255,.14); --txt:#f4fbf9; --muted:#facc15; --ok:#facc15; --accent:#facc15; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; background:linear-gradient(180deg,#111111,#111111 40%); color:var(--txt);
