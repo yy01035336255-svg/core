@@ -1085,8 +1085,26 @@ export async function tokensRoute(req: Request, env: any, url: URL): Promise<Res
     return json({ ok: true, grant_id: id, status: "revoked" });
   }
 
-  /* ---------- توكن الوصول بتاعي: تدوير ---------- */
+  /* ---------- توكن الوصول بتاعي: تدوير ----------
+     التدوير = استبدال توكن وصول شغال، مش إصدار أول توكن.
+     قبل كده أي حساب داخل بجلسة (أي حساب جوجل) كان بيطلّع توكن pk_ من غير إذن
+     المالك، وبعدها /api/model/generate بيشغّل مفتاح المنصة أو مفتاح الشريك
+     على حسابه. القاعدة دلوقتي: المالك، أو صاحب توكن وصول شغال، أو عضو عنده
+     إذن موافَق عليه. غير كده 403 — الإصدار الأول بيمشي على مسار request/approve. */
   if (action === "rotate") {
+    const owner = await isOwnerCaller(env, caller);
+    let allowed = owner || caller.kind === "access";
+    if (!allowed) {
+      const mine = await queryEq(env, GRANTS, "grantee_uid", caller.uid, { limit: 100 }).catch(() => []);
+      allowed = mine.some((grant) => grant && grant.status === "approved" && String(grant.owner_uid || "") !== caller.uid);
+    }
+    if (!allowed) {
+      return json({
+        ok: false,
+        error: "needs_grant",
+        message: "توكن الوصول بيصدر بعد موافقة صاحب التوكن على طلبك — اطلب الإذن الأول.",
+      }, 403);
+    }
     const token = await issueAccess(env, { uid: caller.uid, email: caller.email, name: String((member && member.name) || "") }, "rotate");
     return json({ ok: true, access_token: token, access_once: "التوكن الجديد بيظهر مرة واحدة، والقديم اتلغى." });
   }

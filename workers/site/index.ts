@@ -38,6 +38,10 @@ export default async function site(req: Request, env: any, ctx: SiteCtx): Promis
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": isPublic ? "public, max-age=60" : "private, no-store",
+        /* الصفحة بتشتغل في أصل معزول (opaque origin): السكربتات بتشتغل، لكن
+           الصفحة مش بتشوف localStorage ولا كوكيز أصل اللوحة، فتوكن الجلسة
+           (core.sb.session) مايتقراش من صفحة منشورة. */
+        "Content-Security-Policy": "sandbox allow-scripts allow-popups allow-forms allow-modals",
         "Access-Control-Allow-Origin": "*",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",

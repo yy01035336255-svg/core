@@ -31,6 +31,47 @@ export function preflight(): Response {
   return new Response(null, { status: 204, headers: CORS });
 }
 
+/* المسارات الحساسة: ممنوع يرجّع لها نجمة CORS. أي أصل تاني بياخد الرد من
+   غير Access-Control-Allow-Origin، فالمتصفح بيمنع الصفحة تقراه.
+   المسارات العامة (فورم · موقع منشور · API عامة · push · ask/search · oauth)
+   بتفضل زي ما هي عن قصد لأن ناس برّه بتناديها. */
+export const SENSITIVE_PATHS = [
+  "/api/settings",
+  "/api/permissions",
+  "/api/tokens",
+  "/api/model",
+  "/api/vision",
+  "/jobs",
+  "/schedules",
+  "/smalldb",
+  "/board",
+  "/cf_publish",
+  "/automation",
+];
+
+export const CORS_ORIGINS = [
+  "https://yy01035336255-svg.github.io",
+  "https://core.yy01035336255.workers.dev",
+];
+
+/* الطلبات اللي مش جاية من متصفح (مفيش Origin) مابتتأثرش — مفيش CORS أصلاً. */
+export function tightenCors(req: Request, res: Response): Response {
+  let path = "";
+  try { path = new URL(req.url).pathname; } catch { return res; }
+  const sensitive = SENSITIVE_PATHS.some((prefix) => path === prefix || path.indexOf(prefix + "/") === 0);
+  if (!sensitive) return res;
+  const origin = req.headers.get("origin") || "";
+  if (!origin) return res;
+  const headers = new Headers(res.headers);
+  if (CORS_ORIGINS.indexOf(origin) !== -1) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.append("Vary", "Origin");
+  } else {
+    headers.delete("Access-Control-Allow-Origin");
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export function clientIp(req: Request): string {
   const raw = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "";
   return String(raw).split(",")[0].trim() || "unknown";

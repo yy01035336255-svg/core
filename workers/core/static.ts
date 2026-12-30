@@ -276,6 +276,12 @@ async function deliver(path: string, req: Request, ctx?: any): Promise<Response>
   const headers = baseHeaders();
   headers.set("Content-Type", type);
   headers.set("Cache-Control", cacheControlFor(path));
+  /* المواقع المنشورة بتتخدم من نفس أصل اللوحة، وتوكن الجلسة في localStorage.
+     أي HTML منشور (من الموديل أو من عميل) كان يقدر يقرا التوكن. الـsandbox
+     بيدي الصفحة أصلاً معزولاً: السكربتات بتشتغل، والجلسة مايتوصلهاش. */
+  if (path.indexOf("files/published/") === 0) {
+    headers.set("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-forms allow-modals");
+  }
   const body = req.method === "HEAD" ? null : upstream.body;
   return new Response(body, { status: 200, headers });
 }

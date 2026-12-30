@@ -11,6 +11,7 @@
 //   ٤. read_screen / tap / type محتاجين تأكيد على الجهاز (confirm) أو الحزمة في allowlist.
 
 import { fsFetch, fsJson, fromValue } from "../_shared/firebase.ts";
+import { hit } from "../_shared/ratelimit.ts";
 
 interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -130,6 +131,15 @@ export async function register(req: Request, env: Env): Promise<Response> {
   const secret = String((body && body.secret) || "");
   if (!DEVICE_ID_RE.test(id)) return json({ error: "bad_device_id" }, 400);
   if (secret.length < 32) return json({ error: "weak_secret" }, 400);
+  /* حد صارم للتسجيل: الجهاز بيتسجل مرة واحدة في عمره.
+     من غير الحد ده أي حد على النت كان يقدر يعمل أجهزة وهمية بالمئات في
+     فايرستور. ٣ أجهزة في اليوم لنفس الـIP و١٠ للمنصة كلها كفاية. */
+  const ip = String(req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim() || "unknown";
+  const perIp = await hit(env as any, { scope: "a11y_register_ip", id: ip, windowSec: 86400, max: 3 });
+  const perDay = await hit(env as any, { scope: "a11y_register_day", id: "day", windowSec: 86400, max: 10 });
+  if (!perIp.allowed || !perDay.allowed) {
+    return json({ error: "too_many", retry_after: Math.max(perIp.retryAfter, perDay.retryAfter) }, 429);
+  }
   const existing = await fsJson(env, "/a11y_devices/" + encodeURIComponent(id)).catch(() => null);
   if (existing) return json({ error: "device_exists" }, 409);
   const fields: Record<string, any> = {

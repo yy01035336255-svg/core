@@ -182,6 +182,10 @@ export default async function push(req: Request, env: any, ctx: PushCtx): Promis
   }
 
   if (action === "subscribe") {
+    /* الاشتراك بجلسة صاحبها بس: قبل كده أي حد على النت كان يقدر يكتب
+       مستندات في push_subs من غير حساب. الاشتراك نفسه مالوش لازمة من غير
+       user_id، فالقفل ده مش بيشيل وظيفة. */
+    if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
     const p256dh = cleanKey(body.p256dh || (body.keys && body.keys.p256dh));
     const auth = cleanKey(body.auth || (body.keys && body.keys.auth));
     if (!p256dh || !auth) return json({ error: "bad_keys" }, 400);
