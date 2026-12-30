@@ -382,21 +382,23 @@
 
   /* ١٠ برامج بالظبط — كل سطر برنامج واحد بمفتاح واحد */
   var GROUPS = [
-    { g: "التشغيل والمال", items: [
+    { g: "شغل", items: [
       { id: "stock", n: "المخزون", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M21 8l-9-5-9 5v8l9 5 9-5z'/><path d='M3 8l9 5 9-5'/><path d='M12 13v8'/></svg>", c: "#0f766e", h: "stock/", words: ["مخزون", "صنف", "بضاعة"] },
       { id: "money", n: "المال والتشغيل", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='2' y='5' width='20' height='14' rx='2'/><path d='M2 10h20'/></svg>", c: "#1d4ed8", h: "books/", words: ["مصروف", "فاتورة", "حساب", "إيراد", "تشغيل"] }
     ]},
-    { g: "المحتوى والملفات", items: [
+    { g: "محتوى", items: [
       { id: "content", n: "المحتوى والاستوديو", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/></svg>", c: "#7c3aed", h: "content/", words: ["محتوى", "بوست", "سكريبت", "استوديو", "صورة"] },
       { id: "files", n: "الملفات والبيانات", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/></svg>", c: "#0e7490", h: "files/", words: ["ملف", "بيانات", "نسخة"] }
     ]},
-    { g: "البرمجة والتشغيل", items: [
+    { g: "برمجة", items: [
       { id: "code", n: "البرمجة", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M16 18l6-6-6-6'/><path d='M8 6l-6 6 6 6'/></svg>", c: "#4338ca", h: "code/", words: ["كود", "برمجة", "أداة"] },
+      { id: "build", n: "المشاريع والواجهات", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 3l9 5-9 5-9-5z'/><path d='M3 13l9 5 9-5'/></svg>", c: "#b45309", h: "project/", words: ["مشروع", "واجهة", "تصميم"] },
+      { id: "api", n: "واجهات API", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M9 15l6-6'/><path d='M10.5 6.5L12 5a4 4 0 0 1 6 6l-1.5 1.5'/><path d='M13.5 17.5L12 19a4 4 0 0 1-6-6l1.5-1.5'/></svg>", c: "#1d4ed8", h: "api/", words: ["API", "مفتاح", "مزوّد"] },
       { id: "rules", n: "قواعد التعلم", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4z'/><path d='M20 4h-6a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H20z'/></svg>", c: "#0f766e", h: "rules/", words: ["قاعدة", "قواعد", "غلط", "درس", "تعلم"] },
       { id: "syscheck", n: "افحص نظامي", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z'/></svg>", c: "#b91c1c", h: "syscheck/", words: ["فحص", "أمان", "تقرير", "سكيوريتي", "عميل"] },
-      { id: "build", n: "المشاريع والواجهات", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 3l9 5-9 5-9-5z'/><path d='M3 13l9 5 9-5'/></svg>", c: "#b45309", h: "project/", words: ["مشروع", "واجهة", "تصميم"] },
-      { id: "export", n: "التصدير", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 16V4'/><path d='M7 9l5-5 5 5'/><path d='M4 20h16'/></svg>", c: "#111111", h: "export/", words: ["تصدير", "PDF", "تحميل"] },
-      { id: "api", n: "واجهات API", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M9 15l6-6'/><path d='M10.5 6.5L12 5a4 4 0 0 1 6 6l-1.5 1.5'/><path d='M13.5 17.5L12 19a4 4 0 0 1-6-6l1.5-1.5'/></svg>", c: "#1d4ed8", h: "api/", words: ["API", "مفتاح", "مزوّد"] },
+      { id: "export", n: "التصدير", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 16V4'/><path d='M7 9l5-5 5 5'/><path d='M4 20h16'/></svg>", c: "#111111", h: "export/", words: ["تصدير", "PDF", "تحميل"] }
+    ]},
+    { g: "أتمتة", items: [
       { id: "automation", n: "الأتمتة والوكيل", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'/></svg>", c: "#0369a1", h: "automation/", words: ["أتمتة", "وكيل", "مهمة", "مجدولة"] },
       { id: "progress", n: "المتابعة", ic: "<svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M3 17l6-6 4 4 7-7'/><path d='M14 8h7v7'/></svg>", c: "#be123c", h: "progress/", words: ["متابعة", "تقدم", "خطة"] }
     ]}
