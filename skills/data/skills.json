@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-12-30T13:19:00.739Z",
+ "generated": "2026-12-30T14:49:50.037Z",
  "note": "ملف مولّد — متعدّلش بإيدك. المصدر: node skills/build.mjs",
  "sources": [
   {
@@ -19,7 +19,7 @@
    "id": "npm",
    "name": "npm registry",
    "url": "https://www.npmjs.com/",
-   "count": 10
+   "count": 40
   },
   {
    "id": "platform-providers",
@@ -29,23 +29,23 @@
   }
  ],
  "harvest": {
-  "generated": "2026-12-30T13:11:49.146Z",
+  "generated": "2026-12-30T14:49:41.034Z",
   "log": [
    "public-apis: 2985 مدخل",
    "awesome-selfhosted: 500 مدخل",
    "awesome-deep-learning: 0 مدخل",
    "awesome-pentest: 250 مدخل",
    "awesome-sysadmin: 250 مدخل",
-   "npm: 10 مدخل",
+   "npm: 40 مدخل",
    "موديلات: 3 مزوّد",
    "فحص المربوط: 16/16 شغال"
   ]
  },
  "totals": {
-  "all": 4131,
+  "all": 4161,
   "working": 182,
   "needs": 1489,
-  "collected": 2458,
+  "collected": 2488,
   "broken": 2
  },
  "byLayer": {
@@ -54,11 +54,11 @@
   "worker": 39,
   "قدرات": 4,
   "مربوطة": 16,
-  "كتالوج": 3918
+  "كتالوج": 3948
  },
  "byPrio": {
   "0": 197,
-  "1": 1256,
+  "1": 1286,
   "2": 224,
   "3": 291,
   "4": 186,
@@ -73,7 +73,7 @@
   },
   {
    "name": "البرمجة",
-   "count": 1256
+   "count": 1286
   },
   {
    "name": "المحتوى",
@@ -159,6 +159,45 @@
    "auth": "—"
   },
   {
+   "id": "npm:@aws-sdk/client-translate",
+   "name": "@aws-sdk/client-translate",
+   "desc": "AWS SDK for JavaScript Translate Client for Node.js, Browser and React Native",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@aws-sdk/client-translate",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:@fawazahmed0/currency-api",
+   "name": "@fawazahmed0/currency-api",
+   "desc": "مكتبة على npm",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@fawazahmed0/currency-api",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:@fuma-translate/react",
+   "name": "@fuma-translate/react",
+   "desc": "React runtime for fuma-translate",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@fuma-translate/react",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "npm:@goodvision/sdk",
    "name": "@goodvision/sdk",
    "desc": "GoodVision public API client generated from Owner contracts",
@@ -185,6 +224,58 @@
    "auth": "—"
   },
   {
+   "id": "npm:@napi-rs/system-ocr",
+   "name": "@napi-rs/system-ocr",
+   "desc": "OCR via system provided API",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@napi-rs/system-ocr",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:@ngx-translate/http-loader",
+   "name": "@ngx-translate/http-loader",
+   "desc": "http loader for dynamically loading translation files for @ngx-translate/core",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@ngx-translate/http-loader",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:@paul_sizon/expo-pdf-text-extract",
+   "name": "@paul_sizon/expo-pdf-text-extract",
+   "desc": "Native PDF text extraction for React Native and Expo. Extract text content from PDF files…",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@paul_sizon/expo-pdf-text-extract",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:@types/ambient-weather-api",
+   "name": "@types/ambient-weather-api",
+   "desc": "TypeScript definitions for ambient-weather-api",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@types/ambient-weather-api",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "npm:@u-net/client",
    "name": "@u-net/client",
    "desc": "Framework-neutral U-net public API client.",
@@ -194,6 +285,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://www.npmjs.com/package/@u-net/client",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:@vendure/ngx-translate-extract",
+   "name": "@vendure/ngx-translate-extract",
+   "desc": "Extract strings from projects using ngx-translate",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@vendure/ngx-translate-extract",
    "run": null,
    "auth": "—"
   },
@@ -220,6 +324,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://www.npmjs.com/package/@xemahq/llm-registry-api-client",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:@zag-js/qr-code",
+   "name": "@zag-js/qr-code",
+   "desc": "Core logic for the qr-code widget implemented as a state machine",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/@zag-js/qr-code",
    "run": null,
    "auth": "—"
   },
@@ -548,7 +665,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (17 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (294 ms).",
    "href": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EGP,EUR",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -578,7 +695,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (248 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (419 ms).",
    "href": "https://open.er-api.com/v6/latest/USD",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -664,7 +781,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (31 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (186 ms).",
    "href": "https://date.nager.at/api/v3/PublicHolidays/2026/EG",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -988,7 +1105,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (47 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (223 ms).",
    "href": "https://api.open-meteo.com/v1/forecast?latitude=30.06&longitude=31.25&current=temperature_2m",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1382,7 +1499,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (997 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (623 ms).",
    "href": "https://openlibrary.org/search.json?q=python&limit=1",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1463,16 +1580,16 @@
   {
    "id": "rest-countries",
    "name": "بيانات الدول",
-   "desc": "العاصمة وعدد السكان والعلم لأي دولة.",
+   "desc": "الدول وأقاليمها من FIRST — بديل restcountries اللي اتشال.",
    "cat": "أخرى",
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (48 ms).",
-   "href": "https://restcountries.com/v3.1/name/egypt?fields=name,capital,population",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (248 ms).",
+   "href": "https://api.first.org/data/v1/countries?limit=5",
    "hrefLabel": "افتح الـAPI",
    "run": {
-    "url": "https://restcountries.com/v3.1/name/egypt?fields=name,capital,population"
+    "url": "https://api.first.org/data/v1/countries?limit=5"
    },
    "auth": "—"
   },
@@ -1484,7 +1601,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (58 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (307 ms).",
    "href": "https://api.alquran.cloud/v1/meta",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1570,7 +1687,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (33 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (339 ms).",
    "href": "https://api.genderize.io?name=youssef",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1768,7 +1885,7 @@
    "prio": 1,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (24 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (189 ms).",
    "href": "https://api.github.com/zen",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1882,7 +1999,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (40 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (158 ms).",
    "href": "https://api.coingecko.com/api/v3/ping",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2052,7 +2169,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (182 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (455 ms).",
    "href": "https://dog.ceo/api/breeds/image/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2166,7 +2283,7 @@
    "prio": 4,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (17 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (112 ms).",
    "href": "https://api.ipify.org?format=json",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2672,7 +2789,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (29 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (219 ms).",
    "href": "https://catfact.ninja/fact",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2688,7 +2805,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (290 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (587 ms).",
    "href": "https://uselessfacts.jsph.pl/api/v2/facts/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2760,7 +2877,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (25 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (57 ms).",
    "href": "https://en.wikipedia.org/api/rest_v1/page/summary/Cairo",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2916,7 +3033,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (356 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (270 ms).",
    "href": "https://v2.jokeapi.dev/joke/Any?type=single",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -4122,6 +4239,19 @@
    "href": "https://scubamike124.github.io/amberone-api/",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "npm:ambient-weather-api",
+   "name": "ambient-weather-api",
+   "desc": "Ambient Weather API",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/ambient-weather-api",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "pa:amdoren",
@@ -10121,6 +10251,19 @@
    "auth": "No"
   },
   {
+   "id": "npm:clawpdf",
+   "name": "clawpdf",
+   "desc": "Zero-dependency PDFium WASM bindings for PDF text extraction and page rendering.",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/clawpdf",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "awesome-sysadmin:claws-mail",
    "name": "Claws Mail",
    "desc": "Old school email client (and news reader), based on GTK+. ([Source Code](https://git.claw…",
@@ -12811,6 +12954,19 @@
    "href": "https://github.com/fawazahmed0/currency-api#readme",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "npm:currency-api-client",
+   "name": "currency-api-client",
+   "desc": "Client for https://github.com/fawazahmed0/currency-api",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/currency-api-client",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "pa:currencybeacon",
@@ -18746,6 +18902,19 @@
    "auth": "No"
   },
   {
+   "id": "npm:frankfurter-js",
+   "name": "frankfurter-js",
+   "desc": "A lightweight TypeScript SDK for the Frankfurter currency API.",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/frankfurter-js",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "pa:fraudcoins",
    "name": "FraudCoins",
    "desc": "On-chain top-10 holder concentration and contract permissions for crypto tokens",
@@ -24410,6 +24579,19 @@
    "auth": "apiKey"
   },
   {
+   "id": "npm:iobroker.swiss-weather-api",
+   "name": "iobroker.swiss-weather-api",
+   "desc": "Connects to SRF Weather API (https://developer.srgssr.ch/apis/srf-weather)",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/iobroker.swiss-weather-api",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "awesome-pentest:iodine",
    "name": "Iodine",
    "desc": "Tunnel IPv4 data through a DNS server; useful for exfiltration from networks where Intern…",
@@ -26513,6 +26695,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://koha-community.org/",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:koishi-plugin-currency-command",
+   "name": "koishi-plugin-currency-command",
+   "desc": "The base commands of the currency API",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/koishi-plugin-currency-command",
    "run": null,
    "auth": "—"
   },
@@ -30226,6 +30421,19 @@
    "auth": "apiKey"
   },
   {
+   "id": "npm:mistral-ocr",
+   "name": "mistral-ocr",
+   "desc": "PDF to Markdown and DOCX conversion powered by Mistral OCR.",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/mistral-ocr",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "awesome-pentest:mitmf",
    "name": "MITMf",
    "desc": "Framework for Man-In-The-Middle attacks.",
@@ -32216,6 +32424,19 @@
    "auth": "No"
   },
   {
+   "id": "npm:node-tesseract-ocr",
+   "name": "node-tesseract-ocr",
+   "desc": "A Node.js wrapper for the Tesseract OCR API",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/node-tesseract-ocr",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "awesome-selfhosted:nodebb",
    "name": "NodeBB",
    "desc": "Forum software built for the modern web. ([Demo](https://try.nodebb.org/), [Source Code](…",
@@ -32879,6 +33100,19 @@
    "href": "https://oceanfacts.herokuapp.com/",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "npm:ocr",
+   "name": "ocr",
+   "desc": "Accusoft OCR Xpress",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/ocr",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "pa:ocr-space",
@@ -34675,6 +34909,19 @@
    "auth": "No"
   },
   {
+   "id": "npm:openmeteo",
+   "name": "openmeteo",
+   "desc": "Open-Meteo Weather API",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/openmeteo",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "awesome-selfhosted:openolitor",
    "name": "OpenOlitor",
    "desc": "Administration platform for Community Supported Agriculture groups. ([Source Code](https:…",
@@ -36064,6 +36311,45 @@
    "why": "مسجّلة بـCoreSkills.register.",
    "href": "../export/",
    "hrefLabel": "افتح",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:pdf-text-extract",
+   "name": "pdf-text-extract",
+   "desc": "Extract text from pdfs that contain searchable pdf text",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/pdf-text-extract",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:pdf-text-reader",
+   "name": "pdf-text-reader",
+   "desc": "Dead simple pdf text reader",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/pdf-text-reader",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:pdf-ts",
+   "name": "pdf-ts",
+   "desc": "PDF text extraction in TypeScript",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/pdf-ts",
    "run": null,
    "auth": "—"
   },
@@ -38852,6 +39138,19 @@
    "auth": "No"
   },
   {
+   "id": "npm:qr-code-styling",
+   "name": "qr-code-styling",
+   "desc": "Add a style and an image to your QR code",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/qr-code-styling",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "pa:qrcode-alligator",
    "name": "QRCode Alligator",
    "desc": "Create dynamic QR codes and short links, change destinations after printing, read scan st…",
@@ -38876,6 +39175,19 @@
    "href": "https://www.qrcode-monkey.com/qr-code-api-with-logo/",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "npm:qrcode-generator",
+   "name": "qrcode-generator",
+   "desc": "QR Code Generator implementation in JavaScript.",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/qrcode-generator",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "pa:qrdx",
@@ -39773,6 +40085,19 @@
    "href": "https://reachout.kurtrasmussen.com/api/v1/docs",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "npm:react-qr-code",
+   "name": "react-qr-code",
+   "desc": "A QR code generator for React and React Native.",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/react-qr-code",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "awesome-sysadmin:reaction",
@@ -42828,6 +43153,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://taleshape.com/shaper/docs",
+   "run": null,
+   "auth": "—"
+  },
+  {
+   "id": "npm:shapeshift.io",
+   "name": "shapeshift.io",
+   "desc": "A component for shapeshift.io crypto currency API.",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/shapeshift.io",
    "run": null,
    "auth": "—"
   },
@@ -46852,6 +47190,19 @@
    "auth": "apiKey"
   },
   {
+   "id": "npm:tesseract.js",
+   "name": "tesseract.js",
+   "desc": "Pure Javascript Multilingual OCR",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/tesseract.js",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "pa:testingapis",
    "name": "TestingAPIs",
    "desc": "Free fake REST API with products, posts, todos, any HTTP status code and request echo",
@@ -48347,6 +48698,19 @@
    "auth": "No"
   },
   {
+   "id": "npm:toqr",
+   "name": "toqr",
+   "desc": "Tiny QR code encoder",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/toqr",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "awesome-pentest:tor",
    "name": "Tor",
    "desc": "Free software and onion routed overlay network that helps you defend against traffic anal…",
@@ -48657,6 +49021,19 @@
    "href": "https://transitradar.co.uk/scalar/",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "npm:translate",
+   "name": "translate",
+   "desc": "Translate text to different languages on node.js and the browser",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/translate",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "awesome-selfhosted:transmission",
@@ -52194,6 +52571,19 @@
    "href": "https://www.weatherbit.io/api",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "npm:weathers-watch",
+   "name": "weathers-watch",
+   "desc": "A free and asynchronous weather API wrapper made in javascript.",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.npmjs.com/package/weathers-watch",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "pa:weatherstack",
