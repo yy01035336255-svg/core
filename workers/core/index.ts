@@ -23,6 +23,7 @@ import { permissionsRoute, oauthRoute } from "./permissions.ts";
 import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse } from "./tokens.ts";
 import { isAccessTokenShape } from "./token-core.ts";
 import ask from "./ask.ts";
+import { visionRoute } from "./vision.ts";
 import { routeRun } from "./route.ts";
 import { academyRoute } from "./academy.ts";
 import { socialRoute, socialTick } from "./social/index.ts";
@@ -78,6 +79,7 @@ const WRITE_PATHS = [
   "/api/ask/switch",
   "/api/ask",
   "/api/search",
+  "/api/vision",
   "/api/route",
   "/api/model/generate",
   "/api/tokens/member-add",
@@ -453,6 +455,11 @@ export default {
     if (route === "api" && (sub === "search" || sub === "ask")) {
       return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
     }
+
+    /* ---------- /api/vision: صورة إلى كود ----------
+       بياخد جلسة حقيقية (فايربيس) لأن الحد اليومي مربوط بالمستخدم نفسه،
+       والمفتاح بيتجاب من خزنة المنصة جوه الملف — مش بيوصل للمتصفح. */
+    if (route === "api" && sub === "vision") return await visionRoute(req, env, exec);
 
     /* ---------- /api/route: مدخل واحد للمنظومة ----------
        بيقرا نفس مفتاح الإيقاف جوه (ask_enabled). مفيش مفتاح هنا. */

@@ -48,6 +48,7 @@
     { id: "review", name: "مراجع الكود", desc: "الصق كود وهو يقولك الغلط ويصلّحه.", group: "برمجة", view: "review" },
     { id: "planner", name: "المخطّط", desc: "اكتب فكرتك وهو يطلعلك خطة مرقّمة.", group: "برمجة", view: "planner" },
     { id: "designer", name: "المصمّم", desc: "اوصف الشاشة وهو يطلّعلك واجهة كاملة.", group: "برمجة", view: "designer" },
+    { id: "page-imgcode", name: "صورة إلى كود", desc: "ارفع تصميم أو سكرين شوت وخد HTML وCSS شغال.", group: "برمجة", path: "apps/imgcode/" },
     { id: "unified", name: "ذاكرة المشاريع", desc: "كل اللي عملته المشاريع في مكان واحد.", group: "برمجة", view: "unified" },
     { id: "tools", name: "الأدوات", desc: "أدوات المساعد: ضيف رابط ومفتاح وتستخدمها.", group: "برمجة", view: "tools" },
     { id: "zip", name: "المشاريع", desc: "ارفع ZIP وهو بيتفك وتفتح أي ملف جواه.", group: "برمجة", view: "zip" },
