@@ -33,7 +33,8 @@
     concurrency: 3,       // وكلاء شغالين في نفس الوقت
     agentTimeoutMs: 120000,
     reviewTimeoutMs: 60000,
-    maxModelCalls: 40,    // سقف النداءات لكل تشغيل (حماية من الحلقة)
+    maxModelCalls: 8,     // سقف نداءات الموديل لكل تشغيل — المفتاح المجاني مش بتاع الأوركستراتور لوحده
+    maxSteps: 3,          // خطوات الوكيل الواحد (أداة + ناتج + احتياطي)
     maxOutputChars: 20000,
     maxSourceRetries: 1   // إعادة واحدة للتسليم لو فيه رقم بلا مصدر
   };
@@ -789,7 +790,7 @@
     var link = "";
     var started = now();
 
-    for (var step = 0; step < 4; step += 1) {
+    for (var step = 0; step < LIMITS.maxSteps; step += 1) {
       if (cancelled) return { ok: false, output: "", steps: steps, evidence: evidence, reason: "اتلغى" };
       if (now() - started > LIMITS.agentTimeoutMs) break;
       var ask = await (ctx.ask || callModel)(prompt + (transcript.length ? "\n\nسجل خطواتك:\n" + transcript.join("\n") : ""), agentSystem(task, belt, rules), {});
