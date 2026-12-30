@@ -566,5 +566,5 @@ a.link{position:relative}
 a.link::after{content:"";position:absolute;inset:-7px -4px}
 
 /* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
-a.back{position:relative}
-a.back::after{content:"";position:absolute;inset:-6px -4px}
+a.back{position:relative;z-index:1}
+a.back::after{content:"";position:absolute;inset:-6px -4px;z-index:1}
