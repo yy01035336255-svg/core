@@ -1,7 +1,7 @@
 :root{
     --white:var(--c-bg,#fffdf7); --paper:#FFFDF6; --yellow:#FFD426; --yellow-2:#F7C61C;
     --yellow-soft:#FFF6D2; --yellow-line:#F0DE9E;
-    --ink:#16181D; --muted:#5F5B51; --faint:#8C8779;
+    --ink:#16181D; --muted:#5F5B51; --faint:#6B665A;
     --line:#EDE4CB; --ok:#16181D; --ok-bg:#FFF6D2; --bad:var(--c-danger,#b3261e);
     --blue:#1B62C9; --blue-bg:#EAF1FE;
   }
@@ -30,7 +30,7 @@
     padding:5px 13px;font-size:12.5px;color:#3A3208;
   }
   h2{font-size:22px;margin:48px 0 6px}
-  h2 .n{color:var(--yellow-2);margin-inline-end:8px;font-variant-numeric:tabular-nums}
+  h2 .n{color:#8a6a00;margin-inline-end:8px;font-variant-numeric:tabular-nums}
   .lead{color:var(--muted);font-size:14.5px;margin:0 0 18px}
   h3{font-size:16px;margin:0 0 6px}
   p{margin:0 0 12px}
