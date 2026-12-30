@@ -1,6 +1,5 @@
-/* مساحة لمس ٤٤px من غير تغيير الشكل — طبقة شفافة حوالين الزرار */
-  button{position:relative}
-  button::after{content:"";position:absolute;inset:-7px 0}  /* الزرار ٣٢٤px عرض أصلاً — التوسيع الرأسي بس، الأفقي كان بيعمل سكرول ١٢٦px (٣١/١٢/٢٠٢٦) */
+/* مساحة اللمس: الطبقة الشفافة على الزرار كانت بتعمل سكرول أفقي ١٢٩px في RTL
+   حتى مع inset:0 — فالزر نفسه بقى 44px (كان 42) من غير طبقة (٣١/١٢/٢٠٢٦). */
 
   /* الهوية الغامقة من shared/brand.css: أسود المنصة + الأصفر، مفيش لون تالت (٣١/١٢/٢٠٢٦).
      القيم الافتراضية احتياط لو brand.css مش متحمّل. */
@@ -22,7 +21,7 @@
   .login label { display:block; font-size:12.5px; color:var(--soft); margin:10px 0 6px; }
   .login input { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0b0b0b; color:var(--text); font-size:14px; }
   .login input::placeholder { color:#9a968c; }
-  .login button { width:100%; margin-top:14px; padding:12px; border:0; border-radius:10px; background:var(--accent); color:var(--ink); font-weight:800; font-size:15px; cursor:pointer; }
+  .login button { width:100%; min-height:44px; margin-top:14px; padding:12px; border:0; border-radius:10px; background:var(--accent); color:var(--ink); font-weight:800; font-size:15px; cursor:pointer; }
   .login button:hover { filter:brightness(1.06); }
   .msg { margin-top:10px; font-size:12.5px; color:#fca5a5; min-height:18px; }
   .who { text-align:center; font-size:12.5px; color:var(--soft); margin-bottom:12px; }
