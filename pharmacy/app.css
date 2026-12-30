@@ -194,3 +194,7 @@ tbody tr:hover{background:#fcfcf9}
 /* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
 button#retry-load{position:relative}
 button#retry-load::after{content:"";position:absolute;inset:-5px -6px}
+
+/* أزرار أيقونات الشريط ٣٨px — طبقة لمس شفافة */
+.icon-btn{position:relative}
+.icon-btn::after{content:"";position:absolute;inset:-4px -3px}
