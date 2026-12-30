@@ -25,7 +25,7 @@
    إرسال/دفع/شراء/حذف من غير تأكيد.
    ============================================================ */
 import { chromium } from "playwright";
-import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
@@ -46,7 +46,7 @@ function readJob() {
     if (payload.job) return payload.job;
     if (event && event.inputs && event.inputs.job) return JSON.parse(event.inputs.job);
   }
-  const file = process.argv[2] || "browser/job.json";
+  const file = process.argv[2] || (existsSync("browser/probe.json") ? "browser/probe.json" : "browser/job.json");
   return JSON.parse(readFileSync(file, "utf8"));
 }
 

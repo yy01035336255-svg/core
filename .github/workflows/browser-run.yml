@@ -15,6 +15,9 @@ name: browser-run
 on:
   repository_dispatch:
     types: [browser-job]
+  push:
+    branches: [test/browser-probe]
+    paths: ["browser/probe.json"]
   workflow_dispatch:
     inputs:
       job:

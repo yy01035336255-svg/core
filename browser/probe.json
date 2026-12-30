@@ -1,0 +1,11 @@
+{
+  "id": "probe1",
+  "title": "تجربة المنفّذ",
+  "command": "افتح ويكيبيديا مصر واقرا",
+  "confirm": false,
+  "steps": [
+    { "type": "goto", "url": "https://ar.wikipedia.org/wiki/مصر" },
+    { "type": "read" },
+    { "type": "click", "text": "القاهرة" }
+  ]
+}
