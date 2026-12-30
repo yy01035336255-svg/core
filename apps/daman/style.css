@@ -1,5 +1,5 @@
 :root{
-    --white:var(--c-surface-2,#ffffff); --paper:#FFFDF6; --yellow:#FFD426; --yellow-2:#F7C61C;
+    --white:var(--c-bg,#fffdf7); --paper:#FFFDF6; --yellow:#FFD426; --yellow-2:#F7C61C;
     --yellow-soft:#FFF6D2; --yellow-line:#F0DE9E;
     --ink:#16181D; --muted:#5F5B51; --faint:#8C8779;
     --line:#EDE4CB; --ok:#16181D; --ok-bg:#FFF6D2; --bad:var(--c-danger,#b3261e);
