@@ -1,21 +1,149 @@
 {
-  "note": "الدفعة الأولى: مهارات مجانية، من غير مفتاح، وبتسمح بالنداء من المتصفح (CORS). الفحص بيتأكد منها كل تشغيل.",
-  "items": [
-    { "id": "open-meteo", "name": "الطقس", "cat": "طقس وموقع", "desc": "درجة الحرارة دلوقتي لأي إحداثيات.", "url": "https://api.open-meteo.com/v1/forecast?latitude=30.06&longitude=31.25&current=temperature_2m" },
-    { "id": "wiki-summary", "name": "ملخص ويكيبيديا", "cat": "نصوص وبحث", "desc": "ملخص أول فقرة من أي مقال على ويكيبيديا.", "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Cairo" },
-    { "id": "frankfurter", "name": "أسعار العملات", "cat": "مال", "desc": "سعر صرف الدولار مقابل الجنيه والعملات.", "url": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EGP,EUR" },
-    { "id": "rest-countries", "name": "بيانات الدول", "cat": "بيانات", "desc": "العاصمة وعدد السكان والعلم لأي دولة.", "url": "https://restcountries.com/v3.1/name/egypt?fields=name,capital,population" },
-    { "id": "ipify", "name": "عنوان الـIP", "cat": "شبكة", "desc": "عنوان الـIP اللي الخدمة شايفاه.", "url": "https://api.ipify.org?format=json" },
-    { "id": "dog-ceo", "name": "صور كلاب", "cat": "صور", "desc": "صورة كلب عشوائية كاملة اللينك.", "url": "https://dog.ceo/api/breeds/image/random" },
-    { "id": "catfact", "name": "معلومة عن القطط", "cat": "ترفيه", "desc": "معلومة قصيرة عن القطط.", "url": "https://catfact.ninja/fact" },
-    { "id": "uselessfacts", "name": "معلومة غريبة", "cat": "ترفيه", "desc": "معلومة عشوائية من غير فايدة، للتجربة.", "url": "https://uselessfacts.jsph.pl/api/v2/facts/random" },
-    { "id": "openlibrary", "name": "بحث الكتب", "cat": "كتب", "desc": "ابحث عن كتاب وارجع نتايج من Open Library.", "url": "https://openlibrary.org/search.json?q=python&limit=1" },
-    { "id": "coingecko", "name": "حالة أسعار الكريبتو", "cat": "مال", "desc": "فحص سريع إن خدمة أسعار الكريبتو شغالة.", "url": "https://api.coingecko.com/api/v3/ping" },
-    { "id": "github-zen", "name": "جملة من جيت هاب", "cat": "برمجة", "desc": "جملة عشوائية من GitHub API — فحص اتصال.", "url": "https://api.github.com/zen" },
-    { "id": "holidays", "name": "الأجازات الرسمية", "cat": "بيانات", "desc": "الأجازات الرسمية لأي دولة في سنة.", "url": "https://date.nager.at/api/v3/PublicHolidays/2026/EG" },
-    { "id": "quran-meta", "name": "بيانات القرآن", "cat": "دين", "desc": "السور والجزء والآيات من مصحف API.", "url": "https://api.alquran.cloud/v1/meta" },
-    { "id": "genderize", "name": "تخمين الاسم", "cat": "بيانات", "desc": "الاسم ده غالبًا مين وبنسبة كام.", "url": "https://api.genderize.io?name=youssef" },
-    { "id": "jokeapi", "name": "نكتة", "cat": "ترفيه", "desc": "نكتة عشوائية بالإنجليزي.", "url": "https://v2.jokeapi.dev/joke/Any?type=single" },
-    { "id": "er-api", "name": "أسعار صرف لحظية", "cat": "مال", "desc": "أسعار الصرف من مصدر تاني (open.er-api).", "url": "https://open.er-api.com/v6/latest/USD" }
-  ]
+ "note": "الدفعة الأولى: مهارات مجانية، من غير مفتاح، وبتسمح بالنداء من المتصفح (CORS). الفحص بيتأكد منها كل تشغيل.",
+ "items": [
+  {
+   "id": "open-meteo",
+   "name": "الطقس",
+   "cat": "طقس وموقع",
+   "desc": "درجة الحرارة دلوقتي لأي إحداثيات.",
+   "url": "https://api.open-meteo.com/v1/forecast?latitude=30.06&longitude=31.25&current=temperature_2m",
+   "cat5": "أخرى",
+   "prio5": 7
+  },
+  {
+   "id": "wiki-summary",
+   "name": "ملخص ويكيبيديا",
+   "cat": "نصوص وبحث",
+   "desc": "ملخص أول فقرة من أي مقال على ويكيبيديا.",
+   "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Cairo",
+   "cat5": "البحث",
+   "prio5": 3
+  },
+  {
+   "id": "frankfurter",
+   "name": "أسعار العملات",
+   "cat": "مال",
+   "desc": "سعر صرف الدولار مقابل الجنيه والعملات.",
+   "url": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EGP,EUR",
+   "cat5": "أخرى",
+   "prio5": 7
+  },
+  {
+   "id": "rest-countries",
+   "name": "بيانات الدول",
+   "cat": "بيانات",
+   "desc": "الدول وأقاليمها من FIRST — بديل restcountries اللي اتشال.",
+   "url": "https://api.first.org/data/v1/countries?limit=5",
+   "cat5": "أخرى",
+   "prio5": 7
+  },
+  {
+   "id": "ipify",
+   "name": "عنوان الـIP",
+   "cat": "شبكة",
+   "desc": "عنوان الـIP اللي الخدمة شايفاه.",
+   "url": "https://api.ipify.org?format=json",
+   "cat5": "الأمن السيبراني",
+   "prio5": 4
+  },
+  {
+   "id": "dog-ceo",
+   "name": "صور كلاب",
+   "cat": "صور",
+   "desc": "صورة كلب عشوائية كاملة اللينك.",
+   "url": "https://dog.ceo/api/breeds/image/random",
+   "cat5": "المحتوى",
+   "prio5": 5
+  },
+  {
+   "id": "catfact",
+   "name": "معلومة عن القطط",
+   "cat": "ترفيه",
+   "desc": "معلومة قصيرة عن القطط.",
+   "url": "https://catfact.ninja/fact",
+   "cat5": "المحتوى",
+   "prio5": 5
+  },
+  {
+   "id": "uselessfacts",
+   "name": "معلومة غريبة",
+   "cat": "ترفيه",
+   "desc": "معلومة عشوائية من غير فايدة، للتجربة.",
+   "url": "https://uselessfacts.jsph.pl/api/v2/facts/random",
+   "cat5": "المحتوى",
+   "prio5": 5
+  },
+  {
+   "id": "openlibrary",
+   "name": "بحث الكتب",
+   "cat": "كتب",
+   "desc": "ابحث عن كتاب وارجع نتايج من Open Library.",
+   "url": "https://openlibrary.org/search.json?q=python&limit=1",
+   "cat5": "البحث",
+   "prio5": 3
+  },
+  {
+   "id": "coingecko",
+   "name": "حالة أسعار الكريبتو",
+   "cat": "مال",
+   "desc": "فحص سريع إن خدمة أسعار الكريبتو شغالة.",
+   "url": "https://api.coingecko.com/api/v3/ping",
+   "cat5": "أخرى",
+   "prio5": 7
+  },
+  {
+   "id": "github-zen",
+   "name": "جملة من جيت هاب",
+   "cat": "برمجة",
+   "desc": "جملة عشوائية من GitHub API — فحص اتصال.",
+   "url": "https://api.github.com/zen",
+   "cat5": "البرمجة",
+   "prio5": 1
+  },
+  {
+   "id": "holidays",
+   "name": "الأجازات الرسمية",
+   "cat": "بيانات",
+   "desc": "الأجازات الرسمية لأي دولة في سنة.",
+   "url": "https://date.nager.at/api/v3/PublicHolidays/2026/EG",
+   "cat5": "أخرى",
+   "prio5": 7
+  },
+  {
+   "id": "quran-meta",
+   "name": "بيانات القرآن",
+   "cat": "دين",
+   "desc": "السور والجزء والآيات من مصحف API.",
+   "url": "https://api.alquran.cloud/v1/meta",
+   "cat5": "المحتوى",
+   "prio5": 5
+  },
+  {
+   "id": "genderize",
+   "name": "تخمين الاسم",
+   "cat": "بيانات",
+   "desc": "الاسم ده غالبًا مين وبنسبة كام.",
+   "url": "https://api.genderize.io?name=youssef",
+   "cat5": "البحث",
+   "prio5": 3
+  },
+  {
+   "id": "jokeapi",
+   "name": "نكتة",
+   "cat": "ترفيه",
+   "desc": "نكتة عشوائية بالإنجليزي.",
+   "url": "https://v2.jokeapi.dev/joke/Any?type=single",
+   "cat5": "المحتوى",
+   "prio5": 5
+  },
+  {
+   "id": "er-api",
+   "name": "أسعار صرف لحظية",
+   "cat": "مال",
+   "desc": "أسعار الصرف من مصدر تاني (open.er-api).",
+   "url": "https://open.er-api.com/v6/latest/USD",
+   "cat5": "أخرى",
+   "prio5": 7
+  }
+ ]
 }
