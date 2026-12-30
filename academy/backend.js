@@ -306,7 +306,6 @@
   /* زرار «الدخول بجوجل» فوق حقول الإيميل — عنصر واحد بنفس كلاسات الأزرار الموجودة */
   function paintGoogle() {
     try {
-      if (!/login/i.test(String(location.hash || ""))) return;
       var email = document.querySelector("#a-email");
       if (!email || document.getElementById("gbtn")) return;
       var box = email.closest("label") || email.parentElement;
