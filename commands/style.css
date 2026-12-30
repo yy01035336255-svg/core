@@ -1,0 +1,31 @@
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);line-height:1.7}
+main{max-width:720px;margin:0 auto;padding:14px 12px 60px}
+.card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+textarea,input{width:100%;font:inherit;padding:10px;border:1px solid var(--my-line);border-radius:10px;background:#fff;color:#111}
+textarea{min-height:84px;resize:vertical}
+button{font:inherit;font-weight:800;border:1px solid var(--my-line);background:#fff;color:#111;border-radius:10px;padding:8px 14px;cursor:pointer}
+button.primary{background:#111;color:#fff;border-color:#111}
+button.ok{background:var(--c-accent);border-color:var(--c-accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.muted{color:var(--my-muted);font-size:.82rem}
+.chip{font-size:.75rem;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid var(--my-line);background:#fff;white-space:nowrap}
+.chip.pending,.chip.review{background:#fef3c7}
+.chip.running,.chip.approved{background:#dbeafe}
+.chip.done{background:#dcfce7}
+.chip.failed,.chip.rejected{background:#fee2e2}
+.head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.text{font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+.task{border-top:1px solid var(--my-line);padding-top:8px;margin-top:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid var(--my-line);border-radius:10px;padding:10px;font:inherit;font-size:.86rem;max-height:320px;overflow:auto;margin:6px 0 0}
+details>summary{cursor:pointer;font-weight:700;font-size:.85rem;margin-top:8px}
+select{font:inherit;padding:8px;border:1px solid var(--my-line);border-radius:10px;background:#fff;color:#111}
+.role .rname{min-width:64px;font-weight:700;font-size:.85rem}
+.role input{flex:1;min-width:130px;width:auto;padding:8px}
+.warn{background:#fef3c7;border-radius:10px;padding:10px;margin-top:8px;font-weight:800}
+.btnlink{display:inline-block;background:#111;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;text-decoration:none}
+.files{font-size:.82rem;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+#xfiles{min-height:64px}
+.xcard textarea{min-height:70px;margin-top:8px}
+iframe{width:100%;height:320px;border:1px solid var(--my-line);border-radius:10px;background:#fff}
+#msg{display:none;background:#fee2e2;border-radius:10px;padding:10px;margin-bottom:12px}
