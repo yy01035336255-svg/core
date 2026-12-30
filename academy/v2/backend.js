@@ -146,14 +146,24 @@
     return fb().then(function (x) {
       var provider = new x.mod.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      return x.mod.signInWithPopup(x.auth, provider);
-    }).then(function (res) {
-      var u = res.user;
-      return u.getIdToken().then(function (idToken) {
-        writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
-        return C.me().then(toUser, function () { return { name: u.displayName || "", email: u.email || "" }; });
-      });
+      return x.mod.signInWithRedirect(x.auth, provider);
     });
+  }
+
+  /* رجوع من جوجل: بنقرا النتيجة ونكتب الجلسة بنفس شكل cloud.js */
+  function completeGoogleRedirect() {
+    return fb().then(function (x) {
+      return x.mod.getRedirectResult(x.auth).then(function (res) {
+        if (!res || !res.user) return false;
+        var u = res.user;
+        return u.getIdToken().then(function (idToken) {
+          writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
+          if (String(location.hash || "").indexOf("#login") === 0 || !location.hash) location.hash = "";
+          location.reload();
+          return true;
+        });
+      });
+    }).catch(function () { return false; });
   }
 
   window.AcademyBackend = {
@@ -297,6 +307,7 @@
     window.addEventListener("hashchange", function () { setTimeout(paintGoogle, 300); });
     document.addEventListener("DOMContentLoaded", function () { setTimeout(paintGoogle, 600); });
     setTimeout(paintGoogle, 800);
+    setTimeout(function () { completeGoogleRedirect(); }, 400);
     setInterval(paintGoogle, 1200);
   }
 })();
