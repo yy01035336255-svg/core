@@ -1,11 +1,20 @@
 name: skills-sync
 
 # تجميع المهارات: بيسحب من الكتالوجات العامة، بيفحص المربوط، وبيبني السجل.
-# بيشتغل كل نص ساعة وبإيدك من التاب. بيكتب بس لو فيه تغيير حقيقي.
+# بيشتغل كل نص ساعة، وبإيدك من التاب، وأول ما تتغير قايمة المربوط أو سكربت
+# التجميع (push على skills/data/wired.json أو skills/*.mjs).
+# بيكتب بس لو فيه تغيير حقيقي. الـpush اللي بيعمله هو على skills/data بس،
+# فمش بيعيد تشغيل نفسه.
 on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+  push:
+    paths:
+      - "skills/data/wired.json"
+      - "skills/harvest.mjs"
+      - "skills/build.mjs"
+      - ".github/workflows/skills-sync.yml"
 
 permissions:
   contents: write
