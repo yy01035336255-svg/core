@@ -655,7 +655,8 @@
     });
 
     var version = byLabel["version.json"];
-    if (version && version.ok && version.data && want("version")) {
+    /* رقم النسخة بيتعرض في كل جرد — طلب تقرير من غير نسخة ناقص */
+    if (version && version.ok && version.data) {
       fact("نسخة المنصة", String(version.data.version || "غير معروف"), "version.json", version.data.at ? "تاريخها " + version.data.at : "");
     }
 
