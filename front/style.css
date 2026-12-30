@@ -1,0 +1,24 @@
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.fd-wrap{max-width:820px;margin:0 auto;padding:14px}
+.fd-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:14px;box-shadow:var(--my-shadow);padding:14px;margin-bottom:12px}
+.fd-q{font-size:.95rem;font-weight:800;margin:0 0 10px}
+.fd-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0;line-height:1.8}
+.fd-in,.fd-area{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:10px 12px;width:100%}
+.fd-area{min-height:90px;resize:vertical;line-height:1.9}
+.fd-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fd-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--my-accent);color:#fff}
+.fd-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.fd-btn:disabled{opacity:.6;cursor:default}
+.fd-steps{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.fd-step{font-size:.74rem;font-weight:800;border-radius:999px;padding:4px 10px;border:1px solid var(--my-line);color:var(--my-muted)}
+.fd-step--on{background:var(--my-accent);color:#fff;border-color:transparent}
+.fd-step--done{background:color-mix(in srgb,var(--my-accent) 14%,transparent);color:var(--my-accent);border-color:transparent}
+.fd-out{white-space:pre-wrap;font-size:.9rem;line-height:1.95;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:420px;overflow:auto}
+.fd-facts{font-size:.78rem;color:var(--my-muted);margin:6px 0 0;line-height:1.9}
+.fd-chip{display:inline-block;font-size:.7rem;font-weight:800;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent);margin-inline-start:6px}
+.fd-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
+.fd-file{font-size:.8rem;color:var(--my-muted)}
+.fd-hidden{display:none}
+.fd-key{margin-top:10px;border-top:1px dashed var(--my-line);padding-top:8px}
+.fd-key summary{font-size:.8rem;font-weight:800;color:var(--my-accent);cursor:pointer}
+.fd-key .fd-facts{margin-top:6px}
