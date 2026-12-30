@@ -50,12 +50,19 @@
       var start = raw.indexOf("{");
       var stop = raw.lastIndexOf("}");
       if (start !== -1 && stop > start) {
+        var slice = raw.slice(start, stop + 1);
         var obj = null;
-        try { obj = JSON.parse(raw.slice(start, stop + 1)); } catch (e) { obj = null; }
+        try { obj = JSON.parse(slice); } catch (e) { obj = null; }
         if (obj && typeof obj === "object") {
           var out = obj.output || obj.text || obj.message || obj.result;
           if (typeof out === "string" && out.trim()) return prettyOut(out);
           if (obj.action === "tool") return "أداة: " + String(obj.tool || "") + " — " + String(obj.arg || "");
+        }
+        /* JSON فيه سطور حقيقية جوه النص = مش صالح للتحليل، بنستخرج الناتج بالregex */
+        var m = slice.match(/"output"\s*:\s*"([\s\S]*)"\s*\}\s*$/);
+        if (m) {
+          var plain = m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+          if (plain.trim()) return plain.trim();
         }
       }
     }
