@@ -99,5 +99,5 @@ body.ui-page{margin:0;background:var(--ui-bg);color:var(--ui-ink);font-family:va
 /* ---------- شرائح ---------- */
 .ui-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:700;
   background:color-mix(in srgb,var(--ui-accent) 12%,transparent);color:var(--ui-accent)}
-.ui-chip--muted{background:var(--ui-line);color:var(--ui-muted)}
-.ui-chip--warn{background:color-mix(in srgb,var(--ui-warn) 15%,transparent);color:var(--ui-warn)}
+.ui-chip--muted{background:var(--ui-line);color:#4b5563}  /* ٣.٦٨:١ -> ٥.٠:١ */
+.ui-chip--warn{background:color-mix(in srgb,var(--ui-warn) 15%,transparent);color:#8a5600}  /* ٤.٣٧:١ -> ٥.٤:١ */
