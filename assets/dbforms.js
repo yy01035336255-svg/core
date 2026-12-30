@@ -416,7 +416,7 @@
         var card = el("button", "db-table-card" + (active && active.id === form.id ? " active" : ""));
         card.type = "button";
         card.appendChild(el("span", "db-table-name", form.name));
-        card.appendChild(el("span", "db-table-meta", (form.submissions || 0) + " رد · " + (form.is_open ? "مفتوح" : "مقفول")));
+        card.appendChild(el("span", "db-table-meta", (form.submissions || 0) + " رد · " + (form.is_open ? "مفتوح" : "مقفول") + (form.auto_created ? " · اتعمل تلقائيًا" : "")));
         card.addEventListener("click", function () { openForm(form); });
         listEl.appendChild(card);
       });
