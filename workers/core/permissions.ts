@@ -136,6 +136,70 @@ async function writeState(env: any, next: Stored): Promise<void> {
   await putDoc(env as FirebaseEnv, COLL, DOC, row);
 }
 
+/* ------------------------------------------------------------------ */
+/* مفاتيح صفحة «المفاتيح» ← المحرك                                   */
+/* ------------------------------------------------------------------ */
+
+/* اسم الخدمة في صفحة المفاتيح ← أسماء المفاتيح اللي عُقد الأتمتة بتدور عليها.
+   (كل عقدة بتقرا ctx.secrets[الاسم] — من غير السلك ده كل عقدة محتاجة مفتاح بتفشل.) */
+const KEY_ENV: Record<string, Record<string, string>> = {
+  facebook: { token: "facebookToken" },
+  instagram: { token: "instagramToken" },
+  x: { token: "xToken" },
+  linkedin: { token: "linkedinToken" },
+  tiktok: { token: "tiktokToken" },
+  youtube: { token: "googleToken" },
+  whatsapp: { token: "whatsappToken", phone_id: "whatsappPhoneId" },
+  telegram: { token: "telegramToken" },
+  bluesky: { identifier: "blueskyHandle", app_password: "blueskyPassword" },
+};
+
+/* يوتيوب: التوكن بيخلص كل ساعة. لو معانا refresh_token بنجيب access جديد قبل التشغيل. */
+async function freshGoogleToken(values: Record<string, string>): Promise<string> {
+  const token = String(values.token || "").trim();
+  const refresh = String(values.refresh_token || "").trim();
+  const clientId = String(values.client_id || "").trim();
+  const clientSecret = String(values.client_secret || "").trim();
+  if (!refresh || !clientId || !clientSecret) return token;
+  try {
+    const body = new URLSearchParams({
+      client_id: clientId, client_secret: clientSecret,
+      refresh_token: refresh, grant_type: "refresh_token",
+    });
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
+    const data: any = await res.json().catch(() => null);
+    const next = String((data && data.access_token) || "").trim();
+    return next || token;
+  } catch {
+    return token;
+  }
+}
+
+/** كل المفاتيح المحفوظة مفكوكة، بأسماء عُقد الأتمتة. بتتحط في env المحرك بس — مش بترجع لأي صفحة. */
+export async function savedSecrets(env: any): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const state = await readState(env);
+  const saved = (state && state.keys) || {};
+  for (const id of Object.keys(saved)) {
+    const map = KEY_ENV[id];
+    const row = saved[id];
+    if (!map || !row || !row.secret) continue;
+    const values = await unseal(env, row.secret);
+    if (!values || typeof values !== "object") continue;
+    const flat = values as Record<string, string>;
+    const token = id === "youtube" ? await freshGoogleToken(flat) : String(flat.token || "");
+    for (const field of Object.keys(map)) {
+      const value = field === "token" ? token : String(flat[field] || "").trim();
+      if (value) out[map[field]] = value;
+    }
+  }
+  return out;
+}
+
 export async function agentPaused(env: any): Promise<boolean> {
   const state = await readState(env);
   const agent = state && state.agent;

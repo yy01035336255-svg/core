@@ -129,6 +129,117 @@ export const KEY_SERVICES: KeyService[] = [
     },
   },
   {
+    id: "facebook", name: "فيسبوك (صفحة)", what: "نشر على صفحة فيسبوك — عُقد الأتمتة", tools: 4,
+    fields: [
+      { key: "token", label: "Page Access Token", hint: "توكن الصفحة، مش توكن المستخدم", required: true },
+      { key: "page_id", label: "Page ID", hint: "اختياري — بيتحقق منه لو موجود", required: false },
+    ],
+    test: async (v) => {
+      const r = await call("https://graph.facebook.com/v21.0/me?fields=id,name&access_token=" + encodeURIComponent(v.token || ""));
+      if (r.ok && r.body && r.body.id) {
+        const wanted = String(v.page_id || "").trim();
+        if (wanted && wanted !== String(r.body.id)) return { ok: false, error: "التوكن شغال بس لصفحة تانية (" + String(r.body.name || r.body.id) + ") — راجع Page ID" };
+        return { ok: true, account: String(r.body.name || r.body.id) };
+      }
+      return { ok: false, error: arabicError(r.status, r.body, "التوكن مش شغال") };
+    },
+  },
+  {
+    id: "instagram", name: "إنستجرام (حساب أعمال)", what: "نشر على إنستجرام — عُقد الأتمتة", tools: 5,
+    fields: [
+      { key: "token", label: "Access Token", hint: "توكن حساب الأعمال (نفس توكن صفحة فيسبوك المربوطة)", required: true },
+      { key: "ig_id", label: "Instagram User ID", hint: "معرّف حساب الأعمال، من Graph API Explorer", required: true },
+    ],
+    test: async (v) => {
+      const id = String(v.ig_id || "").trim();
+      if (!/^\d{5,}$/.test(id)) return { ok: false, error: "Instagram User ID لازم يكون أرقام" };
+      const r = await call("https://graph.facebook.com/v21.0/" + encodeURIComponent(id) + "?fields=username,account_type&access_token=" + encodeURIComponent(v.token || ""));
+      if (r.ok && r.body && r.body.id) return { ok: true, account: "@" + String(r.body.username || id) };
+      return { ok: false, error: arabicError(r.status, r.body, "التوكن أو الـID مش شغال") };
+    },
+  },
+  {
+    id: "tiktok", name: "تيك توك", what: "نشر فيديو — عُقد الأتمتة", tools: 3,
+    fields: [
+      { key: "token", label: "Access Token", hint: "توكن مستخدم بصلاحية video.publish", required: true },
+      { key: "open_id", label: "Open ID", hint: "اختياري — بيتحقق منه لو موجود", required: false },
+    ],
+    test: async (v) => {
+      const r = await call("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username", {
+        headers: { Authorization: "Bearer " + (v.token || "") },
+      });
+      const errCode = String((r.body && r.body.error && r.body.error.code) || "ok");
+      if (r.ok && errCode === "ok" && r.body && r.body.data && r.body.data.user) {
+        const user = r.body.data.user;
+        const wanted = String(v.open_id || "").trim();
+        if (wanted && wanted !== String(user.open_id || "")) return { ok: false, error: "التوكن شغال بس لحساب تاني — راجع Open ID" };
+        return { ok: true, account: String(user.display_name || user.username || user.open_id) };
+      }
+      return { ok: false, error: arabicError(r.status, r.body, "التوكن مش شغال") };
+    },
+  },
+  {
+    id: "youtube", name: "يوتيوب", what: "رفع فيديو — عُقد الأتمتة", tools: 3,
+    fields: [
+      { key: "token", label: "Access Token", hint: "ya29... — بيخلص بعد ساعة، سيب الباقي فاضي لو مش عندك refresh", required: false },
+      { key: "refresh_token", label: "Refresh Token", hint: "الأفضل: بيه نجدّد التوكن لوحده قبل كل تشغيل", required: false },
+      { key: "client_id", label: "Client ID", hint: "من Google Cloud → OAuth client", required: false },
+      { key: "client_secret", label: "Client Secret", required: false },
+    ],
+    test: async (v) => {
+      let token = String(v.token || "").trim();
+      if (v.refresh_token && v.client_id && v.client_secret) {
+        const body = new URLSearchParams({
+          client_id: v.client_id, client_secret: v.client_secret,
+          refresh_token: v.refresh_token, grant_type: "refresh_token",
+        });
+        const fresh = await call("https://oauth2.googleapis.com/token", {
+          method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString(),
+        });
+        if (!fresh.ok || !fresh.body || !fresh.body.access_token) {
+          return { ok: false, error: arabicError(fresh.status, fresh.body, "Refresh Token مرفوض — لازم توافق جديد من حساب جوجل") };
+        }
+        token = String(fresh.body.access_token);
+      }
+      if (!token) return { ok: false, error: "محتاج Access Token أو Refresh Token مع Client ID وSecret" };
+      const r = await call("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (r.ok && r.body && Array.isArray(r.body.items) && r.body.items.length) {
+        return { ok: true, account: String((r.body.items[0].snippet || {}).title || "قناة يوتيوب") };
+      }
+      if (r.ok) return { ok: false, error: "التوكن شغال بس الحساب ده مش عليه قناة يوتيوب" };
+      return { ok: false, error: arabicError(r.status, r.body, "التوكن مش شغال") };
+    },
+  },
+  {
+    id: "linkedin", name: "لينكدإن", what: "نشر بوست — عُقد الأتمتة", tools: 3,
+    fields: [
+      { key: "token", label: "Access Token", hint: "بصلاحية w_member_social", required: true },
+    ],
+    test: async (v) => {
+      const r = await call("https://api.linkedin.com/v2/userinfo", { headers: { Authorization: "Bearer " + (v.token || "") } });
+      if (r.ok && r.body && (r.body.sub || r.body.name)) return { ok: true, account: String(r.body.name || r.body.sub) };
+      return { ok: false, error: arabicError(r.status, r.body, "التوكن مش شغال") };
+    },
+  },
+  {
+    id: "bluesky", name: "بلوسكاي", what: "نشر بوست — عُقد الأتمتة", tools: 2,
+    fields: [
+      { key: "identifier", label: "الهاندل", hint: "name.bsky.social", required: true },
+      { key: "app_password", label: "App Password", hint: "من Settings → App Passwords (مش باسورد الحساب)", required: true },
+    ],
+    test: async (v) => {
+      const r = await call("https://bsky.social/xrpc/com.atproto.server.createSession", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: v.identifier || "", password: v.app_password || "" }),
+      });
+      if (r.ok && r.body && r.body.did) return { ok: true, account: "@" + String(r.body.handle || v.identifier) };
+      return { ok: false, error: arabicError(r.status, r.body, "الهاندل أو App Password مش شغال") };
+    },
+  },
+  {
     id: "cloudflare", name: "Cloudflare", what: "سيرفرات وworkers (٣٠ أداة)", tools: 30,
     fields: [{ key: "token", label: "API Token", required: true }],
     test: async (v) => {

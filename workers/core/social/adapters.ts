@@ -168,6 +168,54 @@ function failText(prefix: string, res: { status: number; body: any; text?: strin
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 
+/* ---------- أدوات مشتركة للنص والوسيط ---------- */
+
+/** نص البوست النهائي: العنوان + الكابشن + الهاشتاجات + الرابط */
+function postText(post: Post): string {
+  const bits: string[] = [];
+  const title = String(post.title || "").trim();
+  const caption = String(post.caption || "").trim();
+  if (title) bits.push(title);
+  if (caption && caption !== title) bits.push(caption);
+  const tags = String(post.hashtags || "").trim();
+  if (tags) bits.push(tags);
+  const link = String(post.link || "").trim();
+  if (link) bits.push(link);
+  return bits.join("\n\n").trim();
+}
+
+function linkedinBody(c: ProviderCtx, urn: string, text: string): any {
+  const link = String(c.post.link || "").trim();
+  const share: any = { shareCommentary: { text }, shareMediaCategory: link ? "ARTICLE" : "NONE" };
+  if (link) share.media = [{ status: "READY", originalUrl: link }];
+  return {
+    author: urn,
+    lifecycleState: "PUBLISHED",
+    specificContent: { "com.linkedin.ugc.ShareContent": share },
+    visibility: { "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC" },
+  };
+}
+
+function mediaUrl(post: Post): string {
+  return String(post.video_url || post.image_url || "").trim();
+}
+
+function instagramSteps(c: ProviderCtx, media: string): Step[] {
+  const igId = String(c.creds.ig_user_id || "");
+  const isVideo = /\.(mp4|mov|m4v|webm)(\?|$)/i.test(media);
+  const fields: Record<string, string> = { caption: postText(c.post), access_token: String(c.creds.access_token || "") };
+  if (isVideo) { fields.media_type = "REELS"; fields.video_url = media; }
+  else fields.image_url = media;
+  return [{
+    label: isVideo ? "تجهيز الريل (container)" : "تجهيز الصورة (container)",
+    method: "POST",
+    url: GRAPH + "/" + encodeURIComponent(igId) + "/media",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields).toString(),
+    note: "بعدها media_publish بمعرّف الـcontainer",
+  }];
+}
+
 /* ---------- يوتيوب ---------- */
 
 const youtubeGoogle: Provider = {
@@ -651,6 +699,194 @@ const tiktokOauth: Provider = {
   },
 };
 
+/* ---------- X (تويتر) ---------- */
+
+const XAPI = "https://api.x.com/2";
+
+const xUserToken: Provider = {
+  id: "user_token",
+  label: "توكن مستخدم (OAuth 2.0)",
+  needs: [
+    { key: "access_token", label: "Access Token", secret: true, required: true, hint: "OAuth 2.0 user context بصلاحية tweet.write وusers.read." },
+    { key: "refresh_token", label: "Refresh Token", secret: true, required: false, hint: "اختياري." },
+    { key: "client_id", label: "Client ID", required: false },
+    { key: "client_secret", label: "Client Secret", secret: true, required: false },
+  ],
+  docs: [
+    "تطبيق مطوّر: developer.x.com → User authentication settings → OAuth 2.0.",
+    "الـscopes: tweet.read tweet.write users.read offline.access.",
+    "الخطة المجانية: ٥٠٠ بوست في الشهر على مستوى التطبيق — كفاية للنشر اليومي.",
+    "الصور والفيديو على X محتاجين OAuth 1.0a؛ النسخة دي بتنشر نص (+رابط) بس.",
+  ],
+  async check(c) {
+    const res = await c.json(XAPI + "/users/me", { headers: { Authorization: "Bearer " + (c.creds.access_token || "") } });
+    if (!res.ok) return { ok: false, detail: failText("X", res) };
+    const user = (res.body && res.body.data) || {};
+    return {
+      ok: true,
+      account: user.username ? "@" + String(user.username) : String(user.id || ""),
+      detail: "متصل بحساب X.",
+      metrics: { user_id: String(user.id || ""), username: String(user.username || ""), followers: Number((user.public_metrics || {}).followers_count || 0) },
+    };
+  },
+  async plan(c) {
+    const text = postText(c.post);
+    if (!text) return { steps: [], error: "مفيش نص للبوست" };
+    const media = Boolean(c.post.video_url || c.post.image_url);
+    return {
+      steps: [{
+        label: "نشر البوست على X",
+        method: "POST",
+        url: XAPI + "/tweets",
+        headers: { Authorization: "Bearer ••••", "Content-Type": "application/json" },
+        body: { text },
+        note: media ? "الوسيط مش بيترفع على X (محتاج OAuth 1.0a) — البوست نصي + الرابط" : undefined,
+      }],
+    };
+  },
+  async execute(c) {
+    const done: StepView[] = [];
+    const text = postText(c.post);
+    if (!text) return { ok: false, detail: "مفيش نص للبوست", steps: done };
+    const res = await c.json(XAPI + "/tweets", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + (c.creds.access_token || ""), "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    done.push(viewOf({ label: "نشر البوست على X", method: "POST", url: XAPI + "/tweets" }, res.status, res.body));
+    if (!res.ok) return { ok: false, status: res.status, detail: failText("X", res), steps: done };
+    const id = String((res.body && res.body.data && res.body.data.id) || "");
+    const media = Boolean(c.post.video_url || c.post.image_url);
+    return { ok: true, status: res.status, detail: "اتنشر على X" + (id ? " — " + id : "") + (media ? " (نص + رابط، بدون وسيط)" : ""), steps: done, metrics: { post_id: id } };
+  },
+};
+
+/* ---------- لينكدإن ---------- */
+
+const LINKEDIN = "https://api.linkedin.com/v2";
+
+const linkedinMember: Provider = {
+  id: "member_token",
+  label: "توكن عضو (w_member_social)",
+  needs: [
+    { key: "access_token", label: "Access Token", secret: true, required: true, hint: "OAuth 2.0 بصلاحية w_member_social + openid profile." },
+    { key: "author_urn", label: "Author URN", required: false, hint: "urn:li:person:XXXX أو urn:li:organization:XXXX — لو فاضي بنجيبه من الحساب." },
+  ],
+  docs: [
+    "تطبيق مطوّر: developer.linkedin.com → Create app → ربطه بصفحة LinkedIn.",
+    "المنتج: Share on LinkedIn (w_member_social) — بيتفعّل من غير مراجعة في معظم الحالات.",
+    "النشر على صفحة شركة محتاج w_organization_social وauthor_urn بـurn:li:organization:.",
+  ],
+  async check(c) {
+    const res = await c.json(LINKEDIN + "/userinfo", { headers: { Authorization: "Bearer " + (c.creds.access_token || "") } });
+    if (!res.ok) return { ok: false, detail: failText("لينكدإن", res) };
+    const b = res.body || {};
+    const urn = String(c.creds.author_urn || (b.sub ? "urn:li:person:" + b.sub : ""));
+    return {
+      ok: true,
+      account: String(b.name || b.sub || ""),
+      detail: "متصل بحساب لينكدإن.",
+      metrics: { member_id: String(b.sub || ""), author_urn: urn },
+      credsUpdate: urn && !c.creds.author_urn ? { author_urn: urn } : undefined,
+    };
+  },
+  async plan(c) {
+    const text = postText(c.post);
+    if (!text) return { steps: [], error: "مفيش نص للبوست" };
+    return {
+      steps: [
+        { label: "هات معرّف الحساب (Author URN)", method: "GET", url: LINKEDIN + "/userinfo", headers: { Authorization: "Bearer ••••" }, note: "لو Author URN متسجل، الخطوة دي بتتخطى" },
+        { label: "نشر البوست على لينكدإن", method: "POST", url: LINKEDIN + "/ugcPosts", headers: { Authorization: "Bearer ••••", "Content-Type": "application/json" }, body: linkedinBody(c, String(c.creds.author_urn || ""), text) },
+      ],
+    };
+  },
+  async execute(c) {
+    const done: StepView[] = [];
+    let urn = String(c.creds.author_urn || "");
+    if (!urn) {
+      const who = await c.json(LINKEDIN + "/userinfo", { headers: { Authorization: "Bearer " + (c.creds.access_token || "") } });
+      done.push(viewOf({ label: "هات معرّف الحساب (Author URN)", method: "GET", url: LINKEDIN + "/userinfo" }, who.status, who.body));
+      if (!who.ok) return { ok: false, status: who.status, detail: failText("لينكدإن", who), steps: done };
+      const sub = String((who.body && who.body.sub) || "");
+      if (!sub) return { ok: false, status: who.status, detail: "لينكدإن مرجّعش معرّف الحساب — حط Author URN بإيدك.", steps: done };
+      urn = "urn:li:person:" + sub;
+    }
+    const text = postText(c.post);
+    if (!text) return { ok: false, detail: "مفيش نص للبوست", steps: done, credsUpdate: { author_urn: urn } };
+    const res = await c.json(LINKEDIN + "/ugcPosts", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + (c.creds.access_token || ""), "Content-Type": "application/json", "X-Restli-Protocol-Version": "2.0.0" },
+      body: JSON.stringify(linkedinBody(c, urn, text)),
+    });
+    done.push(viewOf({ label: "نشر البوست على لينكدإن", method: "POST", url: LINKEDIN + "/ugcPosts" }, res.status, res.body));
+    if (!res.ok) return { ok: false, status: res.status, detail: failText("لينكدإن", res), steps: done, credsUpdate: { author_urn: urn } };
+    const id = String(res.headers.get("x-restli-id") || (res.body && res.body.id) || "");
+    return { ok: true, status: res.status, detail: "اتنشر على لينكدإن" + (id ? " — " + id : ""), steps: done, metrics: { post_id: id }, credsUpdate: { author_urn: urn } };
+  },
+};
+
+/* ---------- إنستجرام ---------- */
+
+const instagramBusiness: Provider = {
+  id: "business_account",
+  label: "حساب أعمال (Graph API)",
+  needs: [
+    { key: "ig_user_id", label: "Instagram User ID", required: true, hint: "معرّف حساب الأعمال من Graph API Explorer — أرقام." },
+    { key: "access_token", label: "Access Token", secret: true, required: true, hint: "توكن صفحة فيسبوك المربوطة بالحساب، بصلاحيات instagram_basic + instagram_content_publish." },
+  ],
+  docs: [
+    "لازم حساب Instagram Business أو Creator مربوط بصفحة فيسبوك.",
+    "تطبيق Meta → Use case: Instagram Graph API → instagram_basic, instagram_content_publish, pages_show_list.",
+    "النشر محتاج رابط صورة/فيديو عام (مش ملف محلي).",
+  ],
+  async check(c) {
+    const id = String(c.creds.ig_user_id || "");
+    const res = await c.json(GRAPH + "/" + encodeURIComponent(id) + "?fields=username,account_type,followers_count", {
+      headers: { Authorization: "Bearer " + (c.creds.access_token || "") },
+    });
+    if (!res.ok) return { ok: false, detail: failText("إنستجرام", res) };
+    const b = res.body || {};
+    return {
+      ok: true,
+      account: b.username ? "@" + String(b.username) : id,
+      detail: "متصل بحساب إنستجرام (" + String(b.account_type || "business") + ").",
+      metrics: { followers: Number(b.followers_count || 0), ig_user_id: id, account_type: String(b.account_type || "") },
+    };
+  },
+  async plan(c) {
+    const media = mediaUrl(c.post);
+    if (!media) return { steps: [], error: "إنستجرام مش بينشر نص لوحده — محتاج صورة أو فيديو برابط عام." };
+    return { steps: instagramSteps(c, media) };
+  },
+  async execute(c) {
+    const done: StepView[] = [];
+    const media = mediaUrl(c.post);
+    if (!media) return { ok: false, detail: "إنستجرام مش بينشر نص لوحده — محتاج صورة أو فيديو برابط عام.", steps: done };
+    const steps = instagramSteps(c, media);
+    const created = await c.json(steps[0].url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: String(steps[0].body || ""),
+    });
+    done.push(viewOf(steps[0], created.status, created.body));
+    const creationId = String((created.body && created.body.id) || "");
+    if (!created.ok || !creationId) return { ok: false, status: created.status, detail: failText("إنستجرام", created), steps: done };
+
+    const publishUrl = GRAPH + "/" + encodeURIComponent(String(c.creds.ig_user_id || "")) + "/media_publish";
+    const published = await c.json(publishUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ creation_id: creationId, access_token: String(c.creds.access_token || "") }).toString(),
+    });
+    done.push(viewOf({ label: "نشر الوسيط على إنستجرام", method: "POST", url: publishUrl }, published.status, published.body));
+    if (!published.ok) {
+      return { ok: false, status: published.status, detail: failText("إنستجرام", published) + " (الوسيط اتجهّز بس النشر فشل — الفيديو ممكن يكون لسه بيتعالج)", steps: done };
+    }
+    const id = String((published.body && published.body.id) || "");
+    return { ok: true, status: published.status, detail: "اتنشر على إنستجرام" + (id ? " — " + id : ""), steps: done, metrics: { post_id: id } };
+  },
+};
+
 /* ---------- واتساب ---------- */
 
 const whatsappCloud: Provider = {
@@ -915,6 +1151,27 @@ export const PLATFORMS: Platform[] = [
     color: "#25d366",
     note: "تقرير الإحصائيات اليومي على رقمك.",
     providers: [whatsappCloud],
+  },
+  {
+    id: "x",
+    label: "X (تويتر)",
+    color: "#111111",
+    note: "نص (+رابط). الصور والفيديو محتاجين OAuth 1.0a.",
+    providers: [xUserToken],
+  },
+  {
+    id: "linkedin",
+    label: "لينكدإن",
+    color: "#0a66c2",
+    note: "بوست نصي (+رابط) على حسابك أو صفحتك.",
+    providers: [linkedinMember],
+  },
+  {
+    id: "instagram",
+    label: "إنستجرام",
+    color: "#e1306c",
+    note: "صورة أو ريل برابط عام — مش نص لوحده.",
+    providers: [instagramBusiness],
   },
   {
     id: "ntfy",

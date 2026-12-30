@@ -13,7 +13,7 @@ import { registryFromNodes } from "../../automation/engine/bridge.js";
 import { SERVER_NODES } from "../../automation/engine/server-nodes.js";
 import { NODES, catalog } from "../../automation/nodes/index.js";
 import { safeRequest } from "./automation-fetch.ts";
-import { agentPaused, moneyLockHit } from "./permissions.ts";
+import { agentPaused, moneyLockHit, savedSecrets } from "./permissions.ts";
 
 export interface AutoCtx { uid: string; ip: string }
 
@@ -229,8 +229,13 @@ export function nextDueAt(schedule: Record<string, any>, now = new Date()): stri
 }
 
 async function executeAndStore(env: any, uid: string, workflowId: string, source: any, input: Record<string, any>) {
+  /* مفاتيح المستخدم المحفوظة في صفحة «المفاتيح» بتروح للعُقد كـctx.secrets.
+     من غير السطر ده كل عقدة محتاجة مفتاح (فيسبوك/X/تيك توك/يوتيوب…) بتفشل. */
+  let secrets: Record<string, string> = {};
+  try { secrets = await savedSecrets(env); } catch { secrets = {}; }
+
   const run = await runWorkflow(source, {
-    input, workflowId, registry: REGISTRY, fetchImpl: safeRequest,
+    input, workflowId, registry: REGISTRY, fetchImpl: safeRequest, env: secrets,
     limits: { maxRunMs: 40000 },
   });
   const stored = trimRunForStorage(run);
