@@ -11,6 +11,7 @@ import { rmSync, mkdirSync, cpSync, existsSync, readdirSync, statSync, readFileS
 import { join, dirname } from "node:path";
 import { zipDist } from "./zip.mjs";
 import { fileURLToPath } from "node:url";
+import * as esbuild from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -203,6 +204,26 @@ for (const file of htmlFiles) {
   barPages += 1;
 }
 console.log("الشريط العائم محقون في " + barPages + " صفحة");
+
+/* ---------- تجميع عُقد الأتمتة في ملف واحد ----------
+   automation/nodes/index.js فيه ~٢٠٠ سطر import، وكل عقدة ملف لوحدها، فالصفحة
+   كانت بتطلب ٥٣٣ ملف وتاخد ٣.٣ ثانية قبل ما تشتغل. بنلفّها كلها في ملف واحد
+   هنا وقت البناء؛ الاستيراد نفسه ما اتغيرش، فكل حاجة بتستورد nodes/index.js
+   بتاخد الملف المجمّع بدل المئات. */
+const nodesIndex = join(dist, "automation/nodes/index.js");
+if (existsSync(nodesIndex)) {
+  const out = await esbuild.build({
+    entryPoints: [nodesIndex],
+    bundle: true,
+    format: "esm",
+    target: "es2020",
+    write: false,
+    logLevel: "silent",
+    legalComments: "none"
+  });
+  writeFileSync(nodesIndex, out.outputFiles[0].text);
+  console.log("عُقد الأتمتة اتجمّعت في ملف واحد: " + Math.round(out.outputFiles[0].text.length / 1024) + " كيلو");
+}
 
 const walk = (dir) => readdirSync(dir).reduce((total, name) => {
   const full = join(dir, name);
