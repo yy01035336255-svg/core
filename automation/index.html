@@ -9,10 +9,7 @@
 <title>الأتمتة · مستر يوسف</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.0.6">
 <link rel="stylesheet" href="canvas.css?v=1.0.0">
-<style>
-  /* البوابة القديمة في brand.css بتخفي أي بوابة مش .my-gate — بنصلّحها هنا للصفحة دي بس */
-  html.my-pending #core-wall { visibility: visible !important; }
-</style>
+<link rel="stylesheet" href="style.css?v=1.0.0">
 </head>
 <body class="au-body">
 
@@ -156,18 +153,6 @@
 <script src="../shared/tenancy.js?v=3.99.2705"></script>
 <script src="api.js?v=1.0.0"></script>
 <script src="canvas.js?v=1.0.0"></script>
-<script type="module">
-  /* مكتبة العُقد — الملف نفسه بيسجّل window.AutomationNodes (NODES / catalog / sections / validate).
-     لو الملف مش موجود، الواجهة بتكمل بكتالوج احتياطي. */
-  import * as nodes from "./nodes/index.js";
-  /* عُقد التكاملات بتتسجّل ديناميكيًا من مجلدات nodes/integrations/ —
-     بنستنى ready عشان العدد الكامل (130) يكون جاهز قبل ما الواجهة تقرا الكتالوج */
-  try { if (nodes.ready) await nodes.ready; } catch (e) { /* بنكمل باللي اتسجّل */ }
-  var reg = window.AutomationNodes || {};
-  document.dispatchEvent(new CustomEvent("automation:nodes-ready", {
-    detail: { count: (reg.NODES || []).length, groups: (reg.GROUPS || []).length }
-  }));
-</script>
 <script src="app.js?v=1.0.0"></script>
 </body>
 </html>
