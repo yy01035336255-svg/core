@@ -8,6 +8,7 @@
 // count، وFirestore بيرجّع القيمة الجديدة في نفس الرد — فمفيش قراءة-ثم-كتابة.
 
 import { fsFetch } from "./firebase.ts";
+import { putDoc } from "./db.ts";
 
 export interface LimitEnv {
   FIREBASE_PROJECT_ID: string;
@@ -81,7 +82,20 @@ export async function hit(env: LimitEnv, rule: Rule): Promise<Verdict> {
     const count = Number((tr[0] && tr[0].integerValue) || 1);
     return { allowed: count <= rule.max, count, retryAfter };
   } catch (e) {
-    return { allowed: true, count: 0, retryAfter, degraded: true };
+    /* المستند لسه مش موجود (أول نداء في النافذة) أو Firestore رفض التحديث.
+       بنزرع العدّاد بقيمة 1 بدل ما نعدّي من غير عدّ — الحد لازم يشتغل من أول
+       نداء، وإلا أول عميل في النافذة بيعدّي على غير حسابه. */
+    try {
+      await putDoc(env, COLLECTION, key, {
+        scope: String(rule.scope),
+        id: String(rule.id).slice(0, 120),
+        count: 1,
+        expires_at: expiresAt,
+      });
+      return { allowed: 1 <= rule.max, count: 1, retryAfter };
+    } catch (e2) {
+      return { allowed: true, count: 0, retryAfter, degraded: true };
+    }
   }
 }
 
