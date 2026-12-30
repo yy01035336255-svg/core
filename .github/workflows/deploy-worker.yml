@@ -51,14 +51,18 @@ jobs:
         run: node workers/core/automation-deploy-check.mjs workers/dist/core.js
 
       - name: رفع الـWorker
+        id: upload
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACC: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
         run: |
           set -euo pipefail
+          # السر مش موجود في أسرار الريبو عن قصد (الريبو عام، والتوكن مش هيتحط فيه).
+          # الرفع بيحصل يدوي، فالـworkflow بيعدّي بهدوء وبيقول كده بدل ما يطلع أحمر.
           if [ -z "${CF_TOKEN:-}" ]; then
-            echo "::error::سر CLOUDFLARE_API_TOKEN مش موجود — مفيش رفع."
-            exit 1
+            echo "::notice::الرفع يدوي عن قصد — سر CLOUDFLARE_API_TOKEN مش في أسرار الريبو."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           RES=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core" \
             -H "Authorization: Bearer $CF_TOKEN" \
@@ -73,6 +77,7 @@ jobs:
           fi
 
       - name: إعادة ربط الـcron
+        if: steps.upload.outputs.skip != '1'
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACC: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
@@ -86,6 +91,7 @@ jobs:
           echo
 
       - name: تأكيد إن المسار بقى شغال
+        if: steps.upload.outputs.skip != '1'
         run: |
           set -uo pipefail
           for i in 1 2 3 4 5; do
