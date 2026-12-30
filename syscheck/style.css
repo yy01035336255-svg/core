@@ -1,6 +1,6 @@
 :root{
-    --bg:#fffcf5;--paper:var(--c-surface);--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
-    --line:#efe7d2;--line2:#ddd3b8;--yellow:var(--c-accent);--yellow2:#e6b800;--ysoft:#fff6d6;
+    --bg:#fffcf5;--paper:var(--c-surface,#fffaeb);--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
+    --line:#efe7d2;--line2:#ddd3b8;--yellow:var(--c-accent,#facc15);--yellow2:#e6b800;--ysoft:#fff6d6;
     --crit:#a51c1c;--high:#b4440b;--med:#8a6200;--low:#6f6858;--info:#5c5a52;
   }
   *{box-sizing:border-box}
@@ -30,7 +30,7 @@
   .check input{width:18px;height:18px;margin:4px 0 0;accent-color:var(--yellow2);flex:0 0 auto}
   .check label{margin:0;font-weight:400;font-size:13.5px}
   button{border:0;border-radius:11px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;line-height:1.4}
-  .primary{background:var(--ink);color:var(--c-bg);border:1.5px solid var(--ink)}
+  .primary{background:var(--ink);color:var(--c-bg,#fffdf7);border:1.5px solid var(--ink)}
   .ghost{background:var(--bg);color:var(--ink);border:1.5px solid var(--line2)}
   .dark{background:var(--ysoft);color:var(--ink);border:1.5px solid var(--ink)}
   button[disabled]{opacity:.55;cursor:default}
