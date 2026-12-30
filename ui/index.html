@@ -123,21 +123,8 @@
 </div>
 
 <script src="ui.js?v=1.0.0"></script>
-<script>
-  document.getElementById("demo-open").addEventListener("click", function () { CoreUI.modal.open("demo-modal"); });
-  document.getElementById("modal-save").addEventListener("click", function () {
-    CoreUI.modal.close("demo-modal");
-    CoreUI.toast("اتحفظ", "ok");
-  });
-  document.getElementById("demo-save").addEventListener("click", function () { CoreUI.toast("اتحفظ", "ok"); });
-  document.getElementById("demo-confirm").addEventListener("click", function () {
-    CoreUI.modal.confirm({ title: "حذف الصنف", body: "مش هينفع ترجّعه بعد كده.", ok: "احذف", danger: true })
-      .then(function (yes) { CoreUI.toast(yes ? "اتحذف" : "اتلغى", yes ? "bad" : ""); });
-  });
-  document.getElementById("demo-toast").addEventListener("click", function () { CoreUI.toast("ده تنبيه تجريبي"); });
-</script>
+<script src="app.js?v=1.0.0"></script>
 <script src="../shared/auth.js?v=1.0.1"></script>
 <script src="../shared/shell.js?v=1.0.1"></script>
-<script>if (window.CoreShell) CoreShell.mount({ name: "المكوّنات", logo: "../shared/logo.svg", hub: "../hub/" });</script>
 </body>
 </html>
