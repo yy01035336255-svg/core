@@ -147,7 +147,7 @@
     { id:"phone", g:"تحقق", name:"رقم تليفون", desc:"صيغة E164 والدولة والنوع.", path:"/v1/verify/phone",
       fields:[{k:"phone", label:"الرقم", def:"+201122826438"}] },
     { id:"jwt", g:"تحقق", name:"توكن JWT", desc:"يفك التوكن ويقيّم أمانه.", path:"/v1/verify/jwt",
-      fields:[{k:"token", label:"التوكن", def:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMiLCJuYW1lIjoiWW91c3NlZiJ9.abc123", long:true}] },
+      fields:[{k:"token", label:"التوكن", def:"", ph:"الصق التوكن هنا", long:true}] },
     { id:"bic", g:"تحقق", name:"SWIFT / BIC", desc:"صحة كود البنك والدولة.", path:"/v1/verify/swift-bic",
       fields:[{k:"bic", label:"الكود", def:"WBKPPLPP"}] },
     { id:"vin", g:"تحقق", name:"رقم شاسيه (VIN)", desc:"صحة الـ17 رقم ورقم التحقق.", path:"/v1/verify/vin",
@@ -227,6 +227,7 @@
         if (!f.num) el.setAttribute("dir", "ltr");
         if (f.num) el.setAttribute("inputmode", "numeric");
       }
+      if (f.ph) el.placeholder = f.ph;
       el.id = "f-" + f.k;
       el.dataset.k = f.k;
       el.dataset.num = f.num ? "1" : "";
