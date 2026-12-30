@@ -82,6 +82,80 @@
     });
   }
 
+
+  /* ============================================================
+     الدخول بجوجل: Firebase JS SDK (popup) → توكن Firebase، وبعدين
+     بنكتب الجلسة بنفس شكل cloud.js بالظبط عشان باقي التطبيق يشتغل زي ما هو.
+     ============================================================ */
+  var SKEY = "academy.session.v1";
+  var FB_VERSION = "10.12.2";
+  var fbPromise = null;
+
+  function fb() {
+    if (!fbPromise) {
+      fbPromise = Promise.all([
+        import("https://www.gstatic.com/firebasejs/" + FB_VERSION + "/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/" + FB_VERSION + "/firebase-auth.js")
+      ]).then(function (mods) {
+        var appMod = mods[0], authMod = mods[1];
+        var app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp({
+          apiKey: C.key(),
+          authDomain: "youssef-core.firebaseapp.com",
+          projectId: "youssef-core"
+        });
+        return { auth: authMod.getAuth(app), mod: authMod };
+      });
+    }
+    return fbPromise;
+  }
+
+  function writeSession(data) {
+    var prev = {};
+    try { prev = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { prev = {}; }
+    var now = Date.now();
+    var s = {
+      uid: data.uid || prev.uid || "",
+      email: String(data.email || prev.email || "").toLowerCase(),
+      name: data.name || prev.name || "",
+      role: prev.role || "student",
+      idToken: data.idToken,
+      refreshToken: "",
+      expiresAt: now + (Number(data.expiresIn || 3000) * 1000),
+      at: now
+    };
+    try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+
+  function currentFbUser() {
+    return fbPromise ? fbPromise.then(function (x) { return x.auth.currentUser; }).catch(function () { return null; }) : Promise.resolve(null);
+  }
+
+  /* التوكن بيخلص بعد ساعة — بنجدده من SDK بهدوء */
+  function refreshSession() {
+    return currentFbUser().then(function (u) {
+      if (!u) return false;
+      return u.getIdToken(true).then(function (idToken) {
+        writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
+        return true;
+      }, function () { return false; });
+    });
+  }
+
+  function loginWithGoogle() {
+    return fb().then(function (x) {
+      var provider = new x.mod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      return x.mod.signInWithPopup(x.auth, provider);
+    }).then(function (res) {
+      var u = res.user;
+      return u.getIdToken().then(function (idToken) {
+        writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
+        return C.me().then(toUser, function () { return { name: u.displayName || "", email: u.email || "" }; });
+      });
+    });
+  }
+
   window.AcademyBackend = {
     local: false,
     links: { home: "../", sections: "../#/sections", favorites: "../#/fav", login: "../#/login", assistant: "" },
@@ -144,6 +218,7 @@
     register: function (name, email, password) {
       return C.signUp(email, password, name).then(function () { return C.me().then(toUser); });
     },
+    loginWithGoogle: function () { return loginWithGoogle(); },
     forgot: function (email) {
       var url = "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" + encodeURIComponent(C.key());
       return fetch(url, {
@@ -186,5 +261,42 @@
   if (typeof window.addEventListener === "function") {
     window.addEventListener("hashchange", trackHash);
     setTimeout(trackHash, 1500);
+  }
+
+  /* زرار «الدخول بجوجل» فوق حقول الإيميل — عنصر واحد بنفس كلاسات الأزرار الموجودة */
+  function paintGoogle() {
+    try {
+      if (!/login/i.test(String(location.hash || ""))) return;
+      var email = document.querySelector("#a-email");
+      if (!email || document.getElementById("gbtn")) return;
+      var box = email.closest("label") || email.parentElement;
+      if (!box || !box.parentElement) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.id = "gbtn";
+      b.className = "btn";
+      b.style.marginBottom = "10px";
+      b.textContent = "الدخول بجوجل";
+      b.addEventListener("click", function () {
+        b.disabled = true;
+        b.textContent = "بيتم الدخول…";
+        loginWithGoogle().then(function () {
+          location.hash = "";
+          location.reload();
+        }, function (e) {
+          b.disabled = false;
+          b.textContent = "الدخول بجوجل";
+          var err = document.querySelector(".err") || document.querySelector("[role=alert]");
+          if (err) err.textContent = (e && e.message) || "تعذر الدخول بجوجل";
+        });
+      });
+      box.parentElement.insertBefore(b, box);
+    } catch (e) {}
+  }
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("hashchange", function () { setTimeout(paintGoogle, 300); });
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(paintGoogle, 600); });
+    setTimeout(paintGoogle, 800);
+    setInterval(paintGoogle, 1200);
   }
 })();
