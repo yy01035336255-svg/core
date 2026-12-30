@@ -451,7 +451,7 @@
       + '</div>'
       + '<p id="core-wall-msg" style="margin:14px 0 0;font-size:13px;color:#a3271f;min-height:18px"></p>'
       + '</div>'
-      + '<p style="margin:18px 0 0;font-size:12px;color:#8a8577">جلسة واحدة تفتح اللوحة وكل أدواتها على جهازك.</p>'
+      + '<p style="margin:18px 0 0;font-size:12px;color:#5c5748">جلسة واحدة تفتح اللوحة وكل أدواتها على جهازك.</p>'
       + '</div>';
 
     /* لو فيه بوابة قديمة على الصفحة، اتشال — البوابة الجديدة هي اللي تبان */
