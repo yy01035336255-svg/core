@@ -52,7 +52,14 @@ jobs:
             echo "مفيش تغيير"
             exit 0
           fi
-          git commit -m "تقرير يومي: $(date -u +%Y-%m-%d) [skip ci]"
+          # التاريخ من الملف نفسه مش من ساعة الكوميت: الـworkflow بيشتغل ٢٢:٠٠ UTC
+          # = نص الليل بتوقيت القاهرة، فـ`date -u` كان بيكتب يوم والتقرير جواه يوم تاني.
+          REPORT_DATE="$(node -e "process.stdout.write(String(require('./reports/daily/latest.json').date||'').slice(0,10))")"
+          if [ -z "$REPORT_DATE" ]; then
+            echo "::error::latest.json مفيهوش date — مش هعمل كوميت بتاريخ غلط."
+            exit 1
+          fi
+          git commit -m "تقرير يومي: ${REPORT_DATE} [skip ci]"
           for i in 1 2 3; do
             git pull --rebase --autostash origin main || true
             if git push origin HEAD:main; then
