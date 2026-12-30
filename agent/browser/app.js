@@ -295,7 +295,15 @@
   function paint(out) {
     (out.steps || []).forEach(function (row) {
       var node = stepNode(row.i);
-      if (!node) return;
+      if (!node) {
+        node = document.createElement("li");
+        node.className = "br-step";
+        node.setAttribute("data-i", row.i);
+        node.setAttribute("data-state", "wait");
+        node.innerHTML = '<div class="br-step__head"><span class="br-step__i">' + (row.i + 1) +
+          "</span><span>" + esc(row.label || row.type) + '</span><span class="br-step__state">—</span></div>';
+        $("br-steps").appendChild(node);
+      }
       var tone = row.blocked ? "blocked" : (row.ok ? "ok" : "bad");
       node.setAttribute("data-state", tone);
       var stateText = row.blocked ? "محتاج تأكيد" : (row.ok ? "تم" : "فشل");
@@ -340,7 +348,7 @@
         var pending = (out.steps || []).length;
         if (pending !== state.lastStep) {
           state.lastStep = pending;
-          $("br-run-note").textContent = "شغّال… خلص " + pending + " خطوة من " + job.steps.length;
+          $("br-run-note").textContent = "شغّال… خلص " + pending + " خطوة" + (job.steps && job.steps.length ? " من " + job.steps.length : "") + ".";
         }
         schedule();
       })
@@ -442,9 +450,27 @@
   $("br-confirm-go").addEventListener("click", confirmRun);
   $("br-token-save").addEventListener("click", function () { setToken($("br-token").value); });
 
+  function watch(id) {
+    if (!id) return null;
+    state.job = { id: String(id), steps: [], title: "تشغيل " + id, command: "" };
+    state.out = null;
+    state.startedAt = Date.now();
+    state.shots = {};
+    $("br-run-card").hidden = false;
+    $("br-run-title").textContent = "تشغيل " + id;
+    $("br-run-note").textContent = "بقرا حالة التشغيل…";
+    $("br-steps").innerHTML = "";
+    $("br-final").hidden = true;
+    $("br-confirm").hidden = true;
+    say("بقرا", "warn");
+    poll();
+    return state.job.id;
+  }
+
   window.CoreBrowser = {
     plan: planText,
     run: run,
+    watch: watch,
     confirm: confirmRun,
     history: renderHistory,
     status: function () { return state.out; }
