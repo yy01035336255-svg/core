@@ -17,6 +17,7 @@
 
   var B = window.CoreBridge;
   if (!B) return;
+  if (window.CORE_LEGACY_AGENTCONTROL_ENABLED !== true) return;
 
   var store = B.store;
 
