@@ -1,0 +1,18 @@
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.sk-wrap{max-width:900px;margin:0 auto;padding:14px}
+.sk-form{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-bottom:10px}
+@media(max-width:560px){.sk-form{grid-template-columns:1fr 1fr}}
+.sk-in{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:9px 11px;width:100%;box-sizing:border-box}
+.sk-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--my-accent);color:#fff}
+.sk-btn--g{background:transparent;color:var(--my-accent);border-color:var(--my-line)}
+.sk-btn--sm{padding:5px 10px;font-size:.8rem}
+.sk-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.sk-table th,.sk-table td{padding:7px 9px;border-bottom:1px solid var(--my-line);text-align:right;white-space:nowrap}
+.sk-table thead th{font-size:.78rem;color:var(--my-muted);font-weight:800}
+.sk-num{font-variant-numeric:tabular-nums;text-align:center}
+.sk-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--my-accent) 12%,transparent);color:var(--my-accent)}
+.sk-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
+.sk-hint{font-size:.78rem;color:var(--my-muted);margin:8px 0 0}
+.sk-out{font-size:1.15rem;font-weight:800;color:var(--my-accent);margin-top:8px}
+.sk-empty{color:var(--my-muted);font-size:.85rem;padding:10px 0}
+.sk-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
