@@ -360,6 +360,11 @@
   function boot() {
     wire();
     if (!token()) { showLogin(); return; }
+    /* فيه جلسة: كارت الدخول يتشال لو كان ظاهر من محاولة قديمة */
+    var card = $("login-card");
+    if (card) card.hidden = true;
+    var work = $("work-card");
+    if (work) work.hidden = false;
     loadLimit();
   }
 
