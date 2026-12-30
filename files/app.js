@@ -207,7 +207,7 @@
     var dhtml = document.getElementById("fs-d-html");
     if (dhtml) dhtml.addEventListener("click", function () {
       var last = read("files.last", { text: "", name: "ملف" });
-      var doc = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><title>نص الملف</title><style>body{font-family:system-ui;line-height:1.9;padding:24px;max-width:800px;margin:auto}</style></head><body><pre style=\"white-space:pre-wrap\">" + esc(last.text || "") + "</pre></body></html>";
+      var doc = "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>نص الملف</title><style>body{font-family:system-ui;line-height:1.9;padding:24px;max-width:800px;margin:auto}</style></head><body><pre style=\"white-space:pre-wrap\">" + esc(last.text || "") + "</pre></body></html>";
       download(doc, "نص-الملف.html", "text/html");
     });
     var libFile = document.getElementById("fs-lib-file");
