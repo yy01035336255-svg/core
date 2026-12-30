@@ -58,8 +58,8 @@ const PAGES = {
 function render() {
   const [key, arg] = location.hash.slice(1).split('/'), [title, html] = PAGES[key] || PAGES[''];
   $('#top').innerHTML = user && !key ? homeTop() : user ? `<button class="round" data-act="${key ? 'back' : 'settings'}" aria-label="${key ? 'رجوع' : 'الإعدادات'}">${svg(I[key ? 'back' : 'gear'])}</button><h1>${title}</h1>${LOGO}` : '';
-  view.innerHTML = user ? html(arg && decodeURIComponent(arg)) : `<div class="card empty">${LOGO}<h2>تم تسجيل الخروج</h2><button class="btn gold" data-act="login">تسجيل الدخول</button></div>`;
-  navBar(key);
+  view.innerHTML = user || window.PUBLIC?.includes(key) ? html(arg && decodeURIComponent(arg)) : window.authView ? authView() : `<div class="card empty">${LOGO}<h2>تم تسجيل الخروج</h2><button class="btn gold" data-act="login">تسجيل الدخول</button></div>`;
+  navBar(key); $('#nav').hidden = !user;
 }
 async function load() {
   view.innerHTML = '<div class="card empty">جار التحميل…</div>';

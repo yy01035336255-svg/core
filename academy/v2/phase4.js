@@ -39,4 +39,4 @@ wrap('', h => h.replace('شاهد تقدمك', 'تقدمك ' + overall() + '%'))
 // رابط لوحة التحكم: للمسؤول فقط (محلياً: على جهاز التطوير فقط)
 const isAdmin = () => API.local ? ['localhost', '127.0.0.1'].includes(location.hostname) : user?.role === 'admin';
 wrap('settings', h => isAdmin() ? h + '<a class="btn gold" style="display:block;text-align:center" href="admin.html">لوحة التحكم</a>' : h);
-load();
+

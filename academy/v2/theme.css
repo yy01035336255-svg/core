@@ -14,3 +14,6 @@ body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;background:#e9ecf6}but
 .chips [aria-pressed=true]{background:#4f46e5;color:#fff;border-color:#4f46e5}.bar i{background:linear-gradient(90deg,#4f46e5,#14b8a6)}.bar b{background:#f4f6fc}
 input:not([type=checkbox]):not([type=radio]),select{border-radius:14px;min-height:44px}.sw input{accent-color:#4f46e5}pre{background:#0f1535}
 .banner .robot{width:128px;height:134px}.banner h2{font-size:18px}
+.text{white-space:pre-wrap;line-height:1.9;margin-block:10px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.locked{border:1px dashed var(--line);border-radius:12px;padding:3px 14px;opacity:.6;margin-top:6px}.streak{display:flex;justify-content:space-around}
+#nav[hidden]{display:none}

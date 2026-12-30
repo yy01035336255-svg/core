@@ -137,12 +137,106 @@
     },
     grade: function (quizId, answers) { return call("grading", { method: "POST", body: { quizId: quizId, answers: answers } }); },
     trackLibrary: function (itemId) { return call("library-open", { method: "POST", body: { itemId: itemId } }); },
+    login: function (email, password) { return C.signIn(email, password).then(function () { return C.me().then(toUser); }); },
+    register: function (name, email, password) { return C.signUp(email, password, name).then(function () { return C.me().then(toUser); }); },
+    forgot: function (email) {
+      var url = "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" + encodeURIComponent(C.key());
+      return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestType: "PASSWORD_RESET", email: String(email || "").trim() }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error((d && d.error && d.error.message) || "reset_failed"); return { ok: true }; }); });
+    },
     saveState: function (s) {
       if (!C.session()) return Promise.reject(norm("sign_in_required"));
       var done = (s && s.done) ? Object.keys(s.done).length : 0;
       var quiz = (s && s.quiz) ? Object.keys(s.quiz).length : 0;
       var stats = { lessonsDone: done, pathsDone: 0, certs: 0, examsDone: quiz, score: 0 };
       return C.saveProgress(JSON.stringify(s), stats).then(function () {}, function (e) { throw norm(e); });
+    }
+  };
+
+  /* ============================================================
+     لوحة التحكم: العقد الجديد window.AcademyBackend.admin
+     كل دالة موجودة هنا ليها endpoint حقيقي. أي دالة مش موجودة
+     (setLevel · assignTeacher · saveAssistant · saveContent)
+     متعرّفةش عن قصد، فالزر بتاعها بيفضل معطّل زي ما العقد بيقول.
+     ============================================================ */
+  function mapUserRow(u) {
+    var lv = (u && u.level) || {};
+    return {
+      id: String(u.uid || ""),
+      name: u.name || "",
+      email: u.email || "",
+      role: u.role === "owner" ? "admin" : (u.role || "student"),
+      level: lv.label || "",
+      status: "نشط",
+      joinedAt: String(u.createdAt || "").slice(0, 10),
+      lastSeen: String(u.lastSeenAt || "").slice(0, 16).replace("T", " ")
+    };
+  }
+  var TARGET_SCOPE = { "الكل": "all", "كل الطلاب": "students", "الطلاب": "students", "المدرسون": "teachers", "المدرسين": "teachers" };
+
+  window.AcademyBackend.admin = {
+    listUsers: function () {
+      return call("users", { query: { size: 200, role: "all" } }).then(function (d) {
+        return (d.users || []).map(mapUserRow);
+      });
+    },
+    getUser: function (id) {
+      return call("users", { query: { size: 200, role: "all" } }).then(function (d) {
+        var row = (d.users || []).filter(function (u) { return String(u.uid) === String(id); })[0];
+        if (!row) throw new Error("user_not_found");
+        var out = mapUserRow(row);
+        out.lessonsDone = Number((row.stats && row.stats.lessonsDone) || 0);
+        out.progress = null;
+        out.courses = [];
+        out.quizzes = [];
+        out.partial = true;
+        return out;
+      });
+    },
+    setRole: function (id, role) {
+      var next = role === "teacher" ? "teacher" : "student";
+      return call("set-role", { method: "POST", body: { uid: String(id), role: next } });
+    },
+    resetProgress: function (id) { return call("reset-progress", { method: "POST", body: { uid: String(id) } }); },
+    deleteUser: function (id) { return call("delete-user", { method: "POST", body: { uid: String(id) } }); },
+    sendNotification: function (n) {
+      n = n || {};
+      var scope = TARGET_SCOPE[String(n.target || "").trim()] || "all";
+      return call("notifications", { method: "POST", body: { title: n.title || "", body: n.body || "", scope: scope } });
+    },
+    listNotifications: function () {
+      return call("notifications", {}).then(function (d) {
+        return (d.notifications || []).map(function (x) {
+          return { title: x.title || "", target: x.scope || "all", date: String(x.at || "").slice(0, 16).replace("T", " "), status: x.read ? "مقروء" : "مرسل" };
+        });
+      });
+    },
+    listLog: function () {
+      return call("activity", {}).then(function (d) {
+        return (d.activity || []).map(function (x) {
+          return {
+            by: x.actorEmail || "",
+            action: x.kind || "",
+            target: (x.detail && (x.detail.uid || x.detail.id || x.detail.email)) || "",
+            date: String(x.at || "").slice(0, 16).replace("T", " "),
+            result: "تم"
+          };
+        });
+      });
+    },
+    uploadFile: function (file) {
+      return new Promise(function (resolve, reject) {
+        if (!file) { reject(new Error("file_required")); return; }
+        var reader = new FileReader();
+        reader.onload = function () {
+          var m = /^data:([^;,]+);base64,(.*)$/.exec(String(reader.result || ""));
+          if (!m) { reject(new Error("file_read_failed")); return; }
+          call("uploads", { method: "POST", body: { name: file.name || "file", mime: m[1], data: m[2] } })
+            .then(function (d) { resolve(d.url); }, reject);
+        };
+        reader.onerror = function () { reject(new Error("file_read_failed")); };
+        reader.readAsDataURL(file);
+      });
     }
   };
 

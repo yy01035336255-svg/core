@@ -14,9 +14,9 @@ const COL = {
   sections: ['الأقسام', [['title', 'الاسم'], ['desc', 'الوصف', 'area'], ['icon', 'الأيقونة'], ['image', 'رابط الصورة'], ['level', 'المستوى', LV]]],
   paths: ['المسارات', [['title', 'اسم المسار'], ['section', 'القسم', 'sections'], ['topics', 'الموضوعات (سطر لكل موضوع)', 'list']]],
   courses: ['الدورات', [['title', 'الاسم'], ['desc', 'الوصف', 'area'], ['section', 'القسم', 'sections'], ['level', 'المستوى', LV], ['category', 'التصنيف'], ['trainer', 'المدرب'], ['image', 'رابط الصورة'], ['goals', 'الأهداف', 'list'], ['skills', 'المهارات', 'list'], ['requires', 'المتطلبات', 'list']]],
-  lessons: ['الدروس', [['title', 'الاسم'], ['course', 'الدورة', 'courses'], ['unit', 'الوحدة'], ['desc', 'الوصف', 'area'], ['video', 'رابط الفيديو الداخلي'], ['url', 'رابط المنصة الخارجية'], ['embed', 'رابط التضمين'], ['platform', 'اسم المصدر'], ['thumb', 'الصورة المصغرة'], ['duration', 'المدة']]],
-  library: ['المكتبة', [['title', 'العنوان'], ['type', 'النوع', TYPES], ['category', 'التصنيف'], ['section', 'القسم', 'sections'], ['desc', 'الوصف', 'area'], ['url', 'الرابط'], ['image', 'رابط الصورة']]],
-  quizzes: ['الاختبارات', [['title', 'الاسم'], ['course', 'الدورة', 'courses'], ['points', 'درجة كل سؤال'], ['qa', 'الأسئلة: السؤال | خيار | *الخيار الصحيح', 'list']]],
+  lessons: ['الدروس', [['title', 'الاسم'], ['course', 'الدورة', 'courses'], ['unit', 'الوحدة'], ['desc', 'الوصف', 'area'], ['body', 'شرح الدرس المكتوب', 'area'], ['code', 'مثال الكود', 'area'], ['video', 'رابط الفيديو الداخلي'], ['url', 'رابط المنصة الخارجية'], ['embed', 'رابط التضمين'], ['platform', 'اسم المصدر'], ['thumb', 'الصورة المصغرة'], ['duration', 'المدة']]],
+  library: ['المكتبة', [['title', 'العنوان'], ['type', 'النوع', TYPES], ['category', 'التصنيف'], ['section', 'القسم', 'sections'], ['desc', 'الوصف', 'area'], ['url', 'الرابط'], ['body', 'الشرح المكتوب', 'area'], ['code', 'الكود', 'area'], ['image', 'رابط الصورة']]],
+  quizzes: ['الاختبارات', [['title', 'الاسم'], ['course', 'الدورة', 'courses'], ['points', 'درجة كل سؤال'], ['practice', 'تدريب ذاتي (الإجابات تنشر)', ['نعم', 'لا']], ['qa', 'الأسئلة: السؤال | خيار | *الخيار الصحيح', 'list']]],
   banners: ['البانرات', [['title', 'العنوان'], ['text', 'الوصف', 'area'], ['image', 'رابط الصورة']]],
   projects: ['المشاريع', [['title', 'الاسم'], ['desc', 'الوصف', 'area'], ['section', 'القسم', 'sections'], ['level', 'المستوى', LV], ['skills', 'المهارات', 'list'], ['requires', 'المتطلبات', 'list'], ['steps', 'خطوات التنفيذ', 'list'], ['result', 'النتيجة المطلوبة', 'area']]]
 };
@@ -27,19 +27,19 @@ function toDraft(c) { // تسطيح content.json للتحرير مع الحفا�
   for (const { groups, hidden, ...s } of c.sections || []) { d.sections.push({ ...pub(s), published: !hidden }); (groups || []).forEach(g => d.paths.push(pub({ ...g, section: s.id }))); }
   for (const { units, ...x } of c.courses || []) { d.courses.push(pub(x)); (units || []).forEach(u => u.lessons.forEach(l => d.lessons.push(pub({ ...l, course: x.id, unit: u.title })))); }
   for (const k of ['library', 'banners', 'projects']) d[k] = (c[k] || []).map(pub);
-  d.quizzes = (c.quizzes || []).map(q => pub({ ...q, qa: q.qa || (q.questions || []).map(x => [x.q, ...x.options].join(' | ')) }));
+  d.quizzes = (c.quizzes || []).map(q => pub({ ...q, qa: q.qa || (q.questions || []).map((x, i) => [x.q, ...x.options.map((o, j) => q.answers?.[i] === j ? '*' + o : o)].join(' | ')) }));
   return d;
 }
 function toContent(d) { // نسخة النشر: بدون المسودات وبدون الإجابات الصحيحة
   const on = k => d[k].filter(x => x.published).map(({ published, ...x }) => x);
-  const c = { ...base }; delete c.draft;
+  const c = { ...base, certificate: d.cert || base.certificate || { style: 'classic' } }; delete c.draft;
   c.sections = on('sections').map((s, i) => ({ ...s, order: i + 1, groups: on('paths').filter(p => p.section === s.id).map(p => ({ title: p.title, topics: p.topics || [] })) }));
   c.courses = on('courses').map((x, i) => {
     const units = []; on('lessons').filter(l => l.course === x.id).forEach(({ course, unit, ...l }) => { const t = unit || 'الدروس'; let u = units.find(u => u.title === t); if (!u) units.push(u = { title: t, lessons: [] }); u.lessons.push(l); });
     return { ...x, order: i + 1, units };
   });
   c.library = on('library'); c.banners = on('banners'); c.projects = on('projects');
-  c.quizzes = on('quizzes').filter(q => c.courses.some(x => x.id === q.course)).map(({ qa, ...q }) => ({ ...q, questions: (qa || []).map(r => { const [t, ...o] = r.split('|').map(v => v.trim()); return { q: t, options: o.map(v => v.replace(/^\*/, '')) }; }) }));
+  c.quizzes = on('quizzes').filter(q => c.courses.some(x => x.id === q.course)).map(({ qa, ...q }) => ({ ...q, questions: (qa || []).map(r => { const [t, ...o] = r.split('|').map(v => v.trim()); return { q: t, options: o.map(v => v.replace(/^\*/, '')) }; }), answers: q.practice === 'نعم' || q.practice === true ? (qa || []).map(r => r.split('|').slice(1).findIndex(v => v.trim().startsWith('*'))) : undefined }));
   return c;
 }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { msg('تعذر حفظ المسودة على الجهاز'); } };
@@ -49,7 +49,7 @@ const badUrl = u => u && !/^(https?:\/\/[^\s]+\.[^\s]+|(?![a-z]+:|\/\/)[^\s]+)$/
 function invalid(k, x) {
   if (!x.title?.trim()) return 'الاسم مطلوب';
   for (const f of ['url', 'video', 'embed', 'image', 'thumb']) if (badUrl(x[f])) return 'رابط غير صالح: ' + f;
-  if (k === 'lessons' && x.published && !(x.video || x.url || x.embed)) return 'لا يمكن نشر درس بلا مصدر';
+  if (k === 'lessons' && x.published && !(x.video || x.url || x.embed || x.body)) return 'لا يمكن نشر درس بلا مصدر';
   if (['lessons', 'quizzes'].includes(k) && !x.course) return 'اختر الدورة';
   if (k === 'paths' && !x.section) return 'اختر القسم';
   if (k === 'quizzes' && x.published && !(x.qa?.length && x.qa.every(r => { const p = r.split('|').map(v => v.trim()); return p.length >= 3 && p.filter(v => v.startsWith('*')).length === 1; }))) return 'كل سؤال يحتاج خيارين على الأقل وإجابة صحيحة واحدة بعلامة *';
@@ -84,7 +84,7 @@ async function check() {
         if (x.published && k === 'courses' && !published('lessons').some(l => l.course === x.id)) add('محتوى ناقص', at, 'عالية', 'دورة منشورة بلا دروس', 'أضف درساً منشوراً');
         if (x.published && k === 'sections' && !published('courses').some(c => c.section === x.id)) add('قسم فارغ', at, 'منخفضة', 'لا توجد دورات', 'أضف دورة');
         if (k === 'courses' && !x.section) add('غير مرتبط', at, 'متوسطة', 'دورة بلا قسم', 'اختر القسم');
-        if (k === 'library' && !(x.url && x.type && x.desc)) add('مكتبة', at, 'متوسطة', 'الرابط أو النوع أو الوصف ناقص', 'أكمل البيانات');
+        if (k === 'library' && !((x.url || x.body) && x.type && x.desc)) add('مكتبة', at, 'متوسطة', 'الرابط أو النوع أو الوصف ناقص', 'أكمل البيانات');
         for (const f of ['image', 'thumb', 'video', 'url']) if (x[f] && !badUrl(x[f]) && !/^https?:/i.test(x[f]) && !(await fetch(x[f], { method: 'HEAD' })).ok) add('ملف مفقود', at, 'عالية', x[f], 'ضع الملف أو صحح المسار');
       } catch (e) { add('خطأ فحص', at, 'متوسطة', e.message, 'راجع العنصر'); }
     } }
@@ -106,8 +106,8 @@ const PAGES = {
 };
 const key = () => PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'sections';
 function render() {
-  if (!ok) return; const k = key();
-  $('#side').innerHTML = Object.entries(PAGES).map(([p, [t]]) => `<a href="#${p}" ${p === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><path d="${IC[p] || 'M5 5h14v14H5z'}"/></svg>${t}</a>`).join('');
+  if (!ok || !D) return; const k = key();
+  $('#side').innerHTML = Object.entries(PAGES).filter(([p]) => p !== 'user').map(([p, [t]]) => `<a href="#${p}" ${p === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24"><path d="${IC[p] || 'M5 5h14v14H5z'}"/></svg>${t}</a>`).join('');
   main.innerHTML = `<h1>${PAGES[k][0]}</h1>${PAGES[k][1]()}`;
 }
 const confirmBox = (text, a) => { dlg.innerHTML = `<h1>تأكيد</h1><p>${text}</p><div class="bar"><button class="pri" data-a="${a}">تأكيد</button><button data-a="close">إلغاء</button></div>`; if (!dlg.open) dlg.showModal(); };
@@ -131,7 +131,7 @@ document.addEventListener('click', async e => {
   if (a === 'dopub' && await allowed()) { dlg.close(); download('content.json', JSON.stringify(toContent(D), null, 1)); }
   if (a === 'backup') download('content-backup.json', JSON.stringify({ draft: D }, null, 1));
   if (a === 'drop') confirmBox('ستفقد كل التعديلات غير المنشورة', 'dodrop');
-  if (a === 'dodrop') { dlg.close(); change(() => D = toDraft(base), 'ألغيت المسودة'); }
+  if (a === 'dodrop') { dlg.close(); change(() => D = { ...toDraft(base), cert: base.certificate || { style: 'classic' } }, 'ألغيت المسودة'); }
   if (a === 'csv') download('stats.csv', '\ufeffالمؤشر,القيمة\n' + stats().map(([t, v]) => `${t},${v ?? 'لا تتوفر بيانات'}`).join('\n'), 'text/csv');
   if (a === 'check') check();
   if (a === 'uipub') confirmBox('عدد النصوص المعدلة: ' + leaves(uiDraft).filter(([, v], n) => v !== leaves(ui)[n][1]).length, 'douipub');
@@ -139,7 +139,7 @@ document.addEventListener('click', async e => {
   if (a === 'uidrop') { uiDraft = structuredClone(ui); localStorage.removeItem('academy_ui_draft'); render(); }
 });
 document.addEventListener('submit', e => {
-  e.preventDefault(); const f = e.target, k = f.dataset.k, v = Object.fromEntries(new FormData(f));
+  e.preventDefault(); const f = e.target, k = f.dataset.k, v = Object.fromEntries(new FormData(f)); if (!k) return;
   const old = D[k].find(x => x.id === f.dataset.id), x = { ...old, id: old?.id || uid() };
   for (const [n, , y] of COL[k][1]) x[n] = y === 'list' ? split(v[n]) : v[n].trim();
   x.published = !!v.published; const er = invalid(k, x); if (er) return $('#err').textContent = er;
@@ -168,6 +168,6 @@ addEventListener('hashchange', () => { filter = { q: '', p: '' }; render(); });
     ok = await allowed(); if (!ok) return main.innerHTML = '<div class="box">غير مصرح لك بدخول لوحة التحكم.</div>';
     base = await (await fetch('content.json', { cache: 'no-store' })).json();
     let saved; try { saved = JSON.parse(localStorage.getItem(KEY)); const u = JSON.parse(localStorage.getItem('academy_ui_draft')); if (u) ({ ui, uiDraft } = u); } catch {}
-    D = saved || toDraft(base); $('#who').textContent = API.local ? 'مسؤول محلي' : 'مسؤول'; render();
+    D = saved || toDraft(base); D.cert ||= base.certificate || { style: 'classic' }; $('#who').textContent = API.local ? 'مسؤول محلي' : 'مسؤول'; render();
   } catch { main.innerHTML = '<div class="box">تعذر تحميل المحتوى. أعد تحميل الصفحة.</div>'; }
 })();
