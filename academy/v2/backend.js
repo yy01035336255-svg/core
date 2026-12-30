@@ -137,6 +137,31 @@
     },
     grade: function (quizId, answers) { return call("grading", { method: "POST", body: { quizId: quizId, answers: answers } }); },
     trackLibrary: function (itemId) { return call("library-open", { method: "POST", body: { itemId: itemId } }); },
+    /* الدخول: Firebase Auth نفسه اللي شغال في الأكاديمية */
+    login: function (email, password) {
+      return C.signIn(email, password).then(function () { return C.me().then(toUser); });
+    },
+    register: function (name, email, password) {
+      return C.signUp(email, password, name).then(function () { return C.me().then(toUser); });
+    },
+    forgot: function (email) {
+      var url = "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" + encodeURIComponent(C.key());
+      return fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestType: "PASSWORD_RESET", email: String(email || "").trim() })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) {
+            var code = (d && d.error && d.error.message) || "reset_failed";
+            var e = new Error(code === "EMAIL_NOT_FOUND" ? "مفيش حساب بالإيميل ده" : code);
+            e.status = r.status === 400 ? 0 : r.status;
+            throw e;
+          }
+          return { ok: true };
+        });
+      });
+    },
     saveState: function (s) {
       if (!C.session()) return Promise.reject(norm("sign_in_required"));
       var done = (s && s.done) ? Object.keys(s.done).length : 0;
