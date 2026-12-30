@@ -64,6 +64,31 @@ async function findBySlug(env: any, slug: string): Promise<Record<string, any> |
   return rows[0] || null;
 }
 
+/* تسليم من موقع منشور لسه ما اتعمله فورم: بنعمل الفورم تلقائيًا وبنحفظ الرد،
+   عشان طلب العميل ما يضيعش. محمي بحد يومي وبحد لكل IP، وبيتعلّم auto_created. */
+const AUTO_CREATE_PER_DAY = 20;
+const AUTO_CREATE_PER_IP = 5;
+const FIELD_LABELS: Record<string, string> = {
+  name: "الاسم", phone: "الموبايل", mobile: "الموبايل", order: "الطلب", note: "ملاحظات",
+  notes: "ملاحظات", message: "الرسالة", email: "الإيميل", address: "العنوان", city: "المدينة",
+  date: "التاريخ", time: "الميعاد", qty: "الكمية", total: "الإجمالي", product: "المنتج",
+};
+
+function fieldsFromBody(body: Record<string, any>): Array<{ key: string; label: string; type: string; required: boolean }> {
+  const out: Array<{ key: string; label: string; type: string; required: boolean }> = [];
+  for (const raw of Object.keys(body)) {
+    if (out.length >= 12) break;
+    if (raw === "action" || raw === "slug") continue;
+    const key = String(raw).replace(/[^a-z0-9_]/gi, "").slice(0, 40);
+    if (!key) continue;
+    const lower = key.toLowerCase();
+    const type = lower.indexOf("email") > -1 ? "email"
+      : (lower.indexOf("phone") > -1 || lower === "mobile" || lower === "tel") ? "tel" : "text";
+    out.push({ key, label: FIELD_LABELS[lower] || key, type, required: false });
+  }
+  return out;
+}
+
 export default async function forms(req: Request, env: any, ctx: FormCtx): Promise<Response> {
   if (req.method === "OPTIONS") return preflight();
   const url = new URL(req.url);
@@ -101,8 +126,27 @@ export default async function forms(req: Request, env: any, ctx: FormCtx): Promi
   if (action === "submit") {
     const slug = cleanSlug(body.slug);
     if (!slug) return formPosted ? html(formPage({ name: "الفورم", slug: "", fields: [] }, "مفيش فورم باللينك ده."), 404) : json({ error: "missing_slug" }, 400);
-    const form = await findBySlug(env, slug);
-    if (!form) return formPosted ? html(formPage({ name: "الفورم", slug: "", fields: [] }, "مفيش فورم باللينك ده."), 404) : json({ error: "not_found" }, 404);
+    let form = await findBySlug(env, slug);
+    if (!form) {
+      /* مفيش فورم بالسلاج ده = تسليم من موقع منشور. بنعمله فورم تلقائيًا
+         وبنحفظ الرد، بدل ما الطلب يضيع. الحدود بتمنع أي حد يملّي الداتابيز. */
+      const owner = String(env.OWNER_APP_UID || "");
+      if (!owner) return formPosted ? html(formPage({ name: "الفورم", slug: "", fields: [] }, "مفيش فورم باللينك ده."), 404) : json({ error: "not_found" }, 404);
+      const dayCap = await hit(env, { scope: "form_auto_day", id: "day", windowSec: 86400, max: AUTO_CREATE_PER_DAY });
+      const ipCap = await hit(env, { scope: "form_auto_ip", id: ctx.ip, windowSec: 3600, max: AUTO_CREATE_PER_IP });
+      if (!dayCap.allowed || !ipCap.allowed) {
+        return formPosted ? html(formPage({ name: "الفورم", slug: "", fields: [] }, "مفيش فورم باللينك ده."), 404) : json({ error: "not_found" }, 404);
+      }
+      form = await createDoc(env, "user_forms", {
+        user_id: owner,
+        name: "فورم " + slug,
+        slug,
+        fields: fieldsFromBody(body),
+        is_open: true,
+        auto_created: true,
+        created_at: nowISO(),
+      });
+    }
     const name = String(form.name || "");
     const fields = Array.isArray(form.fields) ? form.fields : [];
     if (form.is_open !== true) return formPosted ? html(formPage({ name, slug: "", fields: [] }, "الفورم مقفول — مش بياخد ردود."), 403) : json({ error: "form_closed" }, 403);
