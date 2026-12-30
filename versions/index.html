@@ -7,6 +7,10 @@
 <title>النسخ Mr Youssef</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
 <style>
+/* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
+a{position:relative}
+a::after{content:"";position:absolute;inset:-5px -4px}
+
   :root{--line:#eee0b8;--ink:#2b2617;--mut:#6b7280;--ok:#2563eb}
   *{box-sizing:border-box}
   body{margin:0;background:#fffdf7;color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
