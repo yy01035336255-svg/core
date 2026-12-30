@@ -820,3 +820,28 @@
     else boot();
   }
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* ============================================================
+   أي خطأ بيقع في وعد أو في الصفحة ومفيش له معالج — بيتسجل بدل ما يختفي.
+   آخر خطأ بيقعد في window.CoreLastError، وبيتطبع في الكونسول بسببه.
+   ============================================================ */
+(function () {
+  "use strict";
+  if (window.CoreErrors && window.CoreErrors.ready) return;
+  var shown = 0;
+  function note(where, error) {
+    try {
+      var reason = String((error && (error.message || error.reason || error)) || "خطأ غير معروف");
+      window.CoreLastError = { at: new Date().toISOString(), where: String(where || ""), reason: reason };
+      if (shown < 20) { shown += 1; console.warn("[" + where + "] " + reason); }
+    } catch (e) {}
+  }
+  window.CoreErrors = { ready: true, note: note };
+  window.addEventListener("unhandledrejection", function (event) {
+    note("وعد مرفوض", event && event.reason);
+  });
+  window.addEventListener("error", function (event) {
+    if (!event || !event.message) return;
+    note("خطأ في الصفحة", { message: event.message + (event.filename ? " · " + event.filename + ":" + event.lineno : "") });
+  });
+})();

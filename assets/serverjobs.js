@@ -1,7 +1,7 @@
 /* ============================================================
    مستر يوسف — مهام السيرفر (v3.43.0)
    ------------------------------------------------------------
-   المهمة بتتحط في طابور على سوبابيز والـ cron بيشغّلها كل دقيقة،
+   المهمة بتتحط في طابور على الـworker والـ cron بيشغّلها كل دقيقة،
    حتى لو التطبيق مقفول. الملف ده لوحده عشان app.js يفضل صغير.
    ============================================================ */
 
@@ -15,7 +15,8 @@
   var $ = B.$;
   var el = B.el;
 
-  var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  /* الدوال اتشالت من سوبابيز بعد الترحيل — المهام على الـworker */
+  var WORKER_HOST = "https://core.yy01035336255.workers.dev";
 
   /* ---------- ٦س) مهام السيرفر (v3.43.0) ----------
      المهمة بتتحط في طابور على سوبابيز، والـ cron بيشغّلها كل دقيقة
@@ -32,15 +33,16 @@
 
   function jobsSession() {
     try {
-      var session = JSON.parse(store.get("core.sb.session", ""));
-      return session && session.access_token ? session : null;
+      var session = (window.CoreAuth && window.CoreAuth.session && window.CoreAuth.session()) || null;
+      if (!session) session = JSON.parse(store.get("core.auth.session", "") || "null");
+      return session && session.token ? { access_token: session.token } : null;
     } catch (error) { return null; }
   }
 
   async function jobsCall(payload) {
     var session = jobsSession();
     if (!session) throw new Error("سجّل دخولك من الإعدادات الأول عشان المهام تشتغل على السيرفر.");
-    var response = await fetch(SITE_HOST + "/functions/v1/jobs", {
+    var response = await fetch(WORKER_HOST + "/jobs", {
       method: "POST",
       headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
       body: JSON.stringify(payload)

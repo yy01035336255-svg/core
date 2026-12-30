@@ -3666,29 +3666,23 @@
   function sbLog(entry) {
     try {
       if (window.CoreAgentStore) return;
-      var raw = null;
-      try { raw = JSON.parse(store.get("core.sb.session", "") || "null"); } catch (e) { raw = null; }
-      var tok = raw && raw.access_token;
-      if (!tok) return;
+      var rest = window.YC && window.YC.rest;
+      if (!rest) { console.warn("سجل الإيجنت ماتحفظش: مفيش اتصال بقاعدة البيانات"); return; }
       var note = String(entry.text || entry.note || "");
       if (entry.state === "key") note += " · محتاج مفتاح" + (entry.need ? ": " + entry.need : "");
       else if (entry.state === "permit") note += " · محتاج إذن";
-      fetch("https://jbmhwoxrvcokvsaerlla.supabase.co/rest/v1/agent_logs", {
+      Promise.resolve(rest("/rest/v1/agent_logs", {
         method: "POST",
-        headers: {
-          apikey: "sb_publishable_OSzoNao4Kz4uGyq3m-Lx3g_P4VwBqqa",
-          Authorization: "Bearer " + tok,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal"
-        },
-        body: JSON.stringify([{
+        body: [{
           tool: String(entry.skill || "").slice(0, 60),
           ok: !!entry.ok,
           note: note.slice(0, 400),
           ms: Number(entry.ms || 0),
           source: "agent"
-        }])
-      }).catch(function () {});
+        }]
+      })).catch(function (error) {
+        console.warn("سجل الإيجنت ماتحفظش: " + String((error && error.message) || error));
+      });
     } catch (e) {}
   }
 

@@ -15,7 +15,8 @@
   var $ = B.$;
   var el = B.el;
 
-  var SITE_HOST = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  /* الدوال اتشالت من سوبابيز بعد الترحيل — الجدولة على الـworker */
+  var WORKER_HOST = "https://core.yy01035336255.workers.dev";
 
   var KINDS = {
     fetch_page: { label:"اقرا صفحة", icon:""},
@@ -28,15 +29,16 @@
 
   function session() {
     try {
-      var value = JSON.parse(store.get("core.sb.session", ""));
-      return value && value.access_token ? value : null;
+      var value = (window.CoreAuth && window.CoreAuth.session && window.CoreAuth.session()) || null;
+      if (!value) value = JSON.parse(store.get("core.auth.session", "") || "null");
+      return value && value.token ? { access_token: value.token } : null;
     } catch (error) { return null; }
   }
 
   async function call(payload) {
     var current = session();
     if (!current) throw new Error("سجّل دخولك من الإعدادات الأول عشان الجدولة تشتغل.");
-    var response = await fetch(SITE_HOST + "/functions/v1/schedules", {
+    var response = await fetch(WORKER_HOST + "/schedules", {
       method: "POST",
       headers: { "Authorization": "Bearer " + current.access_token, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
