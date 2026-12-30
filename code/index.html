@@ -59,7 +59,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
   function page(title, body, color) {
     return "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>" + title + "</title>\n<style>body{font-family:system-ui;margin:0;background:#f7f7f5;color:#16211d}header{background:" + (color || "#111111") + ";color:#fff;padding:16px}main{max-width:720px;margin:auto;padding:16px}</style>\n</head>\n<body>\n<header><h1>" + title + "</h1></header>\n<main>\n" + body + "\n</main>\n</body>\n</html>";
   }
-  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
   var TOOLS = [
     { id: "qr", name: "مولّد QR", icon: "🔳", desc: "أي نص أو لينك يتحول لصورة QR تنزّلها.", limit: "مجاني · بدون مفتاح", daily: 0, api: true,
