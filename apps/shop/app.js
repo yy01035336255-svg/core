@@ -723,7 +723,7 @@
     ctx.stroke();
     y += 24;
     ctx.font = font(12.5, 600);
-    ctx.fillStyle = '#8A877E';
+    ctx.fillStyle = '#6B6862';
     ctx.fillText('شكراً لتعاملكم معنا · الضمان لا يغطي الكسر أو دخول المياه', W / 2, y);
 
     return canvas;
