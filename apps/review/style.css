@@ -1,0 +1,77 @@
+:root{
+    --bg:#fffcf5;--paper:var(--c-surface,#fffaeb);--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
+    --line:#efe7d2;--line2:#ddd3b8;--yellow:var(--c-accent,#facc15);--ysoft:#fff6d6;
+    --ok:#181510;--warn:#7a5600;--bad:#8f1d1d;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.75;
+    font-family:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif}
+  header{background:var(--bg);border-bottom:4px solid var(--yellow);padding:18px 14px 16px}
+  .wrap{max-width:900px;margin:0 auto}
+  header h1{margin:0;font-size:clamp(20px,5.4vw,26px);line-height:1.35;text-align:center}
+  .sub{margin:6px 0 0;text-align:center;color:var(--muted);font-size:13px}
+  .stat{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 0}
+  .stat span{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--ysoft);border:1px solid var(--line2)}
+  main{max-width:900px;margin:0 auto;padding:18px 14px 56px}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+  h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:9px;line-height:1.4}
+  h2 .n{width:26px;height:26px;border-radius:8px;background:var(--ysoft);border:1.5px solid var(--ink);
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;flex:0 0 auto}
+  ul{margin:0;padding-inline-start:20px;font-size:13.5px}
+  li{margin:0 0 8px}
+  li b{font-weight:800}
+  .tablewrap{margin:0 -6px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:start;padding:8px 6px;font-size:11.5px;color:var(--muted);border-bottom:2px solid var(--line2);white-space:nowrap}
+  tbody td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  tbody tr:last-child td{border-bottom:0}
+  .app{font-weight:800;font-size:13.5px}
+  .sm{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:3px}
+  .num{direction:ltr;unicode-bidi:plaintext;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;display:inline-block;
+    background:var(--bg);color:var(--ok);border:1px solid #181510}
+  .pill.avail{background:var(--bg);border-color:var(--line2);color:var(--muted);font-weight:600}
+  .pill.wait{background:var(--ysoft);color:var(--warn);border-color:#f0d49a}
+  .pill.bad{background:#fdeeee;color:var(--bad);border-color:#f0c2c2}
+  .pill.neutral{background:#f4f2ec;border-color:var(--line2);color:var(--muted)}
+  .pill.load{background:#f4f2ec;color:var(--muted);border-color:var(--line2)}
+  .pills{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  a.dl{color:var(--ink);font-weight:800;text-decoration:none;border-bottom:2px solid var(--yellow);white-space:nowrap}
+  /* مساحة لمس ٤٤px+ من غير أي تغيير في الشكل: طبقة شفافة حوالين اللينك.
+     الصفوف واسعة (فيها ٩٥px فراغ فوق وتحت) فالطبقات ما بتتراكبش. */
+  a.dl,a.plain{position:relative}
+  a.dl::after{content:"";position:absolute;inset:-15px -6px}
+  a.plain::after{content:"";position:absolute;inset:-15px -6px}
+  a.dl:hover{border-bottom-color:var(--ink)}
+  a.plain{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line2);font-size:11.5px;font-weight:700}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  a.btn{display:inline-block;text-decoration:none;font-weight:800;font-size:13.5px;padding:11px 16px;
+    border-radius:11px;background:var(--ink);color:var(--c-bg,#fffdf7);border:1.5px solid var(--ink)}
+  a.btn.alt{background:var(--bg);color:var(--ink);border-color:var(--line2)}
+  .dec{font-size:13.5px}
+  .dec p{margin:0 0 12px}
+  .dec p:last-child{margin:0}
+  .dec em{font-style:normal;color:var(--warn);font-weight:800}
+  .note{font-size:12.5px;color:var(--muted);background:var(--ysoft);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;margin-top:12px}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:20px;line-height:1.9}
+  @media(max-width:640px){
+    .tablewrap{margin:0}
+    table,thead,tbody,tbody tr,tbody td{display:block;width:100%}
+    thead{display:none}
+    tbody tr{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:14px 0;border-bottom:1px solid var(--line)}
+    tbody td{border:0;padding:0;min-width:0}
+    tbody td.c-name{grid-column:1 / -1}
+    tbody td.c-kind{grid-column:1;font-size:11.5px;color:var(--muted)}
+    tbody td.c-size{grid-column:2;text-align:left;font-size:11.5px;color:var(--muted)}
+    tbody td.c-state{grid-column:1 / -1;margin-top:4px}
+    tbody td.c-dl{grid-column:1 / -1;text-align:start;margin-top:6px}
+    .pill{white-space:normal}
+    .stat span{font-size:11.5px}
+  }
+
+/* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس، الكروت والجداول زي ما هي */
+@media (min-width:1280px){
+  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:600px}
+}
