@@ -1,9 +1,15 @@
+/* الهوية من shared/brand.css — نفس لوحة باقي المنصة (٣٠/١٢/٢٠٢٦).
+   القيم الافتراضية مكتوبة كاحتياط لو الملف مالوش تحميل. */
 :root{
-  --bg:#f6f5f1; --panel:#ffffff; --ink:#111111; --muted:#6b6b66;
-  --line:#e4e2da; --yellow:#f5c518; --yellow-2:#e0b013; --yellow-soft:#fdf3cf;
-  --warn:#a16207; --warn-soft:#fdf3cf; --danger:#b3261e; --danger-soft:#fdeceb;
-  --ok:#1b6b3a; --ok-soft:#e6f3ea; --shadow:0 1px 2px rgba(20,20,20,.05),0 10px 24px rgba(20,20,20,.05);
-  --r:14px; --sidebar:224px;
+  --bg:var(--c-bg,#fffdf7); --panel:var(--c-surface-2,#ffffff); --ink:var(--c-ink,#111111);
+  --muted:var(--c-muted,#6b6b6b);
+  --line:var(--c-line,#f0e9d8); --yellow:var(--c-accent,#facc15); --yellow-2:#e0b013;
+  --yellow-soft:#fdf3cf;
+  --warn:var(--c-warning,#a86a00); --warn-soft:#fdf3cf;
+  --danger:var(--c-danger,#b3261e); --danger-soft:#fdeceb;
+  --ok:var(--c-success,#0f7b46); --ok-soft:#e6f3ea;
+  --shadow:var(--my-shadow,0 1px 2px rgba(20,20,20,.05),0 10px 24px rgba(20,20,20,.05));
+  --r:var(--my-radius,14px); --sidebar:224px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -180,21 +186,14 @@ tbody tr:hover{background:#fcfcf9}
   .clock{display:none}
 }
 
-/* مساحة لمس ٤٤×٤٤ على الموبايل من غير تغيير الشكل — الصفحة مش بتحمّل brand.css (٢٩/١٢/٢٠٢٦) */
-@media (max-width:820px){
-  #menuBtn,
-  #reloadBtn{position:relative}
-  /* #retry-load مش بنوسّعه: جنبه سطر شرح ومساحته هتاكله */
-  #menuBtn::after,
-  #reloadBtn::after{
-    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:100%;height:100%;min-width:44px;min-height:44px}
-}
-
-/* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
-button#retry-load{position:relative}
-button#retry-load::after{content:"";position:absolute;inset:-5px -6px}
-
-/* أزرار أيقونات الشريط ٣٨px — طبقة لمس شفافة */
+/* مساحة لمس ٤٤×٤٤ على الموبايل من غير تغيير الشكل.
+   طبقة واحدة متمركزة لكل زرار أيقونة — قبل كده كان inset -4px -3px مع left:50%،
+   والخلط بينهم كان بيطلّع ١٠px سكرول أفقي على عرض ٣٩٠ (٣٠/١٢/٢٠٢٦). */
 .icon-btn{position:relative}
-.icon-btn::after{content:"";position:absolute;inset:-4px -3px}
+.icon-btn::after{
+  content:"";position:absolute;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:44px;height:44px}
+
+/* زرار «جرّب تاني» ٣٦px — نرفعه لـ٤٤px على الموبايل بدل الطبقة الشفافة،
+   لأن الطبقة كانت بتعمل سكرول أفقي ١٦px على عرض ٣٩٠ (٣٠/١٢/٢٠٢٦). */
+@media (max-width:820px){ button#retry-load{min-height:44px} }
