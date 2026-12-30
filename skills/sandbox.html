@@ -5,12 +5,35 @@
   <title>sandbox</title>
   <!-- الصفحة دي بتتحمّل في iframe sandbox="allow-scripts" من غير allow-same-origin،
        يعني أصل مختلف تمامًا: مفيش وصول للوحة، ولا للـlocalStorage، ولا للـcookies.
-       وظيفتها الوحيدة: تنفّذ نداء واحد وترجّع النتيجة. -->
+       وظيفتها الوحيدة: تنفّذ نداء واحد وترجّع النتيجة.
+       الحكم على النجاح مش من HTTP بس — كتير من الخدمات بترد 200 بجسم فاشل
+       (success:false · error · deprecated)، وده بيتعلّم فشل. -->
 </head>
 <body>
 <script>
 (function () {
   "use strict";
+
+  /* 200 + جسم بيقول إنه فشل = فشل. القاعدة دي متكررة في harvest.mjs كمان. */
+  function bodyFails(text) {
+    var t = String(text || "");
+    if (/deprecated/i.test(t.slice(0, 4000))) return "deprecated";
+    try {
+      var j = JSON.parse(t);
+      if (j && typeof j === "object" && !Array.isArray(j)) {
+        if (j.success === false || j.ok === false) return "success:false";
+        if (j.error && j.error !== false && j.error !== 0 && j.error !== "") return "error";
+        if (typeof j.status === "string") {
+          if (/^(success|ok|done)$/i.test(j.status)) return "";
+          if (/error|fail/i.test(j.status)) return "status:" + j.status;
+        }
+        if (typeof j.statusCode === "number" && j.statusCode >= 400) return "statusCode:" + j.statusCode;
+      }
+    } catch (e) {}
+    if (/^\s*(error|deprecated|not found)/i.test(t)) return "body";
+    return "";
+  }
+
   window.addEventListener("message", function (e) {
     var d = e.data || {};
     if (d.type !== "run" || typeof d.url !== "string") return;
@@ -30,7 +53,11 @@
           clearTimeout(timer);
           var sample = text.slice(0, 900);
           try { sample = JSON.stringify(JSON.parse(text)).slice(0, 900); } catch (e) {}
-          done({ ok: r.ok, code: r.status, sample: sample });
+          var flag = r.ok ? bodyFails(text) : "";
+          done({
+            ok: r.ok && !flag, code: r.status, sample: sample, bodyFlag: flag || "",
+            error: flag ? "رد HTTP " + r.status + " بس الجسم نفسه فاشل (" + flag + ") — مش نجاح." : ""
+          });
         });
       })
       .catch(function (err) {
