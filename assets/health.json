@@ -1,1 +1,1 @@
-{"checked_at":"2026-12-25T08:40:13Z","site_code":"200","live_version":"3.99.1573","main_version":"3.99.7","worker_embed":"405","status":"stale","note":"الموقع على 3.99.1573 وmain على 3.99.7"}
+{"checked_at":"2026-12-30T16:18:33Z","site_code":"200","live_version":"4.20261230.2871","main_version":"4.20261229.1","worker_embed":"401","status":"ok","note":"فحص يدوي: الموقع رجع 200 والنسخة المنشورة أحدث من مصدر main. worker_embed رجع 401 (المسار محتاج توكن) — مش عطل."}
