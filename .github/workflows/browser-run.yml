@@ -1,0 +1,62 @@
+name: browser-run
+
+# ============================================================
+# منفّذ المتصفح الحقيقي — مستر يوسف
+# ------------------------------------------------------------
+# الصفحة (/agent/browser/) بتبعت المهمة بـrepository_dispatch،
+# والتشغيل ده بيفتح Chromium حقيقي وينفّذ الخطوات (فتح موقع، دوس،
+# اكتب، اقرا، صورة…) وبيكتب النتيجة بعد كل خطوة على فرع browser-runs
+# عشان الصفحة تعرضها لحظة بلحظة، والصور تشوفها من غير أي تسجيل دخول.
+#
+# الأمان: المستودع عام، فالصور والنصوص بتتشال تلقائيًا: الفرع بيتكتب
+# من جديد في كل تشغيل (force)، فمفيش تشغيل قديم بيفضل.
+# ============================================================
+
+on:
+  repository_dispatch:
+    types: [browser-job]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "المهمة كـJSON (اختياري — للتجربة اليدوية)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: browser-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: الكود
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: نود
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: كاش المتصفح
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.49.1-chromium
+
+      - name: تثبيت Playwright
+        run: |
+          npm i --no-audit --no-fund --loglevel=error playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: نفّذ المهمة
+        env:
+          EVENT_JSON: ${{ toJSON(github.event) }}
+        run: node browser/runner.mjs
