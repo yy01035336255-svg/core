@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>sandbox</title>
+  <!-- الصفحة دي بتتحمّل في iframe sandbox="allow-scripts" من غير allow-same-origin،
+       يعني أصل مختلف تمامًا: مفيش وصول للوحة، ولا للـlocalStorage، ولا للـcookies.
+       وظيفتها الوحيدة: تنفّذ نداء واحد وترجّع النتيجة. -->
+</head>
+<body>
+<script>
+(function () {
+  "use strict";
+  window.addEventListener("message", function (e) {
+    var d = e.data || {};
+    if (d.type !== "run" || typeof d.url !== "string") return;
+    var nonce = d.nonce;
+    var t0 = performance.now();
+    function done(payload) {
+      payload.type = "result";
+      payload.nonce = nonce;
+      payload.ms = Math.round(performance.now() - t0);
+      try { parent.postMessage(payload, "*"); } catch (err) {}
+    }
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 9000);
+    fetch(d.url, { signal: ctrl.signal, headers: { "Accept": "application/json,*/*" }, cache: "no-store" })
+      .then(function (r) {
+        return r.text().then(function (text) {
+          clearTimeout(timer);
+          var sample = text.slice(0, 900);
+          try { sample = JSON.stringify(JSON.parse(text)).slice(0, 900); } catch (e) {}
+          done({ ok: r.ok, code: r.status, sample: sample });
+        });
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        done({ ok: false, code: 0, error: String((err && err.message) || err).slice(0, 200) });
+      });
+  }, false);
+})();
+</script>
+</body>
+</html>
