@@ -145,25 +145,55 @@
       });
   }
 
+  function fbSdk() {
+    if (window.__fbP) return window.__fbP;
+    window.__fbP = Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+    ]).then(function (m) {
+      var appMod = m[0], authMod = m[1];
+      var app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp({
+        apiKey: C.key(), authDomain: "youssef-core.firebaseapp.com", projectId: "youssef-core"
+      });
+      return { auth: authMod.getAuth(app), mod: authMod };
+    });
+    return window.__fbP;
+  }
+
+  function saveFromFbUser(u) {
+    return u.getIdToken().then(function (idToken) {
+      writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
+      try { location.hash = ""; } catch (e) {}
+      location.reload();
+      return true;
+    });
+  }
+
+  /* popup على الديسكتوب، وredirect لو البوب أب اتمنع (زي الموبايل) */
   function loginWithGoogle() {
-    return loadGis().then(function () {
-      return new Promise(function (resolve, reject) {
-        window.google.accounts.id.initialize({
-          client_id: GIS_CLIENT,
-          ux_mode: "popup",
-          callback: function (res) {
-            if (!res || !res.credential) { reject(new Error("google_no_credential")); return; }
-            firebaseFromGoogle(res.credential).then(function (d) {
-              var s = writeSession({ idToken: d.idToken, refreshToken: d.refreshToken, uid: d.localId, email: d.email, name: (d.displayName || ""), expiresIn: d.expiresIn });
-              try { location.hash = ""; } catch (e) {}
-              location.reload();
-              resolve(s);
-            }, reject);
-          }
-        });
-        window.google.accounts.id.prompt();
+    return fbSdk().then(function (x) {
+      var provider = new x.mod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      return x.mod.signInWithPopup(x.auth, provider).then(function (res) {
+        return saveFromFbUser(res.user);
+      }, function (err) {
+        var code = String((err && err.code) || "");
+        if (/popup-blocked|popup-closed-by-user|cancelled-popup-request|operation-not-supported/i.test(code)) {
+          return x.mod.signInWithRedirect(x.auth, provider);
+        }
+        throw err;
       });
     });
+  }
+
+  /* رجوع من redirect جوجل */
+  function completeGoogleRedirect() {
+    return fbSdk().then(function (x) {
+      return x.mod.getRedirectResult(x.auth).then(function (res) {
+        if (!res || !res.user) return false;
+        return saveFromFbUser(res.user);
+      });
+    }).catch(function () { return false; });
   }
 
   window.AcademyBackend = {
@@ -276,39 +306,32 @@
   /* زرار «الدخول بجوجل» فوق حقول الإيميل — عنصر واحد بنفس كلاسات الأزرار الموجودة */
   function paintGoogle() {
     try {
-      if (!/login/i.test(String(location.hash || ""))) return;
       var email = document.querySelector("#a-email");
-      if (!email || document.getElementById("gslot")) return;
+      if (!email || document.getElementById("gbtn")) return;
       var box = email.closest("label") || email.parentElement;
       if (!box || !box.parentElement) return;
-      var slot = document.createElement("div");
-      slot.id = "gslot";
-      slot.style.display = "flex";
-      slot.style.justifyContent = "center";
-      slot.style.marginBottom = "10px";
-      slot.style.minHeight = "40px";
-      box.parentElement.insertBefore(slot, box);
-      loadGis().then(function () {
-        window.google.accounts.id.initialize({
-          client_id: GIS_CLIENT,
-          ux_mode: "popup",
-          callback: function (res) {
-            if (!res || !res.credential) return;
-            firebaseFromGoogle(res.credential).then(function (d) {
-              writeSession({ idToken: d.idToken, refreshToken: d.refreshToken, uid: d.localId, email: d.email, name: (d.displayName || ""), expiresIn: d.expiresIn });
-              try { location.hash = ""; } catch (e) {}
-              location.reload();
-            }, function () {});
-          }
+      var b = document.createElement("button");
+      b.type = "button";
+      b.id = "gbtn";
+      b.className = "btn";
+      b.style.marginBottom = "10px";
+      b.textContent = "الدخول بجوجل";
+      b.addEventListener("click", function () {
+        b.disabled = true;
+        b.textContent = "بيتم الدخول…";
+        loginWithGoogle().catch(function () {
+          b.disabled = false;
+          b.textContent = "الدخول بجوجل";
         });
-        window.google.accounts.id.renderButton(slot, { theme: "outline", size: "large", text: "continue_with", shape: "pill", width: 280 });
-      }, function () {});
+      });
+      box.parentElement.insertBefore(b, box);
     } catch (e) {}
   }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("hashchange", function () { setTimeout(paintGoogle, 300); });
     document.addEventListener("DOMContentLoaded", function () { setTimeout(paintGoogle, 600); });
     setTimeout(paintGoogle, 800);
+    setTimeout(function () { completeGoogleRedirect(); }, 500);
     setInterval(paintGoogle, 1200);
   }
 })();
