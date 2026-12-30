@@ -560,3 +560,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* <details> مقفول = محتواه مخفي. قاعدة display:grid على .legend ul كانت بتكسر
    الإخفاء الأصلي، فالقايمة تفضل مرسومة وتتراكب مع العنوان اللي تحتها (٢٩/١٢/٢٠٢٦) */
 .legend:not([open]) > ul { display: none; }
+
+/* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
+a.link{position:relative}
+a.link::after{content:"";position:absolute;inset:-7px -4px}
+
+/* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
+a.back{position:relative}
+a.back::after{content:"";position:absolute;inset:-3px -4px}
