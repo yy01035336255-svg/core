@@ -1,6 +1,6 @@
 :root{
-    --bg:var(--c-bg); --surface:var(--c-surface); --ink:var(--c-primary); --muted:var(--c-muted);
-    --line:var(--c-line); --line2:#e3d9bf; --yellow:var(--c-accent); --ysoft:#fff6d6;
+    --bg:var(--c-bg,#fffdf7); --surface:var(--c-surface,#fffaeb); --ink:var(--c-primary,#111111); --muted:var(--c-muted,#6b6b6b);
+    --line:var(--c-line,#f0e9d8); --line2:#e3d9bf; --yellow:var(--c-accent,#facc15); --ysoft:#fff6d6;
     --font:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
