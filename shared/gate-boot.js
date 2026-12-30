@@ -31,6 +31,10 @@ if (!window.YC_CONFIG) {
     if (!base) return;
     var srcs = ["assets/backend-config.js", "assets/fb-rest.js", "assets/data-api.js?v=1.5.0", "assets/sb-compat.js", "assets/latin-digits.js"];
     for (var i = 0; i < srcs.length; i++) {
+      /* الفحص بالاسم من غير ?v= — الصفحة بتحمّل نفس الملف بنسخة تانية،
+         وكنا بنحطّه تاني فبيتحمّل مرتين وبيتنفّذ مرتين (data-api و fb-rest). */
+      var bare = String(srcs[i]).replace(/\?.*$/, "");
+      if (document.querySelector('script[src*="' + bare + '"]')) continue;
       if (document.querySelector('script[data-fb-compat-boot="' + srcs[i] + '"]')) continue;
       document.write('<script data-fb-compat-boot="' + srcs[i] + '" src="' + base + srcs[i] + '"><\/script>');
     }
