@@ -1,0 +1,41 @@
+name: skills-sync
+
+# تجميع المهارات: بيسحب من الكتالوجات العامة، بيفحص المربوط، وبيبني السجل.
+# بيشتغل كل نص ساعة وبإيدك من التاب. بيكتب بس لو فيه تغيير حقيقي.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: skills-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: الكود
+        uses: actions/checkout@v4
+
+      - name: سحب وفحص
+        run: node skills/harvest.mjs
+
+      - name: بناء السجل
+        run: node skills/build.mjs
+
+      - name: اكتب لو فيه جديد
+        run: |
+          if git diff --quiet -- skills/data; then
+            echo "مفيش جديد"
+            exit 0
+          fi
+          git config user.name "skills-sync"
+          git config user.email "skills-sync@users.noreply.github.com"
+          git add skills/data
+          git commit -m "skills: تجميعة تلقائية $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
