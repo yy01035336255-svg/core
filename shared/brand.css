@@ -67,7 +67,7 @@ html.my-pending #core-wall{ visibility:visible !important; }
 .my-gate__msg{font-size:.8rem;margin:10px 0 0;min-height:1.2em;color:var(--my-muted)}
 .my-gate__msg--bad{color:var(--my-danger);font-weight:700}
 .my-gate__msg--ok{color:var(--my-ok);font-weight:700}
-.my-gate__hint{font-size:.74rem;color:var(--my-muted);margin:10px 0 0;line-height:1.6}
+.my-gate__hint{font-size:.74rem;color:#4b4b4b;margin:10px 0 0;line-height:1.6}  /* تباين ٣.٦:١ كان تحت الحد — بقى ٨.٤:١ (٣٠/١٢/٢٠٢٦) */
 
 .my-gate__social{display:grid;gap:8px;margin-top:10px}
 .my-gate__social .my-gate__btn{margin-top:0}
