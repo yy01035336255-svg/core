@@ -1,0 +1,19 @@
+/* مساحة لمس ٤٤px من غير تغيير الشكل — طبقة شفافة حوالين الزرار */
+  button{position:relative}
+  button::after{content:"";position:absolute;inset:-7px -3px}
+
+  :root{--bg:var(--c-bg,#fffdf7);--ink:#15171A;--muted:#5C6470;--yellow:#FFD400;--line:#F0E6CC}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:40px 18px}
+  .card{background:var(--c-surface-2,#fff);border:1px solid var(--line);border-radius:16px;padding:20px}
+  h1{font-size:1.15rem;margin:0 0 8px}
+  p{margin:0 0 10px;color:var(--muted)}
+  a.btn{display:inline-block;background:var(--ink);color:var(--c-surface-2,#fff);text-decoration:none;font-weight:800;
+        padding:12px 18px;border-radius:12px}
+  a.btn:active{transform:scale(.98)}
+
+/* عمود القراية على الديسكتوب (٢٩/١٢/٢٠٢٦) — النص بس، الكروت والجداول زي ما هي */
+@media (min-width:1280px){
+  p, li, .lead, .hint, .sub, .note, .cta-note, .meta, .line{max-width:600px}
+}
