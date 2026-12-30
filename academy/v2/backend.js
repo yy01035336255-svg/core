@@ -84,30 +84,12 @@
 
 
   /* ============================================================
-     الدخول بجوجل: Firebase JS SDK (popup) → توكن Firebase، وبعدين
-     بنكتب الجلسة بنفس شكل cloud.js بالظبط عشان باقي التطبيق يشتغل زي ما هو.
+     الدخول بجوجل: Google Identity Services (زر جوجل الرسمي) → id_token
+     → Firebase REST signInWithIdp. مفيش iframe ولا popup ولا redirect.
      ============================================================ */
   var SKEY = "academy.session.v1";
-  var FB_VERSION = "10.12.2";
-  var fbPromise = null;
-
-  function fb() {
-    if (!fbPromise) {
-      fbPromise = Promise.all([
-        import("https://www.gstatic.com/firebasejs/" + FB_VERSION + "/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/" + FB_VERSION + "/firebase-auth.js")
-      ]).then(function (mods) {
-        var appMod = mods[0], authMod = mods[1];
-        var app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp({
-          apiKey: C.key(),
-          authDomain: "youssef-core.firebaseapp.com",
-          projectId: "youssef-core"
-        });
-        return { auth: authMod.getAuth(app), mod: authMod };
-      });
-    }
-    return fbPromise;
-  }
+  var GIS_SRC = "https://accounts.google.com/gsi/client";
+  var GIS_CLIENT = "534401738647-btu5gdl70ljap5qm9f5mnl8cnsb5rc64.apps.googleusercontent.com";
 
   function writeSession(data) {
     var prev = {};
@@ -119,56 +101,69 @@
       name: data.name || prev.name || "",
       role: prev.role || "student",
       idToken: data.idToken,
-      refreshToken: "",
-      expiresAt: now + (Number(data.expiresIn || 3000) * 1000),
+      refreshToken: data.refreshToken || "",
+      expiresAt: now + (Number(data.expiresIn || 3600) * 1000),
       at: now
     };
     try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {}
     return s;
   }
 
-  function currentFbUser() {
-    return fbPromise ? fbPromise.then(function (x) { return x.auth.currentUser; }).catch(function () { return null; }) : Promise.resolve(null);
+  function loadGis() {
+    if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
+    if (window.__gisPromise) return window.__gisPromise;
+    window.__gisPromise = new Promise(function (resolve, reject) {
+      var sc = document.createElement("script");
+      sc.src = GIS_SRC;
+      sc.async = true;
+      sc.defer = true;
+      sc.onload = function () { resolve(); };
+      sc.onerror = function () { reject(new Error("gis_load_failed")); };
+      document.head.appendChild(sc);
+    });
+    return window.__gisPromise;
   }
 
-  /* التوكن بيخلص بعد ساعة — بنجدده من SDK بهدوء */
-  function refreshSession() {
-    return currentFbUser().then(function (u) {
-      if (!u) return false;
-      return u.getIdToken(true).then(function (idToken) {
-        writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
-        return true;
-      }, function () { return false; });
-    });
+  /* id_token من جوجل → توكن Firebase */
+  function firebaseFromGoogle(idToken) {
+    var url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=" + encodeURIComponent(C.key());
+    var body = {
+      postBody: "id_token=" + encodeURIComponent(idToken) + "&providerId=google.com",
+      requestUri: location.origin,
+      returnIdToken: true,
+      returnSecureToken: true
+    };
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok || !d.idToken) {
+            var code = (d && d.error && d.error.message) || "google_signin_failed";
+            throw new Error(String(code).split(" ")[0]);
+          }
+          return d;
+        });
+      });
   }
 
   function loginWithGoogle() {
-    return fb().then(function (x) {
-      var provider = new x.mod.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      return x.mod.signInWithRedirect(x.auth, provider);
-    });
-  }
-
-  /* رجوع من جوجل: أول ما SDK يلاقي مستخدم، بنكتب الجلسة بنفس شكل cloud.js */
-  var GOOGLE_WRITING = false;
-  function completeGoogleRedirect() {
-    return fb().then(function (x) {
-      x.mod.onAuthStateChanged(x.auth, function (u) {
-        if (!u || GOOGLE_WRITING) return;
-        var s = null;
-        try { s = JSON.parse(localStorage.getItem(SKEY)); } catch (e) { s = null; }
-        if (s && s.idToken && s.email === String(u.email || "").toLowerCase()) return;
-        GOOGLE_WRITING = true;
-        u.getIdToken().then(function (idToken) {
-          writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
-          GOOGLE_WRITING = false;
-          try { location.hash = ""; } catch (e) {}
-          location.reload();
-        }, function () { GOOGLE_WRITING = false; });
+    return loadGis().then(function () {
+      return new Promise(function (resolve, reject) {
+        window.google.accounts.id.initialize({
+          client_id: GIS_CLIENT,
+          ux_mode: "popup",
+          callback: function (res) {
+            if (!res || !res.credential) { reject(new Error("google_no_credential")); return; }
+            firebaseFromGoogle(res.credential).then(function (d) {
+              var s = writeSession({ idToken: d.idToken, refreshToken: d.refreshToken, uid: d.localId, email: d.email, name: (d.displayName || ""), expiresIn: d.expiresIn });
+              try { location.hash = ""; } catch (e) {}
+              location.reload();
+              resolve(s);
+            }, reject);
+          }
+        });
+        window.google.accounts.id.prompt();
       });
-      return true;
-    }).catch(function () { return false; });
+    });
   }
 
   window.AcademyBackend = {
@@ -283,36 +278,37 @@
     try {
       if (!/login/i.test(String(location.hash || ""))) return;
       var email = document.querySelector("#a-email");
-      if (!email || document.getElementById("gbtn")) return;
+      if (!email || document.getElementById("gslot")) return;
       var box = email.closest("label") || email.parentElement;
       if (!box || !box.parentElement) return;
-      var b = document.createElement("button");
-      b.type = "button";
-      b.id = "gbtn";
-      b.className = "btn";
-      b.style.marginBottom = "10px";
-      b.textContent = "الدخول بجوجل";
-      b.addEventListener("click", function () {
-        b.disabled = true;
-        b.textContent = "بيتم الدخول…";
-        loginWithGoogle().then(function () {
-          location.hash = "";
-          location.reload();
-        }, function (e) {
-          b.disabled = false;
-          b.textContent = "الدخول بجوجل";
-          var err = document.querySelector(".err") || document.querySelector("[role=alert]");
-          if (err) err.textContent = (e && e.message) || "تعذر الدخول بجوجل";
+      var slot = document.createElement("div");
+      slot.id = "gslot";
+      slot.style.display = "flex";
+      slot.style.justifyContent = "center";
+      slot.style.marginBottom = "10px";
+      slot.style.minHeight = "40px";
+      box.parentElement.insertBefore(slot, box);
+      loadGis().then(function () {
+        window.google.accounts.id.initialize({
+          client_id: GIS_CLIENT,
+          ux_mode: "popup",
+          callback: function (res) {
+            if (!res || !res.credential) return;
+            firebaseFromGoogle(res.credential).then(function (d) {
+              writeSession({ idToken: d.idToken, refreshToken: d.refreshToken, uid: d.localId, email: d.email, name: (d.displayName || ""), expiresIn: d.expiresIn });
+              try { location.hash = ""; } catch (e) {}
+              location.reload();
+            }, function () {});
+          }
         });
-      });
-      box.parentElement.insertBefore(b, box);
+        window.google.accounts.id.renderButton(slot, { theme: "outline", size: "large", text: "continue_with", shape: "pill", width: 280 });
+      }, function () {});
     } catch (e) {}
   }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("hashchange", function () { setTimeout(paintGoogle, 300); });
     document.addEventListener("DOMContentLoaded", function () { setTimeout(paintGoogle, 600); });
     setTimeout(paintGoogle, 800);
-    setTimeout(function () { completeGoogleRedirect(); }, 400);
     setInterval(paintGoogle, 1200);
   }
 })();
