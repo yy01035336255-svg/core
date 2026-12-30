@@ -1,10 +1,17 @@
 /* ============================================================
-   المزوّدين — ٢٠ مزوّد ذكاء اصطناعي في كروت
+   المزوّدين — كتالوج جاهز للتشغيل
    ------------------------------------------------------------
-   كل كارت: الاسم · البلد · الحد المجاني بالأرقام · لينك المفتاح ·
-   خانة مفتاح + حفظ · حالة · واختبار بمفتاح حقيقي (نداء واحد).
-   الأرقام من صفحة كل مزوّد نفسه (اتقرت ٢٥/١٢/٢٠٢٦).
-   المفاتيح بتتخزن على جهاز المستخدم بس.
+   تلات أقسام مفصولة:
+     • أمريكي   — 10 مزوّدين
+     • صيني     — 10 مزوّدين
+     • محتوى مدفوع — صور وفيديو وصوت
+   كل مزوّد: نماذجه بأسعارها، الحد المجاني، مكان المفتاح،
+   وخانة مفتاح + زرار «تشغيل» بينفّذ نداء حقيقي ويرجّع الرد.
+
+   الأرقام والحدود اتقرت من صفحة كل مزوّد نفسه يوم 31/12/2026،
+   ولينك الصفحة جنب كل كارت. الأرقام بتتغير — راجع اللينك قبل الشراء.
+   المفاتيح بتتحفظ على جهاز المستخدم بس، ومش بتتبعت لأي مكان غير
+   المزوّد نفسه.
    ============================================================ */
 
 (function () {
@@ -17,224 +24,705 @@
   var store = B.store;
 
   var KEY_PREFIX = "core.prov.key.";
+  var CACHE = {};      /* id -> المفتاح في الذاكرة (بعد فك التشفير لو كان مشفّر) */
+  var RUN_TIMEOUT = 25000;
 
-  var LIST = [
-    { id: "gemini", name: "Google Gemini", country: "أمريكا", flag: "", free: "٣٠ طلب/دقيقة · ١٠٠٬٠٠٠ توكن/دقيقة · ٣٠٠ طلب/يوم", src: "ai.google.dev/gemini-api/docs/rate-limits", keys: "https://aistudio.google.com/apikey" },
-    { id: "cloudflare", name: "Cloudflare Workers AI", country: "أمريكا", flag: "", free: "١٠٬٠٠٠ Neuron في اليوم", src: "developers.cloudflare.com/workers-ai/platform/pricing", keys: "https://dash.cloudflare.com/profile/api-tokens" },
-    { id: "cohere", name: "Cohere", country: "أمريكا", flag: "", free: "١٠٠٠ استدعاء/شهر (تجريبي)", src: "docs.cohere.com/docs/rate-limits", keys: "https://dashboard.cohere.com/api-keys" },
-    { id: "openai", name: "OpenAI", country: "أمريكا", flag: "", free: "١٠٠ دولار/شهر — لدول محددة (مش مصر)", src: "platform.openai.com/docs/guides/rate-limits", keys: "https://platform.openai.com/api-keys" },
-    { id: "anthropic", name: "Anthropic (Claude)", country: "أمريكا", flag: "", free: "مفيش حصة مجانية معلنة", src: "docs.anthropic.com/en/api/rate-limits", keys: "https://console.anthropic.com/settings/keys" },
-    { id: "groq", name: "Groq", country: "أمريكا", flag: "", free: "حدود لكل موديل — مفيش رقم عام منشور", src: "console.groq.com/docs/rate-limits", keys: "https://console.groq.com/keys" },
-    { id: "together", name: "Together AI", country: "أمريكا", flag: "", free: "موديلات مجانية (مفيش حصة يومية معلنة)", src: "together.ai/pricing", keys: "https://api.together.ai/settings/api-keys" },
-    { id: "fireworks", name: "Fireworks", country: "أمريكا", flag: "", free: "رصيد مقدمًا + عرض مجاني لحد ٧ يناير", src: "fireworks.ai/pricing", keys: "https://fireworks.ai/settings/api-keys" },
-    { id: "perplexity", name: "Perplexity", country: "أمريكا", flag: "", free: "مفيش حصة مجانية معلنة", src: "docs.perplexity.ai/getting-started/rate-limits", keys: "https://www.perplexity.ai/settings/api" },
-    { id: "xai", name: "xAI (Grok)", country: "أمريكا", flag: "", free: "مفيش حصة مجانية معلنة", src: "docs.x.ai/docs/models", keys: "https://console.x.ai" },
+  /* ---------- الأقسام ---------- */
 
-    { id: "zai", name: "Zhipu / Z.ai (GLM)", country: "الصين", flag: "", free: "GLM-5.4 · 5.3 · Flash مجانية لفترة محدودة", src: "docs.z.ai/guides/overview/pricing", keys: "https://z.ai/manage-apikey/apikey-list" },
-    { id: "deepseek", name: "DeepSeek", country: "الصين", flag: "", free: "مفيش مجاني — تزامن ٢٥٠٠ (flash) / ٥٠٠ (pro)", src: "api-docs.deepseek.com/quick_start/rate_limit", keys: "https://platform.deepseek.com/api_keys" },
-    { id: "moonshot", name: "Moonshot Kimi", country: "الصين", flag: "", free: "ملفات مجانية مؤقتًا · الشات مدفوع", src: "platform.moonshot.ai/docs/pricing/chat", keys: "https://platform.moonshot.ai/console/api-keys" },
-    { id: "alibaba", name: "Alibaba Model Studio", country: "الصين", flag: "", free: "حدود RPM/TPM لكل موديل — مفيش حصة معلنة", src: "help.aliyun.com/en/model-studio/rate-limit", keys: "https://bailian.console.aliyun.com" },
-    { id: "doubao", name: "ByteDance Doubao", country: "الصين", flag: "", free: "توليد صور مجاني: Seedream 5.0-flash و4.0", src: "volcengine.com/docs/82379/1099320", keys: "https://console.volcengine.com/ark" },
-    { id: "siliconflow", name: "SiliconFlow", country: "الصين", flag: "", free: "موديلات مجانية مدرجة في الأسعار", src: "siliconflow.cn/pricing", keys: "https://cloud.siliconflow.cn/account/ak" },
-    { id: "hunyuan", name: "Tencent Hunyuan", country: "الصين", flag: "", free: "١٬٠٠٠٬٠٠٠ توكن مرة واحدة (سنة صلاحية)", src: "cloud.tencent.com/document/product/1729/97731", keys: "https://console.cloud.tencent.com/hunyuan" },
-    { id: "minimax", name: "MiniMax", country: "الصين", flag: "", free: "مفيش حصة مجانية معلنة", src: "platform.minimaxi.com/document/Price", keys: "https://platform.minimaxi.com/user-center/basic-information/interface-key" },
-    { id: "baidu", name: "Baidu Qianfan (Wenxin)", country: "الصين", flag: "", free: "مفيش حصة مجانية معلنة", src: "cloud.baidu.com/doc/WENXINWORKSHOP", keys: "https://console.bce.baidu.com/qianfan" },
-    { id: "yi", name: "01.AI (Yi)", country: "الصين", flag: "", free: "مفيش حصة مجانية معلنة", src: "platform.01.ai/docs", keys: "https://platform.01.ai/apikeys" }
+  var SECTIONS = [
+    {
+      key: "us",
+      title: "أمريكي",
+      sub: "10 مزوّدين — الأسعار بالدولار لكل مليون توكن (دخل / خرج)"
+    },
+    {
+      key: "cn",
+      title: "صيني",
+      sub: "10 مزوّدين — الأسعار بالعملة اللي بيعلنها المزوّد (دولار أو يوان)"
+    },
+    {
+      key: "paid",
+      title: "محتوى مدفوع",
+      sub: "صور وفيديو وصوت — بالثانية أو بالصورة، مفيش طبقة مجانية دائمة"
+    }
   ];
 
-  function arNum(value) {
-    return String(value).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[Number(d)]; });
+  /* ---------- الكتالوج ---------- */
+
+  var LIST = [
+
+    /* ===================== أمريكي ===================== */
+    {
+      id: "openai", name: "OpenAI", ar: "أوبن إيه آي", sec: "us",
+      kind: "openai", base: "https://api.openai.com/v1", run: "gpt-6.2-sol",
+      keys: "https://platform.openai.com/api-keys",
+      docs: "https://platform.openai.com/docs/pricing",
+      free: "مفيش طبقة مجانية للـAPI — دفع بالاستخدام من أول توكن",
+      models: [
+        { id: "gpt-6.3-astra", note: "الأقوى", inp: "$8", out: "$40" },
+        { id: "gpt-6.2-sol", inp: "$2", out: "$10" },
+        { id: "gpt-6.1-terra", inp: "$1", out: "$5" },
+        { id: "gpt-6-luna", note: "الأرخص", inp: "$0.10", out: "$0.50" },
+        { id: "gpt-image-2.6-flare", note: "صور", inp: "$8", out: "$30" }
+      ]
+    },
+    {
+      id: "anthropic", name: "Anthropic", ar: "أنثروبيك (كلود)", sec: "us",
+      kind: "anthropic", base: "https://api.anthropic.com/v1", run: "claude-sonnet-5-6",
+      keys: "https://console.anthropic.com/settings/keys",
+      docs: "https://www.anthropic.com/pricing",
+      free: "مفيش طبقة مجانية للـAPI — كريدتس بتيجي مع خطط Pro وMax بس",
+      models: [
+        { id: "claude-fable-5-2", note: "الأقوى", inp: "$8", out: "$40" },
+        { id: "claude-opus-5-6", inp: "$4", out: "$20" },
+        { id: "claude-sonnet-5-6", inp: "$2", out: "$10" },
+        { id: "claude-haiku-5-5", note: "الأسرع", inp: "$0.10", out: "$0.50" }
+      ]
+    },
+    {
+      id: "google", name: "Google Gemini", ar: "جوجل جيميناي", sec: "us",
+      kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", run: "gemini-3.8-flash",
+      keys: "https://aistudio.google.com/apikey",
+      docs: "https://ai.google.dev/gemini-api/docs/pricing",
+      free: "فيه طبقة مجانية بحدود معدل لكل موديل — الأرقام على صفحة الحدود",
+      models: [
+        { id: "gemini-3.8-flash", note: "الأحدث", inp: "$0.75*", out: "$3.75*" },
+        { id: "gemini-3.1-pro-preview", note: "≤200K توكن", inp: "$2", out: "$12" },
+        { id: "gemini-3.1-pro-preview", note: ">200K توكن", inp: "$4", out: "$18" },
+        { id: "gemini-3-flash-preview", inp: "$0.50", out: "$3" },
+        { id: "gemini-nano-banana-3", note: "صور", inp: "$1.50", out: "—" }
+      ],
+      note: "* سعر 3.8 Flash لحد 31/12/2026، وبعدها $1.50 / $7.50"
+    },
+    {
+      id: "xai", name: "xAI (Grok)", ar: "إكس إيه آي (جروك)", sec: "us",
+      kind: "openai", base: "https://api.x.ai/v1", run: "grok-4.7",
+      keys: "https://console.x.ai",
+      docs: "https://docs.x.ai/docs/models",
+      free: "مفيش طبقة مجانية معلنة",
+      models: [
+        { id: "grok-4.7", note: "500K سياق", inp: "$2", out: "$6" },
+        { id: "grok-image-2.0", note: "صورة", inp: "من $0.02/صورة", out: "—" },
+        { id: "grok-video-1.5", note: "فيديو", inp: "من $0.02/ثانية", out: "—" },
+        { id: "grok-voice", note: "صوت", inp: "$0.08/دقيقة", out: "—" }
+      ]
+    },
+    {
+      id: "groq", name: "Groq", ar: "جروك (سرعة)", sec: "us",
+      kind: "openai", base: "https://api.groq.com/openai/v1", run: "openai/gpt-oss-120b",
+      keys: "https://console.groq.com/keys",
+      docs: "https://console.groq.com/docs/models",
+      free: "فيه طبقة مجانية بحدود معدل لكل موديل",
+      models: [
+        { id: "openai/gpt-oss-120b", note: "131K سياق", inp: "$0.33", out: "$0.71" }
+      ]
+    },
+    {
+      id: "together", name: "Together AI", ar: "تو جيذر", sec: "us",
+      kind: "openai", base: "https://api.together.xyz/v1", run: "",
+      keys: "https://api.together.ai/settings/api-keys",
+      docs: "https://www.together.ai/pricing",
+      free: "موديلات مجانية مدرجة على المنصة — مفيش حصة يومية معلنة",
+      models: [
+        { id: "moonshotai/Kimi-K3.1-Pro", inp: "$2", out: "$10" },
+        { id: "zai-org/GLM-5.3", inp: "$1.26", out: "$3.96" },
+        { id: "deepseek-ai/DeepSeek-V4.1-Flash", inp: "$0.24", out: "$0.96" },
+        { id: "MiniMaxAI/MiniMax-M3.1-Flash", inp: "$0.15", out: "$0.60" }
+      ]
+    },
+    {
+      id: "fireworks", name: "Fireworks", ar: "فايرووركس", sec: "us",
+      kind: "openai", base: "https://api.fireworks.ai/inference/v1", run: "",
+      keys: "https://fireworks.ai/settings/api-keys",
+      docs: "https://fireworks.ai/pricing",
+      free: "رخيص من $0.05 لكل مليون توكن دخل — مفيش حصة مجانية دائمة",
+      models: [
+        { id: "kimi-k3", inp: "$3", out: "$15" },
+        { id: "qwen3.8-max", inp: "$2", out: "$6" },
+        { id: "glm-5.3", inp: "$1.40", out: "$4.40" },
+        { id: "deepseek-v4.1-flash-1214", inp: "$0.15", out: "$0.60" }
+      ]
+    },
+    {
+      id: "cohere", name: "Cohere", ar: "كوهير", sec: "us",
+      kind: "cohere", base: "https://api.cohere.com/v2", run: "command-r-plus-08-2024",
+      keys: "https://dashboard.cohere.com/api-keys",
+      docs: "https://cohere.com/pricing",
+      free: "مفتاح Trial مجاني بحدود شهرية",
+      models: [
+        { id: "command-r-plus-08-2024", inp: "$3", out: "$15" },
+        { id: "command", inp: "$1", out: "$2" },
+        { id: "command-light", inp: "$0.30", out: "$0.60" }
+      ]
+    },
+    {
+      id: "perplexity", name: "Perplexity", ar: "بيربليكسيتي (بحث)", sec: "us",
+      kind: "openai", base: "https://api.perplexity.ai", run: "sonar",
+      keys: "https://www.perplexity.ai/settings/api",
+      docs: "https://docs.perplexity.ai/getting-started/pricing",
+      free: "مفيش حصة مجانية معلنة",
+      models: [
+        { id: "sonar", note: "بحث + إجابة", inp: "لكل طلب", out: "$5 / 1000 طلب" },
+        { id: "search-api", note: "بحث بس", inp: "$5 / 1000", out: "$1 fast" }
+      ]
+    },
+    {
+      id: "cloudflare", name: "Cloudflare Workers AI", ar: "كلاودفلير", sec: "us",
+      kind: "cf", base: "https://api.cloudflare.com/client/v4", run: "",
+      keys: "https://dash.cloudflare.com/profile/api-tokens",
+      docs: "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      free: "10,000 Neuron في اليوم مجانًا",
+      models: [
+        { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", note: "بعد الحد", inp: "$0.011 / 1000 Neuron", out: "—" }
+      ]
+    },
+
+    /* ===================== صيني ===================== */
+    {
+      id: "deepseek", name: "DeepSeek", ar: "ديب سيك", sec: "cn",
+      kind: "openai", base: "https://api.deepseek.com", run: "deepseek-flash",
+      keys: "https://platform.deepseek.com/api_keys",
+      docs: "https://api-docs.deepseek.com/quick_start/pricing",
+      free: "مفيش طبقة مجانية — سعرين: وقت الذروة وضعف السعر بره الذروة",
+      models: [
+        { id: "deepseek-flash", note: "1M سياق · هدوء", inp: "$0.15", out: "$0.60" },
+        { id: "deepseek-flash", note: "1M سياق · ذروة", inp: "$0.30", out: "$1.20" },
+        { id: "deepseek-v4-pro", note: "1M سياق · هدوء", inp: "$0.66", out: "$1.98" },
+        { id: "deepseek-v4-pro", note: "1M سياق · ذروة", inp: "$1.32", out: "$3.96" }
+      ],
+      note: "الذروة 01:00–04:00 و06:00–10:00 UTC أيام الأسبوع"
+    },
+    {
+      id: "zai", name: "Z.ai (GLM)", ar: "زد إيه آي (GLM)", sec: "cn",
+      kind: "openai", base: "https://api.z.ai/api/paas/v4", run: "glm-5.3-flash",
+      keys: "https://z.ai/manage-apikey/apikey-list",
+      docs: "https://docs.z.ai/guides/overview/pricing",
+      free: "GLM-4.7-Flash وGLM-4.5-Flash مجانيين بالكامل",
+      models: [
+        { id: "glm-5.4", note: "الأحدث", inp: "$1.40", out: "$4.40" },
+        { id: "glm-5.3-flash", inp: "$0.15", out: "$0.50" },
+        { id: "glm-4.7-flash", note: "مجاني", inp: "$0", out: "$0" },
+        { id: "glm-4.6v", note: "صور", inp: "$0.30", out: "$0.90" },
+        { id: "glm-image", note: "صورة", inp: "$0.015/صورة", out: "—" },
+        { id: "cogvideox-3", note: "فيديو", inp: "$0.20/فيديو", out: "—" }
+      ]
+    },
+    {
+      id: "moonshot", name: "Moonshot Kimi", ar: "مونشوت كيمي", sec: "cn",
+      kind: "openai", base: "https://api.moonshot.ai/v1", run: "kimi-k3",
+      keys: "https://platform.moonshot.ai/console/api-keys",
+      docs: "https://platform.kimi.ai/docs/pricing/chat",
+      free: "مفيش — K3 بيتفتح بعد شحن $1",
+      models: [
+        { id: "kimi-k3", note: "1,048,576 سياق", inp: "$3", out: "$15" },
+        { id: "kimi-k3.1-pro", note: "1M سياق", inp: "$2", out: "$10" },
+        { id: "kimi-k3.2-flash", note: "الأسرع", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" }
+      ]
+    },
+    {
+      id: "alibaba", name: "Alibaba Model Studio", ar: "علي بابا (قوين)", sec: "cn",
+      kind: "openai", base: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", run: "qwen4-max",
+      keys: "https://bailian.console.aliyun.com",
+      docs: "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+      free: "مفيش حصة مجانية — مكتوب No free quota على الصفحة",
+      models: [
+        { id: "qwen4-max", note: "الأقوى", inp: "$1.50", out: "$4.50" },
+        { id: "qwen3.7-plus", inp: "$0.40", out: "$1.60" },
+        { id: "qwen3.8-flash", note: "الأرخص", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" }
+      ]
+    },
+    {
+      id: "doubao", name: "ByteDance Doubao", ar: "بايت دانس (دوباو)", sec: "cn",
+      kind: "openai", base: "https://ark.cn-beijing.volces.com/api/v3", run: "",
+      keys: "https://console.volcengine.com/ark",
+      docs: "https://www.volcengine.com/pricing",
+      free: "500 ألف توكن مجانية لكل موديل عند التسجيل",
+      models: [
+        { id: "doubao-seed-evolving", note: "الأقوى", inp: "¥6", out: "¥30" },
+        { id: "doubao-seed-2.2-turbo", note: "أسرع", inp: "¥0.8", out: "¥2" },
+        { id: "doubao-seedream-5", note: "صور", inp: "من صفحة المزوّد", out: "—" },
+        { id: "doubao-seedance-2.5", note: "فيديو", inp: "من صفحة المزوّد", out: "—" }
+      ]
+    },
+    {
+      id: "hunyuan", name: "Tencent Hunyuan", ar: "تينسنت هونيوان", sec: "cn",
+      kind: "openai", base: "https://api.hunyuan.cloud.tencent.com/v1", run: "hunyuan-hy4",
+      keys: "https://console.cloud.tencent.com/hunyuan",
+      docs: "https://cloud.tencent.com/document/product/1823/130055",
+      free: "مفيش حصة مجانية — خصم 50% على Hy4 لحد 31/12/2026",
+      models: [
+        { id: "hunyuan-hy4", note: "1.05M سياق", inp: "¥6 (~$0.83)", out: "¥18 (~$2.50)" },
+        { id: "hunyuan-hy4.1-flash", note: "الأرخص", inp: "¥0.5 (~$0.07)", out: "¥2 (~$0.28)" }
+      ]
+    },
+    {
+      id: "baidu", name: "Baidu Qianfan (ERNIE)", ar: "بايدو (إرني)", sec: "cn",
+      kind: "baidu", base: "", run: "",
+      keys: "https://console.bce.baidu.com/qianfan",
+      docs: "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
+      free: "مفيش حصة مجانية معلنة",
+      models: [
+        { id: "ERNIE-5.5-Flash", note: "8:00–22:00", inp: "¥1 (~$0.14)", out: "¥4 (~$0.56)" },
+        { id: "ERNIE-5.5-Flash", note: "كاش", inp: "¥0.1", out: "—" }
+      ],
+      note: "المفتاح بيتبدّل بتوكن (API Key + Secret) — التشغيل محتاج سيرفر"
+    },
+    {
+      id: "minimax", name: "MiniMax", ar: "ميني ماكس", sec: "cn",
+      kind: "openai", base: "https://api.minimax.io/v1", run: "MiniMax-M4",
+      keys: "https://platform.minimaxi.com/user-center/basic-information/interface-key",
+      docs: "https://platform.minimax.io/docs/pricing/overview",
+      free: "مفيش حصة مجانية معلنة",
+      models: [
+        { id: "MiniMax-M4", note: "1M سياق", inp: "$0.80", out: "$3.10" },
+        { id: "MiniMax-M3.1-Flash", inp: "$0.15", out: "$0.60" },
+        { id: "MiniMax-H3", note: "فيديو 768P–2K", inp: "من صفحة المزوّد", out: "—" },
+        { id: "Speech-2.8-HD", note: "صوت 40 لغة", inp: "من صفحة المزوّد", out: "—" }
+      ]
+    },
+    {
+      id: "siliconflow", name: "SiliconFlow", ar: "سيليكون فلو", sec: "cn",
+      kind: "openai", base: "https://api.siliconflow.cn/v1", run: "deepseek-ai/DeepSeek-V4.1-Flash",
+      keys: "https://cloud.siliconflow.cn/account/ak",
+      docs: "https://www.siliconflow.cn/pricing",
+      free: "موديلات مجانية مدرجة في صفحة الأسعار",
+      models: [
+        { id: "deepseek-ai/DeepSeek-V4.1-Flash", note: "¥2/¥8 · هدوء ¥1/¥4", inp: "¥2", out: "¥8" },
+        { id: "deepseek-ai/DeepSeek-V4-Pro", inp: "¥12", out: "¥24" },
+        { id: "Qwen/Qwen3.8", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" },
+        { id: "zai-org/GLM-5.3", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" }
+      ]
+    },
+    {
+      id: "stepfun", name: "StepFun", ar: "ستيب فان", sec: "cn",
+      kind: "openai", base: "https://api.stepfun.com/v1", run: "step-5",
+      keys: "https://platform.stepfun.com/interface-key",
+      docs: "https://platform.stepfun.com/docs/zh/guides/pricing/details",
+      free: "مفيش حصة مجانية معلنة",
+      models: [
+        { id: "step-5", note: "الأقوى", inp: "¥7 (~$0.98)", out: "¥20 (~$2.80)" },
+        { id: "step-3.7-flash", note: "الأرخص", inp: "¥1.35 (~$0.19)", out: "من صفحة المزوّد" }
+      ]
+    },
+
+    /* ===================== محتوى مدفوع ===================== */
+    {
+      id: "bfl", name: "Black Forest Labs (FLUX)", ar: "فلكس", sec: "paid",
+      kind: "media", base: "", run: "",
+      keys: "https://dashboard.bfl.ai",
+      docs: "https://bfl.ai/pricing",
+      free: "مفيش — بالثانية، وفيه خصم 25% لحد 6/1/2027",
+      models: [
+        { id: "flux-3.1-video", note: "HD", inp: "$0.09/ثانية", out: "—" },
+        { id: "flux-3.1-video", note: "FHD", inp: "$0.165/ثانية", out: "—" },
+        { id: "flux-3.1-video", note: "QHD", inp: "$0.21/ثانية", out: "—" },
+        { id: "flux-3.1-video", note: "UHD", inp: "$0.3075/ثانية", out: "—" }
+      ]
+    },
+    {
+      id: "runway", name: "Runway", ar: "رانوي", sec: "paid",
+      kind: "media", base: "", run: "",
+      keys: "https://dev.runwayml.com",
+      docs: "https://docs.dev.runwayml.com/guides/pricing/",
+      free: "مفيش — 1 كريدت = $0.01",
+      models: [
+        { id: "images", note: "720p / 1K", inp: "$0.007/صورة", out: "—" },
+        { id: "images", note: "4K", inp: "$0.012/صورة", out: "—" },
+        { id: "video-5s-720p", note: "فيديو", inp: "من $0.36", out: "—" },
+        { id: "video-5s-4k", note: "Seedance 2.5", inp: "$5.50", out: "—" }
+      ]
+    },
+    {
+      id: "luma", name: "Luma AI", ar: "لوما", sec: "paid",
+      kind: "media", base: "", run: "",
+      keys: "https://lumalabs.ai/dashboard/api-keys",
+      docs: "https://lumalabs.ai/api/pricing",
+      free: "مفيش — من $0.04 للتوليد",
+      models: [
+        { id: "ray-video", note: "توليد", inp: "$0.04–$0.33", out: "—" }
+      ]
+    },
+    {
+      id: "stability", name: "Stability AI", ar: "ستابيليتي", sec: "paid",
+      kind: "media", base: "", run: "",
+      keys: "https://platform.stability.ai/account/keys",
+      docs: "https://platform.stability.ai/pricing",
+      free: "25 كريدت مجانًا عند التسجيل (1 كريدت = $0.01)",
+      models: [
+        { id: "stable-audio-3.0", note: "صوت لحد 6 دقايق", inp: "8 كريدت ($0.08)", out: "—" },
+        { id: "stable-audio-2.5", note: "صوت لحد 3 دقايق", inp: "8 كريدت ($0.08)", out: "—" }
+      ]
+    },
+    {
+      id: "ideogram", name: "Ideogram", ar: "أيديوجرام", sec: "paid",
+      kind: "media", base: "", run: "",
+      keys: "https://ideogram.ai/manage-api",
+      docs: "https://www.ideogram.ai/api-pricing",
+      free: "مفيش — كريدت بـ1 سنت، وأرخص صورة من $0.008",
+      models: [
+        { id: "ideogram-4.6", note: "Very Low 1K", inp: "$0.008/صورة", out: "—" }
+      ]
+    },
+    {
+      id: "elevenlabs", name: "ElevenLabs", ar: "إيليفن لابز (صوت)", sec: "paid",
+      kind: "media", base: "", run: "",
+      keys: "https://elevenlabs.io/app/settings/api-keys",
+      docs: "https://elevenlabs.io/pricing",
+      free: "10,000 كريدت شهريًا على الخطة المجانية",
+      models: [
+        { id: "starter", note: "اشتراك", inp: "$5/شهر · 30k كريدت", out: "—" },
+        { id: "creator", note: "اشتراك", inp: "$22/شهر · 121k كريدت", out: "—" },
+        { id: "pro", note: "اشتراك", inp: "$99/شهر · 600k كريدت", out: "—" }
+      ]
+    }
+  ];
+
+  /* ---------- ستايل ---------- */
+
+  var CSS = [
+    ".pv-sec{margin:18px 0 8px}",
+    ".pv-sec h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}",
+    ".pv-sec p{margin:2px 0 0;color:var(--muted,#7b7669);font-size:12px}",
+    ".pv-flag{display:inline-block;font-size:11px;border:1px solid var(--line,#e6e2d8);border-radius:999px;padding:1px 8px}",
+    ".pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:10px}",
+    ".pv-card{background:#fff;border:1px solid var(--line,#e6e2d8);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}",
+    ".pv-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}",
+    ".pv-head strong{font-size:15px}",
+    ".pv-ar{font-size:11px;color:var(--muted,#7b7669)}",
+    ".pv-state{margin-inline-start:auto;font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid var(--line,#e6e2d8)}",
+    ".pv-state.off{background:#f4f2ec;color:#6b6659}",
+    ".pv-state.saved{background:#fff7e0;color:#8a6d00}",
+    ".pv-state.ok{background:#e8f7ee;color:#0a7a3d}",
+    ".pv-state.bad{background:#fdecec;color:#b02a2a}",
+    ".pv-free{font-size:12px;color:#4b463c;background:#faf8f2;border-radius:8px;padding:6px 8px}",
+    ".pv-models{display:flex;flex-direction:column;gap:4px}",
+    ".pv-mrow{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:12px;align-items:center}",
+    ".pv-mrow code{font-size:11.5px;background:#f6f4ee;border-radius:6px;padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".pv-note-i{font-size:10.5px;color:var(--muted,#7b7669);display:block}",
+    ".pv-price{font-variant-numeric:tabular-nums;font-size:11.5px;color:#33302a;white-space:nowrap}",
+    ".pv-row{display:flex;gap:6px}",
+    ".pv-row input{flex:1;min-width:0}",
+    ".pv-links{display:flex;gap:10px;font-size:11.5px}",
+    ".pv-links a{color:#1d4ed8;text-decoration:none}",
+    ".pv-msg{font-size:11.5px;line-height:1.5;word-break:break-word}",
+    ".pv-msg.ok{color:#0a7a3d}",
+    ".pv-msg.bad{color:#b02a2a}",
+    ".pv-btn{cursor:pointer}",
+    ".pv-btn[disabled]{opacity:.55;cursor:default}"
+  ].join("");
+
+  function injectCss() {
+    if (document.getElementById("pv-css")) return;
+    var st = document.createElement("style");
+    st.id = "pv-css";
+    st.textContent = CSS;
+    document.head.appendChild(st);
   }
 
-  // المفتاح اللي بيتحفظ هنا هو نفسه اللي المحادثة والوكيل بيستخدموه
-  var SHARED = {
-    gemini: "core.key.google",
-    groq: "core.key.groq",
-    openrouter: "core.key.openrouter",
-    deepseek: "core.key.deepseek",
-    anthropic: "core.key.anthropic",
-    zai: "core.key.zai",
-    cerebras: "core.key.cerebras",
-    cloudflare: "core.cf.token"
-  };
+  /* ---------- المفاتيح ---------- */
+
+  function rawOf(id) {
+    try { return String(store.get(KEY_PREFIX + id, "") || ""); } catch (e) { return ""; }
+  }
 
   function keyOf(id) {
-    try {
-      var shared = SHARED[id];
-      if (shared) {
-        var v = store.get(shared, "");
-        if (v) return String(v);
-      }
-      return String(store.get(KEY_PREFIX + id, "") || "");
-    } catch (e) { return ""; }
+    if (CACHE[id]) return CACHE[id];
+    var raw = rawOf(id);
+    if (!raw) return "";
+    if (raw.charAt(0) === "{") {
+      try {
+        var pack = JSON.parse(raw);
+        if (pack && typeof pack.plain === "string") return pack.plain;
+        return "";
+      } catch (e) { return ""; }
+    }
+    return raw; /* الصيغة القديمة: مفتاح نص صريح */
   }
 
-  function setKey(id, value) {
+  async function saveKey(id, value) {
+    var val = String(value || "").trim();
+    if (!val) {
+      try { store.remove(KEY_PREFIX + id); } catch (e) {}
+      delete CACHE[id];
+      return "empty";
+    }
+    CACHE[id] = val;
+    var V = window.CoreVault;
+    if (V && V.isUnlocked && V.isUnlocked() && V.encryptJSON) {
+      try {
+        var pack = await V.encryptJSON({ k: val });
+        if (pack && pack.enc) {
+          store.set(KEY_PREFIX + id, JSON.stringify({ v: 1, enc: pack.enc }));
+          return "enc";
+        }
+      } catch (e) {}
+    }
+    store.set(KEY_PREFIX + id, JSON.stringify({ v: 1, plain: val }));
+    return "plain";
+  }
+
+  /* لو فيه مفاتيح مشفّرة والخزنة مفتوحة، نفكّها للذاكرة */
+  async function hydrate() {
+    var V = window.CoreVault;
+    if (!V || !V.isUnlocked || !V.isUnlocked() || !V.decryptJSON) return;
+    for (var i = 0; i < LIST.length; i += 1) {
+      var p = LIST[i];
+      if (CACHE[p.id]) continue;
+      var raw = rawOf(p.id);
+      if (raw.charAt(0) !== "{") continue;
+      try {
+        var pack = JSON.parse(raw);
+        if (!pack || !pack.enc) continue;
+        var obj = await V.decryptJSON({ enc: pack.enc });
+        if (obj && obj.k) CACHE[p.id] = String(obj.k);
+      } catch (e) {}
+    }
+  }
+
+  /* ---------- النداء الحقيقي ---------- */
+
+  function short(text, n) {
+    var s = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    return s.length > n ? s.slice(0, n) + "…" : s;
+  }
+
+  function errText(status, body) {
+    var msg = "";
     try {
-      var shared = SHARED[id];
-      if (shared) store.set(shared, value);
-      if (!value) { store.remove(KEY_PREFIX + id); return; }
-      store.set(KEY_PREFIX + id, value);
+      var j = typeof body === "string" ? JSON.parse(body) : body;
+      msg = (j && (j.error && (j.error.message || j.error.code) || j.message)) || "";
     } catch (e) {}
+    return short(msg || ("HTTP " + status), 140);
   }
 
-  // اختبار حقيقي لكل مزوّد عنده endpoint معروف (نداء واحد)
-  async function testProvider(id, key) {
-    if (!key) return { ok: false, note: "مفيش مفتاح محفوظ." };
-    /* كل اختبار مفتاح بمهلة: اختبار معلّق = زر «اختبر» بيلف للأبد */
-    var tctl = (typeof AbortController === "function") ? new AbortController() : null;
-    var ttimer = tctl ? setTimeout(function () { try { tctl.abort(); } catch (e) {} }, 12000) : 0;
-    var tsig = tctl ? tctl.signal : undefined;
+  async function callProvider(p, modelId, key) {
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, RUN_TIMEOUT) : 0;
+    var sig = ctl ? ctl.signal : undefined;
+    var prompt = "اكتب كلمة: تمام";
     try {
-      if (id === "gemini") {
-        var g = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key), { signal: tsig });
-        return { ok: g.ok, status: g.status, note: g.ok ? "المفتاح شغال " : ("جوجل رفضت المفتاح (" + g.status + ")") };
+      if (p.kind === "gemini") {
+        var gu = p.base + "/models/" + encodeURIComponent(modelId) + ":generateContent?key=" + encodeURIComponent(key);
+        var gr = await fetch(gu, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 32 } }),
+          signal: sig
+        });
+        var gt = await gr.text();
+        if (!gr.ok) return { ok: false, msg: errText(gr.status, gt) };
+        var gj = JSON.parse(gt);
+        var parts = gj && gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts;
+        var out = parts ? parts.map(function (x) { return x.text || ""; }).join(" ") : "";
+        return { ok: true, msg: short(out || "رد فاضي", 120) };
       }
-      if (id === "groq" || id === "together" || id === "openai" || id === "perplexity" || id === "xai" || id === "deepseek") {
-        var urls = {
-          groq: "https://api.groq.com/openai/v1/models",
-          together: "https://api.together.xyz/v1/models",
-          openai: "https://api.openai.com/v1/models",
-          perplexity: "https://api.perplexity.ai/models",
-          xai: "https://api.x.ai/v1/models",
-          deepseek: "https://api.deepseek.com/models"
-        };
-        var r = await fetch(urls[id], { headers: { Authorization: "Bearer " + key }, signal: tsig });
-        return { ok: r.ok, status: r.status, note: r.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + r.status + ")") };
+      if (p.kind === "anthropic") {
+        var ar = await fetch(p.base + "/messages", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({ model: modelId, max_tokens: 32, messages: [{ role: "user", content: prompt }] }),
+          signal: sig
+        });
+        var at = await ar.text();
+        if (!ar.ok) return { ok: false, msg: errText(ar.status, at) };
+        var aj = JSON.parse(at);
+        var aout = aj && aj.content ? aj.content.map(function (c) { return c.text || ""; }).join(" ") : "";
+        return { ok: true, msg: short(aout || "رد فاضي", 120) };
       }
-      if (id === "anthropic") {
-        var a = await fetch("https://api.anthropic.com/v1/models", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, signal: tsig });
-        return { ok: a.ok, status: a.status, note: a.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + a.status + ")") };
+      if (p.kind === "cohere") {
+        var cr = await fetch(p.base + "/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: "Bearer " + key },
+          body: JSON.stringify({ model: modelId, messages: [{ role: "user", content: prompt }] }),
+          signal: sig
+        });
+        var ct = await cr.text();
+        if (!cr.ok) return { ok: false, msg: errText(cr.status, ct) };
+        var cj = JSON.parse(ct);
+        var cout = cj && cj.message && cj.message.content ? cj.message.content.map(function (c) { return c.text || ""; }).join(" ") : "";
+        return { ok: true, msg: short(cout || "رد فاضي", 120) };
       }
-      if (id === "cohere") {
-        var c = await fetch("https://api.cohere.com/v1/models", { headers: { Authorization: "Bearer " + key }, signal: tsig });
-        return { ok: c.ok, status: c.status, note: c.ok ? "المفتاح شغال " : ("المزوّد رفض المفتاح (" + c.status + ")") };
+      if (p.kind === "openai") {
+        var or = await fetch(p.base + "/chat/completions", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: "Bearer " + key },
+          body: JSON.stringify({ model: modelId, max_tokens: 32, messages: [{ role: "user", content: prompt }] }),
+          signal: sig
+        });
+        var ot = await or.text();
+        if (!or.ok) return { ok: false, msg: errText(or.status, ot) };
+        var oj = JSON.parse(ot);
+        var oout = oj && oj.choices && oj.choices[0] && oj.choices[0].message ? oj.choices[0].message.content : "";
+        return { ok: true, msg: short(oout || "رد فاضي", 120) };
       }
-      return { ok: false, note: "الاختبار التلقائي لسه مش متاح للمزوّد ده — المفتاح بيتحفظ ويتستخدم عادي." };
-    } catch (error) {
-      if (error && error.name === "AbortError") return { ok: false, note: "الاختبار خد أكتر من ١٢ ثانية ووقفناه — المزوّد مش بيرد." };
-      return { ok: false, note: "الاختبار مش قادر يوصل (" + ((error && error.message) || "شبكة") + ") — ممكن المتصفح يمنع الطلب (CORS)." };
-    } finally { if (ttimer) clearTimeout(ttimer); }
+      return { ok: false, msg: "المزوّد ده محتاج سيرفر (توكن بمفتاح وسر، أو وسيط) — مش نداء مباشر من المتصفح." };
+    } catch (e) {
+      if (e && e.name === "AbortError") return { ok: false, msg: "خد أكتر من 25 ثانية ووقفناه — المزوّد مش بيرد." };
+      var m = (e && e.message) || "شبكة";
+      if (/Failed to fetch|NetworkError|load failed/i.test(m)) {
+        return { ok: false, msg: "المتصفح منع النداء (CORS) — المزوّد مش بيسمح بالنداء من صفحة ويب. المفتاح بيتحفظ، والتشغيل بيتم من السيرفر." };
+      }
+      return { ok: false, msg: short("مش قادر يوصل: " + m, 140) };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
-  function statusOf(id, key) {
-    if (!key) return { text: "مستني مفتاح", cls: "prov-wait" };
-    var tested = "";
-    try { tested = String(store.get(KEY_PREFIX + id + ".ok", "") || ""); } catch (e) { tested = ""; }
-    if (tested === "1") return { text: "شغال ", cls: "prov-ok" };
-    if (tested === "0") return { text: "محتاج شحن أو المفتاح مرفوض", cls: "prov-bad" };
-    return { text: "مفتاح محفوظ", cls: "prov-saved" };
+  /* ---------- الرسم ---------- */
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function statusOf(p) {
+    var k = keyOf(p.id);
+    if (!k) return { text: "مستني مفتاح", cls: "off" };
+    var flag = "";
+    try { flag = String(store.get(KEY_PREFIX + p.id + ".ok", "") || ""); } catch (e) {}
+    if (flag === "1") return { text: "شغال", cls: "ok" };
+    if (flag === "0") return { text: "المفتاح مرفوض", cls: "bad" };
+    return { text: "مفتاح محفوظ", cls: "saved" };
+  }
+
+  function card(p, rerender) {
+    var c = el("div", "pv-card");
+    c.setAttribute("data-provider", p.id);
+
+    var head = el("div", "pv-head");
+    head.appendChild(el("strong", "", p.name));
+    head.appendChild(el("span", "pv-ar", p.ar));
+    var st = statusOf(p);
+    var pill = el("span", "pv-state " + st.cls, st.text);
+    head.appendChild(pill);
+    c.appendChild(head);
+
+    c.appendChild(el("div", "pv-free", "مجاني: " + p.free));
+
+    var models = el("div", "pv-models");
+    p.models.forEach(function (m) {
+      var row = el("div", "pv-mrow");
+      var left = el("div");
+      var code = el("code", "", m.id);
+      left.appendChild(code);
+      if (m.note) left.appendChild(el("span", "pv-note-i", m.note));
+      row.appendChild(left);
+      var price = m.out && m.out !== "—" ? (m.inp + " / " + m.out) : m.inp;
+      row.appendChild(el("span", "pv-price", price));
+      models.appendChild(row);
+    });
+    c.appendChild(models);
+
+    if (p.note) c.appendChild(el("div", "pv-msg", p.note));
+
+    var row = el("div", "pv-row");
+    var input = document.createElement("input");
+    input.type = "password";
+    input.autocomplete = "off";
+    input.placeholder = "حط المفتاح هنا";
+    input.value = keyOf(p.id);
+    var save = el("button", "mini pv-btn", "احفظ");
+    save.type = "button";
+    var runBtn = el("button", "mini pv-btn", "▶ تشغيل");
+    runBtn.type = "button";
+    row.appendChild(input);
+    row.appendChild(save);
+    row.appendChild(runBtn);
+    c.appendChild(row);
+
+    var links = el("div", "pv-links");
+    var a1 = document.createElement("a");
+    a1.href = p.keys; a1.target = "_blank"; a1.rel = "noopener"; a1.textContent = "مكان المفتاح ↗";
+    var a2 = document.createElement("a");
+    a2.href = p.docs; a2.target = "_blank"; a2.rel = "noopener"; a2.textContent = "الأسعار والحدود ↗";
+    links.appendChild(a1);
+    links.appendChild(a2);
+    c.appendChild(links);
+
+    var msg = el("div", "pv-msg");
+    c.appendChild(msg);
+
+    save.addEventListener("click", async function () {
+      save.disabled = true;
+      var how = await saveKey(p.id, input.value);
+      save.disabled = false;
+      if (how === "empty") { msg.className = "pv-msg"; msg.textContent = "المفتاح اتمسح."; }
+      else if (how === "enc") { msg.className = "pv-msg ok"; msg.textContent = "اتحفظ مشفّر في خزنة اللوحة على جهازك."; }
+      else { msg.className = "pv-msg ok"; msg.textContent = "اتحفظ على جهازك (الخزنة مقفولة، فالمفتاح مش مشفّر)."; }
+      rerender();
+    });
+
+    runBtn.addEventListener("click", async function () {
+      var k = input.value.trim() || keyOf(p.id);
+      if (!k) { msg.className = "pv-msg bad"; msg.textContent = "محتاج المفتاح الأول — الصقه واحفظه."; return; }
+      if (!p.run) {
+        msg.className = "pv-msg bad";
+        msg.textContent = p.kind === "media"
+          ? "ده مزوّد صور/فيديو — التشغيل بيتم من السيرفر بعد شحن التوكن، مش من المتصفح."
+          : "المزوّد ده محتاج مفتاح وسر أو وسيط سيرفر — المفتاح بيتحفظ والتشغيل بيتم من السيرفر.";
+        return;
+      }
+      runBtn.disabled = true;
+      msg.className = "pv-msg";
+      msg.textContent = "بشغّل نداء حقيقي على " + p.run + "…";
+      var res = await callProvider(p, p.run, k);
+      try { store.set(KEY_PREFIX + p.id + ".ok", res.ok ? "1" : (/CORS|سيرفر/.test(res.msg) ? "" : "0")); } catch (e) {}
+      msg.className = "pv-msg " + (res.ok ? "ok" : "bad");
+      msg.textContent = res.ok ? ("رد المزوّد: " + res.msg) : res.msg;
+      runBtn.disabled = false;
+      rerender();
+    });
+
+    return c;
   }
 
   function init() {
     var wrap = $("prov-grid");
     if (!wrap) return;
-    var countEl = $("prov-count");
+    injectCss();
 
     function render() {
       wrap.innerHTML = "";
-      var saved = 0;
-      LIST.forEach(function (p) {
-        var key = keyOf(p.id);
-        if (key) saved += 1;
-        var st = statusOf(p.id, key);
+      var totalModels = 0;
+      var ready = 0;
 
-        var card = document.createElement("div");
-        card.className = "prov-card";
+      SECTIONS.forEach(function (s) {
+        var items = LIST.filter(function (p) { return p.sec === s.key; });
+        var sec = el("div", "pv-sec");
+        var h = el("h3");
+        h.appendChild(document.createTextNode(s.title));
+        h.appendChild(el("span", "pv-flag", items.length + " مزوّد"));
+        sec.appendChild(h);
+        sec.appendChild(el("p", "", s.sub));
+        wrap.appendChild(sec);
 
-        var head = document.createElement("div");
-        head.className = "prov-head";
-        var title = document.createElement("strong");
-        title.textContent = p.name;
-        var status = document.createElement("span");
-        status.className = "prov-status " + st.cls;
-        status.textContent = st.text;
-        head.appendChild(title);
-        head.appendChild(status);
-
-        var country = document.createElement("span");
-        country.className = "prov-country";
-        country.textContent = p.country;
-
-        var free = document.createElement("p");
-        free.className = "prov-free";
-        free.textContent = "المجاني: " + p.free;
-
-        var src = document.createElement("p");
-        src.className = "prov-src";
-        var srcLink = document.createElement("a");
-        srcLink.href = "https://" + p.src;
-        srcLink.target = "_blank";
-        srcLink.rel = "noopener";
-        srcLink.textContent = p.src;
-        src.appendChild(document.createTextNode("المصدر: "));
-        src.appendChild(srcLink);
-
-        var row = document.createElement("div");
-        row.className = "prov-row";
-        var input = document.createElement("input");
-        input.type = "password";
-        input.placeholder = "حط المفتاح هنا";
-        input.autocomplete = "off";
-        input.value = key;
-        var saveBtn = document.createElement("button");
-        saveBtn.type = "button";
-        saveBtn.className = "mini";
-        saveBtn.textContent = "احفظ";
-        var testBtn = document.createElement("button");
-        testBtn.type = "button";
-        testBtn.className = "mini";
-        testBtn.textContent = "اختبر";
-        var keysLink = document.createElement("a");
-        keysLink.className = "mini prov-keylink";
-        keysLink.href = p.keys;
-        keysLink.target = "_blank";
-        keysLink.rel = "noopener";
-        keysLink.textContent = "مكان المفتاح ↗";
-
-        row.appendChild(input);
-        row.appendChild(saveBtn);
-        row.appendChild(testBtn);
-
-        var note = document.createElement("p");
-        note.className = "prov-note";
-
-        saveBtn.addEventListener("click", function () {
-          setKey(p.id, input.value.trim());
-          note.textContent = input.value.trim() ? "اتحفظ على جهازك " : "اتمسح ";
-          note.className = "prov-note ok";
-          render();
+        var grid = el("div", "pv-grid");
+        items.forEach(function (p) {
+          totalModels += p.models.length;
+          if (keyOf(p.id)) ready += 1;
+          grid.appendChild(card(p, render));
         });
-
-        testBtn.addEventListener("click", async function () {
-          var k = input.value.trim() || keyOf(p.id);
-          testBtn.disabled = true;
-          note.textContent = "بختبر…";
-          note.className = "prov-note";
-          var res = await testProvider(p.id, k);
-          try { store.set(KEY_PREFIX + p.id + ".ok", res.ok ? "1" : (res.status ? "0" : "")); } catch (e) {}
-          note.textContent = res.note || "";
-          note.className = "prov-note " + (res.ok ? "ok" : "bad");
-          testBtn.disabled = false;
-          render();
-        });
-
-        head.appendChild(country);
-        card.appendChild(head);
-        card.appendChild(free);
-        card.appendChild(src);
-        card.appendChild(row);
-        card.appendChild(keysLink);
-        card.appendChild(note);
-        wrap.appendChild(card);
+        wrap.appendChild(grid);
       });
-      if (countEl) countEl.textContent = arNum(saved) + " من " + arNum(LIST.length) + " مزوّد عندهم مفتاح محفوظ";
+
+      var count = $("prov-count");
+      if (count) {
+        count.textContent = LIST.length + " مزوّد · " + totalModels + " موديل · " + ready + " عندهم مفتاح محفوظ";
+      }
     }
 
     render();
+    hydrate().then(function () { render(); });
   }
 
-  window.CoreProviders = { init: init, list: LIST };
+  window.CoreProviders = { init: init, list: LIST, sections: SECTIONS };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () { try { init(); } catch (e) { console.error("providers init failed", e); } });
