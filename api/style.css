@@ -1,0 +1,25 @@
+body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-font);direction:rtl}
+.ap-wrap{max-width:960px;margin:0 auto;padding:14px}
+.ap-hero{background:linear-gradient(135deg,#1d4ed8,#1e3a8a);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--my-shadow-2)}
+.ap-hero h2{margin:0 0 4px;font-size:1.1rem;font-weight:800}
+.ap-hero p{margin:0;font-size:.84rem;opacity:.94;line-height:1.85}
+.ap-card{background:var(--my-surface);border:1px solid var(--my-line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--my-shadow-1)}
+.ap-card h3{margin:0 0 10px;font-size:.95rem;font-weight:800}
+.ap-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ap-in,.ap-sel,.ap-area{font:inherit;color:inherit;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:10px 12px;min-height:40px;box-sizing:border-box}
+.ap-in{flex:1;min-width:150px}
+.ap-area{width:100%;min-height:90px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;direction:ltr;text-align:left;resize:vertical}
+.ap-btn{font:inherit;font-weight:800;border:1px solid transparent;border-radius:10px;padding:10px 16px;cursor:pointer;background:#1d4ed8;color:#fff;min-height:40px}
+.ap-btn--g{background:transparent;color:#1d4ed8;border-color:var(--my-line)}
+.ap-btn--sm{padding:6px 11px;font-size:.8rem;min-height:34px}
+.ap-hint{font-size:.84rem;color:var(--my-muted);margin:8px 0 0;line-height:1.9}
+.ap-hint--bad{color:var(--my-danger);font-weight:700}
+.ap-hint--ok{color:var(--my-ok);font-weight:700}
+.ap-out{white-space:pre-wrap;font-size:.8rem;line-height:1.8;background:var(--my-bg);border:1px solid var(--my-line);border-radius:10px;padding:12px;max-height:320px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;margin-top:10px}
+.ap-hdr{display:flex;gap:6px;margin-bottom:6px}
+.ap-hdr input{flex:1}
+.ap-tool{border:1px solid var(--my-line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--my-bg)}
+.ap-tool b{font-size:.9rem}
+.ap-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:2px 9px;background:color-mix(in srgb,#1d4ed8 14%,transparent);color:#1d4ed8}
+.ap-chip--ok{background:color-mix(in srgb,var(--my-ok) 16%,transparent);color:var(--my-ok)}
+.ap-chip--bad{background:color-mix(in srgb,var(--my-danger) 14%,transparent);color:var(--my-danger)}
