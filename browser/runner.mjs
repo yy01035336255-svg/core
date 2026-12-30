@@ -156,21 +156,36 @@ async function findClickable(page, step) {
 async function findField(page, step) {
   if (step.selector) return page.locator(step.selector).first();
   const text = String(step.text || "").trim();
-  if (!text) {
-    const first = page.locator("input:visible, textarea:visible").first();
-    return (await first.count()) ? first : null;
+  const VISIBLE = "input:visible, textarea:visible, [contenteditable=true]:visible";
+
+  if (text) {
+    const tries = [
+      page.getByLabel(text, { exact: false }),
+      page.getByPlaceholder(text, { exact: false }),
+      page.locator(`[name*="${text.replace(/"/g, '\\"')}"]`),
+      page.locator(`input[aria-label*="${text.replace(/"/g, '\\"')}"]`),
+    ];
+    for (const loc of tries) {
+      try {
+        if ((await loc.count()) && (await loc.first().isVisible())) return loc.first();
+      } catch (error) { /* جرّب اللي بعده */ }
+    }
+    /* الخانة مخفية ورا زرار بحث (زي ويكيبيديا على الموبايل): دوس على الزرار وجرّب تاني */
+    const opener = await findClickable(page, { text: text });
+    if (opener) {
+      await opener.click({ timeout: 5000 }).catch(function () {});
+      await page.waitForTimeout(700);
+      for (const loc of tries) {
+        try {
+          if ((await loc.count()) && (await loc.first().isVisible())) return loc.first();
+        } catch (error) { /* تجاهل */ }
+      }
+    }
   }
-  const tries = [
-    page.getByLabel(text, { exact: false }),
-    page.getByPlaceholder(text, { exact: false }),
-    page.locator(`[name*="${text.replace(/"/g, '\\"')}"]`),
-    page.locator(`input[aria-label*="${text.replace(/"/g, '\\"')}"]`),
-  ];
-  for (const loc of tries) {
-    try {
-      if ((await loc.count()) && (await loc.first().isVisible())) return loc.first();
-    } catch (error) { /* جرّب اللي بعده */ }
-  }
+
+  /* آخر حل: أول خانة ظاهرة في الصفحة — أحسن من إن الخطوة تفشل */
+  const any = page.locator(VISIBLE);
+  if (await any.count().catch(function () { return 0; })) return any.first();
   return null;
 }
 
