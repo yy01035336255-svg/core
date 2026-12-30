@@ -150,19 +150,24 @@
     });
   }
 
-  /* رجوع من جوجل: بنقرا النتيجة ونكتب الجلسة بنفس شكل cloud.js */
+  /* رجوع من جوجل: أول ما SDK يلاقي مستخدم، بنكتب الجلسة بنفس شكل cloud.js */
+  var GOOGLE_WRITING = false;
   function completeGoogleRedirect() {
     return fb().then(function (x) {
-      return x.mod.getRedirectResult(x.auth).then(function (res) {
-        if (!res || !res.user) return false;
-        var u = res.user;
-        return u.getIdToken().then(function (idToken) {
+      x.mod.onAuthStateChanged(x.auth, function (u) {
+        if (!u || GOOGLE_WRITING) return;
+        var s = null;
+        try { s = JSON.parse(localStorage.getItem(SKEY)); } catch (e) { s = null; }
+        if (s && s.idToken && s.email === String(u.email || "").toLowerCase()) return;
+        GOOGLE_WRITING = true;
+        u.getIdToken().then(function (idToken) {
           writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
-          if (String(location.hash || "").indexOf("#login") === 0 || !location.hash) location.hash = "";
+          GOOGLE_WRITING = false;
+          try { location.hash = ""; } catch (e) {}
           location.reload();
-          return true;
-        });
+        }, function () { GOOGLE_WRITING = false; });
       });
+      return true;
     }).catch(function () { return false; });
   }
 
