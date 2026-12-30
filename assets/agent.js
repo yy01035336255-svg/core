@@ -3431,6 +3431,22 @@
      المتصفح)، فالأداة كانت تترفض من غير ما المستخدم يشوف أي حاجة.
      الدايلوج ده HTML عادي: «نفّذ» و«إلغاء»، وبيرجّع Promise<boolean>.
      ============================================================ */
+  /* التأكيد المعلّق: الدايلوج بيسأل، والمستخدم ممكن يرد بكلمة في الشريط
+     («أيوه» / «لأ») بدل ما يدوس على الزرار. الاتنين بيوصلوا لنفس القرار. */
+  var pendingConfirm = null;
+
+  function answerPendingConfirm(word) {
+    if (!pendingConfirm) return false;
+    var w = String(word || "").trim().replace(/[.!؟]+$/, "");
+    if (/^(أيوه|ايوه|أيوة|ايوة|نعم|تمام|أكد|اكد|نفّذ|نفذ|ماشي|يلا)$/.test(w)) {
+      var p = pendingConfirm; pendingConfirm = null; p.resolve(true); return "yes";
+    }
+    if (/^(لأ|لا|لأه|بلاش|إلغاء|الغاء|متكملش|قف)$/.test(w)) {
+      var q = pendingConfirm; pendingConfirm = null; q.resolve(false); return "no";
+    }
+    return false;
+  }
+
   function confirmAction(text) {
     var doc = window.document;
     if (!doc || !doc.body) {
@@ -3466,6 +3482,7 @@
       function done(ok) {
         if (settled) return;
         settled = true;
+        if (pendingConfirm && pendingConfirm.resolve === done) pendingConfirm = null;
         try { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); } catch (e) {}
         resolve(ok);
       }
@@ -3477,6 +3494,7 @@
       box.appendChild(t); box.appendChild(p); box.appendChild(row);
       wrap.appendChild(box);
       doc.body.appendChild(wrap);
+      pendingConfirm = { resolve: done, text: String(text || "") };
       try { yes.focus(); } catch (e) {}
     });
   }
@@ -3573,6 +3591,16 @@
     /* المفتاح الرئيسي: لو الإيجنت متوقف، مفيش تنفيذ من أي واجهة. */
     if (window.PH && window.PH.agentPaused) {
       return settle({ ok: false, text: "الإيجنت متوقف — شغّله من المفتاح في الشريط العائم." }, "stopped", raw, started);
+    }
+    /* رد على تأكيد معلّق بكلمة في الشريط — قبل أي توجيه تاني */
+    if (pendingConfirm) {
+      var verdict = answerPendingConfirm(raw);
+      if (verdict === "yes") {
+        return settle({ ok: true, text: "تمام — بنفّذ اللي اتأكد." }, "confirm", raw, started);
+      }
+      if (verdict === "no") {
+        return settle({ ok: true, text: "اتلغى — مش هينفّذ حاجة." }, "confirm", raw, started);
+      }
     }
     if (ATTACK_RE.test(raw)) {
       return settle({ ok: false, refused: true, text: REFUSAL }, "رفض", raw, started);
@@ -4430,7 +4458,8 @@
     memory: { list: memLoad, add: memAdd, recall: memRecall, KEY: MEM_KEY },
     rules: { list: rulesLoad, add: ruleAdd, match: rulesMatch, learn: ruleLearn, KEY: RULES_KEY },
     kb: { index: kbIndex, ask: kbAsk, list: kbLoad, KEY: KB_KEY },
-    skills: TOOL_ORDER
+    skills: TOOL_ORDER,
+    confirm: { pending: function () { return pendingConfirm ? pendingConfirm.text : ""; }, answer: answerPendingConfirm }
   };
 
   /* ============================================================
