@@ -93,3 +93,7 @@ main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
   .card{padding:14px}
   .form.inline{flex-direction:column;align-items:stretch}
 }
+
+/* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
+a.back{position:relative}
+a.back::after{content:"";position:absolute;inset:-9px -6px}
