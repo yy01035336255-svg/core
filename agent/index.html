@@ -163,7 +163,7 @@ body.ag-page{min-height:100vh;min-height:100dvh;max-width:100vw;overflow-x:hidde
     var frame = document.getElementById("ag-frame");
     var card = document.getElementById("ag-artifact-card");
 
-    function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function esc(v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 
     var stopBtn = document.getElementById("ag-stop");
     if (stopBtn) stopBtn.addEventListener("click", function () {
