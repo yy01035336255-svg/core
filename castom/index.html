@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أدوات castomAPI — مستر يوسف</title>
+<meta name="description" content="22 أداة مجانية من castomAPI: تحقق وتحويل وتوليد وتنظيف، من غير مفتاح ومن غير تسجيل.">
+<meta name="theme-color" content="#faf8f2">
+<link rel="icon" href="../icon-192.png">
+<style>
+  :root{
+    --bg:#faf8f2; --ink:#141414; --mut:#6b6b6b; --line:#e3ded2; --card:#fff;
+    --ok:#141414; --bad:#a01b1b; --chip:#f0ece1;
+    --r:16px; --sh:0 1px 2px rgba(20,20,20,.05),0 8px 24px rgba(20,20,20,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+    padding:0 0 40px;
+  }
+  a{color:inherit}
+  .bar{
+    display:flex; align-items:center; gap:12px;
+    padding:14px 16px; border-bottom:1px solid var(--line);
+    background:rgba(250,248,242,.9); position:sticky; top:0; backdrop-filter:blur(8px); z-index:5;
+  }
+  .back{
+    width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+    display:grid;place-items:center;text-decoration:none;font-size:19px;flex:0 0 auto;
+  }
+  .back:hover{background:#f2eee4}
+  .bar h1{font-size:17px;margin:0;font-weight:700}
+  .bar p{margin:0;font-size:12.5px;color:var(--mut)}
+  main{max-width:760px;margin:0 auto;padding:18px 16px 0}
+  .groups{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .g{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    padding:7px 13px;border-radius:999px;font:inherit;font-size:13.5px;cursor:pointer;
+  }
+  .g[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+  .t{
+    text-align:right;border:1px solid var(--line);background:var(--card);border-radius:12px;
+    padding:9px 11px;font:inherit;font-size:13.5px;cursor:pointer;line-height:1.35;
+  }
+  .t b{display:block;font-weight:600}
+  .t span{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+  .t[aria-current="true"]{border-color:var(--ink);box-shadow:0 0 0 2px rgba(20,20,20,.08)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
+  .card h2{margin:0 0 4px;font-size:16.5px}
+  .card .desc{margin:0 0 14px;color:var(--mut);font-size:13px}
+  label{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
+  input,textarea,select{
+    width:100%;border:1px solid var(--line);border-radius:11px;background:#fdfcf8;color:var(--ink);
+    padding:10px 12px;font:inherit;font-size:14px;
+  }
+  textarea{min-height:96px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;direction:ltr;text-align:left}
+  input[dir="ltr"]{direction:ltr;text-align:left}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  button.act{
+    border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:11px;
+    padding:10px 18px;font:inherit;font-size:14px;cursor:pointer;
+  }
+  button.act.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  button.act:disabled{opacity:.55;cursor:progress}
+  .meta{margin-top:12px;font-size:12.5px;color:var(--mut);min-height:18px}
+  .meta.bad{color:var(--bad)}
+  pre.out{
+    margin:12px 0 0;background:#141414;color:#f4f1e8;border-radius:12px;padding:14px;
+    overflow:auto;max-height:44vh;font-size:12.5px;line-height:1.5;direction:ltr;text-align:left;
+  }
+  .note{margin-top:18px;font-size:12px;color:var(--mut)}
+  footer{max-width:760px;margin:26px auto 0;padding:0 16px;color:var(--mut);font-size:12.5px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="back" href="../" aria-label="رجوع للوحة">→</a>
+  <div>
+    <h1>أدوات castomAPI</h1>
+    <p><span id="count">22</span> أداة مجانية · من غير مفتاح · من غير تسجيل</p>
+  </div>
+</header>
+
+<main>
+  <div class="groups" id="groups"></div>
+  <div class="tools" id="tools"></div>
+
+  <section class="card">
+    <h2 id="tname">—</h2>
+    <p class="desc" id="tdesc"></p>
+    <form id="form" autocomplete="off"></form>
+    <div class="row">
+      <button class="act" id="run" type="submit" form="form">شغّل</button>
+      <button class="act ghost" id="sample" type="button">مثال</button>
+      <button class="act ghost" id="copy" type="button">انسخ النتيجة</button>
+      <button class="act ghost" id="clear" type="button">امسح</button>
+    </div>
+    <div class="meta" id="meta"></div>
+    <pre class="out" id="out" hidden></pre>
+  </section>
+
+  <p class="note">كل أداة هنا بتتنادى مباشرة من متصفحك على <span dir="ltr">app.castomapi.com</span>، من غير مفتاح ومن غير ما يعدّي على أي سيرفر بتاعنا. الحد 10 نداءات في الدقيقة، ولو زوّدت هتلاقي رسالة تستنى شوية.</p>
+</main>
+
+<footer>مستر يوسف</footer>
+
+<script>
+(function () {
+  "use strict";
+  var BASE = "https://app.castomapi.com";
+  var TOOLS = [
+    { id:"base64", g:"تحويل", name:"Base64", desc:"نص إلى Base64 والعكس، ومعاه hex.", path:"/v1/convert/base64",
+      fields:[{k:"data", label:"النص", def:"hello youssef"}, {k:"mode", label:"الاتجاه", def:"encode", type:"select", options:["encode","decode"]}] },
+    { id:"case", g:"تحويل", name:"حالة الحروف", desc:"camelCase وsnake_case وtitle وغيرهم من نص واحد.", path:"/v1/convert/case",
+      fields:[{k:"text", label:"النص", def:"hello world"}, {k:"targetStyle", label:"الشكل", def:"camel", type:"select", options:["camel","pascal","snake","kebab","title","upper","lower","all"]}] },
+    { id:"dataformat", g:"تحويل", name:"تحويل صيغة بيانات", desc:"YAML أو CSV أو XML إلى JSON والعكس.", path:"/v1/convert/data-format",
+      fields:[{k:"data", label:"البيانات", def:"a: 1\nb: 2", long:true}, {k:"to", label:"إلى صيغة", def:"json", type:"select", options:["json","yaml","csv","xml"]}] },
+    { id:"encoding", g:"تحويل", name:"ترميز النص", desc:"base64 وhex وurlencoding للنص العربي كمان.", path:"/v1/convert/encoding",
+      fields:[{k:"text", label:"النص", def:"مرحبا"}] },
+    { id:"html2md", g:"تحويل", name:"HTML إلى Markdown", desc:"ينضّف صفحة HTML ويحوّلها Markdown.", path:"/v1/convert/html-to-markdown",
+      fields:[{k:"html", label:"HTML", def:"<h1>عنوان</h1><p>فقرة <b>مهمة</b></p>", long:true}] },
+    { id:"time", g:"تحويل", name:"تحويل وقت", desc:"ISO إلى unix وبالعكس مع التوقيت.", path:"/v1/convert/time",
+      fields:[{k:"date", label:"التاريخ أو التوقيت", def:"2026-12-30T22:00:00Z"}] },
+    { id:"units", g:"تحويل", name:"تحويل وحدات", desc:"طول ووزن وحرارة وغيرهم.", path:"/v1/convert/units",
+      fields:[{k:"value", label:"القيمة", def:"1", num:true}, {k:"fromUnit", label:"من", def:"m"}, {k:"toUnit", label:"إلى", def:"ft"}] },
+    { id:"hash", g:"توليد", name:"هاش", desc:"md5 وsha1 وsha256 وsha512.", path:"/v1/generate/hash/sha256", alg:true,
+      fields:[{k:"input", label:"النص", def:"youssef"}, {k:"alg", label:"الخوارزمية", def:"sha256", type:"select", options:["md5","sha1","sha256","sha512"]}] },
+    { id:"hmac", g:"توليد", name:"HMAC-SHA256", desc:"توقيع رسالة بمفتاح سري.", path:"/v1/generate/hash/hmac-sha256",
+      fields:[{k:"input", label:"الرسالة", def:"hello"}, {k:"secret", label:"المفتاح السري", def:"key"}] },
+    { id:"secrets", g:"توليد", name:"كلمة سر عشوائية", desc:"باسورد قوي مع حساب قوة التشفير.", path:"/v1/generate/secrets",
+      fields:[{k:"type", label:"النوع", def:"password", type:"select", options:["password","uuid","api-key"]}] },
+    { id:"names", g:"توليد", name:"أسماء تجريبية", desc:"أسماء وهمية لبيانات الاختبار.", path:"/v1/generate/names",
+      fields:[{k:"count", label:"العدد", def:"3", num:true}] },
+    { id:"identity", g:"توليد", name:"هويات تجريبية", desc:"اسم وإيميل وتليفون وعنوان لاختبار الفورمات.", path:"/v1/generate/identity",
+      fields:[{k:"count", label:"العدد", def:"1", num:true}] },
+    { id:"qrcode", g:"توليد", name:"QR كود", desc:"صورة QR جاهزة كـdata URL.", path:"/v1/generate/qrcode",
+      fields:[{k:"text", label:"النص أو الرابط", def:"https://yy01035336255-svg.github.io/core/"}, {k:"format", label:"الصيغة", def:"dataurl", type:"select", options:["dataurl","svg","terminal"]}] },
+    { id:"minify", g:"تنظيف", name:"تصغير ملفات", desc:"JSON وHTML وCSS وSVG وSQL.", path:"/v1/minify/json", mini:true,
+      fields:[{k:"body", label:"المحتوى", def:'{"a": 1, "b": [1, 2]}', long:true}, {k:"kind", label:"النوع", def:"json", type:"select", options:["json","html","svg","sql","url","code"]}] },
+    { id:"iban", g:"تحقق", name:"IBAN", desc:"صحة الحساب والبنك والـSWIFT.", path:"/v1/verify/iban",
+      fields:[{k:"iban", label:"رقم IBAN", def:"PL61109010140000071219812874"}] },
+    { id:"card", g:"تحقق", name:"كارت بنكي", desc:"فحص Luhn والبنك والنوع.", path:"/v1/verify/card",
+      fields:[{k:"cardNumber", label:"رقم الكارت", def:"4111111111111111"}] },
+    { id:"phone", g:"تحقق", name:"رقم تليفون", desc:"صيغة E164 والدولة والنوع.", path:"/v1/verify/phone",
+      fields:[{k:"phone", label:"الرقم", def:"+201122826438"}] },
+    { id:"jwt", g:"تحقق", name:"توكن JWT", desc:"يفك التوكن ويقيّم أمانه.", path:"/v1/verify/jwt",
+      fields:[{k:"token", label:"التوكن", def:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMiLCJuYW1lIjoiWW91c3NlZiJ9.abc123", long:true}] },
+    { id:"bic", g:"تحقق", name:"SWIFT / BIC", desc:"صحة كود البنك والدولة.", path:"/v1/verify/swift-bic",
+      fields:[{k:"bic", label:"الكود", def:"WBKPPLPP"}] },
+    { id:"vin", g:"تحقق", name:"رقم شاسيه (VIN)", desc:"صحة الـ17 رقم ورقم التحقق.", path:"/v1/verify/vin",
+      fields:[{k:"vin", label:"VIN", def:"1HGCM82633A004352"}] },
+    { id:"ptext", g:"تحليل", name:"إحصاء نص", desc:"كلمات وجمل ووقت قراءة.", path:"/v1/parse/text",
+      fields:[{k:"text", label:"النص", def:"مرحبا بالعالم", long:true}] },
+    { id:"uagent", g:"تحليل", name:"User Agent", desc:"المتصفح والنظام وهل هو بوت.", path:"/v1/parse/user-agent",
+      fields:[{k:"userAgent", label:"User-Agent", def:"Mozilla/5.0 (Linux; Android 14; SM-A055F)"}] }
+  ];
+
+  var groups = [], byId = {};
+  TOOLS.forEach(function (t) { if (groups.indexOf(t.g) < 0) groups.push(t.g); byId[t.id] = t; });
+
+  var $groups = document.getElementById("groups"),
+      $tools = document.getElementById("tools"),
+      $form = document.getElementById("form"),
+      $tname = document.getElementById("tname"),
+      $tdesc = document.getElementById("tdesc"),
+      $meta = document.getElementById("meta"),
+      $out = document.getElementById("out"),
+      $run = document.getElementById("run"),
+      $count = document.getElementById("count");
+  $count.textContent = String(TOOLS.length);
+
+  var current = null, filter = groups[0];
+
+  function renderGroups() {
+    $groups.innerHTML = "";
+    groups.forEach(function (g) {
+      var b = document.createElement("button");
+      b.className = "g"; b.type = "button"; b.textContent = g;
+      b.setAttribute("aria-pressed", String(g === filter));
+      b.onclick = function () { filter = g; renderGroups(); renderTools(); };
+      $groups.appendChild(b);
+    });
+  }
+
+  function renderTools() {
+    $tools.innerHTML = "";
+    TOOLS.filter(function (t) { return t.g === filter; }).forEach(function (t) {
+      var b = document.createElement("button");
+      b.className = "t"; b.type = "button";
+      b.setAttribute("aria-current", String(current && current.id === t.id));
+      b.innerHTML = "<b></b><span></span>";
+      b.querySelector("b").textContent = t.name;
+      b.querySelector("span").textContent = t.desc;
+      b.onclick = function () { pick(t.id); };
+      $tools.appendChild(b);
+    });
+  }
+
+  function pick(id) {
+    current = byId[id];
+    $tname.textContent = current.name;
+    $tdesc.textContent = current.desc;
+    $form.innerHTML = "";
+    current.fields.forEach(function (f) {
+      if (f.alg || f.mini) return;
+      var lab = document.createElement("label");
+      lab.textContent = f.label;
+      lab.setAttribute("for", "f-" + f.k);
+      var el;
+      if (f.type === "select") {
+        el = document.createElement("select");
+        f.options.forEach(function (o) {
+          var op = document.createElement("option");
+          op.value = o; op.textContent = o;
+          if (o === f.def) op.selected = true;
+          el.appendChild(op);
+        });
+      } else if (f.long) {
+        el = document.createElement("textarea");
+        el.value = f.def;
+      } else {
+        el = document.createElement("input");
+        el.value = f.def;
+        if (!f.num) el.setAttribute("dir", "ltr");
+        if (f.num) el.setAttribute("inputmode", "numeric");
+      }
+      el.id = "f-" + f.k;
+      el.dataset.k = f.k;
+      el.dataset.num = f.num ? "1" : "";
+      $form.appendChild(lab);
+      $form.appendChild(el);
+    });
+    $meta.className = "meta";
+    $meta.textContent = "";
+    $out.hidden = true;
+    $out.textContent = "";
+    renderTools();
+  }
+
+  function readForm() {
+    var out = {};
+    var els = $form.querySelectorAll("[data-k]");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], k = el.dataset.k;
+      if (k === "alg" || k === "kind") continue;
+      out[k] = el.dataset.num ? Number(el.value) : el.value;
+    }
+    return out;
+  }
+
+  function pathFor(body) {
+    var p = current.path;
+    if (current.alg) p = "/v1/generate/hash/" + body.alg;
+    if (current.mini) {
+      p = "/v1/minify/" + body.kind;
+      var wrapped = {};
+      if (body.kind === "url") wrapped.url = body.body;
+      else if (body.kind === "code") wrapped.code = body.body;
+      else if (body.kind === "sql") wrapped.sql = body.body;
+      else if (body.kind === "svg") wrapped.svg = body.body;
+      else if (body.kind === "html") wrapped.html = body.body;
+      else wrapped.json = body.body;
+      return { path: p, body: wrapped };
+    }
+    delete body.alg; delete body.kind; delete body.body;
+    return { path: p, body: body };
+  }
+
+  function run(ev) {
+    if (ev) ev.preventDefault();
+    if (!current) return;
+    var built = pathFor(readForm());
+    $run.disabled = true;
+    $meta.className = "meta";
+    $meta.textContent = "بيشتغل…";
+    $out.hidden = true;
+    var t0 = Date.now();
+    fetch(BASE + built.path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(built.body)
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var ms = Date.now() - t0;
+        var data;
+        try { data = JSON.parse(text); } catch (e) { data = { raw: text.slice(0, 4000) }; }
+        if (!res.ok) {
+          var msg = (data && (data.message || data.error)) || ("خطأ " + res.status);
+          if (res.status === 429) msg = "الحد 10 نداءات في الدقيقة. استنى شوية وجرب تاني.";
+          if (res.status === 401) msg = "المسار ده محتاج مفتاح، وهو مش من ضمن المجاني.";
+          $meta.className = "meta bad";
+          $meta.textContent = msg + " · " + ms + " مللي ثانية";
+        } else {
+          $meta.className = "meta";
+          $meta.textContent = "تم · " + ms + " مللي ثانية · " + (data.tokensDeducted === 0 ? "من غير أي توكنز" : "توكنز: " + data.tokensDeducted);
+        }
+        $out.hidden = false;
+        $out.textContent = JSON.stringify(data, null, 2);
+      });
+    }).catch(function (err) {
+      $meta.className = "meta bad";
+      $meta.textContent = "الشبكة رفضت النداء: " + String(err && err.message || err);
+    }).then(function () {
+      $run.disabled = false;
+    });
+  }
+
+  $form.addEventListener("submit", run);
+  document.getElementById("sample").onclick = function () { if (current) pick(current.id); };
+  document.getElementById("clear").onclick = function () {
+    $out.hidden = true; $out.textContent = ""; $meta.textContent = "";
+    var els = $form.querySelectorAll("[data-k]");
+    for (var i = 0; i < els.length; i++) els[i].value = "";
+  };
+  document.getElementById("copy").onclick = function () {
+    if (!$out.textContent) return;
+    var btn = this;
+    navigator.clipboard.writeText($out.textContent).then(function () {
+      var was = btn.textContent;
+      btn.textContent = "اتنسخ";
+      setTimeout(function () { btn.textContent = was; }, 1200);
+    }).catch(function () { $meta.textContent = "المتصفح منع النسخ، انسخ من الصندوق."; });
+  };
+
+  renderGroups();
+  pick(TOOLS[0].id);
+})();
+</script>
+</body>
+</html>
