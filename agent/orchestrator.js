@@ -140,6 +140,7 @@
   }
 
   var AUTH_RE = /sign_in_required|محتاج تسجيل دخول|\b401\b|Unauthorized/i;
+  var QUOTA_RE = /الحد المسموح|خلص|quota|rate.?limit|\b429\b|exceeded|رصيد/i;
   function friendlyReason(reason) {
     var text = String(reason || "");
     if (AUTH_RE.test(text)) return "محتاج تسجيل دخول عشان أستخدم مفتاح السيرفر (الجلسة مش موجودة في المتصفح ده)";
@@ -153,7 +154,7 @@
       return { ok: false, text: "", reason: "محرّك الموديل مش متحمّل في الصفحة (agent.js)" };
     }
     if (state && state.calls >= LIMITS.maxModelCalls) {
-      return { ok: false, text: "", reason: "وصلنا سقف النداءات (" + LIMITS.maxModelCalls + ") في التشغيل الواحد" };
+      return { ok: false, text: "", reason: "وصلنا سقف نداءات الدورة (" + LIMITS.maxModelCalls + ") — الشغل بيوقف هنا عشان ما ناكلش حصة باقي المنصة" };
     }
     if (state) { state.calls += 1; emit(); }
 
@@ -168,8 +169,9 @@
       if (res && res.ok && String(res.text || "").trim()) {
         return { ok: true, text: String(res.text).trim(), provider: res.provider || provider, attempts: attempts };
       }
-      last = { ok: false, text: "", reason: friendlyReason((res && (res.reason || res.text)) || "رد فاضي"), provider: provider, auth: AUTH_RE.test(String((res && res.reason) || "")) };
+      last = { ok: false, text: "", reason: friendlyReason((res && (res.reason || res.text)) || "رد فاضي"), provider: provider, auth: AUTH_RE.test(String((res && res.reason) || "")), quota: QUOTA_RE.test(String((res && res.reason) || "")) };
       if (last.auth) break;
+      if (last.quota) break;   // الحصة خلصت: إعادة المحاولة بتاكل الوقت وبتزيد الضغط
       if (/مدفوع|مفيش مزوّد|مالوش مفتاح/i.test(String(last.reason))) break; // مش هينفع نعيد
       if (attempts < 2) await sleep(900);
     }
@@ -574,6 +576,21 @@
     return Object.keys(counts).map(function (s) { return (names[s] || s) + " " + counts[s]; }).join(" · ");
   }
 
+  /* عمر الفحص: «من ٥ أيام» أوضح من تاريخ خام القارئ المستعجل بياخده على إنه حالي */
+  function ageLabel(iso) {
+    var then = Date.parse(String(iso || ""));
+    if (!then || isNaN(then)) return "";
+    var days = Math.floor((Date.now() - then) / 86400000);
+    if (days <= 0) {
+      var hours = Math.floor((Date.now() - then) / 3600000);
+      return hours <= 0 ? " · من دقايق" : (" · من " + hours + " ساعة");
+    }
+    if (days === 1) return " · من يوم";
+    if (days === 2) return " · من يومين";
+    if (days <= 10) return " · من " + days + " أيام";
+    return " · من " + days + " يوم";
+  }
+
   function inventoryReport(inv, scope) {
     var facts = [];
     var lines = [];
@@ -597,7 +614,7 @@
     var health = byLabel["assets/health.json"];
     if (health && health.ok && health.data && (want("health") || want("version"))) {
       var h = health.data;
-      fact("حالة فحص صحة الموقع", String(h.status || "غير معروف"), "assets/health.json", h.checked_at ? "آخر فحص " + h.checked_at : "");
+      fact("حالة فحص صحة الموقع", String(h.status || "غير معروف"), "assets/health.json", h.checked_at ? ("آخر فحص " + h.checked_at + ageLabel(h.checked_at)) : "");
       if (h.live_version) fact("النسخة اللي كانت على الموقع وقت الفحص", String(h.live_version), "assets/health.json", "");
       if (h.main_version) fact("نسخة main وقت الفحص", String(h.main_version), "assets/health.json", "");
       if (h.site_code) fact("كود رد الموقع وقت الفحص", String(h.site_code), "assets/health.json", "");
@@ -1335,6 +1352,15 @@
       state.status = "planning";
       emit();
       var plan = await makePlan(text);
+      if (plan && plan.source === "fallback" && /الحد المسموح|quota|429|خلص/i.test(String(plan.note || ""))) {
+        state.status = "error";
+        state.error = "الحصة المجانية للموديل خلصت — مفيش دورة هتبدأ وتفشل في نصها. جرّب تاني بعد ما الحد يرجع، أو بدّل الموديل من «الموديلات».";
+        log("error", state.error);
+        running = false;
+        save();
+        emit();
+        return state;
+      }
       /* أمر عن المنصة نفسها: الخطة تتقسّم مهام فحص، مش مهمة واحدة تجمع الأرقام من دماغها */
       if (needsInspectionSplit(text) && platformTaskCount(plan) < 2) {
         var split = inspectionPlan(text, plan);
