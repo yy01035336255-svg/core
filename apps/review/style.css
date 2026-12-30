@@ -1,5 +1,5 @@
 :root{
-    --bg:#fffcf5;--paper:var(--c-surface,#fffaeb);--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
+    --bg:var(--c-bg,#fffdf7);--paper:var(--c-surface,#fffaeb);--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
     --line:#efe7d2;--line2:#ddd3b8;--yellow:var(--c-accent,#facc15);--ysoft:#fff6d6;
     --ok:#181510;--warn:#7a5600;--bad:#8f1d1d;
   }
