@@ -1065,6 +1065,18 @@ const blueskyAppPassword: Provider = {
 
 /* ---------- ntfy (قناة تقرير فورية مجانية بدون تسجيل) ---------- */
 
+/* ntfy: النص العربي في الهيدر بيكسر النداء (الهيدرز Latin-1 بس) —
+   بنبعت بالـJSON publishing: النص كله في الجسم. */
+function ntfyPayload(c: ProviderCtx): any {
+  return {
+    topic: String(c.creds.topic || ""),
+    title: String(c.post.title || "تقرير يومي"),
+    message: String(c.post.caption || ""),
+    priority: 3,
+    tags: ["bar_chart"],
+  };
+}
+
 const ntfyTopic: Provider = {
   id: "topic",
   label: "ntfy — إشعار فوري",
@@ -1092,9 +1104,10 @@ const ntfyTopic: Provider = {
         {
           label: "إرسال التقرير كإشعار",
           method: "POST",
-          url: base + "/" + String(c.creds.topic || ""),
-          headers: { Title: "تقرير يومي", Priority: "default", Tags: "bar_chart" },
-          body: String(c.post.caption || ""),
+          url: base + "/",
+          headers: { "Content-Type": "application/json" },
+          body: ntfyPayload(c),
+          note: "JSON publishing — النص العربي في الجسم مش في الهيدر",
         },
       ],
     };
@@ -1103,10 +1116,10 @@ const ntfyTopic: Provider = {
     const done: StepView[] = [];
     const base = String(c.creds.server || "https://ntfy.sh").replace(/\/+$/, "");
     const topic = String(c.creds.topic || "");
-    const res = await c.json(base + "/" + topic, {
+    const res = await c.json(base + "/", {
       method: "POST",
-      headers: { Title: "تقرير يومي - لوحة مستر يوسف", Priority: "default", Tags: "bar_chart" },
-      body: String(c.post.caption || ""),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ntfyPayload(c)),
     });
     done.push(viewOf({ label: "إرسال التقرير كإشعار", method: "POST", url: base + "/" + topic }, res.status, res.body));
     if (!res.ok) return { ok: false, detail: "ntfy رفض الرسالة: HTTP " + res.status, steps: done, status: res.status };

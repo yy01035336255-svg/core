@@ -92,6 +92,68 @@
       <p class="meta" id="google-meta"></p>
     </section>
 
+    <section class="card" id="x-card">
+      <div class="card-head">
+        <h2>ربط X (تويتر)</h2>
+        <span class="chip" id="x-chip">…</span>
+      </div>
+      <p class="hint">بيدخل بموافقة OAuth (مش بتوكن في الصفحة). مرة واحدة:</p>
+      <ol class="steps">
+        <li>developer.x.com → Projects &amp; Apps → اعمل App جديد.</li>
+        <li>User authentication settings → OAuth 2.0 → Type: Web App.</li>
+        <li>حط الـRedirect اللي تحت بالحرف، والـscopes: <code dir='ltr'>tweet.read tweet.write users.read offline.access</code>.</li>
+        <li>انسخ Client ID وClient Secret هنا → احفظ → اضغط «اربط X».</li>
+      </ol>
+      <div class="copy-line">
+        <span class="label">Redirect URI</span>
+        <code id="x-redirect">…</code>
+      </div>
+      <form id="x-form" class="form" autocomplete="off">
+        <label>
+          <span>Client ID</span>
+          <input id="x-client-id" type="text" dir="ltr" placeholder="Client ID" spellcheck="false">
+        </label>
+        <label>
+          <span>Client Secret</span>
+          <input id="x-client-secret" type="password" dir="ltr" placeholder="Client Secret" spellcheck="false">
+        </label>
+        <button class="btn primary" id="x-save" type="submit">احفظ الإعداد</button>
+      </form>
+      <button class="btn" id="x-start" type="button">اربط X</button>
+      <p class="meta" id="x-meta"></p>
+    </section>
+
+    <section class="card" id="linkedin-card">
+      <div class="card-head">
+        <h2>ربط لينكدإن</h2>
+        <span class="chip" id="linkedin-chip">…</span>
+      </div>
+      <p class="hint">بيدخل بموافقة OAuth (مش بتوكن في الصفحة). مرة واحدة:</p>
+      <ol class="steps">
+        <li>developer.linkedin.com → Create app (محتاج صفحة LinkedIn مربوطة).</li>
+        <li>Products → Share on LinkedIn (بياخد w_member_social).</li>
+        <li>Auth tab → حط الـRedirect اللي تحت بالحرف.</li>
+        <li>انسخ Client ID وClient Secret هنا → احفظ → اضغط «اربط لينكدإن».</li>
+      </ol>
+      <div class="copy-line">
+        <span class="label">Redirect URI</span>
+        <code id="linkedin-redirect">…</code>
+      </div>
+      <form id="linkedin-form" class="form" autocomplete="off">
+        <label>
+          <span>Client ID</span>
+          <input id="linkedin-client-id" type="text" dir="ltr" placeholder="Client ID" spellcheck="false">
+        </label>
+        <label>
+          <span>Client Secret</span>
+          <input id="linkedin-client-secret" type="password" dir="ltr" placeholder="Client Secret" spellcheck="false">
+        </label>
+        <button class="btn primary" id="linkedin-save" type="submit">احفظ الإعداد</button>
+      </form>
+      <button class="btn" id="linkedin-start" type="button">اربط لينكدإن</button>
+      <p class="meta" id="linkedin-meta"></p>
+    </section>
+
     <section class="card lock">
       <div class="card-head">
         <h2>القفل المالي</h2>

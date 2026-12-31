@@ -255,6 +255,57 @@
     }
   }
 
+  /* ---------- ربط X ولينكدإن (نفس طريقة جوجل) ---------- */
+  var OAUTH_LABELS = { x: "X", linkedin: "لينكدإن" };
+
+  function renderOAuth(service) {
+    var meta = (state && state.oauth && state.oauth[service]) || {};
+    var chip = $(service + "-chip");
+    if (!chip) return;
+    var configured = Boolean(meta.configured);
+    chip.textContent = configured ? "متظبط" : "مش متظبط";
+    chip.className = "chip " + (configured ? "on" : "wait");
+    $(service + "-redirect").textContent = meta.redirect_uri || (WORKER_API + "/oauth/" + service + "/callback");
+    var connected = (state && state.services && state.services[service]) || null;
+    $(service + "-meta").textContent = connected
+      ? "متصل" + (connected.account ? " بحساب " + connected.account : "") + "."
+      : (configured ? "الإعداد محفوظ — اضغط «اربط " + (OAUTH_LABELS[service] || service) + "» عشان توافق." : "مفيش إعداد محفوظ.");
+  }
+
+  async function saveOAuth(service, event) {
+    event.preventDefault();
+    var clientId = $(service + "-client-id").value.trim();
+    var clientSecret = $(service + "-client-secret").value.trim();
+    if (!clientId || !clientSecret) { toast("اكمل الخانتين"); return; }
+    var button = $(service + "-save");
+    button.disabled = true;
+    try {
+      await api("/api/permissions/oauth/setup", {
+        method: "POST",
+        body: JSON.stringify({ service: service, client_id: clientId, client_secret: clientSecret }),
+      });
+      $(service + "-client-secret").value = "";
+      toast("الإعداد اتحفظ");
+      await load();
+    } catch (error) {
+      toast("مقدرتش أحفظ: " + error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function startOAuth(service, button) {
+    button.disabled = true;
+    try {
+      var res = await api("/api/permissions/oauth/start", { method: "POST", body: JSON.stringify({ service: service }) });
+      if (!res.url) throw new Error("no_url");
+      window.location.href = res.url;
+    } catch (error) {
+      button.disabled = false;
+      toast("مقدرتش أبدأ الموافقة: " + error.message);
+    }
+  }
+
   function copyRedirect() {
     var text = $("redirect-uri").textContent || "";
     if (!text) return;
@@ -355,6 +406,8 @@
       renderAgent();
       renderServices();
       renderGoogle();
+      renderOAuth("x");
+      renderOAuth("linkedin");
       loadSearch();
     } catch (error) {
       if (error.message === "no_session") {
@@ -369,6 +422,16 @@
 
   function fromQuery() {
     var params = new URLSearchParams(window.location.search);
+    ["x", "linkedin"].forEach(function (service) {
+      var result = params.get(service);
+      if (!result) return;
+      var name = OAUTH_LABELS[service] || service;
+      if (result === "connected") banner(name + " اتوصل. التوكن محفوظ مشفّر على السيرفر.", "ok");
+      else if (result === "cancelled") banner("الموافقة اتلغت. مفيش حاجة اتغيرت.", "");
+      else if (result === "state") banner("الطلب مش معروف أو قديم. ابدأ الموافقة تاني.", "err");
+      else banner("ربط " + name + " مكمّلش (" + result + "). جرّب تاني.", "err");
+      window.history.replaceState(null, "", window.location.pathname);
+    });
     var google = params.get("google");
     if (!google) return;
     if (google === "connected") banner("جوجل اتوصل. التوكنز على السيرفر.", "ok");
@@ -382,6 +445,12 @@
     $("agent-toggle").addEventListener("click", toggleAgent);
     $("search-toggle").addEventListener("click", toggleSearch);
     $("google-form").addEventListener("submit", saveGoogle);
+    ["x", "linkedin"].forEach(function (service) {
+      var form = $(service + "-form");
+      var start = $(service + "-start");
+      if (form) form.addEventListener("submit", function (event) { saveOAuth(service, event); });
+      if (start) start.addEventListener("click", function () { startOAuth(service, start); });
+    });
     $("copy-uri").addEventListener("click", copyRedirect);
     fromQuery();
     load();
