@@ -36,6 +36,7 @@ import {
   newDeviceToken,
   toolForPath,
   parseScopes,
+  ALL_SCOPES,
   scopeAllows,
   scopeLabel,
   deviceView,
@@ -150,6 +151,32 @@ async function bumpAccessUse(env: any, row: any): Promise<void> {
 
 function bearerOf(req: Request): string {
   return (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+}
+
+/* ---------- صلاحيات المفتاح اللي بينده دلوقتي ----------
+   بتُستخدم في /v1/me: التوكن يقرا نوعه وصلاحياته من غير ما يرجّع أي سرّ.
+   توكن الجهاز = صلاحياته المسجّلة وقت التوليد، وتوكن الوصول = كل الأدوات. */
+export async function callerKeyScopes(
+  env: any,
+  req: Request,
+): Promise<{ label: string; scopes: string[]; expires_at: string; kind: string }> {
+  const bearer = bearerOf(req);
+  if (!bearer) return { label: "", scopes: [], expires_at: "", kind: "none" };
+  if (isDeviceTokenShape(bearer)) {
+    const found = await resolveDeviceRow(env, bearer);
+    const row: any = found.row || null;
+    if (!row) return { label: "", scopes: [], expires_at: "", kind: "device" };
+    return {
+      label: String(row.label || ""),
+      scopes: Array.isArray(row.scopes) ? row.scopes.map((value: unknown) => String(value || "")) : [],
+      expires_at: String(row.expires_at || ""),
+      kind: "device",
+    };
+  }
+  if (isAccessTokenShape(bearer)) {
+    return { label: "توكن وصول", scopes: [ALL_SCOPES], expires_at: "", kind: "access" };
+  }
+  return { label: "", scopes: [], expires_at: "", kind: "none" };
 }
 
 /* معرّف فهرس التوكن: h_ + أول ٦٠ حرف من الـhash */

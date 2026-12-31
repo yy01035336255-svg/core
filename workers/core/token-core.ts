@@ -122,6 +122,13 @@ export const TOOLS: ToolMeta[] = [
   { id: "model.proxy", name: "بروكسي مزوّد", method: "POST", path: "/api/proxy", note: "أي مزوّد ليه مفتاح على السيرفر" },
   { id: "tokens.state", name: "حالة التوكن", method: "GET", path: "/api/tokens/state", note: "التوكن يقرا صلاحياته واستهلاكه" },
   { id: "tokens.usage", name: "سجل الاستهلاك", method: "GET", path: "/api/tokens/usage", note: "آخر النداءات المسجلة" },
+  /* ---------- /v1: واجهة برمجة واحدة للمنصة ---------- */
+  { id: "text.generate", name: "توليد نص (API)", method: "POST", path: "/v1/text", note: "سؤال ← نص بمفتاح المنصة" },
+  { id: "code.generate", name: "توليد كود (API)", method: "POST", path: "/v1/code", note: "وصف برنامج ← كود جاهز" },
+  { id: "image.generate", name: "توليد صورة (API)", method: "POST", path: "/v1/image", note: "وصف ← صورة base64" },
+  { id: "search.web", name: "بحث في الويب (API)", method: "POST", path: "/v1/search", note: "كلمة بحث ← نتائج حقيقية" },
+  { id: "site.publish", name: "نشر موقع (API)", method: "POST", path: "/v1/site", note: "HTML ← لينك موقع شغّال" },
+  { id: "api.me", name: "حالة المفتاح (API)", method: "GET", path: "/v1/me", note: "المفتاح يقرا نوعه وصلاحياته" },
 ];
 
 const TOOL_IDS = TOOLS.map((tool) => tool.id);

@@ -21,6 +21,7 @@ import { SERVICE_UIDS } from "./service-uids.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
+import { publicApiRoute } from "./public-api.ts";
 import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse, modelAccess, beginDeviceCall, endDeviceCall, PLATFORM_TOKEN } from "./tokens.ts";
 import { callMedia, MEDIA_PROVIDERS } from "./media.ts";
 import { isAccessTokenShape, isDeviceTokenShape, TOOLS, denyMessage, usesPartnerKey } from "./token-core.ts";
@@ -49,7 +50,7 @@ export interface Env {
 }
 
 /* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social", "browser"];
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social", "browser", "v1"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
@@ -456,6 +457,18 @@ function passesWithAccessToken(req: Request, pathname: string): boolean {
    توكن مش معروف / ملغي / منتهي = 401 واضح، ومش بيوصل لمسارات المنصة أصلًا.
    التوكن السليم بيتسجل كل نداء ليه (أداة، نجاح، وقت) وبعدها بيكمل. */
 async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response> {
+  /* بعض المنصات بتبعت المفتاح في x-api-key بدل Authorization — بنوحّده هنا
+     عشان البوابة (/v1) تشوفه زي أي مفتاح تاني. */
+  if (!req.headers.get("authorization")) {
+    const alt = String(req.headers.get("x-api-key") || "").trim();
+    if (alt) {
+      const copy = new Headers(req.headers);
+      copy.set("authorization", "Bearer " + alt);
+      const hasBody = req.method !== "GET" && req.method !== "HEAD";
+      const payload = hasBody ? await req.arrayBuffer() : null;
+      req = new Request(req.url, { method: req.method, headers: copy, body: payload });
+    }
+  }
   const gate = await beginDeviceCall(req, env, new URL(req.url));
   if (gate.response) return gate.response;
   if (!gate.call) return await routeCore(req, env, exec);
@@ -497,6 +510,9 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
        serveStatic بيرد 404 على OPTIONS، والمتصفح بيرفض الطلب كله لو
        الـpreflight مش 2xx. فبنرد هنا قبل الملفات الثابتة. */
     if (route === "browser" && req.method === "OPTIONS") return preflight();
+
+    /* /v1 من غير شرطة في الآخر: تحويل للمسار الصح بدل 404 من الملفات الثابتة. */
+    if (url.pathname === "/v1") return Response.redirect(url.origin + "/v1/", 308);
 
     /* ---------- ملفات من أصل الـWorker: /app/ و /automation/ ----------
        صفحة اللوحة وصفحة الأتمتة، من غير جلسة ولا حدود إرسال (ملفات ثابتة).
@@ -610,6 +626,14 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
        قبل بوابة الجلسة، لأن العضو بيشتغل بتوكن وصول (pk_…) مش بجلسة فايربيس.
        المسار نفسه هو اللي بيتحقق من التوكن جواه. */
     if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
+
+    /* ---------- /v1: واجهة برمجة واحدة للمنصة ----------
+       قبل بوابة الجلسة عن قصد: اللي بينده من منصة تانية شايل مفتاح
+       (dt_… أو pk_…) مش جلسة فايربيس. المسار نفسه بيتحقق من المفتاح
+       والصلاحيات والحد، وبيرجّع 401 واضح لو المفتاح غلط. */
+    if (route === "v1") {
+      return await publicApiRoute(req, env, exec, { callModel, ip });
+    }
 
     /* ---------- /api/search و /api/ask: البحث والجواب للسطح العام ----------
        قبل بوابة الجلسة عن قصد: التطبيق المنشور للناس مالوش مفاتيح، فالمسارين
