@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="../shared/tool-gate.js?v=1.0.0" data-tool="page-apps" data-name="التطبيقات"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="متجر مستر يوسف — كل التطبيقات والأدوات في مكان واحد: افتحها كموقع أو نزّل الـAPK.">
+<title>متجر مستر يوسف — كل الأدوات في مكان واحد</title>
+<style>
+:root{
+  --bg:#fffdf7; --surface:#fffaeb; --card:#ffffff; --ink:#111111; --muted:#6b6b6b;
+  --line:#f0e9d8; --accent:#facc15; --r:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+  font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif}
+a{color:inherit}
+img,svg{display:block}
+.wrap{width:100%;max-width:1060px;margin:0 auto;padding:0 14px}
+
+/* ---------- الهيدر ---------- */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,253,247,.94);
+  backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px;padding:9px 14px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none}
+.brand svg{width:30px;height:30px;border-radius:8px;flex:0 0 auto}
+.brand b{font-size:.92rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .back{margin-inline-start:auto;font-size:.76rem;font-weight:800;text-decoration:none;
+  border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;white-space:nowrap}
+
+/* ---------- العنوان ---------- */
+.hero{padding:18px 0 4px}
+.hero h1{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:-.2px}
+.hero p{margin:5px 0 0;color:#4b4b4b;font-size:.83rem}
+.hero .kpis{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hero .kpis span{font-size:.72rem;font-weight:700;background:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:4px 10px;color:#3a3a3a}
+
+/* ---------- الكروت الكبيرة ---------- */
+.top3{display:grid;gap:11px;margin-top:14px}
+.big{background:linear-gradient(180deg,#ffffff,#fffaeb);border:1px solid var(--line);
+  border-radius:20px;padding:14px;box-shadow:0 1px 2px rgba(16,33,29,.05),0 10px 26px rgba(16,33,29,.05)}
+.big-head{display:flex;align-items:center;gap:10px}
+.big-ico{width:46px;height:46px;border-radius:13px;background:#111;color:var(--accent);
+  display:grid;place-items:center;flex:0 0 auto}
+.big h3{margin:0;font-size:1.02rem;font-weight:800}
+.big p{margin:9px 0 11px;font-size:.8rem;color:#4b4b4b}
+
+/* ---------- الأيقونات ---------- */
+.i{width:24px;height:24px}
+.i-lg{width:26px;height:26px}
+.bi{width:15px;height:15px}
+
+/* ---------- الأزرار ---------- */
+.acts{display:flex;flex-wrap:wrap;gap:7px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 11px;
+  border-radius:11px;border:1px solid transparent;text-decoration:none;font-size:.78rem;
+  font-weight:800;line-height:1.2}
+.btn span{white-space:nowrap}
+.btn em{font-style:normal;font-weight:700;opacity:.72;font-size:.72rem;white-space:nowrap}
+.btn-site{background:#111;color:#fff}
+.btn-apk{background:var(--accent);color:#111}
+.btn-ghost{background:#fff;border-color:var(--line);color:#111;font-weight:700}
+.btn:active{transform:scale(.985)}
+.btn:focus-visible{outline:3px solid #111;outline-offset:2px}
+
+/* ---------- الأقسام ---------- */
+.sec{margin-top:22px;scroll-margin-top:64px}
+.sec h2{display:flex;align-items:center;gap:8px;margin:0 0 9px;font-size:.9rem;font-weight:800}
+.sec h2 .sec-t{flex:0 0 auto}
+.sec h2 .count{font-size:.7rem;font-weight:700;color:var(--muted);background:#fff;
+  border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.sec-note{margin:-4px 0 9px;font-size:.74rem;color:var(--muted)}
+.grid{display:grid;gap:9px}
+
+/* ---------- كارت الأداة ---------- */
+.card{display:flex;gap:10px;align-items:flex-start;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r);padding:11px}
+.card .ico{flex:0 0 auto;width:38px;height:38px;border-radius:11px;background:#fff;
+  border:1px solid var(--line);display:grid;place-items:center;color:#111}
+.card .txt{flex:1;min-width:0}
+.card h3{margin:0;font-size:.86rem;font-weight:800;line-height:1.45}
+.card .ds{margin:2px 0 0;font-size:.74rem;color:var(--muted);line-height:1.6}
+.card .acts{margin-top:8px;gap:6px}
+.card .btn{min-height:34px;padding:6px 9px;font-size:.73rem;border-radius:9px}
+.card .btn em{font-size:.68rem}
+.card .meta{margin:6px 0 0;font-size:.68rem;color:#7a7a7a}
+
+/* ---------- الفوتر ---------- */
+.foot{margin:26px 0 0;padding:14px 0 34px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:.74rem;text-align:center}
+.foot a{font-weight:800;color:#111;text-decoration:none}
+
+/* ---------- المقاسات ---------- */
+@media (min-width:600px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero h1{font-size:1.5rem}
+}
+@media (min-width:900px){
+  .top3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wrap{padding:0 20px}
+  .hero{padding:26px 0 6px}
+}
+@media (max-width:359px){
+  .card .btn span{display:none}
+}
+@media print{.top,.acts{display:none}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><svg viewBox="0 0 64 64" role="img" aria-label="مستر يوسف"><rect width="64" height="64" rx="16" fill="#111111"/><path d="M18 20 L32 44 L46 20" fill="none" stroke="#facc15" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="50" r="3.5" fill="#facc15"/></svg><b>متجر مستر يوسف</b></a>
+    <a class="back" href="../">رجوع للوحة</a>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>متجر التطبيقات</h1>
+    <p>كل أداة لوحدها: افتحها كموقع، أو نزّل الـAPK وثبّتها على التليفون.</p>
+    <div class="kpis"><span>47 أداة</span><span>13 ملف APK</span><span>كل واحدة لوحدها</span></div>
+  </div>
+
+  <div class="top3">
+<article class="big">
+  <div class="big-head">
+    <div class="big-ico"><svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.2l1.7 4.9 4.9 1.7-4.9 1.7L12 16.4l-1.7-4.9L5.4 9.8l4.9-1.7z"/><path d="M18.6 15.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></div>
+    <h3>الإيجنت</h3>
+  </div>
+  <p>اكتب أمرك بالعربي، وهو يفتح ويدوس ويكتب على الشاشة — مش بيشرح بس.</p>
+  <div class="acts"><a class="btn btn-site" href="../agent/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+</article>
+<article class="big">
+  <div class="big-head">
+    <div class="big-ico"><svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="3.2" width="7.4" height="7.4" rx="2"/><rect x="13.4" y="3.2" width="7.4" height="7.4" rx="2"/><rect x="3.2" y="13.4" width="7.4" height="7.4" rx="2"/><rect x="13.4" y="13.4" width="7.4" height="7.4" rx="2"/></svg></div>
+    <h3>المنصة الرسمية</h3>
+  </div>
+  <p>اللوحة: كل الشاشات والأدوات في مكان واحد، ومنها تدير كل حاجة.</p>
+  <div class="acts"><a class="btn btn-site" href="../"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-web.apk" download="app-web.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>3.6 ميجا</em></a></div>
+</article>
+<article class="big">
+  <div class="big-head">
+    <div class="big-ico"><svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.2" y="2.6" width="11.6" height="18.8" rx="3"/><path d="M10.6 18.4h2.8"/></svg></div>
+    <h3>المساعد الصغير</h3>
+  </div>
+  <p>ينفّذ أوامرك على التليفون: افتح تطبيق · اضغط · اكتب · اقرا الشاشة.</p>
+  <div class="acts"><a class="btn btn-apk" href="a11y/app-a11y.apk" download="youssef-assistant.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>3 ميجا</em></a><a class="btn btn-ghost" href="a11y/">خطوات التثبيت</a></div>
+</article>
+  </div>
+
+<section class="sec" id="apps">
+  <h2><span class="sec-t">تطبيقات أندرويد</span> <span class="count">4</span></h2>
+  
+  <div class="grid">
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.2 3.2h11.6v17.6l-2.9-1.9-2.9 1.9-2.9-1.9-2.9 1.9z"/><path d="M9.2 8.2h5.6M9.2 12h5.6"/></svg></div>
+  <div class="txt">
+    <h3>عُهدة — إيصال تسليم</h3>
+    <p class="ds">إيصال بيتوقّع من الجهازين بكودين، من غير نت ولا حساب.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-ohda.apk" download="app-ohda.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>3 ميجا</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.1l7 2.9v5.9c0 4-3 6.9-7 8.9-4-2-7-4.9-7-8.9V6z"/><path d="M9.4 11.9l1.9 1.9 3.4-3.7"/></svg></div>
+  <div class="txt">
+    <h3>ضمان — جواز الجهاز</h3>
+    <p class="ds">ورقة ضمان بكود QR لكل جهاز بيتصلح، على الجهاز نفسه.</p>
+    <div class="acts"><a class="btn btn-apk" href="daman/app-daman.apk" download="daman-1.2.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>205 كيلو</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19v14.6H6.8a2.4 2.4 0 00-2.4 2.4z"/><path d="M19 17.8v3H6.8"/></svg></div>
+  <div class="txt">
+    <h3>نور الإسلام</h3>
+    <p class="ds">قرآن وأذكار ومواقيت صلاة، الحساب على الجهاز من غير نت.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/noor-v1.3.0/app-noor.apk" download="app-noor.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>133 ميجا</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.1 9.1L12 5l8.9 4.1L12 13.2z"/><path d="M7.2 11.1v3.7c0 1.6 2.2 2.9 4.8 2.9s4.8-1.3 4.8-2.9v-3.7"/></svg></div>
+  <div class="txt">
+    <h3>الأكاديمية</h3>
+    <p class="ds">١٠ مسارات و١٠٠ درس في البرمجة والذكاء الاصطناعي، وشهادة إتمام.</p>
+    <div class="acts"><a class="btn btn-site" href="../academy/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/academy.apk" download="academy.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>7.2 ميجا</em></a></div>
+    
+  </div>
+</article>
+  </div>
+</section>
+
+<section class="sec" id="langs">
+  <h2><span class="sec-t">نماذج بلغات — APK</span> <span class="count">5</span></h2>
+  <p class="sec-note">نفس الفكرة في كل لغة: تطبيق أصلي، وزرار بيرجّع رد من اللغة نفسها.</p>
+  <div class="grid">
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.4 3.2v3M14.6 3.2v3M9.4 17.8v3M14.6 17.8v3M3.2 9.4h3M3.2 14.6h3M17.8 9.4h3M17.8 14.6h3"/></svg></div>
+  <div class="txt">
+    <h3>Kotlin + واجهة ويب</h3>
+    <p class="ds">تطبيق أصلي بواجهة ويب، وفيه جسر بيرجّع رد من Kotlin.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-kotlin.apk" download="app-kotlin.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>3 ميجا</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.4 3.2v3M14.6 3.2v3M9.4 17.8v3M14.6 17.8v3M3.2 9.4h3M3.2 14.6h3M17.8 9.4h3M17.8 14.6h3"/></svg></div>
+  <div class="txt">
+    <h3>Java + واجهة ويب</h3>
+    <p class="ds">تطبيق أصلي بـJava، والواجهة HTML جوه WebView.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-java.apk" download="app-java.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>9 كيلو</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.4 3.2v3M14.6 3.2v3M9.4 17.8v3M14.6 17.8v3M3.2 9.4h3M3.2 14.6h3M17.8 9.4h3M17.8 14.6h3"/></svg></div>
+  <div class="txt">
+    <h3>Kotlin + Python</h3>
+    <p class="ds">المنطق ببايثون جوه التطبيق (Chaquopy) — شغال من غير نت.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-pycha.apk" download="app-pycha.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>26.9 ميجا</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.4 3.2v3M14.6 3.2v3M9.4 17.8v3M14.6 17.8v3M3.2 9.4h3M3.2 14.6h3M17.8 9.4h3M17.8 14.6h3"/></svg></div>
+  <div class="txt">
+    <h3>C# أصلي (.NET)</h3>
+    <p class="ds">تطبيق أندرويد أصلي بلغة C#، وزرار بيرجّع رد من C#.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-csharp.apk" download="app-csharp.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>11.9 ميجا</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2"/><path d="M9.4 3.2v3M14.6 3.2v3M9.4 17.8v3M14.6 17.8v3M3.2 9.4h3M3.2 14.6h3M17.8 9.4h3M17.8 14.6h3"/></svg></div>
+  <div class="txt">
+    <h3>Go + واجهة fyne</h3>
+    <p class="ds">تطبيق أصلي بلغة Go. أكبر ملف — نزّله على واي فاي.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-go.apk" download="app-go.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>85.1 ميجا</em></a></div>
+    
+  </div>
+</article>
+  </div>
+</section>
+
+<section class="sec" id="daily">
+  <h2><span class="sec-t">أدوات بتستخدمها كل يوم</span> <span class="count">10</span></h2>
+  
+  <div class="grid">
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.2 5.6a2.4 2.4 0 012.4-2.4h10.8a2.4 2.4 0 012.4 2.4v8a2.4 2.4 0 01-2.4 2.4H9.4l-5.2 4z"/></svg></div>
+  <div class="txt">
+    <h3>المحادثة</h3>
+    <p class="ds">كلّم الموديل، ومعاه أدوات بتنفّذ فعلًا.</p>
+    <div class="acts"><a class="btn btn-site" href="../index.html#ai"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.2 8.1L12 3.4l8.8 4.7v7.8L12 20.6l-8.8-4.7z"/><path d="M3.2 8.1L12 12.8l8.8-4.7M12 12.8v7.8"/></svg></div>
+  <div class="txt">
+    <h3>المخزون والبيع</h3>
+    <p class="ds">كل صنف وكميته والحد اللي تحته تنبيه.</p>
+    <div class="acts"><a class="btn btn-site" href="../stock/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.2 3.2h6.6l4.2 4.2v13.4H7.2z"/><path d="M13.8 3.2v4.2h4.2M10 12.2h4.6M10 16h4.6"/></svg></div>
+  <div class="txt">
+    <h3>الملفات</h3>
+    <p class="ds">PDF أو شيت أو صورة، ويطلعلك النص والبيانات.</p>
+    <div class="acts"><a class="btn btn-site" href="../files/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.2 19.8l4.1-1 9.2-9.2-3.1-3.1-9.2 9.2z"/><path d="M13.6 6.5l3.1 3.1"/></svg></div>
+  <div class="txt">
+    <h3>المحتوى</h3>
+    <p class="ds">بوست أو كابشن أو تحسين بوست عندك.</p>
+    <div class="acts"><a class="btn btn-site" href="../content/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 8.2L5.2 12 9 15.8M15 8.2L18.8 12 15 15.8"/></svg></div>
+  <div class="txt">
+    <h3>محرر الأكواد</h3>
+    <p class="ds">تعديل ملفات المشروع ومراجعتها من الصفحة.</p>
+    <div class="acts"><a class="btn btn-site" href="../editor/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="3.2" width="6.2" height="5" rx="1.6"/><rect x="14.6" y="15.8" width="6.2" height="5" rx="1.6"/><path d="M6.3 8.2v4.4a3 3 0 003 3h5.3"/></svg></div>
+  <div class="txt">
+    <h3>الأتمتة</h3>
+    <p class="ds">عُقد بتتوصل ببعضها وبتتنفّذ بترتيب.</p>
+    <div class="acts"><a class="btn btn-site" href="../automation/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="4.1" width="17.6" height="4.8" rx="1.6"/><path d="M5 8.9v9a2 2 0 002 2h10a2 2 0 002-2v-9"/><path d="M10 13.2h4"/></svg></div>
+  <div class="txt">
+    <h3>المخزن</h3>
+    <p class="ds">المشاريع المركونة ترجع للشغل بضغطة.</p>
+    <div class="acts"><a class="btn btn-site" href="../storehouse/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.2 4.2h2l2.4 9.6h9.2L19 7.1H6"/><circle cx="9.2" cy="18.6" r="1.5"/><circle cx="16.6" cy="18.6" r="1.5"/></svg></div>
+  <div class="txt">
+    <h3>أداة المحل</h3>
+    <p class="ds">حاسبة الربح وفاتورة الصيانة.</p>
+    <div class="acts"><a class="btn btn-site" href="../apps/shop/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg></div>
+  <div class="txt">
+    <h3>التنزيلات</h3>
+    <p class="ds">كل الملفات متحقَّقة في مكان واحد.</p>
+    <div class="acts"><a class="btn btn-site" href="../downloads/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.4 6.2h11.4M8.4 12h11.4M8.4 17.8h11.4"/><circle cx="4.4" cy="6.2" r="1.2"/><circle cx="4.4" cy="12" r="1.2"/><circle cx="4.4" cy="17.8" r="1.2"/></svg></div>
+  <div class="txt">
+    <h3>كتالوج الأدوات</h3>
+    <p class="ds">١٣٧ أداة بحالتها: شغال ولا لأ.</p>
+    <div class="acts"><a class="btn btn-site" href="../tools/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+  </div>
+</section>
+
+<section class="sec" id="build">
+  <h2><span class="sec-t">برمجة وبناء</span> <span class="count">12</span></h2>
+  
+  <div class="grid">
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 8.2L5.2 12 9 15.8M15 8.2L18.8 12 15 15.8"/></svg></div>
+  <div class="txt">
+    <h3>البرمجة</h3>
+    <p class="ds">بناء أكواد ومشاريع من صفحة واحدة.</p>
+    <div class="acts"><a class="btn btn-site" href="../code/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.6 19.4l8.8-8.8"/><path d="M14.2 4.4l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4z"/></svg></div>
+  <div class="txt">
+    <h3>استوديو البناء</h3>
+    <p class="ds">اوصف برنامجك وهو يتبني قدامك.</p>
+    <div class="acts"><a class="btn btn-site" href="../studio/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="3"/><path d="M7.4 9.4l2.8 2.6-2.8 2.6M13 14.8h3.6"/></svg></div>
+  <div class="txt">
+    <h3>الطرفية</h3>
+    <p class="ds">محرك أوامر آمن في المتصفح.</p>
+    <div class="acts"><a class="btn btn-site" href="../terminal/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.6 4.4a4.1 4.1 0 015.1 5.1l-3.1 1-2-2z"/><path d="M14 7.9l-9.2 9.2 2.9 2.9 9.2-9.2"/></svg></div>
+  <div class="txt">
+    <h3>المطوّر</h3>
+    <p class="ds">استوديو المطوّر: مشاريع وأكواد.</p>
+    <div class="acts"><a class="btn btn-site" href="../dev/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.2 3.2v5.6M14.8 3.2v5.6"/><path d="M6.2 8.8h11.6v3.2a5.8 5.8 0 01-11.6 0z"/><path d="M12 17.8v3"/></svg></div>
+  <div class="txt">
+    <h3>مولّد API</h3>
+    <p class="ds">اسم ولينك جاهز يرجّع بياناتك JSON.</p>
+    <div class="acts"><a class="btn btn-site" href="../api/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="3"/><circle cx="8.6" cy="9.4" r="1.4"/><path d="M4.2 17.2l4.8-4.8 3.9 3.9 2.9-2.9 3.9 3.9"/></svg></div>
+  <div class="txt">
+    <h3>صورة إلى كود</h3>
+    <p class="ds">ارفع تصميم أو سكرين شوت وخد HTML وCSS شغال.</p>
+    <div class="acts"><a class="btn btn-site" href="../apps/imgcode/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.2 3.2h9.6v17.6H7.2z"/><path d="M12 3.2v2.4M12 7.6v2M12 11.4v2M10.6 15.4h2.8v3.4h-2.8z"/></svg></div>
+  <div class="txt">
+    <h3>مشروع ZIP</h3>
+    <p class="ds">ارفع مشروع مضغوط، عدّل ملفاته، ونزّله تاني.</p>
+    <div class="acts"><a class="btn btn-site" href="../project/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.4"/><path d="M3.2 9.2h17.6M9.4 9.2v10.6"/></svg></div>
+  <div class="txt">
+    <h3>التصدير</h3>
+    <p class="ds">قايمة الأصناف والفواتير → PDF عربي أو Excel.</p>
+    <div class="acts"><a class="btn btn-site" href="../export/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 3.2L6.6 13.2h4.8l-1.2 7.6 7-10h-5z"/></svg></div>
+  <div class="txt">
+    <h3>افحص نظامي</h3>
+    <p class="ds">تقرير أمان لموقعك بدرجة من 100.</p>
+    <div class="acts"><a class="btn btn-site" href="../syscheck/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.2 18.2a7.8 7.8 0 1115.6 0"/><path d="M12 14.4l3.8-3.8"/><circle cx="12" cy="18" r="1.2"/></svg></div>
+  <div class="txt">
+    <h3>عدّاد التوكنز</h3>
+    <p class="ds">كل نداء مزوّد وعدد التوكنز.</p>
+    <div class="acts"><a class="btn btn-site" href="../usage/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.2l8.2 4.1-8.2 4.1-8.2-4.1z"/><path d="M3.8 12.1l8.2 4.1 8.2-4.1M3.8 16.6l8.2 4.1 8.2-4.1"/></svg></div>
+  <div class="txt">
+    <h3>النسخ</h3>
+    <p class="ds">كل نسخة من المنصة ورقمها.</p>
+    <div class="acts"><a class="btn btn-site" href="../versions/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 3.2L6.6 13.2h4.8l-1.2 7.6 7-10h-5z"/></svg></div>
+  <div class="txt">
+    <h3>أدوات castomAPI</h3>
+    <p class="ds">٢٢ أداة مجانية: تحقق وتحويل وتوليد، من غير مفتاح.</p>
+    <div class="acts"><a class="btn btn-site" href="../castom/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+  </div>
+</section>
+
+<section class="sec" id="ops">
+  <h2><span class="sec-t">تشغيل وبيانات</span> <span class="count">11</span></h2>
+  
+  <div class="grid">
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="6" rx="6.8" ry="2.9"/><path d="M5.2 6v12c0 1.6 3 2.9 6.8 2.9s6.8-1.3 6.8-2.9V6"/><path d="M5.2 12c0 1.6 3 2.9 6.8 2.9s6.8-1.3 6.8-2.9"/></svg></div>
+  <div class="txt">
+    <h3>البيانات</h3>
+    <p class="ds">البيانات والنسخ الاحتياطي.</p>
+    <div class="acts"><a class="btn btn-site" href="../data/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.7 5.7l1.9 1.9M16.4 16.4l1.9 1.9M18.3 5.7l-1.9 1.9M7.6 16.4l-1.9 1.9"/></svg></div>
+  <div class="txt">
+    <h3>التشغيل</h3>
+    <p class="ds">تشغيل وإدارة المنصة.</p>
+    <div class="acts"><a class="btn btn-site" href="../operations/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.2 19.8V5.2M4.2 19.8h15.6"/><path d="M8.4 16.4v-3.6M12 16.4v-6.8M15.6 16.4v-2.6"/></svg></div>
+  <div class="txt">
+    <h3>المتابعة</h3>
+    <p class="ds">حالة العشرين حاجة وسجل التغيير.</p>
+    <div class="acts"><a class="btn btn-site" href="../progress/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6.2C10 4.7 7.5 4.2 4 4.2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-14c-3.5 0-6 .5-8 2z"/><path d="M12 6.2v14"/></svg></div>
+  <div class="txt">
+    <h3>قواعد التعلم</h3>
+    <p class="ds">كل فشل بيتحوّل قاعدة مكتوبة.</p>
+    <div class="acts"><a class="btn btn-site" href="../rules/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.2 9.2h5.6v5.6H9.2z"/><path d="M9.2 9.2V6.4a1.8 1.8 0 10-1.8 1.8h1.8M14.8 9.2V6.4a1.8 1.8 0 111.8 1.8h-1.8M9.2 14.8v2.8a1.8 1.8 0 11-1.8-1.8h1.8M14.8 14.8v2.8a1.8 1.8 0 101.8-1.8h-1.8"/></svg></div>
+  <div class="txt">
+    <h3>الأوامر</h3>
+    <p class="ds">أوامر المنصة وتنفيذها.</p>
+    <div class="acts"><a class="btn btn-site" href="../commands/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/></svg></div>
+  <div class="txt">
+    <h3>المركز</h3>
+    <p class="ds">صندوق أوامر بالعربي بينفّذ على البرامج.</p>
+    <div class="acts"><a class="btn btn-site" href="../hub/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v15.6M6.2 7.9h11.6"/><path d="M6.2 7.9l-2.8 5.6h5.6zM17.8 7.9l-2.8 5.6h5.6z"/></svg></div>
+  <div class="txt">
+    <h3>المستشار</h3>
+    <p class="ds">مستشارك في الورق والقانون والحكومة.</p>
+    <div class="acts"><a class="btn btn-site" href="../almostashar/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8.4" cy="9.2" r="4"/><path d="M11.4 12.2l8 8M16.2 17l2-2"/></svg></div>
+  <div class="txt">
+    <h3>التوكنات والمفاتيح</h3>
+    <p class="ds">مفاتيح المزوّدين واستهلاكها، والموافقة مرة واحدة.</p>
+    <div class="acts"><a class="btn btn-site" href="../tokens/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.2" y="3.2" width="13.6" height="17.6" rx="2.6"/><path d="M8.6 7.6h6.8"/><path d="M9 12.2h.02M12 12.2h.02M15 12.2h.02M9 16.2h.02M12 16.2h.02M15 16.2h.02"/></svg></div>
+  <div class="txt">
+    <h3>الحسابات</h3>
+    <p class="ds">دفاتر الحسابات والقيود.</p>
+    <div class="acts"><a class="btn btn-site" href="../books/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="4"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg></div>
+  <div class="txt">
+    <h3>الصيدلية</h3>
+    <p class="ds">أصناف الصيدلية والكميات والأسعار والمبيعات.</p>
+    <div class="acts"><a class="btn btn-site" href="../pharmacy/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.2 3.2h11.6v17.6H6.2z"/><path d="M14.4 12h.02"/></svg></div>
+  <div class="txt">
+    <h3>الباب الواحد</h3>
+    <p class="ds">مركز أوامر لكل البرامج.</p>
+    <div class="acts"><a class="btn btn-site" href="../front/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
+    
+  </div>
+</article>
+  </div>
+</section>
+
+<section class="sec" id="publish">
+  <h2><span class="sec-t">بتتنشر مش بتتثبّت</span> <span class="count">2</span></h2>
+  <p class="sec-note">ملفات ترفعها على هوست، مش بتتثبّت على التليفون.</p>
+  <div class="grid">
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="4.2" width="17.6" height="6" rx="2.2"/><rect x="3.2" y="13.8" width="17.6" height="6" rx="2.2"/><path d="M6.8 7.2h.02M6.8 16.8h.02"/></svg></div>
+  <div class="txt">
+    <h3>سيرفر PHP API</h3>
+    <p class="ds">ارفع الملفات على هوست PHP، وافتح index.php — بيرجّع JSON.</p>
+    <div class="acts"><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/php-api.zip" download="php-api.zip"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>2 كيلو</em></a></div>
+    
+  </div>
+</article>
+<article class="card">
+  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8M12 3.6c3 3.1 3 13.7 0 16.8-3-3.1-3-13.7 0-16.8z"/></svg></div>
+  <div class="txt">
+    <h3>موقع Ruby (PWA)</h3>
+    <p class="ds">ارفع الملفات على أي هوست ستاتيك، ويفتح زي PWA.</p>
+    <div class="acts"><a class="btn btn-site" href="../apps/ruby-site/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/ruby-site.zip" download="ruby-site.zip"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>3 كيلو</em></a></div>
+    
+  </div>
+</article>
+  </div>
+</section>
+
+  <p class="foot">التثبيت: اضغط «نزّل APK» ← افتح الملف ← «تثبيت». ولو ظهر «مصدر غير معروف»، اسمح بيه مرة واحدة.<br>
+  كل كارت بيفتح صفحته لوحده · <a href="../">رجوع للوحة</a></p>
+</main>
+
+</body>
+</html>
