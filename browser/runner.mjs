@@ -343,6 +343,27 @@ async function runStep(page, step, index) {
           }).catch(function () {});
           await page.waitForTimeout(2000);
         }
+        if (page.url() === before) {
+          /* فورم GET ما اتبعتش من نفسه (مواقع بتبني البحث بالجافاسكريبت):
+             بنبني نفس الرابط اللي الفورم كان هيعمله ونروح عليه. */
+          const target = await field.evaluate(function (el) {
+            const form = el.form || (el.closest && el.closest("form"));
+            if (!form) return "";
+            const method = String(form.getAttribute("method") || "get").toLowerCase();
+            if (method !== "get") return "";
+            const params = new URLSearchParams();
+            new FormData(form).forEach(function (value, key) {
+              if (typeof value === "string" && value) params.append(key, value);
+            });
+            if (!params.toString()) return "";
+            const action = new URL(form.getAttribute("action") || location.href, location.href).toString();
+            return action.split("?")[0] + "?" + params.toString();
+          }).catch(function () { return ""; });
+          if (target && /^https?:\/\//i.test(target) && !(denied(target) && !CONFIRM)) {
+            await page.goto(target, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(function () {});
+            await page.waitForTimeout(1200);
+          }
+        }
       }
       await adoptNewTab(context, tabsBefore, null);
       out.url = page.url();
