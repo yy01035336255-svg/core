@@ -152,7 +152,17 @@
     try {
       var response = await fetch("assets/health.json?cb=" + Date.now());
       if (!response.ok) return null;
-      return await response.json();
+      var health = await response.json();
+      /* health.json بيتولّد وقت البناء، فمقارنته بالنسخة المنشورة دلوقتي هي
+         الفحص الحي الحقيقي: لو مختلفين يبقى فيه نشر أحدث من الملف. */
+      try {
+        var vr = await fetch("version.json?cb=" + Date.now());
+        if (vr.ok) {
+          var vj = await vr.json();
+          if (vj && vj.version) health.live_now = String(vj.version);
+        }
+      } catch (e) {}
+      return health;
     } catch (e) { return null; }
   }
 
@@ -225,20 +235,33 @@
       healthEl.appendChild(healthRow("الحساب", signedIn ? "داخل" : "مش داخل", signedIn ? "ok" : "warn", signedIn ? "" : "سجّل من الإعدادات"));
       healthEl.appendChild(healthRow("سوبابيز", report.db, report.db === "متصل" ? "ok" : "bad"));
       if (report.health) {
-        // المراقبة الذاتية متوقفة مؤقتًا (بطلب المستخدم): مفيش فحص جديد كل نص ساعة.
-        // فلو آخر فحص قديم، بنقول إن اللوحة مش محدثة بدل ما نعرض حالة قديمة كأنها حقيقية.
-        var healthAt = report.health.checked_at ? new Date(report.health.checked_at).getTime() : 0;
-        var healthAgeMin = healthAt ? Math.round((Date.now() - healthAt) / 60000) : 0;
-        // المراقبة الذاتية متوقفة مؤقتًا بطلب المستخدم (الجدولة اتشالت من health.yml).
-        // لما ترجّع الـcron، رجّع القيمة دي false.
-        var MONITOR_PAUSED = true;
-        var frozen = MONITOR_PAUSED || !healthAt || healthAgeMin > 120;
-        var hs = frozen ? "مش محدثة" : (report.health.status === "ok" ? "شغال" : (report.health.status === "stale" ? "نشر متأخر" : "واقع"));
-        var hk = frozen ? "warn" : (report.health.status === "ok" ? "ok" : (report.health.status === "stale" ? "warn" : "bad"));
-        var hd = frozen
-          ? "المراقبة متوقفة مؤقتًا — آخر فحص " + (when(report.health.checked_at) || "مش معروف")
-          : (report.health.note && report.health.status !== "ok" ? report.health.note : when(report.health.checked_at));
-        healthEl.appendChild(healthRow("الموقع المنشور", hs, hk, hd));
+        if (report.health.source === "build") {
+          /* الملف بيتولّد مع كل بناء: النسخة اللي فيه هي المنشورة وقت البناء،
+             وبنقارنها بالنسخة اللي الموقع عليها دلوقتي (فحص حي). */
+          var buildVer = String(report.health.build_version || "");
+          var liveNow = String(report.health.live_now || "");
+          var builtWhen = when(report.health.checked_at) || "مش معروف";
+          var same = !!(buildVer && liveNow && buildVer === liveNow);
+          var bs = !liveNow ? "من البناء" : (same ? "مطابقة" : "في نشر أحدث");
+          var bk = !liveNow ? "ok" : (same ? "ok" : "warn");
+          var bd = "نسخة البناء " + (buildVer || "—") + " · " + builtWhen + (liveNow ? " · الموقع دلوقتي على " + liveNow : "");
+          healthEl.appendChild(healthRow("الموقع المنشور", bs, bk, bd));
+        } else {
+          // المراقبة الذاتية متوقفة مؤقتًا (بطلب المستخدم): مفيش فحص جديد كل نص ساعة.
+          // فلو آخر فحص قديم، بنقول إن اللوحة مش محدثة بدل ما نعرض حالة قديمة كأنها حقيقية.
+          var healthAt = report.health.checked_at ? new Date(report.health.checked_at).getTime() : 0;
+          var healthAgeMin = healthAt ? Math.round((Date.now() - healthAt) / 60000) : 0;
+          // المراقبة الذاتية متوقفة مؤقتًا بطلب المستخدم (الجدولة اتشالت من health.yml).
+          // لما ترجّع الـcron، رجّع القيمة دي false.
+          var MONITOR_PAUSED = true;
+          var frozen = MONITOR_PAUSED || !healthAt || healthAgeMin > 120;
+          var hs = frozen ? "مش محدثة" : (report.health.status === "ok" ? "شغال" : (report.health.status === "stale" ? "نشر متأخر" : "واقع"));
+          var hk = frozen ? "warn" : (report.health.status === "ok" ? "ok" : (report.health.status === "stale" ? "warn" : "bad"));
+          var hd = frozen
+            ? "المراقبة متوقفة مؤقتًا — آخر فحص " + (when(report.health.checked_at) || "مش معروف")
+            : (report.health.note && report.health.status !== "ok" ? report.health.note : when(report.health.checked_at));
+          healthEl.appendChild(healthRow("الموقع المنشور", hs, hk, hd));
+        }
       }
       healthEl.appendChild(healthRow("المكتبة", report.docs + " مستند", "ok"));
       healthEl.appendChild(healthRow("مكتبة المعرفة (Workers AI)", "من غير مفتاح", "ok",
