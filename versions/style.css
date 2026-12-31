@@ -40,3 +40,5 @@ a::after{content:"";position:absolute;inset:-5px -4px}
 .autotgl{font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;padding:7px 12px;border-radius:9px;
   border:1px solid var(--c-line,#f0e9d8);background:var(--c-surface-2,#fff);color:var(--c-ink,#111);min-height:36px}
 .autotgl:hover{background:var(--c-surface,#fffaeb)}
+/* وسم «رقم غلط» للنسخة اللي رقمها اتكتب من بناء محلي (٣١/١٢/٢٠٢٦) */
+.tag--warn{background:var(--c-warning,#a86a00);color:#fff;cursor:help}
