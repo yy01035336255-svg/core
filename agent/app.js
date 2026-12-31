@@ -44,7 +44,7 @@
     if (window.CoreAgent) CoreAgent.onChange = function () { render(); };
 
     function statusLabel(status) {
-      return ({ pending: "منتظر", running: "شغال", done: "خلص", failed: "فشل", blocked: "موقوف", asking: "بتسأل", ready: "جاهز", paused: "وقفت", finished: "خلصت" })[status] || status;
+      return ({ idle: "جاهز", pending: "منتظر", running: "شغال", done: "خلص", failed: "فشل", blocked: "موقوف", asking: "بتسأل", ready: "جاهز", paused: "وقفت", finished: "خلصت" })[status] || status;
     }
 
     document.getElementById("ag-form").addEventListener("submit", function (event) {

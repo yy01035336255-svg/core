@@ -33,13 +33,15 @@
 
   function emptyState() {
     return {
+      v: 2,
       startedAt: new Date().toISOString(),
       messages: [],
       answers: {},
       asked: [],
+      intake: false,
       plan: [],
       stepIndex: 0,
-      status: "asking",
+      status: "idle",
       artifact: "",
       log: []
     };
@@ -51,7 +53,7 @@
       if (!raw) return emptyState();
       var parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.messages)) return emptyState();
-      return parsed;
+      return migrate(parsed);
     } catch (e) { return emptyState(); }
   }
 
@@ -284,11 +286,167 @@
     return null;
   }
 
+  /* ---------- كلام عادي مشروع؟ ----------
+     «هلا» كانت بتتسجل كإجابة على سؤال المشروع، فالتحية كانت تفتح أسئلة
+     مشروع ما طلبهاش. من هنا بنفصل التحية والكلام العادي عن الطلبات. */
+  function norm(text) {
+    return String(text == null ? "" : text)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")   /* تشكيل وتطويل */
+      .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627") /* أ إ آ → ا */
+      .replace(/\u0649/g, "\u064A")                    /* ى → ي */
+      .replace(/\u0629/g, "\u0647")                    /* ة → ه */
+      .replace(/[\u061F?!.,\u060C\u061B:;\u061D"'\u00AB\u00BB\u201C\u201D]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  var GREETINGS = [
+    "هلا", "هلا بيك", "اهلا", "اهلا بيك", "مرحبا", "هاي", "سلام", "سلام عليكم",
+    "السلام عليكم", "السلام عليكم ورحمه الله", "صباح الخير", "صباح الفل", "صباح النور",
+    "مساء الخير", "مساء الفل", "مساء النور", "ازيك", "ازيك يا مستر يوسف", "اخبارك",
+    "اخبارك ايه", "عامل ايه", "ايه الاخبار", "تمام", "ماشي", "اوك", "اوكي", "حاضر",
+    "شكرا", "متشكر", "تسلم", "تسلم ايدك", "تصبح علي خير", "يلا باي", "باي",
+    "hi", "hello", "hey", "yo", "ok", "okay", "thanks", "thank you", "good morning",
+    "good evening", "sup", "test"
+  ];
+
+  function isSmallTalk(text) {
+    var n = norm(text);
+    if (!n) return false;
+    if (GREETINGS.indexOf(n) > -1) return true;
+    var words = n.split(" ");
+    if (words.length > 4) return false;
+    /* تحية ومعاها اسم أو كلمة زيادة: «هلا يا مستر يوسف» */
+    if (/^(هلا|اهلا|مرحبا|سلام|هاي|hi|hello|hey)\b/.test(n)) return true;
+    if (words.length <= 2 && /(تمام|ماشي|ازيك|اخبارك|عامل|شكرا|تسلم|صباح|مساء|اوك)/.test(n)) return true;
+    return false;
+  }
+
+  /* «كمّل» / «كمل» / «continue» — أمر استئناف، مش إجابة على سؤال */
+  function isResume(text) {
+    var n = norm(text);
+    if (!n) return false;
+    return /^(كمل|كملي|كمللي|اكمل|اكمللي|يلا كمل|يلا كملي|continue|resume|go on|كمل بقي)$/.test(n);
+  }
+
+  /* طلب مشروع/أداة حقيقي؟ (مش كلام عادي ولا سؤال) */
+  var INTENT_RE = /(عايز|عاوز|محتاج|نفسي|هعمل|هبنى|هبني|اعمل|اعملي|اعمللي|ابني|ابنيلي|ابنلي|نبني|سوي|سويلي|صمم|صممي|انشئ|انشالي|مشروع|تطبيق|برنامج|موقع|صفحه|اداه|لعبه|لوحه|حاسبه|system|app|website|landing)/i;
+  function hasProjectIntent(text) { return INTENT_RE.test(norm(text)); }
+
+  function openSteps(state) {
+    return (state.plan || []).filter(function (s) { return s.status !== "done"; });
+  }
+
+  function lastAgentText(state) {
+    var list = (state && state.messages) || [];
+    for (var i = list.length - 1; i >= 0; i -= 1) {
+      if (list[i] && list[i].role === "agent") return String(list[i].text || "");
+    }
+    return "";
+  }
+
+  /* مفيش جملة تتكرر ورا بعضها بالحرف — لو الجديدة نفس اللي قبلها بنستبدلها ببديل */
+  function pushAgent(state, text, alternatives) {
+    var t = String(text || "").trim();
+    if (!t) return false;
+    if (t === lastAgentText(state)) {
+      var alts = alternatives || [];
+      for (var i = 0; i < alts.length; i += 1) {
+        var a = String(alts[i] || "").trim();
+        if (a && a !== lastAgentText(state)) { t = a; break; }
+      }
+      if (t === lastAgentText(state)) return false;
+    }
+    state.messages.push({ role: "agent", text: t });
+    return true;
+  }
+
+  var SMALL_REPLIES = [
+    "أهلاً يا مستر يوسف 👋 أنا معاك. عايز نبني حاجة، ولا عندك سؤال؟",
+    "تمام يا مستر يوسف. قول لي عايز تعمل إيه وأنا أبدأ.",
+    "معاك يا مستر يوسف. اكتب الطلب أو السؤال وأنا أنفّذ."
+  ];
+
+  function smallTalkReply(state) {
+    var used = 0;
+    (state.messages || []).forEach(function (m) {
+      if (m && m.role === "agent" && SMALL_REPLIES.indexOf(String(m.text || "")) > -1) used += 1;
+    });
+    var pick = SMALL_REPLIES[used % SMALL_REPLIES.length];
+    if (pick === lastAgentText(state)) pick = SMALL_REPLIES[(used + 1) % SMALL_REPLIES.length];
+    if (pick === lastAgentText(state)) pick = SMALL_REPLIES[(used + 2) % SMALL_REPLIES.length];
+    return pick;
+  }
+
+  /* الأسئلة بدأت فعلًا ولسه فيه سؤال مستني إجابة */
+  function pendingQuestion(state) {
+    if (!state.intake) return null;
+    return nextQuestion(state);
+  }
+
+  function finishIntake(state) {
+    state.plan = STEPS.map(function (step) { return { id: step.id, title: step.title, status: "pending", evidence: "" }; });
+    state.stepIndex = 0;
+    state.status = "ready";
+    pushAgent(state,
+      "تمام، عندي اللي محتاجه. دي الخطة — اكتب «كمّل» هنا أو اضغط «كمّل» في تاب «🗒 الخطة» وأنا أنفّذها خطوة خطوة، وكل خطوة هتظهر بدليلها.");
+  }
+
+  /* أول الطلب بس هو اللي يفتح الأسئلة */
+  function startIntake(state, text) {
+    state.intake = true;
+    var q = nextQuestion(state);
+    if (q) {
+      state.answers[q.id] = String(text || "").trim();
+      if (state.asked.indexOf(q.id) < 0) state.asked.push(q.id);
+    }
+    var following = nextQuestion(state);
+    if (!following) { finishIntake(state); return state; }
+    if (state.asked.indexOf(following.id) < 0) state.asked.push(following.id);
+    state.status = "asking";
+    pushAgent(state, "تمام، سجّلت الطلب. " + following.text);
+    return state;
+  }
+
+  function advanceIntake(state, text) {
+    var q = nextQuestion(state);
+    if (!q) { finishIntake(state); return state; }
+    state.answers[q.id] = String(text || "").trim();
+    var following = nextQuestion(state);
+    if (!following) { finishIntake(state); return state; }
+    if (state.asked.indexOf(following.id) < 0) state.asked.push(following.id);
+    state.status = "asking";
+    pushAgent(state, following.text);
+    return state;
+  }
+
+  /* جلسة قديمة كانت بتحفظ «هلا» كإجابة على أسئلة المشروع — بنظّفها مرة واحدة */
+  function migrate(state) {
+    if (!state || state.v === 2) return state;
+    var cleaned = false;
+    Object.keys(state.answers || {}).forEach(function (id) {
+      var value = state.answers[id];
+      if (isSmallTalk(value) || isResume(value)) { delete state.answers[id]; cleaned = true; }
+    });
+    state.intake = cleaned ? false : !!state.intake;
+    if (cleaned) { state.plan = []; state.stepIndex = 0; state.status = "idle"; }
+    (state.messages || []).forEach(function (m) {
+      if (m && m.role === "agent" && /مش هسألك تملا خانات/.test(String(m.text || ""))) {
+        m.text = GREETING_TEXT;
+      }
+    });
+    state.v = 2;
+    if (!state.status) state.status = "idle";
+    return state;
+  }
+
+  var GREETING_TEXT = "أهلاً يا مستر يوسف 👋 أنا إيجنتك. قول لي عايز تعمل إيه، أو اسألني أي سؤال.";
+
   function start() {
-    var state = readState();
+    var state = migrate(readState());
     if (!state.messages.length) {
-      state.messages.push({ role: "agent", text: "أهلاً يا مستر يوسف. مش هسألك تملا خانات — هسألك شوية أسئلة وأنا شغّال. " + QUESTIONS[0].text });
-      state.asked = [QUESTIONS[0].id];
+      state.messages.push({ role: "agent", text: GREETING_TEXT });
       writeState(state);
     }
     return state;
@@ -499,6 +657,13 @@
     var clean = String(text || "").trim();
     if (!clean) return state;
 
+    /* «كمّل» مكتوبة في الشات = استئناف حقيقي، مش ملاحظة تتسجل */
+    if (isResume(clean)) {
+      state.messages.push({ role: "user", text: clean });
+      writeState(state);
+      return await run();
+    }
+
     /* أمر فيه أكتر من جزء → الأوركستراتور ياخده: خطة، وكلاء، مراجعة، تسليم.
        الشغل بيظهر لحظته في تاب «🧠 الأوركستراتور»، والرد هنا بيقول إنه راح هناك.
        (قبل مسار البناء العادي: البناء الكبير بيتقسّم لوحده.) */
@@ -527,43 +692,71 @@
     state.messages.push({ role: "user", text: clean });
     writeState(state);
 
+    /* تحية أو كلام عادي → رد قصير عادي، ومش بيتسجّل كإجابة على سؤال مشروع */
+    if (isSmallTalk(clean)) {
+      var pendingForGreeting = pendingQuestion(state);
+      if (pendingForGreeting) {
+        pushAgent(state,
+          smallTalkReply(state) + "\n\n" + pendingForGreeting.text,
+          ["لسه مستني إجابتك: " + pendingForGreeting.text,
+           "نكمل من هنا: " + pendingForGreeting.text]);
+      } else {
+        pushAgent(state, smallTalkReply(state));
+      }
+      writeState(state);
+      notify();
+      return state;
+    }
+
+    /* أسئلة المشروع ماشية؟ الإجابة تتسجل والسؤال اللي بعده يظهر — مفيش لف */
+    if (pendingQuestion(state) && !isQuestion(clean)) {
+      advanceIntake(state, clean);
+      writeState(state);
+      notify();
+      return state;
+    }
+
     var modeled = await answerWithModel(state, clean);
     if (modeled) {
       state = readState();
-      state.messages.push({ role: "agent", text: modeled.text, via: modeled.provider });
-      state.status = state.status || "asking";
+      pushAgent(state, modeled.text);
+      state.status = state.status || "idle";
       writeState(state);
       return state;
     }
 
     /* مفيش موديل: السؤال الحر بياخد رد صريح، مش قالب، ومابيتسجّلش كإجابة */
     if (isQuestion(clean)) {
-      state.messages.push({ role: "agent", text: noModelText() });
+      pushAgent(state, noModelText());
       writeState(state);
       return state;
     }
 
-    var question = nextQuestion(state);
-    if (question) {
-      state.answers[question.id] = clean;
-      var following = nextQuestion(state);
-      if (following) {
-        state.messages.push({ role: "agent", text: following.text });
-        state.asked.push(following.id);
-      } else {
-        state.plan = STEPS.map(function (step) { return { id: step.id, title: step.title, status: "pending", evidence: "" }; });
-        state.status = "ready";
-        state.messages.push({ role: "agent", text: "تمام، عندي اللي محتاجه. دي الخطة — هبدأ أنفّذها خطوة خطوة لوحدي، وكل خطوة هتظهر بدليلها." });
-      }
+    /* طلب مشروع حقيقي — هنا بس تبدأ الأسئلة */
+    if (hasProjectIntent(clean)) {
+      startIntake(state, clean);
+      writeState(state);
+      notify();
+      return state;
+    }
+
+    /* مفيش طلب ومفيش شغل مفتوح: نقول الحقيقة بدل «سجلت الملاحظة» */
+    var open = openSteps(state);
+    if (open.length) {
+      pushAgent(state, "سجّلت الملاحظة على الشغل اللي مفتوح. اكتب «كمّل» (أو اضغط «كمّل» في تاب «🗒 الخطة») وأنا أكمل من: " + open[0].title + ".",
+        ["الملاحظة وصلت. الشغل مستني منك كلمة «كمّل» عشان أكمل من: " + open[0].title + "."]);
     } else {
-      state.messages.push({ role: "agent", text: "سجّلت الملاحظة. اضغط «كمّل» وأنا أكمل من المكان اللي وقفت فيه." });
+      pushAgent(state, "مفيش شغل مفتوح عندي أسجّل عليه حاجة. اكتب لي عايز تعمل إيه في سطر (أداة، صفحة، برنامج) وأنا أجهّز الخطة — أو اسألني سؤال مباشر.",
+        ["مفيش مشروع شغّال دلوقتي. قول لي الفكرة في سطر وأنا أبدأ، أو اسألني أي سؤال."]);
     }
     writeState(state);
     return state;
   }
 
   /* سؤال حر ولا إجابة على سؤال الإيجنت؟ */
-  var QUESTION_RE = /(^|\s)(هل|ايه|إيه|أيه|إيش|ليه|ليش|ازاي|إزاي|كام|مين|فين|امتى|إمتى|علشان ايه|what|how|why|who|when|where|which)\b|\?|؟/i;
+  /* ملاحظة: \b في جافاسكريبت مابيشتغلش مع الحروف العربية، فكان أي سؤال عربي
+     من غير علامة استفهام بيتعامل كإجابة على سؤال المشروع. الحدود هنا صريحة. */
+  var QUESTION_RE = /(^|\s)(هل|ايه|إيه|أيه|إيش|ليه|ليش|ازاي|إزاي|كام|مين|فين|امتى|إمتى|علشان ايه|what|how|why|who|when|where|which)(\s|$)|\?|؟/i;
   function isQuestion(text) {
     var t = String(text || "").trim();
     if (!t) return false;
@@ -610,7 +803,52 @@
     return problems;
   }
 
+  /* «كمّل» — يا إما يكمّل الخطوات الناقصة، يا إما يقول صريح إن مفيش حاجة تتكمّل */
   async function run() {
+    var state = readState();
+    var open = (state.plan || []).filter(function (s) { return s.status !== "done" && s.status !== "blocked"; });
+    var stuck = (state.plan || []).filter(function (s) { return s.status === "blocked"; });
+
+    if (!state.plan.length) {
+      var waiting = pendingQuestion(state);
+      if (waiting) {
+        pushAgent(state,
+          "مفيش شغل مفتوح أكمّله — إحنا لسه في الأسئلة. جاوب على السؤال اللي فوق وأنا أجهّز الخطة.",
+          ["لسه مفيش خطة. السؤال المستني منك: " + waiting.text]);
+      } else {
+        pushAgent(state,
+          "مفيش شغل مفتوح أكمّله. اكتب لي عايز تعمل إيه الأول، وأنا أجهّز الخطة وأنفّذها.",
+          ["مفيش حاجة موقوفة أكمّلها دلوقتي. قول لي الفكرة وأنا أبدأ."]);
+      }
+      writeState(state);
+      notify();
+      return state;
+    }
+
+    if (!open.length) {
+      if (stuck.length) {
+        pushAgent(state,
+          "مفيش خطوة ناقصة. اللي فاضل موقوف ومش هيتحل من هنا: " +
+            stuck.map(function (s) { return s.title + " (" + (s.evidence || "موقوف") + ")"; }).join(" · "),
+          ["الخطة خلصت. الخطوة الموقوفة: " + stuck[0].title + " — " + (stuck[0].evidence || "موقوف") + "."]);
+      } else {
+        pushAgent(state,
+          "الخطة خلصت خلاص — مفيش خطوة ناقصة. لو عايز تبدأ من جديد اضغط «ابدأ من جديد».",
+          ["مفيش حاجة نكمّلها: كل خطوات الخطة خلصت."]);
+      }
+      writeState(state);
+      notify();
+      return state;
+    }
+
+    pushAgent(state, "ماشي، بكمّل من: " + open[0].title + ".",
+      ["تمام، راجع من عند: " + open[0].title + "."]);
+    writeState(state);
+    notify();
+    return await executePlan();
+  }
+
+  async function executePlan() {
     var state = readState();
     if (!state.plan.length) return state;
 
