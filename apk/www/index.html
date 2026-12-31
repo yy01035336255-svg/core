@@ -7,6 +7,13 @@
 <style>
   html, body { margin: 0; padding: 0; height: 100%; background: #fffdf7; }
   #frame { width: 100%; height: 100%; border: 0; display: block; }
+  #app-assistant {
+    position: fixed; inset-inline-end: 14px; bottom: 18px; z-index: 50;
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #111111; color: #fff; border: 0; border-radius: 999px;
+    padding: 11px 16px; font: inherit; font-weight: 800; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(0,0,0,.22);
+  }
   #fallback {
     display: none; height: 100%; box-sizing: border-box;
     padding: 24px; color: #2b2617; text-align: center;
@@ -25,6 +32,7 @@
 </head>
 <body>
   <iframe id="frame" src="https://yy01035336255-svg.github.io/core/" allow="clipboard-write"></iframe>
+  <button id="app-assistant" type="button" aria-label="المساعد">🎙 المساعد</button>
   <div id="fallback">
     <div class="box">
       <h1>مفيش اتصال بالنت</h1>
@@ -33,6 +41,9 @@
     </div>
   </div>
   <script>
+    document.getElementById("app-assistant").addEventListener("click", function () {
+      frame.src = "https://yy01035336255-svg.github.io/core/?assistant=1&v=" + Date.now();
+    });
     var frame = document.getElementById("frame");
     var fallback = document.getElementById("fallback");
     var loaded = false;
