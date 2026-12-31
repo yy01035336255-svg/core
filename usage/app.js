@@ -264,3 +264,63 @@ function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
     window.CoreUsage.syncBudget().then(function(){ render(); });
   }
   setInterval(render, 15000);
+
+/* ---------- استهلاك فايربيس: قراءات وكتابات من عدّاد السيرفر ----------
+   العدّاد في ذاكرة الـWorker وبيتصفّر كل ساعة، ولكل isolate على حدة.
+   النداء نفسه مش بيكلّف أي قراءة فايربيس. */
+(function () {
+  var WORKER_API = "https://core.yy01035336255.workers.dev";
+  var box = document.getElementById("fs-usage");
+  var note = document.getElementById("fs-note");
+  var btn = document.getElementById("fs-refresh");
+  if (!box) return;
+
+  function fesc(v){ return String(v == null ? "" : v).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function fnum(n){ return (Number(n) || 0).toLocaleString("en-US"); }
+
+  function ftoken(){
+    try {
+      var s = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (s && s.token) return String(s.token);
+    } catch (e) {}
+    return "";
+  }
+
+  function fshow(html, text){
+    box.innerHTML = html;
+    if (note) note.textContent = text;
+  }
+
+  function frender(data){
+    var rows = (data.rows || []).slice(0, 8);
+    var totals = data.totals || { reads: 0, writes: 0 };
+    var started = "";
+    try { started = new Date(data.hourStartedAt).toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit" }); } catch (e) {}
+    var head = '<table><thead><tr><th>المصدر</th><th>قراءات</th><th>كتابات</th></tr></thead><tbody>';
+    var body = rows.length
+      ? rows.map(function (r) {
+          return '<tr><td dir="ltr">' + fesc(r.route) + '</td><td>' + fnum(r.reads) + '</td><td>' + fnum(r.writes) + '</td></tr>';
+        }).join("")
+      : '<tr><td colspan="3">مفيش قراءات في الساعة دي لحد دلوقتي.</td></tr>';
+    var foot = '</tbody><tfoot><tr><td><strong>الإجمالي</strong></td><td><strong>' + fnum(totals.reads) + '</strong></td><td><strong>' + fnum(totals.writes) + '</strong></td></tr></tfoot></table>';
+    fshow(head + body + foot, "الساعة بدأت " + (started || "—") + " · لكل نسخة تشغيل على حدة، فالمجموع ممكن يطلع أقل من الحقيقة.");
+  }
+
+  async function fload(){
+    if (note) note.textContent = "بيتحمّل…";
+    if (!ftoken()) { fshow('<div class="empty">محتاج تسجيل دخول عشان تشوف الأرقام.</div>', ""); return; }
+    try {
+      var res = await fetch(WORKER_API + "/api/usage/reads", { headers: { "Authorization": "Bearer " + ftoken() }, cache: "no-store" });
+      if (res.status === 401) { fshow('<div class="empty">الجلسة انتهت — سجّل دخول تاني.</div>', ""); return; }
+      if (res.status === 403) { fshow('<div class="empty">الأرقام دي للمالك بس.</div>', ""); return; }
+      if (res.status === 404) { fshow('<div class="empty">العدّاد لسه مش مرفوع على السيرفر.</div>', ""); return; }
+      if (!res.ok) { fshow('<div class="empty">السيرفر رجّع ' + res.status + '.</div>', ""); return; }
+      frender(await res.json());
+    } catch (e) {
+      fshow('<div class="empty">مش قادر أوصل للسيرفر — اتأكد من الإنترنت وجرّب تاني.</div>', "");
+    }
+  }
+
+  if (btn) btn.addEventListener("click", fload);
+  fload();
+})();
