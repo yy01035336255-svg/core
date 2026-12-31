@@ -362,6 +362,18 @@ async function runStep(page, step, index) {
           if (target && /^https?:\/\//i.test(target) && !(denied(target) && !CONFIRM)) {
             await page.goto(target, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(function () {});
             await page.waitForTimeout(1200);
+          } else if (page.url() === before) {
+            /* مفيش فورم أصلًا (بحث بالجافاسكريبت): بنستخدم اسم الخانة زي ما المواقع بتعمل (?q=) */
+            const name = await field.getAttribute("name").catch(function () { return ""; });
+            if (name) {
+              const direct = await page.evaluate(function (args) {
+                return location.origin + location.pathname + "?" + encodeURIComponent(args.name) + "=" + encodeURIComponent(args.value);
+              }, { name: name, value: wanted }).catch(function () { return ""; });
+              if (direct && !(denied(direct) && !CONFIRM)) {
+                await page.goto(direct, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(function () {});
+                await page.waitForTimeout(1200);
+              }
+            }
           }
         }
       }
