@@ -122,7 +122,6 @@
       kind: "openai", base: "https://api.together.xyz/v1", run: "",
       keys: "https://api.together.ai/settings/api-keys",
       docs: "https://www.together.ai/pricing",
-      keyHow: "أرخص طريقة: حساب مجاني بإيميل أو جوجل، والمفتاح من صفحة API Keys. فيه موديلات مجانية مدرجة.",
       free: "موديلات مجانية مدرجة على المنصة — مفيش حصة يومية معلنة",
       models: [
         { id: "Kimi K3.1 Pro", inp: "$2", out: "$10" },
@@ -136,7 +135,6 @@
       kind: "openai", base: "https://api.fireworks.ai/inference/v1", run: "",
       keys: "https://fireworks.ai/settings/api-keys",
       docs: "https://fireworks.ai/pricing",
-      keyHow: "حساب مجاني، والمفتاح من Settings → API Keys. الاستخدام من $0.05 لكل مليون توكن دخل.",
       free: "رخيص من $0.05 لكل مليون توكن دخل — مفيش حصة مجانية دائمة",
       models: [
         { id: "Kimi K3", inp: "$3", out: "$15" },
@@ -173,7 +171,6 @@
       kind: "cf", base: "https://api.cloudflare.com/client/v4", run: "",
       keys: "https://dash.cloudflare.com/profile/api-tokens",
       docs: "https://developers.cloudflare.com/workers-ai/platform/pricing/",
-      keyHow: "حساب كلاودفلير مجاني، وبعدها API Token من بروفايلك بصلاحية Workers AI. أول 10,000 Neuron في اليوم مجانًا.",
       free: "10,000 Neuron في اليوم مجانًا",
       models: [
         { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", note: "بعد الحد", inp: "$0.011 / 1000 Neuron", out: "—" }
@@ -239,7 +236,6 @@
       kind: "openai", base: "https://ark.cn-beijing.volces.com/api/v3", run: "",
       keys: "https://console.volcengine.com/ark",
       docs: "https://www.volcengine.com/pricing",
-      keyHow: "حساب Volcengine (Ark) — التسجيل محتاج تحقق هوية صيني غالبًا. أول 500 ألف توكن مجانية لكل موديل.",
       free: "500 ألف توكن مجانية لكل موديل عند التسجيل",
       models: [
         { id: "Doubao-Seed-Evolving", note: "الأقوى", inp: "¥6", out: "¥30" },
@@ -253,7 +249,6 @@
       kind: "openai", base: "https://api.hunyuan.cloud.tencent.com/v1", run: "",
       keys: "https://console.cloud.tencent.com/hunyuan",
       docs: "https://cloud.tencent.com/document/product/1823/130055",
-      keyHow: "حساب Tencent Cloud، وبعدها SecretId و SecretKey من CAM. الدفع باليوان وبيحتاج حساب صيني غالبًا.",
       free: "مفيش حصة مجانية — خصم 50% على Hy4 لحد 31/12/2026",
       models: [
         { id: "Hy4", note: "1.05M سياق", inp: "¥6 (~$0.83)", out: "¥18 (~$2.50)" },
@@ -266,7 +261,6 @@
       kind: "baidu", base: "", run: "",
       keys: "https://console.bce.baidu.com/qianfan",
       docs: "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
-      keyHow: "حساب Baidu Cloud، وبعدها API Key و Secret Key من كونسول Qianfan — الاتنين بيتحوّلوا لتوكن قبل أي نداء.",
       free: "مفيش حصة مجانية معلنة",
       models: [
         { id: "ERNIE-5.5-Flash", note: "8:00–22:00", inp: "¥1 (~$0.14)", out: "¥4 (~$0.56)" },
@@ -318,7 +312,6 @@
       kind: "media", base: "", run: "",
       keys: "https://dashboard.bfl.ai",
       docs: "https://bfl.ai/pricing",
-      keyHow: "حساب على dashboard.bfl.ai ورصيد مسبق الدفع. مفيش طبقة مجانية، وفيه خصم 25% لحد 6/1/2027.",
       free: "مفيش — بالثانية، وفيه خصم 25% لحد 6/1/2027",
       models: [
         { id: "flux-3.1-video", note: "HD", inp: "$0.09/ثانية", out: "—" },
@@ -332,7 +325,6 @@
       kind: "media", base: "", run: "",
       keys: "https://dev.runwayml.com",
       docs: "https://docs.dev.runwayml.com/guides/pricing/",
-      keyHow: "حساب مطوّر على dev.runwayml.com وكريدتس بـ$0.01 للكريدت. مفيش طبقة مجانية للـAPI.",
       free: "مفيش — 1 كريدت = $0.01",
       models: [
         { id: "images", note: "720p / 1K", inp: "$0.007/صورة", out: "—" },
@@ -346,7 +338,6 @@
       kind: "media", base: "", run: "",
       keys: "https://lumalabs.ai/dashboard/api-keys",
       docs: "https://lumalabs.ai/api/pricing",
-      keyHow: "حساب على Luma وطلب مفتاح من الداشبورد. مفيش طبقة مجانية، من $0.04 للتوليد.",
       free: "مفيش — من $0.04 للتوليد",
       models: [
         { id: "ray-video", note: "توليد", inp: "$0.04–$0.33", out: "—" }
@@ -357,7 +348,6 @@
       kind: "media", base: "", run: "",
       keys: "https://platform.stability.ai/account/keys",
       docs: "https://platform.stability.ai/pricing",
-      keyHow: "حساب على platform.stability.ai — 25 كريدت مجانًا عند التسجيل، وبعدها 1 كريدت = $0.01.",
       free: "25 كريدت مجانًا عند التسجيل (1 كريدت = $0.01)",
       models: [
         { id: "stable-audio-3.0", note: "صوت لحد 6 دقايق", inp: "8 كريدت ($0.08)", out: "—" },
@@ -369,7 +359,6 @@
       kind: "media", base: "", run: "",
       keys: "https://ideogram.ai/manage-api",
       docs: "https://www.ideogram.ai/api-pricing",
-      keyHow: "حساب Ideogram وكريدتس من $10 (الكريدت بـ1 سنت). أرخص صورة $0.008.",
       free: "مفيش — كريدت بـ1 سنت، وأرخص صورة من $0.008",
       models: [
         { id: "ideogram-4.6", note: "Very Low 1K", inp: "$0.008/صورة", out: "—" }
@@ -380,7 +369,6 @@
       kind: "media", base: "", run: "",
       keys: "https://elevenlabs.io/app/settings/api-keys",
       docs: "https://elevenlabs.io/pricing",
-      keyHow: "خطة مجانية بـ10,000 كريدت في الشهر، والمفتاح من الإعدادات. المدفوع من $5 لـ30 ألف كريدت.",
       free: "10,000 كريدت شهريًا على الخطة المجانية",
       models: [
         { id: "starter", note: "اشتراك", inp: "$5/شهر · 30k كريدت", out: "—" },
@@ -619,11 +607,6 @@
     c.appendChild(head);
 
     c.appendChild(el("div", "pv-free", "مجاني: " + p.free));
-    if (p.keyHow) {
-      var kh = el("div", "pv-free", "أرخص طريقة للمفتاح: " + p.keyHow);
-      kh.style.background = "#f4f7ff";
-      c.appendChild(kh);
-    }
 
     var models = el("div", "pv-models");
     p.models.forEach(function (m) {
