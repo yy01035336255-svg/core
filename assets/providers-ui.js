@@ -119,7 +119,7 @@
     },
     {
       id: "together", name: "Together AI", ar: "تو جيذر", sec: "us",
-      kind: "openai", base: "https://api.together.xyz/v1", run: "",
+      kind: "openai", base: "https://api.together.xyz/v1", run: "", proxy: "deepseek-ai/DeepSeek-V4.1-Flash",
       keys: "https://api.together.ai/settings/api-keys",
       docs: "https://www.together.ai/pricing",
       keyHow: "أرخص طريقة: حساب مجاني بإيميل أو جوجل، والمفتاح من صفحة API Keys. فيه موديلات مجانية مدرجة.",
@@ -133,7 +133,7 @@
     },
     {
       id: "fireworks", name: "Fireworks", ar: "فايرووركس", sec: "us",
-      kind: "openai", base: "https://api.fireworks.ai/inference/v1", run: "",
+      kind: "openai", base: "https://api.fireworks.ai/inference/v1", run: "", proxy: "accounts/fireworks/models/deepseek-v4p1-flash",
       keys: "https://fireworks.ai/settings/api-keys",
       docs: "https://fireworks.ai/pricing",
       keyHow: "حساب مجاني، والمفتاح من Settings → API Keys. الاستخدام من $0.05 لكل مليون توكن دخل.",
@@ -170,7 +170,7 @@
     },
     {
       id: "cloudflare", name: "Cloudflare Workers AI", ar: "كلاودفلير", sec: "us",
-      kind: "cf", base: "https://api.cloudflare.com/client/v4", run: "",
+      kind: "cf", base: "https://api.cloudflare.com/client/v4", run: "", proxy: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       keys: "https://dash.cloudflare.com/profile/api-tokens",
       docs: "https://developers.cloudflare.com/workers-ai/platform/pricing/",
       keyHow: "حساب كلاودفلير مجاني، وبعدها API Token من بروفايلك بصلاحية Workers AI. أول 10,000 Neuron في اليوم مجانًا.",
@@ -236,7 +236,7 @@
     },
     {
       id: "doubao", name: "ByteDance Doubao", ar: "بايت دانس (دوباو)", sec: "cn",
-      kind: "openai", base: "https://ark.cn-beijing.volces.com/api/v3", run: "",
+      kind: "openai", base: "https://ark.cn-beijing.volces.com/api/v3", run: "", proxy: "doubao-seed-evolving",
       keys: "https://console.volcengine.com/ark",
       docs: "https://www.volcengine.com/pricing",
       keyHow: "حساب Volcengine (Ark) — التسجيل محتاج تحقق هوية صيني غالبًا. أول 500 ألف توكن مجانية لكل موديل.",
@@ -250,7 +250,7 @@
     },
     {
       id: "hunyuan", name: "Tencent Hunyuan", ar: "تينسنت هونيوان", sec: "cn",
-      kind: "openai", base: "https://api.hunyuan.cloud.tencent.com/v1", run: "",
+      kind: "openai", base: "https://api.hunyuan.cloud.tencent.com/v1", run: "", proxy: "hunyuan-turbos-latest",
       keys: "https://console.cloud.tencent.com/hunyuan",
       docs: "https://cloud.tencent.com/document/product/1823/130055",
       keyHow: "حساب Tencent Cloud، وبعدها SecretId و SecretKey من CAM. الدفع باليوان وبيحتاج حساب صيني غالبًا.",
@@ -263,7 +263,7 @@
     },
     {
       id: "baidu", name: "Baidu Qianfan (ERNIE)", ar: "بايدو (إرني)", sec: "cn",
-      kind: "baidu", base: "", run: "",
+      kind: "baidu", base: "", run: "", proxy: "ernie-4.5-8k-preview",
       keys: "https://console.bce.baidu.com/qianfan",
       docs: "https://cloud.baidu.com/doc/qianfan/s/wmh4sv6ya",
       keyHow: "حساب Baidu Cloud، وبعدها API Key و Secret Key من كونسول Qianfan — الاتنين بيتحوّلوا لتوكن قبل أي نداء.",
@@ -587,6 +587,40 @@
     }
   }
 
+  /* ---------- النداء من السيرفر (/api/proxy) ----------
+     المفتاح في خزنة السيرفر، والمتصفح بيبعت اسم المزوّد والنموذج بس. */
+  function sessionToken() {
+    try {
+      var s = JSON.parse(window.localStorage.getItem("core.auth.session") || "null");
+      return (s && s.token) ? String(s.token) : "";
+    } catch (e) { return ""; }
+  }
+
+  async function callProxy(p, modelId) {
+    var tok = sessionToken();
+    if (!tok) return { ok: false, msg: "محتاج تكون مسجل دخول في اللوحة عشان النداء يروح للسيرفر." };
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, RUN_TIMEOUT) : 0;
+    try {
+      var r = await fetch("https://core.yy01035336255.workers.dev/api/proxy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
+        body: JSON.stringify({ provider: p.id, model: modelId, prompt: "اكتب كلمة: تمام", maxTokens: 32 }),
+        signal: ctl ? ctl.signal : undefined
+      });
+      var txt = await r.text();
+      var j = null;
+      try { j = JSON.parse(txt); } catch (e) { j = null; }
+      if (r.status === 409 && j && j.error === "no_token") {
+        return { ok: false, wait: true, msg: "جاهز من السيرفر — مستني مفتاح " + p.name + " في خزنة التوكنات." };
+      }
+      if (!r.ok) return { ok: false, msg: (j && (j.message || j.error || j.hint)) || ("HTTP " + r.status) };
+      return { ok: true, msg: "رد السيرفر: " + String((j && j.text) || "").slice(0, 140) };
+    } catch (e) {
+      return { ok: false, msg: "مش قادر يوصل للسيرفر: " + ((e && e.message) || "شبكة") };
+    } finally { if (timer) clearTimeout(timer); }
+  }
+
   /* ---------- الرسم ---------- */
 
   function el(tag, cls, text) {
@@ -685,6 +719,18 @@
     runBtn.addEventListener("click", async function () {
       var k = input.value.trim() || keyOf(p.id);
       if (!k) { msg.className = "pv-msg bad"; msg.textContent = "محتاج المفتاح الأول — الصقه واحفظه."; return; }
+      if (!p.run && p.proxy) {
+        runBtn.disabled = true;
+        msg.className = "pv-msg";
+        msg.textContent = "بشغّل من السيرفر على " + p.proxy + "…";
+        var pr = await callProxy(p, p.proxy);
+        try { store.set(KEY_PREFIX + p.id + ".ok", pr.ok ? "1" : (pr.wait ? "" : "0")); } catch (e) {}
+        msg.className = "pv-msg " + (pr.ok ? "ok" : (pr.wait ? "" : "bad"));
+        msg.textContent = pr.msg;
+        runBtn.disabled = false;
+        rerender();
+        return;
+      }
       if (!p.run) {
         msg.className = "pv-msg bad";
         msg.textContent = p.kind === "media"
