@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="../../shared/tool-gate.js?v=1.0.0" data-tool="page-fatoura" data-name="فواتيري"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="فواتيري — فاتورة وعرض سعر بالعربي، بضريبة وخصم وكود QR، تطبعها PDF من غير نت.">
+<title>فواتيري — فاتورة وعرض سعر جاهز للطبع</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="back" href="../" aria-label="رجوع للتطبيقات">←</a>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6.2 3.2h11.6v17.6l-2.9-1.9-2.9 1.9-2.9-1.9-2.9 1.9z"/><path d="M9.2 8.2h5.6M9.2 12h5.6"/>
+    </svg>
+    <div>
+      <b>فواتيري</b>
+      <small>فاتورة وعرض سعر بضريبة وخصم وكود QR</small>
+    </div>
+  </div>
+  <button class="icon-btn" id="btnPrintTop" title="معاينة وطبع" type="button">🖨</button>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab on" data-view="editor" type="button">فاتورة</button>
+  <button class="tab" data-view="list" type="button">الفواتير <span class="badge" id="tabCount">0</span></button>
+  <button class="tab" data-view="clients" type="button">العملاء <span class="badge" id="tabClients">0</span></button>
+  <button class="tab" data-view="settings" type="button">الإعدادات</button>
+</nav>
+
+<main class="wrap">
+
+  <!-- ============ محرر الفاتورة ============ -->
+  <section class="view on" id="view-editor">
+    <div class="row2">
+      <label class="fld">
+        <span>نوع المستند</span>
+        <select id="docType">
+          <option value="invoice">فاتورة</option>
+          <option value="quote">عرض سعر</option>
+        </select>
+      </label>
+      <label class="fld">
+        <span>رقم المستند</span>
+        <input id="docNo" inputmode="numeric" placeholder="0001">
+      </label>
+    </div>
+
+    <label class="fld">
+      <span>العميل</span>
+      <div class="inline">
+        <select id="clientSel"><option value="">— اختر عميل —</option></select>
+        <button class="btn btn-ghost" id="btnNewClient" type="button">+ عميل</button>
+      </div>
+    </label>
+
+    <div class="row2">
+      <label class="fld"><span>التاريخ</span><input type="date" id="docDate"></label>
+      <label class="fld"><span>الاستحقاق</span><input type="date" id="docDue"></label>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h3>البنود</h3>
+        <button class="btn btn-ghost btn-sm" id="btnAddItem" type="button">+ بند</button>
+      </div>
+      <div id="items"></div>
+    </div>
+
+    <div class="row2">
+      <label class="fld"><span>خصم (ج.م)</span><input id="discount" inputmode="decimal" value="0"></label>
+      <label class="fld"><span>ضريبة القيمة المضافة %</span><input id="vatRate" inputmode="decimal" value="14"></label>
+    </div>
+
+    <label class="fld"><span>ملاحظات على الفاتورة</span><textarea id="notes" rows="2" placeholder="طريقة الدفع، مدة التنفيذ…"></textarea></label>
+
+    <div class="totals" id="totalsBox">
+      <div><span>الإجمالي قبل الخصم</span><b id="tSub">0</b></div>
+      <div><span>الخصم</span><b id="tDisc">0</b></div>
+      <div><span>الضريبة</span><b id="tVat">0</b></div>
+      <div class="grand"><span>الإجمالي</span><b id="tTotal">0</b></div>
+      <p class="words" id="tWords">—</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btnSave" type="button">حفظ الفاتورة</button>
+      <button class="btn" id="btnPreview" type="button">معاينة وطبع</button>
+      <button class="btn btn-ghost" id="btnClear" type="button">تفريغ</button>
+    </div>
+    <p class="hint" id="editorHint">البيانات بتتحفظ على جهازك بس. مفيش نت، ومفيش حساب.</p>
+  </section>
+
+  <!-- ============ قائمة الفواتير ============ -->
+  <section class="view" id="view-list">
+    <div class="kpis" id="listKpis"></div>
+    <div class="inline">
+      <input id="search" placeholder="دوّر برقم الفاتورة أو اسم العميل" class="grow">
+      <select id="filterStatus">
+        <option value="all">الكل</option>
+        <option value="draft">مسودة</option>
+        <option value="sent">مرسلة</option>
+        <option value="paid">مدفوعة</option>
+      </select>
+    </div>
+    <div id="invoiceList"></div>
+  </section>
+
+  <!-- ============ العملاء ============ -->
+  <section class="view" id="view-clients">
+    <div class="card">
+      <div class="card-h"><h3>عميل جديد</h3></div>
+      <div class="row2">
+        <label class="fld"><span>الاسم</span><input id="cName" placeholder="اسم العميل أو الشركة"></label>
+        <label class="fld"><span>التليفون</span><input id="cPhone" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+      </div>
+      <label class="fld"><span>العنوان (اختياري)</span><input id="cAddr" placeholder="المدينة، الشارع"></label>
+      <button class="btn btn-primary" id="btnAddClient" type="button">إضافة العميل</button>
+    </div>
+    <div id="clientList"></div>
+  </section>
+
+  <!-- ============ الإعدادات ============ -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <div class="card-h"><h3>بياناتك على الفاتورة</h3></div>
+      <label class="fld"><span>الاسم / اسم النشاط</span><input id="sName" placeholder="مثال: يوسف صلاح — صيانة موبايل"></label>
+      <div class="row2">
+        <label class="fld"><span>التليفون</span><input id="sPhone" inputmode="tel"></label>
+        <label class="fld"><span>العملة</span>
+          <select id="sCurrency">
+            <option value="ج.م">جنيه مصري (ج.م)</option>
+            <option value="ر.س">ريال سعودي (ر.س)</option>
+            <option value="د.إ">درهم إماراتي (د.إ)</option>
+            <option value="USD">دولار (USD)</option>
+          </select>
+        </label>
+      </div>
+      <label class="fld"><span>العنوان</span><input id="sAddr" placeholder="الجيزة، مصر"></label>
+      <div class="row2">
+        <label class="fld"><span>الرقم الضريبي (اختياري)</span><input id="sTax" inputmode="numeric"></label>
+        <label class="fld"><span>بادئة الرقم</span><input id="sPrefix" placeholder="INV-"></label>
+      </div>
+      <label class="fld"><span>اللوجو (اختياري)</span><input type="file" id="sLogo" accept="image/*"></label>
+      <div class="logo-row">
+        <img id="logoPrev" alt="اللوجو" hidden>
+        <button class="btn btn-ghost btn-sm" id="btnDelLogo" type="button" hidden>حذف اللوجو</button>
+      </div>
+      <label class="fld"><span>ملاحظات ثابتة تحت الفاتورة</span><textarea id="sFooter" rows="2" placeholder="شكرًا لتعاملكم معنا — الضمان أسبوعان على الإصلاح"></textarea></label>
+      <button class="btn btn-primary" id="btnSaveSettings" type="button">حفظ الإعدادات</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h3>نسخة احتياطية</h3></div>
+      <p class="hint">النسخة فيها الفواتير والعملاء والإعدادات في ملف واحد تقدر تحتفظ به أو تنقله لجهاز تاني.</p>
+      <div class="actions">
+        <button class="btn" id="btnExport" type="button">تنزيل نسخة</button>
+        <button class="btn btn-ghost" id="btnImport" type="button">استرجاع نسخة</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ ورقة الطباعة ============ -->
+<section id="sheet" aria-hidden="true">
+  <div class="sheet-in">
+    <header class="sh-head">
+      <div class="sh-brand">
+        <img id="shLogo" alt="" hidden>
+        <div>
+          <h1 id="shName">اسم النشاط</h1>
+          <p id="shContact">—</p>
+        </div>
+      </div>
+      <div class="sh-meta">
+        <h2 id="shTitle">فاتورة</h2>
+        <p><span>رقم</span> <b id="shNo">—</b></p>
+        <p><span>تاريخ</span> <b id="shDate">—</b></p>
+        <p><span>استحقاق</span> <b id="shDue">—</b></p>
+      </div>
+    </header>
+
+    <div class="sh-parties">
+      <div>
+        <h4>إلى</h4>
+        <p id="shClientName">—</p>
+        <p id="shClientPhone" class="muted"></p>
+        <p id="shClientAddr" class="muted"></p>
+      </div>
+      <div class="sh-qr">
+        <div id="qrBox"></div>
+        <small>امسح الكود للتأكد من الفاتورة</small>
+      </div>
+    </div>
+
+    <table class="sh-table">
+      <thead><tr><th>#</th><th>البيان</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+      <tbody id="shItems"></tbody>
+    </table>
+
+    <div class="sh-foot">
+      <div class="sh-notes">
+        <h4>ملاحظات</h4>
+        <p id="shNotes">—</p>
+      </div>
+      <div class="sh-totals">
+        <div><span>الإجمالي قبل الخصم</span><b id="shSub">0</b></div>
+        <div><span>الخصم</span><b id="shDisc">0</b></div>
+        <div><span>الضريبة</span><b id="shVat">0</b></div>
+        <div class="grand"><span>المطلوب</span><b id="shTotal">0</b></div>
+        <p class="words" id="shWords">—</p>
+      </div>
+    </div>
+
+    <footer class="sh-footer">
+      <p id="shFooter">—</p>
+      <p id="shTaxLine" class="muted"></p>
+    </footer>
+  </div>
+</section>
+
+<div class="print-bar" id="printBar">
+  <button class="btn btn-primary" id="btnDoPrint" type="button">اطبع / احفظ PDF</button>
+  <button class="btn btn-ghost" id="btnClosePrint" type="button">رجوع</button>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="qrcode.js"></script>
+<script src="../../shared/native-bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
