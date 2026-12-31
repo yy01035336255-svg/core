@@ -88,6 +88,156 @@ export function grantStatusLabel(status: unknown): string {
 }
 
 /* ============================================================
+   توكنات الأجهزة — كل جهاز/حساب بتوكنه، وإذن محدّد بمدة.
+   ------------------------------------------------------------
+   نفس منطق خزنة التوكنات: كل حاجة هنا دالة على قيم بس (بتتختبر في
+   tests/tokens.mjs)، والنداءات والتخزين في tokens.ts.
+   ============================================================ */
+
+/* توكن جهاز: dt_ + ٢٤ بايت. السيرفر بيحفظ هاش بس — مفيش نسخة ترجع. */
+export const DEVICE_PREFIX = "dt_";
+const DEVICE_RE = /^dt_[A-Za-z0-9_-]{24,64}$/;
+
+export function isDeviceTokenShape(value: unknown): boolean {
+  return DEVICE_RE.test(String(value || "").trim());
+}
+
+export function newDeviceToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return DEVICE_PREFIX + b64url(bytes);
+}
+
+/* الأدوات اللي توكن الجهاز يقدر يستخدمها.
+   المسار هو نفس مسار الـAPI: التوكن بيمشي على نفس البوابة، مفيش باب خلفي. */
+export interface ToolMeta {
+  id: string;
+  name: string;
+  method: string;
+  path: string;
+  note: string;
+}
+
+export const TOOLS: ToolMeta[] = [
+  { id: "model.generate", name: "توليد نص بموديل", method: "POST", path: "/api/model/generate", note: "المفتاح من الخزنة، مش من المتصفح" },
+  { id: "model.proxy", name: "بروكسي مزوّد", method: "POST", path: "/api/proxy", note: "أي مزوّد ليه مفتاح على السيرفر" },
+  { id: "tokens.state", name: "حالة التوكن", method: "GET", path: "/api/tokens/state", note: "التوكن يقرا صلاحياته واستهلاكه" },
+  { id: "tokens.usage", name: "سجل الاستهلاك", method: "GET", path: "/api/tokens/usage", note: "آخر النداءات المسجلة" },
+];
+
+const TOOL_IDS = TOOLS.map((tool) => tool.id);
+
+/* كل الأدوات — للحالات اللي بتدّي إذن شامل */
+export const ALL_SCOPES = "*";
+
+export function toolOf(id: unknown): ToolMeta | null {
+  const key = String(id || "").trim();
+  return TOOLS.find((tool) => tool.id === key) || null;
+}
+
+/* المسار + الطريقة ← الأداة. مسار مش في السجل = مفيش أداة = الطلب بيقف. */
+export function toolForPath(method: unknown, pathname: unknown): ToolMeta | null {
+  const verb = String(method || "GET").trim().toUpperCase();
+  let path = String(pathname || "").trim();
+  if (!path) return null;
+  if (path.length > 1 && path.endsWith("/")) path = path.replace(/\/+$/, "");
+  return TOOLS.find((tool) => tool.path === path && (tool.method === verb || tool.method === "ANY")) || null;
+}
+
+/* الصلاحيات: «*» أو قايمة أدوات معروفة. أي أداة مش في السجل بترفض الطلب كله —
+   الإذن مايتوسّعش بالغلط. */
+export function parseScopes(input: unknown): { ok: boolean; scopes: string[]; bad: string[] } {
+  const raw = Array.isArray(input) ? input : (input == null ? [] : [input]);
+  const seen: string[] = [];
+  const bad: string[] = [];
+  for (const item of raw) {
+    const key = String(item || "").trim();
+    if (!key) continue;
+    if (key === ALL_SCOPES) return { ok: true, scopes: [ALL_SCOPES], bad: [] };
+    if (TOOL_IDS.indexOf(key) === -1) { bad.push(key); continue; }
+    if (seen.indexOf(key) === -1) seen.push(key);
+  }
+  return { ok: bad.length === 0 && seen.length > 0, scopes: seen, bad };
+}
+
+export function scopeAllows(scopes: unknown, toolId: unknown): boolean {
+  const list = Array.isArray(scopes) ? scopes.map((item) => String(item || "")) : [];
+  if (list.indexOf(ALL_SCOPES) !== -1) return true;
+  return list.indexOf(String(toolId || "")) !== -1;
+}
+
+export function scopeLabel(scopes: unknown): string {
+  const list = Array.isArray(scopes) ? scopes.map((item) => String(item || "")) : [];
+  if (!list.length) return "بدون أدوات";
+  if (list.indexOf(ALL_SCOPES) !== -1) return "كل الأدوات";
+  const names = list.map((id) => (toolOf(id) || { name: id }).name);
+  return names.join(" · ");
+}
+
+/* المدد المعروضة في الصفحة. ٠ = دايم لحد ما يتشال. */
+export const DURATIONS: Array<{ days: number; label: string }> = [
+  { days: 1, label: "٢٤ ساعة" },
+  { days: 7, label: "٧ أيام" },
+  { days: 30, label: "٣٠ يوم" },
+  { days: 90, label: "٩٠ يوم" },
+  { days: 365, label: "سنة" },
+  { days: 0, label: "دايم — لحد ما تلغيه" },
+];
+
+export function isDurationDays(days: unknown): boolean {
+  const value = Number(days);
+  return DURATIONS.some((item) => item.days === value);
+}
+
+/* تاريخ الانتهاء ISO، أو "" للدايم */
+export function expiryFromDays(days: unknown, now: number = Date.now()): string {
+  const value = Number(days);
+  if (!value || value <= 0) return "";
+  return new Date(now + value * 24 * 60 * 60 * 1000).toISOString();
+}
+
+export function isExpired(expiresAt: unknown, now: number = Date.now()): boolean {
+  const text = String(expiresAt || "");
+  if (!text) return false;
+  const at = Date.parse(text);
+  if (!Number.isFinite(at)) return false;
+  return at <= now;
+}
+
+/* حالة التوكن دلوقتي: شغال / ملغي / منتهي */
+export function deviceState(row: Record<string, any> | null, now: number = Date.now()): "active" | "revoked" | "expired" {
+  if (!row) return "revoked";
+  if (String(row.status || "") !== "active") return "revoked";
+  if (isExpired(row.expires_at, now)) return "expired";
+  return "active";
+}
+
+/* اللي الصفحة بتشوفه: آخر ٤ حروف وأول ٩ — ولا الهاش ولا التوكن */
+export function deviceView(row: Record<string, any> | null, now: number = Date.now()): Record<string, any> {
+  const item = row || {};
+  const state = deviceState(item, now);
+  return {
+    id: String(item.device_id || item.id || ""),
+    label: String(item.label || ""),
+    hint: String(item.hint || ""),
+    prefix: String(item.prefix || ""),
+    scopes: Array.isArray(item.scopes) ? item.scopes.map((value: unknown) => String(value || "")) : [],
+    scopes_label: scopeLabel(item.scopes),
+    status: state,
+    expires_at: String(item.expires_at || ""),
+    created_at: String(item.created_at || ""),
+    last_used_at: String(item.last_used_at || ""),
+    uses: Number(item.uses || 0),
+  };
+}
+
+/* رسالة 401 واضحة لكل حالة — المستخدم لازم يعرف يعمل إيه */
+export function denyMessage(code: string): string {
+  if (code === "revoked") return "التوكن ده اتلغى من صفحة التوكنات. ولّد توكن جديد من هناك.";
+  if (code === "expired") return "التوكن ده خلصت مدته. ولّد توكن جديد بمدة أطول من صفحة التوكنات.";
+  return "التوكن مش معروف على المنصة. اتأكد إنه متنسخش كامل، أو ولّد واحد جديد.";
+}
+
+/* ============================================================
    مفتاح الشريك — قرار نقي بيتختبر لوحده.
    ------------------------------------------------------------
    النداء بيتحوّل لمفتاح الشريك (Groq) لو كل ده صح:
@@ -150,6 +300,10 @@ export function modelAccessDecision(input: {
   callerUid?: string;
   ownerEmail?: string;
   ownerUid?: string;
+  /* حسابات الخدمة: مش كلها إيميلها @core-agent.local، فبنطابق الـuid كمان
+     (SERVICE_UIDS + WORKER_UID) عشان مايتقفلش حساب شغّال. */
+  serviceUids?: string[];
+  workerUid?: string;
   member?: MemberRow | null;
 }): { allow: boolean; reason: string } {
   const kind = String(input.callerKind || "");
@@ -160,8 +314,16 @@ export function modelAccessDecision(input: {
   if (email && ownerAddr && email === ownerAddr) return { allow: true, reason: "owner" };
   if (email.endsWith("@core-agent.local")) return { allow: true, reason: "service" };
 
+  const callerUid = String(input.callerUid || "");
   const ownerUid = String(input.ownerUid || "");
-  if (ownerUid && String(input.callerUid || "") === ownerUid) return { allow: true, reason: "owner_uid" };
+  if (ownerUid && callerUid === ownerUid) return { allow: true, reason: "owner_uid" };
+
+  /* حسابات الخدمة بالـuid — قبل قراءة صف العضو، عشان توفر قراءة فايربيس */
+  const serviceUids = Array.isArray(input.serviceUids) ? input.serviceUids.map((value) => String(value)) : [];
+  if (callerUid && serviceUids.indexOf(callerUid) !== -1) return { allow: true, reason: "service_uid" };
+  if (callerUid && String(input.workerUid || "") && callerUid === String(input.workerUid)) {
+    return { allow: true, reason: "service_uid" };
+  }
 
   const member = input.member || null;
   if (member) {
