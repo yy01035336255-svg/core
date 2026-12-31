@@ -206,8 +206,11 @@ const policyOrphans = Object.keys(policy).filter((key) => {
   const parts = key.split("/");
   return router.indexOf('"' + parts[0] + '"') === -1;
 });
-/* كل مسار في الراوتر لازم يكون له سياسة صريحة */
-const routesWithoutPolicy = routes.filter((r) => !policy[r]);
+/* كل مسار في الراوتر لازم يكون له سياسة صريحة.
+   استثناء واحد: "api" مظلة بتوزّع على /api/<sub>، فالمهم إن كل فرع تحتها مسجل. */
+const apiSubs = [...new Set([...router.matchAll(/route === "api" && sub === "([a-z0-9\-]+)"/g)].map((m) => m[1]))];
+const apiSubsWithoutPolicy = apiSubs.filter((sub) => !policy["api/" + sub]);
+const routesWithoutPolicy = routes.filter((r) => r !== "api" && !policy[r]);
 
 const out = {
   generated_at: new Date().toISOString(),
@@ -215,7 +218,7 @@ const out = {
   screens_run_at: screensRun ? screensRun.__at || null : null,
   live: { site: probe.site, worker: probe.worker, index_status: (probe.live_index || {}).status || 0 },
   counts,
-  checks: { policy_orphans: policyOrphans, routes_without_policy: routesWithoutPolicy },
+  checks: { policy_orphans: policyOrphans, routes_without_policy: routesWithoutPolicy, api_subs: apiSubs.length, api_subs_without_policy: apiSubsWithoutPolicy },
   duplicates: dupes,
   tools: rows,
 };
@@ -223,4 +226,5 @@ fs.writeFileSync(path.join(ROOT, "tools/catalog.json"), JSON.stringify(out, null
 console.log(JSON.stringify(counts, null, 0));
 console.log("policy orphans:", policyOrphans.join(",") || "none");
 console.log("routes without policy:", routesWithoutPolicy.join(",") || "none");
+console.log("api subs:", apiSubs.length, "بدون سياسة:", apiSubsWithoutPolicy.join(",") || "none");
 console.log("dupes:", dupes.map((d) => d.name).join(" | ") || "none");
