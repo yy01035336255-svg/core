@@ -92,8 +92,6 @@
     { id: "page-academy-admin", name: "إدارة الأكاديمية", desc: "تعديل محتوى مسارات الأكاديمية.", group: "صفحات", path: "academy-admin/" },
     { id: "page-automation", name: "الأتمتة (كانفاس)", desc: "كانفاس الأتمتة على صفحة لوحده.", group: "صفحات", path: "automation/" },
     { id: "page-agent", name: "ايجنت مستر يوسف", desc: "صفحة الإيجنت المستقلة.", group: "صفحات", path: "agent/" },
-    { id: "page-agent-live", name: "لوحة الإيجنت", desc: "متابعة الإيجنت لحظة بلحظة.", group: "صفحات", path: "agent/live/" },
-    { id: "page-agent-connections", name: "دخول الإيجنت", desc: "الإيجنت يدخل على المنصات.", group: "صفحات", path: "agent/connections/" },
     { id: "page-api", name: "APIs", desc: "كل الـAPIs اللي عملتها في مكان واحد.", group: "صفحات", path: "api/" },
     { id: "page-books", name: "الحسابات", desc: "دفاتر الحسابات والقيود.", group: "صفحات", path: "books/" },
     { id: "page-code", name: "البرمجة", desc: "بناء أكواد ومشاريع من صفحة واحدة.", group: "صفحات", path: "code/" },
