@@ -3,6 +3,7 @@ import { whoami } from "../_shared/auth.ts";
 import type { FirebaseUser } from "../_shared/auth.ts";
 import { hit, peek, tooMany } from "../_shared/ratelimit.ts";
 import { appUserId } from "../_shared/owner.ts";
+import { setUsageRoute, usageSnapshot } from "../_shared/usage.ts";
 import { clientIp, json as sharedJson, preflight, tightenCors } from "../_shared/http.ts";
 import readlink from "../readlink/index.ts";
 import * as a11y from "../a11y/index.ts";
@@ -483,6 +484,8 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
     const parts = url.pathname.replace(/^\/+/, "").split("/");
     const route = parts[0];
     const sub = parts[1] || "";
+    /* عدّاد الاستهلاك: اسم المسار اللي بيتحوّل لاسم في جدول /api/usage/reads */
+    setUsageRoute(route + (sub ? "/" + sub : ""));
     if (!route) {
       /* الجذر بيخدم اللوحة نفسها؛ الـJSON بيفضل لطلبات غير GET ولأي مسار مالوش ملف */
       const rootStatic = await serveStatic(req, exec);
@@ -948,6 +951,15 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
     /* ---------- /api/permissions: صفحة الصلاحيات (جلسة صاحبها بس) ----------
        الصفحة بتاخد الحالة، بتوصل وتفصل، وبتوقف الوكيل. التوكنز بتتخزن
        مشفّرة على السيرفر ومابترجعش في أي رد. */
+    /* ---------- /api/usage/reads: استهلاك فايربيس من الذاكرة (المالك بس) ----------
+       صفر قراءات: الجدول في ذاكرة الـisolate، وبيتصفّر كل ساعة. */
+    if (route === "api" && sub === "usage" && parts[2] === "reads") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+      const ownerUid = String(env.OWNER_APP_UID || "");
+      if (!ownerUid || appUserId(env, user) !== ownerUid) return routerJson({ error: "not_owner" }, 403);
+      return routerJson(usageSnapshot());
+    }
+
     if (route === "api" && sub === "permissions") {
       if (!user) return routerJson({ error: "sign_in_required" }, 401);
       return await permissionsRoute(req, env, ctx);
@@ -977,6 +989,7 @@ async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
     /* كل خطوة لوحدها: فشل واحدة مش بيوقف التانية، والسبب بيتسجل باسم
        العملية عشان اللوج يقول إيه اللي وقع بالظبط (خصوصًا quota_exhausted). */
     const step = async (name: string, fn: () => Promise<unknown>) => {
+      setUsageRoute("cron:" + name);
       try {
         return await fn();
       } catch (error: any) {
