@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-12-30T14:57:01.114Z",
+ "generated": "2026-12-31T01:10:42.684Z",
  "note": "ملف مولّد — متعدّلش بإيدك. المصدر: node skills/build.mjs",
  "sources": [
   {
@@ -29,7 +29,7 @@
   }
  ],
  "harvest": {
-  "generated": "2026-12-30T14:56:52.823Z",
+  "generated": "2026-12-31T01:10:34.729Z",
   "log": [
    "public-apis: 2985 مدخل",
    "awesome-selfhosted: 500 مدخل",
@@ -42,22 +42,22 @@
   ]
  },
  "totals": {
-  "all": 4161,
-  "working": 182,
-  "needs": 1489,
+  "all": 4167,
+  "working": 185,
+  "needs": 1492,
   "collected": 2488,
   "broken": 2
  },
  "byLayer": {
-  "لوحة": 113,
+  "لوحة": 114,
   "إيجنت": 41,
-  "worker": 39,
-  "قدرات": 4,
+  "worker": 47,
+  "قدرات": 1,
   "مربوطة": 16,
   "كتالوج": 3948
  },
  "byPrio": {
-  "0": 197,
+  "0": 203,
   "1": 1286,
   "2": 224,
   "3": 291,
@@ -96,12 +96,12 @@
    "count": 86
   },
   {
-   "name": "الإيجنت",
-   "count": 41
+   "name": "أدوات الـworker",
+   "count": 47
   },
   {
-   "name": "أدوات الـworker",
-   "count": 39
+   "name": "الإيجنت",
+   "count": 41
   },
   {
    "name": "صفحات",
@@ -116,12 +116,12 @@
    "count": 17
   },
   {
-   "name": "محتوى",
+   "name": "برمجة",
    "count": 15
   },
   {
-   "name": "برمجة",
-   "count": 14
+   "name": "محتوى",
+   "count": 15
   },
   {
    "name": "أتمتة",
@@ -130,18 +130,6 @@
   {
    "name": "أساسية",
    "count": 5
-  },
-  {
-   "name": "المخزون والبيع",
-   "count": 1
-  },
-  {
-   "name": "التشغيل",
-   "count": 1
-  },
-  {
-   "name": "الحسابات",
-   "count": 1
   }
  ],
  "skills": [
@@ -644,6 +632,20 @@
    "auth": "—"
   },
   {
+   "id": "card:page-castom",
+   "name": "أدوات castomAPI",
+   "desc": "22 أداة مجانية: تحقق وتحويل وتوليد وتنظيف، من غير مفتاح.",
+   "cat": "برمجة",
+   "prio": 0,
+   "layer": "لوحة",
+   "status": "شغالة",
+   "why": "صفحة مستقلة: castom/",
+   "href": "../castom/",
+   "hrefLabel": "افتح الصفحة",
+   "run": null,
+   "auth": "—"
+  },
+  {
    "id": "card:page-studio",
    "name": "استوديو البناء",
    "desc": "اوصف برنامجك وهو يتبني قدامك.",
@@ -665,7 +667,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (170 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (115 ms).",
    "href": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EGP,EUR",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -695,7 +697,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (309 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (298 ms).",
    "href": "https://open.er-api.com/v6/latest/USD",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -781,7 +783,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (142 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (169 ms).",
    "href": "https://date.nager.at/api/v3/PublicHolidays/2026/EG",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -916,20 +918,6 @@
    "auth": "—"
   },
   {
-   "id": "cap:operations",
-   "name": "التشغيل",
-   "desc": "قدرة مسجّلة في طبقة القدرات.",
-   "cat": "التشغيل",
-   "prio": 0,
-   "layer": "قدرات",
-   "status": "شغالة",
-   "why": "مسجّلة بـCoreSkills.register.",
-   "href": "../operations/",
-   "hrefLabel": "افتح",
-   "run": null,
-   "auth": "—"
-  },
-  {
    "id": "card:page-export",
    "name": "التصدير",
    "desc": "تصدير الأصناف والفواتير PDF.",
@@ -1014,20 +1002,6 @@
    "auth": "—"
   },
   {
-   "id": "cap:books",
-   "name": "الحسابات",
-   "desc": "قدرة مسجّلة في طبقة القدرات.",
-   "cat": "الحسابات",
-   "prio": 0,
-   "layer": "قدرات",
-   "status": "شغالة",
-   "why": "مسجّلة بـCoreSkills.register.",
-   "href": "../books/",
-   "hrefLabel": "افتح",
-   "run": null,
-   "auth": "—"
-  },
-  {
    "id": "card:discount",
    "name": "الخصومات",
    "desc": "السعر بعد الخصم والتوفير ونص عرض جاهز.",
@@ -1105,7 +1079,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (130 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (96 ms).",
    "href": "https://api.open-meteo.com/v1/forecast?latitude=30.06&longitude=31.25&current=temperature_2m",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1222,20 +1196,6 @@
    "why": "صفحة مستقلة: stock/",
    "href": "../stock/",
    "hrefLabel": "افتح الصفحة",
-   "run": null,
-   "auth": "—"
-  },
-  {
-   "id": "cap:stock",
-   "name": "المخزون والبيع",
-   "desc": "قدرة مسجّلة في طبقة القدرات.",
-   "cat": "المخزون والبيع",
-   "prio": 0,
-   "layer": "قدرات",
-   "status": "شغالة",
-   "why": "مسجّلة بـCoreSkills.register.",
-   "href": "../stock/",
-   "hrefLabel": "افتح",
    "run": null,
    "auth": "—"
   },
@@ -1499,7 +1459,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (839 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (1001 ms).",
    "href": "https://openlibrary.org/search.json?q=python&limit=1",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1585,7 +1545,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (49 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (91 ms).",
    "href": "https://api.first.org/data/v1/countries?limit=5",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1601,7 +1561,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (172 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (186 ms).",
    "href": "https://api.alquran.cloud/v1/meta",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1622,6 +1582,34 @@
    "hrefLabel": "افتح اللوحة",
    "run": null,
    "auth": "—"
+  },
+  {
+   "id": "tool:تحقق-ضريبة-vat",
+   "name": "تحقق ضريبة (VAT)",
+   "desc": "أداة في سجل الأدوات: تحقق وهوية.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "محتاجة ربط",
+   "why": "مدفوعة — مش هتتشغّل.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
+  },
+  {
+   "id": "tool:تحقق-iban",
+   "name": "تحقق IBAN",
+   "desc": "أداة في سجل الأدوات: تحقق وهوية.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "شغالة",
+   "why": "بتتنفّذ جوّه الـworker — شغالة من غير مفتاح.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
   },
   {
    "id": "card:agentcontrol",
@@ -1680,6 +1668,20 @@
    "auth": "—"
   },
   {
+   "id": "tool:تحويل-عملات",
+   "name": "تحويل عملات",
+   "desc": "أداة في سجل الأدوات: تحويل.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "محتاجة ربط",
+   "why": "مدفوعة — مش هتتشغّل.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
+  },
+  {
    "id": "genderize",
    "name": "تخمين الاسم",
    "desc": "الاسم ده غالبًا مين وبنسبة كام.",
@@ -1687,7 +1689,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (204 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (206 ms).",
    "href": "https://api.genderize.io?name=youssef",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1885,7 +1887,7 @@
    "prio": 1,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (118 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (152 ms).",
    "href": "https://api.github.com/zen",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1999,7 +2001,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (94 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (101 ms).",
    "href": "https://api.coingecko.com/api/v3/ping",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2148,6 +2150,20 @@
    "auth": "—"
   },
   {
+   "id": "tool:سحب-صفحة-scrape",
+   "name": "سحب صفحة (Scrape)",
+   "desc": "أداة في سجل الأدوات: ويب وبحث.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "محتاجة ربط",
+   "why": "مدفوعة — مش هتتشغّل.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
+  },
+  {
    "id": "sec:shareimage",
    "name": "صانع صورة عرض",
    "desc": "شاشة جوّه اللوحة.",
@@ -2169,7 +2185,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (264 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (270 ms).",
    "href": "https://dog.ceo/api/breeds/image/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2283,7 +2299,7 @@
    "prio": 4,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (71 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (53 ms).",
    "href": "https://api.ipify.org?format=json",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2789,7 +2805,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (357 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (94 ms).",
    "href": "https://catfact.ninja/fact",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2805,7 +2821,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (764 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (507 ms).",
    "href": "https://uselessfacts.jsph.pl/api/v2/facts/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2877,7 +2893,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (32 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (31 ms).",
    "href": "https://en.wikipedia.org/api/rest_v1/page/summary/Cairo",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -3033,13 +3049,27 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (199 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (259 ms).",
    "href": "https://v2.jokeapi.dev/joke/Any?type=single",
    "hrefLabel": "افتح الـAPI",
    "run": {
     "url": "https://v2.jokeapi.dev/joke/Any?type=single"
    },
    "auth": "—"
+  },
+  {
+   "id": "tool:هاش-sha-256",
+   "name": "هاش SHA-256",
+   "desc": "أداة في سجل الأدوات: توليد.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "شغالة",
+   "why": "بتتنفّذ جوّه الـworker — شغالة من غير مفتاح.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
   },
   {
    "id": "agent:uibuild",
@@ -6348,6 +6378,20 @@
    "href": "https://www.base-api.io/",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "tool:base64",
+   "name": "Base64",
+   "desc": "أداة في سجل الأدوات: تحويل.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "شغالة",
+   "why": "بتتنفّذ جوّه الـworker — شغالة من غير مفتاح.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
   },
   {
    "id": "pa:base64hub",
@@ -20123,6 +20167,20 @@
    "href": "https://geographql.netlify.app",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "tool:geoip",
+   "name": "GeoIP",
+   "desc": "أداة في سجل الأدوات: شبكة.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "شغالة",
+   "why": "بتتنفّذ جوّه الـworker — شغالة من غير مفتاح.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
   },
   {
    "id": "pa:geoiphub",
@@ -39071,6 +39129,20 @@
    "href": "https://solsigs.com/qrapi/",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "tool:qr-كود",
+   "name": "QR كود",
+   "desc": "أداة في سجل الأدوات: توليد.",
+   "cat": "أدوات الـworker",
+   "prio": 0,
+   "layer": "worker",
+   "status": "شغالة",
+   "why": "بتتنفّذ جوّه الـworker — شغالة من غير مفتاح.",
+   "href": "../",
+   "hrefLabel": "افتح اللوحة",
+   "run": null,
+   "auth": "api_key"
   },
   {
    "id": "pa:qr-code",
