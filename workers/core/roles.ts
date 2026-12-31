@@ -59,7 +59,8 @@ export const POLICY: Record<string, Role> = {
   /* المسارات دي كانت بتمشي على الافتراضي (مشرف) من غير ما تبان في الخريطة.
      سجّلناها صريح: /api و/academy للمستخدم، /social للمشرف.
      /api/social صريح كمان عشان مايورثش «مستخدم» من سطر api. */
-  "api": "user",
+  /* مفيش سطر "api" هنا بقصد: أي مسار جديد تحت /api لازم يتسجل واحد واحد،
+     وإلا بيرجع للافتراضي (مشرف) — deny-by-default. */
   "api/academy": "user",
   "api/social": "supervisor",
   "academy": "user",
