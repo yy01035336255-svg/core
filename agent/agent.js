@@ -331,6 +331,51 @@
       /^(بلاش|مش عايز|مش عاوز|الغي|الغاء)\s/.test(n);
   }
 
+  /* ---------- بحث حي في الويب ----------
+     الشات كان بيرد «مش عارف» على أي سؤال محتاج معلومة حديثة، لأن مساره
+     مفيهوش أداة بحث. هنا بنوصل بحث حقيقي (worker البحث) وبنجيب النتايج
+     بأساميها ولينكاتها، فالرد يبقى نتيجة مش اعتذار. */
+  var SEARCH_HOST = "https://muddy-lab-5564.yy01035336255.workers.dev";
+  var SEARCH_ASK_RE = /(?:^|\s)(?:ابحث|ابحثلي|ابحثى|بحث|دور|دورلي|هاتلي|هاتليلي|هات لي|عايز اعرف|عايز أعرف|عاوز اعرف|قوللي|اخبار|أخبار)(?:\s|$)|(?:سعر|اسعار|أسعار|اصدار|إصدار|نسخه|نسخة)\s/i;
+
+  function isSearchAsk(text) {
+    var n = norm(text);
+    if (!n) return false;
+    return SEARCH_ASK_RE.test(n);
+  }
+
+  /* نشيل صيغة الأمر من أول الجملة عشان الاستعلام يبقى مفهوم لمحرك البحث */
+  function searchQueryOf(text) {
+    return String(text || "")
+      .replace(/^\s*(?:ابحثلي|ابحثى|ابحث|بحث|دورلي|دور|هاتليلي|هاتلي|هات لي|عايز اعرف|عايز أعرف|عاوز اعرف|قوللي)\s*/i, "")
+      .replace(/^\s*(?:عن|علي|على|في|ف)\s+/i, "")
+      .trim() || String(text || "").trim();
+  }
+
+  async function webSearchChat(query) {
+    try {
+      var res = await fetch(SEARCH_HOST + "/search?q=" + encodeURIComponent(query) + "&max=5", {
+        headers: { "Accept": "application/json" }
+      });
+      if (!res.ok) return null;
+      var data = await res.json();
+      if (!data || data.ok === false || !Array.isArray(data.results) || !data.results.length) return null;
+      return data.results;
+    } catch (error) { return null; }
+  }
+
+  function searchReply(query, results) {
+    var lines = results.slice(0, 3).map(function (r) {
+      var title = String((r && r.title) || "").trim() || "نتيجة";
+      var url = String((r && r.url) || "").trim();
+      var snippet = String((r && r.snippet) || "").replace(/\s+/g, " ").trim();
+      if (snippet.length > 110) snippet = snippet.slice(0, 110) + "…";
+      return "• " + title + (snippet ? " — " + snippet : "") + (url ? "\n  " + url : "");
+    });
+    return "بحثت فعلًا عن «" + query + "» — دي أقرب النتايج:\n" + lines.join("\n") +
+      "\n\nالمصادر دي من الويب دلوقتي، افتح اللينك اللي يهمك وأنا أكمّل عليه.";
+  }
+
   /* «كمّل» / «كمل» / «continue» — أمر استئناف، مش إجابة على سؤال */
   function isResume(text) {
     var n = norm(text);
@@ -735,6 +780,20 @@
        يحس إن الإيجنت بيستجوبه أول ما يقول «هلا».) */
     if (isSmallTalk(clean)) {
       pushAgent(state, smallTalkReply(state));
+      writeState(state);
+      notify();
+      return state;
+    }
+
+    /* طلب بحث → يتنفّذ فعلًا ويرجّع نتيجة بمصدرها، مش رد «مش عارف» */
+    if (isSearchAsk(clean)) {
+      var query = searchQueryOf(clean);
+      var results = await webSearchChat(query);
+      if (results) {
+        pushAgent(state, searchReply(query, results));
+      } else {
+        pushAgent(state, "بحثت عن «" + query + "» ومالقيتش نتايج واضحة دلوقتي. جرّب تصيغ السؤال بكلمات تانية، أو قول لي تقصد إيه بالظبط وأنا أدوّر تاني.");
+      }
       writeState(state);
       notify();
       return state;
