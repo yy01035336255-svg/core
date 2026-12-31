@@ -550,10 +550,29 @@
         "زرار واتساب (https://wa.me/201000000000) وزرار اتصال (tel:+201000000000) كأمثلة قابلة للتغيير، وذيل صفحة. " +
         "ممنوع أي مكتبة خارجية أو صورة من النت — استخدم CSS و emoji. المحتوى حقيقي مش «نص تجريبي».";
     }
-    return "اكتب برنامج شغّال في ملف HTML واحد: " + subject + ".\n" +
-      "لازم: عربي RTL، موبايل أولًا، والوظيفة تشتغل فعلًا بجافاسكريبت جوه الملف (حساب، حفظ في localStorage، عرض نتايج). " +
-      "ممنوع أي مكتبة خارجية. ممنوع أزرار من غير وظيفة.";
+    return "اكتب برنامج شغّال كامل في ملف HTML واحد: " + subject + ".\n" +
+      "شروط إلزامية:\n" +
+      "١) عربي RTL وموبايل أولًا (عرض ٣٩٠ ما يكسرش).\n" +
+      "٢) لو حاسبة: كيبورد أرقام كامل ٠ لـ٩ + ( + - × ÷ ) + = + فاصلة عشرية + مسح C + حذف آخر رقم، وكل واحدة ليها زرار.\n" +
+      "٣) شاشة نتيجة كبيرة فوق بتتحدّث مع كل ضغطة، ومفيش زرار من غير وظيفة.\n" +
+      "٤) جافاسكريبت جوه الملف بيحسب فعلًا (جمع وطرح وقسمة)، وممنوع eval.\n" +
+      "٥) تصميم نضيف: زوايا دائرية، ألوان هادية، مساحات لمس ٤٤px.\n" +
+      "ممنوع أي مكتبة خارجية أو صورة من النت. رجّع الكود بس.";
   }
+  /* برنامج حقيقي = سكربت + عناصر تشغيل. الحاسبة لازم كيبورد أرقام كامل. */
+  function appCheck(html, subject) {
+    var h = String(html || "");
+    if (!h) return { ok: false, why: "مفيش كود" };
+    var buttons = (h.match(/<button/gi) || []).length;
+    var hasJs = /<script[\s>]/i.test(h);
+    var digits = (h.match(/<button[^>]*>\s*[0-9٠-٩]\s*<\/button>/gi) || []).length;
+    var wantsCalc = /(حاسب|حاسبة|calculator)/i.test(String(subject || ""));
+    if (!hasJs) return { ok: false, why: "مفيش جافاسكريبت" };
+    if (buttons < 8) return { ok: false, why: "أزرار قليلة (" + buttons + ")" };
+    if (wantsCalc && digits < 10) return { ok: false, why: "كيبورد الأرقام ناقص (" + digits + "/10)" };
+    return { ok: true, why: "", buttons: buttons, digits: digits };
+  }
+
   function htmlOf(text) {
     var raw = String(text || "");
     var i = raw.search(/<!doctype html|<html[\s>]/i);
@@ -619,6 +638,16 @@
     var system = "انت مبرمج واجهات. ردّك ملف HTML واحد كامل بس، يبدأ بـ <!doctype html>، من غير أي كلام قبله أو بعده ومن غير أسوار كود.";
     var out = await askText(buildPromptFor(kind, subject), system);
     var html = out.ok ? htmlOf(out.text) : "";
+    /* فحص المخرج: برنامج من غير أزرار/سكربت = مش برنامج — محاولة تانية بشرط أوضح */
+    var gate = appCheck(html, subject);
+    if (html && !gate.ok) {
+      pushAgent(state, "النسخة الأولى ناقصة (" + gate.why + ") — بطلب نسخة كاملة تاني.");
+      writeState(state);
+      notify();
+      var retry = await askText(buildPromptFor(kind, subject) + "\nالنسخة اللي قبلك كان ناقصها: " + gate.why + ". متكررهاش.", system);
+      var retryHtml = retry.ok ? htmlOf(retry.text) : "";
+      if (retryHtml) { html = retryHtml; gate = appCheck(html, subject); }
+    }
     if (!html) {
       state = readState();
       pushArt(state, out.ok
@@ -637,7 +666,7 @@
     state = readState();
     if (pub.ok) {
       pushArt(state,
-        (kind === "site" ? "الموقع" : "البرنامج") + " جاهز ومنشور:\n" + pub.url +
+        (kind === "site" ? "الموقع" : "البرنامج") + " جاهز ومنشور" + (gate.ok ? "" : " (الفحص لسه شايف نقص: " + gate.why + ")") + ":\n" + pub.url +
         "\n\nاللينك بيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.",
         { link: pub.url });
       state.link = pub.url;
