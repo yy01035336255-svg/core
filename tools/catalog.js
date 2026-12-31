@@ -31,7 +31,7 @@
       { k: "إجمالي الأدوات", v: c.total, n: num(c.screens) + " شاشة · " + num(c.pages) + " صفحة · " + num(c.apis) + " API" },
       { k: "شغال", v: c.working, n: "منهم " + num(c.gated) + " بيسألوا تسجيل دخول" },
       { k: "مش جاهز", v: c.not_ready, n: "مفيش مسار أو مفتاح" },
-      { k: "بيحتاج مفتاح", v: c.needs_key, n: "المزوّد مش موصول" },
+      { k: "موقوف", v: c.switched_off, n: "خدمة مقفولة من الإعدادات" },
       { k: "مكرر اتدمج", v: c.duplicates, n: "أداة كانت في مكانين" },
       { k: "مسارات من غير سياسة", v: (data.checks.routes_without_policy || []).length, n: "بتمشي على الافتراضي: مشرف" }
     ];
