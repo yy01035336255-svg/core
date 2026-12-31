@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#fffdf7">
   <title>الصلاحيات — مستر يوسف</title>
   <link rel="stylesheet" href="style.css">
+<style>#role-form select{font:inherit;padding:10px 12px;border:1px solid var(--line,#e5e0d3);border-radius:10px;background:#fff;color:inherit}</style>
 </head>
 <body>
   <header class="top">
@@ -166,6 +167,32 @@
       </ul>
     </section>
 
+    <section class="card" id="roles-card">
+      <div class="card-head">
+        <h2>الأدوار</h2>
+        <span class="chip ghost" id="roles-chip">…</span>
+      </div>
+      <p class="hint">أدمن · مشرف · مستخدم. الدور بيتقرا من السيرفر في كل طلب، وأي مسار له أقل دور مسموح — الطلب اللي دوره أقل بيرجع 403 من الـWorker، مش من الواجهة.</p>
+      <div id="roles-matrix"></div>
+      <div id="roles-list" class="services"></div>
+      <form id="role-form" class="form" autocomplete="off">
+        <label>
+          <span>إيميل الحساب</span>
+          <input id="role-email" type="email" dir="ltr" placeholder="name@gmail.com" spellcheck="false">
+        </label>
+        <label>
+          <span>الدور</span>
+          <select id="role-value">
+            <option value="user">مستخدم</option>
+            <option value="supervisor">مشرف</option>
+            <option value="admin">أدمن</option>
+          </select>
+        </label>
+        <button class="btn primary" id="role-save" type="submit">حدد الدور</button>
+      </form>
+      <p class="meta" id="roles-status"></p>
+    </section>
+
     <section class="card">
       <div class="card-head"><h2>فين التوكنز؟</h2></div>
       <p class="hint">التوكنز بتتخزن على السيرفر مشفّرة بمفتاح الـWorker.</p>
@@ -180,5 +207,6 @@
   <div class="toast" id="toast" hidden></div>
   <!-- ?v= عشان أي تعديل في app.js يوصل فورًا بدل ما المتصفح يفضل على نسخة قديمة ٥ دقايق -->
   <script src="app.js?v=4.20261228.2376"></script>
+  <script src="roles.js"></script>
 </body>
 </html>
