@@ -20,8 +20,8 @@ import { SERVICE_UIDS } from "./service-uids.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
-import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse, modelAccess } from "./tokens.ts";
-import { isAccessTokenShape, usesPartnerKey } from "./token-core.ts";
+import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse, modelAccess, beginDeviceCall, endDeviceCall, PLATFORM_TOKEN } from "./tokens.ts";
+import { isAccessTokenShape, isDeviceTokenShape, TOOLS, denyMessage, usesPartnerKey } from "./token-core.ts";
 import ask from "./ask.ts";
 import { visionRoute } from "./vision.ts";
 import { routeRun } from "./route.ts";
@@ -431,16 +431,53 @@ async function routeGuard<T>(name: string, run: () => Promise<T>): Promise<T | R
    وبشكل التوكن مع بعض. مفيش استثناء عام ولا أي مسار تاني. */
 const ACCESS_MODEL_PATHS = ["/api/model/generate"];
 
+/* توكنات الأجهزة (dt_…) بتمشي على أدوات معروفة بس (token-core: TOOLS)،
+   والبوابة بتاعتها (beginDeviceCall) تكون اتحققت من الصلاحية قبل السطر ده.
+   فالسقف هنا: مفيش جلسة، لكن التوكن اتفحص — بيمشي لمسار الأداة بس. */
+const DEVICE_TOOL_PATHS = TOOLS.map((tool) => tool.path);
+
 /* البوابة دي بتحدد مين يقدر يعدّي قبل أي حد. اللي شايل توكن فايربيس (جلسة)
    بيمشي زي ما هو. اللي شايل توكن وصول pk_ على مسار موديل بنعديه لـresolveCaller
    هو اللي يقرر — غير كده 401. */
 function passesWithAccessToken(req: Request, pathname: string): boolean {
-  if (ACCESS_MODEL_PATHS.indexOf(pathname) === -1) return false;
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (isDeviceTokenShape(bearer)) {
+    const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+    return DEVICE_TOOL_PATHS.indexOf(clean) !== -1;
+  }
+  if (ACCESS_MODEL_PATHS.indexOf(pathname) === -1) return false;
   return isAccessTokenShape(bearer);
 }
 
+/* ---------- توكنات الأجهزة: البوابة قبل البوابة ----------
+   أي طلب شايل dt_… بيتفحص هنا قبل resolveAccess وأي دور أو حد معدل:
+   توكن مش معروف / ملغي / منتهي = 401 واضح، ومش بيوصل لمسارات المنصة أصلًا.
+   التوكن السليم بيتسجل كل نداء ليه (أداة، نجاح، وقت) وبعدها بيكمل. */
 async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response> {
+  const gate = await beginDeviceCall(req, env, new URL(req.url));
+  if (gate.response) return gate.response;
+  if (!gate.call) return await routeCore(req, env, exec);
+
+  let res: Response;
+  try {
+    res = await routeCore(req, env, exec);
+  } catch (error) {
+    await endDeviceCall(env, gate.call, 500);
+    throw error;
+  }
+  await endDeviceCall(env, gate.call, res.status);
+  return res;
+}
+
+/* حساب خدمة المنصة؟ (بالـuid أو الإيميل) — بيستخدم مفتاح المنصة والفاتورة على صاحبها. */
+function isServiceCaller(env: Env, caller: { uid: string; email: string }): boolean {
+  const uid = String((caller && caller.uid) || "");
+  if (uid && SERVICE_UIDS.indexOf(uid) !== -1) return true;
+  if (uid && String((env as any).WORKER_UID || "") && uid === String((env as any).WORKER_UID)) return true;
+  return /@core-agent\.local$/i.test(String((caller && caller.email) || ""));
+}
+
+async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> {
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/+/, "").split("/");
     const route = parts[0];
@@ -643,6 +680,10 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
       const caller = found.caller;
       if (!caller && found.lookup === "quota") return routerJson({ error: "quota_exhausted", retryable: true }, 503);
       if (!caller && found.lookup === "failed") return routerJson({ error: "token_lookup_failed", retryable: true }, 503);
+      /* توكن جهاز مرفوض: 401 واضح بالسبب — مش «سجّل دخول» */
+      if (!caller && found.reason) {
+        return routerJson({ error: "token_" + found.reason, message: denyMessage(found.reason) }, 401);
+      }
       if (!caller) return routerJson({ error: "sign_in_required" }, 401);
 
       const perCaller = await hit(limiterEnv, { scope: "proxy_" + caller.uid, id: caller.uid, ...LIMITS.authedPerUid });
@@ -714,6 +755,10 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
           retryable: true,
         }, 503);
       }
+      /* توكن جهاز مرفوض: 401 واضح بالسبب — مش «سجّل دخول» */
+      if (!caller && found.reason) {
+        return routerJson({ error: "token_" + found.reason, message: denyMessage(found.reason) }, 401);
+      }
       if (!caller) return routerJson({ error: "sign_in_required" }, 401);
 
       /* بوابة العضوية: الجلسة لازم يكون لها حق واضح (توكن وصول، صاحب المنصة،
@@ -775,6 +820,25 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
           secret: partnerKey,
         };
       }
+      /* حساب الخدمة: لو طلب مزوّد مالوش مفتاح في الخزنة (زي groq بعد ما التحويل
+         للشريك وقف)، بيروح على مفتاح المنصة — الفاتورة على صاحب المنصة، مش 409.
+         القرار من صاحب المنصة: الإيجنت مايقفش، والاستهلاك على المنصة. */
+      if (!pick && isServiceCaller(env, caller)) {
+        const platformKey = String(env.GEMINI_API_KEY || (env as any).GOOGLE_API_KEY || "").trim();
+        if (platformKey) {
+          provider = "gemini";
+          model = "";
+          pick = {
+            kind: "platform",
+            tokenId: PLATFORM_TOKEN,
+            provider: "gemini",
+            ownerUid: "",
+            ownerEmail: String(env.OWNER_EMAIL || ""),
+            secret: platformKey,
+          };
+        }
+      }
+
       if (!pick) {
         return routerJson({
           error: "no_token",
