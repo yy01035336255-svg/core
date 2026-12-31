@@ -99,6 +99,11 @@ check("مسار /api/roles متوصّل", () => {
   return "admin only";
 });
 
+check("مفيش جلسة = 401 مش 403", () => {
+  assert(/if \(!access\.user\) return json\(\{ error: "sign_in_required" \}, 401\)/.test(server), "الدالة مش بتفرّق بين مجهول ودور أقل");
+  return "401 vs 403";
+});
+
 check("الكتابة بتتحقق من الدور المسموح", () => {
   assert(/if \(!isRole\(role\)\) return json\(\{ error: "bad_role"/.test(server), "مفيش تحقق من اسم الدور");
   assert(/cannot_demote_self/.test(server), "مفيش حماية من تنزيل دور الأدمن لنفسه");

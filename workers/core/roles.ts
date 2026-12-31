@@ -247,6 +247,10 @@ export async function rolesRoute(
 
   /* البوابة بتتأكد قبلنا إن الدور أدمن، وبنعيد التأكيد هنا كمان:
      مسار إدارة الأدوار مايشتغلش أبدًا لدور أقل، حتى لو حد ناداه من جوه. */
+  /* مفيش جلسة خالص = 401 (مش 403) — الفرق مهم: 401 يعني «سجّل دخول»،
+     و403 يعني «إنت داخل بس دورك مش كفاية». */
+  if (!access.user) return json({ error: "sign_in_required" }, 401);
+
   if (!allows(access.role, "admin")) {
     return json({ error: "forbidden_role", need: "admin", have: access.role || "" }, 403);
   }
