@@ -102,7 +102,7 @@
     row.innerHTML = "<input class='inv-item-name' type='text' placeholder='البند' aria-label='البند'>" +
       "<input class='inv-item-qty' type='number' inputmode='decimal' placeholder='كمية' aria-label='الكمية'>" +
       "<input class='inv-item-price' type='number' inputmode='decimal' placeholder='سعر' aria-label='السعر'>" +
-      "<button class='mini danger inv-row-del' type='button'></button>";
+      "<button class='mini danger inv-row-del' type='button' aria-label='حذف السطر' title='حذف السطر'></button>";
     var data = values || {};
     row.querySelector(".inv-item-name").value = data.name || "";
     row.querySelector(".inv-item-qty").value = data.qty || 1;
