@@ -14,7 +14,7 @@
       var AUTO = /تحديث تلقائي مع البناء/;
       function isAuto(it) {
         var notes = it.notes || [];
-        return !it.commit && !it.zip && notes.length > 0 && notes.every(function (n) { return AUTO.test(n); });
+        return notes.length > 0 && notes.every(function (n) { return AUTO.test(n); });
       }
       var hiddenCount = 0;
       var showAll = false;
