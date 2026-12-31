@@ -897,7 +897,18 @@
     var P = root.CoreBrowserPlan;
     if (!P) return { ok: false, text: "محلّل أوامر المتصفح مش متحمّل في الصفحة (browser/plan.js)" };
     var plan = P.plan(text);
-    if (!plan.steps.length) return { ok: false, text: "مش فاهم أمر المتصفح ده: " + clamp(text, 120) + " — اكتبه بصيغة «افتح …، دوس على …، اقرا»" };
+    if (!plan.steps.length) {
+      /* الوكيل بيسأل بسؤال حر («سعر الدولار النهاردة») مش أمر بأفعال:
+         بنعمله بحث حقيقي على Bing ونقرا النتيجة، بدل ما نرفض. */
+      var query = text.replace(/^\s*(ابحث|دور|هات|اعرف|عايز\s+أعرف|قولي)\s*(عن|على|لي)?\s*/i, "").trim() || text;
+      plan = {
+        steps: [
+          { type: "goto", url: "https://www.bing.com/search?q=" + encodeURIComponent(query) },
+          { type: "read" }
+        ],
+        unknown: []
+      };
+    }
 
     var token = browserToken();
     if (!token) return { ok: false, text: "محتاج تسجيل دخول المنصة عشان أشغّل المتصفح" };
