@@ -7,6 +7,15 @@
       "notes": [
         "تحديث تلقائي مع البناء"
       ],
+      "commit": "9d90f9fca3fe7faa39d042d8522b6255890bcf40",
+      "zip": "https://github.com/yy01035336255-svg/core/archive/9d90f9fca3fe7faa39d042d8522b6255890bcf40.zip"
+    },
+    {
+      "version": "4.20261231.9999",
+      "at": "2026-12-31",
+      "notes": [
+        "تحديث تلقائي مع البناء"
+      ],
       "commit": "fe14ee4233d22f6a9b88583ac8e7120175134f19",
       "zip": "https://github.com/yy01035336255-svg/core/archive/fe14ee4233d22f6a9b88583ac8e7120175134f19.zip"
     },
@@ -37,15 +46,6 @@
       ],
       "commit": "5b7cc7a0d4a379cef4c24c9f434ef5001c2b0e92",
       "zip": "https://github.com/yy01035336255-svg/core/archive/5b7cc7a0d4a379cef4c24c9f434ef5001c2b0e92.zip"
-    },
-    {
-      "version": "4.20261231.12",
-      "at": "2026-12-31",
-      "notes": [
-        "تحديث تلقائي مع البناء"
-      ],
-      "commit": "1e7f8b035eac80513f33b026d42c38811131d182",
-      "zip": "https://github.com/yy01035336255-svg/core/archive/1e7f8b035eac80513f33b026d42c38811131d182.zip"
     }
   ]
 }

@@ -67,8 +67,14 @@ check("حساب مالوش دور = مرفوض مش «مستخدم»", () => {
 
 check("صاحب المنصة وحسابات الخدمة أدمن دايمًا", () => {
   assert(/if\s*\(ownerUser\)\s*return\s*\{\s*user:\s*ownerUser,\s*role:\s*"admin"\s*\}/.test(server), "المالك مش أدمن تلقائي");
-  assert(/SERVICE_UIDS\.indexOf\(String\(any\.uid\)\)\s*!==\s*-1\)\s*return\s*\{\s*user:\s*any,\s*role:\s*"admin"/.test(server), "حسابات الخدمة مش أدمن");
+  assert(/SERVICE_UIDS\.indexOf\(String\(any\.uid\)\)\s*!==\s*-1[\s\S]{0,240}role:\s*"admin"/.test(server), "حسابات الخدمة مش أدمن");
   return "owner + service";
+});
+
+check("حساب اللوحة الداخلي وصاحب المنصة أدمن بالـuid أو الإيميل", () => {
+  assert(/core-agent/.test(server), "مفيش استثناء لحساب اللوحة الداخلي");
+  assert(/ownerEmail && email === ownerEmail/.test(server), "إيميل صاحب المنصة مش مستثنى");
+  return "bootstrap";
 });
 
 check("الدور بيتقرا من فايربيس بكاش قصير", () => {

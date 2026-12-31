@@ -175,7 +175,14 @@ export async function resolveAccess(
   const any = await whoamiAny(req, env.FIREBASE_PROJECT_ID);
   if (!any) return { user: null, role: null };
 
-  if (SERVICE_UIDS.indexOf(String(any.uid)) !== -1) return { user: any, role: "admin" };
+  /* حسابات المنصة الداخلية (اللوحة بتدخل بحساب الوكيل) وصاحب المنصة:
+     أدمن دايمًا، بالـuid أو بالإيميل — عشان اللوحة ما تقفلش على نفسها. */
+  const email = String(any.email || "").toLowerCase();
+  const ownerEmail = String(env.OWNER_EMAIL || "").toLowerCase();
+  const internalAgent = /@core-agent\.local$/.test(email);
+  if (SERVICE_UIDS.indexOf(String(any.uid)) !== -1 || internalAgent || (ownerEmail && email === ownerEmail)) {
+    return { user: any, role: "admin" };
+  }
 
   const role = await resolveRole(env, any);
   if (!role) {
