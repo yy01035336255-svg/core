@@ -64,6 +64,9 @@ jobs:
             echo "skip=1" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # الرفع بيمسح الـcron، فخطوة إعادة الربط بعده لازم تشتغل.
+          # بنكتب skip=0 صريح بدل ما نسيبها على قيمة فاضية.
+          echo "skip=0" >> "$GITHUB_OUTPUT"
           RES=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core" \
             -H "Authorization: Bearer $CF_TOKEN" \
             -F 'metadata={"main_module":"core.js","compatibility_date":"2026-12-01","keep_bindings":["secret_text"]};type=application/json' \
