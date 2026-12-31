@@ -57,11 +57,16 @@
   async function dbCall(payload) {
     var session = jobsSession();
     if (!session) throw new Error("سجّل دخولك من الإعدادات الأول عشان الجداول تشتغل.");
-    var response = await fetch(WORKER_HOST + "/smalldb", {
+    var response;
+    try {
+      response = await fetch(WORKER_HOST + "/smalldb", {
       method: "POST",
       headers: Object.assign({ "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" }, workerAuth()),
       body: JSON.stringify(payload)
     });
+    } catch (netError) {
+      throw new Error("مش قادر أوصل للسيرفر — اتأكد من الإنترنت وجرّب تاني.");
+    }
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
@@ -353,11 +358,16 @@
   async function formCall(payload) {
     var session = jobsSession();
     if (!session) throw new Error("سجّل دخولك من الإعدادات الأول عشان الفورمات تشتغل.");
-    var response = await fetch(WORKER_HOST + "/forms", {
+    var response;
+    try {
+      response = await fetch(WORKER_HOST + "/forms", {
       method: "POST",
       headers: Object.assign({ "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" }, workerAuth()),
       body: JSON.stringify(payload)
     });
+    } catch (netError) {
+      throw new Error("مش قادر أوصل للسيرفر — اتأكد من الإنترنت وجرّب تاني.");
+    }
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
