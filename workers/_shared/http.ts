@@ -46,6 +46,7 @@ export const SENSITIVE_PATHS = [
   "/smalldb",
   "/board",
   "/cf_publish",
+  "/browser",
   "/automation",
 ];
 

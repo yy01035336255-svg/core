@@ -387,6 +387,7 @@ var SENSITIVE_PATHS = [
   "/smalldb",
   "/board",
   "/cf_publish",
+  "/browser",
   "/automation"
 ];
 var CORS_ORIGINS = [
@@ -2811,12 +2812,12 @@ async function runWorkflow(workflow, options = {}) {
     checkUrl(String(url));
     return rawFetch(url, init);
   } : null;
-  const runId = options.runId || "run_" + startedAt.toString(36) + Math.random().toString(36).slice(2, 8);
+  const runId2 = options.runId || "run_" + startedAt.toString(36) + Math.random().toString(36).slice(2, 8);
   const onEvent = typeof options.onEvent === "function" ? options.onEvent : null;
   const check = validateWorkflow(workflow);
   const wf = check.workflow;
   const run = {
-    id: runId,
+    id: runId2,
     workflow_id: String(options.workflowId || wf.id || ""),
     workflow_name: wf.name,
     engine: ENGINE_VERSION,
@@ -45239,6 +45240,23 @@ async function savedSecrets(env) {
       if (value) out[map[field]] = value;
     }
   }
+  if (!out.googleToken) {
+    const box = state && state.services && state.services.google ? state.services.google.token : null;
+    const setup = state ? state.google_setup : null;
+    if (box && setup) {
+      const svc = await unseal(env, box);
+      const cfg = await unseal(env, setup);
+      if (svc && cfg) {
+        const token = await freshGoogleToken({
+          token: String(svc.access_token || ""),
+          refresh_token: String(svc.refresh_token || ""),
+          client_id: String(cfg.client_id || ""),
+          client_secret: String(cfg.client_secret || "")
+        });
+        if (token) out.googleToken = token;
+      }
+    }
+  }
   return out;
 }
 async function agentPaused(env) {
@@ -46371,6 +46389,9 @@ async function deliver(path, req, ctx) {
   headers.set("Cache-Control", cacheControlFor(path));
   if (path.indexOf("files/published/") === 0) {
     headers.set("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-forms allow-modals");
+  }
+  if (path.indexOf("assets/") === 0 || path.indexOf("shared/") === 0) {
+    headers.set("Cross-Origin-Resource-Policy", "cross-origin");
   }
   const body = req.method === "HEAD" ? null : upstream.body;
   return new Response(body, { status: 200, headers });
@@ -49019,6 +49040,321 @@ async function academyRoute(req, env, url) {
   return json({ error: "not_found", action }, 404);
 }
 
+// workers/core/browser.ts
+var REPO = "yy01035336255-svg/core";
+var DISPATCH = "https://api.github.com/repos/" + REPO + "/dispatches";
+var MAX_STEPS = 25;
+var TTL_MS = 60 * 60 * 1e3;
+var RUNS2 = "browser_runs";
+var SHOTS = "browser_shots";
+var MAX_SHOT_BYTES = 400 * 1024;
+var PER_HOUR2 = 30;
+var ALLOWED = ["goto", "click", "type", "press", "read", "extract", "scroll", "wait", "select", "back", "shot", "upload"];
+var DENY_HOSTS = [
+  "paypal.com",
+  "stripe.com",
+  "paymob.com",
+  "fawry.com",
+  "instapay",
+  "binance.com",
+  "coinbase.com",
+  "bybit.com",
+  "okx.com",
+  "kraken.com",
+  "nbe.com.eg",
+  "banquemisr.com",
+  "cibeg.com",
+  "qnb.com.eg",
+  "hsbc.com.eg",
+  "alexbank.com",
+  "aaib.com",
+  "misrbank.com",
+  "gov.eg",
+  "moi.gov.eg",
+  "eta.gov.eg",
+  "nid.gov.eg",
+  "bank",
+  "wallet"
+];
+function randomKey() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 1) out += bytes[i].toString(16).padStart(2, "0");
+  return out;
+}
+function runId() {
+  return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+function denied(url) {
+  const host = hostOf(url);
+  if (!host) return true;
+  return DENY_HOSTS.some((d) => host === d || host.endsWith("." + d) || host.indexOf(d) > -1);
+}
+function cleanUrl(raw) {
+  let url = String(raw || "").trim();
+  if (!url) return "";
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  return /^https?:\/\/[^\s]+$/i.test(url) ? url : "";
+}
+function normalizeSteps(raw) {
+  if (!Array.isArray(raw) || !raw.length) return { error: "\u0645\u0641\u064A\u0634 \u062E\u0637\u0648\u0627\u062A" };
+  if (raw.length > MAX_STEPS) return { error: "\u0623\u0643\u062A\u0631 \u0645\u0646 " + MAX_STEPS + " \u062E\u0637\u0648\u0629" };
+  const steps = [];
+  for (const item of raw) {
+    const step = item && typeof item === "object" ? item : null;
+    if (!step) return { error: "\u062E\u0637\u0648\u0629 \u0645\u0634 \u0645\u0641\u0647\u0648\u0645\u0629" };
+    const type = String(step.type || "");
+    if (ALLOWED.indexOf(type) === -1) return { error: "\u0646\u0648\u0639 \u062E\u0637\u0648\u0629 \u063A\u064A\u0631 \u0645\u0633\u0645\u0648\u062D: " + type };
+    if (type === "goto" || type === "upload") {
+      const url = cleanUrl(step.url);
+      if (!url) return { error: "\u0631\u0627\u0628\u0637 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D \u0641\u064A \u062E\u0637\u0648\u0629 " + type };
+      steps.push({ type, url });
+      continue;
+    }
+    if (type === "type") {
+      const value = String(step.value || "");
+      if (value.length > 500) return { error: "\u0627\u0644\u0646\u0635 \u0627\u0644\u0645\u0643\u062A\u0648\u0628 \u0637\u0648\u064A\u0644" };
+      steps.push({ type, text: String(step.text || "").slice(0, 120), value, submit: step.submit === true });
+      continue;
+    }
+    if (type === "click") {
+      const text2 = String(step.text || "").slice(0, 160);
+      const selector = String(step.selector || "").slice(0, 160);
+      if (!text2 && !selector) return { error: "\u062E\u0637\u0648\u0629 \u062F\u0648\u0633 \u0645\u062D\u062A\u0627\u062C\u0629 \u0627\u0633\u0645 \u0623\u0648 \u0645\u062D\u062F\u062F" };
+      steps.push({ type, text: text2, selector });
+      continue;
+    }
+    if (type === "read") {
+      steps.push({ type, selector: String(step.selector || "").slice(0, 160) });
+      continue;
+    }
+    if (type === "extract") {
+      steps.push({ type, selector: String(step.selector || "").slice(0, 160), limit: Math.min(Number(step.limit) || 30, 60) });
+      continue;
+    }
+    if (type === "scroll") {
+      steps.push({ type, dir: step.dir === "up" ? "up" : "down" });
+      continue;
+    }
+    if (type === "wait") {
+      steps.push({ type, ms: Math.min(Math.max(Number(step.ms) || 1e3, 200), 5e3) });
+      continue;
+    }
+    if (type === "select") {
+      steps.push({ type, text: String(step.text || "").slice(0, 120), value: String(step.value || "").slice(0, 200) });
+      continue;
+    }
+    if (type === "press") {
+      steps.push({ type, key: String(step.key || "Enter").slice(0, 20) });
+      continue;
+    }
+    steps.push({ type });
+  }
+  return { steps };
+}
+async function browserRun(req, env, ctx) {
+  if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
+  const limit = await hit(env, { scope: "browser_run", id: ctx.uid, windowSec: 3600, max: PER_HOUR2 });
+  if (!limit.allowed) return tooMany(limit.retryAfter);
+  const token = String(env.GH_TOKEN || "").trim();
+  if (!token) return json({ error: "server_token_missing", message: "\u062A\u0648\u0643\u0646 \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0645\u0634 \u0645\u062A\u0638\u0628\u0637 \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631." }, 503);
+  const body = await readJson(req);
+  const checked = normalizeSteps(body.steps);
+  if ("error" in checked) return json({ error: "bad_steps", message: checked.error }, 400);
+  const id = runId();
+  const key = randomKey();
+  const confirm = body.confirm === true;
+  const command = String(body.command || "").slice(0, 500);
+  const title = String(body.title || "\u0623\u0645\u0631 \u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641").slice(0, 120);
+  if (!confirm) {
+    const risky = checked.steps.find((s) => (s.type === "goto" || s.type === "upload") && denied(String(s.url || "")));
+    if (risky) {
+      return json({
+        error: "needs_confirm",
+        message: "\u0627\u0644\u0645\u0648\u0642\u0639 \u062F\u0647 \u062D\u0633\u0627\u0633 (" + hostOf(String(risky.url)) + ") \u2014 \u0645\u062D\u062A\u0627\u062C \u062A\u0623\u0643\u064A\u062F\u0643 \u0627\u0644\u0623\u0648\u0644.",
+        host: hostOf(String(risky.url))
+      }, 409);
+    }
+  }
+  const at = nowISO();
+  await putDoc(env, RUNS2, id, {
+    owner: ctx.uid,
+    title,
+    command,
+    confirm,
+    status: "queued",
+    steps: checked.steps,
+    done: false,
+    ok: false,
+    note: "",
+    url: "",
+    finalText: "",
+    keyHash: key,
+    at,
+    expiresAt: Date.now() + TTL_MS
+  });
+  const job = { id, key, worker: new URL(req.url).origin, title, command, confirm, steps: checked.steps };
+  const res = await fetch(DISPATCH, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+      "User-Agent": "core-worker"
+    },
+    body: JSON.stringify({ event_type: "browser-job", client_payload: { job } }),
+    signal: AbortSignal.timeout(12e3)
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    await putDoc(env, RUNS2, id, { owner: ctx.uid, status: "failed", done: true, ok: false, note: "\u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0645\u0646\u0641\u0651\u0630 \u0641\u0634\u0644 (GitHub " + (res ? res.status : "timeout") + ")", at, expiresAt: Date.now() + TTL_MS });
+    return json({ error: "dispatch_failed", message: "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0634\u063A\u0651\u0644 \u0627\u0644\u0645\u0646\u0641\u0651\u0630 \u062F\u0644\u0648\u0642\u062A\u064A. \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629." }, 502);
+  }
+  return json({ id, steps: checked.steps.length });
+}
+async function browserStep(req, env) {
+  if (req.method === "OPTIONS") return preflight();
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const key = String(req.headers.get("x-run-key") || "").trim();
+  const body = await readJson(req);
+  const id = String(body.runId || "").trim();
+  if (!key || !id) return json({ error: "missing_run" }, 400);
+  const rows = await queryEq(env, RUNS2, "keyHash", key, { limit: 1 });
+  const run = rows.find((r) => r && r.id === id) || rows[0];
+  if (!run || String(run.keyHash || "") !== key) return json({ error: "bad_key" }, 403);
+  const out = body.out && typeof body.out === "object" ? body.out : {};
+  const steps = Array.isArray(out.steps) ? out.steps.slice(0, MAX_STEPS + 2).map((s) => ({
+    i: Number(s.i) || 0,
+    type: String(s.type || ""),
+    label: String(s.label || "").slice(0, 200),
+    ok: s.ok === true,
+    blocked: s.blocked === true,
+    ms: Number(s.ms) || 0,
+    note: String(s.note || "").slice(0, 400),
+    text: String(s.text || "").slice(0, 4e3),
+    shot: s.shot ? String(s.shot) : ""
+  })) : [];
+  await putDoc(env, RUNS2, id, {
+    owner: run.owner,
+    title: run.title,
+    command: run.command,
+    confirm: run.confirm === true,
+    status: out.done ? out.ok ? "done" : "stopped" : "running",
+    steps,
+    done: out.done === true,
+    ok: out.ok === true,
+    note: String(out.note || "").slice(0, 400),
+    url: String(out.url || "").slice(0, 400),
+    finalText: String(out.finalText || "").slice(0, 4e3),
+    keyHash: run.keyHash,
+    at: run.at,
+    startedAt: String(out.startedAt || ""),
+    finishedAt: String(out.finishedAt || ""),
+    ms: Number(out.ms) || 0,
+    expiresAt: Number(run.expiresAt) || Date.now() + TTL_MS
+  });
+  const shots = Array.isArray(body.shots) ? body.shots.slice(0, MAX_STEPS + 2) : [];
+  for (const shot of shots) {
+    const index = Number(shot && shot.i);
+    const b6411 = String(shot && shot.b64 || "");
+    if (!Number.isFinite(index) || !b6411) continue;
+    if (b6411.length > MAX_SHOT_BYTES) continue;
+    await putDoc(env, SHOTS, id + "_" + index, {
+      runId: id,
+      i: index,
+      owner: run.owner,
+      b64: b6411,
+      at: nowISO(),
+      expiresAt: Number(run.expiresAt) || Date.now() + TTL_MS
+    });
+  }
+  return json({ ok: true });
+}
+async function browserGet(env, url, ctx) {
+  if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
+  const id = String(url.searchParams.get("id") || "").trim();
+  if (!id) return json({ error: "missing_id" }, 400);
+  const res = await fsJson(env, "/" + RUNS2 + "/" + encodeURIComponent(id), { method: "GET" }).catch(() => null);
+  const row = res && res.fields ? docRow(res) : null;
+  if (!row || row.owner !== ctx.uid) return json({ error: "not_found" }, 404);
+  return json({
+    id,
+    title: row.title || "",
+    command: row.command || "",
+    status: row.status || "",
+    done: row.done === true,
+    ok: row.ok === true,
+    note: row.note || "",
+    url: row.url || "",
+    finalText: row.finalText || "",
+    steps: Array.isArray(row.steps) ? row.steps : [],
+    ms: Number(row.ms) || 0
+  });
+}
+async function browserShot(env, url, ctx) {
+  if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
+  const run = String(url.searchParams.get("run") || "").trim();
+  const index = Number(url.searchParams.get("i"));
+  if (!run || !Number.isFinite(index)) return json({ error: "missing_args" }, 400);
+  const res = await fsJson(env, "/" + SHOTS + "/" + encodeURIComponent(run + "_" + index), { method: "GET" }).catch(() => null);
+  const row = res && res.fields ? docRow(res) : null;
+  if (!row || row.owner !== ctx.uid || !row.b64) return json({ error: "not_found" }, 404);
+  const bin = atob(String(row.b64));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new Response(bytes, {
+    status: 200,
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" }
+  });
+}
+async function browserCleanup(env) {
+  const cutoff = Date.now() - TTL_MS;
+  let removed = 0;
+  const runs = await queryEq(env, RUNS2, "owner", String(env.OWNER_APP_UID || ""), { limit: 50 }).catch(() => []);
+  for (const row of runs) {
+    if (Number(row.expiresAt || 0) > cutoff) continue;
+    const shots = await queryEq(env, SHOTS, "runId", String(row.id || ""), { limit: 60 }).catch(() => []);
+    for (const shot of shots) {
+      await fsJson(env, "/" + SHOTS + "/" + encodeURIComponent(String(shot.id || "")), { method: "DELETE" }).catch(() => null);
+    }
+    await fsJson(env, "/" + RUNS2 + "/" + encodeURIComponent(String(row.id || "")), { method: "DELETE" }).catch(() => null);
+    removed += 1;
+  }
+  return removed;
+}
+function docRow(doc) {
+  const out = {};
+  const name = String(doc.name || "");
+  out.id = name.slice(name.lastIndexOf("/") + 1);
+  const fields = doc.fields || {};
+  for (const key of Object.keys(fields)) out[key] = fromValue3(fields[key]);
+  return out;
+}
+function fromValue3(value) {
+  if (!value || typeof value !== "object") return null;
+  if ("stringValue" in value) return value.stringValue;
+  if ("booleanValue" in value) return value.booleanValue;
+  if ("integerValue" in value) return Number(value.integerValue);
+  if ("doubleValue" in value) return Number(value.doubleValue);
+  if ("nullValue" in value) return null;
+  if ("timestampValue" in value) return value.timestampValue;
+  if ("arrayValue" in value) return (value.arrayValue.values || []).map(fromValue3);
+  if ("mapValue" in value) {
+    const obj = {};
+    const fields = value.mapValue.fields || {};
+    for (const key of Object.keys(fields)) obj[key] = fromValue3(fields[key]);
+    return obj;
+  }
+  return null;
+}
+
 // workers/core/social/adapters.ts
 function viewOf(step, status, response, note) {
   return {
@@ -50062,7 +50398,7 @@ function missingFields(provider, creds) {
 // workers/core/social/store.ts
 var ACCOUNTS = "social_accounts";
 var SETTINGS = "social_settings";
-var RUNS2 = "social_runs";
+var RUNS3 = "social_runs";
 var enc = new TextEncoder();
 var dec = new TextDecoder();
 function b6410(bytes) {
@@ -50183,14 +50519,14 @@ async function enabledSettings(env) {
 }
 async function recordRun(env, row) {
   try {
-    const created = await createDoc(env, RUNS2, { ...row, created_at: nowISO() });
+    const created = await createDoc(env, RUNS3, { ...row, created_at: nowISO() });
     return String(created.id || "");
   } catch {
     return "";
   }
 }
 async function listRuns(env, tenant, limit = 20) {
-  const rows = await listDocs(env, RUNS2, { where: { tenant }, order: { field: "created_at", desc: true }, limit });
+  const rows = await listDocs(env, RUNS3, { where: { tenant }, order: { field: "created_at", desc: true }, limit });
   return rows;
 }
 
@@ -50639,6 +50975,7 @@ var POLICY = {
   "api/permissions": "admin",
   "api/tokens": "admin",
   "cf_publish": "admin",
+  "browser": "admin",
   "smalldb": "admin",
   "automation": "supervisor",
   "jobs": "supervisor",
@@ -50672,7 +51009,7 @@ function isRole(value) {
   return ROLES.indexOf(String(value || "")) !== -1;
 }
 var cache = /* @__PURE__ */ new Map();
-var TTL_MS = 30 * 1e3;
+var TTL_MS2 = 30 * 1e3;
 function cacheGet(uid) {
   const hit2 = cache.get(uid);
   if (!hit2) return null;
@@ -50684,7 +51021,7 @@ function cacheGet(uid) {
 }
 function cacheSet(uid, role) {
   if (cache.size > 500) cache.clear();
-  cache.set(uid, { role, exp: Date.now() + TTL_MS });
+  cache.set(uid, { role, exp: Date.now() + TTL_MS2 });
 }
 function forgetRole(uid) {
   cache.delete(uid);
@@ -50848,7 +51185,7 @@ async function rolesRoute(req, env, url, access) {
 }
 
 // workers/core/index.ts
-var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social"];
+var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social", "browser"];
 var LIMITS2 = {
   a11yPerDevice: { windowSec: 60, max: 60 },
   // /a11y/poll و /a11y/report لنفس الجهاز
@@ -51143,6 +51480,7 @@ async function handleFetch(req, env, exec) {
     if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
     return res;
   }
+  if (route === "browser" && sub === "step") return await browserStep(req, env);
   if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
   if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
   if (route === "api" && sub === "social") return await socialRoute(req, env, url);
@@ -51164,6 +51502,12 @@ async function handleFetch(req, env, exec) {
         message: "\u062F\u0648\u0631\u0643 (" + (access.role || "\u0628\u062F\u0648\u0646 \u062F\u0648\u0631") + ") \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0644\u0647 \u0628\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647. \u0623\u0642\u0644 \u062F\u0648\u0631 \u0645\u0637\u0644\u0648\u0628: " + need + "."
       }, 403);
     }
+  }
+  if (route === "browser") {
+    if (sub === "run" && req.method === "POST") return await browserRun(req, env, ctx);
+    if (sub === "run" && req.method === "GET") return await browserGet(env, url, ctx);
+    if (sub === "shot" && req.method === "GET") return await browserShot(env, url, ctx);
+    return routerJson({ error: "not_found", route: "browser", sub }, 404);
   }
   if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
   if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
@@ -51397,6 +51741,9 @@ async function handleScheduled(event, env, ctx) {
       } catch (error) {
         console.error("[jobs] daily report bridge threw:", String(error && error.message || error).slice(0, 240));
       }
+    }
+    if (minute % 10 === 0) {
+      await step("browserCleanup", () => browserCleanup(env));
     }
     if (minute % 5 === 0) {
       try {

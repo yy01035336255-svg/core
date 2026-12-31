@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#111111">
 <title>متصفح الإيجنت — مستر يوسف</title>
 <link rel="stylesheet" href="../../shared/brand.css?v=1.1.0">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.0.1">
 </head>
 <body class="br-page">
 <header class="br-head">
@@ -20,7 +20,7 @@
 
   <section class="br-card">
     <h2 class="br-title">اكتب الأمر بالمصري</h2>
-    <p class="br-hint">مثال: «افتح ar.wikipedia.org/wiki/مصر، اقرا الصفحة، دوس على القاهرة». كل خطوة بتتنفّذ على متصفح حقيقي وبتحصل على صورتها.</p>
+    <p class="br-hint">مثال: «افتح ar.wikipedia.org/wiki/مصر، اقرا الصفحة، دوس على القاهرة». كل خطوة بتتنفّذ على متصفح حقيقي وبتشوف صورتها.</p>
     <textarea id="br-command" class="br-input" rows="3" placeholder="افتح … / دوس على … / اكتب … في … / اقرا / انزل / ارجع"></textarea>
     <div class="br-row">
       <button class="br-btn br-btn--main" type="button" id="br-run">نفّذ</button>
@@ -45,7 +45,6 @@
     <div class="br-final" id="br-final" hidden>
       <h3>النتيجة</h3>
       <pre id="br-final-text"></pre>
-      <img id="br-final-shot" alt="آخر صورة من المتصفح" hidden>
     </div>
   </section>
 
@@ -55,16 +54,17 @@
       <li>مفيش دفع ولا شراء ولا تحويل فلوس.</li>
       <li>المواقع الحساسة (بنوك، دفع، حكومة) بتقف وتطلب تأكيدك الأول.</li>
       <li>مفيش كتابة باسوردات ولا دوس إرسال/حذف من غير تأكيدك.</li>
-      <li>كل خطوة مسجلة بصورة ونص، وكل تشغيل جديد بيمسح اللي قبله من الفرع.</li>
+      <li>مفيش أي مفتاح في المتصفح: الأمر بيتبعت بجلسة المنصة، والتشغيل بمفتاح على السيرفر.</li>
+      <li>كل خطوة مسجلة بصورة ونص، والتشغيل بيتحفظ ساعة على السيرفر وبعدها بيتمسح لوحده.</li>
     </ul>
   </section>
 
-  <section class="br-card" id="br-token-card" hidden>
-    <h2 class="br-title">محتاج مفتاح GitHub</h2>
-    <p class="br-hint">المفتاح ده بيبعت الأمر للمنفّذ. الصلاحية المطلوبة: Contents = Read and write على مستودع core.</p>
+  <section class="br-card" id="br-signin" hidden>
+    <h2 class="br-title">محتاج تسجيل دخول</h2>
+    <p class="br-hint">المتصفح بيشتغل باسمك على المنصة. سجّل دخولك من صفحة الإعدادات وبعدها ارجع هنا.</p>
     <div class="br-row">
-      <input id="br-token" class="br-input" type="password" autocomplete="off" placeholder="github_pat_…">
-      <button class="br-btn br-btn--main" type="button" id="br-token-save">احفظ على الجهاز</button>
+      <a class="br-btn br-btn--main" href="../../ui/">افتح الإعدادات</a>
+      <a class="br-btn" href="../../hub/">كل الأدوات</a>
     </div>
   </section>
 
@@ -74,6 +74,7 @@
   </section>
 
 </main>
-<script src="app.js?v=1.0.0"></script>
+<script src="../../shared/auth.js?v=1.0.4"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

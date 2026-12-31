@@ -26,7 +26,6 @@
    ============================================================ */
 import { chromium } from "playwright";
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
-import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
 const MAX_STEPS = 25;
@@ -61,9 +60,14 @@ try {
 const ID = String(job.id || "run-" + Date.now()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
 const STEPS = Array.isArray(job.steps) ? job.steps.slice(0, MAX_STEPS) : [];
 const CONFIRM = job.confirm === true;
-const DIR = join("runs", ID);
-const SHOTS = join(DIR, "shots");
+const SHOTS = "/tmp/browser-run/" + ID;
 mkdirSync(SHOTS, { recursive: true });
+
+/* الرفع بيتم على الـworker بمفتاح تشغيل — مفيش أي كتابة في المستودع،
+   ولا صورة ولا نص بيتخزن في مكان عام. */
+const WORKER = String(job.worker || "https://core.yy01035336255.workers.dev").replace(/\/+$/, "");
+const KEY = String(job.key || "");
+let pendingShots = [];
 
 const out = {
   id: ID,
@@ -80,20 +84,22 @@ const out = {
   note: "",
 };
 
-/* ---------- رفع الحالة على فرع browser-runs ---------- */
+/* ---------- رفع الحالة على الـworker ---------- */
 
-function git(args) {
-  return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-}
-
-function flush(message) {
-  writeFileSync(join(DIR, "out.json"), JSON.stringify(out, null, 1));
-  try {
-    git(["add", "runs", "-A"]);
-    git(["-c", "user.name=core-browser", "-c", "user.email=agent@core-agent.local", "commit", "-q", "-m", message]);
-    git(["push", "-q", "--force", "origin", "HEAD:refs/heads/browser-runs"]);
-  } catch (error) {
-    console.error("رفع الحالة فشل: " + String((error && error.stderr) || (error && error.message) || "").slice(0, 300));
+async function flush(message) {
+  const shots = pendingShots.splice(0);
+  if (!KEY) {
+    console.log("[" + message + "] " + JSON.stringify({ steps: out.steps.length, done: out.done, ok: out.ok }));
+    return;
+  }
+  const res = await fetch(WORKER + "/browser/step", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-run-key": KEY },
+    body: JSON.stringify({ runId: ID, out, shots }),
+    signal: AbortSignal.timeout(20000),
+  }).catch(function () { return null; });
+  if (!res || !res.ok) {
+    console.error("رفع الحالة فشل (" + (res ? res.status : "network") + "): " + message);
   }
 }
 
@@ -217,7 +223,9 @@ async function shot(page, index) {
   const file = join(SHOTS, index + ".jpg");
   try {
     await page.screenshot({ path: file, type: "jpeg", quality: 60 });
-    return "runs/" + ID + "/shots/" + index + ".jpg";
+    const b64 = readFileSync(file).toString("base64");
+    pendingShots.push({ i: index, b64: b64 });
+    return String(index);
   } catch (error) {
     return "";
   }
@@ -455,7 +463,7 @@ async function adoptNewTab(context, before, row) {
 }
 
 async function main() {
-  flush("browser-run " + ID + ": بدء");
+  await flush("بدء " + ID);
   const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
   context = await browser.newContext({
     viewport: VIEW,
@@ -471,7 +479,7 @@ async function main() {
   for (let i = 0; i < STEPS.length; i += 1) {
     if (Date.now() - startedAt > MAX_RUN_MS) { out.note = "الوقت خلص (٨ دقايق) — وقفت"; break; }
     const row = await runStep(page, STEPS[i], i);
-    flush("browser-run " + ID + ": خطوة " + (i + 1));
+    await flush("خطوة " + (i + 1));
     if (out.done) break;
     if (!row.ok) { out.note = out.note || "خطوة فشلت: " + row.label; break; }
   }
@@ -490,7 +498,7 @@ async function main() {
   out.finishedAt = new Date().toISOString();
   out.ms = Date.now() - startedAt;
   out.errors = errors.slice(0, 5);
-  flush("browser-run " + ID + ": خلص");
+  await flush("خلص " + ID);
   await browser.close();
   console.log("خلصت " + ID + " — " + out.steps.length + " خطوة، ok=" + out.ok);
 }
@@ -500,6 +508,6 @@ main().catch(async function (error) {
   out.ok = false;
   out.note = "المنفّذ وقع: " + String((error && error.message) || error).slice(0, 300);
   out.finishedAt = new Date().toISOString();
-  flush("browser-run " + ID + ": وقع");
+  await flush("وقع " + ID);
   process.exit(1);
 });

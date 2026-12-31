@@ -26,6 +26,7 @@ import ask from "./ask.ts";
 import { visionRoute } from "./vision.ts";
 import { routeRun } from "./route.ts";
 import { academyRoute } from "./academy.ts";
+import { browserRun, browserStep, browserGet, browserShot, browserCleanup } from "./browser.ts";
 import { socialRoute, socialTick } from "./social/index.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
@@ -46,7 +47,7 @@ export interface Env {
 }
 
 /* المسارات المعلنة — كل واحد منها منفّذ فعلاً. */
-const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social"];
+const ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social", "browser"];
 
 /* حدود الإرسال — كلها في مكان واحد عشان تبقى مفهومة ومظبوطة */
 const LIMITS = {
@@ -429,6 +430,12 @@ export default {
       return res;
     }
 
+    /* ---------- المتصفح: تقرير المنفّذ ----------
+       المنفّذ (GitHub Actions) مالوش جلسة فايربيس، فبيتحقق بمفتاح تشغيل
+       عشوائي اتولد عند الطلب واتحفظ هاشه في مستند التشغيل. قبل بوابة
+       الجلسة عن قصد، والمسار نفسه بيفحص المفتاح. */
+    if (route === "browser" && sub === "step") return await browserStep(req, env);
+
     if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
 
     /* ---------- الأكاديمية: حسابات وأدوار ----------
@@ -476,6 +483,14 @@ export default {
       }
     }
 
+
+    /* ---------- المتصفح: تشغيل وقراءة (صاحب المنصة بس، الدور فوق) ---------- */
+    if (route === "browser") {
+      if (sub === "run" && req.method === "POST") return await browserRun(req, env, ctx);
+      if (sub === "run" && req.method === "GET") return await browserGet(env, url, ctx);
+      if (sub === "shot" && req.method === "GET") return await browserShot(env, url, ctx);
+      return routerJson({ error: "not_found", route: "browser", sub }, 404);
+    }
 
     /* ---------- /api/roles: إدارة الأدوار (أدمن بس) ---------- */
     if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
@@ -825,6 +840,9 @@ export default {
         } catch (error) {
           console.error("[jobs] daily report bridge threw:", String((error && (error as any).message) || error).slice(0, 240));
         }
+      }
+      if (minute % 10 === 0) {
+        await step("browserCleanup", () => browserCleanup(env));
       }
       if (minute % 5 === 0) {
         try { await sendPushes(env); } catch { /* الإشعارات مش حرجة */ }

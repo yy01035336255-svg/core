@@ -36,6 +36,7 @@ export const POLICY: Record<string, Role> = {
   "api/permissions": "admin",
   "api/tokens": "admin",
   "cf_publish": "admin",
+  "browser": "admin",
   "smalldb": "admin",
   "automation": "supervisor",
   "jobs": "supervisor",
