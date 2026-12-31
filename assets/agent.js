@@ -1205,13 +1205,8 @@
     }
   };
 
-  // حماية: الكود المنفّذ ممنوع يلمس التخزين أو الشبكة أو الصفحة (حماية توكن الجلسة)
-  var UNSAFE_CODE = /localStorage|sessionStorage|document\.cookie|indexedDB|fetch\s*\(|XMLHttpRequest|importScripts|new\s+Worker|window\.|top\.|parent\.|location\./i;
-
-  function unsafeCode(code) {
-    var m = String(code || "").match(UNSAFE_CODE);
-    return m ? m[0] : "";
-  }
+  // الكود بيتنفذ في عامل معزول (assets/sandbox.js): مفيش DOM ولا localStorage
+  // ولا وصول لصفحة اللوحة. مفيش بلوك-ليست ولا new Function في الصفحة نفسها.
 
   TOOLS.code = {
     title: "تنفيذ كود وحساب",
@@ -1221,27 +1216,15 @@
     run: function (text) {
       var expr = String(text).replace(/^(احسب|نفّذ|نفذ|شغّل|شغل)\s*(كود)?\s*/g, "").trim();
       if (!expr) return { ok: false, text: "اكتب الحساب أو الكود." };
-      var badWord = unsafeCode(expr);
-      if (badWord) return { ok: false, text: "الكود ده بيلمس «" + badWord + "» — مش هشغّله جوه اللوحة (حماية للجلسة والمفاتيح). الكود المسموح: حسابات ومنطق بس." };
+      if (!window.CoreSandbox) return { ok: false, text: "صندوق التنفيذ المعزول مش متاح في المتصفح ده." };
       var isCode = /[;{}]|console\.|function|=>|\bvar\b|\blet\b/.test(expr);
-      var logs = [];
-      var sandboxConsole = {
-        log: function () { logs.push([].slice.call(arguments).map(function (v) { return typeof v === "object" ? JSON.stringify(v) : String(v); }).join(" ")); },
-        error: function () { logs.push([].slice.call(arguments).join(" ")); }
-      };
-      try {
-        var out;
-        if (isCode) {
-          var fn = new Function("console", expr);
-          out = fn(sandboxConsole);
-        } else {
-          out = new Function("return (" + expr + ");")();
-        }
-        var text2 = logs.length ? logs.join(" | ") : String(out === undefined ? "تم" : out);
+      /* تعبير حسابي بسيط: بنلفّه في return. كود كامل: بيتنفذ زي ما هو. */
+      var body = isCode ? expr : ("return (" + expr + ");");
+      return window.CoreSandbox.run(body, { timeoutMs: 3000 }).then(function (result) {
+        if (!result.ok) return { ok: false, text: "الكود وقع: " + clip(result.error || "خطأ", 160) };
+        var text2 = (result.logs && result.logs.length) ? result.logs.join(" | ") : String(result.value === undefined || result.value === "" ? "تم" : result.value);
         return { ok: true, text: "الناتج: " + clip(text2, 200) };
-      } catch (error) {
-        return { ok: false, text: "الكود وقع: " + clip((error && error.message) || "خطأ", 140) };
-      }
+      });
     }
   };
 
