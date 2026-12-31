@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="../../shared/tool-gate.js?v=1.0.0" data-tool="page-subs" data-name="الاشتراكات"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="الاشتراكات — كل اللي بيسحب منك فلوس كل شهر في مكان واحد، بمواعيد التجديد والتكلفة السنوية.">
+<title>الاشتراكات — كل اللي بيسحب منك فلوس</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="back" href="../" aria-label="رجوع للتطبيقات">←</a>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 12a8 8 0 10-2.6 5.9"/><path d="M20 5.6V11h-5.4"/>
+    </svg>
+    <div><b>الاشتراكات</b><small>كل اللي بيسحب منك فلوس ومواعيد التجديد</small></div>
+  </div>
+  <button class="icon-btn" id="btnExport" type="button" title="نسخة">⤓</button>
+</header>
+
+<main class="wrap">
+  <div class="kpis">
+    <div class="kpi"><span>في الشهر</span><b id="kMonth">0</b></div>
+    <div class="kpi"><span>في السنة</span><b id="kYear">0</b></div>
+    <div class="kpi"><span>نشط</span><b id="kCount">0</b></div>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h3>اشتراك جديد</h3></div>
+    <div class="row2">
+      <label class="fld"><span>الاسم</span><input id="sName" placeholder="مثال: ChatGPT Plus"></label>
+      <label class="fld"><span>المبلغ</span><input id="sAmount" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <div class="row2">
+      <label class="fld"><span>كل</span>
+        <select id="sCycle">
+          <option value="monthly">شهر</option>
+          <option value="yearly">سنة</option>
+          <option value="weekly">أسبوع</option>
+        </select>
+      </label>
+      <label class="fld"><span>التجديد القادم</span><input type="date" id="sNext"></label>
+    </div>
+    <label class="fld"><span>التصنيف (اختياري)</span><input id="sCat" placeholder="شغل · ترفيه · أدوات"></label>
+    <div class="actions">
+      <button class="btn btn-primary" id="btnAdd" type="button">أضف الاشتراك</button>
+      <button class="btn btn-ghost" id="btnImport" type="button">استرجاع</button>
+      <input type="file" id="file" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <div class="inline">
+    <input id="search" placeholder="دوّر بالاسم">
+    <select id="filter">
+      <option value="active">النشط</option>
+      <option value="all">الكل</option>
+      <option value="soon">قرب يجدد</option>
+    </select>
+  </div>
+
+  <div id="list"></div>
+  <p class="hint" id="hint">—</p>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+<script src="../../shared/native-bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
