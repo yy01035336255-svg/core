@@ -481,8 +481,30 @@
     return { ok: true, url: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), provider: "svg" };
   }
 
+  /* الصورة المجانية لازم نتأكد إنها صورة حقيقية بالمقاس المطلوب —
+     الخدمة بترجّع صورة بديلة (placeholder) لما تخلص الحصة، والبديلة ٧٦٨×٧٦٨. */
+  async function realImage(url) {
+    try {
+      var r = await root.fetch(url, { method: "GET" });
+      if (!r.ok) return false;
+      if (String(r.headers.get("content-type") || "").indexOf("image/") !== 0) return false;
+    } catch (e) { return false; }
+    return await new Promise(function (resolve) {
+      if (typeof root.Image !== "function") return resolve(false);
+      var img = new root.Image();
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(false); } }, 25000);
+      img.onload = function () { if (!done) { done = true; clearTimeout(t); resolve(img.naturalWidth === 1024); } };
+      img.onerror = function () { if (!done) { done = true; clearTimeout(t); resolve(false); } };
+      img.src = url;
+    });
+  }
+
   async function makeImage(subject) {
-    /* ١) موّلدات الصور الحقيقية لو فيها مفتاح في الخزنة */
+    /* ١) المولّد المجاني — بس لو رجّع صورة حقيقية بالمقاس */
+    var free = imageUrl(subject);
+    if (await realImage(free)) return { ok: true, url: free, provider: "pollinations" };
+    /* ٢) موّلدات الصور الحقيقية لو فيها مفتاح في الخزنة */
     var list = ["bfl", "ideogram", "stability"];
     for (var i = 0; i < list.length; i += 1) {
       var got = await mediaViaWorker(list[i], imagePrompt(subject));
