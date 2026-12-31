@@ -24,9 +24,21 @@ import { hit, tooMany } from "../_shared/ratelimit.ts";
 import { webSearch } from "./ask.ts";
 import site from "../site/index.ts";
 import { TOOLS } from "./token-core.ts";
+import {
+  buildPrompt as visionPrompt,
+  bytesOfBase64,
+  extractCode,
+  isUsableCode,
+  parseDataUrl,
+  VISION_LIMITS,
+  VISION_MODELS,
+  VISION_SYSTEM,
+} from "./vision.ts";
+import jobsQueue from "../jobs/index.ts";
+import automationEngine from "./automation-engine.ts";
 import { resolveCallerDetailed, pickToken, recordUsage, callerKeyScopes } from "./tokens.ts";
 
-export const API_VERSION = "1.0.0";
+export const API_VERSION = "1.1.0";
 
 const DEFAULT_PROVIDER = "gemini";
 const DEFAULT_MODEL: Record<string, string> = {
@@ -48,6 +60,9 @@ const LIMITS: Record<string, { windowSec: number; max: number; label: string }> 
   image: { windowSec: 3600, max: 20, label: "٢٠ صورة في الساعة" },
   search: { windowSec: 3600, max: 60, label: "٦٠ بحث في الساعة" },
   site: { windowSec: 3600, max: 10, label: "١٠ مواقع في الساعة" },
+  vision: { windowSec: 3600, max: 10, label: "١٠ تحويلات في الساعة" },
+  jobs: { windowSec: 3600, max: 30, label: "٣٠ مهمة في الساعة" },
+  automation: { windowSec: 3600, max: 60, label: "٦٠ طلب في الساعة" },
 };
 
 /* كل قدرة شغالة: المسار، المدخلات، مثال، وشكل الرد */
@@ -146,6 +161,64 @@ export const ENDPOINTS: Endpoint[] = [
     reply: { ok: true, url: "https://core.yy01035336255.workers.dev/site/?name=…/test-site", name: "…/test-site", bytes: 72 },
   },
   {
+    id: "vision.to-code",
+    method: "POST",
+    path: "/v1/vision",
+    name: "صورة ← كود",
+    what: "سكرين شوت أو تصميم ← صفحة HTML واحدة شغّالة (CSS وJS جواها) بنفس الشكل. الصورة مابتتخزّنش على السيرفر: بتروح للموديل وخلاص.",
+    scope: "vision.to-code",
+    limit: LIMITS.vision.label,
+    body: [
+      { key: "image", type: "string", required: true, note: "الصورة كـdata URL: data:image/png;base64,… (PNG أو JPG أو WEBP، أقصى ٤ ميجا)" },
+      { key: "hint", type: "string", note: "ملاحظة على التصميم (اختياري، أقصى ٤٠٠ حرف)" },
+    ],
+    example: { image: "data:image/png;base64,iVBORw0KGgo…", hint: "الزرار الأساسي أخضر" },
+    reply: { ok: true, model: "gemini-flash-lite-latest", bytes_in: 182340, chars: 2874, code: "<!doctype html>…" },
+  },
+  {
+    id: "jobs.enqueue",
+    method: "POST",
+    path: "/v1/jobs",
+    name: "إنشاء مهمة في الطابور",
+    what: "بتسجّل مهمة على طابور المنصة، والـcron بينفّذها في أقل من دقيقة. النتيجة بتتقرا من GET /v1/jobs.",
+    scope: "jobs.enqueue",
+    limit: LIMITS.jobs.label,
+    body: [
+      { key: "kind", type: "string", required: true, note: "fetch_page · probe_url · csv_stats · api_ping" },
+      { key: "url", type: "string", required: true, note: "رابط المهمة (http أو https)" },
+    ],
+    example: { kind: "probe_url", url: "https://example.com" },
+    reply: { ok: true, job: { id: "job-abc123", kind: "probe_url", status: "queued", url: "https://example.com", created_at: "…" }, runs_in: "الطابور بيشتغل كل دقيقة" },
+  },
+  {
+    id: "jobs.read",
+    method: "GET",
+    path: "/v1/jobs",
+    name: "حالة المهام ونتايجها",
+    what: "قايمة مهام المفتاح وآخر نتيجة لكل مهمة. لو بعت id بترجّع المهمة دي بس.",
+    scope: "jobs.read",
+    limit: LIMITS.jobs.label,
+    body: [
+      { key: "id", type: "string", note: "رقم المهمة (اختياري) — query string" },
+    ],
+    example: {},
+    reply: { ok: true, count: 2, jobs: [{ id: "job-abc123", kind: "probe_url", status: "done", url: "https://example.com", result: "الحالة: 200 OK…" }] },
+  },
+  {
+    id: "automation.read",
+    method: "GET",
+    path: "/v1/automation",
+    name: "الأتمتة — قراءة",
+    what: "الووركفلوهات اللي على المنصة وآخر تشغيلاتها. قراءة بس: التشغيل من برّه بيلمس حسابات صاحب المنصة، فمحتاج موافقته قبل ما يتفتح على مفتاح.",
+    scope: "automation.read",
+    limit: LIMITS.automation.label,
+    body: [
+      { key: "run", type: "string", note: "رقم تشغيل معيّن ترجّع تفاصيله (اختياري) — query string" },
+    ],
+    example: {},
+    reply: { ok: true, workflows: [{ id: "wf-1", name: "تقرير يومي", nodes: 6, enabled: true }], runs: [{ id: "run-1", workflow_name: "تقرير يومي", status: "success" }] },
+  },
+  {
     id: "api.me",
     method: "GET",
     path: "/v1/me",
@@ -162,10 +235,8 @@ export const ENDPOINTS: Endpoint[] = [
 /* اللي لسه مش جاهز — بالسبب الحقيقي، مش كلام */
 export const NOT_READY = [
   { id: "video.generate", name: "توليد فيديو", why: "محتاج مفتاح مزوّد فيديو مدفوع (Runway أو Luma أو BFL). مفيش مفتاح شغّال دلوقتي، والمنصة مش بتفتح أي حاجة مدفوعة من غير موافقة صاحبها." },
-  { id: "vision.to-code", name: "صورة ← كود", why: "شغّال جوه المنصة بجلسة صاحبها (/api/vision)، ولسه مش على المفتاح — محتاج ربط المفتاح بحد يومي لكل صاحب مفتاح." },
-  { id: "automation.run", name: "تشغيل أتمتة", why: "محرّك الأتمتة شغّال جوه اللوحة، ونداؤه من برّه محتاج جلسة صاحبها مش مفتاح API." },
-  { id: "jobs.queue", name: "طابور المهام", why: "الطابور شغّال على cron جوه الـworker، ومفيش مسار عام لإنشاء مهمة من برّه لسه." },
-  { id: "social.publish", name: "النشر على السوشيال", why: "شغّال بحساب صاحب المنصة وبجلسة، ومحتاج مراجعة قبل ما يتفتح على مفتاح." },
+  { id: "automation.run", name: "تشغيل أتمتة", why: "القراءة اتفتحت على /v1/automation. التشغيل نفسه لسه بجلسة صاحبها، لأن الووركفلو بيكتب وينشر على حساباته — بيتفتح على مفتاح بعد موافقته." },
+  { id: "social.publish", name: "النشر على السوشيال", why: "شغّال بحساب صاحب المنصة وبجلسة، ومحتاج موافقته قبل ما يتفتح على مفتاح." },
   { id: "apk.build", name: "بناء تطبيق أندرويد", why: "بيتبني على GitHub Actions بمفتاح توقيع في الخزنة، مش على الـworker." },
 ];
 
@@ -463,6 +534,9 @@ export function openapiDoc(origin: string) {
       { name: "image", description: "توليد الصور" },
       { name: "search", description: "البحث" },
       { name: "site", description: "نشر المواقع" },
+      { name: "vision", description: "صورة ← كود" },
+      { name: "jobs", description: "طابور المهام" },
+      { name: "automation", description: "الأتمتة (قراءة)" },
       { name: "meta", description: "المفتاح والحالة" },
     ],
     components: {
@@ -533,7 +607,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start}
 <body>
 <main>
 <h1>API المنصة</h1>
-<p class="lead">واجهة واحدة لكل اللي شغّال فعلاً في المنصة: نص، كود، صورة، بحث، ونشر مواقع. تقدر تضيفها في أي منصة ذكاء اصطناعي تانية — بمفتاح واحد.</p>
+<p class="lead">واجهة واحدة لكل اللي شغّال فعلاً في المنصة: نص، كود، صورة، صورة←كود، بحث، نشر مواقع، طابور مهام، وأتمتة (قراءة). تقدر تضيفها في أي منصة ذكاء اصطناعي تانية — بمفتاح واحد.</p>
 <p><span class="tag">الإصدار ${esc(API_VERSION)}</span><span class="tag">الدخول: مفتاح</span><span class="tag">حد لكل مفتاح</span></p>
 
 <div class="ok">
@@ -566,6 +640,216 @@ ${rows}
 </main>
 </body>
 </html>`;
+}
+
+/* ---------------- صورة ← كود ----------------
+   نفس محرّك /api/vision اللي شغّال جوه المنصة، بس الدخول بمفتاح:
+   الصورة بتروح للموديل ومابتتخزّنش، والمفتاح مايظهرش في أي رد. */
+async function askVisionModel(key: string, model: string, mime: string, b64: string, prompt: string) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }],
+          systemInstruction: { parts: [{ text: VISION_SYSTEM }] },
+          generationConfig: { temperature: 0.15, maxOutputTokens: VISION_LIMITS.maxTokens },
+        }),
+        signal: ctrl.signal,
+      },
+    );
+    const raw = await res.text();
+    let data: any = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+    if (!res.ok) {
+      const msg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+      return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
+    }
+    const cand = data && data.candidates && data.candidates[0];
+    const text = ((cand && cand.content && cand.content.parts) || []).map((part: any) => String(part.text || "")).join("");
+    if (!text) {
+      const why = String((cand && cand.finishReason) || "empty");
+      return { ok: false, status: 502, message: "رد فاضي من الموديل (" + why + ")", text: "", model };
+    }
+    return { ok: true, status: 200, message: "", text, model };
+  } catch (error: any) {
+    const aborted = !!(error && (error.name === "AbortError" || /abort/i.test(String(error.message || ""))));
+    return {
+      ok: false,
+      status: aborted ? 504 : 502,
+      message: aborted ? "الموديل أخد وقت أطول من المسموح" : "مفيش اتصال بالموديل",
+      text: "",
+      model,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function visionRoute(env: any, caller: any, opts: { image: string; hint: string }) {
+  const image = parseDataUrl(opts.image);
+  if (!image) {
+    return fail(400, "bad_image", "ابعت image على شكل data URL لصورة PNG أو JPG أو WEBP — مثال: data:image/png;base64,…");
+  }
+  const bytes = bytesOfBase64(image.b64);
+  if (bytes > VISION_LIMITS.maxImageBytes) {
+    return fail(413, "image_too_large", "الصورة أكبر من ٤ ميجا — صغّرها وجرّب.", { max_bytes: VISION_LIMITS.maxImageBytes });
+  }
+  const pick = await pickToken(env, caller, "gemini");
+  if (!pick || !pick.secret) {
+    return fail(409, "no_key", "مفيش مفتاح Gemini على المنصة — التحويل محتاجه. صاحب المنصة يضيفه من صفحة التوكنات.");
+  }
+  const prompt = visionPrompt(opts.hint);
+  let answer: any = { ok: false, status: 0, message: "", text: "", model: VISION_MODELS[0] };
+  let tried = 0;
+  for (const model of VISION_MODELS) {
+    answer = await askVisionModel(pick.secret, model, image.mime, image.b64, prompt);
+    tried += 1;
+    if (answer.ok) break;
+    const next = answer.status === 404 || /not found|is not supported|unsupported|does not exist|not available/i.test(String(answer.message || ""));
+    if (!next) break;
+  }
+  const code = answer.ok ? extractCode(answer.text) : "";
+  const ok = Boolean(answer.ok) && isUsableCode(code);
+  try {
+    await recordUsage(env, pick, caller, { model: answer.model, charsIn: prompt.length + Math.round(bytes / 4), charsOut: code.length, ok });
+  } catch (error) { /* السجل مش حرج */ }
+  if (!ok) {
+    if (answer.ok) return fail(502, "bad_output", "الموديل رجّع كود مش كامل — مفيش صفحة تشتغل. جرّب صورة أوضح.");
+    return fail(answer.status === 429 ? 429 : 502, "model_error", String(answer.message || "التحويل ماحصلش"), { model: answer.model, attempts: tried });
+  }
+  return { ok: true, model: answer.model, bytes_in: bytes, chars: code.length, code };
+}
+
+/* ---------------- طابور المهام ----------------
+   نفس طابور المنصة (job_queue): المهمة بتتسجل وبتتنفّذ على الـcron كل
+   دقيقة، وصاحب المفتاح بيقرا نتيجتها من GET /v1/jobs. */
+const JOB_KINDS = ["fetch_page", "probe_url", "csv_stats", "api_ping"];
+
+function callJobs(env: any, origin: string, ip: string, caller: any, body: Record<string, unknown>) {
+  return jobsQueue(
+    new Request(origin + "/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    env,
+    { uid: caller.uid, ip },
+  );
+}
+
+async function jobsEnqueue(env: any, caller: any, ip: string, origin: string, opts: { kind: string; url: string }) {
+  const res = await callJobs(env, origin, ip, caller, { action: "enqueue", kind: opts.kind, params: { url: opts.url } });
+  const data: any = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.ok) {
+    const code = String((data && data.error) || "job_failed");
+    const message = code === "bad_url"
+      ? "الرابط مش صح — لازم يبدأ بـhttp أو https."
+      : code === "unknown_kind"
+        ? "نوع المهمة مش معروف. الأنواع: " + JOB_KINDS.join(" · ")
+        : "المهمة ماتسجلتش (" + code + ").";
+    return fail(res.status || 400, code, message, { kinds: JOB_KINDS });
+  }
+  const job = data.job || {};
+  return {
+    ok: true,
+    job: {
+      id: String(job.id || ""),
+      kind: String(job.kind || opts.kind),
+      status: String(job.status || "queued"),
+      url: String((job.params && job.params.url) || opts.url),
+      created_at: String(job.created_at || ""),
+    },
+    runs_in: "الطابور بيشتغل كل دقيقة — استعلم بـGET /v1/jobs?id=… بعد شوية",
+  };
+}
+
+async function jobsList(env: any, caller: any, ip: string, origin: string, id: string) {
+  const res = await callJobs(env, origin, ip, caller, { action: "list" });
+  const data: any = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.ok) return fail(res.status || 502, "jobs_failed", "مش قادرين نقرا الطابور دلوقتي — جرّب تاني.");
+  const rows: any[] = Array.isArray(data.jobs) ? data.jobs : [];
+  const compact = rows.map((row) => ({
+    id: String(row.id || ""),
+    kind: String(row.kind || ""),
+    status: String(row.status || ""),
+    url: String((row.params && row.params.url) || ""),
+    created_at: String(row.created_at || ""),
+    finished_at: String(row.finished_at || ""),
+    result: row.result ? String(row.result).slice(0, 4000) : "",
+    error: row.error ? String(row.error).slice(0, 300) : "",
+  }));
+  if (id) {
+    const one = compact.find((row) => row.id === id);
+    if (!one) return fail(404, "not_found", "مفيش مهمة بالرقم ده على المفتاح ده.");
+    return { ok: true, job: one };
+  }
+  return { ok: true, count: compact.length, jobs: compact.slice(0, 20), kinds: JOB_KINDS };
+}
+
+/* ---------------- الأتمتة (قراءة) ----------------
+   الووركفلوهات وآخر التشغيلات. التشغيل من برّه لسه مقفول: الووركفلو
+   بيكتب وينشر على حسابات صاحب المنصة، فمحتاج موافقته قبل ما يتفتح على مفتاح. */
+function callAutomation(env: any, origin: string, ip: string, caller: any, body: Record<string, unknown>) {
+  return automationEngine(
+    new Request(origin + "/automation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    env,
+    { uid: caller.uid, ip },
+  );
+}
+
+async function automationRead(env: any, caller: any, ip: string, origin: string, runId: string) {
+  if (runId) {
+    const res = await callAutomation(env, origin, ip, caller, { action: "run_get", run_id: runId });
+    const data: any = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.ok) return fail(res.status || 404, "not_found", "مفيش تشغيل بالرقم ده على المفتاح ده.");
+    const run = data.run || {};
+    return {
+      ok: true,
+      run: {
+        id: String(run.id || runId),
+        workflow_id: String(run.workflow_id || ""),
+        workflow_name: String(run.workflow_name || ""),
+        status: String(run.status || ""),
+        started_at: String(run.started_at || ""),
+        finished_at: String(run.finished_at || ""),
+        duration_ms: Number(run.duration_ms || 0),
+        error: run.error ? String(run.error).slice(0, 300) : "",
+        notes: Array.isArray(run.notes) ? run.notes.slice(0, 10) : [],
+      },
+    };
+  }
+  const [listRes, runsRes] = await Promise.all([
+    callAutomation(env, origin, ip, caller, { action: "list" }),
+    callAutomation(env, origin, ip, caller, { action: "runs", limit: 10 }),
+  ]);
+  const list: any = await listRes.json().catch(() => null);
+  const runs: any = await runsRes.json().catch(() => null);
+  if (!list || !list.ok) return fail(listRes.status || 502, "automation_failed", "مش قادرين نقرا الأتمتة دلوقتي — جرّب تاني.");
+  const workflows = (Array.isArray(list.workflows) ? list.workflows : []).map((row: any) => ({
+    id: String(row.id || ""),
+    name: String(row.name || row.title || ""),
+    nodes: Array.isArray(row.nodes) ? row.nodes.length : 0,
+    enabled: Boolean(row.schedule && row.schedule.enabled),
+    next_due_at: String((row.schedule && row.schedule.next_due_at) || ""),
+    updated_at: String(row.updated_at || row.created_at || ""),
+  }));
+  const recent = ((runs && Array.isArray(runs.runs)) ? runs.runs : []).map((row: any) => ({
+    id: String(row.id || ""),
+    workflow_id: String(row.workflow_id || ""),
+    workflow_name: String(row.workflow_name || ""),
+    status: String(row.status || ""),
+    started_at: String(row.started_at || ""),
+    finished_at: String(row.finished_at || ""),
+    duration_ms: Number(row.duration_ms || 0),
+  }));
+  return {
+    ok: true,
+    workflows,
+    runs: recent,
+    run_from_api: false,
+    note: "التشغيل من برّه لسه مقفول — بيتفتح على المفتاح بعد موافقة صاحب المنصة، لأن الووركفلو بيكتب وينشر على حساباته.",
+  };
 }
 
 export interface PublicApiDeps {
@@ -683,6 +967,37 @@ export async function publicApiRoute(req: Request, env: any, exec: any, deps: Pu
 
     if (sub === "site") {
       const out = await siteRoute(env, caller, deps.ip, origin, { html: String(body.html || ""), slug: str(body.slug, 40) });
+      if (out instanceof Response) return out;
+      return json(out);
+    }
+
+    if (sub === "vision") {
+      /* بيقبل data URL كامل، أو base64 خام في image_base64 */
+      const raw = String(body.image || "").trim();
+      const bare = String(body.image_base64 || "").replace(/\s+/g, "");
+      const image = raw || (bare ? "data:image/png;base64," + bare : "");
+      const out = await visionRoute(env, caller, { image, hint: str(body.hint || body.note, 400) });
+      if (out instanceof Response) return out;
+      return json(out);
+    }
+
+    if (sub === "jobs") {
+      if (req.method === "POST") {
+        const kind = str(body.kind, 30);
+        if (!kind) return fail(400, "kind_required", "ابعت kind: " + JOB_KINDS.join(" · "));
+        const url = str(body.url || body.link, 2000);
+        if (!url) return fail(400, "url_required", "ابعت url للصفحة أو الملف اللي المهمة تشتغل عليه.");
+        const out = await jobsEnqueue(env, caller, deps.ip, origin, { kind, url });
+        if (out instanceof Response) return out;
+        return json(out);
+      }
+      const out = await jobsList(env, caller, deps.ip, origin, str(url.searchParams.get("id"), 200));
+      if (out instanceof Response) return out;
+      return json(out);
+    }
+
+    if (sub === "automation") {
+      const out = await automationRead(env, caller, deps.ip, origin, str(url.searchParams.get("run"), 200));
       if (out instanceof Response) return out;
       return json(out);
     }
