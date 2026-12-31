@@ -65,6 +65,9 @@ jobs:
 
       - name: فحص خزنة المفاتيح
         run: node tests/vault.mjs
+      # التوكنات: موافقة دايمة بتولّد توكن، والاستهلاك على صاحب التوكن، والشريك مايلغيش موافقة.
+      - name: فحص التوكنات
+        run: node tests/tokens.mjs && node tests/device-tokens.mjs
 
       - name: فحص الأكاديمية (٣٠ اختبار)
         run: |
