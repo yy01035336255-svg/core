@@ -18,8 +18,8 @@
   };
 
   function badgeClass(status) {
-    if (status === "شغال") return "ok";
     if (status.indexOf("تسجيل دخول") !== -1) return "gate";
+    if (status.indexOf("شغال") === 0) return "ok";
     if (status === "محتاج مفتاح") return "key";
     if (status === "مش جاهز" || status === "مش متوصّل" || status === "فيه مشكلة") return "no";
     return "";
