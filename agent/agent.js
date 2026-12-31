@@ -323,6 +323,14 @@
     return false;
   }
 
+  /* «إلغاء» / «بلاش» — يقفل أسئلة المشروع المعلّقة بدل ما تفضل بتستجوب */
+  function isCancel(text) {
+    var n = norm(text);
+    if (!n) return false;
+    return /^(الغاء|الغي|الغيه|بلاش|بلاش اسئله|مش عايز|مش عاوز|مش دلوقتي|اتركه|سيبه|قفل المشروع|اقفل|قفل|كفايه|كفاية|cancel|stop|quit)$/.test(n) ||
+      /^(بلاش|مش عايز|مش عاوز|الغي|الغاء)\s/.test(n);
+  }
+
   /* «كمّل» / «كمل» / «continue» — أمر استئناف، مش إجابة على سؤال */
   function isResume(text) {
     var n = norm(text);
@@ -396,6 +404,7 @@
   /* أول الطلب بس هو اللي يفتح الأسئلة */
   function startIntake(state, text) {
     state.intake = true;
+    state.intakeAt = Date.now();
     var q = nextQuestion(state);
     if (q) {
       state.answers[q.id] = String(text || "").trim();
@@ -410,6 +419,7 @@
   }
 
   function advanceIntake(state, text) {
+    state.intakeAt = Date.now();
     var q = nextQuestion(state);
     if (!q) { finishIntake(state); return state; }
     state.answers[q.id] = String(text || "").trim();
@@ -657,6 +667,34 @@
     var clean = String(text || "").trim();
     if (!clean) return state;
 
+    /* أسئلة مشروع معلّقة من زمان (أكتر من ٣٠ دقيقة) بتتقفل لوحدها: مش معقول
+       المستر يرجع بعد ساعات يقول «هلا» فيلاقي سؤال «لمين؟» مستنيه. */
+    if (state.intake) {
+      var openedAt = Number(state.intakeAt || 0);
+      if (!openedAt || (Date.now() - openedAt) > 30 * 60 * 1000) {
+        state.intake = false;
+        state.answers = {};
+        state.asked = [];
+        state.intakeAt = 0;
+        if (state.status === "asking") state.status = "idle";
+        writeState(state);
+      }
+    }
+
+    /* «إلغاء / بلاش / مش عايز» → نقفل الأسئلة ونرجّع الشات عادي */
+    if (state.intake && isCancel(clean)) {
+      state.intake = false;
+      state.answers = {};
+      state.asked = [];
+      state.intakeAt = 0;
+      state.status = "idle";
+      state.messages.push({ role: "user", text: clean });
+      pushAgent(state, "قفلت أسئلة المشروع خلاص. قول لي اللي في دماغك وأنا أرد عادي — ولو عايز نبدأ حاجة جديدة اكتبها وأنا أسأل من الأول.");
+      writeState(state);
+      notify();
+      return state;
+    }
+
     /* «كمّل» مكتوبة في الشات = استئناف حقيقي، مش ملاحظة تتسجل */
     if (isResume(clean)) {
       state.messages.push({ role: "user", text: clean });
@@ -692,17 +730,11 @@
     state.messages.push({ role: "user", text: clean });
     writeState(state);
 
-    /* تحية أو كلام عادي → رد قصير عادي، ومش بيتسجّل كإجابة على سؤال مشروع */
+    /* تحية أو كلام عادي → رد قصير طبيعي، من غير أي سؤال مشروع.
+       (قبل كده كانت التحية بتلزق فيها سؤال «لمين؟» — وده اللي خلّى المستر
+       يحس إن الإيجنت بيستجوبه أول ما يقول «هلا».) */
     if (isSmallTalk(clean)) {
-      var pendingForGreeting = pendingQuestion(state);
-      if (pendingForGreeting) {
-        pushAgent(state,
-          smallTalkReply(state) + "\n\n" + pendingForGreeting.text,
-          ["لسه مستني إجابتك: " + pendingForGreeting.text,
-           "نكمل من هنا: " + pendingForGreeting.text]);
-      } else {
-        pushAgent(state, smallTalkReply(state));
-      }
+      pushAgent(state, smallTalkReply(state));
       writeState(state);
       notify();
       return state;
