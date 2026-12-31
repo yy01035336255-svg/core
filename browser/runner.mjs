@@ -264,10 +264,13 @@ async function runStep(page, step, index) {
         return row;
       }
       await target.scrollIntoViewIfNeeded().catch(function () {});
+      const tabsBefore = context.pages().length;
       await target.click({ timeout: 12000 });
       await page.waitForTimeout(1500);
+      const row = record(step, index, { ok: true, ms: Date.now() - started, note: page.url() });
+      await adoptNewTab(context, tabsBefore, row);
       out.url = page.url();
-      const row = record(step, index, { ok: true, ms: Date.now() - started, note: out.url });
+      row.note = row.note || out.url;
       row.shot = await shot(page, index);
       return row;
     }
@@ -282,6 +285,7 @@ async function runStep(page, step, index) {
         out.done = true;
         return row;
       }
+      const tabsBefore = context.pages().length;
       const wanted = String(step.value || "");
       /* كليك + لصق النص مرة واحدة (insertText) — الترتيب العربي بيفضل سليم
          وبيتولّد حدث إدخال حقيقي، بخلاف fill اللي بعض المواقع بتتجاهله */
@@ -315,6 +319,7 @@ async function runStep(page, step, index) {
           await page.waitForTimeout(2000);
         }
       }
+      await adoptNewTab(context, tabsBefore, null);
       out.url = page.url();
       const note = (got ? "الخانة فيها: " + got.slice(0, 60) + " — " : "الخانة فضيت — ") + out.url;
       const row = record(step, index, { ok: true, ms: Date.now() - started, note: note });
@@ -434,6 +439,20 @@ async function runStep(page, step, index) {
   }
 }
 
+let page = null;
+
+/* بعض المواقع بتفتح النتيجة في تاب جديد — نتنقل عليه ونكمّل فيه */
+async function adoptNewTab(context, before, row) {
+  const pages = context.pages();
+  if (pages.length <= before) return false;
+  const fresh = pages[pages.length - 1];
+  await fresh.waitForLoadState("domcontentloaded").catch(function () {});
+  await fresh.waitForTimeout(600).catch(function () {});
+  page = fresh;
+  if (row) row.note = (row.note ? row.note + " · " : "") + "فتح تاب جديد: " + String(page.url()).slice(0, 80);
+  return true;
+}
+
 async function main() {
   flush("browser-run " + ID + ": بدء");
   const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
@@ -443,7 +462,7 @@ async function main() {
     locale: "ar-EG",
     timezoneId: "Africa/Cairo",
   });
-  const page = await context.newPage();
+  page = await context.newPage();
   const errors = [];
   page.on("pageerror", function (error) { errors.push(String(error.message || error).slice(0, 160)); });
 
