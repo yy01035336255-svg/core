@@ -21,6 +21,7 @@ import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/inde
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
 import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse, modelAccess, beginDeviceCall, endDeviceCall, PLATFORM_TOKEN } from "./tokens.ts";
+import { callMedia, MEDIA_PROVIDERS } from "./media.ts";
 import { isAccessTokenShape, isDeviceTokenShape, TOOLS, denyMessage, usesPartnerKey } from "./token-core.ts";
 import ask from "./ask.ts";
 import { visionRoute } from "./vision.ts";
@@ -704,6 +705,21 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
           provider,
           hint: "مفيش توكن " + provider + " في الخزنة. ضيفه من صفحة المزوّدين أو اطلب إذن استخدام من صاحبه.",
         }, 409);
+      }
+
+      /* مزوّدو المحتوى المدفوع: صور/فيديو/صوت — مسارهم مختلف عن الشات */
+      if (MEDIA_PROVIDERS.indexOf(provider) !== -1) {
+        const media = await callMedia(provider, pick.secret, { prompt, model });
+        await recordUsage(env, pick, caller, {
+          model: media.model || model,
+          charsIn: prompt.length,
+          charsOut: (media.url || media.text || "").length,
+          ok: media.ok,
+        });
+        if (!media.ok) {
+          return routerJson({ error: "media_error", status: media.status, message: media.message }, media.status === 0 ? 502 : Math.min(599, Number(media.status) || 502));
+        }
+        return routerJson({ ok: true, provider, url: media.url || "", text: media.text || "", model: media.model || model });
       }
 
       const answer = await callModel(provider, pick.secret, {
