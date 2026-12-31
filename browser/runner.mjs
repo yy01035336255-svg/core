@@ -496,6 +496,8 @@ async function main() {
   for (let i = 0; i < STEPS.length; i += 1) {
     if (Date.now() - startedAt > MAX_RUN_MS) { out.note = "الوقت خلص (٨ دقايق) — وقفت"; break; }
     const row = await runStep(page, STEPS[i], i);
+    console.log("[" + (i + 1) + "/" + STEPS.length + "] " + row.type + " " + (row.ok ? "OK" : (row.blocked ? "BLOCKED" : "FAIL")) +
+      " " + row.ms + "ms — " + String(row.note || "").slice(0, 160));
     await flush("خطوة " + (i + 1));
     if (out.done) break;
     if (!row.ok) { out.note = out.note || "خطوة فشلت: " + row.label; break; }

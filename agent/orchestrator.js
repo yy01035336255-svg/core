@@ -191,7 +191,7 @@
     "٤) المهام اللي بتعتمد على غيرها تحطّها في needs بأرقام المهام السابقة بس.",
     "٥) متخترعش متطلبات من عندك، ومتضيّعش حاجة طلبها المستخدم.",
     "٦) لو الأمر صغير (سؤال أو مهمة واحدة)، رجّع مهمة واحدة بس.",
-    "٧) tools: اختار من [model, platform, files, read, calc] — platform لجرد المنصة الحقيقي (أدوات، نسخ، صحة، مراحل، تقدم)، files للبناء، read لقراءة صفحة على الويب، calc للحساب.",
+    "٧) tools: اختار من [model, platform, files, read, calc, browser] — platform لجرد المنصة الحقيقي (أدوات، نسخ، صحة، مراحل، تقدم)، files للبناء، read لقراءة صفحة على الويب، calc للحساب، browser لتشغيل متصفح حقيقي يفتح موقع ويدوس ويكتب ويقرا (مدخله أمر عربي بصيغة «افتح …، دوس على …، اقرا»).",
     "٨) أي أمر عن المنصة نفسها (حالتها، أدواتها، صفحاتها، أرقامها، تقرير عنها) يتقسّم ٣-٤ مهام فحص: مهمة للأدوات، مهمة للنسخ والصحة، مهمة للمراحل والتقدم، ومهمة أخيرة للتجميع بتحتاج اللي قبلها. ممنوع مهمة واحدة تشيل الجرد كله.",
     "٩) أي مهمة فيها رقم أو إحصاء عن المنصة: أداة platform هي الطريقة الوحيدة. ممنوع تعتمد على بحث ويب في حاجة عن المنصة نفسها.",
     "١٠) في brief كل مهمة فحص اكتب إن الوكيل ينفّذ أداة platform وياخد الأرقام من نتيجتها بس.",
@@ -217,7 +217,7 @@
       var accept = Array.isArray(task.accept) ? task.accept : (task.accept ? [task.accept] : []);
       var tools = Array.isArray(task.tools) ? task.tools : [];
       tools = tools.map(function (t) { return String(t || "").toLowerCase(); })
-        .filter(function (t, i, arr) { return ["model", "platform", "files", "read", "calc"].indexOf(t) !== -1 && arr.indexOf(t) === i; });
+        .filter(function (t, i, arr) { return ["model", "platform", "files", "read", "calc", "browser"].indexOf(t) !== -1 && arr.indexOf(t) === i; });
       if (tools.indexOf("model") === -1) tools.push("model");
       clean.push({
         id: id,
@@ -867,6 +867,88 @@
     };
   }
 
+  /* ---------- أداة المتصفح: تنفيذ حقيقي على Chromium ----------
+     بتحوّل الطلب العربي لخطوات بمحلّل /agent/browser/plan.js، وتبعتهم
+     للـworker (بجلسة المنصة) اللي بيشغّل المتصفح على GitHub Actions.
+     بترجّع سجل الخطوات زي ما هي — مفيش أي توكن هنا. */
+  var BROWSER_WORKER = "https://core.yy01035336255.workers.dev";
+  var BROWSER_MAX_WAIT_MS = 150000;
+
+  function browserToken() {
+    try {
+      if (root.CoreAuth && typeof root.CoreAuth.session === "function") {
+        var s = root.CoreAuth.session();
+        if (s && s.token) return String(s.token);
+      }
+    } catch (error) { /* تجاهل */ }
+    try {
+      var raw = JSON.parse(root.localStorage.getItem("core.auth.session") || "null");
+      return raw && raw.token ? String(raw.token) : "";
+    } catch (error) { return ""; }
+  }
+
+  function browserSleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  async function toolBrowser(request) {
+    var text = String(request || "").trim();
+    if (!text) return { ok: false, text: "أداة المتصفح محتاجة أمر" };
+    var P = root.CoreBrowserPlan;
+    if (!P) return { ok: false, text: "محلّل أوامر المتصفح مش متحمّل في الصفحة (browser/plan.js)" };
+    var plan = P.plan(text);
+    if (!plan.steps.length) return { ok: false, text: "مش فاهم أمر المتصفح ده: " + clamp(text, 120) + " — اكتبه بصيغة «افتح …، دوس على …، اقرا»" };
+
+    var token = browserToken();
+    if (!token) return { ok: false, text: "محتاج تسجيل دخول المنصة عشان أشغّل المتصفح" };
+
+    var start;
+    try {
+      start = await root.fetch(BROWSER_WORKER + "/browser/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ steps: plan.steps, command: text.slice(0, 500), title: "أمر من الأوركستراتور", confirm: false })
+      });
+    } catch (error) {
+      return { ok: false, text: "نداء المنفّذ فشل: " + ((error && error.message) || error) };
+    }
+
+    var started = await start.json().catch(function () { return {}; });
+    if (start.status === 409) {
+      return { ok: false, text: "الموقع حساس (" + (started.host || "موقع محمي") + ") ومحتاج تأكيد المستر — افتح صفحة المتصفح وأكّد هناك." };
+    }
+    if (!start.ok || !started.id) {
+      return { ok: false, text: "المنفّذ رفض المهمة: " + (started.message || started.error || ("HTTP " + start.status)) };
+    }
+
+    var began = Date.now();
+    var out = null;
+    while (Date.now() - began < BROWSER_MAX_WAIT_MS) {
+      await browserSleep(3000);
+      var res = await root.fetch(BROWSER_WORKER + "/browser/run?id=" + encodeURIComponent(started.id), {
+        headers: { "Authorization": "Bearer " + token },
+        cache: "no-store"
+      }).catch(function () { return null; });
+      if (!res || !res.ok) continue;
+      out = await res.json().catch(function () { return null; });
+      if (!out) continue;
+      if (out.done) break;
+    }
+
+    if (!out) return { ok: false, text: "التشغيل بدأ (" + started.id + ") بس مقدرتش أقرا حالته" };
+    var lines = (out.steps || []).map(function (row) {
+      return (row.i + 1) + ") " + (row.label || row.type) + " → " + (row.blocked ? "محتاج تأكيد" : (row.ok ? "تم" : "فشل")) + (row.note ? " — " + String(row.note).slice(0, 120) : "");
+    });
+    var body = lines.join("\n");
+    var reads = (out.steps || []).filter(function (row) { return row.text; }).map(function (row) { return String(row.text).slice(0, 1200); });
+    var summary = (out.done ? "" : "لسه شغال (المتابعة في صفحة المتصفح) — ") + (body || "مفيش خطوات");
+    return {
+      ok: (out.steps || []).length > 0,
+      text: summary + (reads.length ? "\n\nنص الصفحة:\n" + reads.join("\n---\n") : "") + (out.url ? "\n\nآخر صفحة: " + out.url : ""),
+      runId: started.id
+    };
+  }
+
   function toolbelt(task) {
     var tools = task.tools || ["model"];
     var belt = {};
@@ -874,6 +956,7 @@
     if (tools.indexOf("calc") !== -1) { belt.calc = toolCalc; }
     if (tools.indexOf("files") !== -1) { belt.files = toolFiles; }
     if (tools.indexOf("platform") !== -1) { belt.platform = toolInventory; }
+    if (tools.indexOf("browser") !== -1) { belt.browser = toolBrowser; }
     return belt;
   }
 
