@@ -733,7 +733,9 @@
         msg.className = "pv-msg " + (pr.ok ? "ok" : (pr.wait ? "" : "bad"));
         msg.textContent = pr.msg;
         runBtn.disabled = false;
-        rerender();
+        var st2 = statusOf(p);
+        pill.className = "pv-state " + st2.cls;
+        pill.textContent = st2.text;
         return;
       }
       var k = input.value.trim() || keyOf(p.id);
@@ -753,7 +755,9 @@
       msg.className = "pv-msg " + (res.ok ? "ok" : "bad");
       msg.textContent = res.ok ? ("رد المزوّد: " + res.msg) : res.msg;
       runBtn.disabled = false;
-      rerender();
+      var st3 = statusOf(p);
+      pill.className = "pv-state " + st3.cls;
+      pill.textContent = st3.text;
     });
 
     return c;
