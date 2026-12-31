@@ -57,7 +57,25 @@ const runNo = parseInt(String(process.env.GITHUB_RUN_NUMBER || ""), 10) || 0;
 const prevSameDay = String((prevRel && prevRel.current) || "").indexOf("4." + dayStamp + ".") === 0
   ? (parseInt(String(prevRel.current).split(".")[2], 10) || 0)
   : 0;
-const version = "4." + dayStamp + "." + (runNo > 0 ? runNo : Math.max(buildsToday, prevSameDay) + 1);
+/* محليًا ممنوع نولّد رقم أعلى من اللي اتنشر فعلاً.
+   كان بيحصل: حد يكتب ٩٩٩٩ محليًا، وكل بناء محلي بعده يطلع ١٠٠٠٠،
+   وصفحة /versions/ تعرض إصدار عمره ما اتنشر (٣١/١٢/٢٠٢٦). */
+const isCI = runNo > 0;
+let repoVersion = "";
+try { repoVersion = String((JSON.parse(read("version.json")) || {}).version || ""); } catch (error) { repoVersion = ""; }
+const version = isCI
+  ? ("4." + dayStamp + "." + runNo)
+  : (repoVersion || ("4." + dayStamp + "." + (Math.max(buildsToday, prevSameDay) + 1)));
+
+/* حرس الـCI: لو version.json في المستودع أعلى من رقم تشغيل النهاردة، البناء يفشل */
+if (isCI) {
+  const m = repoVersion.match(/^4\.(\d{8})\.(\d+)$/);
+  if (m && m[1] === dayStamp && parseInt(m[2], 10) > runNo) {
+    console.error("✗ version.json فيه " + repoVersion + " — وده أعلى من رقم التشغيل النهاردة (" + runNo + ").");
+    console.error("  الرقم ده غالبًا اتكتب من بناء محلي. رجّعه لآخر رقم اتنشر قبل ما تدفع.");
+    process.exit(1);
+  }
+}
 /* package.json بياخد نفس رقم البناء — كان واقف على 3.99.3 ومحدش بيحدّثه */
 try {
   const pkg = read("package.json");
@@ -66,7 +84,7 @@ try {
 } catch (error) { console.error("package.json: " + error.message); }
 const changelog = JSON.parse(read("assets/changelog.json"));
 const top = (changelog.entries || [])[0];
-if (!check) {
+if (!check && isCI) {
   if (top && top.pending === true) {
     top.version = version; top.date = todayISO(); delete top.pending;
   } else {
@@ -82,7 +100,7 @@ if (!check) {
     write("versions.json", JSON.stringify(rel, null, 2) + "\n");
   } catch (error) { console.error("versions.json: " + error.message); }
 }
-if (!check && top && top.pending === true) {
+if (!check && isCI && top && top.pending === true) {
   top.version = version;
   top.date = todayISO();
   delete top.pending;
