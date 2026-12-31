@@ -283,13 +283,14 @@ async function runStep(page, step, index) {
         return row;
       }
       const wanted = String(step.value || "");
-      /* كليك + كتابة حقيقية بالكيبورد: بعض المواقع بتتجاهل fill */
+      /* كليك + لصق النص مرة واحدة (insertText) — الترتيب العربي بيفضل سليم
+         وبيتولّد حدث إدخال حقيقي، بخلاف fill اللي بعض المواقع بتتجاهله */
       await field.click({ timeout: 5000 }).catch(function () {});
       await field.fill("").catch(function () {});
-      await field.type(wanted, { delay: 25 }).catch(function () {});
+      await page.keyboard.insertText(wanted).catch(function () {});
       let got = String(await field.inputValue().catch(function () { return ""; }) || "");
       if (!got) {
-        await page.keyboard.type(wanted, { delay: 25 });
+        await field.fill(wanted).catch(function () {});
         got = String(await field.inputValue().catch(function () { return ""; }) || "");
       }
       if (step.submit) {
@@ -301,8 +302,17 @@ async function runStep(page, step, index) {
           const submitBtn = page.locator('button[type=submit]:visible, input[type=submit]:visible, button:has-text("بحث"):visible, button:has-text("Search"):visible').first();
           if (await submitBtn.count().catch(function () { return 0; })) {
             await submitBtn.click({ timeout: 5000 }).catch(function () {});
-            await page.waitForTimeout(1800);
+            await page.waitForTimeout(1500);
           }
+        }
+        if (page.url() === before) {
+          /* آخر حل: نبعت الفورم نفسه زي ما المتصفح بيعمل */
+          await field.evaluate(function (el) {
+            var form = el.form || (el.closest && el.closest("form"));
+            if (!form) return;
+            if (form.requestSubmit) form.requestSubmit(); else form.submit();
+          }).catch(function () {});
+          await page.waitForTimeout(2000);
         }
       }
       out.url = page.url();
