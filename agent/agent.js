@@ -565,7 +565,8 @@
   function wiringProblem(html) {
     var h = String(html || "");
     var js = (h.match(/<script[\s\S]*?<\/script>/gi) || []).join("\n");
-    if (!js) return "مفيش سكربت";
+    /* لو الوسم مش مقفول بنستعمل الصفحة كلها بدل ما نبلّغ غلط */
+    if (!js) js = h;
     var ids = (js.match(/getElementById\(\s*['"]([^'"]+)['"]\s*\)/g) || []).map(function (s) {
       return s.replace(/[\s\S]*\(\s*['"]/, "").replace(/['"]\s*\)$/, "");
     });
