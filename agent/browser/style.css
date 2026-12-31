@@ -76,7 +76,7 @@ body.br-page{
 .br-step[data-state="bad"] .br-step__i{background:var(--br-danger);color:#fff;border-color:var(--br-danger)}
 .br-step[data-state="blocked"]{border-color:var(--br-warn);background:#fff8ec}
 .br-step[data-state="blocked"] .br-step__i{background:var(--br-warn);color:#fff;border-color:var(--br-warn)}
-.br-step__note{margin:6px 0 0;font-size:.8rem;color:var(--br-muted);word-break:break-word}
+.br-step__note{margin:6px 0 0;font-size:.8rem;color:var(--br-muted);overflow-wrap:anywhere;word-break:break-word}
 .br-step__text{
   margin:8px 0 0;font-size:.8rem;background:#fff;border:1px solid var(--br-line);
   border-radius:10px;padding:8px 10px;white-space:pre-wrap;max-height:190px;overflow:auto;
