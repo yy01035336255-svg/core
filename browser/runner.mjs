@@ -282,7 +282,16 @@ async function runStep(page, step, index) {
         out.done = true;
         return row;
       }
-      await field.fill(String(step.value || ""));
+      const wanted = String(step.value || "");
+      /* كليك + كتابة حقيقية بالكيبورد: بعض المواقع بتتجاهل fill */
+      await field.click({ timeout: 5000 }).catch(function () {});
+      await field.fill("").catch(function () {});
+      await field.type(wanted, { delay: 25 }).catch(function () {});
+      let got = String(await field.inputValue().catch(function () { return ""; }) || "");
+      if (!got) {
+        await page.keyboard.type(wanted, { delay: 25 });
+        got = String(await field.inputValue().catch(function () { return ""; }) || "");
+      }
       if (step.submit) {
         const before = page.url();
         await field.press("Enter");
@@ -297,7 +306,8 @@ async function runStep(page, step, index) {
         }
       }
       out.url = page.url();
-      const row = record(step, index, { ok: true, ms: Date.now() - started, note: out.url });
+      const note = (got ? "الخانة فيها: " + got.slice(0, 60) + " — " : "الخانة فضيت — ") + out.url;
+      const row = record(step, index, { ok: true, ms: Date.now() - started, note: note });
       row.shot = await shot(page, index);
       return row;
     }
