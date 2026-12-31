@@ -84,7 +84,12 @@ function apiStatus(tool) {
   if (!hit) return { status: "مش متفحوص", why: "الفحص الحي ملقاش رد للمسار " + ep, code: null };
   if (hit.status === 200) return { status: "شغال", why: "رد 200 من " + ep, code: 200 };
   if (hit.status === 401 || hit.status === 403) return { status: "شغال (بيحتاج تسجيل دخول)", why: "رد " + hit.status + " — المسار موجود وبيرفض اللي مش داخل", code: hit.status };
-  if (hit.status === 503) return { status: "محتاج مفتاح", why: "رد 503 — مفيش مفتاح مزوّد شغّال", code: 503 };
+  if (hit.status === 503) {
+    const off = /service_off/.test(hit.body || "");
+    return off
+      ? { status: "موقوف", why: "رد 503 service_off — الخدمة مقفولة من إعدادات المنصة", code: 503 }
+      : { status: "محتاج مفتاح", why: "رد 503 — مفيش مفتاح مزوّد شغّال", code: 503 };
+  }
   if (hit.status === 404) return { status: "مش متوصّل", why: "رد 404 — المسار مش موجود على الـworker المنشور", code: 404 };
   return { status: "فيه مشكلة", why: "رد " + (hit.status || hit.error || "؟"), code: hit.status };
 }
@@ -182,6 +187,7 @@ const counts = {
   apis: count((r) => r.kind === "API"),
   not_ready: count((r) => r.status === "مش جاهز" || r.status === "مش متوصّل"),
   needs_key: count((r) => r.status === "محتاج مفتاح"),
+  switched_off: count((r) => r.status === "موقوف"),
   gated: count((r) => r.status.includes("تسجيل دخول")),
   broken: count((r) => r.status === "فيه مشكلة"),
   unprobed: count((r) => r.status === "مش متفحوص"),
