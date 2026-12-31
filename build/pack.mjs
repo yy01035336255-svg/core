@@ -78,6 +78,9 @@ if (existsSync(builtAssets)) {
        مستقل لأنها مش بتحمّل الباندل. لو اتشال من dist بيبقى 404 والإيجنت
        مايظهرش برّه اللوحة. */
     if (name === "agentbar.js") continue;
+    /* chat-quick.js: طبقة التحية والبحث في شات المنصة — بتحمّلها index.html
+       كملف مستقل، فلو اتشالت من dist بتبقى 404 والشات بيرجع لسلوك app.js. */
+    if (name === "chat-quick.js") continue;
     /* boot.js و extras.js: كانوا سكربتات مضمّنة في index.html واتنقلوا لملفات
        عشان CSP من غير unsafe-inline — لازم يتنشروا مع الباندل، وإلا 404
        والصفحة تفتح ناقصة. */
