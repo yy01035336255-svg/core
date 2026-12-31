@@ -124,7 +124,7 @@ const CSP = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self' https:",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://accounts.google.com https://apis.google.com https://www.gstatic.com",
+  "script-src 'self' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://accounts.google.com https://apis.google.com https://www.gstatic.com",
   "style-src 'self' 'unsafe-inline' https:",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
@@ -134,14 +134,6 @@ const CSP = [
   "worker-src 'self' blob:",
   "manifest-src 'self'",
 ].join("; ");
-
-/* نفس السياسة من غير 'unsafe-inline' للسكربتات: أي HTML محقون مايقدرش
-   يشغّل سكربت مضمّن. الصفحات اللي لسه فيها سكربت مضمّن (academy-admin ·
-   studio · hub) بتاخد السياسة القديمة لحد ما تتنقل لملفات. */
-const CSP_NO_INLINE = CSP.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'");
-
-/* مجلدات لسه فيها سكربتات مضمّنة — بتاخد السياسة القديمة */
-const INLINE_PAGE_DIRS = ["academy-admin", "studio", "hub"];
 
 /* الميكروفون والكاميرا والموقع مسموحين للصفحة نفسها بس (فيها إدخال صوتي)،
    والباقي مقفول. */
@@ -282,14 +274,6 @@ async function deliver(path: string, req: Request, ctx?: any): Promise<Response>
   }
 
   const headers = baseHeaders();
-  /* الداشبورد وكل الصفحات (ما عدا اللي لسه فيها سكربت مضمّن) بتاخد سياسة
-     من غير unsafe-inline للسكربتات. */
-  const seg = path.split("/")[0];
-  if (INLINE_PAGE_DIRS.indexOf(seg) !== -1) {
-    headers.set("Content-Security-Policy", CSP);
-  } else {
-    headers.set("Content-Security-Policy", CSP_NO_INLINE);
-  }
   headers.set("Content-Type", type);
   headers.set("Cache-Control", cacheControlFor(path));
   /* المواقع المنشورة بتتخدم من نفس أصل اللوحة، وتوكن الجلسة في localStorage.

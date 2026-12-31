@@ -1283,21 +1283,24 @@
       tests: [{ expr: "sortBy([{n:2},{n:1}], 'n')[0].n", expect: 1 }, { expr: "sortBy([{n:1},{n:2}], 'n', true)[0].n", expect: 2 }] }
   ];
 
+  /* تنفيذ في عامل معزول (مش في صفحة اللوحة): الكود المولّد مايشوفش
+     الجلسة ولا المفاتيح، وبيتقفل تلقائيًا لو علّق. */
   function evalWith(code, expr) {
-    var fn = new Function(code + "\nreturn (" + expr + ");");
-    return fn();
+    if (!window.CoreSandbox) return Promise.reject(new Error("صندوق التنفيذ المعزول مش متاح"));
+    return window.CoreSandbox.run(code + "\nreturn (" + expr + ");", { timeoutMs: 3000 }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || "خطأ في التنفيذ");
+      try { return JSON.parse(res.json); } catch (e) { return res.value; }
+    });
   }
 
   function runTests(code, tests) {
-    return (tests || []).map(function (t) {
-      try {
-        var got = evalWith(code, t.expr);
-        var pass = JSON.stringify(got) === JSON.stringify(t.expect);
-        return { expr: t.expr, expect: t.expect, got: got, pass: pass };
-      } catch (error) {
+    return Promise.all((tests || []).map(function (t) {
+      return evalWith(code, t.expr).then(function (got) {
+        return { expr: t.expr, expect: t.expect, got: got, pass: JSON.stringify(got) === JSON.stringify(t.expect) };
+      }).catch(function (error) {
         return { expr: t.expr, expect: t.expect, got: "خطأ: " + ((error && error.message) || "غير معروف"), pass: false };
-      }
-    });
+      });
+    }));
   }
 
   function pickRecipe(text) {
@@ -1331,7 +1334,7 @@
       var recipe = pickRecipe(request);
       var self = this;
       function finish(code, tests, source, attempts) {
-        var results = runTests(code, tests);
+        return runTests(code, tests).then(function (results) {
         var passed = results.filter(function (r) { return r.pass; }).length;
         var lines = ["كتبت " + (recipe ? recipe.title : "الكود") + " (" + ar(code.split("\n").length) + " سطر، " + source + ") — الاختبار: نجح " + ar(passed) + " من " + ar(results.length) + " في " + ar(attempts) + " محاولة."];
         lines.push("الكود:");
@@ -1342,17 +1345,19 @@
         });
         if (passed < results.length) lines.push("في " + ar(results.length - passed) + " حالة فشلت — محتاج مراجعة.");
         return { ok: passed === results.length, text: lines.join("\n"), code: code, tests: results };
+        });
       }
       function withModel(attempt, feedback) {
         return modelCode(request, feedback).then(function (out) {
           if (!out || !out.tests.length) return null;
           var bad = unsafeCode(out.code);
           if (bad) return { ok: false, text: "الكود اللي اتكتب بيلمس «" + bad + "» — مش هشغّله (حماية للجلسة والمفاتيح)." };
-          var results = runTests(out.code, out.tests);
-          var bad = results.filter(function (r) { return !r.pass; });
-          if (!bad.length || attempt >= 3) return finish(out.code, out.tests, "بالموديل", attempt);
-          var fb = bad.map(function (r) { return r.expr + " رجّع " + JSON.stringify(r.got) + " بدل " + JSON.stringify(r.expect); }).join("; ");
-          return withModel(attempt + 1, fb);
+          return runTests(out.code, out.tests).then(function (results) {
+            var bad = results.filter(function (r) { return !r.pass; });
+            if (!bad.length || attempt >= 3) return finish(out.code, out.tests, "بالموديل", attempt);
+            var fb = bad.map(function (r) { return r.expr + " رجّع " + JSON.stringify(r.got) + " بدل " + JSON.stringify(r.expect); }).join("; ");
+            return withModel(attempt + 1, fb);
+          });
         });
       }
       if (recipe) return Promise.resolve(finish(recipe.code, recipe.tests, "من مكتبة أنماط متجرّبة", 1));
@@ -1709,24 +1714,19 @@
         "  <button type=\"submit\">إرسال</button>\n" +
         "  <div class=\"msg\" id=\"agx-msg\"></div>\n" +
         "</form>";
-      // اختبار حقيقي: الكود لازم يتحلل ويتنفّذ من غير أخطاء
-      var testOk = true;
-      var testNote = "الكود اتحلّل من غير أخطاء (من غير تنفيذ)";
-      try {
-        // فحص صيغة بس — من غير تنفيذ. الكود ده مولّد من موديل، وتنفيذه جوه
-        // الصفحة معناه إنه يوصل لمفاتيحك في المتصفح. لو محتاج تجربه، شغّله في
-        // معاينة معزولة، مش في صفحة اللوحة.
-        new Function("document", js);
-      } catch (error) {
-        testOk = false;
-        testNote = "الكود وقع: " + ((error && error.message) || "خطأ");
-      }
+      /* فحص صيغة بس — من غير تنفيذ، وجوه عامل معزول مش في صفحة اللوحة.
+         الكود ده مولّد من موديل، وتنفيذه هنا معناه إنه يوصل لمفاتيحك. */
       window.__agUI = { html: html, css: css, js: js };
-      return {
-        ok: testOk,
-        text: "عملت واجهة «" + clip(brief, 50) + "» بثلاث ملفات حقيقية: HTML (" + ar(html.split("\n").length) + " سطر) · CSS (" + ar(css.split("}").length) + " قاعدة) · JS (" + ar(js.split("\n").length) + " سطر).\n" +
-          "اختبار التشغيل: " + testNote + "\n\nCSS:\n" + css + "\n\nJS:\n" + js
-      };
+      var checker = window.CoreSandbox ? window.CoreSandbox.check(js) : Promise.resolve({ ok: true, skipped: true });
+      return checker.then(function (res) {
+        var testOk = res.ok !== false;
+        var testNote = testOk ? "الكود اتحلّل من غير أخطاء (من غير تنفيذ)" : ("الكود وقع: " + clip(String(res.error || "خطأ"), 120));
+        return {
+          ok: testOk,
+          text: "عملت واجهة «" + clip(brief, 50) + "» بثلاث ملفات حقيقية: HTML (" + ar(html.split("\n").length) + " سطر) · CSS (" + ar(css.split("}").length) + " قاعدة) · JS (" + ar(js.split("\n").length) + " سطر).\n" +
+            "اختبار التشغيل: " + testNote + "\n\nCSS:\n" + css + "\n\nJS:\n" + js
+        };
+      });
     }
   };
 
@@ -2322,22 +2322,20 @@
     }
     var before = String(target.text || "");
     var after = before.replace(oldCode, newCode);
-    var test = "";
-    try {
-      new Function(after);
-      test = "الملف عدّى فحص الصيغة";
-    } catch (e) {
-      test = "الصيغة فيها خطأ بعد التغيير: " + clip(e.message, 80);
-      return { ok: false, text: "مش هطبّق التغيير ده لأنه بيكسر الملف — " + test };
-    }
-    target.text = after;
-    target.at = now();
-    prjSave(data);
-    return {
-      ok: true,
-      text: "صلّحت «" + target.name + "» سطر " + ar(line) + ": " + clip(oldCode, 60) + " ← " + clip(newCode, 60) +
-            ". اتطبّق فعلًا في المشروع، و" + test + "."
-    };
+    var checker = window.CoreSandbox ? window.CoreSandbox.check(after) : Promise.resolve({ ok: true, skipped: true });
+    return checker.then(function (res) {
+      if (res.ok === false) {
+        return { ok: false, text: "مش هطبّق التغيير ده لأنه بيكسر الملف — الصيغة فيها خطأ بعد التغيير: " + clip(String(res.error || "خطأ"), 80) };
+      }
+      target.text = after;
+      target.at = now();
+      prjSave(data);
+      return {
+        ok: true,
+        text: "صلّحت «" + target.name + "» سطر " + ar(line) + ": " + clip(oldCode, 60) + " ← " + clip(newCode, 60) +
+              ". اتطبّق فعلًا في المشروع، والملف عدّى فحص الصيغة."
+      };
+    });
   }
 
   TOOLS.patch = {

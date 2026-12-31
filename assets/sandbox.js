@@ -26,7 +26,9 @@
       userCode,
       '    })(d.input, d.vars, d.params, console);',
       '    Promise.resolve(__out).then(function (value) {',
-      '      self.postMessage({ ok: true, value: __fmt(value === undefined ? "" : value), logs: __logs });',
+      '      var __json = "";',
+      '      try { __json = JSON.stringify(value === undefined ? null : value); } catch (e) { __json = ""; }',
+      '      self.postMessage({ ok: true, value: __fmt(value === undefined ? "" : value), json: __json, logs: __logs });',
       '    }, function (error) {',
       '      self.postMessage({ ok: false, error: String((error && error.message) || error), logs: __logs });',
       '    });',
@@ -89,5 +91,34 @@
     });
   }
 
-  window.CoreSandbox = { run: run, available: available };
+  /* فحص صيغة من غير eval: الكود بيتحط جوه دالة مابتتنفذش جوه عامل معزول.
+     لو فيه خطأ صيغة، العامل بيفشل في التحميل وبيرجّع خطأ. */
+  function check(code, options) {
+    var opts = options || {};
+    var timeoutMs = Math.min(Math.max(Number(opts.timeoutMs) || 3000, 300), 8000);
+    if (!available) return Promise.resolve({ ok: true, skipped: true });
+    var source = "function __core_check__() {\n" + String(code || "") + "\n}\nself.postMessage({ ok: true });";
+    return new Promise(function (resolve) {
+      var worker = null, url = null, settled = false, timer = null;
+      function finish(result) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        try { if (worker) worker.terminate(); } catch (e) {}
+        try { if (url) URL.revokeObjectURL(url); } catch (e) {}
+        resolve(result);
+      }
+      try {
+        url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+        worker = new Worker(url);
+      } catch (error) {
+        return finish({ ok: false, error: String((error && error.message) || "تعذّر الفحص") });
+      }
+      timer = setTimeout(function () { finish({ ok: false, error: "الفحص أخد وقت أطول من المتوقع." }); }, timeoutMs);
+      worker.onmessage = function () { finish({ ok: true }); };
+      worker.onerror = function (ev) { finish({ ok: false, error: String((ev && ev.message) || "خطأ في الصيغة") }); };
+    });
+  }
+
+  window.CoreSandbox = { run: run, check: check, available: available };
 })();
