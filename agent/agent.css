@@ -50,3 +50,19 @@ body.ag-page{margin:0;background:var(--my-bg,#f7f7f5);color:var(--my-ink,#16211d
 .ag-keyrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;padding:7px 0;border-bottom:1px solid var(--my-line)}
 .ag-keyrow:last-child{border-bottom:0}
 .ag-keyrow .ag-hint{margin:0}
+
+/* ---------- خانة الكتابة ثابتة، والمحادثة هي اللي بتتحرك (طلب مستر يوسف ٣١/١٢) ---------- */
+.ag-chat{min-height:0}
+.ag-msgs{flex:1;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:thin}
+.ag-compose{position:sticky;bottom:0;z-index:6;background:var(--my-surface,#fff);border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+.ag-nav--assistant{font:inherit;font-weight:800;border:1px solid var(--my-line,#e2e6e3);background:var(--my-surface,#fff);color:inherit;border-radius:999px;padding:6px 12px;cursor:pointer}
+@media(max-width:859px){
+  body.ag-page{height:100dvh;overflow:hidden}
+  .ag-wrap{height:100dvh;min-height:0;grid-template-rows:auto 1fr;padding-bottom:0}
+  .ag-chat{height:100%;max-height:none}
+  .ag-side{display:none}
+  .ag-compose{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:860px){
+  .ag-chat{height:calc(100dvh - 130px);max-height:760px}
+}

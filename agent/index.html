@@ -15,6 +15,7 @@
 
   <div class="ag-nav" id="ag-nav">
     <button type="button" data-ag-view="chat" class="ag-nav--on">💬 المحادثة</button>
+    <button type="button" id="ag-assistant-btn" class="ag-nav--assistant" aria-controls="ag-input"><span data-assistant-word>المساعد</span> 🎙</button>
     <button type="button" data-ag-view="plan">🗒 الخطة</button>
     <button type="button" data-ag-view="models">⚙️ الموديلات</button>
     <button type="button" id="ag-nav-back" hidden>→ رجوع</button>
@@ -103,6 +104,7 @@
 </div>
 
 <script>window.CORE_ORB_OFF = true;</script>
+<script src="../shared/assistant-word.js"></script>
 <script src="../shared/auth.js?v=1.0.4"></script>
 <script src="../shared/shell.js?v=1.0.4"></script>
 <script src="../shared/tenancy.js?v=1.0.4"></script>
@@ -117,5 +119,22 @@
 <script src="app.js?v=1.0.1"></script>
 
 
+<script>
+/* زرار المساعد في صفحة الإيجنت: بيركّز على خانة الكتابة على طول،
+   والصفحة نفسها مبتتحركش — المحادثة هي اللي بتتحرك. */
+(function () {
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    if (!target.closest("#ag-assistant-btn")) return;
+    event.preventDefault();
+    var input = document.getElementById("ag-input");
+    if (!input) return;
+    try { input.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    input.focus();
+    if (!input.value) input.placeholder = "اكتب للمساعد…";
+  });
+})();
+</script>
 </body>
 </html>
