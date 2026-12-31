@@ -92,7 +92,7 @@
   }
 
   function hideAllChips() {
-    var ids = ["me-chip", "access-chip", "platform-chip", "mine-count", "incoming-count", "outgoing-count", "vault-count", "members-count", "projects-count", "usage-window"];
+    var ids = ["me-chip", "access-chip", "platform-chip", "mine-count", "incoming-count", "outgoing-count", "vault-count", "members-count", "projects-count", "usage-window", "devices-count", "calls-count"];
     for (var i = 0; i < ids.length; i++) setChip(ids[i], "", "");
     /* السطور اللي بتبدأ بـ«...» لحد ما البيانات تيجي — بنخفيها بدل ما تبان كأنها لسه بتحمّل */
     var metas = ["me-line", "access-meta"];
@@ -189,6 +189,122 @@
     button.disabled = already;
     button.addEventListener("click", function () { requestToken("platform:gemini", "gemini", "مفتاح المنصة"); });
     actions.appendChild(button);
+  }
+
+  /* ---------- توكنات الأجهزة ---------- */
+  function reasonLabel(code) {
+    if (code === "scope_denied") return "التوكن مش مسموح له بالأداة دي";
+    if (code === "tool_not_found") return "المسار ده مش أداة متاحة لتوكنات الأجهزة";
+    if (code === "revoked") return "التوكن ملغي";
+    if (code === "expired") return "التوكن منتهي";
+    if (code === "invalid") return "التوكن مش معروف";
+    return code;
+  }
+
+  function renderDeviceForm() {
+    var box = $("device-tools");
+    box.innerHTML = "";
+    var tools = (state && state.tools) || [];
+    tools.forEach(function (tool) {
+      var label = el("label", "check");
+      var input = el("input");
+      input.type = "checkbox";
+      input.value = tool.id;
+      label.title = tool.method + " " + tool.path;
+      label.appendChild(input);
+      label.appendChild(el("span", null, tool.name));
+      box.appendChild(label);
+    });
+
+    var select = $("device-days");
+    select.innerHTML = "";
+    ((state && state.durations) || []).forEach(function (item) {
+      var option = el("option", null, item.label);
+      option.value = String(item.days);
+      select.appendChild(option);
+    });
+    if (select.options.length) select.value = "30";
+
+    var all = $("device-all");
+    all.checked = false;
+    all.onchange = function () { syncAllTools(all.checked); };
+  }
+
+  function syncAllTools(on) {
+    var boxes = $("device-tools").querySelectorAll("input[type=checkbox]");
+    for (var i = 0; i < boxes.length; i++) {
+      boxes[i].checked = !!on;
+      boxes[i].disabled = !!on;
+    }
+  }
+
+  function chosenScopes() {
+    if ($("device-all").checked) return ["*"];
+    var boxes = $("device-tools").querySelectorAll("input[type=checkbox]");
+    var out = [];
+    for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) out.push(boxes[i].value);
+    return out;
+  }
+
+  function renderDevices() {
+    var box = $("devices");
+    box.innerHTML = "";
+    var rows = (state && state.devices) || [];
+    setChip("devices-count", rows.length ? rows.length + " توكن" : "مفيش", "ghost");
+    if (!rows.length) {
+      box.appendChild(empty("لسه مفيش توكن جهاز. اختار الأدوات والمدة من فوق واضغط «ولّد التوكن»."));
+      return;
+    }
+
+    rows.forEach(function (row) {
+      var card = el("div", "row");
+      var top = el("div", "row-top");
+      top.appendChild(el("span", "row-name", row.label || "جهاز"));
+      var kind = row.status === "active" ? "on" : row.status === "expired" ? "wait" : "off";
+      var text = row.status === "active" ? "شغال" : row.status === "expired" ? "منتهي" : "ملغي";
+      top.appendChild(chip(text, kind));
+      card.appendChild(top);
+      card.appendChild(el("p", "row-meta", row.scopes_label + " · آخر ٤ حروف " + (row.hint || "…") + " · " + (row.uses || 0) + " نداء"));
+      var line = [row.expires_at ? "ينتهي " + fmtDate(row.expires_at) : "دايم — لحد ما تلغيه"];
+      if (row.last_used_at) line.push("آخر استخدام " + fmtDate(row.last_used_at));
+      card.appendChild(el("p", "row-meta", line.join(" · ")));
+      if (row.status === "active") {
+        var actions = el("div", "row-actions");
+        var revoke = el("button", "btn danger small", "شيل التوكن");
+        revoke.type = "button";
+        revoke.addEventListener("click", function () { revokeDevice(row.id, row.label); });
+        actions.appendChild(revoke);
+        card.appendChild(actions);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  /* ---------- سجل الاستخدام ---------- */
+  function renderCalls() {
+    var box = $("calls");
+    box.innerHTML = "";
+    var rows = (state && state.calls) || [];
+    setChip("calls-count", rows.length ? rows.length + " نداء" : "مفيش", "ghost");
+    if (!rows.length) {
+      box.appendChild(empty("مفيش نداءات مسجلة لسه. أول ما توكن جهاز يشتغل، بيتسجل هنا بالوقت والأداة والنتيجة."));
+      return;
+    }
+
+    rows.forEach(function (row) {
+      var card = el("div", "row");
+      var top = el("div", "row-top");
+      top.appendChild(el("span", "row-name", (row.tool || "مسار غير معروف") + (row.method ? " · " + row.method : "")));
+      top.appendChild(chip(row.ok ? "نجح" : "فشل " + (row.status || ""), row.ok ? "on" : "off"));
+      card.appendChild(top);
+      var who = row.device_label ? row.device_label + (row.hint ? " " + row.hint : "") : (row.who || "—");
+      var line = [who, fmtDate(row.at)];
+      if (row.path) line.push(row.path);
+      if (row.ms) line.push(row.ms + " م.ث");
+      card.appendChild(el("p", "row-meta", line.join(" · ")));
+      if (!row.ok && row.reason) card.appendChild(el("p", "row-note", reasonLabel(row.reason)));
+      box.appendChild(card);
+    });
   }
 
   /* ---------- توكناتي ---------- */
@@ -522,6 +638,9 @@
   function renderAll() {
     fillProviders();
     renderMe();
+    renderDeviceForm();
+    renderDevices();
+    renderCalls();
     renderPlatform();
     renderMine();
     renderIncoming();
@@ -634,6 +753,30 @@
     } catch (error) { banner("مش اتحفظوا: " + error.message, "err"); }
   }
 
+  async function createDevice(label, days, scopes) {
+    banner("");
+    try {
+      var res = await api("/api/tokens/device-new", {
+        method: "POST",
+        body: JSON.stringify({ label: label, days: Number(days), scopes: scopes }),
+      });
+      if (res && res.access_token) {
+        showOnce(res.access_token, "توكن «" + (label || "الجهاز") + "» — هيظهر مرة واحدة بس، انسخه دلوقتي");
+      }
+      toast("التوكن اتولّد");
+      $("device-label").value = "";
+      await load();
+    } catch (error) { banner("مش اتولّد: " + error.message, "err"); }
+  }
+
+  async function revokeDevice(id, label) {
+    try {
+      await api("/api/tokens/device-revoke", { method: "POST", body: JSON.stringify({ device_id: id }) });
+      toast("التوكن اتشال: " + (label || id));
+      await load();
+    } catch (error) { banner("مش اتشال: " + error.message, "err"); }
+  }
+
   function enterWithToken(value) {
     var token = String(value || "").trim();
     if (!/^pk_[A-Za-z0-9_-]{24,64}$/.test(token)) { banner("التوكن مش بالشكل الصح — لازم يبدأ بـ pk_", "err"); return; }
@@ -663,6 +806,10 @@
       addToken(provider, $("add-label").value, $("add-value").value);
     });
     $("rotate-btn").addEventListener("click", rotate);
+    $("device-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      createDevice($("device-label").value.trim(), $("device-days").value, chosenScopes());
+    });
     $("token-once-copy").addEventListener("click", function () {
       var value = $("token-once").getAttribute("data-token") || "";
       toast(copyText(value) ? "اتنسخ" : "انسخه بإيدك");
