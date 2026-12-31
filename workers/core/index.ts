@@ -3,7 +3,7 @@ import { whoami } from "../_shared/auth.ts";
 import type { FirebaseUser } from "../_shared/auth.ts";
 import { hit, peek, tooMany } from "../_shared/ratelimit.ts";
 import { appUserId } from "../_shared/owner.ts";
-import { clientIp, json as sharedJson, preflight } from "../_shared/http.ts";
+import { clientIp, json as sharedJson, preflight, tightenCors } from "../_shared/http.ts";
 import readlink from "../readlink/index.ts";
 import * as a11y from "../a11y/index.ts";
 import jobs, { runQueue, syncDailyReport } from "../jobs/index.ts";
@@ -379,8 +379,7 @@ function passesWithAccessToken(req: Request, pathname: string): boolean {
   return isAccessTokenShape(bearer);
 }
 
-export default {
-  async fetch(req: Request, env: Env, exec?: any): Promise<Response> {
+async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response> {
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/+/, "").split("/");
     const route = parts[0];
@@ -804,11 +803,11 @@ export default {
     if (route === "automation") return await routeGuard("automation", () => automationEngine(req, env, ctx));
 
     return routerJson({ error: "not_found", route }, 404);
-  },
+}
 
-  /* ---------- الـcron: كل دقيقة ----------
-     بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
-  async scheduled(event: any, env: Env, ctx: any): Promise<void> {
+/* ---------- الـcron: كل دقيقة ----------
+   بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
+async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
     /* كل خطوة لوحدها: فشل واحدة مش بيوقف التانية، والسبب بيتسجل باسم
        العملية عشان اللوج يقول إيه اللي وقع بالظبط (خصوصًا quota_exhausted). */
     const step = async (name: string, fn: () => Promise<unknown>) => {
@@ -851,5 +850,11 @@ export default {
     };
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
     else await run();
-  },
+}
+
+export default {
+  /* كل رد بيمر من هنا: المسارات الحساسة بتفقد نجمة CORS (tightenCors). */
+  fetch: (req: Request, env: Env, exec?: any) =>
+    handleFetch(req, env, exec).then((res) => tightenCors(req, res)),
+  scheduled: handleScheduled,
 };
