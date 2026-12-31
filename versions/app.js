@@ -16,6 +16,12 @@
         var notes = it.notes || [];
         return notes.length > 0 && notes.every(function (n) { return AUTO.test(n); });
       }
+      /* رقم مستحيل: ٤.٢٠٢٦١٢٣١.٩٩٩٩ اتحط من بناء محلي غلط، وعمره ما اتنشر.
+         بنخفي صفوفه الفاضية، ولو فيه نوت حقيقية بنعرض الصف بالكوميت بدل الرقم (٣١/١٢/٢٠٢٦). */
+      function bogus(it) {
+        var m = String(it.version || "").match(/^\d+\.\d+\.(\d+)$/);
+        return !!m && parseInt(m[1], 10) >= 9000;
+      }
       var hiddenCount = 0;
       var showAll = false;
 
@@ -24,10 +30,13 @@
       hiddenCount = 0;
       items.forEach(function (it, i) {
         var auto = isAuto(it) && i > 0;
-        if (auto) { hiddenCount++; if (!showAll) return; }
+        var bad = bogus(it) && i > 0;
+        if (bad && auto) { hiddenCount++; if (!showAll) return; }
         var row = el("div", "row" + (i === 0 ? " cur" : ""));
         var hd = el("div", "hd");
-        hd.appendChild(el("span", "v", "v" + it.version));
+        var shownVersion = (bad && it.commit) ? ("كوميت " + String(it.commit).slice(0, 7)) : ("v" + it.version);
+        hd.appendChild(el("span", "v", shownVersion));
+        if (bad) { var wrong = el("span", "tag tag--warn", "رقم غلط"); wrong.title = "الرقم " + it.version + " اتكتب من بناء محلي بالغلط وعمره ما اتنشر — الكوميت " + String(it.commit || "").slice(0, 7) + " حقيقي"; hd.appendChild(wrong); }
         if (i === 0) hd.appendChild(el("span", "tag", "الحالية"));
         hd.appendChild(el("span", "at", it.at || ""));
         row.appendChild(hd);
