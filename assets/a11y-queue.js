@@ -203,7 +203,7 @@
 
     /* ---------- لوحة الخطة والتنفيذ ---------- */
     var planBox = el("div");
-    planBox.style.cssText = "background:#FFFDF7;border:1px solid #EEE0B8;border-radius:12px;padding:12px;margin-bottom:12px";
+    planBox.style.cssText = "background:#FFFDF7;border:1px solid #EEE0B8;border-radius:12px;padding:12px;margin-bottom:12px;min-width:0;max-width:100%;box-sizing:border-box";
     var planTitle = el("div", null, "خطّط أمرك بجملة واحدة");
     planTitle.style.cssText = "font-size:13.5px;font-weight:700;color:#2B2617;margin-bottom:6px";
     planBox.appendChild(planTitle);
@@ -458,14 +458,16 @@
       state.devs.forEach(function (d) {
         var id = d.device_id || d.id || d._id || "";
         var card = el("div");
-        card.style.cssText = "background:#FFFDF7;border:1px solid #F0E6CC;border-radius:12px;padding:10px 12px";
+        /* min-width:0 عشان الكارت مايمدّش الصفحة لما اسم الجهاز يبقى طويل (٣١/١٢/٢٠٢٦) */
+        card.style.cssText = "background:#FFFDF7;border:1px solid #F0E6CC;border-radius:12px;padding:10px 12px;min-width:0;max-width:100%;box-sizing:border-box";
         var top = el("div");
-        top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px";
+        top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap";
         var nm = el("div");
+        nm.style.cssText = "min-width:0;flex:1 1 auto";
         var t1 = el("div", null, d.name || d.label || id || "جهاز");
         t1.style.cssText = "font-size:13px;font-weight:700;color:#15171A";
         var t2 = el("div", null, (id || "") + (d.last_seen ? " · " + clock(d.last_seen) : ""));
-        t2.style.cssText = "font-size:11px;color:#5C6470;direction:ltr;text-align:right";
+        t2.style.cssText = "font-size:11px;color:#5C6470;direction:ltr;text-align:right;overflow-wrap:anywhere;word-break:break-all";
         nm.appendChild(t1); nm.appendChild(t2);
         top.appendChild(nm);
         var swWrap = el("label");
