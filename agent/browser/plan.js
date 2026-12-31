@@ -67,7 +67,7 @@
       if ((m = clause.match(VERBS.open))) {
         var target = stripQuotes(m[1]).replace(/[.،]$/, "");
         if (looksUrl(target)) steps.push({ type: "goto", url: target });
-        else steps.push({ type: "goto", url: "https://duckduckgo.com/html/?q=" + encodeURIComponent(target) });
+        else steps.push({ type: "goto", url: "https://www.bing.com/search?q=" + encodeURIComponent(target) });
         return;
       }
       if ((m = clause.match(VERBS.typeIn))) {
