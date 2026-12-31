@@ -282,6 +282,13 @@ async function deliver(path: string, req: Request, ctx?: any): Promise<Response>
   if (path.indexOf("files/published/") === 0) {
     headers.set("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-forms allow-modals");
   }
+  /* الصفحات المنشورة بقت في أصل معزول (sandbox)، فملفات assets/ وshared/
+     بقت بتتحمّل من أصل مختلف — وCORP: same-origin كان بيمنعها فالسكربتات
+     مابقتش تشتغل. الملفات دي عامة أصلاً (الريبو عام وGitHub Pages بيخدمها
+     من غير CORP)، فبنسمح بتحميلها من أي أصل. باقي الملفات زي ما هي. */
+  if (path.indexOf("assets/") === 0 || path.indexOf("shared/") === 0) {
+    headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+  }
   const body = req.method === "HEAD" ? null : upstream.body;
   return new Response(body, { status: 200, headers });
 }
