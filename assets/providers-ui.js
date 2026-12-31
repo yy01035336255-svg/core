@@ -33,12 +33,12 @@
     {
       key: "us",
       title: "أمريكي",
-      sub: "10 مزوّدين — الأسعار بالدولار لكل مليون توكن (دخل / خرج)"
+      sub: "10 مزوّدين — السعر لكل مليون توكن: دخل → خرج"
     },
     {
       key: "cn",
       title: "صيني",
-      sub: "10 مزوّدين — الأسعار بالعملة اللي بيعلنها المزوّد (دولار أو يوان)"
+      sub: "10 مزوّدين — بالعملة اللي بيعلنها المزوّد (دولار أو يوان): دخل → خرج"
     },
     {
       key: "paid",
@@ -124,10 +124,10 @@
       docs: "https://www.together.ai/pricing",
       free: "موديلات مجانية مدرجة على المنصة — مفيش حصة يومية معلنة",
       models: [
-        { id: "moonshotai/Kimi-K3.1-Pro", inp: "$2", out: "$10" },
-        { id: "zai-org/GLM-5.3", inp: "$1.26", out: "$3.96" },
-        { id: "deepseek-ai/DeepSeek-V4.1-Flash", inp: "$0.24", out: "$0.96" },
-        { id: "MiniMaxAI/MiniMax-M3.1-Flash", inp: "$0.15", out: "$0.60" }
+        { id: "Kimi K3.1 Pro", inp: "$2", out: "$10" },
+        { id: "GLM-5.3", inp: "$1.26", out: "$3.96" },
+        { id: "DeepSeek V4.1 Flash", inp: "$0.24", out: "$0.96" },
+        { id: "MiniMax M3.1 Flash", inp: "$0.15", out: "$0.60" }
       ]
     },
     {
@@ -137,20 +137,20 @@
       docs: "https://fireworks.ai/pricing",
       free: "رخيص من $0.05 لكل مليون توكن دخل — مفيش حصة مجانية دائمة",
       models: [
-        { id: "kimi-k3", inp: "$3", out: "$15" },
-        { id: "qwen3.8-max", inp: "$2", out: "$6" },
-        { id: "glm-5.3", inp: "$1.40", out: "$4.40" },
-        { id: "deepseek-v4.1-flash-1214", inp: "$0.15", out: "$0.60" }
+        { id: "Kimi K3", inp: "$3", out: "$15" },
+        { id: "Qwen3.8 Max", inp: "$2", out: "$6" },
+        { id: "GLM 5.3", inp: "$1.40", out: "$4.40" },
+        { id: "DeepSeek V4.1 Flash", inp: "$0.15", out: "$0.60" }
       ]
     },
     {
       id: "cohere", name: "Cohere", ar: "كوهير", sec: "us",
-      kind: "cohere", base: "https://api.cohere.com/v2", run: "command-r-plus-08-2024",
+      kind: "cohere", base: "https://api.cohere.com/v2", run: "command-r-plus-04-2024",
       keys: "https://dashboard.cohere.com/api-keys",
       docs: "https://cohere.com/pricing",
       free: "مفتاح Trial مجاني بحدود شهرية",
       models: [
-        { id: "command-r-plus-08-2024", inp: "$3", out: "$15" },
+        { id: "command-r-plus-04-2024", inp: "$3", out: "$15" },
         { id: "command", inp: "$1", out: "$2" },
         { id: "command-light", inp: "$0.30", out: "$0.60" }
       ]
@@ -194,7 +194,7 @@
     },
     {
       id: "zai", name: "Z.ai (GLM)", ar: "زد إيه آي (GLM)", sec: "cn",
-      kind: "openai", base: "https://api.z.ai/api/paas/v4", run: "glm-5.3-flash",
+      kind: "openai", base: "https://api.z.ai/api/paas/v4", run: "glm-4.7-flash",
       keys: "https://z.ai/manage-apikey/apikey-list",
       docs: "https://docs.z.ai/guides/overview/pricing",
       free: "GLM-4.7-Flash وGLM-4.5-Flash مجانيين بالكامل",
@@ -238,22 +238,23 @@
       docs: "https://www.volcengine.com/pricing",
       free: "500 ألف توكن مجانية لكل موديل عند التسجيل",
       models: [
-        { id: "doubao-seed-evolving", note: "الأقوى", inp: "¥6", out: "¥30" },
-        { id: "doubao-seed-2.2-turbo", note: "أسرع", inp: "¥0.8", out: "¥2" },
-        { id: "doubao-seedream-5", note: "صور", inp: "من صفحة المزوّد", out: "—" },
-        { id: "doubao-seedance-2.5", note: "فيديو", inp: "من صفحة المزوّد", out: "—" }
+        { id: "Doubao-Seed-Evolving", note: "الأقوى", inp: "¥6", out: "¥30" },
+        { id: "Doubao-Seed-2.2-turbo", note: "أسرع", inp: "¥0.8", out: "¥2" },
+        { id: "Doubao-Seedream-5", note: "صور", inp: "من صفحة المزوّد", out: "—" },
+        { id: "Doubao-Seedance-2.5", note: "فيديو", inp: "من صفحة المزوّد", out: "—" }
       ]
     },
     {
       id: "hunyuan", name: "Tencent Hunyuan", ar: "تينسنت هونيوان", sec: "cn",
-      kind: "openai", base: "https://api.hunyuan.cloud.tencent.com/v1", run: "hunyuan-hy4",
+      kind: "openai", base: "https://api.hunyuan.cloud.tencent.com/v1", run: "",
       keys: "https://console.cloud.tencent.com/hunyuan",
       docs: "https://cloud.tencent.com/document/product/1823/130055",
       free: "مفيش حصة مجانية — خصم 50% على Hy4 لحد 31/12/2026",
       models: [
-        { id: "hunyuan-hy4", note: "1.05M سياق", inp: "¥6 (~$0.83)", out: "¥18 (~$2.50)" },
-        { id: "hunyuan-hy4.1-flash", note: "الأرخص", inp: "¥0.5 (~$0.07)", out: "¥2 (~$0.28)" }
-      ]
+        { id: "Hy4", note: "1.05M سياق", inp: "¥6 (~$0.83)", out: "¥18 (~$2.50)" },
+        { id: "Hy4.1 flash", note: "الأرخص", inp: "¥0.5 (~$0.07)", out: "¥2 (~$0.28)" }
+      ],
+      note: "محتاج مفتاح SecretId/SecretKey — التشغيل بيتم من السيرفر"
     },
     {
       id: "baidu", name: "Baidu Qianfan (ERNIE)", ar: "بايدو (إرني)", sec: "cn",
@@ -289,8 +290,8 @@
       models: [
         { id: "deepseek-ai/DeepSeek-V4.1-Flash", note: "¥2/¥8 · هدوء ¥1/¥4", inp: "¥2", out: "¥8" },
         { id: "deepseek-ai/DeepSeek-V4-Pro", inp: "¥12", out: "¥24" },
-        { id: "Qwen/Qwen3.8", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" },
-        { id: "zai-org/GLM-5.3", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" }
+        { id: "Qwen3.8", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" },
+        { id: "GLM-5.3", inp: "من صفحة المزوّد", out: "من صفحة المزوّد" }
       ]
     },
     {
@@ -380,6 +381,7 @@
   /* ---------- ستايل ---------- */
 
   var CSS = [
+    "#prov-grid{display:block !important;max-width:100%}",
     ".pv-sec{margin:18px 0 8px}",
     ".pv-sec h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}",
     ".pv-sec p{margin:2px 0 0;color:var(--muted,#7b7669);font-size:12px}",
@@ -399,7 +401,7 @@
     ".pv-mrow{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:12px;align-items:center}",
     ".pv-mrow code{font-size:11.5px;background:#f6f4ee;border-radius:6px;padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".pv-note-i{font-size:10.5px;color:var(--muted,#7b7669);display:block}",
-    ".pv-price{font-variant-numeric:tabular-nums;font-size:11.5px;color:#33302a;white-space:nowrap}",
+    ".pv-price{font-variant-numeric:tabular-nums;font-size:11.5px;color:#33302a;white-space:nowrap;direction:ltr;unicode-bidi:isolate}",
     ".pv-row{display:flex;gap:6px}",
     ".pv-row input{flex:1;min-width:0}",
     ".pv-links{display:flex;gap:10px;font-size:11.5px}",
@@ -446,19 +448,19 @@
       delete CACHE[id];
       return "empty";
     }
-    CACHE[id] = val;
     var V = window.CoreVault;
-    if (V && V.isUnlocked && V.isUnlocked() && V.encryptJSON) {
-      try {
-        var pack = await V.encryptJSON({ k: val });
-        if (pack && pack.enc) {
-          store.set(KEY_PREFIX + id, JSON.stringify({ v: 1, enc: pack.enc }));
-          return "enc";
-        }
-      } catch (e) {}
-    }
-    store.set(KEY_PREFIX + id, JSON.stringify({ v: 1, plain: val }));
-    return "plain";
+    if (!V || !V.encryptJSON) return "novault";
+    if (!V.isUnlocked || !V.isUnlocked()) return "locked";
+    try {
+      var pack = await V.encryptJSON({ k: val });
+      if (pack && pack.enc) {
+        store.set(KEY_PREFIX + id, JSON.stringify({ v: 1, enc: pack.enc }));
+        CACHE[id] = val;
+        return "enc";
+      }
+    } catch (e) {}
+    /* مفيش نص صريح خالص: لو التشفير فشل، المفتاح مبيتحفظش */
+    return "failed";
   }
 
   /* لو فيه مفاتيح مشفّرة والخزنة مفتوحة، نفكّها للذاكرة */
@@ -614,8 +616,10 @@
       left.appendChild(code);
       if (m.note) left.appendChild(el("span", "pv-note-i", m.note));
       row.appendChild(left);
-      var price = m.out && m.out !== "—" ? (m.inp + " / " + m.out) : m.inp;
-      row.appendChild(el("span", "pv-price", price));
+      var price = m.out && m.out !== "—" ? (m.inp + " → " + m.out) : m.inp;
+      var priceEl = el("span", "pv-price", price);
+      priceEl.setAttribute("dir", "ltr");
+      row.appendChild(priceEl);
       models.appendChild(row);
     });
     c.appendChild(models);
@@ -655,7 +659,9 @@
       save.disabled = false;
       if (how === "empty") { msg.className = "pv-msg"; msg.textContent = "المفتاح اتمسح."; }
       else if (how === "enc") { msg.className = "pv-msg ok"; msg.textContent = "اتحفظ مشفّر في خزنة اللوحة على جهازك."; }
-      else { msg.className = "pv-msg ok"; msg.textContent = "اتحفظ على جهازك (الخزنة مقفولة، فالمفتاح مش مشفّر)."; }
+      else if (how === "locked") { msg.className = "pv-msg bad"; msg.textContent = "الخزنة مقفولة — افتحها الأول من صفحة المفاتيح، وبعدها احفظ. مش بنحفظ مفتاح نص صريح."; }
+      else if (how === "novault") { msg.className = "pv-msg bad"; msg.textContent = "الخزنة مش متاحة في الصفحة دي — مفيش حفظ بدون تشفير."; }
+      else { msg.className = "pv-msg bad"; msg.textContent = "التشفير فشل — المفتاح ماتحفظش. جرّب تاني بعد ما تفتح الخزنة."; }
       rerender();
     });
 
@@ -687,6 +693,21 @@
     var wrap = $("prov-grid");
     if (!wrap) return;
     injectCss();
+
+    /* نصوص الصفحة القديمة كانت بتقول ٢٠ مزوّد — بنحدّثها من غير ما نلمس index.html */
+    try {
+      var sec = document.getElementById("sec-providers");
+      if (sec) {
+        var hint = sec.querySelector(".hint");
+        if (hint && hint.id !== "prov-count" && /مزوّد/.test(hint.textContent || "")) {
+          hint.textContent = "26 مزوّد في 3 أقسام، وكل مزوّد بنماذجه وأسعاره وزرار تشغيل واحد.";
+        }
+        var det = sec.querySelector("details.more p");
+        if (det) {
+          det.textContent = "كل كارت: النماذج وأسعارها، الحد المجاني، مكان المفتاح، وخانة تحفظ فيها مفتاحك على جهازك، وزرار «تشغيل» بينفّذ نداء حقيقي ويرجّع رد المزوّد. المفاتيح مش بتطلع من جهازك.";
+        }
+      }
+    } catch (e) {}
 
     function render() {
       wrap.innerHTML = "";
