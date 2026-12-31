@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>دليل الـAPI — مستر يوسف</title>
+<style>
+:root{--ink:#111827;--muted:#5b6472;--line:#e5e7eb;--bg:#f8fafc;--brand:#1d4ed8;--ok:#0f7a3d;--warn:#a16207}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 system-ui,"Segoe UI",Tahoma,sans-serif}
+header.top{background:#fff;border-bottom:1px solid var(--line);padding:16px 18px}
+header.top h1{margin:0;font-size:22px}
+header.top p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.top .back{display:inline-block;margin-bottom:6px;color:var(--brand);text-decoration:none;font-size:14px}
+main{max-width:880px;margin:0 auto;padding:18px 16px 70px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.card h2{margin:0 0 8px;font-size:18px}
+.card h3{margin:16px 0 6px;font-size:15px;color:var(--muted)}
+code{background:#eef2f7;border-radius:6px;padding:1px 6px;font-size:13px;direction:ltr;display:inline-block}
+pre{background:#0f172a;color:#e6edf7;padding:12px;border-radius:10px;overflow:auto;direction:ltr;text-align:left;font-size:13px;line-height:1.55}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:7px 4px;text-align:start}
+ul{margin:6px 0;padding-inline-start:20px}
+.ep{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+.ep b{font-size:15px}
+.tag{display:inline-block;background:#e8efff;color:var(--brand);border-radius:999px;padding:1px 9px;font-size:12px;margin-inline-start:6px}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px}
+.okbox{background:#ecfdf3;border:1px solid #bbf7d0;border-radius:12px;padding:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0}
+input[type=password],input[dir=ltr]{direction:ltr;text-align:left}
+textarea{width:100%;min-height:96px;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.grow{flex:1 1 220px}
+button{font:inherit;padding:9px 16px;border-radius:10px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--brand)}
+.meta{color:var(--muted);font-size:13px}
+#out{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../">رجوع للوحة</a>
+  <a class="back" href="../tokens/" style="margin-inline-start:14px">المفاتيح والتوكنات</a>
+  <h1>دليل الـAPI — كل اللي شغّال بمفتاح واحد</h1>
+  <p>الصفحة دي جوه المنصة: كل مسار، مدخلاته، مثال نداء، وشكل الرد. واللي لسه مش جاهز مكتوب بالسبب.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>الأساسيات</h2>
+    <p><b>العنوان:</b> <code id="base">https://core.yy01035336255.workers.dev</code></p>
+    <p><b>الدخول:</b> <code>Authorization: Bearer dt_…</code> — المفتاح من <a href="../tokens/">صفحة التوكنات</a>، بتختار له الأدوات والمدة، وتلغيه وقت ما تحب.</p>
+    <p class="meta">المفتاح بيتحفظ في متصفحك انت بس (localStorage باسم <code>core.api.key</code>) — السيرفر بيحفظ هاش بس، والمفتاح الكامل بيظهر مرة واحدة وقت التوليد.</p>
+  </section>
+
+  <section class="card">
+    <h2>جرّب نداء حقيقي من هنا</h2>
+    <p class="meta">المفتاح بيفضل على جهازك. النداء بيروح للـAPI الحقيقي ويرجّع الرد زي ما هو.</p>
+    <div class="row">
+      <input class="grow" id="key" type="password" placeholder="dt_…" autocomplete="off" spellcheck="false">
+      <button class="ghost" type="button" id="save-key">احفظ المفتاح</button>
+      <button class="ghost" type="button" id="clear-key">امسحه</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <select id="ep" class="grow">
+        <option value="POST /v1/agent">POST /v1/agent — مهمة ← نتيجة</option>
+        <option value="POST /v1/text">POST /v1/text — نص</option>
+        <option value="POST /v1/code">POST /v1/code — كود</option>
+        <option value="POST /v1/image">POST /v1/image — صورة</option>
+        <option value="POST /v1/vision">POST /v1/vision — صورة ← كود</option>
+        <option value="POST /v1/search">POST /v1/search — بحث</option>
+        <option value="POST /v1/jobs">POST /v1/jobs — مهمة على الطابور</option>
+        <option value="GET /v1/jobs">GET /v1/jobs — حالة المهام</option>
+        <option value="GET /v1/automation">GET /v1/automation — الأتمتة</option>
+        <option value="GET /v1/me">GET /v1/me — حالة المفتاح</option>
+      </select>
+      <button type="button" id="run">نفّذ</button>
+    </div>
+    <textarea id="body" spellcheck="false">{"task":"افتح https://example.com وقولي عنوان الصفحة في سطر واحد"}</textarea>
+    <p class="meta" id="status">جاهز.</p>
+    <pre id="out" hidden></pre>
+  </section>
+
+  <section class="card">
+    <h2>المسارات</h2>
+    <div id="eps"></div>
+  </section>
+
+  <section class="card">
+    <h2>أخطاء موحّدة</h2>
+    <table>
+      <tr><th>الكود</th><th>المعنى</th></tr>
+      <tr><td>401</td><td>المفتاح غلط أو ملغي أو خلصت مدته</td></tr>
+      <tr><td>403</td><td>المفتاح مش مسموح له بالأداة دي (الصلاحيات بتتحكم)</td></tr>
+      <tr><td>404</td><td>المسار مش موجود</td></tr>
+      <tr><td>409</td><td>مفيش مفتاح مزوّد على المنصة للقدرة دي</td></tr>
+      <tr><td>429</td><td>عدّى حد الإرسال — الرد فيه <code>retry_after</code></td></tr>
+      <tr><td>502</td><td>المزوّد رد بخطأ — الرد فيه رسالته</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>مش جاهز لسه — بالسبب</h2>
+    <div class="warn">
+      <ul>
+        <li><b>توليد فيديو</b> — محتاج مفتاح مزوّد فيديو مدفوع (Runway أو Luma أو BFL). مفيش مفتاح شغّال، والمنصة مش بتفتح أي حاجة مدفوعة من غير موافقة صاحبها.</li>
+        <li><b>تشغيل أتمتة من برّه</b> — القراءة متاحة على <code>/v1/automation</code>. التشغيل بيكتب وينشر على الحسابات، فمحتاج موافقة صاحب المنصة قبل ما يتفتح على مفتاح.</li>
+        <li><b>النشر على السوشيال</b> — شغّال بجلسة صاحب المنصة، وبيتفتح على مفتاح بعد موافقته.</li>
+        <li><b>بناء تطبيق أندرويد</b> — بيتبني على GitHub Actions بمفتاح توقيع في الخزنة، مش على الـworker.</li>
+      </ul>
+    </div>
+    <p class="meta">الملف الآلي لأي منصة تقراه: <code id="oas">/v1/openapi.json</code> · الدليل من الـworker: <code id="wdocs">/v1/docs</code></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var BASE = "https://core.yy01035336255.workers.dev";
+  var KEY_STORE = "core.api.key";
+  var $ = function (id) { return document.getElementById(id); };
+  $("base").textContent = BASE;
+  $("oas").textContent = BASE + "/v1/openapi.json";
+  $("wdocs").textContent = BASE + "/v1/docs";
+
+  var EPS = [
+    { m: "POST", p: "/v1/agent", n: "الإيجنت — مهمة ← نتيجة", d: "بتبعت مهمة، والإيجنت يختار أدوات المنصة (بحث · جلب صفحة · نص · كود · وقت) ويشغّلها بنفسه لحد ما يرجّع نتيجة، ومعاها الخطوات.", b: ['task — المهمة (مطلوب)', 'context — سياق أو ذاكرة (اختياري)', 'max_steps — ١ إلى ٤ (افتراضي ٣)'], ex: '{"task":"ابحث عن سعر الدولار مقابل الجنيه النهاردة"}' },
+    { m: "POST", p: "/v1/text", n: "نص", d: "سؤال ← نص بموديل من مفاتيح المنصة.", b: ['prompt — مطلوب', 'system — تعليمات (اختياري)', 'provider · model · max_tokens'], ex: '{"prompt":"اكتب ٣ عناوين لمقال عن القهوة"}' },
+    { m: "POST", p: "/v1/code", n: "كود", d: "وصف برنامج ← كود جاهز في code.", b: ['prompt — مطلوب', 'language — html · js · python …'], ex: '{"prompt":"آلة حاسبة HTML","language":"html"}' },
+    { m: "POST", p: "/v1/image", n: "صورة", d: "وصف ← صورة base64 + data_url. الوصف العربي بيترجم الأول.", b: ['prompt — مطلوب'], ex: '{"prompt":"لوجو بسيط لمقهى مصري"}' },
+    { m: "POST", p: "/v1/vision", n: "صورة ← كود", d: "سكرين شوت أو تصميم ← صفحة HTML واحدة شغّالة. الصورة مش بتتخزن.", b: ['image — data URL (PNG/JPG/WEBP، أقصى ٤ ميجا) — مطلوب', 'hint — ملاحظة (اختياري)'], ex: '{"image":"data:image/png;base64,…"}' },
+    { m: "POST", p: "/v1/search", n: "بحث", d: "كلمة بحث ← نتائج حقيقية (عنوان + لينك + مقتطف).", b: ['query — مطلوب', 'limit — ١ إلى ٨'], ex: '{"query":"أسعار الذهب في مصر","limit":3}' },
+    { m: "POST", p: "/v1/jobs", n: "إنشاء مهمة", d: "مهمة على طابور المنصة، الـcron بينفّذها في أقل من دقيقة.", b: ['kind — fetch_page · probe_url · csv_stats · api_ping', 'url — مطلوب'], ex: '{"kind":"probe_url","url":"https://example.com"}' },
+    { m: "GET", p: "/v1/jobs", n: "حالة المهام", d: "قايمة المهام ونتايجها. ?id= لمهمة واحدة.", b: ['id — اختياري'], ex: '' },
+    { m: "GET", p: "/v1/automation", n: "الأتمتة (قراءة)", d: "الووركفلوهات وآخر التشغيلات. التشغيل من برّه لسه بموافقة صاحب المنصة.", b: ['run — اختياري'], ex: '' },
+    { m: "GET", p: "/v1/me", n: "حالة المفتاح", d: "نوع المفتاح، صلاحياته، والمسارات اللي يقدر يستخدمها.", b: [], ex: '' }
+  ];
+
+  var html = EPS.map(function (e) {
+    var inputs = e.b.length ? "<ul>" + e.b.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : "<p class=meta>مفيش مدخلات.</p>";
+    var curl = e.m === "POST"
+      ? "curl -s " + BASE + e.p + " \\\n  -H 'Authorization: Bearer dt_…' \\\n  -H 'Content-Type: application/json' \\\n  -d '" + e.ex + "'"
+      : "curl -s " + BASE + e.p + " \\\n  -H 'Authorization: Bearer dt_…'";
+    return '<div class="ep"><b>' + e.n + '</b><span class="tag">' + e.m + " " + e.p + "</span><p>" + e.d + "</p>" + inputs + "<pre>" + curl + "</pre></div>";
+  }).join("");
+  $("eps").innerHTML = html;
+
+  function key() { return localStorage.getItem(KEY_STORE) || ""; }
+  $("key").value = key();
+  $("save-key").onclick = function () {
+    var v = $("key").value.trim();
+    if (!v) return;
+    localStorage.setItem(KEY_STORE, v);
+    $("status").textContent = "المفتاح اتحفظ على الجهاز ده بس.";
+  };
+  $("clear-key").onclick = function () {
+    localStorage.removeItem(KEY_STORE);
+    $("key").value = "";
+    $("status").textContent = "المفتاح اتمسح من الجهاز.";
+  };
+
+  $("ep").onchange = function () {
+    var v = $("ep").value;
+    var found = EPS.filter(function (e) { return e.m + " " + e.p === v; })[0];
+    if (!found) return;
+    $("body").value = found.m === "POST" ? found.ex : "";
+    $("body").style.display = found.m === "POST" ? "block" : "none";
+  };
+
+  $("run").onclick = function () {
+    var k = $("key").value.trim() || key();
+    if (!k) { $("status").textContent = "حط المفتاح الأول (من صفحة التوكنات)."; return; }
+    var v = $("ep").value.split(" ");
+    var method = v[0], path = v[1];
+    var opts = { method: method, headers: { "Authorization": "Bearer " + k } };
+    if (method === "POST") {
+      var raw = $("body").value.trim();
+      if (raw) {
+        try { JSON.parse(raw); } catch (err) { $("status").textContent = "الجسم مش JSON صالح."; return; }
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = raw;
+      }
+    }
+    $("status").textContent = "بينفّذ…";
+    $("out").hidden = false;
+    $("out").textContent = "";
+    var t0 = Date.now();
+    fetch(BASE + path, opts).then(function (res) {
+      return res.text().then(function (text) {
+        var ms = Date.now() - t0;
+        var pretty = text;
+        try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (err) { /* نص زي ما هو */ }
+        if (pretty.length > 6000) pretty = pretty.slice(0, 6000) + "\n… (الرد أطول من كده)";
+        $("status").textContent = "HTTP " + res.status + " · " + ms + " مللي · " + method + " " + path;
+        $("out").textContent = pretty;
+      });
+    }).catch(function (err) {
+      $("status").textContent = "النداء مامشيش: " + (err && err.message ? err.message : err);
+    });
+  };
+})();
+</script>
+</body>
+</html>
