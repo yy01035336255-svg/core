@@ -3,7 +3,7 @@ import { whoami } from "../_shared/auth.ts";
 import type { FirebaseUser } from "../_shared/auth.ts";
 import { hit, peek, tooMany } from "../_shared/ratelimit.ts";
 import { appUserId } from "../_shared/owner.ts";
-import { clientIp, json as sharedJson, preflight, tightenCors } from "../_shared/http.ts";
+import { clientIp, json as sharedJson, preflight } from "../_shared/http.ts";
 import readlink from "../readlink/index.ts";
 import * as a11y from "../a11y/index.ts";
 import jobs, { runQueue, syncDailyReport } from "../jobs/index.ts";
@@ -29,7 +29,6 @@ import { academyRoute } from "./academy.ts";
 import { socialRoute, socialTick } from "./social/index.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
-import { resolveAccess, minRoleFor, allows, rolesRoute } from "./roles.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -81,6 +80,7 @@ const WRITE_PATHS = [
   "/api/ask",
   "/api/search",
   "/api/vision",
+  "/api/proxy",
   "/api/route",
   "/api/model/generate",
   "/api/tokens/member-add",
@@ -208,6 +208,17 @@ async function callModelOnce(
       openai: "https://api.openai.com/v1/chat/completions",
       openrouter: "https://openrouter.ai/api/v1/chat/completions",
       groq: "https://api.groq.com/openai/v1/chat/completions",
+      deepseek: "https://api.deepseek.com/chat/completions",
+      zai: "https://api.z.ai/api/paas/v4/chat/completions",
+      moonshot: "https://api.moonshot.ai/v1/chat/completions",
+      alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+      minimax: "https://api.minimax.io/v1/chat/completions",
+      siliconflow: "https://api.siliconflow.cn/v1/chat/completions",
+      stepfun: "https://api.stepfun.com/v1/chat/completions",
+      together: "https://api.together.xyz/v1/chat/completions",
+      fireworks: "https://api.fireworks.ai/inference/v1/chat/completions",
+      xai: "https://api.x.ai/v1/chat/completions",
+      perplexity: "https://api.perplexity.ai/chat/completions",
     };
     const endpoint = OPENAI_COMPATIBLE[provider];
     if (!endpoint) return { ok: false, status: 400, message: "المزوّد ده مش موصول بالموديل لسه", text: "", model };
@@ -366,7 +377,8 @@ function passesWithAccessToken(req: Request, pathname: string): boolean {
   return isAccessTokenShape(bearer);
 }
 
-async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response> {
+export default {
+  async fetch(req: Request, env: Env, exec?: any): Promise<Response> {
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/+/, "").split("/");
     const route = parts[0];
@@ -430,13 +442,7 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
        والمسار بيتحقق من التوكن جواه وبيعزل كل عميل بمستنده. */
     if (route === "api" && sub === "social") return await socialRoute(req, env, url);
 
-    /* ---------- مين داخل وبأي دور (القرار على السيرفر) ----------
-       صاحب المنصة أدمن دايمًا. أي حساب تاني لازم يكون له دور مسجّل
-       في Firestore، وإلا الطلب بيقف هنا بـ403 قبل أي مسار. */
-    const ownerUser: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
-    const access = await resolveAccess(req, env, ownerUser);
-    if (access.response) return access.response;
-    const user: FirebaseUser | null = access.user;
+    const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
     const ctx = { user, uid: appUserId(env, user), ip };
     /* ---------- حارس email_verified ----------
        لازم يتنفّذ قبل أي مسار بيكتب — بما فيهم /api/tokens و/api/search
@@ -448,24 +454,6 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
       return routerJson({ error: "email_not_verified" }, 403);
     }
 
-    /* ---------- أقل دور مسموح لكل مسار ----------
-       ده الحارس اللي بيخلي الصلاحيات حقيقية: حتى لو حد نادى الـAPI بإيده
-       أو عدّل الواجهة، الدور بيتقارن هنا والطلب بيرجع 403. */
-    if (user) {
-      const need = minRoleFor(route, sub);
-      if (!allows(access.role, need)) {
-        return routerJson({
-          error: "forbidden_role",
-          need,
-          role: access.role || "",
-          message: "دورك (" + (access.role || "بدون دور") + ") مش مسموح له بالمسار ده. أقل دور مطلوب: " + need + ".",
-        }, 403);
-      }
-    }
-
-
-    /* ---------- /api/roles: إدارة الأدوار (أدمن بس) ---------- */
-    if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
 
     /* ---------- /api/tokens: خزنة التوكنات ----------
        قبل بوابة الجلسة، لأن العضو بيشتغل بتوكن وصول (pk_…) مش بجلسة فايربيس.
@@ -534,6 +522,58 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
     }
 
     if (req.method === "OPTIONS") return preflight();
+
+    /* ---------- /api/proxy: أي مزوّد بمفتاح على السيرفر ----------
+       نفس حماية /api/model/generate بالحرف: جلسة أو توكن وصول، حد لكل
+       مستخدم، والمفتاح بيتقرا من خزنة التوكنات جوه الـworker.
+       المتصفح بيبعت اسم المزوّد والنموذج والنص — والمفتاح عمرو ما بيرجع له. */
+    if (route === "api" && sub === "proxy") {
+      if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
+      const found = await resolveCallerDetailed(req, env, exec);
+      const caller = found.caller;
+      if (!caller && found.lookup === "quota") return routerJson({ error: "quota_exhausted", retryable: true }, 503);
+      if (!caller && found.lookup === "failed") return routerJson({ error: "token_lookup_failed", retryable: true }, 503);
+      if (!caller) return routerJson({ error: "sign_in_required" }, 401);
+
+      const perCaller = await hit(limiterEnv, { scope: "proxy_" + caller.uid, id: caller.uid, ...LIMITS.authedPerUid });
+      if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
+
+      let body: any = null;
+      try { body = await req.json(); } catch { return routerJson({ error: "bad_json" }, 400); }
+
+      const provider = String((body && body.provider) || "").trim().toLowerCase();
+      const model = String((body && body.model) || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
+      const prompt = String((body && (body.prompt || body.text)) || "").trim();
+      if (!provider || !prompt || prompt.length > 30000) return routerJson({ error: "provider_and_prompt_required" }, 400);
+
+      const pick = await pickToken(env, caller, provider);
+      if (!pick) {
+        return routerJson({
+          error: "no_token",
+          provider,
+          hint: "مفيش توكن " + provider + " في الخزنة. ضيفه من صفحة المزوّدين أو اطلب إذن استخدام من صاحبه.",
+        }, 409);
+      }
+
+      const answer = await callModel(provider, pick.secret, {
+        prompt,
+        system: String((body && body.system) || "").slice(0, 4000),
+        model,
+        maxTokens: Math.max(16, Math.min(4096, Number(body && body.maxTokens) || 512)),
+      });
+
+      await recordUsage(env, pick, caller, {
+        model: answer.model || model,
+        charsIn: prompt.length,
+        charsOut: answer.text.length,
+        ok: answer.ok,
+      });
+
+      if (!answer.ok) {
+        return routerJson({ error: "model_error", status: answer.status, message: answer.message }, answer.status === 0 ? 502 : Math.min(599, Number(answer.status) || 502));
+      }
+      return routerJson({ ok: true, text: answer.text, model: answer.model || model, provider });
+    }
 
     /* ---------- /api/model/generate: نداء موديل بمفتاح من خزنة التوكنات ----------
        اللي بينده: جلسة فايربيس (صاحب المنصة) أو توكن وصول pk_… (عضو).
@@ -724,11 +764,11 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
     if (route === "automation") return await routeGuard("automation", () => automationEngine(req, env, ctx));
 
     return routerJson({ error: "not_found", route }, 404);
-}
+  },
 
-/* ---------- الـcron: كل دقيقة ----------
-   بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
-async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
+  /* ---------- الـcron: كل دقيقة ----------
+     بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
+  async scheduled(event: any, env: Env, ctx: any): Promise<void> {
     /* كل خطوة لوحدها: فشل واحدة مش بيوقف التانية، والسبب بيتسجل باسم
        العملية عشان اللوج يقول إيه اللي وقع بالظبط (خصوصًا quota_exhausted). */
     const step = async (name: string, fn: () => Promise<unknown>) => {
@@ -768,11 +808,5 @@ async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
     };
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
     else await run();
-}
-
-export default {
-  /* كل رد بيمر من هنا: المسارات الحساسة بتفقد نجمة CORS (tightenCors). */
-  fetch: (req: Request, env: Env, exec?: any) =>
-    handleFetch(req, env, exec).then((res) => tightenCors(req, res)),
-  scheduled: handleScheduled,
+  },
 };
