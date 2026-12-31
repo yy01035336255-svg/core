@@ -52,16 +52,130 @@
       .replace(/\s+/g, " ").trim();
   }
 
+  /* اللستة في المتصفح بقت من غير المفاتيح نفسها: الصفوف (المزوّد والدور
+     والترتيب) بس. القيمة بتتقرا من الذاكرة اللي بتتغذّى من السيرفر المشفّر. */
   function readList() {
     try {
       var raw = store.get(LIST_KEY, "");
       if (!raw) return [];
       var parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      parsed.forEach(function (row) {
+        if (row && !row.key && PROVIDERS[row.provider]) {
+          var saved = store.get(PROVIDERS[row.provider].store, "");
+          if (saved) row.key = saved;
+        }
+      });
+      return parsed;
     } catch (error) { return []; }
   }
 
-  function writeList(list) { store.set(LIST_KEY, JSON.stringify(list.slice(0, 20))); }
+  function writeList(list) {
+    var safe = list.slice(0, 20).map(function (row) {
+      return { id: row.id, provider: row.provider, role: row.role, added: row.added, bad: !!row.bad, tested: row.tested === true };
+    });
+    store.set(LIST_KEY, JSON.stringify(safe));
+    /* المفتاح نفسه بيتحفظ على السيرفر مشفّر، والقيمة في الذاكرة بس */
+    list.slice(0, 20).forEach(function (row) {
+      if (row && row.key && PROVIDERS[row.provider]) store.set(PROVIDERS[row.provider].store, row.key);
+    });
+    schedulePush();
+  }
+
+  /* ---------- المفاتيح على السيرفر (مصدر وحيد) ----------
+     اللي بيتحفظ على السيرفر حزمة مشفّرة برمز الخزنة. الـWorker بينقلها
+     زي ما هي ومش قادر يفكها. المتصفح مابيحفظش أي مفتاح نص مكشوف. */
+  var WORKER_API = "https://core.yy01035336255.workers.dev";
+  var pushTimer = null;
+
+  function workerToken() {
+    try {
+      var sb = JSON.parse(localStorage.getItem("core.sb.session") || "null");
+      if (sb && sb.access_token) return String(sb.access_token);
+    } catch (e) {}
+    try {
+      var au = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (au && au.token) return String(au.token);
+    } catch (e) {}
+    return "";
+  }
+
+  function serverKeys(method, pack) {
+    var token = workerToken();
+    if (!token) return Promise.resolve(null);
+    var headers = { "Authorization": "Bearer " + token };
+    var init = { method: method, headers: headers };
+    if (pack) { headers["Content-Type"] = "application/json"; init.body = JSON.stringify({ keys: pack }); }
+    return fetch(WORKER_API + "/api/settings/keys", init).then(function (res) {
+      if (!res.ok) return null;
+      return res.json().catch(function () { return null; });
+    }).catch(function () { return null; });
+  }
+
+  /* الحزمة اللي بتترفع: خريطة مزوّد ← مفتاح (زي اللي account.js بيفهمها)
+     + __list بالأدوار عشان الترتيب والدور يرجعوا زي ما كانوا. */
+  function packOf() {
+    var out = {};
+    readList().forEach(function (row) {
+      if (row && row.key && !row.bad) out[row.provider] = String(row.key);
+    });
+    out.__list = readList().map(function (row) {
+      return { id: row.id, provider: row.provider, role: row.role || "chat", added: row.added || 0 };
+    });
+    return out;
+  }
+
+  function pushKeys() {
+    try {
+      var V = window.CoreVault;
+      if (!V || !V.encryptJSON) return Promise.resolve(false);
+      return V.encryptJSON(packOf()).then(function (pack) {
+        if (!pack || !pack.enc) return false;
+        return serverKeys("PUT", pack).then(function (res) { return !!(res && res.ok); });
+      }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  function schedulePush() {
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { pushTimer = null; pushKeys(); }, 500);
+  }
+
+  /* أول تحميل: لو مفيش لستة في الذاكرة، بنجيب المشفّر من السيرفر ونفكّه
+     بالخزنة. لو الخزنة مقفولة، بنستنى (مفيش فقدان — بنجرب تاني عند الفتح). */
+  function hydrate() {
+    if (readList().length) { schedulePush(); return Promise.resolve(false); }
+    return serverKeys("GET").then(function (res) {
+      var pack = res && res.keys;
+      if (!pack) return false;
+      var V = window.CoreVault;
+      if (pack.enc && !(V && V.decryptJSON && V.isUnlocked && V.isUnlocked())) return false;
+      var plain = (pack.enc && V && V.decryptJSON) ? V.decryptJSON(pack) : Promise.resolve(pack);
+      return Promise.resolve(plain).then(function (data) {
+        if (!data) return false;
+        var meta = Array.isArray(data.__list) ? data.__list : [];
+        var list = [];
+        meta.forEach(function (row) {
+          if (row && data[row.provider]) {
+            list.push({ id: row.id || idFor(row.provider, data[row.provider]), provider: row.provider, key: String(data[row.provider]), role: row.role === "projects" ? "projects" : "chat", added: row.added || Date.now() });
+          }
+        });
+        Object.keys(data).forEach(function (name) {
+          if (name === "__list" || name === "v" || !data[name] || typeof data[name] !== "string") return;
+          if (list.some(function (row) { return row.provider === name; })) return;
+          list.push({ id: idFor(name, data[name]), provider: name, key: String(data[name]), role: "chat", added: Date.now() });
+        });
+        if (!list.length) return false;
+        store.set(LIST_KEY, JSON.stringify(list.slice(0, 20)));
+        list.forEach(function (row) {
+          var provider = PROVIDERS[row.provider];
+          if (provider) store.set(provider.store, row.key);
+        });
+        render();
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
 
   function readActive() { return store.get(ACTIVE_KEY, ""); }
   function writeActive(id) { if (id) store.set(ACTIVE_KEY, id); else store.remove(ACTIVE_KEY); }
@@ -488,6 +602,19 @@
 
   function init() {
     migrate();
+    /* تنضيف مرة واحدة: نسخة قديمة من اللستة كانت بتخزّن المفاتيح نص مكشوف.
+       بنعيد كتابتها من غير المفاتيح، والقيمة بتتحفظ مشفّرة على السيرفر. */
+    try {
+      var raw = store.get(LIST_KEY, "");
+      if (raw && raw.indexOf('"key"') !== -1) {
+        var scrub = JSON.parse(raw);
+        if (Array.isArray(scrub)) writeList(scrub);
+      }
+    } catch (e) {}
+    hydrate();
+    document.addEventListener("core:vault-state", function (ev) {
+      if (ev && ev.detail && ev.detail.locked === false) hydrate();
+    });
     // مفيش اختيار مزوّد في الواجهة: مفتاح الكلام هو اللي بيحدد المزوّد
     var talk = chatKey();
     if (talk && store.get(PROVIDER_KEY, "") !== talk.provider) {
@@ -670,6 +797,8 @@
 
   window.CoreKeys = {
     init: init,
+    push: pushKeys,
+    hydrate: hydrate,
     render: render,
     list: readList,
     add: addKey,
