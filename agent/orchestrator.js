@@ -115,6 +115,9 @@
 
   function agent() { return root.CoreAgent || null; }
 
+  /* مزوّدو الاحتياط بالترتيب — لو الأساسي وقع بمشكلة حصة/مفتاح */
+  var FALLBACK_PROVIDERS = ["groq"];
+
   /* بنختار مزوّد: اللي المستخدم ظابطه، وإلا أول مزوّد عنده مفتاح،
      وإلا "groq" — اللي من غير مفتاح بيروح لمفتاح السيرفر في الـWorker. */
   function providerId() {
@@ -169,21 +172,49 @@
     }
 
     var provider = opts.provider || providerId();
+    /* لو المزوّد وقع (حصة خلصت أو مفتاح مرفوض) بنكمّل بمزوّد احتياطي بدل ما
+       الدورة تقف. Groq مضبوط على السيرفر في الـworker، فبيشتغل من غير مفتاح
+       في الجهاز. المزوّد الأساسي بيفضل الأول دايمًا. */
+    var chain = [provider];
+    FALLBACK_PROVIDERS.forEach(function (id) {
+      if (id && id !== provider && chain.indexOf(id) === -1) chain.push(id);
+    });
     var attempts = 0;
     var last = { ok: false, text: "", reason: "مفيش رد" };
-    while (attempts < 2) {
-      attempts += 1;
-      var res = null;
-      try { res = await A.askModel(provider, prompt, system || ""); }
-      catch (error) { res = { ok: false, reason: (error && error.message) || "خطأ غير معروف" }; }
-      if (res && res.ok && String(res.text || "").trim()) {
-        return { ok: true, text: String(res.text).trim(), provider: res.provider || provider, attempts: attempts };
+    for (var idx = 0; idx < chain.length; idx += 1) {
+      var useProvider = chain[idx];
+      var inner = 0;
+      var switchProvider = false;
+      while (inner < 2 && attempts < 4) {
+        inner += 1;
+        attempts += 1;
+        var res = null;
+        try { res = await A.askModel(useProvider, prompt, system || ""); }
+        catch (error) { res = { ok: false, reason: (error && error.message) || "خطأ غير معروف" }; }
+        if (res && res.ok && String(res.text || "").trim()) {
+          return {
+            ok: true,
+            text: String(res.text).trim(),
+            provider: res.provider || useProvider,
+            attempts: attempts,
+            fallback: idx > 0
+          };
+        }
+        var why = String((res && (res.reason || res.text)) || "");
+        last = {
+          ok: false,
+          text: "",
+          reason: friendlyReason(why || "رد فاضي"),
+          provider: useProvider,
+          auth: AUTH_RE.test(why),
+          quota: QUOTA_RE.test(why)
+        };
+        /* حصة خلصت أو مفتاح مرفوض: مفيش فايدة نعيد على نفس المزوّد — نجرب اللي بعده */
+        if (last.quota || last.auth) { switchProvider = true; break; }
+        if (/مدفوع|مفيش مزوّد|مالوش مفتاح/i.test(String(last.reason))) { switchProvider = true; break; }
+        if (inner < 2) await sleep(900);
       }
-      last = { ok: false, text: "", reason: friendlyReason((res && (res.reason || res.text)) || "رد فاضي"), provider: provider, auth: AUTH_RE.test(String((res && res.reason) || "")), quota: QUOTA_RE.test(String((res && res.reason) || "")) };
-      if (last.auth) break;
-      if (last.quota) break;   // الحصة خلصت: إعادة المحاولة بتاكل الوقت وبتزيد الضغط
-      if (/مدفوع|مفيش مزوّد|مالوش مفتاح/i.test(String(last.reason))) break; // مش هينفع نعيد
-      if (attempts < 2) await sleep(900);
+      if (!switchProvider) break;
     }
     return last;
   }
