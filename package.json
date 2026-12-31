@@ -1,6 +1,6 @@
 {
   "name": "youssef-core",
-  "version": "4.20261231.4",
+  "version": "4.20261231.6",
   "private": true,
   "type": "module",
   "description": "لوحة مستر يوسف — بناء سريع (esbuild) واختبارات",

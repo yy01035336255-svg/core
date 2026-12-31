@@ -52,6 +52,9 @@ jobs:
       - name: فحص السموك
         run: node tests/smoke.mjs
 
+      - name: فحص الأدوار (١٤ اختبار)
+        run: node tests/roles.mjs
+
       - name: فحص الحسابات
         run: node tests/accounting.mjs
       - name: فحص دالة البيع

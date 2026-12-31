@@ -173,10 +173,37 @@
     else doc.body.insertBefore(wrap, doc.body.firstChild);
   }
 
+  /* حارس الدور: لو الشاشة مش من دور اللي داخل، بنعرض «مش مسموح» بدل الصفحة.
+     الحماية الحقيقية على السيرفر — ده بيمنع الوصول من لينك مباشر كمان. */
+  function blockedByRole(options, site) {
+    var roles = root.CoreRoles;
+    if (!roles || !roles.can) return false;
+    var screen = String((options && options.screen) || (site && site.id) || "");
+    if (!screen || roles.can(screen)) return false;
+    roles.blocked(root.document.body, screen);
+    return true;
+  }
+
+  /* صفحات البرامج مش كلها بتحمّل roles.js — بنحمّله هنا لو ناقص، وبعدها
+     بنعيد الفحص. مش بنستنى التحميل عشان الصفحة ماتعلقش لو الملف وقع. */
+  function ensureRoles(doc, after) {
+    if (root.CoreRoles) { after(); return; }
+    var tag = doc.createElement("script");
+    tag.src = "../shared/roles.js";
+    tag.onload = function () { if (root.CoreRoles) after(); };
+    tag.onerror = function () {};
+    doc.head.appendChild(tag);
+  }
+
   function mount(options) {
     options = options || {};
     var doc = root.document;
     var site = siteInfo(options);
+    if (root.CoreRoles) {
+      if (blockedByRole(options, site)) return Promise.resolve(null);
+    } else {
+      ensureRoles(doc, function () { blockedByRole(options, site); });
+    }
     var fullName = brandName(options.name || (site ? site.ar : ""));
     var logo = options.logo || "../shared/logo.svg";
     var hub = options.hub || linkTo("hub", "../hub/");

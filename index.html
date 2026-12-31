@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=4.20261231.4">
+  <link rel="stylesheet" href="assets/styles.min.css?v=4.20261231.6">
   <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
   <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important} html.core-locked .my-gate--net{visibility:visible !important}</style>
   <!-- الدخول بجوجل بيرجّع نتيجة في عنوان الصفحة، وبنحتفظ بيها هنا قبل أي سكربت يمسح العنوان -->
@@ -37,6 +37,7 @@
   })();
   </script>
   <script src="shared/auth.js"></script>
+  <script src="shared/roles.js"></script>
   <script src="assets/fb-rest.js"></script>
   <script src="assets/sb-compat.js"></script>
   <style id='ui-icons'>.ui-ic{width:1.05em;height:1.05em;vertical-align:-0.15em;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.menu-btn svg,.drawer-close svg,.icon-btn svg,.send-btn svg,.tab-icon svg{width:18px;height:18px;flex:0 0 auto;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.menu-btn,.drawer-close,.icon-btn,.send-btn{display:inline-flex;align-items:center;justify-content:center}.tab-icon{display:inline-flex;align-items:center;justify-content:center}<style id="nav-groups">#nav-drawer .tabs-grp{display:block;font-size:.72rem;font-weight:800;letter-spacing:.2px;color:#8a8272;margin:12px 8px 4px;padding:0;line-height:1.4}#nav-drawer .tabs-grp:first-child{margin-top:2px}</style>
@@ -49,7 +50,8 @@
       <button class="menu-btn" id="menu-toggle" type="button" aria-label="الأقسام" aria-expanded="false"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 7h16M4 12h16M4 17h16'/></svg></button>
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
-        <span class="badge" id="version-badge">الإصدار v4.20261231.4</span>
+        <span class="badge" id="core-role-badge" hidden></span>
+        <span class="badge" id="version-badge">الإصدار v4.20261231.6</span>
       </div>
     </div>
   </header>
@@ -68,24 +70,24 @@
       </div>
             <nav class="tabs" id="tabs" aria-label="الأقسام">
         <span class="tabs-grp" aria-hidden="true">الرئيسية</span>
-        <button class="tab nav-sec nav-pin" data-open="panel" type="button">اللوحة</button>
-        <button class="tab nav-sec nav-pin" data-open="ai" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 5h16v11H9l-5 4z'/></svg></span> المحادثة</button>
-        <button class="tab nav-sec nav-pin" id="va-tab" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0'/><path d='M12 18v3'/></svg></span> المساعد</button>
-        <button class="tab nav-sec nav-pin" data-open="path" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 3c3 2 5 5 5 9l-5 3-5-3c0-4 2-7 5-9z'/><path d='M9 15l-2 6 4-2 4 2-2-6'/></svg></span> ابدأ مشروع</button>
+        <button class="tab nav-sec nav-pin" data-open="panel" type="button" data-screen="panel">اللوحة</button>
+        <button class="tab nav-sec nav-pin" data-open="ai" type="button" data-screen="ai"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 5h16v11H9l-5 4z'/></svg></span> المحادثة</button>
+        <button class="tab nav-sec nav-pin" id="va-tab" type="button" data-screen="va"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0'/><path d='M12 18v3'/></svg></span> المساعد</button>
+        <button class="tab nav-sec nav-pin" data-open="path" type="button" data-screen="path"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 3c3 2 5 5 5 9l-5 3-5-3c0-4 2-7 5-9z'/><path d='M9 15l-2 6 4-2 4 2-2-6'/></svg></span> ابدأ مشروع</button>
         <span class="tabs-grp" aria-hidden="true">الإيجنت</span>
-        <button class="tab nav-sec nav-pin" data-open="agent" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='4' y='7' width='16' height='12' rx='3'/><path d='M12 3v4M8 12h.01M16 12h.01'/></svg></span> ايجنت</button>
-        <button class="tab nav-sec nav-pin" data-open="agentcontrol" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 7h10M18 7h2M4 17h4M12 17h8'/><circle cx='16' cy='7' r='2'/><circle cx='10' cy='17' r='2'/></svg></span> تحكم الإيجنت</button>
-        <button class="tab nav-sec nav-pin" data-open="providers" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M20 12l-8 8-8-8 8-8h8z'/><circle cx='15' cy='9' r='1.4'/></svg></span> المزوّدين</button>
+        <button class="tab nav-sec nav-pin" data-open="agent" type="button" data-screen="agent"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='4' y='7' width='16' height='12' rx='3'/><path d='M12 3v4M8 12h.01M16 12h.01'/></svg></span> ايجنت</button>
+        <button class="tab nav-sec nav-pin" data-open="agentcontrol" type="button" data-screen="agentcontrol"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 7h10M18 7h2M4 17h4M12 17h8'/><circle cx='16' cy='7' r='2'/><circle cx='10' cy='17' r='2'/></svg></span> تحكم الإيجنت</button>
+        <button class="tab nav-sec nav-pin" data-open="providers" type="button" data-screen="providers"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M20 12l-8 8-8-8 8-8h8z'/><circle cx='15' cy='9' r='1.4'/></svg></span> المزوّدين</button>
         <span class="tabs-grp" aria-hidden="true">الشغل</span>
-        <button class="tab nav-sec" data-open="group-work" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='3' y='7' width='18' height='13' rx='2'/><path d='M9 7V5h6v2'/></svg></span> شغل</button>
-        <button class="tab nav-sec" data-open="group-content" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/></svg></span> محتوى</button>
-        <button class="tab nav-sec" data-open="group-code" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M16 18l6-6-6-6'/><path d='M8 6l-6 6 6 6'/></svg></span> برمجة</button>
-        <button class="tab nav-sec" data-open="group-auto" type="button"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'/></svg></span> أتمتة</button>
+        <button class="tab nav-sec" data-open="group-work" type="button" data-screen="group-work"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='3' y='7' width='18' height='13' rx='2'/><path d='M9 7V5h6v2'/></svg></span> شغل</button>
+        <button class="tab nav-sec" data-open="group-content" type="button" data-screen="group-content"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/></svg></span> محتوى</button>
+        <button class="tab nav-sec" data-open="group-code" type="button" data-screen="group-code"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M16 18l6-6-6-6'/><path d='M8 6l-6 6 6 6'/></svg></span> برمجة</button>
+        <button class="tab nav-sec" data-open="group-auto" type="button" data-screen="group-auto"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><circle cx='12' cy='12' r='3'/><path d='M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'/></svg></span> أتمتة</button>
         <span class="tabs-grp" aria-hidden="true">التعلّم</span>
-        <a class="tab nav-sec nav-pin" href="academy/" style="display:flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M3 9l9-4 9 4-9 4z'/><path d='M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5'/></svg></span> الأكاديمية</a>
-        <a class="tab nav-sec nav-pin" href="academy-site/" style="display:flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 5h16v14H4z'/><path d='M8 9h8M8 13h5'/></svg></span> محتوى الأكاديمية</a>
+        <a class="tab nav-sec nav-pin" href="academy/" style="display:flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px" data-screen="academy"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M3 9l9-4 9 4-9 4z'/><path d='M7 11v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5'/></svg></span> الأكاديمية</a>
+        <a class="tab nav-sec nav-pin" href="academy-site/" style="display:flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px" data-screen="academy-site"><span class="tab-icon"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M4 5h16v14H4z'/><path d='M8 9h8M8 13h5'/></svg></span> محتوى الأكاديمية</a>
         <span class="tabs-grp" aria-hidden="true">الإدارة</span>
-        <a class="tab nav-sec nav-pin" href="permissions/" style="display:flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px"><span class="tab-icon"></span> الصلاحيات</a>
+        <a class="tab nav-sec nav-pin" href="permissions/" style="display:flex;align-items:center;gap:6px;text-decoration:none;border-radius:10px" data-screen="permissions"><span class="tab-icon"></span> الصلاحيات</a>
       </nav>
     </aside>
   </div>
@@ -2139,7 +2141,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار v4.20261231.4</span>
+          <span class="status">الإصدار v4.20261231.6</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -2377,7 +2379,7 @@
   </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=4.20261231.4"></script>
+      <script defer src="assets/bundle.min.js?v=4.20261231.6"></script>
       <!-- build:scripts:end -->
 
 <script>
