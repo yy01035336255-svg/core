@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T00:34:48.020Z",
+ "generated_at": "2026-12-31T00:25:18.595Z",
  "probe_at": "2026-12-31T00:24:43.947Z",
  "screens_run_at": null,
  "live": {
@@ -14,8 +14,7 @@
   "pages": 29,
   "apis": 47,
   "not_ready": 38,
-  "needs_key": 0,
-  "switched_off": 1,
+  "needs_key": 1,
   "gated": 8,
   "broken": 0,
   "unprobed": 0,
@@ -2572,8 +2571,8 @@
    "group": "نصوص وبحث",
    "kind": "API",
    "where": "/api/search",
-   "status": "موقوف",
-   "why": "رد 503 service_off — الخدمة مقفولة من إعدادات المنصة",
+   "status": "محتاج مفتاح",
+   "why": "رد 503 — مفيش مفتاح مزوّد شغّال",
    "minRole": "user",
    "roles": "مستخدم فأعلى",
    "sources": [
