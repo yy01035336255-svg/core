@@ -183,7 +183,8 @@ if (!html.includes(START)) {
   });
 }
 
-const scriptTag = '      <script defer src="assets/bundle.min.js?v=' + version + '"></script>';
+const scriptTag = '      <script defer src="assets/bundle.min.js?v=' + version + '"></script>' +
+  '\n      <script defer src="assets/chat-quick.js?v=' + version + '"></script>';
 html = html.replace(
   new RegExp(START.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[\\s\\S]*?" + END.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
   START + "\n" + scriptTag + "\n      " + END
