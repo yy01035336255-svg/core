@@ -8,7 +8,23 @@
       box.innerHTML = "";
       var items = (data && data.items) || [];
       if (!items.length) { box.appendChild(el("p", "empty", "مفيش نسخ مسجّلة لسه.")); return; }
+
+      /* نسخ البناء التلقائي ضجيج: نوتها ثابتة ومفيش ليها كوميت ولا أرشيف.
+         بتتخفي من العرض بس — الداتا في versions.json زي ما هي، وفيه زرار يرجّعها. */
+      var AUTO = /تحديث تلقائي مع البناء/;
+      function isAuto(it) {
+        var notes = it.notes || [];
+        return !it.commit && !it.zip && notes.length > 0 && notes.every(function (n) { return AUTO.test(n); });
+      }
+      var hiddenCount = 0;
+      var showAll = false;
+
+      function render() {
+      box.innerHTML = "";
+      hiddenCount = 0;
       items.forEach(function (it, i) {
+        var auto = isAuto(it) && i > 0;
+        if (auto) { hiddenCount++; if (!showAll) return; }
         var row = el("div", "row" + (i === 0 ? " cur" : ""));
         var hd = el("div", "hd");
         hd.appendChild(el("span", "v", "v" + it.version));
@@ -39,6 +55,18 @@
         row.appendChild(acts);
         box.appendChild(row);
       });
+
+      if (hiddenCount) {
+        var foot = el("div", "autofoot");
+        foot.appendChild(el("span", "", hiddenCount + " نسخة بناء تلقائي مخفية (مش نسخ حقيقية)"));
+        var tgl = el("button", "autotgl", showAll ? "إخفاء التلقائي" : "إظهار الكل");
+        tgl.type = "button";
+        tgl.addEventListener("click", function () { showAll = !showAll; render(); });
+        foot.appendChild(tgl);
+        box.appendChild(foot);
+      }
+      }
+      render();
     })
     .catch(function () { box.innerHTML = ""; box.appendChild(el("p", "empty", "تعذّر تحميل قائمة النسخ. جرّب تحديث الصفحة.")); });
 })();
