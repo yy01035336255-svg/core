@@ -21,6 +21,24 @@
         var row = document.createElement("div");
         row.className = "ag-msg ag-msg--" + (m.role === "user" ? "me" : "agent");
         row.textContent = m.text;
+        /* أثر حقيقي في الشات: صورة مولّدة، أو لينك موقع/برنامج منشور */
+        if (m.image) {
+          var img = document.createElement("img");
+          img.src = m.image;
+          img.alt = "صورة مولّدة";
+          img.loading = "eager";
+          img.style.cssText = "display:block;max-width:100%;height:auto;border-radius:12px;margin-top:8px;background:rgba(0,0,0,.06)";
+          row.appendChild(img);
+        }
+        if (m.link) {
+          var a = document.createElement("a");
+          a.href = m.link;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = "افتح اللينك ↗";
+          a.style.cssText = "display:inline-block;margin-top:8px;color:inherit;font-weight:700;text-decoration:underline;word-break:break-all";
+          row.appendChild(a);
+        }
         msgs.appendChild(row);
       });
       msgs.scrollTop = msgs.scrollHeight;

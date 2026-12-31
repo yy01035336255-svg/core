@@ -3,7 +3,7 @@ body.ag-page{margin:0;background:var(--my-bg,#f7f7f5);color:var(--my-ink,#16211d
 @media(min-width:860px){ .ag-wrap{grid-template-columns:1.3fr 1fr;align-items:start} }
 .ag-chat{background:var(--my-surface,#fff);border:1px solid var(--my-line,#e2e6e3);border-radius:14px;display:flex;flex-direction:column;min-height:60vh}
 .ag-msgs{padding:14px;display:grid;gap:10px;overflow:auto;max-height:56vh}
-.ag-msg{padding:10px 12px;border-radius:14px;font-size:.92rem;line-height:1.7;max-width:92%}
+.ag-msg{padding:10px 12px;border-radius:14px;font-size:.92rem;line-height:1.7;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}
 .ag-msg--agent{background:color-mix(in srgb,var(--my-line,#e2e6e3) 30%,transparent);justify-self:start}
 .ag-msg--me{background:var(--my-accent,#111111);color:#fff;justify-self:end}
 .ag-compose{display:flex;gap:8px;padding:10px;border-top:1px solid var(--my-line,#e2e6e3)}

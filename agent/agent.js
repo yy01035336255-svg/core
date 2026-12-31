@@ -43,6 +43,7 @@
       stepIndex: 0,
       status: "idle",
       artifact: "",
+      pendingTool: null,
       log: []
     };
   }
@@ -374,6 +375,272 @@
     });
     return "بحثت فعلًا عن «" + query + "» — دي أقرب النتايج:\n" + lines.join("\n") +
       "\n\nالمصادر دي من الويب دلوقتي، افتح اللينك اللي يهمك وأنا أكمّل عليه.";
+  }
+
+  /* ============================================================
+     ربط النية بالأداة — جملة واحدة طبيعية تبقى تنفيذ حقيقي
+     ------------------------------------------------------------
+     «صمم صورة قهوة» → صورة، «اعمل موقع لمحل ورد» → موقع منشور بلينك،
+     «اعمل برنامج حاسبة» → برنامج شغّال بلينك، «ابحث …» → نتيجة،
+     «افتح/شغّل …» → تنفيذ. ولو ناقص تفصيلة واحدة بنسأل سؤال واحد
+     قصير ونكمّل — من غير استجواب ومن غير «مش عارف» لو الأداة موجودة.
+     ============================================================ */
+  var SITE_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
+  var IMAGE_HOST = "https://image.pollinations.ai/prompt/";
+
+  var BUILD_VERB = /(صمم|صممي|صمملي|اعمل|اعملي|اعمللي|ابني|ابنيلي|ابنلي|انشئ|أنشئ|سوي|سوّي|ارسم|ارسمي|ارسملي|ولد|هات|عايز|عاوز|محتاج|ممكن|generate|create|design|make|build|draw)/i;
+  var IMAGE_WORD = /(صوره|صورة|لوجو|شعار|ايقونه|أيقونة|بوستر|رسمه|رسمة|image|picture|photo|logo|icon|poster|artwork)/i;
+  var SITE_WORD = /(موقع|سايت|website|web site|لاندنج|landing|صفحه ويب|صفحة ويب|متجر الكتروني|متجر إلكتروني|بورتفوليو|portfolio)/i;
+  var APP_WORD = /(برنامج|تطبيق|اداه|أداة|حاسبه|حاسبة|لعبه|لعبة|سيستم|system|app|tool|calculator)/i;
+  var OPEN_VERB = /^(?:افتح|شغل|شغّل|يلا افتح|open|run|launch)\s+/i;
+
+  /* الكلمات اللي بنشيلها عشان نطلّع الموضوع بس (مقارنة بالكلمة المطبَّعة) */
+  var NOISE_SET = Object.create(null);
+  ("من فضلك|لو سمحت|ممكن|عايز|عاوز|محتاج|يا مستر يوسف|صمملي|صممي|صمم|اعمللي|اعملي|اعمل|ابنيلي|ابني|ابنلي|انشئ|أنشئ|ارسملي|ارسمي|ارسم|سوّي|سوي|ولد|هاتلي|هات|لي|لى|صوره|صورة|لوجو|شعار|ايقونه|أيقونة|بوستر|رسمه|رسمة|image|picture|photo|logo|icon|poster|artwork|موقع|سايت|website|web|site|لاندنج|landing|صفحه|صفحة|ويب|برنامج|تطبيق|اداه|أداة|system|app|tool|generate|create|design|make|build|draw")
+    .split("|").forEach(function (w) { NOISE_SET[norm(w)] = 1; });
+
+  function subjectOf(text) {
+    var kept = String(text || "").replace(/[،,.!?؟«»"'()]/g, " ").split(/\s+/).filter(Boolean).filter(function (w) {
+      var n = norm(w);
+      if (!n) return false;
+      if (NOISE_SET[n]) return false;
+      if (NOISE_SET[n.replace(/^ال/, "")]) return false;
+      return true;
+    });
+    return kept.join(" ").trim();
+  }
+
+  function detectTool(text) {
+    var raw = String(text || "").trim();
+    var n = norm(raw);
+    if (!n) return null;
+    if (OPEN_VERB.test(raw)) return { id: "open", subject: raw.replace(OPEN_VERB, "").trim() };
+    if (IMAGE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "image", subject: subjectOf(raw) };
+    if (/^(ارسم|ارسمي|ارسملي)/.test(n)) return { id: "image", subject: subjectOf(raw) };
+    if (SITE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "site", subject: subjectOf(raw) };
+    if (APP_WORD.test(n) && BUILD_VERB.test(n)) return { id: "app", subject: subjectOf(raw) };
+    return null;
+  }
+
+  function pushArt(state, text, extra) {
+    var row = { role: "agent", text: String(text || "") };
+    if (extra) Object.keys(extra).forEach(function (k) { row[k] = extra[k]; });
+    state.messages.push(row);
+    return row;
+  }
+
+  /* ---------- ١) صور: توليد حقيقي ---------- */
+  function imagePrompt(subject) {
+    return subject + " — high quality, detailed, clean composition";
+  }
+  function imageUrl(subject) {
+    return IMAGE_HOST + encodeURIComponent(imagePrompt(subject)) +
+      "?width=1024&height=1024&nologo=true&model=flux&seed=" + (Date.now() % 99991);
+  }
+  function imageLoads(url, ms) {
+    return new Promise(function (resolve) {
+      if (typeof root.Image !== "function") return resolve(false);
+      var img = new root.Image();
+      var settled = false;
+      var timer = setTimeout(function () { if (!settled) { settled = true; resolve(false); } }, ms || 25000);
+      img.onload = function () { if (!settled) { settled = true; clearTimeout(timer); resolve(true); } };
+      img.onerror = function () { if (!settled) { settled = true; clearTimeout(timer); resolve(false); } };
+      img.src = url;
+    });
+  }
+  async function mediaViaWorker(provider, prompt) {
+    var token = sessionToken();
+    if (!token || !root.fetch) return null;
+    try {
+      var r = await root.fetch(WORKER_API + "/api/proxy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ provider: provider, prompt: prompt })
+      });
+      if (!r.ok) return null;
+      var d = await r.json();
+      return d && d.ok && d.url ? { ok: true, url: String(d.url) } : null;
+    } catch (e) { return null; }
+  }
+  async function makeImage(subject) {
+    var url = imageUrl(subject);
+    if (await imageLoads(url, 25000)) return { ok: true, url: url, provider: "pollinations" };
+    var list = ["bfl", "ideogram", "stability"];
+    for (var i = 0; i < list.length; i += 1) {
+      var got = await mediaViaWorker(list[i], imagePrompt(subject));
+      if (got) return { ok: true, url: got.url, provider: list[i] };
+    }
+    return { ok: false, reason: "مولّد الصور المجاني مش بيرد دلوقتي، ومفيش مفتاح موّلد صور (bfl / ideogram / stability) في الخزنة." };
+  }
+
+  async function runImageTool(state, subject) {
+    if (!subject) {
+      state.pendingTool = { id: "image", at: Date.now() };
+      state.status = "asking";
+      pushAgent(state, "صورة إيه؟ اكتب الموضوع في كلمتين وأنا أعملها على طول.",
+        ["قول لي صورة إيه بالظبط (مثال: فنجان قهوة على ترابيزة خشب) وأنا أنفّذ."]);
+      return state;
+    }
+    pushAgent(state, "بصمّم صورة «" + subject + "» دلوقتي…");
+    writeState(state);
+    notify();
+    var out = await makeImage(subject);
+    state = readState();
+    if (out.ok) {
+      pushArt(state, "الصورة جاهزة — «" + subject + "»\nلو عايز تفتحها بالحجم الكامل، اللينك تحت.", { image: out.url, link: out.url });
+      state.status = "finished";
+    } else {
+      pushArt(state, "مقدرتش أعمل الصورة: " + out.reason);
+      state.status = "paused";
+    }
+    return state;
+  }
+
+  /* ---------- ٢) موقع / برنامج: بناء حقيقي + نشر بلينك ---------- */
+  function buildPromptFor(kind, subject) {
+    if (kind === "site") {
+      return "اكتب موقع كامل في ملف HTML واحد عن: " + subject + ".\n" +
+        "لازم: عربي RTL، <meta viewport>، تصميم موبايل أولًا، عنوان واضح، وصف قصير، ٣ أقسام على الأقل، " +
+        "زرار واتساب (https://wa.me/201000000000) وزرار اتصال (tel:+201000000000) كأمثلة قابلة للتغيير، وذيل صفحة. " +
+        "ممنوع أي مكتبة خارجية أو صورة من النت — استخدم CSS و emoji. المحتوى حقيقي مش «نص تجريبي».";
+    }
+    return "اكتب برنامج شغّال في ملف HTML واحد: " + subject + ".\n" +
+      "لازم: عربي RTL، موبايل أولًا، والوظيفة تشتغل فعلًا بجافاسكريبت جوه الملف (حساب، حفظ في localStorage، عرض نتايج). " +
+      "ممنوع أي مكتبة خارجية. ممنوع أزرار من غير وظيفة.";
+  }
+  function htmlOf(text) {
+    var raw = String(text || "");
+    var i = raw.search(/<!doctype html|<html[\s>]/i);
+    if (i < 0) return "";
+    var html = raw.slice(i);
+    var end = html.toLowerCase().lastIndexOf("</html>");
+    if (end > -1) html = html.slice(0, end + 7);
+    return html.trim();
+  }
+  function slugFor(kind) {
+    return "site-" + (kind === "site" ? "web" : "app") + "-" + Date.now().toString(36).slice(-6);
+  }
+  async function publishHtml(name, html) {
+    var token = sessionToken();
+    if (!token) return { ok: false, reason: "محتاج تسجيل دخول عشان أنشر اللينك." };
+    if (!root.fetch) return { ok: false, reason: "مفيش اتصال في المتصفح." };
+    try {
+      var r = await root.fetch(WORKER_API + "/cf_publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ name: name, html: html, account: SITE_ACCOUNT })
+      });
+      var d = null;
+      try { d = await r.json(); } catch (e) { d = null; }
+      if (r.ok && d && d.ok && d.url) return { ok: true, url: String(d.url), provider: String(d.provider || "") };
+      return { ok: false, reason: String((d && (d.hint || d.error)) || ("HTTP " + r.status)).slice(0, 160) };
+    } catch (e) { return { ok: false, reason: "الشبكة قطعت الاتصال وأنا بنشر." }; }
+  }
+
+  /* نداء موديل عام: مفتاح في الصفحة لو موجود، وإلا مفتاح السيرفر بالجلسة */
+  async function askText(prompt, system) {
+    var builder = (models() || {}).build || "local";
+    var viaServer = null;
+    if (builder !== "local" && hasKey(builder)) {
+      var res = await askModel(builder, prompt, system);
+      if (res && res.ok && String(res.text || "").trim()) return { ok: true, text: String(res.text).trim(), provider: res.provider || builder };
+      viaServer = await askWorker(prompt, system);
+      if (viaServer && viaServer.ok) return { ok: true, text: viaServer.text, provider: "server" };
+      return { ok: false, reason: (res && res.reason) || (viaServer && viaServer.reason) || "الموديل ماردّش." };
+    }
+    viaServer = await askWorker(prompt, system);
+    if (viaServer && viaServer.ok) return { ok: true, text: viaServer.text, provider: "server" };
+    return { ok: false, reason: (viaServer && viaServer.reason) || "مفيش موديل بيرد دلوقتي." };
+  }
+
+  async function runBuildTool(state, kind, subject) {
+    if (!subject) {
+      state.pendingTool = { id: kind, at: Date.now() };
+      state.status = "asking";
+      if (kind === "site") {
+        pushAgent(state, "موقع إيه؟ اكتب النشاط أو الفكرة وأنا أبني وأنشر.",
+          ["قول لي الموقع لمين أو عن إيه (مثال: محل ورد) وأنا أنفّذ."]);
+      } else {
+        pushAgent(state, "برنامج إيه؟ اكتب الوظيفة اللي عايزه يعملها وأنا أبني وأنشر.",
+          ["قول لي البرنامج يعمل إيه (مثال: حاسبة) وأنا أنفّذ."]);
+      }
+      return state;
+    }
+    pushAgent(state, (kind === "site" ? "بابني موقع «" : "بابني برنامج «") + subject + "» وبجهّزه للنشر…");
+    writeState(state);
+    notify();
+
+    var system = "انت مبرمج واجهات. ردّك ملف HTML واحد كامل بس، يبدأ بـ <!doctype html>، من غير أي كلام قبله أو بعده ومن غير أسوار كود.";
+    var out = await askText(buildPromptFor(kind, subject), system);
+    var html = out.ok ? htmlOf(out.text) : "";
+    if (!html) {
+      state = readState();
+      pushArt(state, out.ok
+        ? "الموديل رجّع كلام مش كود — مش هقول إن الحاجة اتعملت. جرّب تكتب الطلب أوضح (مثال: اعمل برنامج حاسبة)."
+        : ("مقدرتش أبني دلوقتي: " + out.reason));
+      state.status = "paused";
+      return state;
+    }
+    state = readState();
+    state.artifact = html;
+    state.builtBy = out.provider;
+    writeState(state);
+    notify();
+
+    var pub = await publishHtml(slugFor(kind), html);
+    state = readState();
+    if (pub.ok) {
+      pushArt(state,
+        (kind === "site" ? "الموقع" : "البرنامج") + " جاهز ومنشور:\n" + pub.url +
+        "\n\nاللينك بيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.",
+        { link: pub.url });
+      state.link = pub.url;
+      state.status = "finished";
+    } else {
+      pushArt(state,
+        "بنيت الملف فعلًا (" + Math.round(html.length / 1024) + " كيلو) بس النشر رفض: " + pub.reason +
+        "\nالملف موجود في «افتح المعاينة» تحت — أقدر أفتحه لك من غير نشر.");
+      state.status = "paused";
+    }
+    return state;
+  }
+
+  /* ---------- ٣) افتح/شغّل: تنفيذ حقيقي جوه المنصة ---------- */
+  var OPEN_MAP = [
+    { re: /فاتور|فواتير|مبيعات/, path: "../apps/fatoura/", label: "الفواتير" },
+    { re: /مخزن|مخزون|ستوك|بضاعه/, path: "../apps/khazna/", label: "المخزن" },
+    { re: /مهام|جانت|مشاريع/, path: "../apps/gantt/", label: "المهام" },
+    { re: /زكاه|زكاة/, path: "../apps/zakat/", label: "الزكاة" },
+    { re: /صيدليه|دوا|دواء/, path: "../pharmacy/", label: "الصيدلية" },
+    { re: /اكاديميه|كورسات|دورات/, path: "../academy/", label: "الأكاديمية" },
+    { re: /محرر|كود|editor/, path: "../editor/", label: "المحرر" },
+    { re: /ادوات|tools/, path: "../tools/", label: "الأدوات" },
+    { re: /صلاحيات|permissions/, path: "../permissions/", label: "الصلاحيات" },
+    { re: /توكن|مفاتيح|keys/, path: "../tokens/", label: "التوكنات" },
+    { re: /تقارير|متابعه|progress/, path: "../progress/", label: "المتابعة" },
+    { re: /نسخ|اصدارات|versions/, path: "../versions/", label: "الإصدارات" },
+    { re: /ملفات|محتوي/, path: "../content/", label: "المحتوى" },
+    { re: /فحص|syscheck/, path: "../syscheck/", label: "فحص النظام" },
+    { re: /تيرمنال|طرفيه|terminal/, path: "../terminal/", label: "التيرمنال" },
+    { re: /api|واجهات/, path: "../api/", label: "APIs" },
+    { re: /مركز|لوحه|hub/, path: "../hub/", label: "المركز" }
+  ];
+
+  function runOpenTool(state, subject) {
+    var n = norm(subject);
+    for (var i = 0; i < OPEN_MAP.length; i += 1) {
+      if (OPEN_MAP[i].re.test(n)) {
+        var row = OPEN_MAP[i];
+        pushAgent(state, "فاتح لك " + row.label + "…");
+        writeState(state);
+        notify();
+        setTimeout(function () { try { root.location.href = row.path; } catch (e) {} }, 500);
+        return state;
+      }
+    }
+    pushAgent(state, "مفيش قسم بالاسم ده. اللي بيفتح من هنا: " +
+      OPEN_MAP.map(function (r) { return r.label; }).join(" · ") + ". اكتب «افتح» + الاسم.");
+    return state;
   }
 
   /* «كمّل» / «كمل» / «continue» — أمر استئناف، مش إجابة على سؤال */
@@ -747,6 +1014,37 @@
       return await run();
     }
 
+    /* سؤال واحد معلّق من أداة (صورة/موقع/برنامج) → الرسالة الجاية تكمّله */
+    var otherTool = detectTool(clean);
+    if (state.pendingTool && state.pendingTool.id && !isSmallTalk(clean) && !isCancel(clean) && !otherTool && !isSearchAsk(clean)) {
+      var pendingTool = state.pendingTool;
+      var stillFresh = (Date.now() - Number(pendingTool.at || 0)) < 20 * 60 * 1000;
+      state.pendingTool = null;
+      writeState(state);
+      if (stillFresh) {
+        state.messages.push({ role: "user", text: clean });
+        writeState(state);
+        if (pendingTool.id === "image") state = await runImageTool(state, clean);
+        else state = await runBuildTool(state, pendingTool.id, clean);
+        writeState(state);
+        notify();
+        return state;
+      }
+    }
+
+    /* جملة واحدة طبيعية → الأداة المناسبة على طول */
+    var tool = otherTool;
+    if (tool) {
+      state.messages.push({ role: "user", text: clean });
+      writeState(state);
+      if (tool.id === "image") state = await runImageTool(state, tool.subject);
+      else if (tool.id === "site" || tool.id === "app") state = await runBuildTool(state, tool.id, tool.subject);
+      else if (tool.id === "open") state = runOpenTool(state, tool.subject);
+      writeState(state);
+      notify();
+      return state;
+    }
+
     /* أمر فيه أكتر من جزء → الأوركستراتور ياخده: خطة، وكلاء، مراجعة، تسليم.
        الشغل بيظهر لحظته في تاب «🧠 الأوركستراتور»، والرد هنا بيقول إنه راح هناك.
        (قبل مسار البناء العادي: البناء الكبير بيتقسّم لوحده.) */
@@ -779,6 +1077,7 @@
        (قبل كده كانت التحية بتلزق فيها سؤال «لمين؟» — وده اللي خلّى المستر
        يحس إن الإيجنت بيستجوبه أول ما يقول «هلا».) */
     if (isSmallTalk(clean)) {
+      state.pendingTool = null;
       pushAgent(state, smallTalkReply(state));
       writeState(state);
       notify();
@@ -1054,6 +1353,7 @@
     buildArtifact: buildArtifact,
     buildProject: buildProject,
     isBuildRequest: isBuildRequest,
+    detectTool: detectTool,
     loadEngines: loadEngines,
     onChange: null,
     providerInfo: PROVIDERS,
