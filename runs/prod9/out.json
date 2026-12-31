@@ -17,9 +17,19 @@
    "note": "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1",
    "text": "",
    "shot": "runs/prod9/shots/0.jpg"
+  },
+  {
+   "i": 1,
+   "type": "type",
+   "label": "اكتب «الأهرامات» في «بحث»",
+   "ok": true,
+   "ms": 62861,
+   "note": "الخانة فضيت — https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1#/search",
+   "text": "",
+   "shot": "runs/prod9/shots/1.jpg"
   }
  ],
  "finalText": "",
- "url": "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1",
+ "url": "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1#/search",
  "note": ""
 }
