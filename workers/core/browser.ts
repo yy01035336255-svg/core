@@ -154,7 +154,8 @@ export async function browserRun(req: Request, env: any, ctx: BrowserCtx): Promi
     command,
     confirm,
     status: "queued",
-    steps: checked.steps,
+    plan: checked.steps,
+    steps: [],
     done: false,
     ok: false,
     note: "",
@@ -179,7 +180,7 @@ export async function browserRun(req: Request, env: any, ctx: BrowserCtx): Promi
   }).catch(() => null);
 
   if (!res || !res.ok) {
-    await putDoc(env, RUNS, id, { owner: ctx.uid, status: "failed", done: true, ok: false, note: "تشغيل المنفّذ فشل (GitHub " + (res ? res.status : "timeout") + ")", at, expiresAt: Date.now() + TTL_MS });
+    await putDoc(env, RUNS, id, { owner: ctx.uid, status: "failed", plan: checked.steps, steps: [], done: true, ok: false, note: "تشغيل المنفّذ فشل (GitHub " + (res ? res.status : "timeout") + ")", at, expiresAt: Date.now() + TTL_MS });
     return json({ error: "dispatch_failed", message: "مش قادر أشغّل المنفّذ دلوقتي. جرّب تاني بعد شوية." }, 502);
   }
 
@@ -220,6 +221,7 @@ export async function browserStep(req: Request, env: any): Promise<Response> {
     command: run.command,
     confirm: run.confirm === true,
     status: out.done ? (out.ok ? "done" : "stopped") : "running",
+    plan: Array.isArray(run.plan) ? run.plan : [],
     steps,
     done: out.done === true,
     ok: out.ok === true,
@@ -276,6 +278,7 @@ export async function browserGet(env: any, url: URL, ctx: BrowserCtx): Promise<R
     url: row.url || "",
     finalText: row.finalText || "",
     steps: Array.isArray(row.steps) ? row.steps : [],
+    plan: Array.isArray(row.plan) ? row.plan : [],
     ms: Number(row.ms) || 0,
   });
 }

@@ -376,44 +376,6 @@ function text(body, status = 200, type = "text/plain; charset=utf-8") {
 function preflight() {
   return new Response(null, { status: 204, headers: CORS });
 }
-var SENSITIVE_PATHS = [
-  "/api/settings",
-  "/api/permissions",
-  "/api/tokens",
-  "/api/model",
-  "/api/vision",
-  "/jobs",
-  "/schedules",
-  "/smalldb",
-  "/board",
-  "/cf_publish",
-  "/browser",
-  "/automation"
-];
-var CORS_ORIGINS = [
-  "https://yy01035336255-svg.github.io",
-  "https://core.yy01035336255.workers.dev"
-];
-function tightenCors(req, res) {
-  let path = "";
-  try {
-    path = new URL(req.url).pathname;
-  } catch {
-    return res;
-  }
-  const sensitive = SENSITIVE_PATHS.some((prefix) => path === prefix || path.indexOf(prefix + "/") === 0);
-  if (!sensitive) return res;
-  const origin = req.headers.get("origin") || "";
-  if (!origin) return res;
-  const headers = new Headers(res.headers);
-  if (CORS_ORIGINS.indexOf(origin) !== -1) {
-    headers.set("Access-Control-Allow-Origin", origin);
-    headers.append("Vary", "Origin");
-  } else {
-    headers.delete("Access-Control-Allow-Origin");
-  }
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-}
 function clientIp(req) {
   const raw = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "";
   return String(raw).split(",")[0].trim() || "unknown";
@@ -49191,7 +49153,8 @@ async function browserRun(req, env, ctx) {
     command,
     confirm,
     status: "queued",
-    steps: checked.steps,
+    plan: checked.steps,
+    steps: [],
     done: false,
     ok: false,
     note: "",
@@ -49214,7 +49177,7 @@ async function browserRun(req, env, ctx) {
     signal: AbortSignal.timeout(12e3)
   }).catch(() => null);
   if (!res || !res.ok) {
-    await putDoc(env, RUNS2, id, { owner: ctx.uid, status: "failed", done: true, ok: false, note: "\u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0645\u0646\u0641\u0651\u0630 \u0641\u0634\u0644 (GitHub " + (res ? res.status : "timeout") + ")", at, expiresAt: Date.now() + TTL_MS });
+    await putDoc(env, RUNS2, id, { owner: ctx.uid, status: "failed", plan: checked.steps, steps: [], done: true, ok: false, note: "\u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0645\u0646\u0641\u0651\u0630 \u0641\u0634\u0644 (GitHub " + (res ? res.status : "timeout") + ")", at, expiresAt: Date.now() + TTL_MS });
     return json({ error: "dispatch_failed", message: "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0634\u063A\u0651\u0644 \u0627\u0644\u0645\u0646\u0641\u0651\u0630 \u062F\u0644\u0648\u0642\u062A\u064A. \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629." }, 502);
   }
   return json({ id, steps: checked.steps.length });
@@ -49247,6 +49210,7 @@ async function browserStep(req, env) {
     command: run.command,
     confirm: run.confirm === true,
     status: out.done ? out.ok ? "done" : "stopped" : "running",
+    plan: Array.isArray(run.plan) ? run.plan : [],
     steps,
     done: out.done === true,
     ok: out.ok === true,
@@ -49295,6 +49259,7 @@ async function browserGet(env, url, ctx) {
     url: row.url || "",
     finalText: row.finalText || "",
     steps: Array.isArray(row.steps) ? row.steps : [],
+    plan: Array.isArray(row.plan) ? row.plan : [],
     ms: Number(row.ms) || 0
   });
 }
@@ -51212,6 +51177,7 @@ var WRITE_PATHS = [
   "/api/ask",
   "/api/search",
   "/api/vision",
+  "/api/proxy",
   "/api/route",
   "/api/model/generate",
   "/api/tokens/member-add",
@@ -51323,7 +51289,18 @@ async function callModelOnce(provider, key, opts) {
     const OPENAI_COMPATIBLE = {
       openai: "https://api.openai.com/v1/chat/completions",
       openrouter: "https://openrouter.ai/api/v1/chat/completions",
-      groq: "https://api.groq.com/openai/v1/chat/completions"
+      groq: "https://api.groq.com/openai/v1/chat/completions",
+      deepseek: "https://api.deepseek.com/chat/completions",
+      zai: "https://api.z.ai/api/paas/v4/chat/completions",
+      moonshot: "https://api.moonshot.ai/v1/chat/completions",
+      alibaba: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+      minimax: "https://api.minimax.io/v1/chat/completions",
+      siliconflow: "https://api.siliconflow.cn/v1/chat/completions",
+      stepfun: "https://api.stepfun.com/v1/chat/completions",
+      together: "https://api.together.xyz/v1/chat/completions",
+      fireworks: "https://api.fireworks.ai/inference/v1/chat/completions",
+      xai: "https://api.x.ai/v1/chat/completions",
+      perplexity: "https://api.perplexity.ai/chat/completions"
     };
     const endpoint = OPENAI_COMPATIBLE[provider];
     if (!endpoint) return { ok: false, status: 400, message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u062F\u0647 \u0645\u0634 \u0645\u0648\u0635\u0648\u0644 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0644\u0633\u0647", text: "", model };
@@ -51448,321 +51425,368 @@ function passesWithAccessToken(req, pathname) {
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   return isAccessTokenShape(bearer);
 }
-async function handleFetch(req, env, exec) {
-  const url = new URL(req.url);
-  const parts2 = url.pathname.replace(/^\/+/, "").split("/");
-  const route = parts2[0];
-  const sub = parts2[1] || "";
-  if (!route) {
-    const rootStatic = await serveStatic(req, exec);
-    if (rootStatic) return rootStatic;
-    return routerJson({ ok: true, worker: "core", routes: ROUTES });
-  }
-  const staticRes = await serveStatic(req, exec);
-  if (staticRes) return staticRes;
-  const limiterEnv = env;
-  const ip = clientIpOf(req);
-  if (route === "a11y") {
-    if (req.method === "OPTIONS") return preflight();
-    const deviceId = String(req.headers.get("x-device-id") || "").trim();
-    const fail3 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
-    if (!fail3.allowed) return tooMany(fail3.retryAfter);
-    if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
-      const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS2.a11yPerDevice });
-      if (!v.allowed) return tooMany(v.retryAfter);
+var core_default = {
+  async fetch(req, env, exec) {
+    const url = new URL(req.url);
+    const parts2 = url.pathname.replace(/^\/+/, "").split("/");
+    const route = parts2[0];
+    const sub = parts2[1] || "";
+    if (!route) {
+      const rootStatic = await serveStatic(req, exec);
+      if (rootStatic) return rootStatic;
+      return routerJson({ ok: true, worker: "core", routes: ROUTES });
     }
-    let res;
-    if (sub === "poll") res = await poll(req, env);
-    else if (sub === "report") res = await report(req, env);
-    else if (sub === "rotate") res = await rotate(req, env);
-    else if (sub === "register") res = await register(req, env);
-    else return routerJson({ error: "not_found", route: "a11y", sub }, 404);
-    if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
-    return res;
-  }
-  if (route === "browser" && sub === "step") return await browserStep(req, env);
-  if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
-  if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
-  if (route === "api" && sub === "social") return await socialRoute(req, env, url);
-  const ownerUser = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
-  const access = await resolveAccess(req, env, ownerUser);
-  if (access.response) return access.response;
-  const user = access.user;
-  const ctx = { user, uid: appUserId(env, user), ip };
-  if (user && !user.emailVerified && user.uid !== env.WORKER_UID && SERVICE_UIDS.indexOf(String(user.uid)) === -1 && await isWriteRequest(req, url.pathname)) {
-    return routerJson({ error: "email_not_verified" }, 403);
-  }
-  if (user) {
-    const need = minRoleFor(route, sub);
-    if (!allows(access.role, need)) {
-      return routerJson({
-        error: "forbidden_role",
-        need,
-        role: access.role || "",
-        message: "\u062F\u0648\u0631\u0643 (" + (access.role || "\u0628\u062F\u0648\u0646 \u062F\u0648\u0631") + ") \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0644\u0647 \u0628\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647. \u0623\u0642\u0644 \u062F\u0648\u0631 \u0645\u0637\u0644\u0648\u0628: " + need + "."
-      }, 403);
+    if (route === "browser" && req.method === "OPTIONS") return preflight();
+    const staticRes = await serveStatic(req, exec);
+    if (staticRes) return staticRes;
+    const limiterEnv = env;
+    const ip = clientIpOf(req);
+    if (route === "a11y") {
+      if (req.method === "OPTIONS") return preflight();
+      const deviceId = String(req.headers.get("x-device-id") || "").trim();
+      const fail3 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
+      if (!fail3.allowed) return tooMany(fail3.retryAfter);
+      if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
+        const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS2.a11yPerDevice });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      }
+      let res;
+      if (sub === "poll") res = await poll(req, env);
+      else if (sub === "report") res = await report(req, env);
+      else if (sub === "rotate") res = await rotate(req, env);
+      else if (sub === "register") res = await register(req, env);
+      else return routerJson({ error: "not_found", route: "a11y", sub }, 404);
+      if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
+      return res;
     }
-  }
-  if (route === "browser") {
-    if (sub === "run" && req.method === "POST") return await browserRun(req, env, ctx);
-    if (sub === "run" && req.method === "GET") return await browserGet(env, url, ctx);
-    if (sub === "shot" && req.method === "GET") return await browserShot(env, url, ctx);
-    return routerJson({ error: "not_found", route: "browser", sub }, 404);
-  }
-  if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
-  if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
-  if (route === "api" && (sub === "search" || sub === "ask")) {
-    return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
-  }
-  if (route === "api" && sub === "vision") return await visionRoute(req, env, exec);
-  if (route === "api" && sub === "route") {
-    const inner = async (path, task) => {
-      const u = new URL(req.url);
-      u.pathname = path;
-      u.search = "?q=" + encodeURIComponent(task);
-      return await ask(
-        new Request(u.toString(), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ q: task, question: task })
-        }),
-        env,
-        ctx,
-        { callModel, pickToken, recordUsage }
-      );
-    };
-    return await routeRun(req, env, ctx, { inner });
-  }
-  if (route === "readlink") {
-    if (!user) return routerJson({ error: "sign_in_required" }, 401);
-    const v = await hit(limiterEnv, { scope: "uid_readlink", id: user.uid, ...LIMITS2.authedPerUid });
-    if (!v.allowed) return tooMany(v.retryAfter);
-    return await readlink_default.fetch(req, env);
-  }
-  if (req.method !== "OPTIONS") {
+    if (route === "browser") {
+      if (req.method === "OPTIONS") return preflight();
+      if (sub === "step") return await browserStep(req, env);
+    }
+    if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
+    if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
+    if (route === "api" && sub === "social") return await socialRoute(req, env, url);
+    const ownerUser = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+    const access = await resolveAccess(req, env, ownerUser);
+    if (access.response) return access.response;
+    const user = access.user;
+    const ctx = { user, uid: appUserId(env, user), ip };
+    if (user && !user.emailVerified && user.uid !== env.WORKER_UID && SERVICE_UIDS.indexOf(String(user.uid)) === -1 && await isWriteRequest(req, url.pathname)) {
+      return routerJson({ error: "email_not_verified" }, 403);
+    }
     if (user) {
-      const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS2.authedPerUid });
-      if (!v.allowed) return tooMany(v.retryAfter);
-    } else if (PUBLIC_ROUTES.indexOf(route) !== -1) {
-      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
-      if (!v.allowed) return tooMany(v.retryAfter);
-    } else if (passesWithAccessToken(req, url.pathname)) {
-      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
-      if (!v.allowed) return tooMany(v.retryAfter);
-    } else {
-      return routerJson({ error: "sign_in_required" }, 401);
-    }
-  }
-  if (req.method === "OPTIONS") return preflight();
-  if (route === "api" && sub === "model" && parts2[2] === "generate") {
-    if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
-    const found = await resolveCallerDetailed(req, env, exec);
-    const caller2 = found.caller;
-    if (!caller2 && found.lookup === "quota") {
-      return routerJson({
-        error: "quota_exhausted",
-        message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0644\u0642\u0631\u0627\u0621\u0629 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062E\u0644\u0635 \u2014 \u0627\u0644\u0645\u0646\u0635\u0629 \u0645\u0634 \u0642\u0627\u062F\u0631\u0629 \u062A\u0642\u0631\u0627 \u062F\u0644\u0648\u0642\u062A\u064A. \u0628\u064A\u0631\u062C\u0639 \u062D\u0648\u0627\u0644\u064A \u0661\u0660 \u0627\u0644\u0635\u0628\u062D \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629.",
-        hint: "\u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643 \u0648\u0644\u0627 \u0641\u064A \u0627\u0644\u062A\u0648\u0643\u0646. \u0627\u0633\u062A\u0646\u0649 \u0644\u062D\u062F \u0645\u0627 \u0627\u0644\u062D\u062F \u064A\u062A\u062C\u062F\u062F.",
-        retryable: true
-      }, 503);
-    }
-    if (!caller2 && found.lookup === "failed") {
-      return routerJson({
-        error: "token_lookup_failed",
-        message: "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u062A\u0648\u0643\u0646 \u0627\u0644\u0648\u0635\u0648\u0644 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062A\u0633\u062C\u064A\u0644 \u062F\u062E\u0648\u0644\u0643",
-        hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629. \u0644\u0648 \u0627\u062A\u0643\u0631\u0631\u060C \u0642\u0648\u0644 \u0644\u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641 \u0625\u0646 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0648\u0627\u0642\u0639\u0629.",
-        retryable: true
-      }, 503);
-    }
-    if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
-    const perCaller = await hit(limiterEnv, { scope: "model_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
-    if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
-    let body = null;
-    try {
-      body = await req.json();
-    } catch {
-      return routerJson({ error: "bad_json" }, 400);
-    }
-    const prompt = String(body && (body.prompt || body.text) || "").trim();
-    if (!prompt || prompt.length > 3e4) return routerJson({ error: "prompt_required" }, 400);
-    const system = String(body && body.system || "").slice(0, 4e3);
-    let provider = String(body && body.provider || "gemini").trim().toLowerCase();
-    let model = String(body && body.model || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
-    const maxTokens = Math.max(64, Math.min(8192, Number(body && body.maxTokens) || 2048));
-    const projectId = String(body && body.project_id || "").slice(0, 60);
-    let project = null;
-    if (projectId) {
-      project = await projectForUse(env, caller2, projectId);
-      if (!project) return routerJson({ error: "project_not_allowed" }, 403);
-    }
-    let pick2 = await pickToken(env, caller2, provider);
-    const partnerKey = String(env.AI_KEY_PARTNER || "").trim();
-    if (partnerKey && caller2.kind === "access") {
-      const ownerAddr = String(env.OWNER_EMAIL || "").toLowerCase().trim();
-      const mineAddr = String(caller2.email || "").toLowerCase().trim();
-      const isPartner = !ownerAddr || mineAddr !== ownerAddr;
-      if (isPartner && (provider === "groq" || pick2 && pick2.kind === "platform")) {
-        const askedGroq = provider === "groq";
-        provider = "groq";
-        model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
-        pick2 = {
-          kind: "platform",
-          tokenId: "platform:groq:partner",
-          provider: "groq",
-          ownerUid: caller2.uid,
-          ownerEmail: caller2.email,
-          secret: partnerKey
-        };
+      const need = minRoleFor(route, sub);
+      if (!allows(access.role, need)) {
+        return routerJson({
+          error: "forbidden_role",
+          need,
+          role: access.role || "",
+          message: "\u062F\u0648\u0631\u0643 (" + (access.role || "\u0628\u062F\u0648\u0646 \u062F\u0648\u0631") + ") \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0644\u0647 \u0628\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647. \u0623\u0642\u0644 \u062F\u0648\u0631 \u0645\u0637\u0644\u0648\u0628: " + need + "."
+        }, 403);
       }
     }
-    if (!pick2) {
-      return routerJson({
-        error: "no_token",
-        provider,
-        hint: "\u0645\u0641\u064A\u0634 \u062A\u0648\u0643\u0646 " + provider + " \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629. \u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0623\u0648 \u0627\u0637\u0644\u0628 \u0625\u0630\u0646 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0645\u0646 \u0635\u0627\u062D\u0628\u0647."
-      }, 409);
+    if (route === "browser") {
+      if (sub === "run" && req.method === "POST") return await browserRun(req, env, ctx);
+      if (sub === "run" && req.method === "GET") return await browserGet(env, url, ctx);
+      if (sub === "shot" && req.method === "GET") return await browserShot(env, url, ctx);
+      return routerJson({ error: "not_found", route: "browser", sub }, 404);
     }
-    let answer = await callModel(provider, pick2.secret, { prompt, system, model, maxTokens });
-    if (!answer.ok && provider === "groq" && Number(answer.status) === 404 && model !== FALLBACK_GROQ_MODEL) {
-      model = FALLBACK_GROQ_MODEL;
-      answer = await callModel(provider, pick2.secret, { prompt, system, model, maxTokens });
+    if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
+    if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
+    if (route === "api" && (sub === "search" || sub === "ask")) {
+      return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
     }
-    if (!answer.ok) {
-      await recordUsage(env, pick2, caller2, {
-        model: answer.model || model,
-        charsIn: prompt.length + system.length,
-        charsOut: 0,
-        ok: false,
-        project_id: projectId,
-        project_name: project ? String(project.name || "") : ""
-      });
-      const fail3 = describeModelFailure(answer);
-      return routerJson({
-        error: "model_error",
-        status: answer.status,
-        message: fail3.message,
-        hint: fail3.hint,
-        retryable: fail3.retryable,
-        attempts: Number(answer.attempts || 1)
-      }, fail3.httpStatus);
+    if (route === "api" && sub === "vision") return await visionRoute(req, env, exec);
+    if (route === "api" && sub === "route") {
+      const inner = async (path, task) => {
+        const u = new URL(req.url);
+        u.pathname = path;
+        u.search = "?q=" + encodeURIComponent(task);
+        return await ask(
+          new Request(u.toString(), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ q: task, question: task })
+          }),
+          env,
+          ctx,
+          { callModel, pickToken, recordUsage }
+        );
+      };
+      return await routeRun(req, env, ctx, { inner });
     }
-    await recordUsage(env, pick2, caller2, {
-      model: answer.model || model,
-      charsIn: prompt.length + system.length,
-      charsOut: answer.text.length,
-      ok: true,
-      project_id: projectId,
-      project_name: project ? String(project.name || "") : ""
-    });
-    return routerJson({
-      ok: true,
-      text: answer.text,
-      model: answer.model || model,
-      billed_to: pick2.ownerEmail,
-      token_kind: pick2.kind,
-      key_source: pick2.tokenId === "platform:groq:partner" ? "partner" : pick2.kind
-    });
-  }
-  if (route === "api" && sub === "settings" && parts2[2] === "keys") {
-    if (!user) return routerJson({ error: "sign_in_required" }, 401);
-    const readSettingsRow = async () => {
-      try {
-        const doc = await fsJson(env, "/settings/owner");
-        return doc ? docToRow(doc) : {};
-      } catch {
-        return {};
+    if (route === "readlink") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+      const v = await hit(limiterEnv, { scope: "uid_readlink", id: user.uid, ...LIMITS2.authedPerUid });
+      if (!v.allowed) return tooMany(v.retryAfter);
+      return await readlink_default.fetch(req, env);
+    }
+    if (req.method !== "OPTIONS") {
+      if (user) {
+        const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS2.authedPerUid });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      } else if (PUBLIC_ROUTES.indexOf(route) !== -1) {
+        const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      } else if (passesWithAccessToken(req, url.pathname)) {
+        const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
+        if (!v.allowed) return tooMany(v.retryAfter);
+      } else {
+        return routerJson({ error: "sign_in_required" }, 401);
       }
-    };
-    if (req.method === "GET") {
-      const row = await readSettingsRow();
-      const data = row && row.data || {};
-      return routerJson({ ok: true, keys: data && data.keys || null });
     }
-    if (req.method === "PUT" || req.method === "POST") {
+    if (req.method === "OPTIONS") return preflight();
+    if (route === "api" && sub === "proxy") {
+      if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
+      const found = await resolveCallerDetailed(req, env, exec);
+      const caller2 = found.caller;
+      if (!caller2 && found.lookup === "quota") return routerJson({ error: "quota_exhausted", retryable: true }, 503);
+      if (!caller2 && found.lookup === "failed") return routerJson({ error: "token_lookup_failed", retryable: true }, 503);
+      if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
+      const perCaller = await hit(limiterEnv, { scope: "proxy_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
+      if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
       let body = null;
       try {
         body = await req.json();
       } catch {
         return routerJson({ error: "bad_json" }, 400);
       }
-      const keys = body && body.keys;
-      if (!keys || typeof keys !== "object" || Array.isArray(keys)) return routerJson({ error: "keys_required" }, 400);
-      if (!keys.enc || String(keys.v) !== "1") return routerJson({ error: "not_encrypted" }, 400);
-      const row = await readSettingsRow();
-      const data = Object.assign({}, row && row.data || {}, { keys });
-      const next = Object.assign({}, row || {}, { data, updated_at: nowISO() });
-      delete next.id;
-      await putDoc(env, "settings", "owner", next);
-      return routerJson({ ok: true });
+      const provider = String(body && body.provider || "").trim().toLowerCase();
+      const model = String(body && body.model || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
+      const prompt = String(body && (body.prompt || body.text) || "").trim();
+      if (!provider || !prompt || prompt.length > 3e4) return routerJson({ error: "provider_and_prompt_required" }, 400);
+      const pick2 = await pickToken(env, caller2, provider);
+      if (!pick2) {
+        return routerJson({
+          error: "no_token",
+          provider,
+          hint: "\u0645\u0641\u064A\u0634 \u062A\u0648\u0643\u0646 " + provider + " \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629. \u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u0645\u0632\u0648\u0651\u062F\u064A\u0646 \u0623\u0648 \u0627\u0637\u0644\u0628 \u0625\u0630\u0646 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0645\u0646 \u0635\u0627\u062D\u0628\u0647."
+        }, 409);
+      }
+      const answer = await callModel(provider, pick2.secret, {
+        prompt,
+        system: String(body && body.system || "").slice(0, 4e3),
+        model,
+        maxTokens: Math.max(16, Math.min(4096, Number(body && body.maxTokens) || 512))
+      });
+      await recordUsage(env, pick2, caller2, {
+        model: answer.model || model,
+        charsIn: prompt.length,
+        charsOut: answer.text.length,
+        ok: answer.ok
+      });
+      if (!answer.ok) {
+        return routerJson({ error: "model_error", status: answer.status, message: answer.message }, answer.status === 0 ? 502 : Math.min(599, Number(answer.status) || 502));
+      }
+      return routerJson({ ok: true, text: answer.text, model: answer.model || model, provider });
     }
-    return routerJson({ error: "method_not_allowed" }, 405);
-  }
-  if (route === "api" && sub === "permissions") {
-    if (!user) return routerJson({ error: "sign_in_required" }, 401);
-    return await permissionsRoute(req, env, ctx);
-  }
-  if (route === "oauth") return await oauthRoute(req, env, url);
-  if (route === "jobs") return await jobs(req, env, ctx);
-  if (route === "schedules") return await schedules(req, env, ctx);
-  if (route === "board") return await board(req, env, ctx);
-  if (route === "forms") return await forms(req, env, ctx);
-  if (route === "smalldb") return await smalldb(req, env, ctx);
-  if (route === "mini-api") return await miniApi(req, env, ctx);
-  if (route === "site") return await site(req, env, ctx);
-  if (route === "push") return await push(req, env, ctx);
-  if (route === "cf_publish") return await cfPublish(req, env, ctx);
-  if (route === "automation") return await routeGuard("automation", () => automationEngine(req, env, ctx));
-  return routerJson({ error: "not_found", route }, 404);
-}
-async function handleScheduled(event, env, ctx) {
-  const step = async (name, fn) => {
-    try {
-      return await fn();
-    } catch (error) {
-      const msg = String(error && error.message || error || "unknown");
-      const quota = String(error && error.code || "") === "quota_exhausted" || /quota_exhausted|firestore_429/i.test(msg);
-      console.error("[cron] " + name + (quota ? " QUOTA_EXHAUSTED " : " failed ") + msg.slice(0, 200));
-      return null;
-    }
-  };
-  const run = async () => {
-    await step("tickSchedules", () => tickSchedules(env));
-    await step("runQueue", () => runQueue(env, 5));
-    await step("runDueAutomations", () => runDueAutomations(env));
-    await step("socialTick", () => socialTick(env));
-    await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
-    const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
-    if (minute % 10 === 0) {
+    if (route === "api" && sub === "model" && parts2[2] === "generate") {
+      if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
+      const found = await resolveCallerDetailed(req, env, exec);
+      const caller2 = found.caller;
+      if (!caller2 && found.lookup === "quota") {
+        return routerJson({
+          error: "quota_exhausted",
+          message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0644\u0642\u0631\u0627\u0621\u0629 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062E\u0644\u0635 \u2014 \u0627\u0644\u0645\u0646\u0635\u0629 \u0645\u0634 \u0642\u0627\u062F\u0631\u0629 \u062A\u0642\u0631\u0627 \u062F\u0644\u0648\u0642\u062A\u064A. \u0628\u064A\u0631\u062C\u0639 \u062D\u0648\u0627\u0644\u064A \u0661\u0660 \u0627\u0644\u0635\u0628\u062D \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629.",
+          hint: "\u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643 \u0648\u0644\u0627 \u0641\u064A \u0627\u0644\u062A\u0648\u0643\u0646. \u0627\u0633\u062A\u0646\u0649 \u0644\u062D\u062F \u0645\u0627 \u0627\u0644\u062D\u062F \u064A\u062A\u062C\u062F\u062F.",
+          retryable: true
+        }, 503);
+      }
+      if (!caller2 && found.lookup === "failed") {
+        return routerJson({
+          error: "token_lookup_failed",
+          message: "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u062A\u0648\u0643\u0646 \u0627\u0644\u0648\u0635\u0648\u0644 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062A\u0633\u062C\u064A\u0644 \u062F\u062E\u0648\u0644\u0643",
+          hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629. \u0644\u0648 \u0627\u062A\u0643\u0631\u0631\u060C \u0642\u0648\u0644 \u0644\u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641 \u0625\u0646 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0648\u0627\u0642\u0639\u0629.",
+          retryable: true
+        }, 503);
+      }
+      if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
+      const perCaller = await hit(limiterEnv, { scope: "model_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
+      if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
+      let body = null;
       try {
-        const bridge = await syncDailyReport(env);
-        if (bridge && bridge.written === false && bridge.note && bridge.note.indexOf("\u0645\u0648\u062C\u0648\u062F \u0628\u0627\u0644\u0641\u0639\u0644") === -1) {
-          console.error("[jobs] daily report bridge:", String(bridge.note).slice(0, 240));
+        body = await req.json();
+      } catch {
+        return routerJson({ error: "bad_json" }, 400);
+      }
+      const prompt = String(body && (body.prompt || body.text) || "").trim();
+      if (!prompt || prompt.length > 3e4) return routerJson({ error: "prompt_required" }, 400);
+      const system = String(body && body.system || "").slice(0, 4e3);
+      let provider = String(body && body.provider || "gemini").trim().toLowerCase();
+      let model = String(body && body.model || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
+      const maxTokens = Math.max(64, Math.min(8192, Number(body && body.maxTokens) || 2048));
+      const projectId = String(body && body.project_id || "").slice(0, 60);
+      let project = null;
+      if (projectId) {
+        project = await projectForUse(env, caller2, projectId);
+        if (!project) return routerJson({ error: "project_not_allowed" }, 403);
+      }
+      let pick2 = await pickToken(env, caller2, provider);
+      const partnerKey = String(env.AI_KEY_PARTNER || "").trim();
+      if (partnerKey && caller2.kind === "access") {
+        const ownerAddr = String(env.OWNER_EMAIL || "").toLowerCase().trim();
+        const mineAddr = String(caller2.email || "").toLowerCase().trim();
+        const isPartner = !ownerAddr || mineAddr !== ownerAddr;
+        if (isPartner && (provider === "groq" || pick2 && pick2.kind === "platform")) {
+          const askedGroq = provider === "groq";
+          provider = "groq";
+          model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
+          pick2 = {
+            kind: "platform",
+            tokenId: "platform:groq:partner",
+            provider: "groq",
+            ownerUid: caller2.uid,
+            ownerEmail: caller2.email,
+            secret: partnerKey
+          };
         }
+      }
+      if (!pick2) {
+        return routerJson({
+          error: "no_token",
+          provider,
+          hint: "\u0645\u0641\u064A\u0634 \u062A\u0648\u0643\u0646 " + provider + " \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629. \u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0623\u0648 \u0627\u0637\u0644\u0628 \u0625\u0630\u0646 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0645\u0646 \u0635\u0627\u062D\u0628\u0647."
+        }, 409);
+      }
+      let answer = await callModel(provider, pick2.secret, { prompt, system, model, maxTokens });
+      if (!answer.ok && provider === "groq" && Number(answer.status) === 404 && model !== FALLBACK_GROQ_MODEL) {
+        model = FALLBACK_GROQ_MODEL;
+        answer = await callModel(provider, pick2.secret, { prompt, system, model, maxTokens });
+      }
+      if (!answer.ok) {
+        await recordUsage(env, pick2, caller2, {
+          model: answer.model || model,
+          charsIn: prompt.length + system.length,
+          charsOut: 0,
+          ok: false,
+          project_id: projectId,
+          project_name: project ? String(project.name || "") : ""
+        });
+        const fail3 = describeModelFailure(answer);
+        return routerJson({
+          error: "model_error",
+          status: answer.status,
+          message: fail3.message,
+          hint: fail3.hint,
+          retryable: fail3.retryable,
+          attempts: Number(answer.attempts || 1)
+        }, fail3.httpStatus);
+      }
+      await recordUsage(env, pick2, caller2, {
+        model: answer.model || model,
+        charsIn: prompt.length + system.length,
+        charsOut: answer.text.length,
+        ok: true,
+        project_id: projectId,
+        project_name: project ? String(project.name || "") : ""
+      });
+      return routerJson({
+        ok: true,
+        text: answer.text,
+        model: answer.model || model,
+        billed_to: pick2.ownerEmail,
+        token_kind: pick2.kind,
+        key_source: pick2.tokenId === "platform:groq:partner" ? "partner" : pick2.kind
+      });
+    }
+    if (route === "api" && sub === "settings" && parts2[2] === "keys") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+      const readSettingsRow = async () => {
+        try {
+          const doc = await fsJson(env, "/settings/owner");
+          return doc ? docToRow(doc) : {};
+        } catch {
+          return {};
+        }
+      };
+      if (req.method === "GET") {
+        const row = await readSettingsRow();
+        const data = row && row.data || {};
+        return routerJson({ ok: true, keys: data && data.keys || null });
+      }
+      if (req.method === "PUT" || req.method === "POST") {
+        let body = null;
+        try {
+          body = await req.json();
+        } catch {
+          return routerJson({ error: "bad_json" }, 400);
+        }
+        const keys = body && body.keys;
+        if (!keys || typeof keys !== "object" || Array.isArray(keys)) return routerJson({ error: "keys_required" }, 400);
+        if (!keys.enc || String(keys.v) !== "1") return routerJson({ error: "not_encrypted" }, 400);
+        const row = await readSettingsRow();
+        const data = Object.assign({}, row && row.data || {}, { keys });
+        const next = Object.assign({}, row || {}, { data, updated_at: nowISO() });
+        delete next.id;
+        await putDoc(env, "settings", "owner", next);
+        return routerJson({ ok: true });
+      }
+      return routerJson({ error: "method_not_allowed" }, 405);
+    }
+    if (route === "api" && sub === "permissions") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+      return await permissionsRoute(req, env, ctx);
+    }
+    if (route === "oauth") return await oauthRoute(req, env, url);
+    if (route === "jobs") return await jobs(req, env, ctx);
+    if (route === "schedules") return await schedules(req, env, ctx);
+    if (route === "board") return await board(req, env, ctx);
+    if (route === "forms") return await forms(req, env, ctx);
+    if (route === "smalldb") return await smalldb(req, env, ctx);
+    if (route === "mini-api") return await miniApi(req, env, ctx);
+    if (route === "site") return await site(req, env, ctx);
+    if (route === "push") return await push(req, env, ctx);
+    if (route === "cf_publish") return await cfPublish(req, env, ctx);
+    if (route === "automation") return await routeGuard("automation", () => automationEngine(req, env, ctx));
+    return routerJson({ error: "not_found", route }, 404);
+  },
+  /* ---------- الـcron: كل دقيقة ----------
+     بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
+  async scheduled(event, env, ctx) {
+    const step = async (name, fn) => {
+      try {
+        return await fn();
       } catch (error) {
-        console.error("[jobs] daily report bridge threw:", String(error && error.message || error).slice(0, 240));
+        const msg = String(error && error.message || error || "unknown");
+        const quota = String(error && error.code || "") === "quota_exhausted" || /quota_exhausted|firestore_429/i.test(msg);
+        console.error("[cron] " + name + (quota ? " QUOTA_EXHAUSTED " : " failed ") + msg.slice(0, 200));
+        return null;
       }
-    }
-    if (minute % 10 === 0) {
-      await step("browserCleanup", () => browserCleanup(env));
-    }
-    if (minute % 5 === 0) {
-      try {
-        await sendPushes(env);
-      } catch {
+    };
+    const run = async () => {
+      await step("tickSchedules", () => tickSchedules(env));
+      await step("runQueue", () => runQueue(env, 5));
+      await step("runDueAutomations", () => runDueAutomations(env));
+      await step("socialTick", () => socialTick(env));
+      await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
+      const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
+      if (minute % 10 === 0) {
+        try {
+          const bridge = await syncDailyReport(env);
+          if (bridge && bridge.written === false && bridge.note && bridge.note.indexOf("\u0645\u0648\u062C\u0648\u062F \u0628\u0627\u0644\u0641\u0639\u0644") === -1) {
+            console.error("[jobs] daily report bridge:", String(bridge.note).slice(0, 240));
+          }
+        } catch (error) {
+          console.error("[jobs] daily report bridge threw:", String(error && error.message || error).slice(0, 240));
+        }
       }
-      try {
-        await sendAlmostasharPushes(env);
-      } catch {
+      if (minute % 10 === 0) {
+        await step("browserCleanup", () => browserCleanup(env));
       }
-    }
-  };
-  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
-  else await run();
-}
-var core_default = {
-  /* كل رد بيمر من هنا: المسارات الحساسة بتفقد نجمة CORS (tightenCors). */
-  fetch: (req, env, exec) => handleFetch(req, env, exec).then((res) => tightenCors(req, res)),
-  scheduled: handleScheduled
+      if (minute % 5 === 0) {
+        try {
+          await sendPushes(env);
+        } catch {
+        }
+        try {
+          await sendAlmostasharPushes(env);
+        } catch {
+        }
+      }
+    };
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
+    else await run();
+  }
 };
 export {
   core_default as default,

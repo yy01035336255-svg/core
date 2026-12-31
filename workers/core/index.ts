@@ -452,6 +452,11 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
       return routerJson({ ok: true, worker: "core", routes: ROUTES });
     }
 
+    /* ---------- المتصفح: preflight قبل أي حاجة ----------
+       serveStatic بيرد 404 على OPTIONS، والمتصفح بيرفض الطلب كله لو
+       الـpreflight مش 2xx. فبنرد هنا قبل الملفات الثابتة. */
+    if (route === "browser" && req.method === "OPTIONS") return preflight();
+
     /* ---------- ملفات من أصل الـWorker: /app/ و /automation/ ----------
        صفحة اللوحة وصفحة الأتمتة، من غير جلسة ولا حدود إرسال (ملفات ثابتة).
        أصل منفصل عن GitHub Pages، فتوكن الجلسة معزول.
@@ -494,7 +499,12 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
        المنفّذ (GitHub Actions) مالوش جلسة فايربيس، فبيتحقق بمفتاح تشغيل
        عشوائي اتولد عند الطلب واتحفظ هاشه في مستند التشغيل. قبل بوابة
        الجلسة عن قصد، والمسار نفسه بيفحص المفتاح. */
-    if (route === "browser" && sub === "step") return await browserStep(req, env);
+    if (route === "browser") {
+      /* طلب المتصفح بيبدأ بـOPTIONS (preflight) قبل الجلسة — لو رجع 401
+         المتصفح بيمنع الطلب كله ويقول «Failed to fetch». */
+      if (req.method === "OPTIONS") return preflight();
+      if (sub === "step") return await browserStep(req, env);
+    }
 
     if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
 

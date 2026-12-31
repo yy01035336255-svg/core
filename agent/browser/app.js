@@ -44,18 +44,39 @@
     return "";
   }
 
-  async function api(path, opts) {
-    opts = opts || {};
-    var token = await freshToken();
-    if (!token) throw new Error("sign_in_required");
+  function rawApi(token, path, opts) {
     var headers = { "Content-Type": "application/json" };
     if (token) headers["Authorization"] = "Bearer " + token;
-    var res = await fetch(WORKER + path, {
+    return fetch(WORKER + path, {
       method: opts.method || "GET",
       headers: headers,
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       cache: "no-store"
     });
+  }
+
+  async function refreshToken() {
+    try {
+      if (window.CoreAuth && typeof CoreAuth.refreshSession === "function") {
+        await CoreAuth.refreshSession();
+      } else if (window.CoreAuth && typeof CoreAuth.ensureFresh === "function") {
+        await CoreAuth.ensureFresh();
+      }
+    } catch (e) { /* تجاهل */ }
+    return sessionToken();
+  }
+
+  async function api(path, opts) {
+    opts = opts || {};
+    var token = await freshToken();
+    if (!token) throw new Error("sign_in_required");
+    var res = await rawApi(token, path, opts);
+    /* الجلسة في التاب ممكن تكون قديمة (توكن فايربيس بيخلص بعد ساعة) —
+       بنجدده مرة واحدة ونعيد الطلب بدل ما نقول للمستر «مش مسجل». */
+    if (res.status === 401) {
+      var again = await refreshToken();
+      if (again) res = await rawApi(again, path, opts);
+    }
     var data = null;
     try { data = await res.json(); } catch (e) { data = null; }
     return { status: res.status, ok: res.ok, data: data || {} };
