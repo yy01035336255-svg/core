@@ -209,6 +209,25 @@ for (const file of htmlFiles) {
 }
 console.log("الشريط العائم محقون في " + barPages + " صفحة");
 
+/* ===== أيقونة التاب لكل صفحة =====
+   الصفحات اللي مفيهاش <link rel="icon"> بتخلّي المتصفح يطلب /favicon.ico من
+   جذر الدومين (مش موجود) → ٤٠٤ في الكونسول وتاب من غير أيقونة. بنحقن أيقونة
+   مربّعة بنفس حساب المسار بتاع الشريط العائم، فالصفحة بتشيل طلب الـfavicon
+   الافتراضي خالص. */
+let iconPages = 0;
+for (const file of htmlFiles) {
+  const rel = file.slice(dist.length + 1).split(/[\\/]/);
+  const depth = rel.length - 1;
+  const before = readFileSync(file, "utf8");
+  if (/<link[^>]+rel=["'](?:shortcut )?icon/i.test(before)) continue;
+  const cut = before.indexOf("</head>");
+  if (cut === -1) continue;
+  const tag = '<link rel="icon" type="image/png" sizes="192x192" href="' + "../".repeat(depth) + 'icon-192.png">\n';
+  writeFileSync(file, before.slice(0, cut) + tag + before.slice(cut));
+  iconPages += 1;
+}
+console.log("أيقونة التاب محقونة في " + iconPages + " صفحة");
+
 /* ---------- تجميع عُقد الأتمتة في ملف واحد ----------
    automation/nodes/index.js فيه ~٢٠٠ سطر import، وكل عقدة ملف لوحدها، فالصفحة
    كانت بتطلب ٥٣٣ ملف وتاخد ٣.٣ ثانية قبل ما تشتغل. بنلفّها كلها في ملف واحد
