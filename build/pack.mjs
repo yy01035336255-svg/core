@@ -57,6 +57,10 @@ if (existsSync(builtAssets)) {
        مستقل لأنها مش بتحمّل الباندل. لو اتشال من dist بيبقى 404 والإيجنت
        مايظهرش برّه اللوحة. */
     if (name === "agentbar.js") continue;
+    /* boot.js و extras.js: كانوا سكربتات مضمّنة في index.html واتنقلوا لملفات
+       عشان CSP من غير unsafe-inline — لازم يتنشروا مع الباندل، وإلا 404
+       والصفحة تفتح ناقصة. */
+    if (name === "boot.js" || name === "extras.js") continue;
     rmSync(join(builtAssets, name));
   }
 }
