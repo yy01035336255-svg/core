@@ -31,7 +31,20 @@ import {
   isAccessTokenShape,
   summarize,
   nameFromEmail,
+  isDeviceTokenShape,
   modelAccessDecision,
+  newDeviceToken,
+  toolForPath,
+  parseScopes,
+  scopeAllows,
+  scopeLabel,
+  deviceView,
+  deviceState,
+  expiryFromDays,
+  isDurationDays,
+  denyMessage,
+  TOOLS,
+  DURATIONS,
 } from "./token-core.ts";
 
 const MEMBERS = "tv_members";
@@ -40,6 +53,9 @@ const GRANTS = "tv_grants";
 const ACCESS = "tv_access";
 const USAGE = "tv_usage";
 const PROJECTS = "tv_projects";
+/* توكنات الأجهزة: كل جهاز/حساب بتوكنه، وسجل كل نداء على حدة */
+const DEVICES = "tv_devices";
+const CALLS = "tv_calls";
 
 /* التوكن اللي على السيرفر نفسه (مش في الخزنة) بيتسجل باسم صاحب المنصة */
 export const PLATFORM_TOKEN = "platform:gemini";
@@ -48,8 +64,8 @@ export interface Caller {
   uid: string;
   email: string;
   name: string;
-  /* member = جلسة فايربيس، access = توكن وصول pk_… */
-  kind: "member" | "access";
+  /* member = جلسة فايربيس، access = توكن وصول pk_…، device = توكن جهاز dt_… */
+  kind: "member" | "access" | "device";
   /* email_verified من التوكن نفسه (مش من الـbody). توكنات الوصول pk_… بتتولد
      بموافقة المالك ومش مربوطة بإيميل، فبتتحسب متحقّقة. */
   emailVerified: boolean;
@@ -181,6 +197,257 @@ export function forgetAccessToken(hash: string): void {
 }
 
 /* ------------------------------------------------------------------ */
+/* توكنات الأجهزة — dt_…                                              */
+/* ------------------------------------------------------------------ */
+/* كل جهاز/حساب بتوكنه، وإذنه محدّد (أدوات + مدة) وبيتشال في أي وقت.
+   قواعد ثابتة:
+   • السيرفر بيحفظ هاش SHA-256 بس. مفيش نسخة صالحة على السيرفر، ومفيش
+     رد بيرجّع التوكن كامل غير رد التوليد الأول (مرة واحدة).
+   • التوكن المنتهي أو الملغي بيرجع 401 قبل أي بوابة — مش بيوصل لمسارات
+     المنصة أصلًا (beginDeviceCall بتشتغل في أول handleFetch).
+   • كل نداء بيتسجل في tv_calls: مين، إمتى، أنهي أداة، نجح ولا لأ. */
+
+/* معرّف فهرس الجهاز: d_ + أول ٦٠ حرف من الهاش — قراءة واحدة بالـid */
+function deviceIndexId(hash: string): string {
+  return "d_" + String(hash || "").slice(0, 60);
+}
+
+/* التوكن اللي في الهيدر ← صف الجهاز، أو سبب الرفض. مفيش كاش عن قصد:
+   الإلغاء والانتهاء لازم يبانوا في النداء اللي بعده على طول. */
+export async function resolveDeviceRow(
+  env: any,
+  bearer: string,
+): Promise<{ row: any | null; error: "invalid" | "revoked" | "expired" | "failed" | null }> {
+  const hash = await sha256(String(bearer || "").trim());
+  let row: any = null;
+  try {
+    row = await readDocStrict(env, DEVICES, deviceIndexId(hash));
+    if (!row) {
+      const rows = await queryEq(env, DEVICES, "hash", hash, { limit: 5 });
+      row = rows.find((item) => item && item.hash === hash) || null;
+    }
+  } catch (error) {
+    console.error("[tokens] device lookup failed", String((error && (error as any).message) || error).slice(0, 240));
+    return { row: null, error: "failed" };
+  }
+  if (!row) return { row: null, error: "invalid" };
+  const state = deviceState(row);
+  if (state === "revoked") return { row, error: "revoked" };
+  if (state === "expired") return { row, error: "expired" };
+  return { row, error: null };
+}
+
+export interface DeviceCall {
+  deviceId: string;
+  uid: string;
+  email: string;
+  name: string;
+  label: string;
+  hint: string;
+  tool: string;
+  method: string;
+  path: string;
+  startedAt: number;
+}
+
+/* تسجيل نداء — نجح أو فشل. مش حرج للرد نفسه، بس بنستناه عشان السجل
+   يبقى حقيقي مش وعد. */
+async function recordCall(env: any, call: Record<string, any>): Promise<void> {
+  const at = String(call.at || nowISO());
+  const id = "cl_" + at.replace(/[^0-9]/g, "").slice(0, 14) + "_" + randomId("");
+  try {
+    await writeDoc(env, CALLS, id, Object.assign({}, call, { at }));
+  } catch (error) {
+    console.error("[tokens] call log failed", String((error && (error as any).message) || error).slice(0, 200));
+  }
+}
+
+/* تسجيل المحاولات المجهولة: توكن غلط بيتكرر كتير = كتابة كتير على فايربيس.
+   بنسجل محاولة واحدة كل دقيقة لكل IP — السجل يفضل موجود من غير ما حد
+   يقدر يحرق الحد اليومي بتوكنات وهمية. */
+const invalidLog = new Map<string, number>();
+function shouldLogInvalid(req: Request): boolean {
+  const ip = String(req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "?").split(",")[0].trim();
+  const now = Date.now();
+  const last = invalidLog.get(ip) || 0;
+  if (now - last < 60 * 1000) return false;
+  if (invalidLog.size > 500) invalidLog.clear();
+  invalidLog.set(ip, now);
+  return true;
+}
+
+/* بوابة توكنات الأجهزة — بتشتغل قبل أي حاجة تانية في الراوتر.
+   مفيش توكن جهاز = مفيش شغل هنا (الطلب بيكمل زي ما هو). */
+export async function beginDeviceCall(
+  req: Request,
+  env: any,
+  url: URL,
+): Promise<{ response?: Response; call?: DeviceCall }> {
+  if (req.method === "OPTIONS") return {};
+  const bearer = bearerOf(req);
+  if (!isDeviceTokenShape(bearer)) return {};
+
+  const method = String(req.method || "GET").toUpperCase();
+  const path = url.pathname;
+  const presented = tokenHint(bearer);
+
+  const found = await resolveDeviceRow(env, bearer);
+  if (!found.row) {
+    const code = found.error === "failed" ? "lookup_failed" : "invalid";
+    if (found.error === "failed" || shouldLogInvalid(req)) {
+      await recordCall(env, {
+        uid: "", email: "", device_id: "", device_label: "", hint: presented,
+        tool: "", method, path, status: 401, ok: false, reason: code,
+      });
+    }
+    return {
+      response: json({
+        error: code === "lookup_failed" ? "token_lookup_failed" : "token_invalid",
+        message: code === "lookup_failed" ? "مش قادرين نقرا التوكن دلوقتي — جرّب تاني بعد شوية." : denyMessage("invalid"),
+        retryable: code === "lookup_failed",
+      }, code === "lookup_failed" ? 503 : 401),
+    };
+  }
+
+  const row = found.row;
+  if (found.error === "revoked" || found.error === "expired") {
+    await recordCall(env, {
+      uid: String(row.uid || ""), email: String(row.email || ""),
+      device_id: String(row.device_id || row.id || ""), device_label: String(row.label || ""),
+      hint: String(row.hint || presented), tool: "", method, path, status: 401, ok: false, reason: found.error,
+    });
+    return {
+      response: json({ error: "token_" + found.error, message: denyMessage(found.error), device: String(row.label || "") }, 401),
+    };
+  }
+
+  /* الأداة من المسار: مسار مش في السجل = مفيش أداة = مفيش تنفيذ */
+  const tool = toolForPath(method, path);
+  if (!tool) {
+    await recordCall(env, {
+      uid: String(row.uid || ""), email: String(row.email || ""),
+      device_id: String(row.device_id || row.id || ""), device_label: String(row.label || ""),
+      hint: String(row.hint || ""), tool: "", method, path, status: 404, ok: false, reason: "tool_not_found",
+    });
+    return {
+      response: json({
+        error: "tool_not_found",
+        message: "المسار ده مش أداة متاحة لتوكنات الأجهزة.",
+        tools: TOOLS.map((item) => item.id),
+      }, 404),
+    };
+  }
+
+  if (!scopeAllows(row.scopes, tool.id)) {
+    await recordCall(env, {
+      uid: String(row.uid || ""), email: String(row.email || ""),
+      device_id: String(row.device_id || row.id || ""), device_label: String(row.label || ""),
+      hint: String(row.hint || ""), tool: tool.id, method, path, status: 403, ok: false, reason: "scope_denied",
+    });
+    return {
+      response: json({
+        error: "scope_denied",
+        message: "التوكن ده مش مسموح له بالأداة «" + tool.name + "». صلاحياته: " + scopeLabel(row.scopes) + ".",
+        need: tool.id,
+        scopes: Array.isArray(row.scopes) ? row.scopes : [],
+      }, 403),
+    };
+  }
+
+  return {
+    call: {
+      deviceId: String(row.device_id || row.id || ""),
+      uid: String(row.uid || ""),
+      email: String(row.email || ""),
+      name: String(row.name || nameFromEmail(row.email)),
+      label: String(row.label || ""),
+      hint: String(row.hint || ""),
+      tool: tool.id,
+      method,
+      path,
+      startedAt: Date.now(),
+    },
+  };
+}
+
+/* آخر البوابة: تسجيل النداء بعد ما ينفّذ، وعدّاد التوكن */
+export async function endDeviceCall(env: any, call: DeviceCall, status: number): Promise<void> {
+  const at = nowISO();
+  await recordCall(env, {
+    uid: call.uid,
+    email: call.email,
+    name: call.name,
+    device_id: call.deviceId,
+    device_label: call.label,
+    hint: call.hint,
+    tool: call.tool,
+    method: call.method,
+    path: call.path,
+    status,
+    ok: status < 400,
+    ms: Math.max(0, Date.now() - call.startedAt),
+    at,
+  });
+  if (!call.deviceId) return;
+  try {
+    const row = await readDoc(env, DEVICES, call.deviceId);
+    if (!row) return;
+    const patch = { uses: Number(row.uses || 0) + 1, last_used_at: at };
+    await patchFields(env, DEVICES, call.deviceId, patch);
+    const hash = String(row.hash || "");
+    if (hash) await patchFields(env, DEVICES, deviceIndexId(hash), patch);
+  } catch (error) {
+    console.error("[tokens] device counter failed", String((error && (error as any).message) || error).slice(0, 200));
+  }
+}
+
+/* توليد توكن جهاز: بيرجع التوكن الكامل مرة واحدة بس — اللي بيتخزن هاش */
+export async function issueDeviceToken(
+  env: any,
+  person: { uid: string; email: string; name?: string },
+  input: { label: string; scopes: string[]; days: number },
+): Promise<{ token: string; device: Record<string, any> }> {
+  const token = newDeviceToken();
+  const hash = await sha256(token);
+  const id = randomId("dv");
+  const at = nowISO();
+  const row: Record<string, unknown> = {
+    device_id: id,
+    uid: person.uid,
+    email: person.email || "",
+    name: person.name || nameFromEmail(person.email),
+    label: input.label,
+    scopes: input.scopes,
+    hash,
+    prefix: token.slice(0, 9),
+    hint: tokenHint(token),
+    status: "active",
+    expires_at: expiryFromDays(input.days),
+    created_at: at,
+    created_by: person.uid,
+    uses: 0,
+    last_used_at: "",
+  };
+  await writeDoc(env, DEVICES, id, row);
+  /* فهرس بالهاش: التحقق قراءة واحدة بالـid، مش استعلام */
+  await writeDoc(env, DEVICES, deviceIndexId(hash), Object.assign({}, row, { id: deviceIndexId(hash) }));
+
+  /* بلاش نسلم توكن ميت */
+  const check = await readDocStrict(env, DEVICES, deviceIndexId(hash)).catch(() => null);
+  if (!check || String(check.status || "") !== "active") throw new Error("تعذّر تثبيت توكن الجهاز على السيرفر");
+  return { token, device: deviceView(row) };
+}
+
+/* إلغاء فوري: الصف والفهرس — ومفيش كاش، فالنداء اللي بعده بيرجع 401 */
+export async function revokeDeviceToken(env: any, row: any, reason: string): Promise<void> {
+  const id = String(row.device_id || row.id || "");
+  const patch = { status: "revoked", revoked_at: nowISO(), revoked_reason: reason };
+  if (id) await patchFields(env, DEVICES, id, patch);
+  const hash = String(row.hash || "");
+  if (hash) await patchFields(env, DEVICES, deviceIndexId(hash), patch);
+}
+
+/* ------------------------------------------------------------------ */
 /* مين اللي بينده؟                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -190,7 +457,7 @@ export function forgetAccessToken(hash: string): void {
    (اتشاف ٢٩/١٢: نفس التوكن رجّع ok مرة وبعدها 401 sign_in_required.) */
 /* quota = الحد اليومي لفايربيس خلص — حالة مختلفة عن «قراءة فشلت» لأنها
    مش عطل لحظي ومش ذنب المستخدم. لازم تبان على حقيقتها في الرد. */
-export type CallerLookup = { caller: Caller | null; lookup: "ok" | "none" | "failed" | "quota" };
+export type CallerLookup = { caller: Caller | null; lookup: "ok" | "none" | "failed" | "quota"; reason?: "invalid" | "revoked" | "expired" };
 
 function isQuotaError(error: any): boolean {
   if (!error) return false;
@@ -202,6 +469,30 @@ function isQuotaError(error: any): boolean {
 export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): Promise<CallerLookup> {
   const bearer = bearerOf(req);
   if (!bearer) return { caller: null, lookup: "none" };
+
+  /* ---------- توكن جهاز dt_… ----------
+     البوابة (beginDeviceCall) بتكون تحققت من الشكل والصلاحية قبل كده؛
+     النداء هنا بيدي هوية للنداء اللي بيستخدم الخزنة (اختيار المفتاح). */
+  if (isDeviceTokenShape(bearer)) {
+    const found = await resolveDeviceRow(env, bearer);
+    if (!found.row || found.error) {
+      return {
+        caller: null,
+        lookup: found.error === "failed" ? "failed" : "none",
+        reason: (found.error || "invalid") as "invalid" | "revoked" | "expired",
+      };
+    }
+    const row = found.row;
+    const deviceCaller: Caller = {
+      uid: String(row.uid || ""),
+      email: String(row.email || ""),
+      name: String(row.name || nameFromEmail(row.email)),
+      kind: "device",
+      emailVerified: true,
+      accessId: String(row.device_id || row.id || ""),
+    };
+    return { lookup: "ok", caller: deviceCaller };
+  }
 
   if (isAccessTokenShape(bearer)) {
     const hash = await sha256(bearer.trim());
@@ -275,6 +566,9 @@ export async function modelAccess(env: any, caller: Caller): Promise<{ allow: bo
     callerUid: caller.uid,
     ownerEmail: ownerEmail(env),
     ownerUid: String((env && env.OWNER_UID) || ""),
+    /* حسابات الخدمة بالـuid — إيميلها مش لازم يكون @core-agent.local */
+    serviceUids: SERVICE_UIDS,
+    workerUid: String((env && env.WORKER_UID) || ""),
   };
   const quick = modelAccessDecision(Object.assign({}, base, { member: null }));
   if (quick.allow) return quick;
@@ -641,6 +935,36 @@ async function publicState(env: any, caller: Caller, member: any): Promise<any> 
   const myAccess = await queryEq(env, ACCESS, "uid", caller.uid, { limit: 20 }).catch(() => []);
   const active = myAccess.find((row) => row && row.status === "active") || null;
 
+  /* توكنات الأجهزة: صف الجهاز نفسه بس (الفهرس بيشاور عليه بـdevice_id) */
+  const deviceRows = await queryEq(env, DEVICES, "uid", caller.uid, { limit: 200 }).catch(() => []);
+  const myDevices = deviceRows
+    .filter((row) => row && row.device_id && String(row.id || "") === String(row.device_id || ""))
+    .map((row) => deviceView(row))
+    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+
+  /* سجل النداءات: صاحب المنصة بيشوف الكل، والعضو بيشوف بتاعه */
+  const callRows = owner
+    ? await listAll(env, CALLS)
+    : await queryEq(env, CALLS, "uid", caller.uid, { limit: 200 }).catch(() => []);
+  const calls = callRows
+    .filter((row) => row && (owner || String(row.uid || "") === caller.uid))
+    .map((row) => ({
+      id: String(row.id || ""),
+      at: String(row.at || ""),
+      who: String(row.email || row.uid || "—"),
+      device_label: String(row.device_label || ""),
+      hint: String(row.hint || ""),
+      tool: String(row.tool || ""),
+      method: String(row.method || ""),
+      path: String(row.path || ""),
+      status: Number(row.status || 0),
+      ok: row.ok === true,
+      reason: String(row.reason || ""),
+      ms: Number(row.ms || 0),
+    }))
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 40);
+
   const tokenById = new Map<string, any>();
   for (const row of myTokens) tokenById.set(String(row.id || ""), row);
 
@@ -774,6 +1098,10 @@ async function publicState(env: any, caller: Caller, member: any): Promise<any> 
       vault_ready: Boolean(String(env.PERMISSIONS_KEY || env.PUSH_TRIGGER_KEY || "").length >= 16),
     },
     providers: PROVIDERS.map((p) => ({ id: p.id, name: p.name, hint: p.hint, model: p.model })),
+    devices: myDevices,
+    calls,
+    tools: TOOLS.map((tool) => ({ id: tool.id, name: tool.name, method: tool.method, path: tool.path, note: tool.note })),
+    durations: DURATIONS.map((item) => ({ days: item.days, label: item.label })),
     my_tokens: await Promise.all(myTokens.map((row) => tokenView(env, row, incomingAll.concat(outgoingAll)))),
     incoming,
     outgoing,
@@ -956,6 +1284,52 @@ export async function tokensRoute(req: Request, env: any, url: URL): Promise<Res
       }
     }
     return json({ ok: true, uid, status: "removed" });
+  }
+
+  /* ---------- توكن جهاز جديد: أدوات محدّدة + مدة محدّدة ----------
+     بيرجع التوكن كامل مرة واحدة بس. أي رد تاني بعد كده بيشوف آخر ٤ حروف. */
+  if (action === "device-new") {
+    const label = String(body.label || "").trim().slice(0, 40);
+    if (label.length < 2) return json({ ok: false, error: "label_required", message: "اكتب اسم للجهاز أو الحساب" }, 400);
+
+    const parsed = parseScopes(body.scopes);
+    if (!parsed.ok) {
+      return json({
+        ok: false,
+        error: "bad_scopes",
+        message: parsed.bad.length ? "أدوات مش معروفة: " + parsed.bad.join("، ") : "اختار أداة واحدة على الأقل",
+        tools: TOOLS.map((tool) => tool.id),
+      }, 400);
+    }
+
+    const days = Number(body.days == null ? 30 : body.days);
+    if (!isDurationDays(days)) {
+      return json({ ok: false, error: "bad_duration", message: "اختار مدة من القايمة", durations: DURATIONS }, 400);
+    }
+
+    const issued = await issueDeviceToken(
+      env,
+      { uid: caller.uid, email: caller.email, name: String((member && member.name) || caller.name || "") },
+      { label, scopes: parsed.scopes, days },
+    );
+    return json({
+      ok: true,
+      device: issued.device,
+      access_token: issued.token,
+      access_once: "التوكن ده بيظهر مرة واحدة. السيرفر بيحفظ هاش بس — مفيش نسخة ترجع تاني.",
+    });
+  }
+
+  /* ---------- إلغاء توكن جهاز ----------
+     فوري: مفيش كاش، فالنداء اللي بعده بيرجع 401. صاحب المنصة بيشيل أي جهاز. */
+  if (action === "device-revoke") {
+    const id = String(body.device_id || "");
+    const row = id ? await readDoc(env, DEVICES, id) : null;
+    if (!row) return json({ ok: false, error: "not_found" }, 404);
+    const owner = await isOwnerCaller(env, caller);
+    if (!owner && String(row.uid || "") !== caller.uid) return json({ ok: false, error: "not_yours" }, 403);
+    await revokeDeviceToken(env, row, "revoked_by:" + caller.uid);
+    return json({ ok: true, device_id: id, status: "revoked", message: "التوكن اتلغى — أي نداء بيه بيرجع 401 من دلوقتي." });
   }
 
   /* ---------- تسجيل توكن جديد في الخزنة ---------- */
