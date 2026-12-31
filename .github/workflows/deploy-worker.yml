@@ -73,7 +73,8 @@ jobs:
             -F "core.js=@workers/dist/core.js;type=application/javascript+module")
           echo "$RES" | head -c 2000
           echo
-          OK=$(printf '%s' "$RES" | grep -o '"success":true' | head -1)
+          # كلاودفلير بترجّع JSON منسّق فيه مسافة بعد النقطتين، فالفحص لازم يستحملها
+          OK=$(printf '%s' "$RES" | grep -oE '"success":[[:space:]]*true' | head -1)
           if [ -z "$OK" ]; then
             echo "::error::الرفع فشل — الـWorker لسه على النسخة القديمة."
             exit 1
