@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>التدريب Mr Youssef</title>
+<meta name="description" content="مختبر التدريب: تدريب من الصفر، تعديل موديل مفتوح المصدر، ذاكرة، وتطوير ذاتي — كله مجاني.">
+<meta name="theme-color" content="#fffdf7">
+<link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<main class="tr-wrap">
+
+  <section class="tr-hero">
+    <h2>مختبر التدريب</h2>
+    <p>مسارين للتدريب على نفس البيانات والأوامر: موديل من الصفر، وتعديل موديل مفتوح المصدر بلورا. ومعاهم ذاكرة المنصة والتطوير الذاتي اليومي. كله مجاني: مفيش خدمة مدفوعة ولا مفتاح.</p>
+    <div class="tr-stamp" id="tr-stamp">بيقرأ آخر تشغيل…</div>
+  </section>
+
+  <div class="tr-grid" id="tr-grid" aria-live="polite"></div>
+
+  <section class="tr-card tr-how">
+    <h3>إزاي تشغّله</h3>
+    <p>من مجلد <code dir="ltr">ml/</code> في المستودع:</p>
+    <pre dir="ltr">bash run.sh</pre>
+    <p>أول تشغيل يثبت المكتبات، وبعدها كل حاجة. للتجربة الأطول: <code dir="ltr">STEPS=800 LORA_STEPS=120 bash run.sh</code> — وعلى كرت مجاني: <code dir="ltr">PRESET=qwen05 bash run.sh</code>.</p>
+    <a class="tr-btn" href="../hub/">المركز</a>
+  </section>
+
+  <section class="tr-note" id="tr-note" hidden></section>
+
+</main>
+
+<script src="../shared/sites.js?v=1.2.0"></script>
+<script src="../shared/auth.js?v=1.2.0"></script>
+<script src="../shared/gate-boot.js?v=1.2.0"></script>
+<script src="../shared/shell.js?v=1.0.5"></script>
+<script src="training.js?v=1"></script>
+<script>CoreShell.mount({ name: "التدريب Mr Youssef", logo: "../shared/logo.svg" });</script>
+</body>
+</html>

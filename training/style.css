@@ -1,0 +1,32 @@
+/* مختبر التدريب — بستايل الهوية المشتركة (كريمي + أصفر + أسود) */
+.tr-wrap{padding:14px;display:grid;gap:12px;max-width:900px;margin:0 auto}
+
+.tr-hero{background:var(--my-surface);border:1px solid var(--my-line);border-radius:var(--my-radius);
+  padding:16px;box-shadow:var(--my-shadow)}
+.tr-hero h2{margin:0 0 6px;font-size:1.05rem;font-weight:800}
+.tr-hero p{margin:0;color:var(--my-muted);font-size:.85rem;line-height:1.7}
+.tr-stamp{margin-top:10px;font-size:.75rem;color:var(--my-muted)}
+
+.tr-grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:720px){.tr-grid{grid-template-columns:1fr 1fr}}
+
+.tr-card{background:#fff;border:1px solid var(--my-line);border-radius:var(--my-radius);padding:14px;
+  box-shadow:var(--my-shadow)}
+.tr-card h3{margin:0 0 10px;font-size:.92rem;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tr-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  padding:6px 0;border-bottom:1px dashed var(--my-line);font-size:.82rem;color:var(--my-muted)}
+.tr-row:last-child{border-bottom:0}
+.tr-row b{color:var(--my-ink);font-variant-numeric:tabular-nums;font-weight:700}
+
+.tr-tag{font-size:.68rem;border:1px solid var(--my-line);border-radius:999px;padding:2px 8px;color:var(--my-muted);white-space:nowrap}
+.tr-tag--ok{background:var(--my-accent-2);border-color:var(--my-accent-2);color:var(--my-ink);font-weight:700}
+
+.tr-how p{font-size:.84rem;color:var(--my-muted);line-height:1.7;margin:0 0 8px}
+.tr-how code{background:var(--my-surface);border:1px solid var(--my-line);border-radius:6px;padding:1px 5px;font-size:.78rem}
+.tr-how pre{background:var(--my-ink);color:#fff;border-radius:10px;padding:10px 12px;font-size:.82rem;overflow:auto;margin:0 0 10px}
+.tr-btn{display:inline-block;background:var(--my-accent);color:#fff;text-decoration:none;font-weight:700;
+  font-size:.82rem;border-radius:10px;padding:9px 14px}
+.tr-note{background:var(--my-surface);border:1px solid var(--my-line);border-radius:var(--my-radius);
+  padding:12px 14px;font-size:.8rem;color:var(--my-muted);line-height:1.7}
+.tr-empty{background:#fff;border:1px dashed var(--my-line);border-radius:var(--my-radius);padding:18px;
+  text-align:center;color:var(--my-muted);font-size:.85rem}
