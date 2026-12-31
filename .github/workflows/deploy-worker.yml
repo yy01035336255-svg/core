@@ -5,7 +5,9 @@ name: deploy-worker
 # ٢) فحص الباندل: بيتحمّل، كل المسارات موجودة، /automation محمي بالجلسة
 # ٣) الرفع على Cloudflare
 # ٤) إعادة ربط الـcron (الرفع بيقطعه — خطوة إجبارية في workers/core/DEPLOY.md)
-# لو أي خطوة فشلت، الرفع مش بيحصل والـWorker بيفضل على آخر نسخة شغالة.
+# ٥) تأكيد إن الـcron رجع فعلًا وإن /automation بيرد
+# لو أي خطوة فشلت، الـWorker بيفضل على آخر نسخة شغالة — بس التشغيل بيطلع أحمر،
+# مش أخضر وهو ماعملش حاجة.
 
 on:
   workflow_dispatch:
@@ -57,12 +59,11 @@ jobs:
           ACC: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
         run: |
           set -euo pipefail
-          # السر مش موجود في أسرار الريبو عن قصد (الريبو عام، والتوكن مش هيتحط فيه).
-          # الرفع بيحصل يدوي، فالـworkflow بيعدّي بهدوء وبيقول كده بدل ما يطلع أحمر.
+          # السر لازم يكون في أسرار الريبو. لو مش موجود بنفشل بصراحة:
+          # تشغيل أخضر بيقول «اترفع» وهو مرفعش هو اللي خلّى PR مدموج يفضل مش حي.
           if [ -z "${CF_TOKEN:-}" ]; then
-            echo "::notice::الرفع يدوي عن قصد — سر CLOUDFLARE_API_TOKEN مش في أسرار الريبو."
-            echo "skip=1" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error::سر CLOUDFLARE_API_TOKEN مش في أسرار الريبو — مفيش رفع أوتوماتيك. ضيف السر، أو ارفع يدوي واقفل التشغيل ده."
+            exit 1
           fi
           RES=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core" \
             -H "Authorization: Bearer $CF_TOKEN" \
@@ -75,9 +76,13 @@ jobs:
             echo "::error::الرفع فشل — الـWorker لسه على النسخة القديمة."
             exit 1
           fi
+          echo "uploaded=1" >> "$GITHUB_OUTPUT"
 
       - name: إعادة ربط الـcron
-        if: steps.upload.outputs.skip != '1'
+        # الرفع بيقطع الجدولة، فإعادة الربط مش اختيارية. الشرط بقى على الرفع
+        # اللي حصل فعلًا (uploaded=1)، مش على متغير skip اللي كان بيخلي الخطوة
+        # تطلع skipped في كل تشغيل.
+        if: steps.upload.outputs.uploaded == '1'
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACC: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
@@ -89,9 +94,18 @@ jobs:
           curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core/schedules" \
             -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' --data '[{"cron":"* * * * *"}]' | head -c 400
           echo
+          # التأكيد من نفس المصدر: لازم الـcron يكون متعلّق بعد الربط
+          GOT=$(curl -sS "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core/schedules" \
+            -H "Authorization: Bearer $CF_TOKEN")
+          echo "$GOT" | head -c 600
+          echo
+          if ! printf '%s' "$GOT" | grep -q '\* \* \* \* \*'; then
+            echo "::error::الـcron مش راجع بعد الرفع — الجدولة واقفة."
+            exit 1
+          fi
 
       - name: تأكيد إن المسار بقى شغال
-        if: steps.upload.outputs.skip != '1'
+        if: steps.upload.outputs.uploaded == '1'
         run: |
           set -uo pipefail
           for i in 1 2 3 4 5; do
