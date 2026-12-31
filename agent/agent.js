@@ -462,15 +462,36 @@
       return d && d.ok && d.url ? { ok: true, url: String(d.url) } : null;
     } catch (e) { return null; }
   }
+  /* رسمة SVG من الموديل — بتشتغل من غير أي مفتاح صور، ونتيجتها صورة حقيقية في الشات */
+  function svgOf(text) {
+    var raw = String(text || "");
+    var i = raw.search(/<svg[\s>]/i);
+    if (i < 0) return "";
+    var end = raw.toLowerCase().lastIndexOf("</svg>");
+    if (end < 0) return "";
+    return raw.slice(i, end + 6);
+  }
+  async function makeSvgImage(subject) {
+    var sys = "انت رسام. ردّك SVG واحد بس يبدأ بـ <svg ويخلص بـ </svg>، من غير أي كلام قبله أو بعده. " +
+      "viewBox='0 0 1024 1024'، خلفية بسيطة، ألوان هادية، تفاصيل واضحة.";
+    var out = await askText("ارسم " + subject + " كرسمة SVG نضيفة تبان كويسة في مربع ١٠٢٤×١٠٢٤.", sys);
+    if (!out.ok) return { ok: false, reason: out.reason };
+    var svg = svgOf(out.text);
+    if (!svg) return { ok: false, reason: "الموديل رجّع كلام مش SVG." };
+    return { ok: true, url: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), provider: "svg" };
+  }
+
   async function makeImage(subject) {
-    var url = imageUrl(subject);
-    if (await imageLoads(url, 25000)) return { ok: true, url: url, provider: "pollinations" };
+    /* ١) موّلدات الصور الحقيقية لو فيها مفتاح في الخزنة */
     var list = ["bfl", "ideogram", "stability"];
     for (var i = 0; i < list.length; i += 1) {
       var got = await mediaViaWorker(list[i], imagePrompt(subject));
       if (got) return { ok: true, url: got.url, provider: list[i] };
     }
-    return { ok: false, reason: "مولّد الصور المجاني مش بيرد دلوقتي، ومفيش مفتاح موّلد صور (bfl / ideogram / stability) في الخزنة." };
+    /* ٢) مفيش مفتاح صور → رسمة SVG من الموديل (نتيجة حقيقية، مش صورة مزيّفة) */
+    var svg = await makeSvgImage(subject);
+    if (svg.ok) return { ok: true, url: svg.url, provider: "svg", note: "مفيش موّلد صور بمفتاح في الخزنة، فرسمتها SVG بالموديل." };
+    return { ok: false, reason: "مفيش مفتاح موّلد صور (bfl / ideogram / stability) في الخزنة، والموديل مش رجّع رسمة: " + (svg.reason || "سبب غير معروف") };
   }
 
   async function runImageTool(state, subject) {
@@ -487,7 +508,10 @@
     var out = await makeImage(subject);
     state = readState();
     if (out.ok) {
-      pushArt(state, "الصورة جاهزة — «" + subject + "»\nلو عايز تفتحها بالحجم الكامل، اللينك تحت.", { image: out.url, link: out.url });
+      pushArt(state,
+        "الصورة جاهزة — «" + subject + "»" + (out.note ? "\n" + out.note : "") +
+        "\nلو عايز تفتحها بالحجم الكامل، اللينك تحت.",
+        { image: out.url, link: out.url });
       state.status = "finished";
     } else {
       pushArt(state, "مقدرتش أعمل الصورة: " + out.reason);
