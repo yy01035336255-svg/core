@@ -44,7 +44,11 @@ jobs:
         run: node tests/accounting.mjs
       # التوكنات: موافقة دايمة بتولّد توكن، والاستهلاك على صاحب التوكن، والشريك مايلغيش موافقة.
       - name: فحص التوكنات
-        run: node tests/tokens.mjs && node tests/device-tokens.mjs
+        run: |
+          # حارس المسار: الفحص كان مرة في tests/tests/tests/tests/ فوقع النشر بصمت
+          test -f tests/device-tokens.mjs || { echo "missing tests/device-tokens.mjs"; exit 1; }
+          node tests/tokens.mjs
+          node tests/device-tokens.mjs
 
   revert:
     needs: test
