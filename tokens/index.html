@@ -56,6 +56,40 @@
       </div>
     </section>
 
+    <section class="card" id="devices-card">
+      <div class="card-head">
+        <h2>توكنات الأجهزة</h2>
+        <span class="chip ghost" id="devices-count">…</span>
+      </div>
+      <p class="hint">كل جهاز أو حساب بتوكنه لوحده. تختار له <b>الأدوات</b> و<b>المدة</b>، ويشتغل من غير دخول كل مرة، وتشيله في أي وقت. السيرفر بيحفظ هاش بس — التوكن الكامل بيظهر <b>مرة واحدة</b> وقت التوليد.</p>
+      <form id="device-form" class="form" autocomplete="off">
+        <label>
+          <span>اسم الجهاز أو الحساب</span>
+          <input id="device-label" type="text" placeholder="مثال: لابتوب الشغل" maxlength="40">
+        </label>
+        <div class="field">
+          <span class="field-title">الأدوات المسموحة</span>
+          <div id="device-tools" class="tools"></div>
+          <label class="check"><input type="checkbox" id="device-all"> <span>كل الأدوات</span></label>
+        </div>
+        <label>
+          <span>المدة</span>
+          <select id="device-days"></select>
+        </label>
+        <button class="btn primary" id="device-create" type="submit">ولّد التوكن</button>
+      </form>
+      <div class="list" id="devices"></div>
+    </section>
+
+    <section class="card" id="calls-card">
+      <div class="card-head">
+        <h2>سجل الاستخدام</h2>
+        <span class="chip ghost" id="calls-count">…</span>
+      </div>
+      <p class="hint">كل نداء بتوكن جهاز: <b>مين</b>، <b>إمتى</b>، <b>أنهي أداة</b>، و<b>نجح ولا لأ</b>. المحاولات المرفوضة بتتسجل كمان.</p>
+      <div id="calls" class="list"></div>
+    </section>
+
     <section class="card" id="platform-card">
       <div class="card-head">
         <h2>مفتاح المنصة</h2>
@@ -157,6 +191,5 @@
   </main>
 
   <div class="toast" id="toast" hidden></div>
-  <script src="app.js?v=1.0.0"></script>
-</body>
+  <script src="app.js?v=1.0.0"></script></body>
 </html>
