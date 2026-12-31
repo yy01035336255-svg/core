@@ -33,7 +33,8 @@
     concurrency: 3,       // وكلاء شغالين في نفس الوقت
     agentTimeoutMs: 120000,
     reviewTimeoutMs: 60000,
-    maxModelCalls: 8,     // سقف نداءات الموديل لكل تشغيل — المفتاح المجاني مش بتاع الأوركستراتور لوحده
+    maxModelCalls: 8,      // سقف نداءات الموديل للمهمة الواحدة
+    maxRunModelCalls: 24,  // سقف نداءات الموديل للدورة كلها — المفتاح المجاني مش بتاع الأوركستراتور لوحده
     maxSteps: 3,          // خطوات الوكيل الواحد (أداة + ناتج + احتياطي)
     maxOutputChars: 20000,
     maxSourceRetries: 1   // إعادة واحدة للتسليم لو فيه رقم بلا مصدر
@@ -139,6 +140,8 @@
     return list.some(function (p) { return p && A.hasKey(p.id); });
   }
 
+  var CAP_MESSAGE = "وصلنا سقف المحاولات في الدورة دي — اقسم الأمر لجزئين أو جرّبه من صفحة المتصفح";
+
   var AUTH_RE = /sign_in_required|محتاج تسجيل دخول|\b401\b|Unauthorized/i;
   var QUOTA_RE = /الحد المسموح|خلص|quota|rate.?limit|\b429\b|exceeded|رصيد/i;
   function friendlyReason(reason) {
@@ -153,10 +156,17 @@
     if (!A || typeof A.askModel !== "function") {
       return { ok: false, text: "", reason: "محرّك الموديل مش متحمّل في الصفحة (agent.js)" };
     }
-    if (state && state.calls >= LIMITS.maxModelCalls) {
-      return { ok: false, text: "", reason: "وصلنا سقف نداءات الدورة (" + LIMITS.maxModelCalls + ") — الشغل بيوقف هنا عشان ما ناكلش حصة باقي المنصة" };
+    if (state && (state.taskCalls || 0) >= LIMITS.maxModelCalls) {
+      return { ok: false, text: "", reason: CAP_MESSAGE, capped: "task" };
     }
-    if (state) { state.calls += 1; emit(); }
+    if (state && state.calls >= LIMITS.maxRunModelCalls) {
+      return { ok: false, text: "", reason: CAP_MESSAGE, capped: "run" };
+    }
+    if (state) {
+      state.calls += 1;
+      state.taskCalls = (state.taskCalls || 0) + 1;
+      emit();
+    }
 
     var provider = opts.provider || providerId();
     var attempts = 0;
@@ -352,7 +362,7 @@
     var parsed = first.ok ? jsonFrom(first.text) : null;
     var plan = normalizePlan(parsed, command);
     if (plan) { plan.raw = first.text; return plan; }
-    return fallbackPlan(command, first.ok ? "رد الموديل مش خطة صالحة" : ("الموديل مش رادّ: " + first.reason));
+    return fallbackPlan(command, first.ok ? "رد الموديل مش خطة صالحة" : (first.capped ? CAP_MESSAGE : ("الموديل مش رادّ: " + first.reason)));
   }
 
   /* ============================================================
@@ -1031,7 +1041,17 @@
       if (cancelled) return { ok: false, output: "", steps: steps, evidence: evidence, reason: "اتلغى" };
       if (now() - started > LIMITS.agentTimeoutMs) break;
       var ask = await (ctx.ask || callModel)(prompt + (transcript.length ? "\n\nسجل خطواتك:\n" + transcript.join("\n") : ""), agentSystem(task, belt, rules), {});
-      if (!ask.ok) return { ok: false, output: "", steps: steps, evidence: evidence, reason: "الموديل مش رادّ: " + ask.reason };
+      if (!ask.ok) {
+        if (ask.capped) {
+          /* السقف هو السبب: رسالة للمستخدم + سطر واضح في السجل */
+          try {
+            state.log.push({ kind: "cap", at: now(), text: "سقف النداءات: المهمة «" + task.title + "» استهلكت " + (state.taskCalls || 0) + " نداء من " + LIMITS.maxModelCalls + " (الدورة " + state.calls + "/" + LIMITS.maxRunModelCalls + ") — وقفت عند السقف (" + ask.capped + ")" });
+            console.warn("[orchestrator] cap: task=" + task.id + " calls=" + (state.taskCalls || 0) + " run=" + state.calls);
+          } catch (error) { /* تجاهل */ }
+          return { ok: false, output: CAP_MESSAGE, steps: steps, evidence: evidence, reason: CAP_MESSAGE, capped: true };
+        }
+        return { ok: false, output: "", steps: steps, evidence: evidence, reason: "الموديل مش رادّ: " + ask.reason };
+      }
       var parsed = jsonFrom(ask.text);
       if (!parsed || !parsed.action) {
         if (String(ask.text || "").trim().length > 60) { finalOutput = unwrapOutput(ask.text); break; }
@@ -1244,6 +1264,7 @@
   }
 
   async function runTask(task, ctx) {
+    if (state) state.taskCalls = 0;
     var only = (task.tools || []).filter(function (t) { return t !== "model"; });
     if (only.length === 1 && only[0] === "platform") {
       if (cancelled) return { ok: false };
