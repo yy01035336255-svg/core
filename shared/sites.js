@@ -58,6 +58,10 @@
       role: "أي API: جرّبه، احفظه أداة، ومفاتيحه مشفّرة على جهازك.", color: "#1d4ed8", glyph: "plug", live: true
     },
     {
+      id: "training", dir: "training", ar: "التدريب", en: "Training Mr Youssef",
+      role: "تدريب موديلات: من الصفر، وتعديل موديل مفتوح المصدر، وذاكرة وتطوير ذاتي.", color: "#a16207", glyph: "spark", live: true
+    },
+    {
       id: "front", dir: "front", ar: "الباب الواحد", en: "Command Center Mr Youssef",
       role: "تكتب الأمر أو ترفع ملف — وترجع لك النتيجة.", color: "#111827", glyph: "door", live: true
     },
@@ -170,3 +174,4 @@
     else blockIfClosed();
   }
 })(window);
+
