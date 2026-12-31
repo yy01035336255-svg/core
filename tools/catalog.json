@@ -1,0 +1,3947 @@
+{
+ "generated_at": "2026-12-31T00:25:18.595Z",
+ "probe_at": "2026-12-31T00:24:43.947Z",
+ "screens_run_at": null,
+ "live": {
+  "site": "https://yy01035336255-svg.github.io/core/",
+  "worker": "https://core.yy01035336255.workers.dev",
+  "index_status": 200
+ },
+ "counts": {
+  "total": 137,
+  "working": 98,
+  "screens": 54,
+  "pages": 29,
+  "apis": 47,
+  "not_ready": 38,
+  "needs_key": 1,
+  "gated": 8,
+  "broken": 0,
+  "unprobed": 0,
+  "duplicates": 7,
+  "routes": 17,
+  "policy_keys": 24
+ },
+ "checks": {
+  "policy_orphans": [],
+  "routes_without_policy": [
+   "api",
+   "academy",
+   "social"
+  ]
+ },
+ "duplicates": [
+  {
+   "name": "الأتمتة",
+   "kept": "automation",
+   "dropped": "page-automation",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "places": [
+    "صفحة /automation/"
+   ]
+  },
+  {
+   "name": "ايجنت",
+   "kept": "agent",
+   "dropped": "page-agent",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "places": [
+    "صفحة /agent/"
+   ]
+  },
+  {
+   "name": "مولّد API",
+   "kept": "api",
+   "dropped": "page-api",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "places": [
+    "صفحة /api/"
+   ]
+  },
+  {
+   "name": "محتوى",
+   "kept": "content",
+   "dropped": "page-content",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "places": [
+    "صفحة /content/"
+   ]
+  },
+  {
+   "name": "محرر المستندات",
+   "kept": "editor",
+   "dropped": "page-editor",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "places": [
+    "صفحة /editor/"
+   ]
+  },
+  {
+   "name": "قارئ الملفات",
+   "kept": "files",
+   "dropped": "page-files",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "places": [
+    "صفحة /files/"
+   ]
+  },
+  {
+   "name": "المخزون",
+   "kept": "stock",
+   "dropped": "page-stock",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "places": [
+    "صفحة /stock/"
+   ]
+  }
+ ],
+ "tools": [
+  {
+   "id": "ai",
+   "base": "ai",
+   "name": "المحادثة",
+   "desc": "كلّم الموديل، ومعاه أدوات بتنفّذ فعلًا.",
+   "group": "أساسية",
+   "kind": "شاشة",
+   "where": "#sec-ai",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "user",
+   "roles": "مستخدم فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-ai"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#ai"
+    }
+   ]
+  },
+  {
+   "id": "path",
+   "base": "path",
+   "name": "ابدأ مشروع",
+   "desc": "من الفكرة للينك شغال في أربع خطوات.",
+   "group": "أساسية",
+   "kind": "شاشة",
+   "where": "#sec-path",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "user",
+   "roles": "مستخدم فأعلى",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-path"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#path"
+    }
+   ]
+  },
+  {
+   "id": "agent",
+   "base": "agent",
+   "name": "ايجنت",
+   "desc": "اكتب أمرك بالعربي وهو ينفّذه جوّه اللوحة.",
+   "group": "أساسية",
+   "kind": "شاشة + صفحة",
+   "where": "#sec-agent",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-agent",
+    "صفحة /agent/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#agent"
+    },
+    {
+     "label": "افتح الصفحة",
+     "href": "../agent/"
+    }
+   ],
+   "aliases": [
+    "page-agent"
+   ]
+  },
+  {
+   "id": "agentcontrol",
+   "base": "agentcontrol",
+   "name": "تحكم الإيجنت",
+   "desc": "أوامر بتروح لجهازك، وسجل اللي اتنفّذ.",
+   "group": "أساسية",
+   "kind": "شاشة",
+   "where": "#sec-agentcontrol",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-agentcontrol"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#agentcontrol"
+    }
+   ]
+  },
+  {
+   "id": "providers",
+   "base": "providers",
+   "name": "المزوّدين",
+   "desc": "20 مزوّد ذكاء اصطناعي والحد المجاني لكل واحد.",
+   "group": "أساسية",
+   "kind": "شاشة",
+   "where": "#sec-providers",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-providers"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#providers"
+    }
+   ]
+  },
+  {
+   "id": "stock",
+   "base": "stock",
+   "name": "المخزون",
+   "desc": "كل صنف وكميته والحد اللي تحته تنبيه.",
+   "group": "شغل",
+   "kind": "شاشة + صفحة",
+   "where": "#sec-stock",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "user",
+   "roles": "مستخدم فأعلى",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-stock",
+    "صفحة /stock/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#stock"
+    },
+    {
+     "label": "افتح الصفحة",
+     "href": "../stock/"
+    }
+   ],
+   "aliases": [
+    "page-stock"
+   ]
+  },
+  {
+   "id": "invoices",
+   "base": "invoices",
+   "name": "الفواتير",
+   "desc": "بنود وكمية وسعر، والإجمالي بيتحسب لوحده.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-invoices",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-invoices"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#invoices"
+    }
+   ]
+  },
+  {
+   "id": "customers",
+   "base": "customers",
+   "name": "سجل العملاء",
+   "desc": "كل عميل باسمه ورقمه وملاحظة عنه.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-customers",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-customers"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#customers"
+    }
+   ]
+  },
+  {
+   "id": "debts",
+   "base": "debts",
+   "name": "دفتر الديون",
+   "desc": "مين عليه فلوس ومين ليه، والمجموع والصافي.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-debts",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-debts"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#debts"
+    }
+   ]
+  },
+  {
+   "id": "expenses",
+   "base": "expenses",
+   "name": "المصاريف",
+   "desc": "كل مصروف بملاحظته وتاريخه، ومجموع الشهر.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-expenses",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-expenses"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#expenses"
+    }
+   ]
+  },
+  {
+   "id": "suppliers",
+   "base": "suppliers",
+   "name": "أسعار الموردين",
+   "desc": "نفس الصنف من أكتر من مورد، والأرخص بيتعلّم.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-suppliers",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-suppliers"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#suppliers"
+    }
+   ]
+  },
+  {
+   "id": "wages",
+   "base": "wages",
+   "name": "حاسبة الأجور",
+   "desc": "أجر الساعة والساعات والإضافي والصافي.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-wages",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-wages"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#wages"
+    }
+   ]
+  },
+  {
+   "id": "delivery",
+   "base": "delivery",
+   "name": "التوصيل",
+   "desc": "مناطق التوصيل بسعر كل واحدة والإجمالي.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-delivery",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-delivery"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#delivery"
+    }
+   ]
+  },
+  {
+   "id": "shopping",
+   "base": "shopping",
+   "name": "قايمة التسوق",
+   "desc": "حاجة كل مرة، وعلّم عليها لما تشتريها.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-shopping",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-shopping"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#shopping"
+    }
+   ]
+  },
+  {
+   "id": "reminders",
+   "base": "reminders",
+   "name": "المواعيد",
+   "desc": "مواعيدك في قايمة مرتبة بالتاريخ.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-reminders",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-reminders"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#reminders"
+    }
+   ]
+  },
+  {
+   "id": "discount",
+   "base": "discount",
+   "name": "الخصومات",
+   "desc": "السعر بعد الخصم والتوفير ونص عرض جاهز.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-discount",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-discount"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#discount"
+    }
+   ]
+  },
+  {
+   "id": "pricing",
+   "base": "pricing",
+   "name": "حاسبة التكاليف",
+   "desc": "التكلفة ونسبة المكسب وسعر البيع.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-pricing",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-pricing"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#pricing"
+    }
+   ]
+  },
+  {
+   "id": "budget",
+   "base": "budget",
+   "name": "ميزانية الشهر",
+   "desc": "دخل الشهر وبنوده، والمخطط مقابل المصروف.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-budget",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-budget"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#budget"
+    }
+   ]
+  },
+  {
+   "id": "installments",
+   "base": "installments",
+   "name": "حاسبة الأقساط",
+   "desc": "المقدم والشهور والفايدة والقسط الشهري.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-installments",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-installments"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#installments"
+    }
+   ]
+  },
+  {
+   "id": "catalog",
+   "base": "catalog",
+   "name": "كتالوج الأسعار",
+   "desc": "منتجاتك بأسعارها ونص جاهز للعميل.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-catalog",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-catalog"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#catalog"
+    }
+   ]
+  },
+  {
+   "id": "digest",
+   "base": "digest",
+   "name": "تقرير سريع",
+   "desc": "ملخص من المخزون والعملاء والديون والميزانية.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-digest",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-digest"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#digest"
+    }
+   ]
+  },
+  {
+   "id": "workspace",
+   "base": "workspace",
+   "name": "مساحة المشروع",
+   "desc": "مهام وملاحظات ولينكات لكل مشروع.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-workspace",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-workspace"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#workspace"
+    }
+   ]
+  },
+  {
+   "id": "site",
+   "base": "site",
+   "name": "مولّد مواقع",
+   "desc": "اوصف الموقع وهو يطلّعلك صفحة كاملة.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-site",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-site"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#site"
+    }
+   ]
+  },
+  {
+   "id": "templates",
+   "base": "templates",
+   "name": "مكتبة القوالب",
+   "desc": "هياكل جاهزة تبدأ منها بدل الصفحة البيضاء.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-templates",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-templates"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#templates"
+    }
+   ]
+  },
+  {
+   "id": "forms",
+   "base": "forms",
+   "name": "فورمات",
+   "desc": "اعمل فورم واستقبل الردود ونزّلها.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-forms",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-forms"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#forms"
+    }
+   ]
+  },
+  {
+   "id": "schedules",
+   "base": "schedules",
+   "name": "الجدولة",
+   "desc": "خلّي أداة تشتغل على ميعاد من غير ما تفتح التطبيق.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-schedules",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-schedules"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#schedules"
+    }
+   ]
+  },
+  {
+   "id": "mydb",
+   "base": "mydb",
+   "name": "قاعدة بياناتي",
+   "desc": "اعمل جدول بنفسك واملا صفوف ودوّر فيه.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-mydb",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-mydb"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#mydb"
+    }
+   ]
+  },
+  {
+   "id": "board",
+   "base": "board",
+   "name": "لوحة المشاريع",
+   "desc": "كام مرة اشتغل كل مشروع وآخر نشاط.",
+   "group": "شغل",
+   "kind": "شاشة",
+   "where": "#sec-board",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-board"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#board"
+    }
+   ]
+  },
+  {
+   "id": "build",
+   "base": "build",
+   "name": "البناء",
+   "desc": "اكتب اللي عايزه بالعربي والوكيل يكتب ويختبر.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-build",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-build"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#build"
+    }
+   ]
+  },
+  {
+   "id": "api",
+   "base": "api",
+   "name": "مولّد API",
+   "desc": "اسم ولينك جاهز يرجّع بياناتك JSON.",
+   "group": "برمجة",
+   "kind": "شاشة + صفحة",
+   "where": "#sec-api",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-api",
+    "صفحة /api/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#api"
+    },
+    {
+     "label": "افتح الصفحة",
+     "href": "../api/"
+    }
+   ],
+   "aliases": [
+    "page-api"
+   ]
+  },
+  {
+   "id": "runner",
+   "base": "runner",
+   "name": "المشغّل",
+   "desc": "اكتب JavaScript وشغّله في صندوق معزول.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-runner",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-runner"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#runner"
+    }
+   ]
+  },
+  {
+   "id": "review",
+   "base": "review",
+   "name": "مراجع الكود",
+   "desc": "الصق كود وهو يقولك الغلط ويصلّحه.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-review",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-review"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#review"
+    }
+   ]
+  },
+  {
+   "id": "planner",
+   "base": "planner",
+   "name": "المخطّط",
+   "desc": "اكتب فكرتك وهو يطلعلك خطة مرقّمة.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-planner",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-planner"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#planner"
+    }
+   ]
+  },
+  {
+   "id": "designer",
+   "base": "designer",
+   "name": "المصمّم",
+   "desc": "اوصف الشاشة وهو يطلّعلك واجهة كاملة.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-designer",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-designer"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#designer"
+    }
+   ]
+  },
+  {
+   "id": "page-imgcode",
+   "base": "imgcode",
+   "name": "صورة إلى كود",
+   "desc": "ارفع تصميم أو سكرين شوت وخد HTML وCSS شغال.",
+   "group": "برمجة",
+   "kind": "صفحة",
+   "where": "apps/imgcode/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /apps/imgcode/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../apps/imgcode/"
+    }
+   ]
+  },
+  {
+   "id": "page-castom",
+   "base": "castom",
+   "name": "أدوات castomAPI",
+   "desc": "22 أداة مجانية: تحقق وتحويل وتوليد وتنظيف، من غير مفتاح.",
+   "group": "برمجة",
+   "kind": "صفحة",
+   "where": "castom/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /castom/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../castom/"
+    }
+   ]
+  },
+  {
+   "id": "unified",
+   "base": "unified",
+   "name": "ذاكرة المشاريع",
+   "desc": "كل اللي عملته المشاريع في مكان واحد.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-unified",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-unified"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#unified"
+    }
+   ]
+  },
+  {
+   "id": "tools",
+   "base": "tools",
+   "name": "الأدوات",
+   "desc": "أدوات المساعد: ضيف رابط ومفتاح وتستخدمها.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-tools",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-tools"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#tools"
+    }
+   ]
+  },
+  {
+   "id": "zip",
+   "base": "zip",
+   "name": "المشاريع",
+   "desc": "ارفع ZIP وهو بيتفك وتفتح أي ملف جواه.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-zip",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-zip"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#zip"
+    }
+   ]
+  },
+  {
+   "id": "github",
+   "base": "github",
+   "name": "جيت هاب",
+   "desc": "مستودعاتك وآخر التغييرات والمهام المفتوحة.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-github",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-github"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#github"
+    }
+   ]
+  },
+  {
+   "id": "converter",
+   "base": "converter",
+   "name": "المحوّل",
+   "desc": "CSV وJSON وHTML وصور — كله على جهازك.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-converter",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-converter"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#converter"
+    }
+   ]
+  },
+  {
+   "id": "diff",
+   "base": "diff",
+   "name": "المقارنة",
+   "desc": "النص القديم والجديد، وإيه اللي اتغير سطر بسطر.",
+   "group": "برمجة",
+   "kind": "شاشة",
+   "where": "#sec-diff",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-diff"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#diff"
+    }
+   ]
+  },
+  {
+   "id": "files",
+   "base": "files",
+   "name": "قارئ الملفات",
+   "desc": "PDF أو شيت أو صورة، ويطلعلك النص والبيانات.",
+   "group": "برمجة",
+   "kind": "شاشة + صفحة",
+   "where": "#sec-files",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "user",
+   "roles": "مستخدم فأعلى",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-files",
+    "صفحة /files/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#files"
+    },
+    {
+     "label": "افتح الصفحة",
+     "href": "../files/"
+    }
+   ],
+   "aliases": [
+    "page-files"
+   ]
+  },
+  {
+   "id": "content",
+   "base": "content",
+   "name": "محتوى",
+   "desc": "بوست أو كابشن أو تحسين بوست عندك.",
+   "group": "محتوى",
+   "kind": "شاشة + صفحة",
+   "where": "#sec-content",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "user",
+   "roles": "مستخدم فأعلى",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-content",
+    "صفحة /content/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#content"
+    },
+    {
+     "label": "افتح الصفحة",
+     "href": "../content/"
+    }
+   ],
+   "aliases": [
+    "page-content"
+   ]
+  },
+  {
+   "id": "kb",
+   "base": "kb",
+   "name": "المكتبة",
+   "desc": "الصق نص يتحفظ، ودوّر فيه واسأله.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-kb",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-kb"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#kb"
+    }
+   ]
+  },
+  {
+   "id": "editor",
+   "base": "editor",
+   "name": "محرر المستندات",
+   "desc": "صفحة A4 وطباعة PDF نضيفة.",
+   "group": "محتوى",
+   "kind": "شاشة + صفحة",
+   "where": "#sec-editor",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-editor",
+    "صفحة /editor/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#editor"
+    },
+    {
+     "label": "افتح الصفحة",
+     "href": "../editor/"
+    }
+   ],
+   "aliases": [
+    "page-editor"
+   ]
+  },
+  {
+   "id": "sheets",
+   "base": "sheets",
+   "name": "جداول إلكترونية",
+   "desc": "شيت شغال بمعادلات زي =A1+B2.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-sheets",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-sheets"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#sheets"
+    }
+   ]
+  },
+  {
+   "id": "slides",
+   "base": "slides",
+   "name": "عروض تقديمية",
+   "desc": "شرائح بالعنوان والنقط، وعرض وطباعة.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-slides",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-slides"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#slides"
+    }
+   ]
+  },
+  {
+   "id": "imagegen",
+   "base": "imagegen",
+   "name": "مولّد الصور",
+   "desc": "تصميم محلي جاهز، أو صورة بالـAI بمفتاح.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-imagegen",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-imagegen"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#imagegen"
+    }
+   ]
+  },
+  {
+   "id": "linksum",
+   "base": "linksum",
+   "name": "ملخّص اللينكات",
+   "desc": "لينك مقال وهو يجيبه ويلخّصه في سطور.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-linksum",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-linksum"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#linksum"
+    }
+   ]
+  },
+  {
+   "id": "translate",
+   "base": "translate",
+   "name": "الترجمة",
+   "desc": "عربي وإنجليزي مع الحفاظ على الشكل.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-translate",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-translate"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#translate"
+    }
+   ]
+  },
+  {
+   "id": "ocr",
+   "base": "ocr",
+   "name": "قارئ الصور",
+   "desc": "صوّر ورقة أو سكرين شوت ويطلّع النص.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-ocr",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-ocr"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#ocr"
+    }
+   ]
+  },
+  {
+   "id": "wordmark",
+   "base": "wordmark",
+   "name": "مولّد شعار",
+   "desc": "اسم وسطر ولونين وشعار SVG ينزّل ملف.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-wordmark",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-wordmark"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#wordmark"
+    }
+   ]
+  },
+  {
+   "id": "vcard",
+   "base": "vcard",
+   "name": "بطاقة عمل",
+   "desc": "بياناتك وتنزّل بطاقة .vcf للموبايل.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-vcard",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-vcard"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#vcard"
+    }
+   ]
+  },
+  {
+   "id": "shareimage",
+   "base": "shareimage",
+   "name": "صورة عرض",
+   "desc": "كلامك على صورة 1080 مربعة.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-shareimage",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-shareimage"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#shareimage"
+    }
+   ]
+  },
+  {
+   "id": "timetrack",
+   "base": "timetrack",
+   "name": "تتبّع الوقت",
+   "desc": "ابدأ ووقّف، ومجاميع اليوم والأسبوع.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-timetrack",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-timetrack"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#timetrack"
+    }
+   ]
+  },
+  {
+   "id": "filemanager",
+   "base": "filemanager",
+   "name": "مدير الملفات",
+   "desc": "ملفاتك على جهازك: ارفع وشوف ونزّل.",
+   "group": "محتوى",
+   "kind": "شاشة",
+   "where": "#sec-filemanager",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-filemanager"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#filemanager"
+    }
+   ]
+  },
+  {
+   "id": "automation",
+   "base": "automation",
+   "name": "الأتمتة",
+   "desc": "عُقد بتتوصل ببعضها وبتتنفّذ بترتيب.",
+   "group": "أتمتة",
+   "kind": "شاشة + صفحة",
+   "where": "#sec-automation",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-automation",
+    "صفحة /automation/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#automation"
+    },
+    {
+     "label": "افتح الصفحة",
+     "href": "../automation/"
+    }
+   ],
+   "aliases": [
+    "page-automation"
+   ]
+  },
+  {
+   "id": "memory",
+   "base": "memory",
+   "name": "الذاكرة",
+   "desc": "اللي المساعد فاكره عنك: مشاريع وقرارات.",
+   "group": "أتمتة",
+   "kind": "شاشة",
+   "where": "#sec-memory",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-memory"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#memory"
+    }
+   ]
+  },
+  {
+   "id": "messages",
+   "base": "messages",
+   "name": "رسايل وإيميلات",
+   "desc": "إيميل أو رسالة بصياغة محترمة، وتتحفظ.",
+   "group": "أتمتة",
+   "kind": "شاشة",
+   "where": "#sec-messages",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-messages"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#messages"
+    }
+   ]
+  },
+  {
+   "id": "serverjobs",
+   "base": "serverjobs",
+   "name": "مهام السيرفر",
+   "desc": "مهام بتكمّل والتطبيق مقفول، والنتيجة هنا.",
+   "group": "أتمتة",
+   "kind": "شاشة",
+   "where": "#sec-serverjobs",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-serverjobs"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#serverjobs"
+    }
+   ]
+  },
+  {
+   "id": "backuprestore",
+   "base": "backuprestore",
+   "name": "نسخة احتياطية",
+   "desc": "ملف واحد فيه كل شغلك، تنزّله وترجّعه.",
+   "group": "أتمتة",
+   "kind": "شاشة",
+   "where": "#sec-backuprestore",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-backuprestore"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#backuprestore"
+    }
+   ]
+  },
+  {
+   "id": "voiceassistant",
+   "base": "voiceassistant",
+   "name": "المساعد الصوتي",
+   "desc": "زرار ثابت تحت في كل شاشة، بيفتح فوقها.",
+   "group": "أتمتة",
+   "kind": "شاشة",
+   "where": "#sec-voiceassistant",
+   "status": "شغال (واجهة)",
+   "why": "القسم موجود في الصفحة الحية — التنفيذ جوّه المتصفح",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js",
+    "hub/tools.json"
+   ],
+   "api": null,
+   "places": [
+    "شاشة اللوحة #sec-voiceassistant"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح في اللوحة",
+     "href": "../index.html#voiceassistant"
+    }
+   ]
+  },
+  {
+   "id": "page-apps",
+   "base": "apps",
+   "name": "التطبيقات",
+   "desc": "13 تطبيق أندرويد تنزّلهم وتثبّتهم.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "apps/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /apps/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../apps/"
+    }
+   ]
+  },
+  {
+   "id": "page-academy",
+   "base": "academy",
+   "name": "الأكاديمية",
+   "desc": "10 مسارات في البرمجة والذكاء الاصطناعي.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "academy/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "user",
+   "roles": "مستخدم فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /academy/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../academy/"
+    }
+   ]
+  },
+  {
+   "id": "page-hub",
+   "base": "hub",
+   "name": "المركز",
+   "desc": "صندوق أوامر بالعربي بينفّذ على البرامج.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "hub/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /hub/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../hub/"
+    }
+   ]
+  },
+  {
+   "id": "page-pharmacy",
+   "base": "pharmacy",
+   "name": "الصيدلية",
+   "desc": "أصناف الصيدلية والكميات والأسعار والمبيعات.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "pharmacy/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /pharmacy/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../pharmacy/"
+    }
+   ]
+  },
+  {
+   "id": "page-tokens",
+   "base": "tokens",
+   "name": "التوكنات والمفاتيح",
+   "desc": "مفاتيح المزوّدين واستهلاكها.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "tokens/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /tokens/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../tokens/"
+    }
+   ]
+  },
+  {
+   "id": "page-mustashar",
+   "base": "mustashar",
+   "name": "المستشار",
+   "desc": "المستشار — صفحة مستقلة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "almostashar/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /almostashar/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../almostashar/"
+    }
+   ]
+  },
+  {
+   "id": "page-academy-admin",
+   "base": "academy-admin",
+   "name": "إدارة الأكاديمية",
+   "desc": "تعديل محتوى مسارات الأكاديمية.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "academy-admin/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /academy-admin/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../academy-admin/"
+    }
+   ]
+  },
+  {
+   "id": "page-agent-live",
+   "base": "agent-live",
+   "name": "لوحة الإيجنت",
+   "desc": "متابعة الإيجنت لحظة بلحظة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "agent/live/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /agent/live/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../agent/live/"
+    }
+   ]
+  },
+  {
+   "id": "page-agent-connections",
+   "base": "agent-connections",
+   "name": "دخول الإيجنت",
+   "desc": "الإيجنت يدخل على المنصات.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "agent/connections/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /agent/connections/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../agent/connections/"
+    }
+   ]
+  },
+  {
+   "id": "page-books",
+   "base": "books",
+   "name": "الحسابات",
+   "desc": "دفاتر الحسابات والقيود.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "books/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /books/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../books/"
+    }
+   ]
+  },
+  {
+   "id": "page-code",
+   "base": "code",
+   "name": "البرمجة",
+   "desc": "بناء أكواد ومشاريع من صفحة واحدة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "code/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /code/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../code/"
+    }
+   ]
+  },
+  {
+   "id": "page-commands",
+   "base": "commands",
+   "name": "الأوامر",
+   "desc": "أوامر المنصة وتنفيذها",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "commands/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /commands/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../commands/"
+    }
+   ]
+  },
+  {
+   "id": "page-data",
+   "base": "data",
+   "name": "البيانات",
+   "desc": "البيانات والنسخ الاحتياطي.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "data/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /data/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../data/"
+    }
+   ]
+  },
+  {
+   "id": "page-dev",
+   "base": "dev",
+   "name": "المطوّر",
+   "desc": "استوديو المطوّر: مشاريع وأكواد.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "dev/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /dev/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../dev/"
+    }
+   ]
+  },
+  {
+   "id": "page-export",
+   "base": "export",
+   "name": "التصدير",
+   "desc": "تصدير الأصناف والفواتير PDF.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "export/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /export/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../export/"
+    }
+   ]
+  },
+  {
+   "id": "page-front",
+   "base": "front",
+   "name": "الباب الواحد",
+   "desc": "مركز أوامر لكل البرامج.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "front/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /front/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../front/"
+    }
+   ]
+  },
+  {
+   "id": "page-operations",
+   "base": "operations",
+   "name": "التشغيل",
+   "desc": "تشغيل وإدارة المنصة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "operations/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /operations/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../operations/"
+    }
+   ]
+  },
+  {
+   "id": "page-progress",
+   "base": "progress",
+   "name": "المتابعة",
+   "desc": "حالة العشرين حاجة وسجل التغيير.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "progress/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /progress/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../progress/"
+    }
+   ]
+  },
+  {
+   "id": "page-project",
+   "base": "project",
+   "name": "مشروع ZIP",
+   "desc": "ارفع زيب واختار نوعه واشتغل.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "project/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /project/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../project/"
+    }
+   ]
+  },
+  {
+   "id": "page-rules",
+   "base": "rules",
+   "name": "قواعد التعلم",
+   "desc": "كل فشل بيتحوّل قاعدة مكتوبة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "rules/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /rules/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../rules/"
+    }
+   ]
+  },
+  {
+   "id": "page-storehouse",
+   "base": "storehouse",
+   "name": "المخزن",
+   "desc": "المشاريع المركونة ترجع للشغل بضغطة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "storehouse/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /storehouse/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../storehouse/"
+    }
+   ]
+  },
+  {
+   "id": "page-studio",
+   "base": "studio",
+   "name": "استوديو البناء",
+   "desc": "اوصف برنامجك وهو يتبني قدامك.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "studio/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /studio/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../studio/"
+    }
+   ]
+  },
+  {
+   "id": "page-syscheck",
+   "base": "syscheck",
+   "name": "افحص نظامي",
+   "desc": "تقرير أمان لموقعك بدرجة من 100.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "syscheck/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /syscheck/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../syscheck/"
+    }
+   ]
+  },
+  {
+   "id": "page-terminal",
+   "base": "terminal",
+   "name": "الطرفية",
+   "desc": "محرك أوامر آمن في المتصفح.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "terminal/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /terminal/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../terminal/"
+    }
+   ]
+  },
+  {
+   "id": "page-ui",
+   "base": "ui",
+   "name": "مكتبة المكوّنات",
+   "desc": "مكوّنات جاهزة لأي صفحة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "ui/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /ui/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../ui/"
+    }
+   ]
+  },
+  {
+   "id": "page-usage",
+   "base": "usage",
+   "name": "عدّاد التوكنز",
+   "desc": "كل نداء مزوّد وعدد التوكنز.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "usage/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /usage/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../usage/"
+    }
+   ]
+  },
+  {
+   "id": "page-versions",
+   "base": "versions",
+   "name": "النسخ",
+   "desc": "كل نسخة من المنصة.",
+   "group": "صفحات",
+   "kind": "صفحة",
+   "where": "versions/",
+   "status": "شغال",
+   "why": "الصفحة بترد 200 على الموقع الحي",
+   "minRole": "admin",
+   "roles": "أدمن بس (مش في قايمة مشرف/مستخدم)",
+   "sources": [
+    "assets/tools-registry.js"
+   ],
+   "api": null,
+   "places": [
+    "صفحة /versions/"
+   ],
+   "hrefs": [
+    {
+     "label": "افتح الصفحة",
+     "href": "../versions/"
+    }
+   ]
+  },
+  {
+   "id": "api-بحث اللوحة",
+   "base": "بحث اللوحة",
+   "name": "بحث اللوحة",
+   "desc": "كلمة بحث ← روابط + مقتطفات · نصوص وبحث",
+   "group": "نصوص وبحث",
+   "kind": "API",
+   "where": "/api/search",
+   "status": "محتاج مفتاح",
+   "why": "رد 503 — مفيش مفتاح مزوّد شغّال",
+   "minRole": "user",
+   "roles": "مستخدم فأعلى",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/search"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/search"
+    }
+   ],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "search"
+    ]
+   }
+  },
+  {
+   "id": "api-ويكيبيديا",
+   "base": "ويكيبيديا",
+   "name": "ويكيبيديا",
+   "desc": "كلمة بحث ← عناوين + مقتطفات · نصوص وبحث",
+   "group": "نصوص وبحث",
+   "kind": "API",
+   "where": "Wikipedia API",
+   "status": "مش جاهز",
+   "why": "مفيش مسار على السيرفر",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Wikipedia API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "search"
+    ]
+   }
+  },
+  {
+   "id": "api-إجابة مقتطفة",
+   "base": "إجابة مقتطفة",
+   "name": "إجابة مقتطفة",
+   "desc": "سؤال ← مقتطف من ويكيبيديا · نصوص وبحث",
+   "group": "نصوص وبحث",
+   "kind": "API",
+   "where": "Wikipedia API",
+   "status": "مش جاهز",
+   "why": "مفيش مسار على السيرفر",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Wikipedia API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "text"
+    ]
+   }
+  },
+  {
+   "id": "api-قراءة مباشرة",
+   "base": "قراءة مباشرة",
+   "name": "قراءة مباشرة",
+   "desc": "مسار ← نص الملف · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "قراءة محلية",
+   "status": "مش جاهز",
+   "why": "مفيش مسار على السيرفر",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API قراءة محلية"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "files"
+    ]
+   }
+  },
+  {
+   "id": "api-Gemini / Nano Banana",
+   "base": "Gemini / Nano Banana",
+   "name": "Gemini / Nano Banana",
+   "desc": "سؤال أو وصف ← إجابة + مصادر / صورة · نصوص وبحث",
+   "group": "نصوص وبحث",
+   "kind": "API",
+   "where": "Gemini API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Gemini API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "text",
+     "image",
+     "audio"
+    ]
+   }
+  },
+  {
+   "id": "api-Hugging Face",
+   "base": "Hugging Face",
+   "name": "Hugging Face",
+   "desc": "prompt ← نتيجة الموديل · نصوص وبحث",
+   "group": "نصوص وبحث",
+   "kind": "API",
+   "where": "Inference Providers",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Inference Providers"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "text",
+     "image",
+     "audio"
+    ]
+   }
+  },
+  {
+   "id": "api-Perplexity",
+   "base": "Perplexity",
+   "name": "Perplexity",
+   "desc": "سؤال ← إجابة بمصادر · نصوص وبحث",
+   "group": "نصوص وبحث",
+   "kind": "API",
+   "where": "Perplexity API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Perplexity API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "search",
+     "answer"
+    ]
+   }
+  },
+  {
+   "id": "api-NotebookLM",
+   "base": "NotebookLM",
+   "name": "NotebookLM",
+   "desc": "روابط ومستندات ← ملاحظات · نصوص وبحث",
+   "group": "نصوص وبحث",
+   "kind": "API",
+   "where": "Gemini Notebook API",
+   "status": "مش جاهز",
+   "why": "محتاج ربط حساب (OAuth) مش موصول",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Gemini Notebook API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "oauth",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "research"
+    ]
+   }
+  },
+  {
+   "id": "api-FLUX",
+   "base": "FLUX",
+   "name": "FLUX",
+   "desc": "prompt ← صورة · صور",
+   "group": "صور",
+   "kind": "API",
+   "where": "BFL API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API BFL API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "image"
+    ]
+   }
+  },
+  {
+   "id": "api-Ideogram",
+   "base": "Ideogram",
+   "name": "Ideogram",
+   "desc": "prompt ← صورة فيها نص · صور",
+   "group": "صور",
+   "kind": "API",
+   "where": "API v2",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API API v2"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "image",
+     "text-in-image"
+    ]
+   }
+  },
+  {
+   "id": "api-Magnific",
+   "base": "Magnific",
+   "name": "Magnific",
+   "desc": "صورة ← صورة مكبرة · صور",
+   "group": "صور",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "upscale"
+    ]
+   }
+  },
+  {
+   "id": "api-Midjourney",
+   "base": "Midjourney",
+   "name": "Midjourney",
+   "desc": "prompt ← صورة · صور",
+   "group": "صور",
+   "kind": "API",
+   "where": "مفيش API",
+   "status": "مش جاهز",
+   "why": "مفيش API أصلًا",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API مفيش API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "n/a",
+    "runtime": "none",
+    "capabilities": [
+     "image"
+    ]
+   }
+  },
+  {
+   "id": "api-Kling",
+   "base": "Kling",
+   "name": "Kling",
+   "desc": "prompt ← فيديو · فيديو",
+   "group": "فيديو",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "video"
+    ]
+   }
+  },
+  {
+   "id": "api-HeyGen",
+   "base": "HeyGen",
+   "name": "HeyGen",
+   "desc": "نص + صورة ← فيديو أفاتار · فيديو",
+   "group": "فيديو",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "video",
+     "avatar"
+    ]
+   }
+  },
+  {
+   "id": "api-sync.so",
+   "base": "sync.so",
+   "name": "sync.so",
+   "desc": "فيديو + صوت ← فيديو متزامن · فيديو",
+   "group": "فيديو",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "lipsync"
+    ]
+   }
+  },
+  {
+   "id": "api-OpusClip",
+   "base": "OpusClip",
+   "name": "OpusClip",
+   "desc": "فيديو طويل ← كليبس · فيديو",
+   "group": "فيديو",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "clips"
+    ]
+   }
+  },
+  {
+   "id": "api-Google Flow",
+   "base": "Google Flow",
+   "name": "Google Flow",
+   "desc": "prompt ← فيديو · فيديو",
+   "group": "فيديو",
+   "kind": "API",
+   "where": "مفيش API",
+   "status": "مش جاهز",
+   "why": "مفيش API أصلًا",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API مفيش API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "n/a",
+    "runtime": "none",
+    "capabilities": [
+     "video"
+    ]
+   }
+  },
+  {
+   "id": "api-ElevenLabs",
+   "base": "ElevenLabs",
+   "name": "ElevenLabs",
+   "desc": "نص ← صوت · صوت ومزيكا",
+   "group": "صوت ومزيكا",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "audio",
+     "tts"
+    ]
+   }
+  },
+  {
+   "id": "api-Suno",
+   "base": "Suno",
+   "name": "Suno",
+   "desc": "وصف ← أغنية · صوت ومزيكا",
+   "group": "صوت ومزيكا",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "music"
+    ]
+   }
+  },
+  {
+   "id": "api-Canva",
+   "base": "Canva",
+   "name": "Canva",
+   "desc": "عناصر ← تصميم · تصميم",
+   "group": "تصميم",
+   "kind": "API",
+   "where": "Connect API",
+   "status": "مش جاهز",
+   "why": "محتاج ربط حساب (OAuth) مش موصول",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Connect API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "oauth",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "design",
+     "template"
+    ]
+   }
+  },
+  {
+   "id": "api-Figma",
+   "base": "Figma",
+   "name": "Figma",
+   "desc": "ملف تصميم ← بيانات التصميم · تصميم",
+   "group": "تصميم",
+   "kind": "API",
+   "where": "REST API + MCP",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API + MCP"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "design",
+     "ui"
+    ]
+   }
+  },
+  {
+   "id": "api-GitHub",
+   "base": "GitHub",
+   "name": "GitHub",
+   "desc": "عملية ← نتيجة · برمجة وتطبيقات",
+   "group": "برمجة وتطبيقات",
+   "kind": "API",
+   "where": "API + connector",
+   "status": "مش جاهز",
+   "why": "محتاج ربط حساب (OAuth) مش موصول",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API API + connector"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "oauth",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "code",
+     "repo"
+    ]
+   }
+  },
+  {
+   "id": "api-GitHub Actions",
+   "base": "GitHub Actions",
+   "name": "GitHub Actions",
+   "desc": "workflow ← build · برمجة وتطبيقات",
+   "group": "برمجة وتطبيقات",
+   "kind": "API",
+   "where": "API",
+   "status": "مش جاهز",
+   "why": "محتاج ربط حساب (OAuth) مش موصول",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "oauth",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "ci"
+    ]
+   }
+  },
+  {
+   "id": "api-Firebase",
+   "base": "Firebase",
+   "name": "Firebase",
+   "desc": "قراءة/كتابة ← بيانات · برمجة وتطبيقات",
+   "group": "برمجة وتطبيقات",
+   "kind": "API",
+   "where": "SDK",
+   "status": "مش جاهز",
+   "why": "مفيش مسار على السيرفر",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API SDK"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "service_account",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "data",
+     "storage",
+     "auth"
+    ]
+   }
+  },
+  {
+   "id": "api-Sentry",
+   "base": "Sentry",
+   "name": "Sentry",
+   "desc": "خطأ ← تقرير · برمجة وتطبيقات",
+   "group": "برمجة وتطبيقات",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "monitor"
+    ]
+   }
+  },
+  {
+   "id": "api-Diawi",
+   "base": "Diawi",
+   "name": "Diawi",
+   "desc": "APK ← لينك تثبيت · برمجة وتطبيقات",
+   "group": "برمجة وتطبيقات",
+   "kind": "API",
+   "where": "upload API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API upload API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "distribute"
+    ]
+   }
+  },
+  {
+   "id": "api-PWABuilder",
+   "base": "PWABuilder",
+   "name": "PWABuilder",
+   "desc": "اسم مشروع ← PWA مبنية · برمجة وتطبيقات",
+   "group": "برمجة وتطبيقات",
+   "kind": "API",
+   "where": "CLI",
+   "status": "مش جاهز",
+   "why": "بيتنفّذ على GitHub Actions — مش متوصّل بزرار",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API CLI"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "actions",
+    "capabilities": [
+     "pwa"
+    ]
+   }
+  },
+  {
+   "id": "api-apksigner",
+   "base": "apksigner",
+   "name": "apksigner",
+   "desc": "APK ← APK موقّع · برمجة وتطبيقات",
+   "group": "برمجة وتطبيقات",
+   "kind": "API",
+   "where": "أداة محلية",
+   "status": "مش جاهز",
+   "why": "بيتنفّذ على GitHub Actions — مش متوصّل بزرار",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API أداة محلية"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "actions",
+    "capabilities": [
+     "apk"
+    ]
+   }
+  },
+  {
+   "id": "api-MarkItDown",
+   "base": "MarkItDown",
+   "name": "MarkItDown",
+   "desc": "مسار ملف ← Markdown · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "مكتبة محلية",
+   "status": "مش جاهز",
+   "why": "بيتنفّذ على GitHub Actions — مش متوصّل بزرار",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API مكتبة محلية"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "actions",
+    "capabilities": [
+     "docs"
+    ]
+   }
+  },
+  {
+   "id": "api-MCP",
+   "base": "MCP",
+   "name": "MCP",
+   "desc": "طلب أداة ← نتيجة · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "بروتوكول",
+   "status": "مش جاهز",
+   "why": "بيتنفّذ على GitHub Actions — مش متوصّل بزرار",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API بروتوكول"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "actions",
+    "capabilities": [
+     "protocol",
+     "files"
+    ]
+   }
+  },
+  {
+   "id": "api-Notion",
+   "base": "Notion",
+   "name": "Notion",
+   "desc": "عملية ← صفحة/سجل · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "API + MCP",
+   "status": "مش جاهز",
+   "why": "محتاج ربط حساب (OAuth) مش موصول",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API API + MCP"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "oauth",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "docs",
+     "data"
+    ]
+   }
+  },
+  {
+   "id": "api-Google Sheets",
+   "base": "Google Sheets",
+   "name": "Google Sheets",
+   "desc": "صفوف ← بيانات · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "API",
+   "status": "مش جاهز",
+   "why": "محتاج ربط حساب (OAuth) مش موصول",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "oauth",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "data"
+    ]
+   }
+  },
+  {
+   "id": "api-n8n",
+   "base": "n8n",
+   "name": "n8n",
+   "desc": "workflow ← تنفيذ · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "self-host",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API self-host"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "automation"
+    ]
+   }
+  },
+  {
+   "id": "api-Clay",
+   "base": "Clay",
+   "name": "Clay",
+   "desc": "قايمة ← بيانات إضافية · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "Routines API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API Routines API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "none",
+    "capabilities": [
+     "enrich"
+    ]
+   }
+  },
+  {
+   "id": "api-VirusTotal",
+   "base": "VirusTotal",
+   "name": "VirusTotal",
+   "desc": "ملف/رابط ← تقرير فحص · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "REST API",
+   "status": "مش جاهز",
+   "why": "محتاج مفتاح مش موجود في المنصة",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API REST API"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "security",
+     "scan"
+    ]
+   }
+  },
+  {
+   "id": "api-Instinct",
+   "base": "Instinct",
+   "name": "Instinct",
+   "desc": "طلب ← تنفيذ · أتمتة وتخزين",
+   "group": "أتمتة وتخزين",
+   "kind": "API",
+   "where": "المنصة",
+   "status": "مش جاهز",
+   "why": "مفيش مسار على السيرفر",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API المنصة"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "free",
+    "runtime": "none",
+    "capabilities": [
+     "agent",
+     "platform"
+    ]
+   }
+  },
+  {
+   "id": "api-Apktool M",
+   "base": "Apktool M",
+   "name": "Apktool M",
+   "desc": "APK ← APK مفكوك · موبايل وغير واضح",
+   "group": "موبايل وغير واضح",
+   "kind": "API",
+   "where": "تطبيق أندرويد",
+   "status": "مش جاهز",
+   "why": "مفيش API أصلًا",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API تطبيق أندرويد"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "n/a",
+    "runtime": "none",
+    "capabilities": [
+     "android",
+     "apk"
+    ]
+   }
+  },
+  {
+   "id": "api-Shizuku",
+   "base": "Shizuku",
+   "name": "Shizuku",
+   "desc": "أمر ← تنفيذ · موبايل وغير واضح",
+   "group": "موبايل وغير واضح",
+   "kind": "API",
+   "where": "تطبيق أندرويد",
+   "status": "مش جاهز",
+   "why": "مفيش API أصلًا",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API تطبيق أندرويد"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "n/a",
+    "runtime": "none",
+    "capabilities": [
+     "android",
+     "system"
+    ]
+   }
+  },
+  {
+   "id": "api-Seal",
+   "base": "Seal",
+   "name": "Seal",
+   "desc": "رابط ← ملف · موبايل وغير واضح",
+   "group": "موبايل وغير واضح",
+   "kind": "API",
+   "where": "تطبيق أندرويد",
+   "status": "مش جاهز",
+   "why": "مفيش API أصلًا",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API تطبيق أندرويد"
+   ],
+   "hrefs": [],
+   "api": {
+    "auth": "none",
+    "cost": "n/a",
+    "runtime": "none",
+    "capabilities": [
+     "download"
+    ]
+   }
+  },
+  {
+   "id": "api-تحقق IBAN",
+   "base": "تحقق IBAN",
+   "name": "تحقق IBAN",
+   "desc": "رقم IBAN ← صحة + بنك + BIC · تحقق وهوية",
+   "group": "تحقق وهوية",
+   "kind": "API",
+   "where": "/api/castom/v1/verify/iban",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/verify/iban"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/verify/iban"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "verify"
+    ]
+   }
+  },
+  {
+   "id": "api-تحقق ضريبة (VAT)",
+   "base": "تحقق ضريبة (VAT)",
+   "name": "تحقق ضريبة (VAT)",
+   "desc": "رقم VAT ← صحة + اسم الشركة · تحقق وهوية",
+   "group": "تحقق وهوية",
+   "kind": "API",
+   "where": "/api/castom/v1/verify/vat",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/verify/vat"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/verify/vat"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "worker",
+    "capabilities": [
+     "verify"
+    ]
+   }
+  },
+  {
+   "id": "api-تحويل عملات",
+   "base": "تحويل عملات",
+   "name": "تحويل عملات",
+   "desc": "مبلغ + من + إلى ← مبلغ + سعر الصرف · تحويل",
+   "group": "تحويل",
+   "kind": "API",
+   "where": "/api/castom/v1/convert/currency",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/convert/currency"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/convert/currency"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "worker",
+    "capabilities": [
+     "convert"
+    ]
+   }
+  },
+  {
+   "id": "api-Base64",
+   "base": "Base64",
+   "name": "Base64",
+   "desc": "نص + mode ← base64 + hex · تحويل",
+   "group": "تحويل",
+   "kind": "API",
+   "where": "/api/castom/v1/convert/base64",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/convert/base64"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/convert/base64"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "convert"
+    ]
+   }
+  },
+  {
+   "id": "api-هاش SHA-256",
+   "base": "هاش SHA-256",
+   "name": "هاش SHA-256",
+   "desc": "نص ← هاش hex · توليد",
+   "group": "توليد",
+   "kind": "API",
+   "where": "/api/castom/v1/generate/hash/sha256",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/generate/hash/sha256"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/generate/hash/sha256"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "generate"
+    ]
+   }
+  },
+  {
+   "id": "api-QR كود",
+   "base": "QR كود",
+   "name": "QR كود",
+   "desc": "نص أو رابط ← صورة PNG (data URL) · توليد",
+   "group": "توليد",
+   "kind": "API",
+   "where": "/api/castom/v1/generate/qrcode",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/generate/qrcode"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/generate/qrcode"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "generate"
+    ]
+   }
+  },
+  {
+   "id": "api-GeoIP",
+   "base": "GeoIP",
+   "name": "GeoIP",
+   "desc": "IP ← دولة + إحداثيات + توقيت · شبكة",
+   "group": "شبكة",
+   "kind": "API",
+   "where": "/api/castom/v1/utilities/geoip",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/utilities/geoip"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/utilities/geoip"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "free",
+    "runtime": "worker",
+    "capabilities": [
+     "lookup"
+    ]
+   }
+  },
+  {
+   "id": "api-سحب صفحة (Scrape)",
+   "base": "سحب صفحة (Scrape)",
+   "name": "سحب صفحة (Scrape)",
+   "desc": "رابط ← محتوى الصفحة · ويب وبحث",
+   "group": "ويب وبحث",
+   "kind": "API",
+   "where": "/api/castom/v1/scrape",
+   "status": "شغال (بيحتاج تسجيل دخول)",
+   "why": "رد 401 — المسار موجود وبيرفض اللي مش داخل",
+   "minRole": "supervisor",
+   "roles": "مشرف فأعلى — افتراضي: المسار اللي مش مذكور في الخريطة = supervisor",
+   "sources": [
+    "workers/core/tool-registry.ts"
+   ],
+   "places": [
+    "API /api/castom/v1/scrape"
+   ],
+   "hrefs": [
+    {
+     "label": "جرّب المسار",
+     "try": "/api/castom/v1/scrape"
+    }
+   ],
+   "api": {
+    "auth": "api_key",
+    "cost": "paid",
+    "runtime": "worker",
+    "capabilities": [
+     "scrape"
+    ]
+   }
+  }
+ ]
+}

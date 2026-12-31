@@ -1,0 +1,668 @@
+{
+ "at": "2026-12-31T00:24:43.947Z",
+ "site": "https://yy01035336255-svg.github.io/core/",
+ "worker": "https://core.yy01035336255.workers.dev",
+ "screens": {
+  "ai": {
+   "section": true,
+   "js": 404,
+   "ms": 147
+  },
+  "path": {
+   "section": true,
+   "js": 404,
+   "ms": 215
+  },
+  "agent": {
+   "section": true,
+   "js": 404,
+   "ms": 199
+  },
+  "agentcontrol": {
+   "section": true,
+   "js": 404,
+   "ms": 185
+  },
+  "providers": {
+   "section": true,
+   "js": 404,
+   "ms": 196
+  },
+  "stock": {
+   "section": true,
+   "js": 404,
+   "ms": 202
+  },
+  "invoices": {
+   "section": true,
+   "js": 404,
+   "ms": 144
+  },
+  "customers": {
+   "section": true,
+   "js": 404,
+   "ms": 148
+  },
+  "debts": {
+   "section": true,
+   "js": 404,
+   "ms": 150
+  },
+  "expenses": {
+   "section": true,
+   "js": 404,
+   "ms": 144
+  },
+  "suppliers": {
+   "section": true,
+   "js": 404,
+   "ms": 127
+  },
+  "wages": {
+   "section": true,
+   "js": 404,
+   "ms": 183
+  },
+  "delivery": {
+   "section": true,
+   "js": 404,
+   "ms": 135
+  },
+  "shopping": {
+   "section": true,
+   "js": 404,
+   "ms": 143
+  },
+  "reminders": {
+   "section": true,
+   "js": 404,
+   "ms": 140
+  },
+  "discount": {
+   "section": true,
+   "js": 404,
+   "ms": 141
+  },
+  "pricing": {
+   "section": true,
+   "js": 404,
+   "ms": 131
+  },
+  "budget": {
+   "section": true,
+   "js": 404,
+   "ms": 147
+  },
+  "installments": {
+   "section": true,
+   "js": 404,
+   "ms": 139
+  },
+  "catalog": {
+   "section": true,
+   "js": 404,
+   "ms": 142
+  },
+  "digest": {
+   "section": true,
+   "js": 404,
+   "ms": 135
+  },
+  "workspace": {
+   "section": true,
+   "js": 404,
+   "ms": 140
+  },
+  "site": {
+   "section": true,
+   "js": 404,
+   "ms": 125
+  },
+  "templates": {
+   "section": true,
+   "js": 404,
+   "ms": 147
+  },
+  "forms": {
+   "section": true,
+   "js": 404,
+   "ms": 138
+  },
+  "schedules": {
+   "section": true,
+   "js": 404,
+   "ms": 138
+  },
+  "mydb": {
+   "section": true,
+   "js": 404,
+   "ms": 129
+  },
+  "board": {
+   "section": true,
+   "js": 404,
+   "ms": 151
+  },
+  "build": {
+   "section": true,
+   "js": 404,
+   "ms": 146
+  },
+  "api": {
+   "section": true,
+   "js": 404,
+   "ms": 154
+  },
+  "runner": {
+   "section": true,
+   "js": 404,
+   "ms": 132
+  },
+  "review": {
+   "section": true,
+   "js": 404,
+   "ms": 135
+  },
+  "planner": {
+   "section": true,
+   "js": 404,
+   "ms": 133
+  },
+  "designer": {
+   "section": true,
+   "js": 404,
+   "ms": 132
+  },
+  "unified": {
+   "section": true,
+   "js": 404,
+   "ms": 148
+  },
+  "tools": {
+   "section": true,
+   "js": 404,
+   "ms": 129
+  },
+  "zip": {
+   "section": true,
+   "js": 404,
+   "ms": 140
+  },
+  "github": {
+   "section": true,
+   "js": 404,
+   "ms": 126
+  },
+  "converter": {
+   "section": true,
+   "js": 404,
+   "ms": 140
+  },
+  "diff": {
+   "section": true,
+   "js": 404,
+   "ms": 153
+  },
+  "files": {
+   "section": true,
+   "js": 404,
+   "ms": 140
+  },
+  "content": {
+   "section": true,
+   "js": 404,
+   "ms": 123
+  },
+  "kb": {
+   "section": true,
+   "js": 404,
+   "ms": 125
+  },
+  "editor": {
+   "section": true,
+   "js": 404,
+   "ms": 131
+  },
+  "sheets": {
+   "section": true,
+   "js": 404,
+   "ms": 136
+  },
+  "slides": {
+   "section": true,
+   "js": 404,
+   "ms": 147
+  },
+  "imagegen": {
+   "section": true,
+   "js": 404,
+   "ms": 132
+  },
+  "linksum": {
+   "section": true,
+   "js": 404,
+   "ms": 124
+  },
+  "translate": {
+   "section": true,
+   "js": 404,
+   "ms": 160
+  },
+  "ocr": {
+   "section": true,
+   "js": 404,
+   "ms": 133
+  },
+  "wordmark": {
+   "section": true,
+   "js": 404,
+   "ms": 140
+  },
+  "vcard": {
+   "section": true,
+   "js": 404,
+   "ms": 145
+  },
+  "shareimage": {
+   "section": true,
+   "js": 404,
+   "ms": 131
+  },
+  "timetrack": {
+   "section": true,
+   "js": 404,
+   "ms": 132
+  },
+  "filemanager": {
+   "section": true,
+   "js": 404,
+   "ms": 134
+  },
+  "automation": {
+   "section": true,
+   "js": 404,
+   "ms": 156
+  },
+  "memory": {
+   "section": true,
+   "js": 404,
+   "ms": 134
+  },
+  "messages": {
+   "section": true,
+   "js": 404,
+   "ms": 148
+  },
+  "serverjobs": {
+   "section": true,
+   "js": 404,
+   "ms": 130
+  },
+  "backuprestore": {
+   "section": true,
+   "js": 404,
+   "ms": 146
+  },
+  "voiceassistant": {
+   "section": true,
+   "js": 404,
+   "ms": 142
+  }
+ },
+ "pages": {
+  "apps/imgcode/": {
+   "status": 200,
+   "ms": 130,
+   "error": ""
+  },
+  "castom/": {
+   "status": 200,
+   "ms": 128,
+   "error": ""
+  },
+  "apps/": {
+   "status": 200,
+   "ms": 142,
+   "error": ""
+  },
+  "academy/": {
+   "status": 200,
+   "ms": 159,
+   "error": ""
+  },
+  "hub/": {
+   "status": 200,
+   "ms": 146,
+   "error": ""
+  },
+  "pharmacy/": {
+   "status": 200,
+   "ms": 138,
+   "error": ""
+  },
+  "tokens/": {
+   "status": 200,
+   "ms": 149,
+   "error": ""
+  },
+  "almostashar/": {
+   "status": 200,
+   "ms": 136,
+   "error": ""
+  },
+  "academy-admin/": {
+   "status": 200,
+   "ms": 135,
+   "error": ""
+  },
+  "automation/": {
+   "status": 200,
+   "ms": 142,
+   "error": ""
+  },
+  "agent/": {
+   "status": 200,
+   "ms": 147,
+   "error": ""
+  },
+  "agent/live/": {
+   "status": 200,
+   "ms": 126,
+   "error": ""
+  },
+  "agent/connections/": {
+   "status": 200,
+   "ms": 141,
+   "error": ""
+  },
+  "api/": {
+   "status": 200,
+   "ms": 129,
+   "error": ""
+  },
+  "books/": {
+   "status": 200,
+   "ms": 1750,
+   "error": ""
+  },
+  "code/": {
+   "status": 200,
+   "ms": 134,
+   "error": ""
+  },
+  "commands/": {
+   "status": 200,
+   "ms": 160,
+   "error": ""
+  },
+  "content/": {
+   "status": 200,
+   "ms": 139,
+   "error": ""
+  },
+  "data/": {
+   "status": 200,
+   "ms": 141,
+   "error": ""
+  },
+  "dev/": {
+   "status": 200,
+   "ms": 129,
+   "error": ""
+  },
+  "editor/": {
+   "status": 200,
+   "ms": 135,
+   "error": ""
+  },
+  "export/": {
+   "status": 200,
+   "ms": 136,
+   "error": ""
+  },
+  "files/": {
+   "status": 200,
+   "ms": 131,
+   "error": ""
+  },
+  "front/": {
+   "status": 200,
+   "ms": 133,
+   "error": ""
+  },
+  "operations/": {
+   "status": 200,
+   "ms": 135,
+   "error": ""
+  },
+  "progress/": {
+   "status": 200,
+   "ms": 137,
+   "error": ""
+  },
+  "project/": {
+   "status": 200,
+   "ms": 128,
+   "error": ""
+  },
+  "rules/": {
+   "status": 200,
+   "ms": 135,
+   "error": ""
+  },
+  "stock/": {
+   "status": 200,
+   "ms": 133,
+   "error": ""
+  },
+  "storehouse/": {
+   "status": 200,
+   "ms": 134,
+   "error": ""
+  },
+  "studio/": {
+   "status": 200,
+   "ms": 128,
+   "error": ""
+  },
+  "syscheck/": {
+   "status": 200,
+   "ms": 129,
+   "error": ""
+  },
+  "terminal/": {
+   "status": 200,
+   "ms": 155,
+   "error": ""
+  },
+  "ui/": {
+   "status": 200,
+   "ms": 153,
+   "error": ""
+  },
+  "usage/": {
+   "status": 200,
+   "ms": 139,
+   "error": ""
+  },
+  "versions/": {
+   "status": 200,
+   "ms": 132,
+   "error": ""
+  }
+ },
+ "routes": {
+  "a11y": {
+   "status": 404,
+   "ms": 280,
+   "body": "{\"error\":\"not_found\",\"route\":\"a11y\",\"sub\":\"\"}",
+   "error": ""
+  },
+  "readlink": {
+   "status": 401,
+   "ms": 84,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "jobs": {
+   "status": 401,
+   "ms": 82,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "forms": {
+   "status": 404,
+   "ms": 324,
+   "body": "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" con",
+   "error": ""
+  },
+  "board": {
+   "status": 401,
+   "ms": 99,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "schedules": {
+   "status": 401,
+   "ms": 82,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "smalldb": {
+   "status": 401,
+   "ms": 58,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "mini-api": {
+   "status": 400,
+   "ms": 259,
+   "body": "{\"error\":\"missing_slug\"}",
+   "error": ""
+  },
+  "site": {
+   "status": 400,
+   "ms": 324,
+   "body": "محتاج اسم الملف",
+   "error": ""
+  },
+  "push": {
+   "status": 405,
+   "ms": 356,
+   "body": "{\"error\":\"method_not_allowed\"}",
+   "error": ""
+  },
+  "cf_publish": {
+   "status": 401,
+   "ms": 13,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "automation": {
+   "status": 200,
+   "ms": 50,
+   "body": "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n  <script src=\"../shared/tool-gate.js?v=4.20261231.3147\" data-tool=\"page-automation\" data-name=\"الأتمتة (كانفا",
+   "error": ""
+  },
+  "api": {
+   "status": 200,
+   "ms": 49,
+   "body": "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n  <script src=\"../shared/tool-gate.js?v=4.20261231.3147\" data-tool=\"page-api\" data-name=\"APIs\"></script>\n<meta",
+   "error": ""
+  },
+  "oauth": {
+   "status": 404,
+   "ms": 242,
+   "body": "{\"error\":\"not_found\"}",
+   "error": ""
+  },
+  "academy": {
+   "status": 200,
+   "ms": 74,
+   "body": "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\"><titl",
+   "error": ""
+  },
+  "social": {
+   "status": 200,
+   "ms": 51,
+   "body": "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n",
+   "error": ""
+  },
+  "browser": {
+   "status": 404,
+   "ms": 46,
+   "body": "not_found\n",
+   "error": ""
+  }
+ },
+ "apis": {
+  "/api/search": {
+   "status": 503,
+   "ms": 226,
+   "body": "{\"error\":\"service_off\",\"message\":\"الخدمة موقوفة مؤقتًا.\"}",
+   "error": ""
+  },
+  "/api/castom/v1/verify/iban": {
+   "status": 401,
+   "ms": 29,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "/api/castom/v1/verify/vat": {
+   "status": 401,
+   "ms": 39,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "/api/castom/v1/convert/currency": {
+   "status": 401,
+   "ms": 28,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "/api/castom/v1/convert/base64": {
+   "status": 401,
+   "ms": 26,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "/api/castom/v1/generate/hash/sha256": {
+   "status": 401,
+   "ms": 28,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "/api/castom/v1/generate/qrcode": {
+   "status": 401,
+   "ms": 13,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "/api/castom/v1/utilities/geoip": {
+   "status": 401,
+   "ms": 15,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  },
+  "/api/castom/v1/scrape": {
+   "status": 401,
+   "ms": 12,
+   "body": "{\"error\":\"sign_in_required\"}",
+   "error": ""
+  }
+ },
+ "live_index": {
+  "status": 200,
+  "ms": 79,
+  "error": ""
+ },
+ "counts": {
+  "core_tools": 97,
+  "views": 61,
+  "pages": 36,
+  "api_tools": 42,
+  "api_with_endpoint": 9,
+  "routes": 17,
+  "policy_keys": 23
+ }
+}
