@@ -97,3 +97,10 @@ main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 /* مساحة لمس 44px من غير أي تغيير في الشكل — طبقة شفافة حوالين العنصر */
 a.back{position:relative}
 a.back::after{content:"";position:absolute;inset:-9px -6px}
+
+/* توكنات الأجهزة: اختيار الأدوات والمدة */
+.field{display:flex;flex-direction:column;gap:6px}
+.field-title{font-size:13px;color:var(--muted)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;
+  border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.tools .check,.form .tools .check{flex-direction:row;align-items:center;margin:2px 0;font-size:13px;white-space:nowrap}
