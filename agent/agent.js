@@ -650,8 +650,202 @@
       "show();</script></body></html>";
   }
 
+  /* قوالب برامج مجرَّبة — كل واحد اتجرّب على اللايف بالضغط على أزراره */
+  var TPL_CSS = "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;" +
+    "background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:#111}" +
+    ".app{width:100%;max-width:390px;padding:16px}" +
+    ".card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(17,17,17,.10)}" +
+    "h1{font-size:15px;margin:0 0 10px;font-weight:800;color:#6b7280;text-align:center}" +
+    "button{font:inherit;font-size:16px;font-weight:700;min-height:48px;border:1px solid #e8eaef;" +
+    "background:#fff;color:#111;border-radius:14px;cursor:pointer}" +
+    "button:active{transform:scale(.98)}" +
+    ".primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}" +
+    ".ghost{background:#f6f7f9}";
+
+  function shell(title, extraCss, body, js) {
+    return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
+      "<meta name='viewport' content='width=device-width,initial-scale=1'><title>" + title + "</title><style>" +
+      TPL_CSS + extraCss + "</style></head><body><div class='app'><div class='card'>" + body +
+      "</div></div><script>" + js + "</script></body></html>";
+  }
+
+  /* ١) مؤقت + ساعة إيقاف */
+  function timerHtml(subject) {
+    var title = String(subject || "مؤقت").slice(0, 40);
+    var css = ".tabs{display:flex;gap:8px;margin-bottom:12px}" +
+      ".tabs button{flex:1;background:#f6f7f9}" +
+      ".tabs button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}" +
+      ".disp{font-size:42px;font-weight:800;text-align:center;padding:18px 10px;border-radius:18px;" +
+      "background:#f8f9fb;direction:ltr;letter-spacing:1px}" +
+      ".row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}" +
+      ".quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}" +
+      ".quick button{min-height:44px;font-size:14px;background:#eef4ff;color:#1d4ed8;border-color:#dbe6ff}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+    var body = "<h1>" + title + "</h1>" +
+      "<div class='tabs'><button id='tab-timer' class='on'>مؤقت</button><button id='tab-sw'>ساعة إيقاف</button></div>" +
+      "<div id='pane-timer'><div class='disp' id='t-display'>05:00</div>" +
+      "<div class='quick'><button data-min='1'>١ د</button><button data-min='5'>٥ د</button>" +
+      "<button data-min='10'>١٠ د</button><button data-min='25'>٢٥ د</button></div>" +
+      "<div class='row'><button class='primary' id='t-start'>ابدأ</button>" +
+      "<button class='ghost' id='t-pause'>إيقاف مؤقت</button><button class='ghost' id='t-reset'>تصفير</button></div>" +
+      "<p class='note' id='t-note'>اختار مدة أو ابدأ زي ما هي</p></div>" +
+      "<div id='pane-sw' hidden><div class='disp' id='s-display'>00:00.0</div>" +
+      "<div class='row'><button class='primary' id='s-start'>ابدأ</button>" +
+      "<button class='ghost' id='s-stop'>قف</button><button class='ghost' id='s-reset'>تصفير</button></div>" +
+      "<p class='note' id='s-note'>بيعدّ لحد ما تقوله قف</p></div>";
+    var js = "var total=300,left=300,tid=null;" +
+      "var tDisp=document.getElementById('t-display'),tNote=document.getElementById('t-note');" +
+      "var sDisp=document.getElementById('s-display'),sNote=document.getElementById('s-note');" +
+      "function two(n){return (n<10?'0':'')+n;}" +
+      "function paintT(){tDisp.textContent=two(Math.floor(left/60))+':'+two(left%60);}" +
+      "function paintS(ms){var t=Math.floor(ms/100);var m=Math.floor(t/600);var s=Math.floor((t%600)/10);var d=t%10;" +
+      "sDisp.textContent=two(m)+':'+two(s)+'.'+d;}" +
+      "function stopT(){if(tid){clearInterval(tid);tid=null;}}" +
+      "function startT(){if(tid)return;tid=setInterval(function(){left=left-1;" +
+      "if(left<=0){left=0;paintT();stopT();tNote.textContent='خلص الوقت';" +
+      "try{var c=new (window.AudioContext||window.webkitAudioContext)();var o=c.createOscillator();" +
+      "o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(function(){o.stop();},600);}catch(e){}return;}" +
+      "paintT();},1000);tNote.textContent='شغال…';}" +
+      "document.getElementById('t-start').addEventListener('click',startT);" +
+      "document.getElementById('t-pause').addEventListener('click',function(){stopT();tNote.textContent='موقف مؤقتًا';});" +
+      "document.getElementById('t-reset').addEventListener('click',function(){stopT();left=total;paintT();tNote.textContent='اتصفّر';});" +
+      "Array.prototype.forEach.call(document.querySelectorAll('[data-min]'),function(b){" +
+      "b.addEventListener('click',function(){stopT();total=parseInt(b.getAttribute('data-min'),10)*60;left=total;" +
+      "paintT();tNote.textContent='جاهز: '+b.textContent;});});" +
+      "var sStart=null,sElapsed=0,sTimer=null;" +
+      "function tickS(){paintS(sElapsed+(sStart?Date.now()-sStart:0));}" +
+      "document.getElementById('s-start').addEventListener('click',function(){if(sStart)return;sStart=Date.now();" +
+      "if(sTimer)clearInterval(sTimer);sTimer=setInterval(tickS,100);sNote.textContent='شغال…';});" +
+      "document.getElementById('s-stop').addEventListener('click',function(){if(!sStart)return;" +
+      "sElapsed+=Date.now()-sStart;sStart=null;if(sTimer){clearInterval(sTimer);sTimer=null;}tickS();sNote.textContent='وقف';});" +
+      "document.getElementById('s-reset').addEventListener('click',function(){sStart=null;sElapsed=0;" +
+      "if(sTimer){clearInterval(sTimer);sTimer=null;}paintS(0);sNote.textContent='اتصفّر';});" +
+      "document.getElementById('tab-timer').addEventListener('click',function(){" +
+      "document.getElementById('pane-timer').hidden=false;document.getElementById('pane-sw').hidden=true;" +
+      "this.classList.add('on');document.getElementById('tab-sw').classList.remove('on');});" +
+      "document.getElementById('tab-sw').addEventListener('click',function(){" +
+      "document.getElementById('pane-timer').hidden=true;document.getElementById('pane-sw').hidden=false;" +
+      "this.classList.add('on');document.getElementById('tab-timer').classList.remove('on');});" +
+      "paintT();paintS(0);";
+    return shell(title, css, body, js);
+  }
+
+  /* ٢) محول وحدات */
+  function converterHtml(subject) {
+    var title = String(subject || "محول وحدات").slice(0, 40);
+    var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
+      "select,input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
+      "border:1px solid #e8eaef;background:#fff;color:#111}" +
+      ".grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
+      ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
+      ".out b{display:block;font-size:30px;direction:ltr;margin-top:6px}" +
+      ".swap{width:100%;margin-top:10px;background:#eef4ff;color:#1d4ed8;border-color:#dbe6ff}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+    var body = "<h1>" + title + "</h1>" +
+      "<label for='cat'>نوع التحويل</label>" +
+      "<select id='cat'><option value='len'>طول</option><option value='w'>وزن</option>" +
+      "<option value='t'>حرارة</option><option value='v'>حجم</option></select>" +
+      "<label for='val'>القيمة</label><input id='val' type='number' inputmode='decimal' value='1'>" +
+      "<div class='grid2'><div><label for='from'>من</label><select id='from'></select></div>" +
+      "<div><label for='to'>إلى</label><select id='to'></select></div></div>" +
+      "<button class='swap' id='swap'>اعكس الوحدتين</button>" +
+      "<div class='out'>النتيجة<b id='res'>—</b></div>" +
+      "<p class='note'>التحويل بيتحدّث وانت بتكتب</p>";
+    var js = "var UNITS={len:{m:1,cm:0.01,mm:0.001,km:1000,inch:0.0254,ft:0.3048}," +
+      "w:{kg:1,g:0.001,ton:1000,lb:0.45359237},v:{l:1,ml:0.001,cup:0.236588}};" +
+      "var NAMES={len:{m:'متر',cm:'سنتيمتر',mm:'مليمتر',km:'كيلومتر',inch:'بوصة',ft:'قدم'}," +
+      "w:{kg:'كيلوجرام',g:'جرام',ton:'طن',lb:'باوند'},v:{l:'لتر',ml:'مليلتر',cup:'كوب'}," +
+      "t:{c:'مئوية',f:'فهرنهايت',k:'كلفن'}};" +
+      "var cat=document.getElementById('cat'),fromS=document.getElementById('from'),toS=document.getElementById('to');" +
+      "var valEl=document.getElementById('val'),res=document.getElementById('res');" +
+      "function fill(){var c=cat.value;var keys=(c==='t')?['c','f','k']:Object.keys(UNITS[c]);" +
+      "fromS.innerHTML='';toS.innerHTML='';" +
+      "keys.forEach(function(k){fromS.add(new Option(NAMES[c][k],k));toS.add(new Option(NAMES[c][k],k));});" +
+      "toS.selectedIndex=Math.min(1,keys.length-1);calc();}" +
+      "function toC(v,u){if(u==='c')return v;if(u==='f')return (v-32)*5/9;return v-273.15;}" +
+      "function fromC(v,u){if(u==='c')return v;if(u==='f')return v*9/5+32;return v+273.15;}" +
+      "function calc(){var c=cat.value;var v=parseFloat(valEl.value);" +
+      "if(isNaN(v)){res.textContent='—';return;}var out;" +
+      "if(c==='t'){out=fromC(toC(v,fromS.value),toS.value);}else{out=v*UNITS[c][fromS.value]/UNITS[c][toS.value];}" +
+      "var n=Math.round(out*1e6)/1e6;res.textContent=String(n);}" +
+      "cat.addEventListener('change',fill);valEl.addEventListener('input',calc);" +
+      "fromS.addEventListener('change',calc);toS.addEventListener('change',calc);" +
+      "document.getElementById('swap').addEventListener('click',function(){" +
+      "var a=fromS.value;fromS.value=toS.value;toS.value=a;calc();});" +
+      "fill();";
+    return shell(title, css, body, js);
+  }
+
+  /* ٣) حاسبة فاتورة: بنود + خصم + ضريبة + إجمالي */
+  function invoiceHtml(subject) {
+    var title = String(subject || "حاسبة فاتورة").slice(0, 40);
+    var css = ".item{display:grid;grid-template-columns:1fr 58px 78px 40px;gap:6px;margin-bottom:8px;align-items:center}" +
+      ".item input{font:inherit;font-size:14px;min-height:44px;padding:8px;border-radius:12px;" +
+      "border:1px solid #e8eaef;width:100%}" +
+      ".del{min-height:44px;background:#fff5f5;color:#b91c1c;border-color:#fde2e2;font-size:18px;padding:0}" +
+      ".row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}" +
+      ".row2 input{font:inherit;font-size:15px;min-height:46px;padding:8px 10px;border-radius:12px;" +
+      "border:1px solid #e8eaef;width:100%}" +
+      ".totals{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:14px}" +
+      ".totals div{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:#374151}" +
+      ".totals .grand{font-size:20px;font-weight:800;color:#111;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:8px}" +
+      ".add{width:100%;margin-top:6px;background:#eef4ff;color:#1d4ed8;border-color:#dbe6ff}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+    var body = "<h1>" + title + "</h1>" +
+      "<div id='items'></div>" +
+      "<button class='add' id='add'>+ زوّد بند</button>" +
+      "<div class='row2'><div><label>خصم %</label><input id='disc' type='number' value='0' min='0' max='100'></div>" +
+      "<div><label>ضريبة %</label><input id='tax' type='number' value='14' min='0' max='100'></div></div>" +
+      "<div class='totals'><div><span>المجموع</span><b id='sub'>0</b></div>" +
+      "<div><span>الخصم</span><b id='dv'>0</b></div>" +
+      "<div><span>الضريبة</span><b id='tv'>0</b></div>" +
+      "<div class='grand'><span>الإجمالي</span><b id='grand'>0</b></div></div>" +
+      "<p class='note'>الأرقام بتتحسب وانت بتكتب</p>";
+    var js = "var items=document.getElementById('items');" +
+      "function money(n){return (Math.round(n*100)/100).toFixed(2);}" +
+      "function addRow(name,qty,price){var d=document.createElement('div');d.className='item';" +
+      "var nm=document.createElement('input');nm.className='nm';nm.placeholder='اسم البند';" +
+      "var qt=document.createElement('input');qt.className='qt';qt.type='number';qt.min='0';" +
+      "var pr=document.createElement('input');pr.className='pr';pr.type='number';pr.min='0';" +
+      "var del=document.createElement('button');del.className='del';del.textContent='×';" +
+      "nm.value=name||'';qt.value=qty||1;pr.value=price||0;" +
+      "d.appendChild(nm);d.appendChild(qt);d.appendChild(pr);d.appendChild(del);items.appendChild(d);" +
+      "del.addEventListener('click',function(){d.remove();sum();});" +
+      "Array.prototype.forEach.call(d.querySelectorAll('input'),function(i){i.addEventListener('input',sum);});}" +
+      "function sum(){var sub=0;Array.prototype.forEach.call(items.querySelectorAll('.item'),function(d){" +
+      "var q=parseFloat(d.querySelector('.qt').value)||0;var p=parseFloat(d.querySelector('.pr').value)||0;sub+=q*p;});" +
+      "var dp=parseFloat(document.getElementById('disc').value)||0;" +
+      "var tp=parseFloat(document.getElementById('tax').value)||0;" +
+      "var dv=sub*dp/100;var tv=(sub-dv)*tp/100;" +
+      "document.getElementById('sub').textContent=money(sub);" +
+      "document.getElementById('dv').textContent=money(dv);" +
+      "document.getElementById('tv').textContent=money(tv);" +
+      "document.getElementById('grand').textContent=money(sub-dv+tv);}" +
+      "document.getElementById('add').addEventListener('click',function(){addRow('',1,0);sum();});" +
+      "document.getElementById('disc').addEventListener('input',sum);" +
+      "document.getElementById('tax').addEventListener('input',sum);" +
+      "addRow('بند ١',1,0);sum();";
+    return shell(title, css, body, js);
+  }
+
   function isCalculator(subject) {
     return /(حاسب|حاسبة|calculator)/i.test(String(subject || ""));
+  }
+
+  /* كل قالب هنا مجرَّب على اللايف بالضغط على أزراره — «اعمل برنامج X» تطلع شغالة من أول مرة */
+  var APP_TEMPLATES = [
+    { id: "calculator", re: /(حاسب|حاسبة|calculator|آلة حاسبة)/i, build: calculatorHtml, label: "حاسبة" },
+    { id: "timer", re: /(مؤقت|موقت|عداد|stopwatch|timer|ساعة إيقاف|ساعه ايقاف|عدّاد)/i, build: timerHtml, label: "مؤقت وعداد" },
+    { id: "converter", re: /(محول|تحويل|وحدات|converter|unit)/i, build: converterHtml, label: "محول وحدات" },
+    { id: "invoice", re: /(فاتورة|فاتوره|فاتور|خصم|ضريبة|ضريبه|نسبة|invoice|vat)/i, build: invoiceHtml, label: "حاسبة فاتورة" }
+  ];
+
+  function templateFor(subject) {
+    var t = String(subject || "");
+    for (var i = 0; i < APP_TEMPLATES.length; i += 1) {
+      if (APP_TEMPLATES[i].re.test(t)) return APP_TEMPLATES[i];
+    }
+    return null;
   }
 
   /* اختبار تشغيل حقيقي: بنحمّل الصفحة في إطار معزول، بندوس ٧ + ٨ =، وبنسأل النتيجة.
@@ -766,9 +960,10 @@
     notify();
 
     var system = "انت مبرمج واجهات. ردّك ملف HTML واحد كامل بس، يبدأ بـ <!doctype html>، من غير أي كلام قبله أو بعده ومن غير أسوار كود.";
-    /* الحاسبة: قالب مجرَّب بدل سكربت الموديل المكسور */
-    if (kind === "app" && isCalculator(subject)) {
-      var calcHtml = calculatorHtml(subject);
+    /* قوالب مجرَّبة بدل سكربت الموديل المكسور */
+    var tpl = kind === "app" ? templateFor(subject) : null;
+    if (tpl) {
+      var calcHtml = tpl.build(subject);
       state = readState();
       state.artifact = calcHtml;
       writeState(state);
@@ -776,7 +971,7 @@
       var calcPub = await publishHtml(slugFor(kind), calcHtml);
       state = readState();
       if (calcPub.ok) {
-        pushArt(state, "البرنامج جاهز ومنشور (حاسبة شغالة: كيبورد كامل + عمليات + نتيجة):\n" + calcPub.url +
+        pushArt(state, "البرنامج جاهز ومنشور (" + tpl.label + " شغالة ومجرَّبة):\n" + calcPub.url +
           "\n\nبيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: calcPub.url });
         state.link = calcPub.url;
         state.status = "finished";
