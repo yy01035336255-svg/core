@@ -724,8 +724,6 @@
     });
 
     runBtn.addEventListener("click", async function () {
-      var k = input.value.trim() || keyOf(p.id);
-      if (!k) { msg.className = "pv-msg bad"; msg.textContent = "محتاج المفتاح الأول — الصقه واحفظه."; return; }
       if (!p.run && p.proxy) {
         runBtn.disabled = true;
         msg.className = "pv-msg";
@@ -738,6 +736,8 @@
         rerender();
         return;
       }
+      var k = input.value.trim() || keyOf(p.id);
+      if (!k) { msg.className = "pv-msg bad"; msg.textContent = "محتاج المفتاح الأول — الصقه واحفظه."; return; }
       if (!p.run) {
         msg.className = "pv-msg bad";
         msg.textContent = p.kind === "media"
