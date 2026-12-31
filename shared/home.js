@@ -18,17 +18,15 @@
     '.pside__close{display:none;border:0;background:transparent;font-size:1.1rem;cursor:pointer}' +
     '.pside__g{margin:0 0 12px}' +
     '.pside__g>b{display:block;font-size:.72rem;font-weight:800;color:var(--my-muted,#6b7280);margin:0 6px 6px}' +
-    '.pside__row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:10px}' +
+    '.pside__row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 8px;border-radius:10px}' +
     '.pside__row:hover{background:color-mix(in srgb,var(--my-line,#e5e7eb) 35%,transparent)}' +
     '.pside__ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;background:color-mix(in srgb,var(--c,#111111) 14%,transparent);font-size:.9rem}' +
-    '.pside__row a{color:inherit;text-decoration:none;font-size:.84rem;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}' +
-    /* مساحة لمس ٣٧px من غير تغيير الشكل: طبقة شفافة تملأ حشو الصف بس (٣١/١٢/٢٠٢٦) */ +
-    '.pside__row a::after{content:"";position:absolute;inset:-7px 0}' +
-    '.pside__sw{flex:0 0 auto;width:40px;height:22px;border-radius:999px;border:1px solid var(--my-line,#d1d5db);background:#fff;position:relative;cursor:pointer;padding:0}' +
-    /* نفس الفكرة للمفتاح: ٤٨×٣٨ مساحة لمس والمفتاح زي ما هو */ +
-    '.pside__sw::before{content:"";position:absolute;inset:-8px -4px}' +
-    '.pside__sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#9ca3af;transition:transform .16s ease,background .16s ease}' +
-    '.pside__sw[aria-pressed="true"]{background:#111111;border-color:#111111}' +
+    /* مساحة اللمس ٣٢px في العنصر نفسه (٣١/١٢/٢٠٢٦) */ +
+    '.pside__row a{color:inherit;text-decoration:none;font-size:.84rem;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;min-height:32px}' +
+    '.pside__sw{flex:0 0 auto;width:40px;height:32px;border:0;background:transparent;position:relative;cursor:pointer;padding:0}' +
+    '.pside__sw::before{content:"";position:absolute;inset-inline:0;top:5px;height:22px;border-radius:999px;border:1px solid var(--my-line,#d1d5db);background:#fff}' +
+    '.pside__sw::after{content:"";position:absolute;top:7px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#9ca3af;transition:transform .16s ease,background .16s ease}' +
+    '.pside__sw[aria-pressed="true"]::before{background:#111111;border-color:#111111}' +
     '.pside__sw[aria-pressed="true"]::after{background:#fff;transform:translateX(-18px)}' +
     '.pside__note{font-size:.68rem;color:var(--my-muted,#6b7280);margin:6px 6px 0;line-height:1.7}' +
     'body.pside-on{padding-inline-end:248px}' +
