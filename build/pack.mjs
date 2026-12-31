@@ -20,7 +20,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 const files = ["index.html", "manifest.webmanifest", "sw.js", "version.json", "versions.json", "progress.json"];
-const dirs = ["almostashar", "assets", "sites", "hub", "studio", "ui", "export", "data", "project", "shared", "agent", "stock", "books", "operations", "content", "front", "code", "automation", "files", "dev", "progress", "api", "versions", "apps", "reports", "rules", "syscheck", "usage", "academy", "academy-admin", "academy-site", "terminal", "editor", "storehouse", "pharmacy", "permissions", "tokens", "commands", "downloads", "social", "skills", "castom", "tools"];
+const dirs = ["almostashar", "assets", "sites", "hub", "studio", "ui", "export", "data", "project", "shared", "agent", "stock", "books", "operations", "content", "front", "code", "automation", "files", "dev", "progress", "api", "versions", "apps", "reports", "rules", "syscheck", "usage", "academy", "academy-admin", "academy-site", "terminal", "editor", "training", "storehouse", "pharmacy", "permissions", "tokens", "commands", "downloads", "social", "skills", "castom", "tools"];
 const icons = readdirSync(root).filter((name) => /^icon-.*\.(png|svg)$/.test(name));
 
 let count = 0;
