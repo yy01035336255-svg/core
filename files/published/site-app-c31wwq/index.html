@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة ذكية متطورة</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --calc-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --btn-bg: #334155;
+            --btn-hover: #475569;
+            --op-color: #f59e0b;
+            --op-hover: #d97706;
+            --danger-color: #ef4444;
+            --danger-hover: #dc2626;
+            --history-bg: #111827;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--calc-bg);
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .header h1 {
+            font-size: 1.2rem;
+            color: var(--accent-color);
+        }
+
+        .history-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 5px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .history-toggle:hover {
+            background-color: var(--btn-bg);
+        }
+
+        .display-screen {
+            padding: 20px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            min-height: 120px;
+            word-break: break-all;
+            word-wrap: break-word;
+        }
+
+        .previous-operand {
+            color: #94a3b8;
+            font-size: 1rem;
+            min-height: 1.5rem;
+        }
+
+        .current-operand {
+            color: var(--text-color);
+            font-size: 2.2rem;
+            font-weight: bold;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 20px;
+            background-color: #0f172a;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+        }
+
+        button.btn {
+            background-color: var(--btn-bg);
+            color: var(--text-color);
+            border: none;
+            border-radius: 16px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            height: 60px;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button.btn:active {
+            transform: scale(0.95);
+        }
+
+        button.btn:hover {
+            background-color: var(--btn-hover);
+        }
+
+        button.operator {
+            background-color: var(--op-color);
+            color: #fff;
+        }
+
+        button.operator:hover {
+            background-color: var(--op-hover);
+        }
+
+        button.action {
+            background-color: #475569;
+            color: #cbd5e1;
+        }
+
+        button.action:hover {
+            background-color: #64748b;
+        }
+
+        button.equals {
+            background-color: var(--accent-color);
+            color: white;
+            grid-column: span 2;
+        }
+
+        button.equals:hover {
+            background-color: var(--accent-hover);
+        }
+
+        /* لوحة السجل */
+        .history-panel {
+            position: absolute;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            height: 100%;
+            background-color: var(--history-bg);
+            transition: right 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .history-panel.active {
+            right: 0;
+        }
+
+        .history-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            background-color: var(--calc-bg);
+            padding: 12px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .history-expr {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .history-res {
+            color: var(--text-color);
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .clear-history {
+            background-color: var(--danger-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            margin: 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .clear-history:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .close-history {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" style="position: relative; overflow: hidden;">
+        
+        <!-- رأس الحاسبة -->
+        <div class="header">
+            <h1>حاسبة</h1>
+            <button class="history-toggle" id="historyBtn" title="سجل العمليات">📜</button>
+        </div>
+
+        <!-- شاشة العرض -->
+        <div class="display-screen">
+            <div class="previous-operand" id="previousOperand"></div>
+            <div class="current-operand" id="currentOperand">0</div>
+        </div>
+
+        <!-- أزرار الحاسبة -->
+        <div class="keypad">
+            <button class="btn action" data-action="clear">
