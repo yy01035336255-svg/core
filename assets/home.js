@@ -314,7 +314,11 @@
   }
 
   function init() {
-    if (!$("home-stats")) return;
+    /* الحاجز القديم كان بيدوّر على home-stats — وده مش موجود في index.html
+       خالص، فكانت الدالة بترجع من أول سطر والرئيسية تفضل «لحظة…» للأبد
+       (آخر تقرير / إيه اللي جاي / حالة كل حاجة). الحاجز بقى على أي عنصر
+       من عناصر الرئيسية الفعلية. */
+    if (!$("home-health") && !$("home-latest") && !$("home-stats")) return;
     var clientBtn = $("home-empty-client");
     if (clientBtn) clientBtn.addEventListener("click", function () {
       var settings = $("open-settings");
