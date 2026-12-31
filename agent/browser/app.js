@@ -288,6 +288,7 @@
     state.startedAt = Date.now();
     state.lastCount = -1;
     $("br-run-note").textContent = "شغّال على متصفح حقيقي…";
+    say("بيتنفّذ", "warn");
     saveHistory(state.job);
     poll();
     return state.job;

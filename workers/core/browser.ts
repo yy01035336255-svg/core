@@ -13,7 +13,7 @@
 // الخصوصية: كل حاجة في Firestore تحت مستندات مالكها، وبتتمسح بعد ساعة
 // (browserCleanup من الـcron). مفيش أي صورة أو نص بيتكتب في المستودع العام.
 
-import { json, preflight, readJson } from "../_shared/http.ts";
+import { json, preflight, readJson, CORS } from "../_shared/http.ts";
 import { fsJson } from "../_shared/firebase.ts";
 import { putDoc, queryEq, nowISO } from "../_shared/db.ts";
 import { hit, tooMany } from "../_shared/ratelimit.ts";
@@ -300,7 +300,7 @@ export async function browserShot(env: any, url: URL, ctx: BrowserCtx): Promise<
   for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
   return new Response(bytes, {
     status: 200,
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" },
+    headers: { ...CORS, "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" },
   });
 }
 

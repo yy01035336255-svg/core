@@ -49480,7 +49480,7 @@ async function browserShot(env, url, ctx) {
   for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
   return new Response(bytes, {
     status: 200,
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" }
+    headers: { ...CORS, "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex" }
   });
 }
 async function browserCleanup(env) {
