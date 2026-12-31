@@ -138,6 +138,54 @@ check("صفحة الصلاحيات فيها إدارة الأدوار", () => {
   return "موجود";
 });
 
+/* ---------- ٤) حراس ضد rewrite ناقص ----------
+   أي وكيل بيعيد كتابة workers/core/index.ts من نسخة قديمة بيشيل ربط
+   موجود (حصل مع tightenCors وحصل مع بوابة الأدوار). الفحوصات دي بتفشل
+   قبل النشر بدل ما المشكلة تتكشف على اللايف. */
+
+const httpShared = read("workers/_shared/http.ts");
+
+check("tightenCors مربوط فعلاً في الراوتر", () => {
+  assert(/export function tightenCors\(/.test(httpShared), "tightenCors مش معرّفة في http.ts");
+  assert(/export const SENSITIVE_PATHS\s*=\s*\[/.test(httpShared), "قايمة المسارات الحساسة ناقصة");
+  assert(/import \{[^}]*tightenCors[^}]*\} from "\.\.\/_shared\/http\.ts"/.test(router), "الراوتر مش مستورد tightenCors");
+  assert(/handleFetch\(req, env, exec\)\.then\(\(res\) => tightenCors\(req, res\)\)/.test(router), "الرد مش بيمر على tightenCors");
+  return "كل رد بيمر على tightenCors";
+});
+
+check("/api/proxy موجود في القايمة وفي الهاندلر", () => {
+  const routes = (router.match(/const ROUTES\s*=\s*\[([\s\S]*?)\]/) || [])[1] || "";
+  assert(/["']api["']/.test(routes), "api مش في قايمة المسارات");
+  assert(/"/.test(router) && /\/api\/proxy/.test(router), "/api/proxy مش في مسارات الكتابة");
+  assert(/route === "api" && sub === "proxy"/.test(router), "الهاندلر مالوش فرع proxy");
+  return "api/proxy";
+});
+
+check("كل مسار في خريطة السياسة موجود في الراوتر", () => {
+  const block = (server.match(/export const POLICY[^{]*\{([\s\S]*?)\n\};/) || [])[1] || "";
+  const keys = [...block.matchAll(/"([a-z0-9\-\/]+)"\s*:/gi)].map((m) => m[1]);
+  assert(keys.length >= 10, "مقدرتش أقرا خريطة السياسة (" + keys.length + ")");
+  const missing = keys.filter((key) => {
+    const parts = key.split("/");
+    const needle = parts.length > 1 ? parts[1] : parts[0];
+    return router.indexOf('"' + needle + '"') === -1;
+  });
+  assert(!missing.length, "مسارات في السياسة ومش في الراوتر: " + missing.join(", "));
+  return keys.length + " مسار";
+});
+
+check("أي مسار حساس جديد لازم يبقى له سياسة", () => {
+  const block = (httpShared.match(/export const SENSITIVE_PATHS\s*=\s*\[([\s\S]*?)\];/) || [])[1] || "";
+  const sensitive = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert(sensitive.length >= 5, "مقدرتش أقرا SENSITIVE_PATHS (" + sensitive.length + ")");
+  const noPolicy = sensitive.filter((item) => {
+    const key = item.replace(/^\//, "");
+    return !(new RegExp('"' + key.replace(/[/]/g, "\\/") + '"\\s*:').test(server));
+  });
+  assert(!noPolicy.length, "مسارات حساسة من غير سياسة: " + noPolicy.join(", "));
+  return sensitive.length + " مسار حساس";
+});
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} فحص ناجح`);
 if (failed.length) {
