@@ -86,3 +86,87 @@ export function grantStatusLabel(status: unknown): string {
   if (value === "denied") return "مرفوض";
   return "مستني موافقة";
 }
+
+/* ============================================================
+   مفتاح الشريك — قرار نقي بيتختبر لوحده.
+   ------------------------------------------------------------
+   النداء بيتحوّل لمفتاح الشريك (Groq) لو كل ده صح:
+   - المفتاح متسجّل على السيرفر،
+   - اللي بينده داخل بتوكن وصول (مش جلسة)،
+   - ومش صاحب المنصة،
+   - ومالوش مفتاحه الخاص ولا إذن موافَق عليه.
+   الغلط اللي الملف ده بيمنعه: عضو عنده «موافقة دايمة» على مفتاح
+   صاحب المنصة كان بيتحوّل لمفتاح الشريك، يعني الموافقة كانت بتتلغي.
+   ============================================================ */
+export interface PartnerPick {
+  kind?: string;
+  ownerUid?: string;
+}
+
+export function usesPartnerKey(input: {
+  partnerKey?: unknown;
+  callerKind?: string;
+  callerEmail?: string;
+  ownerEmail?: string;
+  provider?: string;
+  pick?: PartnerPick | null;
+}): boolean {
+  if (!String(input.partnerKey || "").trim()) return false;
+  if (String(input.callerKind || "") !== "access") return false;
+
+  const ownerAddr = String(input.ownerEmail || "").trim().toLowerCase();
+  const mineAddr = String(input.callerEmail || "").trim().toLowerCase();
+  /* صاحب المنصة نفسه عمره ما يتحوّل لمفتاح الشريك */
+  if (ownerAddr && mineAddr === ownerAddr) return false;
+  /* حسابات خدمة المنصة (@core-agent.local) بتشتغل على مفتاح المنصة
+     والفاتورة على صاحب المنصة — هي المنصة نفسها، مش شريك */
+  if (mineAddr.endsWith("@core-agent.local")) return false;
+
+  const pick = input.pick || null;
+  /* معاه مفتاحه الخاص أو إذن على مفتاح عضو تاني: يفضل عليه */
+  if (pick && pick.kind && pick.kind !== "platform") return false;
+  /* إذن موافَق عليه على مفتاح المنصة: ownerUid متسجّل — يفضل على الشريك */
+  if (pick && pick.kind === "platform" && String(pick.ownerUid || "")) return false;
+
+  return true;
+}
+
+/* ============================================================
+   بوابة العضوية — مين يحق له يستخدم الموديل.
+   ------------------------------------------------------------
+   مسموح: توكن وصول صادر بموافقة · صاحب المنصة (إيميل أو uid) ·
+   حسابات الخدمة @core-agent.local · عضو صفه active (أو دوره owner).
+   غير كده: 403 not_a_member. الحساب اللي بيدخل بجوجل لوحده بيتعمل له
+   صف عضو من غير status — وده مش حق، فبيترفض.
+   ============================================================ */
+export interface MemberRow {
+  status?: string;
+  role?: string;
+}
+
+export function modelAccessDecision(input: {
+  callerKind?: string;
+  callerEmail?: string;
+  callerUid?: string;
+  ownerEmail?: string;
+  ownerUid?: string;
+  member?: MemberRow | null;
+}): { allow: boolean; reason: string } {
+  const kind = String(input.callerKind || "");
+  if (kind === "access") return { allow: true, reason: "access_token" };
+
+  const email = String(input.callerEmail || "").trim().toLowerCase();
+  const ownerAddr = String(input.ownerEmail || "").trim().toLowerCase();
+  if (email && ownerAddr && email === ownerAddr) return { allow: true, reason: "owner" };
+  if (email.endsWith("@core-agent.local")) return { allow: true, reason: "service" };
+
+  const ownerUid = String(input.ownerUid || "");
+  if (ownerUid && String(input.callerUid || "") === ownerUid) return { allow: true, reason: "owner_uid" };
+
+  const member = input.member || null;
+  if (member) {
+    if (String(member.status || "") === "active") return { allow: true, reason: "member" };
+    if (String(member.role || "") === "owner") return { allow: true, reason: "owner_row" };
+  }
+  return { allow: false, reason: "not_a_member" };
+}

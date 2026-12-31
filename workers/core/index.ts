@@ -20,8 +20,8 @@ import { SERVICE_UIDS } from "./service-uids.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
 import { permissionsRoute, oauthRoute } from "./permissions.ts";
-import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse } from "./tokens.ts";
-import { isAccessTokenShape } from "./token-core.ts";
+import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse, modelAccess } from "./tokens.ts";
+import { isAccessTokenShape, usesPartnerKey } from "./token-core.ts";
 import ask from "./ask.ts";
 import { visionRoute } from "./vision.ts";
 import { routeRun } from "./route.ts";
@@ -716,6 +716,17 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
       }
       if (!caller) return routerJson({ error: "sign_in_required" }, 401);
 
+      /* بوابة العضوية: الجلسة لازم يكون لها حق واضح (توكن وصول، صاحب المنصة،
+         حساب خدمة، أو عضو صفه active). أي حساب داخل بجوجل لوحده بيترفض 403. */
+      const access = await modelAccess(env, caller);
+      if (!access.allow) {
+        return routerJson({
+          error: "not_a_member",
+          message: "الحساب ده مش عضو في المنصة — صاحب المنصة يضيفك الأول، وبعدها الاستخدام يشتغل.",
+          hint: "لو انت صاحب المنصة، ادخل بالإيميل بتاعه أو بتوكن الوصول.",
+        }, 403);
+      }
+
       const perCaller = await hit(limiterEnv, { scope: "model_" + caller.uid, id: caller.uid, ...LIMITS.authedPerUid });
       if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
 
@@ -740,25 +751,29 @@ async function handleFetch(req: Request, env: Env, exec?: any): Promise<Response
       let pick = await pickToken(env, caller, provider);
       /* مفتاح الشريك: النداء اللي جاي بتوكن وصول (مش صاحب المنصة) ومفيش له توكن
          ولا إذن، بيروح على مفتاح الشريك (Groq) بموديل شغال عليه — استهلاكه على
-         الشريك ومش بياكل من مفتاح صاحب المنصة. لو السر مش متسجّل، زي ما كان. */
+         الشريك ومش بياكل من مفتاح صاحب المنصة. لو السر مش متسجّل، زي ما كان.
+         القرار كله في usesPartnerKey: عضو عنده مفتاحه أو موافقة دايمة عمره ما
+         بيتحوّل للشريك — وإلا كانت الموافقة بتتلغي. */
       const partnerKey = String(env.AI_KEY_PARTNER || "").trim();
-      if (partnerKey && caller.kind === "access") {
-        const ownerAddr = String(env.OWNER_EMAIL || "").toLowerCase().trim();
-        const mineAddr = String(caller.email || "").toLowerCase().trim();
-        const isPartner = !ownerAddr || mineAddr !== ownerAddr;
-        if (isPartner && (provider === "groq" || (pick && pick.kind === "platform"))) {
-          const askedGroq = provider === "groq";
-          provider = "groq";
-          model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
-          pick = {
-            kind: "platform",
-            tokenId: "platform:groq:partner",
-            provider: "groq",
-            ownerUid: caller.uid,
-            ownerEmail: caller.email,
-            secret: partnerKey,
-          };
-        }
+      if (usesPartnerKey({
+        partnerKey,
+        callerKind: caller.kind,
+        callerEmail: caller.email,
+        ownerEmail: String(env.OWNER_EMAIL || ""),
+        provider,
+        pick,
+      })) {
+        const askedGroq = provider === "groq";
+        provider = "groq";
+        model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
+        pick = {
+          kind: "platform",
+          tokenId: "platform:groq:partner",
+          provider: "groq",
+          ownerUid: caller.uid,
+          ownerEmail: caller.email,
+          secret: partnerKey,
+        };
       }
       if (!pick) {
         return routerJson({

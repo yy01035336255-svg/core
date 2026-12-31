@@ -31,6 +31,7 @@ import {
   isAccessTokenShape,
   summarize,
   nameFromEmail,
+  modelAccessDecision,
 } from "./token-core.ts";
 
 const MEMBERS = "tv_members";
@@ -262,6 +263,29 @@ export async function resolveCallerDetailed(req: Request, env: any, ctx?: any): 
   } catch {
     return { caller: null, lookup: "none" };
   }
+}
+
+/* بوابة العضوية: مين يحق له يستخدم /api/model/generate.
+   الحالات الواضحة (توكن وصول، صاحب المنصة، حساب خدمة) بتتحسم من غير قراءة.
+   أي جلسة تانية بتقرا صف العضو — ولو مفيش صف active بتترفض. */
+export async function modelAccess(env: any, caller: Caller): Promise<{ allow: boolean; reason: string }> {
+  const base = {
+    callerKind: caller.kind,
+    callerEmail: caller.email,
+    callerUid: caller.uid,
+    ownerEmail: ownerEmail(env),
+    ownerUid: String((env && env.OWNER_UID) || ""),
+  };
+  const quick = modelAccessDecision(Object.assign({}, base, { member: null }));
+  if (quick.allow) return quick;
+
+  let row: any = null;
+  try {
+    row = await readDoc(env, MEMBERS, caller.uid);
+  } catch {
+    row = null;
+  }
+  return modelAccessDecision(Object.assign({}, base, { member: row }));
 }
 
 /* الواجهة القديمة زي ما هي — بترجّع اللي بينده أو null */
