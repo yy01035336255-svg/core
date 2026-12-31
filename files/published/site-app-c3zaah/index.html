@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة ذكية</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .calculator-container {
+            width: 100%;
+            max-width: 390px;
+            background-color: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        .display-screen {
+            background-color: #f8f9fa;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: left;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-break: break-all;
+            word-wrap: break-word;
+            border: 1px solid #e9ecef;
+        }
+
+        .history {
+            font-size: 0.9rem;
+            color: #6c757d;
+            min-height: 1.2rem;
+            margin-bottom: 5px;
+        }
+
+        .current-result {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #212529;
+        }
+
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            background-color: #f8f9fa;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #343a40;
+            cursor: pointer;
+            height: 60px;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s, transform 0.1s;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-light {
+            background-color: #f1f3f5;
+            color: #495057;
+        }
+
+        .btn-light:hover {
+            background-color: #e9ecef;
+        }
+
+        .btn-operator {
+            background-color: #e7f5ff;
+            color: #1971c2;
+        }
+
+        .btn-operator:hover {
+            background-color: #d0ebff;
+        }
+
+        .btn-action {
+            background-color: #fff5f5;
+            color: #e03131;
+        }
+
+        .btn-action:hover {
+            background-color: #ffe3e3;
+        }
+
+        .btn-equals {
+            background-color: #228be6;
+            color: #ffffff;
+            grid-column: span 2;
+        }
+
+        .btn-equals:hover {
+            background-color: #1c7ed6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <div class="display-screen">
+            <div class="history" id="history"></div>
+            <div class="current-result" id="current">٠</div>
+        </div>
+
+        <div class="keypad">
+            <button class="btn btn-action" data-action="clear">C</button>
+            <button class="btn btn-action" data-action="delete">⌫</button>
+            <button class="btn btn-operator" data-action="operator" data-value="÷">÷</button>
+            <button class="btn btn-operator" data-action="operator" data-value="×">×</button>
+
+            <button class="btn btn-light" data-action="number" data-value="7">٧</button>
+            <button class="btn btn-light" data-action="number" data-value="8">٨</button>
+            <button class="btn btn-light" data-action="number" data-value="9">٩</button>
+            <button class="btn btn-operator" data-action="operator" data-value="-">-</button>
+
+            <button class="btn btn-light" data-action="number" data-value="4">٤</button>
+            <button class="btn btn-light" data-action="number" data-value="5">٥</button>
+            <button class="btn btn-light" data-action="number" data-value="6">٦</button>
+            <button class="btn btn-operator" data-action="operator" data-value="+">+</button>
+
+            <button class="btn btn-light" data-action="number" data-value="1">١</button>
+            <button class="btn btn-light" data-action="number" data-value="2">٢</button>
+            <button class="btn btn-light" data-action="number" data-value="3">٣</button>
+            <button class="btn btn-light" data-action="number" data-value=".">.</button>
+
+            <button class="btn btn-light" data-action="number" data-value="0" style="grid-column: span 2;">٠</button>
+            <button class="btn btn-equals" data-action="calculate">=</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const historyElement = document.getElementById('history');
+            const currentElement = document.getElementById('current');
+            const buttons = document.querySelectorAll('.btn');
+
+            let currentInput = '0';
+            let historyInput = '';
+            let operator = null;
+            let firstOperand = null;
+            let waitingForSecondOperand = false;
+
+            const arabicToEnglishNumbers = (str) => {
+                const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+                return str.toString().replace(/[٠-٩]/g, (w) => arabicNumbers.indexOf(w));
+            };
+
+            const englishToArabicNumbers = (str) => {
+                const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+                return str.toString().replace(/[0-9]/g, (w) => arabicNumbers[w]);
+            };
+
+            function updateDisplay() {
+                currentElement.textContent = englishToArabicNumbers(currentInput);
+                historyElement.textContent = englishToArabicNumbers(historyInput);
+            }
+
+            function inputNumber(num) {
+                if (waitingForSecondOperand === true) {
+                    currentInput = num;
+                    waitingForSecondOperand = false;
+                } else {
+                    if (num === '.') {
+                        if (!currentInput.includes('.')) {
+                            currentInput += '.';
+                        }
+                    } else {
+                        currentInput = currentInput === '0' ? num : currentInput + num;
+                    }
+                }
+            }
+
+            function calculateResult(first, second, op) {
+                let result = 0;
+                if (op === '+') result = first + second;
+                else if (op === '-') result = first - second;
+                else if (op === '×') result = first * second;
+                else if (op === '÷') result = second === 0 ? 'خطأ' : first / second;
+                
+                return typeof result === 'number' ? parseFloat(result.toFixed(8)).toString()
