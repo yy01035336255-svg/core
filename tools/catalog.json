@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T00:40:06.915Z",
+ "generated_at": "2026-12-31T00:46:01.392Z",
  "probe_at": "2026-12-31T00:24:43.947Z",
  "screens_run_at": null,
  "live": {
@@ -21,11 +21,13 @@
   "unprobed": 0,
   "duplicates": 7,
   "routes": 17,
-  "policy_keys": 29
+  "policy_keys": 28
  },
  "checks": {
   "policy_orphans": [],
-  "routes_without_policy": []
+  "routes_without_policy": [],
+  "api_subs": 10,
+  "api_subs_without_policy": []
  },
  "duplicates": [
   {
