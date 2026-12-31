@@ -26,6 +26,7 @@
   var KEY_PREFIX = "core.prov.key.";
   var CACHE = {};      /* id -> المفتاح في الذاكرة (بعد فك التشفير لو كان مشفّر) */
   var RUN_TIMEOUT = 25000;
+  var RUN_TIMEOUT_UNTESTED = 12000;
 
   /* ---------- الأقسام ---------- */
 
@@ -81,12 +82,13 @@
     },
     {
       id: "google", name: "Google Gemini", ar: "جوجل جيميناي", sec: "us",
-      kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", run: "gemini-3.8-flash",
+      kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", run: "gemini-flash-lite-latest", runTested: true,
       keys: "https://aistudio.google.com/apikey",
       docs: "https://ai.google.dev/gemini-api/docs/pricing",
       free: "فيه طبقة مجانية بحدود معدل لكل موديل — الأرقام على صفحة الحدود",
       models: [
-        { id: "gemini-3.8-flash", note: "الأحدث", inp: "$0.75*", out: "$3.75*" },
+        { id: "gemini-flash-lite-latest", note: "مجرّب على البروكسي", inp: "حسب الاستخدام", out: "—", tested: true },
+        { id: "gemini-3.8-flash", note: "الأحدث — بيعلّق على مفتاحنا", inp: "$0.75*", out: "$3.75*" },
         { id: "gemini-3.1-pro-preview", note: "≤200K توكن", inp: "$2", out: "$12" },
         { id: "gemini-3.1-pro-preview", note: ">200K توكن", inp: "$4", out: "$18" },
         { id: "gemini-3-flash-preview", inp: "$0.50", out: "$3" },
@@ -422,7 +424,10 @@
     ".pv-msg.ok{color:#0a7a3d}",
     ".pv-msg.bad{color:#b02a2a}",
     ".pv-btn{cursor:pointer}",
-    ".pv-btn[disabled]{opacity:.55;cursor:default}"
+    ".pv-btn[disabled]{opacity:.55;cursor:default}",
+    ".pv-badge{font-size:10px;border-radius:6px;padding:0 5px;margin-inline-start:5px;white-space:nowrap}",
+    ".pv-badge.ok{background:#e8f7ee;color:#0a7a3d}",
+    ".pv-badge.no{background:#f4f2ec;color:#8a8578}"
   ].join("");
 
   function injectCss() {
@@ -600,7 +605,8 @@
     var tok = sessionToken();
     if (!tok) return { ok: false, msg: "محتاج تكون مسجل دخول في اللوحة عشان النداء يروح للسيرفر." };
     var ctl = (typeof AbortController === "function") ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, RUN_TIMEOUT) : 0;
+    var limit = p.runTested ? RUN_TIMEOUT : RUN_TIMEOUT_UNTESTED;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, limit) : 0;
     try {
       var r = await fetch("https://core.yy01035336255.workers.dev/api/proxy", {
         method: "POST",
@@ -665,6 +671,7 @@
       var left = el("div");
       var code = el("code", "", m.id);
       left.appendChild(code);
+      left.appendChild(el("span", "pv-badge " + (m.tested ? "ok" : "no"), m.tested ? "مجرّب" : "مش مجرّب"));
       if (m.note) left.appendChild(el("span", "pv-note-i", m.note));
       row.appendChild(left);
       var price = m.out && m.out !== "—" ? (m.inp + " → " + m.out) : m.inp;
@@ -722,7 +729,7 @@
       if (!p.run && p.proxy) {
         runBtn.disabled = true;
         msg.className = "pv-msg";
-        msg.textContent = "بشغّل من السيرفر على " + p.proxy + "…";
+        msg.textContent = "بشغّل من السيرفر على " + p.proxy + (p.runTested ? "…" : "… (الموديل مش مجرّب — لو معلّق بنقفله بعد 12 ثانية)");
         var pr = await callProxy(p, p.proxy);
         try { store.set(KEY_PREFIX + p.id + ".ok", pr.ok ? "1" : (pr.wait ? "" : "0")); } catch (e) {}
         msg.className = "pv-msg " + (pr.ok ? "ok" : (pr.wait ? "" : "bad"));
