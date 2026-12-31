@@ -31,7 +31,8 @@
   var KEY_VT = "core.key.virustotal";
 
   var SEARCH_WORKER = "https://muddy-lab-5564.yy01035336255.workers.dev";
-  var SB_URL = "https://jbmhwoxrvcokvsaerlla.supabase.co";
+  /* مشروع سوبابيز القديم اتشال — النشر وتوليد الصور بقوا على الـworker */
+  var CORE_WORKER = "https://core.yy01035336255.workers.dev";
   var CF_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
 
   var PROVIDERS = [
@@ -125,6 +126,29 @@
 
   function getKey(name) {
     try { return String(store.get(name, "") || "").trim(); } catch (e) { return ""; }
+  }
+
+  /* توكن جلسة المنصة — نفس المفتاح اللي بقية الصفحات بتقراه */
+  function coreToken() {
+    try {
+      var au = JSON.parse(localStorage.getItem("core.auth.session") || "null");
+      if (au && au.token) return String(au.token);
+    } catch (e) {}
+    return "";
+  }
+
+  /* نداء على الـworker بجلسة المستخدم: بيرجّع جسم الرد أو بيرمي خطأ مفهوم */
+  function coreApi(path, body, ms) {
+    var token = coreToken();
+    if (!token) return Promise.reject(new Error("محتاج تسجيل دخول عشان أعمل ده"));
+    return fetchJson(CORE_WORKER + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify(body || {})
+    }, ms || 45000).then(function (res) {
+      if (res.status === 401) throw new Error("الجلسة انتهت — سجّل دخول تاني");
+      return res.body || {};
+    });
   }
 
   /* التوكن: من اللوحة (YC.ghToken) الأول، وبعدها التخزين المحلي كاحتياط مؤقت.
@@ -2816,18 +2840,21 @@
           return { ok: false, text: "النشر على GitHub فشل: " + clip((error && error.message) || "خطأ", 140) };
         });
       }
-      var cf = getKey("core.cf.token");
-      if (cf) {
-        return fetchJson(SB_URL + "/functions/v1/cf_publish", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token: cf, account: CF_ACCOUNT, name: "site-" + slug, html: site.html })
-        }, 30000).then(function (res) {
-          var d = res.body || {};
-          if (!d.ok) return { ok: false, text: "النشر فشل: " + clip(d.errors || d.error || "خطأ", 140) };
-          return { ok: true, text: "اتنشر على Cloudflare — اللينك تحت.", link: d.url || "" };
-        }, function (error) { return { ok: false, text: "النشر فشل: " + netError(error) }; });
-      }
+      /* النشر من الـworker: التوكنات على السيرفر، والموقع بيروح GitHub Pages.
+         من غير جلسة بنكمّل للتنزيل العادي (اللي بيطلب توكن GitHub). */
+      if (coreToken()) return coreApi("/cf_publish", { name: "site-" + slug, html: site.html, account: CF_ACCOUNT }, 60000).then(function (d) {
+        if (!d.ok) return { ok: false, text: "النشر فشل: " + clip(d.hint || d.error || "خطأ", 140) };
+        return {
+          ok: true,
+          text: "اتنشر" + (d.provider === "github-pages" ? " على GitHub Pages" : "") + " — اللينك تحت." + (d.ready_in_seconds ? " (بياخد حوالي " + d.ready_in_seconds + " ثانية لحد ما يفتح)" : ""),
+          link: d.url || ""
+        };
+      }, function (error) {
+        if (String((error && error.message) || "").indexOf("تسجيل دخول") !== -1 || String((error && error.message) || "").indexOf("الجلسة") !== -1) {
+          return { ok: false, need: "login", text: "النشر محتاج تكون مسجّل دخول في المنصة." };
+        }
+        return { ok: false, text: "النشر فشل: " + netError(error) };
+      });
       downloadText("site-" + slug + ".html", site.html, "text/html");
       return {
         ok: false,
@@ -2952,18 +2979,27 @@
     kw: [[/صورة|صور|لوجو|تصميم|بوستر|ارسم/, 2]],
     run: function (text) {
       var prompt = String(text).replace(/^(اعمل|صمم|ارسم|ولد|ولّد)\s+/g, "").trim() || text;
-      var token = getKey("core.cf.token");
-      if (!token) return { ok: false, need: "cf", text: "توليد الصور محتاج توكن Cloudflare في الإعدادات — من غيره مش هينفع." + keyReason("cf") };
-      return fetchJson(SB_URL + "/functions/v1/cf_publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token, account: CF_ACCOUNT, image: true, model: "@cf/black-forest-labs/flux-1-schnell", prompt: prompt })
-      }, 45000).then(function (res) {
-        var d = res.body || {};
-        if (!d.ok) return { ok: false, text: "توليد الصورة فشل: " + clip(d.errors || d.error || "خطأ", 120) };
-        var data = "data:" + (d.type || "image/jpeg") + ";base64," + d.b64;
-        return { ok: true, text: "الصورة اتولدت — تحت.", image: data };
-      }, function (error) { return { ok: false, text: "توليد الصورة فشل: " + netError(error) }; });
+      /* مزوّدو الصور على الـworker (BFL / Ideogram / Stability) — بنجرّب اللي
+         عنده مفتاح في الخزنة بالترتيب، مش مفتاح Cloudflare زي الأول. */
+      var mediaProviders = ["bfl", "ideogram", "stability"];
+      function tryProvider(index) {
+        if (index >= mediaProviders.length) {
+          return Promise.resolve({
+            ok: false,
+            need: "image",
+            text: "توليد الصور محتاج مفتاح مزوّد صور (BFL أو Ideogram أو Stability) من صفحة المزوّدين — من غيره مش هينفع."
+          });
+        }
+        var provider = mediaProviders[index];
+        return coreApi("/api/model/generate", { provider: provider, prompt: prompt }, 60000).then(function (d) {
+          if (d.ok && (d.url || d.text)) return { ok: true, text: "الصورة اتولدت — تحت.", image: d.url || d.text || "" };
+          if (d.error === "no_token") return tryProvider(index + 1);
+          return { ok: false, text: "توليد الصورة فشل: " + clip(d.message || d.hint || d.error || "خطأ", 120) };
+        }, function (error) {
+          return { ok: false, text: "توليد الصورة فشل: " + netError(error) };
+        });
+      }
+      return tryProvider(0);
     }
   };
 
