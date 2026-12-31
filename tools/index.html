@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5f2">
+<title>كتالوج الأدوات — مستر يوسف</title>
+<link rel="stylesheet" href="catalog.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>كتالوج الأدوات</h1>
+      <p class="sub">
+        جرد من كود <b>main</b> + فحص حي للموقع والـworker.
+        آخر فحص: <b id="stamp">…</b>
+      </p>
+    </div>
+    <div class="act">
+      <a class="back ghost" href="../index.html">اللوحة</a>
+      <a class="back" href="catalog.json">الملف الخام</a>
+    </div>
+  </header>
+
+  <section class="cards" id="cards" aria-label="الأرقام"></section>
+
+  <div class="toolbar">
+    <div class="search">
+      <input id="q" type="search" placeholder="دوّر باسم الأداة أو اللي بتعمله…" aria-label="بحث">
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="فلتر"></div>
+  </div>
+
+  <div class="tablebox">
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>الاسم</th>
+          <th>بيعمل إيه</th>
+          <th>شغال ولا لأ</th>
+          <th>مين مسموح له</th>
+          <th>المكان</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>مفيش أداة بالاسم ده.</div>
+  </div>
+
+  <div class="foot">
+    <div>الأرقام كلها من <code>tools/catalog.json</code> — بتتولد من <code>node tools/probe.mjs</code> ثم <code>node tools/catalog.mjs</code>. مفيش رقم مكتوب بإيد.</div>
+    <div>«شغال» يعني الصفحة بترد 200 أو المسار بيرد على السيرفر. «بيحتاج تسجيل دخول» يعني المسار موجود وبيرفض اللي مش داخل (ده سلوك صح مش عطل). «مش جاهز» يعني مفيش مسار أو مفتاح أصلًا.</div>
+    <div>مصادر الجرد: <code>assets/tools-registry.js</code> · <code>workers/core/tool-registry.ts</code> · <code>workers/core/index.ts</code> · <code>workers/core/roles.ts</code> · <code>shared/roles.js</code> · <code>hub/tools.json</code></div>
+  </div>
+
+</div>
+<script src="catalog.js"></script>
+</body>
+</html>
