@@ -69,7 +69,7 @@ jobs:
           echo "skip=0" >> "$GITHUB_OUTPUT"
           RES=$(curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/core" \
             -H "Authorization: Bearer $CF_TOKEN" \
-            -F 'metadata={"main_module":"core.js","compatibility_date":"2026-12-01","keep_bindings":["secret_text"]};type=application/json' \
+            -F 'metadata={"main_module":"core.js","compatibility_date":"2026-12-01","keep_bindings":["secret_text"],"bindings":[{"type":"ai","name":"AI"}]};type=application/json' \
             -F "core.js=@workers/dist/core.js;type=application/javascript+module")
           echo "$RES" | head -c 2000
           echo
