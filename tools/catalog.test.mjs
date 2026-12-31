@@ -13,7 +13,7 @@ const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/catalog.json")
 const html = fs.readFileSync(path.join(ROOT, "tools/index.html"), "utf8");
 const script = fs.readFileSync(path.join(ROOT, "tools/catalog.js"), "utf8");
 
-const dom = new JSDOM(html.replace('<script src="catalog.js"></script>', ""), { runScripts: "outside-only", url: "https://example.test/tools/" });
+const dom = new JSDOM(html.replace(/<script src="catalog\.js[^"]*"><\/script>/, ""), { runScripts: "outside-only", url: "https://example.test/tools/" });
 const { window } = dom;
 window.fetch = async () => ({ ok: true, status: 200, json: async () => catalog, text: async () => JSON.stringify(catalog) });
 window.eval(script);
@@ -62,7 +62,7 @@ check("مفيش زرار «افتح» بيوعد بمكان مش موجود", ()
 
 check("الأرقام في الكارتات مطابقة للملف", () => {
   const values = [...doc.querySelectorAll("#cards .v")].map((v) => v.textContent.replace(/,/g, ""));
-  const expected = [catalog.counts.total, catalog.counts.working, catalog.counts.not_ready, catalog.counts.needs_key, catalog.counts.duplicates, catalog.checks.routes_without_policy.length].map(String);
+  const expected = [catalog.counts.total, catalog.counts.working, catalog.counts.not_ready, catalog.counts.switched_off, catalog.counts.duplicates, catalog.checks.routes_without_policy.length].map(String);
   assert.deepStrictEqual(values, expected, values.join("/") + " != " + expected.join("/"));
   return values.join(" · ");
 });
