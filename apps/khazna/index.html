@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="../../shared/tool-gate.js?v=1.0.0" data-tool="page-khazna" data-name="الخزنة"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="الخزنة — كلمات السر متشفرة على جهازك بمفتاح من دماغك، مفيش سيرفر ولا حساب.">
+<title>الخزنة — كلمات سرك مشفرة على جهازك</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="back" href="../" aria-label="رجوع للتطبيقات">←</a>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4.2" y="10.4" width="15.6" height="9.8" rx="2.2"/>
+      <path d="M8 10.4V7.8a4 4 0 018 0v2.6"/><path d="M12 14.2v2.6"/>
+    </svg>
+    <div><b>الخزنة</b><small>كلمات السر متشفرة على جهازك — مفيش سيرفر</small></div>
+  </div>
+  <button class="icon-btn" id="btnLock" type="button" title="اقفل" hidden>🔒</button>
+</header>
+
+<!-- شاشة القفل -->
+<section class="lock" id="lockScreen">
+  <div class="lock-card">
+    <h2 id="lockTitle">افتح الخزنة</h2>
+    <p class="hint" id="lockHint">كلمة السر بتاعتك هي المفتاح. مفيش استرجاع لو نسيتها — اكتبها في مكان آمن.</p>
+    <label class="fld"><span>كلمة السر</span><input type="password" id="pass" placeholder="••••••••" autocomplete="current-password"></label>
+    <label class="fld" id="pass2Wrap" hidden><span>تأكيد كلمة السر</span><input type="password" id="pass2" placeholder="••••••••"></label>
+    <div class="actions">
+      <button class="btn btn-primary" id="btnUnlock" type="button">افتح</button>
+      <button class="btn btn-ghost" id="btnImportVault" type="button">استرجاع خزنة</button>
+      <input type="file" id="vaultFile" accept="application/json,.json" hidden>
+    </div>
+    <p class="hint" id="lockMsg"></p>
+  </div>
+</section>
+
+<!-- الخزنة -->
+<main class="wrap" id="app" hidden>
+  <div class="inline">
+    <input id="search" placeholder="دوّر على موقع أو اسم">
+    <button class="btn btn-primary" id="btnAdd" type="button">+ جديد</button>
+  </div>
+  <div id="list"></div>
+  <div class="foot">
+    <button class="btn btn-sm" id="btnExport" type="button">نسخة مشفرة</button>
+    <button class="btn btn-sm btn-ghost" id="btnChange" type="button">تغيير كلمة السر</button>
+    <button class="btn btn-sm btn-ghost" id="btnWipe" type="button">مسح الخزنة</button>
+  </div>
+  <p class="hint" id="status">—</p>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-in">
+    <div class="card-h"><h3 id="mTitle">إضافة</h3><button class="btn btn-sm btn-ghost" id="mClose" type="button">×</button></div>
+    <label class="fld"><span>الموقع / التطبيق</span><input id="eSite" placeholder="مثال: GitHub"></label>
+    <label class="fld"><span>اسم المستخدم</span><input id="eUser" placeholder="name@mail.com" autocomplete="off"></label>
+    <label class="fld"><span>كلمة السر</span>
+      <div class="pwrow">
+        <input id="ePass" placeholder="••••••••" autocomplete="new-password">
+        <button class="btn btn-sm" id="btnGen" type="button">ولّد</button>
+      </div>
+    </label>
+    <label class="fld"><span>ملاحظة (اختياري)</span><input id="eNote" placeholder="سؤال الأمان، الرقم الاحتياطي…"></label>
+    <div class="actions">
+      <button class="btn btn-primary" id="mSave" type="button">حفظ</button>
+      <button class="btn btn-danger" id="mDel" type="button" hidden>حذف</button>
+    </div>
+    <p class="hint" id="mHint"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="../../shared/native-bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
