@@ -313,7 +313,7 @@ function redirectUri(url: URL): string {
   return url.origin + "/oauth/google/callback";
 }
 
-/* الـredirect بقى لكل مزوّد لوحده: /oauth/<المزوّد>/callback */
+/* الـredirect لكل مزوّد لوحده: /oauth/<المزوّد>/callback */
 function redirectFor(url: URL, service: string): string {
   return url.origin + "/oauth/" + service + "/callback";
 }
@@ -394,7 +394,6 @@ function publicState(state: Stored, url: URL) {
       client_id: google ? google.clientId : "",
       redirect_uri: redirectUri(url),
     },
-    /* كل مزوّد OAuth: متظبط ولا لأ + الـredirect اللي يتحط في لوحة المزوّد */
     oauth: {
       x: { configured: Boolean(state.oauth_setup && state.oauth_setup.x), redirect_uri: redirectFor(url, "x") },
       linkedin: { configured: Boolean(state.oauth_setup && state.oauth_setup.linkedin), redirect_uri: redirectFor(url, "linkedin") },
