@@ -192,6 +192,27 @@ count += pwaCount * 3;
 // المصدر فيه نسخ قديمة كتير (1.0.0 / 1.0.5 / 3.99.3 …) — بنوحّدها هنا على رقم الإصدار
 // الحالي، فالكاش بيتكسر صح لكل الملفات في كل نشر من غير ما نلمس ٣٦ صفحة في المستودع.
 const currentVersion = JSON.parse(readFileSync(join(dist, "version.json"), "utf8")).version;
+
+/* ===== health.json: بيتولّد مع كل بناء =====
+   الـworkflow اللي كان بيفحص كل نص ساعة اتوقف بطلب المستخدم (كان بيعمل commit
+   على main كل مرة). فبدل ما الملف يفضل قديم من ٢٥/١٢، بنكتبه هنا وقت البناء:
+   رقم النسخة هو النسخة المنشورة فعلًا، والوقت هو وقت البناء.
+   ملاحظة صريحة: ده **مش** فحص حي — الفحص الحي بيعمله اللي بيقرا الملف. */
+const healthPath = join(dist, "assets", "health.json");
+try {
+  const builtAt = new Date().toISOString();
+  writeFileSync(healthPath, JSON.stringify({
+    checked_at: builtAt,
+    source: "build",
+    build_version: currentVersion,
+    live_version: currentVersion,
+    status: "ok",
+    note: "من بناء النشر: النسخة اللي في الملف هي النسخة المنشورة فعلًا. الفحص الحي (كود الموقع / الـworker) بيتم وقت القراءة، مش هنا."
+  }) + "\n");
+  console.log("health.json — نسخة " + currentVersion + " (" + builtAt + ")");
+} catch (error) {
+  console.error("health.json ماتكتبش: " + ((error && error.message) || error));
+}
 const htmlFiles = [];
 (function collect(dir) {
   for (const name of readdirSync(dir)) {
