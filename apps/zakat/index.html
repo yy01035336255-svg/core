@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="../../shared/tool-gate.js?v=1.0.0" data-tool="page-zakat" data-name="حاسبة الزكاة"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="حاسبة الزكاة — احسب زكاة مالك 2.5% بالنصاب: ذهب أو فضة، مع تفصيل كل بند.">
+<title>حاسبة الزكاة — 2.5% محسوبة بالتفصيل</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="back" href="../" aria-label="رجوع للتطبيقات">←</a>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3.6v16.8"/><path d="M15.8 7.4H10.6a2.6 2.6 0 000 5.2h2.8a2.6 2.6 0 010 5.2H7.8"/>
+    </svg>
+    <div><b>حاسبة الزكاة</b><small>مالك · نصاب · 2.5% — بتفصيل كل بند</small></div>
+  </div>
+  <button class="icon-btn" id="btnCopy" type="button" title="انسخ النتيجة">⧉</button>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="card-h"><h3>الأصول</h3></div>
+    <div class="row2">
+      <label class="fld"><span>كاش في اليد</span><input id="cash" inputmode="decimal" value="0"></label>
+      <label class="fld"><span>رصيد البنك</span><input id="bank" inputmode="decimal" value="0"></label>
+    </div>
+    <div class="row2">
+      <label class="fld"><span>ذهب (جرام)</span><input id="goldG" inputmode="decimal" value="0"></label>
+      <label class="fld"><span>سعر جرام الذهب</span><input id="goldP" inputmode="decimal" value="4200"></label>
+    </div>
+    <div class="row2">
+      <label class="fld"><span>فضة (جرام)</span><input id="silverG" inputmode="decimal" value="0"></label>
+      <label class="fld"><span>سعر جرام الفضة</span><input id="silverP" inputmode="decimal" value="50"></label>
+    </div>
+    <div class="row2">
+      <label class="fld"><span>أسهم/استثمارات</span><input id="invest" inputmode="decimal" value="0"></label>
+      <label class="fld"><span>بضاعة للتجارة</span><input id="stock" inputmode="decimal" value="0"></label>
+    </div>
+    <div class="row2">
+      <label class="fld"><span>فلوس ليا عند الناس</span><input id="owed" inputmode="decimal" value="0"></label>
+      <label class="fld"><span>فلوس عليّ (تُخصم)</span><input id="debt" inputmode="decimal" value="0"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h3>النصاب</h3></div>
+    <label class="fld"><span>أساس النصاب</span>
+      <select id="basis">
+        <option value="gold">الذهب — 85 جرام</option>
+        <option value="silver">الفضة — 595 جرام</option>
+      </select>
+    </label>
+    <p class="hint" id="nisabHint">—</p>
+  </section>
+
+  <section class="totals">
+    <div><span>الذهب</span><b id="tGold">0</b></div>
+    <div><span>الفضة</span><b id="tSilver">0</b></div>
+    <div><span>إجمالي الأصول</span><b id="tAssets">0</b></div>
+    <div><span>بعد خصم اللي عليك</span><b id="tNet">0</b></div>
+    <div><span>النصاب</span><b id="tNisab">0</b></div>
+    <div class="grand"><span>الزكاة (2.5%)</span><b id="tZakat">0</b></div>
+    <p class="words" id="tNote">—</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h3>ملاحظة</h3></div>
+    <p class="hint">الحساب على النقود وعروض التجارة والذهب والفضة. الزكاة بتحل بعد ما المال يعدّي عليه حول (سنة قمرية) وهو فوق النصاب. الحاسبة بتوريك الرقم، والفتوى في الحالات الخاصة ترجع لحد متخصص.</p>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+<script src="../../shared/native-bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
