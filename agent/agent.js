@@ -833,11 +833,12 @@
   }
 
   /* كل قالب هنا مجرَّب على اللايف بالضغط على أزراره — «اعمل برنامج X» تطلع شغالة من أول مرة */
+  /* الترتيب مهم: «حاسبة فاتورة» فيها كلمة حاسبة، فلازم الفاتورة تتفحص الأول */
   var APP_TEMPLATES = [
-    { id: "calculator", re: /(حاسب|حاسبة|calculator|آلة حاسبة)/i, build: calculatorHtml, label: "حاسبة" },
+    { id: "invoice", re: /(فاتورة|فاتوره|فاتور|خصم|ضريبة|ضريبه|نسبة|invoice|vat)/i, build: invoiceHtml, label: "حاسبة فاتورة" },
     { id: "timer", re: /(مؤقت|موقت|عداد|stopwatch|timer|ساعة إيقاف|ساعه ايقاف|عدّاد)/i, build: timerHtml, label: "مؤقت وعداد" },
     { id: "converter", re: /(محول|تحويل|وحدات|converter|unit)/i, build: converterHtml, label: "محول وحدات" },
-    { id: "invoice", re: /(فاتورة|فاتوره|فاتور|خصم|ضريبة|ضريبه|نسبة|invoice|vat)/i, build: invoiceHtml, label: "حاسبة فاتورة" }
+    { id: "calculator", re: /(حاسب|حاسبة|calculator|آلة حاسبة)/i, build: calculatorHtml, label: "حاسبة" }
   ];
 
   function templateFor(subject) {
