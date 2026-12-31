@@ -37,6 +37,27 @@ for (const dir of dirs) {
   count += readdirSync(from).length;
 }
 
+/* ===== favicon.ico على الجذر =====
+   المتصفح (وبعض أدوات المراجعة) بيطلب /favicon.ico من جذر الموقع لوحده،
+   وغيابه = ٤٠٤ في الكونسول. الملف هنا جوه الكود نفسه: ٣٢×٣٢ من أيقونة
+   المنصة، ملفوفة في صيغة ICO وقت البناء — فمفيش ملف ثنائي محتاج رفع،
+   والنسخة اللي بتتنشر هي نفسها اللي في المستودع. */
+const FAVICON_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAABAAAAAQBPJcTWAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAASySURBVHicvVddaBxVGD135u7Obnaz25rUhfqL1Uik8SVVsUXEmtYixopFA+1LQYtt3fisjyIiiCJWDW1AqDSPFWmtJApFivrQpsa2thaCpTQJaJrNdjfZJPs3c/3uZGZ3dnc2Owkms7Azc//O/c79zp17GBQGGEKFj+vhrq33hTs3H1I0/0swjHYAHIL+hfwr34Xz3XysvZtNSmWiCMauG7n8D5nL1/vmf7k4jqKuUpnOJThrWae37n91X2Bj7KvsbCaay+XkEKgBdw7uVu9oJyonxSnMDq6qHeufeeJQ8OEH48mTgwPizozKZeQSXIttGJhNTAOqUmRgKhNgcLnkmK4VjdoQbYVCQS9MJ6OhDXedWL9nF5LHvx3goa6t9wY3xvpnEtOCcVVOnP9PUVe3YxQYF6pqZFIp1hxrPRbc1nmOh7d09BLtTRS5Tp3UVQJ3jAcFTNGzmbmmUMejvVz1+7oXaM1pdspqg9vtiAqlWCwi6Pd3UxIabVYtWwtwG8tUkiHapMxU+cxWAF4jP6+TLLURCq/ssJLIsTKGrCJeUbBMcGHtNswWneflQal/BQNeaZdwuWIBm1pj5vuN25PQOLeqPeaGRR93yMNz5FxRsJBdwM7HHjerro6dQlNzBEXD8JiYdgrYDCx28ZRwDIvUMVLt61u2mT0/++l7LCYygwGjYWIKxzuXg1WooF7kdKkkYJ2iTKbu4J1du/HUA5vM8t7nX8QXg9+hORKlTV8hdRmlCGvAK1JOgJdDR01jJ50GAc/l8whpfry3uwfvv9yDG9OTZtNPe/ZTuYa+s4OYyc4j6PPRR1apA17JDK/VZiW4ZEZGfTdF91rn0zjwbBceirYipeew75MPzW1t6IOP8dEre3HguZ3o//lHnDz/GyZTKdrdWYnuCvAaBkQVA06p0U8hkPT8HE7/cQETyQQObn8BT97/CPZu32FOMKRq+PXWKI6eHcLIzb+RmsuYxwxTpjXgDgaEzUAdcGenfKGAm4lJ/DUxhjOXhvH1m3Ec3tFtdjv15zDeOPY50gQc8GvwqWopp1zBHatedeKpLyE5oEbHh1CzhlmSYPybfrS9e49ZFz9+FNlCHi1SirreOHILzNqIygw00q/skKevWFgL4J+p2zg9csGs+zcxhZboOhSozjXh6uyErgw02ozkn05R+ojqoUu/m+8+n5/KDI/gwhGsKO+EdrGXnZBUjgBJ7dr4LbM64Peb2vcMbjMgk1CgLDcv4PagjJRRKOrm+5IJ57KMzllUfguW+UktHTyXA+4QnSVDO3SXSSwBXneH8wJuqcRmQGfyMLqW4GUGDE6LOUqP7dbisDUBp0LpO+jrOcrJLp0hx9JOpsGQhmQNwCFIMj7OVT1P2OTVjpBdepscS1CaBshz+6qAl96JeF3RmiLz6YtXjnAyihPk1d6Sdkk6FrIHReJGhdOaifJduJRVt6v+5lt1giLXCZyHIhFkp6YPZkeujnPpUqVRlF6N7NKX5Fii0jSUIyjf6x0ynO1cTS1dcs2Jdq6FIjMEHk8PnTtBG4kqk1CXLlUaRenVwpvbDvv80p4LsudiMSfctuoqILH0xHTbnqeHL/dlR66NSXCJ/R/3muZBkuoRKgAAAABJRU5ErkJggg==";
+const faviconPng = Buffer.from(FAVICON_PNG_B64, "base64");
+const faviconIco = Buffer.alloc(22);
+faviconIco.writeUInt16LE(0, 0);   // reserved
+faviconIco.writeUInt16LE(1, 2);   // type = icon
+faviconIco.writeUInt16LE(1, 4);   // 1 image
+faviconIco[6] = 32;               // width
+faviconIco[7] = 32;               // height
+faviconIco[8] = 0;                // palette
+faviconIco[9] = 0;                // reserved
+faviconIco.writeUInt16LE(1, 10);  // planes
+faviconIco.writeUInt16LE(32, 12); // bits per pixel
+faviconIco.writeUInt32LE(faviconPng.length, 14);
+faviconIco.writeUInt32LE(22, 18); // data starts right after the directory
+writeFileSync(join(dist, "favicon.ico"), Buffer.concat([faviconIco, faviconPng]));
+
 // ملفات الجافاسكريبت الأصلية مش محتاجة تتنشر: الباندل لوحده هو اللي بيشتغل
 const builtAssets = join(dist, "assets");
 if (existsSync(builtAssets)) {
