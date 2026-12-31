@@ -797,7 +797,7 @@
      أي نسخة قديمة في التخزين المحلي بتتنقل للذاكرة وتتمسح أول قراءة. */
   var store = {
     _mem: {},
-    _secret: /^(core\.key\.|core\.prov\.key\.|core\.keys\.pending\.v1|path\.gh\.|core\.gh\.)/,
+    _secret: /^(core\.key\.|core\.prov\.key\.|path\.gh\.|core\.gh\.)/,
     get: function (name, fallback) {
       if (this._secret.test(name)) {
         if (Object.prototype.hasOwnProperty.call(this._mem, name)) return this._mem[name];
