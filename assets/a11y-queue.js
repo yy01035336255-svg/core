@@ -364,6 +364,7 @@
     row1.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
 
     var sel = el("select");
+    sel.setAttribute("aria-label", "نوع الأمر");
     sel.style.cssText = "flex:1 1 140px;padding:9px 10px;border-radius:10px;background:#FFFAEB;color:#15171A;border:1px solid #F0E6CC;font-size:13px";
     ACTIONS.forEach(function (a) {
       var o = el("option", null, a.label);
@@ -373,6 +374,7 @@
     row1.appendChild(sel);
 
     var devSel = el("select");
+    devSel.setAttribute("aria-label", "الجهاز اللي هيستقبل الأمر");
     devSel.style.cssText = sel.style.cssText;
     var oAny = el("option", null, "أي جهاز");
     oAny.value = "any";
