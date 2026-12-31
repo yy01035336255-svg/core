@@ -42,6 +42,11 @@ check("سياسة المسارات: إدارة المنصة أدمن بس", () =
   return adminOnly.length + " مسار";
 });
 
+check("api/proxy مسجّل صريح على مشرف (مش افتراضي)", () => {
+  assert(/"api\/proxy"\s*:\s*"supervisor"/.test(server), "api/proxy مش مذكور صريح في الخريطة");
+  return "explicit";
+});
+
 check("الأدوار التلاتة معرّفة بترتيب صح", () => {
   assert(/export const RANK[^=]*=\s*\{\s*user:\s*1,\s*supervisor:\s*2,\s*admin:\s*3/.test(server), "ترتيب الرتب مش 1/2/3");
   assert(/ROLES:\s*Role\[\]\s*=\s*\["admin",\s*"supervisor",\s*"user"\]/.test(server), "قايمة الأدوار ناقصة");

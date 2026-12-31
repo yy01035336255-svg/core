@@ -7,6 +7,25 @@
       "notes": [
         "تحديث تلقائي مع البناء"
       ],
+      "commit": "fe14ee4233d22f6a9b88583ac8e7120175134f19",
+      "zip": "https://github.com/yy01035336255-svg/core/archive/fe14ee4233d22f6a9b88583ac8e7120175134f19.zip"
+    },
+    {
+      "version": "4.20261231.9999",
+      "at": "2026-12-31",
+      "notes": [
+        "تحديث تلقائي مع البناء",
+        "api/proxy مسجّل صريح على «مشرف» في خريطة الصلاحيات — لأنه بيصرف من مفاتيح مدفوعة، فمايصحّش ياخد الافتراضي."
+      ],
+      "commit": "497b590c2846d3ad797b5d688cfedfd57c1588a3",
+      "zip": "https://github.com/yy01035336255-svg/core/archive/497b590c2846d3ad797b5d688cfedfd57c1588a3.zip"
+    },
+    {
+      "version": "4.20261231.9999",
+      "at": "2026-12-31",
+      "notes": [
+        "تحديث تلقائي مع البناء"
+      ],
       "commit": "c95810df59393240a725f9dff6192c6326aae2bd",
       "zip": "https://github.com/yy01035336255-svg/core/archive/c95810df59393240a725f9dff6192c6326aae2bd.zip"
     },
@@ -27,25 +46,6 @@
       ],
       "commit": "1e7f8b035eac80513f33b026d42c38811131d182",
       "zip": "https://github.com/yy01035336255-svg/core/archive/1e7f8b035eac80513f33b026d42c38811131d182.zip"
-    },
-    {
-      "version": "4.20261231.11",
-      "at": "2026-12-31",
-      "notes": [
-        "تحديث تلقائي مع البناء",
-        "فحص الأدوار بقى شغال في الـdeploy وفي حارس الكوميتات كمان — أي مسار جديد من غير سياسة بيوقف النشر."
-      ],
-      "commit": "e86fa488de6d58e87fdfcff8ba4e4ba827447e7e",
-      "zip": "https://github.com/yy01035336255-svg/core/archive/e86fa488de6d58e87fdfcff8ba4e4ba827447e7e.zip"
-    },
-    {
-      "version": "4.20261231.10",
-      "at": "2026-12-31",
-      "notes": [
-        "تحديث تلقائي مع البناء"
-      ],
-      "commit": "53288e675a12a75fd3ee3744f12732aeeba683bc",
-      "zip": "https://github.com/yy01035336255-svg/core/archive/53288e675a12a75fd3ee3744f12732aeeba683bc.zip"
     }
   ]
 }

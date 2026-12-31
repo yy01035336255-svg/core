@@ -47,6 +47,8 @@ export const POLICY: Record<string, Role> = {
   "oauth": "supervisor",
   "api/vision": "supervisor",
   "api/model": "supervisor",
+  /* صريح مش افتراضي: بيصرف من مفاتيح مدفوعة على السيرفر، فلازم يبان في الخريطة */
+  "api/proxy": "supervisor",
   "readlink": "user",
   "api/route": "user",
   "api/ask": "user",
