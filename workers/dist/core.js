@@ -118,7 +118,12 @@ async function fsJson(env, path, init = {}) {
   } catch {
     body = { raw: text2 };
   }
-  if (!res.ok) throw new Error("firestore_" + res.status);
+  if (!res.ok) {
+    const err = new Error(res.status === 429 ? "quota_exhausted" : "firestore_" + res.status);
+    err.status = res.status;
+    err.code = res.status === 429 ? "quota_exhausted" : "firestore_" + res.status;
+    throw err;
+  }
   return body;
 }
 function fromValue(v) {
@@ -144,6 +149,107 @@ function docToRow(doc) {
   for (const k of Object.keys(fields)) row[k] = fromValue(fields[k]);
   if (row.id == null && doc && doc.name) row.id = String(doc.name).split("/").pop();
   return row;
+}
+
+// workers/_shared/db.ts
+function nowISO() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function toValue(v) {
+  if (v === null || v === void 0) return { nullValue: null };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue) } };
+  if (typeof v === "object") {
+    const fields = {};
+    for (const k of Object.keys(v)) fields[k] = toValue(v[k]);
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(v) };
+}
+async function queryEq(env, coll, field, value, opts = {}) {
+  const limit = Math.max(1, Math.min(Number(opts.limit || 300), 3e3));
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: coll }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: toValue(value) } },
+      limit
+    }
+  };
+  const res = await fsJson(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  const rows = [];
+  for (const item of Array.isArray(res) ? res : []) {
+    if (item && item.document) rows.push(docToRow(item.document));
+  }
+  return rows;
+}
+async function queryArrayContains(env, coll, field, value, opts = {}) {
+  const limit = Math.max(1, Math.min(Number(opts.limit || 300), 3e3));
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: coll }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "ARRAY_CONTAINS", value: toValue(value) } },
+      limit
+    }
+  };
+  const res = await fsJson(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  const rows = [];
+  for (const item of Array.isArray(res) ? res : []) {
+    if (item && item.document) rows.push(docToRow(item.document));
+  }
+  return rows;
+}
+async function queryFieldLte(env, coll, field, value, opts = {}) {
+  const limit = Math.max(1, Math.min(Number(opts.limit || 300), 3e3));
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: coll }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "LESS_THAN_OR_EQUAL", value: toValue(value) } },
+      limit
+    }
+  };
+  const res = await fsJson(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  const rows = [];
+  for (const item of Array.isArray(res) ? res : []) {
+    if (item && item.document) rows.push(docToRow(item.document));
+  }
+  return rows;
+}
+function sortBy(rows, field, desc = true) {
+  return rows.slice().sort((a, b) => {
+    const av = a[field], bv = b[field];
+    if (av === bv) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    return (av > bv ? 1 : -1) * (desc ? -1 : 1);
+  });
+}
+function newestAt(rows, field) {
+  let latest = null;
+  for (const row of rows) {
+    const value = String(row[field] || "");
+    if (value && (!latest || value > latest)) latest = value;
+  }
+  return latest;
+}
+async function putDoc(env, coll, id, row) {
+  await fsJson(env, "/" + coll + "/" + encodeURIComponent(id), {
+    method: "PATCH",
+    body: JSON.stringify({ fields: toValue(row) && Object.keys(row).length ? Object.fromEntries(Object.keys(row).map((k) => [k, toValue(row[k])])) : {} })
+  });
+}
+async function patchFields(env, coll, id, fields) {
+  const paths = Object.keys(fields);
+  if (!paths.length) return;
+  const mask2 = paths.map((p) => "updateMask.fieldPaths=" + encodeURIComponent(p)).join("&");
+  const body = { fields: {} };
+  for (const p of paths) body.fields[p] = toValue(fields[p]);
+  await fsJson(env, "/" + coll + "/" + encodeURIComponent(id) + "?" + mask2, { method: "PATCH", body: JSON.stringify(body) });
+}
+function docIdOf(value) {
+  const clean2 = String(value || "").trim().replace(/[/\\#?%*:|"<>]/g, "_");
+  return clean2.slice(0, 400) || "doc";
 }
 
 // workers/_shared/ratelimit.ts
@@ -193,7 +299,17 @@ async function hit(env, rule) {
     const count = Number(tr[0] && tr[0].integerValue || 1);
     return { allowed: count <= rule.max, count, retryAfter };
   } catch (e) {
-    return { allowed: true, count: 0, retryAfter, degraded: true };
+    try {
+      await putDoc(env, COLLECTION, key, {
+        scope: String(rule.scope),
+        id: String(rule.id).slice(0, 120),
+        count: 1,
+        expires_at: expiresAt
+      });
+      return { allowed: 1 <= rule.max, count: 1, retryAfter };
+    } catch (e2) {
+      return { allowed: true, count: 0, retryAfter, degraded: true };
+    }
   }
 }
 async function peek(env, rule) {
@@ -259,6 +375,43 @@ function text(body, status = 200, type = "text/plain; charset=utf-8") {
 }
 function preflight() {
   return new Response(null, { status: 204, headers: CORS });
+}
+var SENSITIVE_PATHS = [
+  "/api/settings",
+  "/api/permissions",
+  "/api/tokens",
+  "/api/model",
+  "/api/vision",
+  "/jobs",
+  "/schedules",
+  "/smalldb",
+  "/board",
+  "/cf_publish",
+  "/automation"
+];
+var CORS_ORIGINS = [
+  "https://yy01035336255-svg.github.io",
+  "https://core.yy01035336255.workers.dev"
+];
+function tightenCors(req, res) {
+  let path = "";
+  try {
+    path = new URL(req.url).pathname;
+  } catch {
+    return res;
+  }
+  const sensitive = SENSITIVE_PATHS.some((prefix) => path === prefix || path.indexOf(prefix + "/") === 0);
+  if (!sensitive) return res;
+  const origin = req.headers.get("origin") || "";
+  if (!origin) return res;
+  const headers = new Headers(res.headers);
+  if (CORS_ORIGINS.indexOf(origin) !== -1) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.append("Vary", "Origin");
+  } else {
+    headers.delete("Access-Control-Allow-Origin");
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 function clientIp(req) {
   const raw = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "";
@@ -485,16 +638,16 @@ function str(v) {
   if (typeof v === "boolean") return { booleanValue: v };
   return { stringValue: String(v) };
 }
-function toValue(v) {
+function toValue2(v) {
   if (v && typeof v === "object" && !Array.isArray(v)) {
-    return { mapValue: { fields: Object.fromEntries(Object.keys(v).map((k) => [k, toValue(v[k])])) } };
+    return { mapValue: { fields: Object.fromEntries(Object.keys(v).map((k) => [k, toValue2(v[k])])) } };
   }
   return str(v);
 }
 async function patch(env, path, fields) {
   const keys = Object.keys(fields);
   const mask2 = keys.map((k) => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&");
-  const body = JSON.stringify({ fields: Object.fromEntries(keys.map((k) => [k, toValue(fields[k])])) });
+  const body = JSON.stringify({ fields: Object.fromEntries(keys.map((k) => [k, toValue2(fields[k])])) });
   await fsJson(env, path + "?" + mask2, { method: "PATCH", body });
 }
 async function listCollection(env, collection, pageSize = 300) {
@@ -549,6 +702,12 @@ async function register(req, env) {
   const secret2 = String(body && body.secret || "");
   if (!DEVICE_ID_RE.test(id)) return json3({ error: "bad_device_id" }, 400);
   if (secret2.length < 32) return json3({ error: "weak_secret" }, 400);
+  const ip = String(req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim() || "unknown";
+  const perIp = await hit(env, { scope: "a11y_register_ip", id: ip, windowSec: 86400, max: 3 });
+  const perDay = await hit(env, { scope: "a11y_register_day", id: "day", windowSec: 86400, max: 10 });
+  if (!perIp.allowed || !perDay.allowed) {
+    return json3({ error: "too_many", retry_after: Math.max(perIp.retryAfter, perDay.retryAfter) }, 429);
+  }
   const existing = await fsJson(env, "/a11y_devices/" + encodeURIComponent(id)).catch(() => null);
   if (existing) return json3({ error: "device_exists" }, 409);
   const fields = {
@@ -920,22 +1079,22 @@ async function listDocs(env, coll, opts = {}) {
   if (opts.limit) rows = rows.slice(0, opts.limit);
   return rows;
 }
-function toValue2(v) {
+function toValue3(v) {
   if (v === null || v === void 0) return { nullValue: null };
   if (typeof v === "boolean") return { booleanValue: v };
   if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   if (typeof v === "string") return { stringValue: v };
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue2) } };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue3) } };
   if (typeof v === "object") {
     const fields = {};
-    for (const k of Object.keys(v)) fields[k] = toValue2(v[k]);
+    for (const k of Object.keys(v)) fields[k] = toValue3(v[k]);
     return { mapValue: { fields } };
   }
   return { stringValue: String(v) };
 }
 function toFields(row) {
   const fields = {};
-  for (const k of Object.keys(row)) if (row[k] !== void 0) fields[k] = toValue2(row[k]);
+  for (const k of Object.keys(row)) if (row[k] !== void 0) fields[k] = toValue3(row[k]);
   return fields;
 }
 async function createDoc(env, coll, row) {
@@ -958,75 +1117,6 @@ async function getDoc(env, coll, id) {
   } catch {
     return null;
   }
-}
-
-// workers/_shared/db.ts
-function nowISO() {
-  return (/* @__PURE__ */ new Date()).toISOString();
-}
-function toValue3(v) {
-  if (v === null || v === void 0) return { nullValue: null };
-  if (typeof v === "boolean") return { booleanValue: v };
-  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  if (typeof v === "string") return { stringValue: v };
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toValue3) } };
-  if (typeof v === "object") {
-    const fields = {};
-    for (const k of Object.keys(v)) fields[k] = toValue3(v[k]);
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(v) };
-}
-async function queryEq(env, coll, field, value, opts = {}) {
-  const limit = Math.max(1, Math.min(Number(opts.limit || 300), 3e3));
-  const body = {
-    structuredQuery: {
-      from: [{ collectionId: coll }],
-      where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: toValue3(value) } },
-      limit
-    }
-  };
-  const res = await fsJson(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
-  const rows = [];
-  for (const item of Array.isArray(res) ? res : []) {
-    if (item && item.document) rows.push(docToRow(item.document));
-  }
-  return rows;
-}
-function sortBy(rows, field, desc = true) {
-  return rows.slice().sort((a, b) => {
-    const av = a[field], bv = b[field];
-    if (av === bv) return 0;
-    if (av == null) return 1;
-    if (bv == null) return -1;
-    return (av > bv ? 1 : -1) * (desc ? -1 : 1);
-  });
-}
-function newestAt(rows, field) {
-  let latest = null;
-  for (const row of rows) {
-    const value = String(row[field] || "");
-    if (value && (!latest || value > latest)) latest = value;
-  }
-  return latest;
-}
-async function putDoc(env, coll, id, row) {
-  await fsJson(env, "/" + coll + "/" + encodeURIComponent(id), {
-    method: "PATCH",
-    body: JSON.stringify({ fields: toValue3(row) && Object.keys(row).length ? Object.fromEntries(Object.keys(row).map((k) => [k, toValue3(row[k])])) : {} })
-  });
-}
-async function patchFields(env, coll, id, fields) {
-  const paths = Object.keys(fields);
-  if (!paths.length) return;
-  const mask2 = paths.map((p) => "updateMask.fieldPaths=" + encodeURIComponent(p)).join("&");
-  const body = { fields: {} };
-  for (const p of paths) body.fields[p] = toValue3(fields[p]);
-  await fsJson(env, "/" + coll + "/" + encodeURIComponent(id) + "?" + mask2, { method: "PATCH", body: JSON.stringify(body) });
-}
-function docIdOf(value) {
-  const clean2 = String(value || "").trim().replace(/[/\\#?%*:|"<>]/g, "_");
-  return clean2.slice(0, 400) || "doc";
 }
 
 // workers/jobs/index.ts
@@ -1255,11 +1345,37 @@ var EVERY = ["hourly", "daily", "weekly"];
 var TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 async function tickSchedules(env) {
   const now = Date.now();
-  const rows = await queryEq(env, "tool_schedules", "enabled", true, { limit: 200 });
+  const nowIso = new Date(now).toISOString();
+  let rows = [];
+  try {
+    rows = await queryFieldLte(env, "tool_schedules", "next_run", nowIso, { limit: 200 });
+  } catch {
+    rows = await queryEq(env, "tool_schedules", "enabled", true, { limit: 200 });
+  }
+  if (new Date(now).getUTCMinutes() === 0) {
+    try {
+      const all = await queryEq(env, "tool_schedules", "enabled", true, { limit: 200 });
+      let fixed = 0;
+      for (const row of all) {
+        const id = String(row.id || "");
+        if (!id || fixed >= 25) continue;
+        if (Number.isFinite(Date.parse(String(row.next_run || "")))) continue;
+        const every = EVERY.indexOf(String(row.every)) !== -1 ? String(row.every) : "daily";
+        const at = TIME.test(String(row.at_time)) ? String(row.at_time) : "09:00";
+        try {
+          await patchDoc(env, "tool_schedules", id, { next_run: nextRun(now, every, at, Number(row.weekday)) });
+          fixed++;
+        } catch {
+        }
+      }
+    } catch {
+    }
+  }
   let fired = 0;
   for (const row of rows) {
     const id = String(row.id || "");
     if (!id) continue;
+    if (row && row.enabled === false) continue;
     const due2 = Date.parse(String(row.next_run || ""));
     if (Number.isFinite(due2) && due2 > now) continue;
     const url = safeUrl2(row.params && row.params.url);
@@ -1480,6 +1596,38 @@ async function findBySlug(env, slug) {
   const rows = await queryEq(env, "user_forms", "slug", slug, { limit: 1 });
   return rows[0] || null;
 }
+var AUTO_CREATE_PER_DAY = 20;
+var AUTO_CREATE_PER_IP = 5;
+var FIELD_LABELS = {
+  name: "\u0627\u0644\u0627\u0633\u0645",
+  phone: "\u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644",
+  mobile: "\u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644",
+  order: "\u0627\u0644\u0637\u0644\u0628",
+  note: "\u0645\u0644\u0627\u062D\u0638\u0627\u062A",
+  notes: "\u0645\u0644\u0627\u062D\u0638\u0627\u062A",
+  message: "\u0627\u0644\u0631\u0633\u0627\u0644\u0629",
+  email: "\u0627\u0644\u0625\u064A\u0645\u064A\u0644",
+  address: "\u0627\u0644\u0639\u0646\u0648\u0627\u0646",
+  city: "\u0627\u0644\u0645\u062F\u064A\u0646\u0629",
+  date: "\u0627\u0644\u062A\u0627\u0631\u064A\u062E",
+  time: "\u0627\u0644\u0645\u064A\u0639\u0627\u062F",
+  qty: "\u0627\u0644\u0643\u0645\u064A\u0629",
+  total: "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A",
+  product: "\u0627\u0644\u0645\u0646\u062A\u062C"
+};
+function fieldsFromBody(body) {
+  const out = [];
+  for (const raw of Object.keys(body)) {
+    if (out.length >= 12) break;
+    if (raw === "action" || raw === "slug") continue;
+    const key = String(raw).replace(/[^a-z0-9_]/gi, "").slice(0, 40);
+    if (!key) continue;
+    const lower = key.toLowerCase();
+    const type = lower.indexOf("email") > -1 ? "email" : lower.indexOf("phone") > -1 || lower === "mobile" || lower === "tel" ? "tel" : "text";
+    out.push({ key, label: FIELD_LABELS[lower] || key, type, required: false });
+  }
+  return out;
+}
 async function forms(req, env, ctx) {
   if (req.method === "OPTIONS") return preflight();
   const url = new URL(req.url);
@@ -1514,8 +1662,25 @@ async function forms(req, env, ctx) {
   if (action === "submit") {
     const slug = cleanSlug(body.slug);
     if (!slug) return formPosted ? html(formPage({ name: "\u0627\u0644\u0641\u0648\u0631\u0645", slug: "", fields: [] }, "\u0645\u0641\u064A\u0634 \u0641\u0648\u0631\u0645 \u0628\u0627\u0644\u0644\u064A\u0646\u0643 \u062F\u0647."), 404) : json({ error: "missing_slug" }, 400);
-    const form = await findBySlug(env, slug);
-    if (!form) return formPosted ? html(formPage({ name: "\u0627\u0644\u0641\u0648\u0631\u0645", slug: "", fields: [] }, "\u0645\u0641\u064A\u0634 \u0641\u0648\u0631\u0645 \u0628\u0627\u0644\u0644\u064A\u0646\u0643 \u062F\u0647."), 404) : json({ error: "not_found" }, 404);
+    let form = await findBySlug(env, slug);
+    if (!form) {
+      const owner = String(env.OWNER_APP_UID || "");
+      if (!owner) return formPosted ? html(formPage({ name: "\u0627\u0644\u0641\u0648\u0631\u0645", slug: "", fields: [] }, "\u0645\u0641\u064A\u0634 \u0641\u0648\u0631\u0645 \u0628\u0627\u0644\u0644\u064A\u0646\u0643 \u062F\u0647."), 404) : json({ error: "not_found" }, 404);
+      const dayCap = await hit(env, { scope: "form_auto_day", id: "day", windowSec: 86400, max: AUTO_CREATE_PER_DAY });
+      const ipCap = await hit(env, { scope: "form_auto_ip", id: ctx.ip, windowSec: 3600, max: AUTO_CREATE_PER_IP });
+      if (!dayCap.allowed || !ipCap.allowed) {
+        return formPosted ? html(formPage({ name: "\u0627\u0644\u0641\u0648\u0631\u0645", slug: "", fields: [] }, "\u0645\u0641\u064A\u0634 \u0641\u0648\u0631\u0645 \u0628\u0627\u0644\u0644\u064A\u0646\u0643 \u062F\u0647."), 404) : json({ error: "not_found" }, 404);
+      }
+      form = await createDoc(env, "user_forms", {
+        user_id: owner,
+        name: "\u0641\u0648\u0631\u0645 " + slug,
+        slug,
+        fields: fieldsFromBody(body),
+        is_open: true,
+        auto_created: true,
+        created_at: nowISO()
+      });
+    }
     const name = String(form.name || "");
     const fields = Array.isArray(form.fields) ? form.fields : [];
     if (form.is_open !== true) return formPosted ? html(formPage({ name, slug: "", fields: [] }, "\u0627\u0644\u0641\u0648\u0631\u0645 \u0645\u0642\u0641\u0648\u0644 \u2014 \u0645\u0634 \u0628\u064A\u0627\u062E\u062F \u0631\u062F\u0648\u062F."), 403) : json({ error: "form_closed" }, 403);
@@ -1796,6 +1961,10 @@ async function site(req, env, ctx) {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": isPublic ? "public, max-age=60" : "private, no-store",
+        /* الصفحة بتشتغل في أصل معزول (opaque origin): السكربتات بتشتغل، لكن
+           الصفحة مش بتشوف localStorage ولا كوكيز أصل اللوحة، فتوكن الجلسة
+           (core.sb.session) مايتقراش من صفحة منشورة. */
+        "Content-Security-Policy": "sandbox allow-scripts allow-popups allow-forms allow-modals",
         "Access-Control-Allow-Origin": "*",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer"
@@ -2003,6 +2172,7 @@ async function push(req, env, ctx) {
     return json({ ok: true });
   }
   if (action === "subscribe") {
+    if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
     const p256dh = cleanKey(body.p256dh || body.keys && body.keys.p256dh);
     const auth = cleanKey(body.auth || body.keys && body.keys.auth);
     if (!p256dh || !auth) return json({ error: "bad_keys" }, 400);
@@ -2025,6 +2195,7 @@ var API = "https://api.cloudflare.com/client/v4";
 var NAME_RE = /^site-[a-z0-9-]{2,30}$/;
 var MAX_HTML2 = 5e5;
 var PER_HOUR = 10;
+var PER_HOUR_PER_IP = 30;
 var CLOUDFLARE_ENABLED = false;
 var GH_OWNER = "yy01035336255-svg";
 var GH_REPO = "core";
@@ -2289,12 +2460,21 @@ async function cfPublish(req, env, ctx) {
   if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
-  const owner = String(env.OWNER_APP_UID || "").trim();
-  if (owner && ctx.uid !== owner) return json({ error: "owner_only" }, 403);
+  const ownerAppUid = String(env.OWNER_APP_UID || "").trim();
+  if (!ownerAppUid) return json({ error: "owner_not_configured", hint: "OWNER_APP_UID \u0645\u0634 \u0645\u062A\u0638\u0628\u0637 \u0641\u064A \u0627\u0644\u0640worker" }, 503);
+  const ownerEmail3 = String(env.OWNER_EMAIL || "").toLowerCase().trim();
+  const serviceUid = String(env.WORKER_UID || "").trim();
+  if (!ownerEmail3 && !serviceUid) return json({ error: "owner_not_configured", hint: "OWNER_EMAIL \u0648WORKER_UID \u0645\u0634 \u0645\u062A\u0638\u0628\u0637\u064A\u0646" }, 503);
+  const caller2 = ctx.user || null;
+  const isOwner = !!caller2 && !!ownerEmail3 && caller2.email === ownerEmail3 && caller2.emailVerified === true;
+  const isService = !!caller2 && !!serviceUid && caller2.uid === serviceUid;
+  if (!isOwner && !isService) return json({ error: "owner_only", hint: "\u0627\u0644\u0646\u0634\u0631 \u0644\u062D\u0633\u0627\u0628 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629 \u0628\u0633" }, 403);
   const token = String(env.CF_PAGES_TOKEN || env.CLOUDFLARE_API_TOKEN || "").trim();
   if (!token) return json({ error: "not_configured", hint: "CF_PAGES_TOKEN \u0645\u0634 \u0645\u062A\u0638\u0628\u0637 \u0641\u064A \u0623\u0633\u0631\u0627\u0631 \u0627\u0644\u0640worker" }, 503);
   const limited2 = await hit(env, { scope: "cf_publish", id: ctx.uid, windowSec: 3600, max: PER_HOUR });
   if (!limited2.allowed) return tooMany(limited2.retryAfter);
+  const perIp = await hit(env, { scope: "cf_publish_ip", id: ctx.ip || "unknown", windowSec: 3600, max: PER_HOUR_PER_IP });
+  if (!perIp.allowed) return tooMany(perIp.retryAfter);
   const body = await readJson(req);
   const account = String(env.CF_ACCOUNT_ID || body.account || "").trim();
   const name = cleanName2(body.name);
@@ -33375,10 +33555,10 @@ var node314 = {
       payload.type = "text";
       payload.text = { body: text2, preview_url: p.previewUrl !== false };
     } else {
-      var mediaUrl = String(template(p.mediaUrl, scope) || "").trim();
-      if (!/^https?:\/\//i.test(mediaUrl)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
+      var mediaUrl2 = String(template(p.mediaUrl, scope) || "").trim();
+      if (!/^https?:\/\//i.test(mediaUrl2)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
       payload.type = mode;
-      payload[mode] = { link: mediaUrl };
+      payload[mode] = { link: mediaUrl2 };
       if (mode !== "audio") {
         var cap = template(p.caption || "", scope);
         if (String(cap || "").trim()) payload[mode].caption = cap;
@@ -33717,10 +33897,10 @@ var node316 = {
         message.text = text2;
       }
     } else {
-      var mediaUrl = String(template(p.mediaUrl, scope) || "").trim();
-      if (!/^https?:\/\//i.test(mediaUrl)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
+      var mediaUrl2 = String(template(p.mediaUrl, scope) || "").trim();
+      if (!/^https?:\/\//i.test(mediaUrl2)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
       var type = mode === "image" ? "image" : mode === "video" ? "video" : "file";
-      message.attachment = { type, payload: { url: mediaUrl, is_reusable: true } };
+      message.attachment = { type, payload: { url: mediaUrl2, is_reusable: true } };
     }
     var payload = { recipient: { id: psid }, messaging_type: "RESPONSE", message };
     if (p.tag) payload.tag = String(p.tag);
@@ -36579,10 +36759,10 @@ var node341 = {
     var form = new URLSearchParams();
     form.set("text", text2);
     if (p.mode === "image" || p.mode === "video") {
-      var mediaUrl = String(template(p.mediaUrl, scope) || "").trim();
-      if (!/^https?:\/\//i.test(mediaUrl)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
+      var mediaUrl2 = String(template(p.mediaUrl, scope) || "").trim();
+      if (!/^https?:\/\//i.test(mediaUrl2)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
       form.set("media_type", p.mode === "video" ? "VIDEO" : "IMAGE");
-      form.set(p.mode === "video" ? "video_url" : "image_url", mediaUrl);
+      form.set(p.mode === "video" ? "video_url" : "image_url", mediaUrl2);
     } else {
       form.set("media_type", "TEXT");
     }
@@ -36882,8 +37062,8 @@ var node344 = {
     if (!token) return fail("\u062A\u0648\u0643\u0646 Snapchat \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     if (!p.adAccountId) return fail("\u0645\u0639\u0631\u0651\u0641 \u062D\u0633\u0627\u0628 \u0627\u0644\u0625\u0639\u0644\u0627\u0646\u0627\u062A \u0645\u0637\u0644\u0648\u0628");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
-    var mediaUrl = String(template(p.mediaUrl, scope) || "").trim();
-    if (!/^https?:\/\//i.test(mediaUrl)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
+    var mediaUrl2 = String(template(p.mediaUrl, scope) || "").trim();
+    if (!/^https?:\/\//i.test(mediaUrl2)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0637\u0644\u0648\u0628 \u0648\u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 http(s)");
     var headers = { "Content-Type": "application/json", Authorization: "Bearer " + token };
     var acct = encodeURIComponent(String(p.adAccountId));
     var up = await httpCall(ctx, {
@@ -36894,7 +37074,7 @@ var node344 = {
         media: [{
           name: String(p.name || "automation-media").slice(0, 100),
           type: p.mediaType === "VIDEO" ? "VIDEO" : "IMAGE",
-          download_link: mediaUrl
+          download_link: mediaUrl2
         }]
       }),
       timeoutMs: 6e4
@@ -44642,6 +44822,139 @@ var KEY_SERVICES = [
     }
   },
   {
+    id: "facebook",
+    name: "\u0641\u064A\u0633\u0628\u0648\u0643 (\u0635\u0641\u062D\u0629)",
+    what: "\u0646\u0634\u0631 \u0639\u0644\u0649 \u0635\u0641\u062D\u0629 \u0641\u064A\u0633\u0628\u0648\u0643 \u2014 \u0639\u064F\u0642\u062F \u0627\u0644\u0623\u062A\u0645\u062A\u0629",
+    tools: 4,
+    fields: [
+      { key: "token", label: "Page Access Token", hint: "\u062A\u0648\u0643\u0646 \u0627\u0644\u0635\u0641\u062D\u0629\u060C \u0645\u0634 \u062A\u0648\u0643\u0646 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645", required: true },
+      { key: "page_id", label: "Page ID", hint: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0628\u064A\u062A\u062D\u0642\u0642 \u0645\u0646\u0647 \u0644\u0648 \u0645\u0648\u062C\u0648\u062F", required: false }
+    ],
+    test: async (v) => {
+      const r = await call2("https://graph.facebook.com/v21.0/me?fields=id,name&access_token=" + encodeURIComponent(v.token || ""));
+      if (r.ok && r.body && r.body.id) {
+        const wanted = String(v.page_id || "").trim();
+        if (wanted && wanted !== String(r.body.id)) return { ok: false, error: "\u0627\u0644\u062A\u0648\u0643\u0646 \u0634\u063A\u0627\u0644 \u0628\u0633 \u0644\u0635\u0641\u062D\u0629 \u062A\u0627\u0646\u064A\u0629 (" + String(r.body.name || r.body.id) + ") \u2014 \u0631\u0627\u062C\u0639 Page ID" };
+        return { ok: true, account: String(r.body.name || r.body.id) };
+      }
+      return { ok: false, error: arabicError(r.status, r.body, "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0634\u063A\u0627\u0644") };
+    }
+  },
+  {
+    id: "instagram",
+    name: "\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 (\u062D\u0633\u0627\u0628 \u0623\u0639\u0645\u0627\u0644)",
+    what: "\u0646\u0634\u0631 \u0639\u0644\u0649 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u2014 \u0639\u064F\u0642\u062F \u0627\u0644\u0623\u062A\u0645\u062A\u0629",
+    tools: 5,
+    fields: [
+      { key: "token", label: "Access Token", hint: "\u062A\u0648\u0643\u0646 \u062D\u0633\u0627\u0628 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 (\u0646\u0641\u0633 \u062A\u0648\u0643\u0646 \u0635\u0641\u062D\u0629 \u0641\u064A\u0633\u0628\u0648\u0643 \u0627\u0644\u0645\u0631\u0628\u0648\u0637\u0629)", required: true },
+      { key: "ig_id", label: "Instagram User ID", hint: "\u0645\u0639\u0631\u0651\u0641 \u062D\u0633\u0627\u0628 \u0627\u0644\u0623\u0639\u0645\u0627\u0644\u060C \u0645\u0646 Graph API Explorer", required: true }
+    ],
+    test: async (v) => {
+      const id = String(v.ig_id || "").trim();
+      if (!/^\d{5,}$/.test(id)) return { ok: false, error: "Instagram User ID \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0623\u0631\u0642\u0627\u0645" };
+      const r = await call2("https://graph.facebook.com/v21.0/" + encodeURIComponent(id) + "?fields=username,account_type&access_token=" + encodeURIComponent(v.token || ""));
+      if (r.ok && r.body && r.body.id) return { ok: true, account: "@" + String(r.body.username || id) };
+      return { ok: false, error: arabicError(r.status, r.body, "\u0627\u0644\u062A\u0648\u0643\u0646 \u0623\u0648 \u0627\u0644\u0640ID \u0645\u0634 \u0634\u063A\u0627\u0644") };
+    }
+  },
+  {
+    id: "tiktok",
+    name: "\u062A\u064A\u0643 \u062A\u0648\u0643",
+    what: "\u0646\u0634\u0631 \u0641\u064A\u062F\u064A\u0648 \u2014 \u0639\u064F\u0642\u062F \u0627\u0644\u0623\u062A\u0645\u062A\u0629",
+    tools: 3,
+    fields: [
+      { key: "token", label: "Access Token", hint: "\u062A\u0648\u0643\u0646 \u0645\u0633\u062A\u062E\u062F\u0645 \u0628\u0635\u0644\u0627\u062D\u064A\u0629 video.publish", required: true },
+      { key: "open_id", label: "Open ID", hint: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A \u2014 \u0628\u064A\u062A\u062D\u0642\u0642 \u0645\u0646\u0647 \u0644\u0648 \u0645\u0648\u062C\u0648\u062F", required: false }
+    ],
+    test: async (v) => {
+      const r = await call2("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username", {
+        headers: { Authorization: "Bearer " + (v.token || "") }
+      });
+      const errCode = String(r.body && r.body.error && r.body.error.code || "ok");
+      if (r.ok && errCode === "ok" && r.body && r.body.data && r.body.data.user) {
+        const user = r.body.data.user;
+        const wanted = String(v.open_id || "").trim();
+        if (wanted && wanted !== String(user.open_id || "")) return { ok: false, error: "\u0627\u0644\u062A\u0648\u0643\u0646 \u0634\u063A\u0627\u0644 \u0628\u0633 \u0644\u062D\u0633\u0627\u0628 \u062A\u0627\u0646\u064A \u2014 \u0631\u0627\u062C\u0639 Open ID" };
+        return { ok: true, account: String(user.display_name || user.username || user.open_id) };
+      }
+      return { ok: false, error: arabicError(r.status, r.body, "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0634\u063A\u0627\u0644") };
+    }
+  },
+  {
+    id: "youtube",
+    name: "\u064A\u0648\u062A\u064A\u0648\u0628",
+    what: "\u0631\u0641\u0639 \u0641\u064A\u062F\u064A\u0648 \u2014 \u0639\u064F\u0642\u062F \u0627\u0644\u0623\u062A\u0645\u062A\u0629",
+    tools: 3,
+    fields: [
+      { key: "token", label: "Access Token", hint: "ya29... \u2014 \u0628\u064A\u062E\u0644\u0635 \u0628\u0639\u062F \u0633\u0627\u0639\u0629\u060C \u0633\u064A\u0628 \u0627\u0644\u0628\u0627\u0642\u064A \u0641\u0627\u0636\u064A \u0644\u0648 \u0645\u0634 \u0639\u0646\u062F\u0643 refresh", required: false },
+      { key: "refresh_token", label: "Refresh Token", hint: "\u0627\u0644\u0623\u0641\u0636\u0644: \u0628\u064A\u0647 \u0646\u062C\u062F\u0651\u062F \u0627\u0644\u062A\u0648\u0643\u0646 \u0644\u0648\u062D\u062F\u0647 \u0642\u0628\u0644 \u0643\u0644 \u062A\u0634\u063A\u064A\u0644", required: false },
+      { key: "client_id", label: "Client ID", hint: "\u0645\u0646 Google Cloud \u2192 OAuth client", required: false },
+      { key: "client_secret", label: "Client Secret", required: false }
+    ],
+    test: async (v) => {
+      let token = String(v.token || "").trim();
+      if (v.refresh_token && v.client_id && v.client_secret) {
+        const body = new URLSearchParams({
+          client_id: v.client_id,
+          client_secret: v.client_secret,
+          refresh_token: v.refresh_token,
+          grant_type: "refresh_token"
+        });
+        const fresh = await call2("https://oauth2.googleapis.com/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: body.toString()
+        });
+        if (!fresh.ok || !fresh.body || !fresh.body.access_token) {
+          return { ok: false, error: arabicError(fresh.status, fresh.body, "Refresh Token \u0645\u0631\u0641\u0648\u0636 \u2014 \u0644\u0627\u0632\u0645 \u062A\u0648\u0627\u0641\u0642 \u062C\u062F\u064A\u062F \u0645\u0646 \u062D\u0633\u0627\u0628 \u062C\u0648\u062C\u0644") };
+        }
+        token = String(fresh.body.access_token);
+      }
+      if (!token) return { ok: false, error: "\u0645\u062D\u062A\u0627\u062C Access Token \u0623\u0648 Refresh Token \u0645\u0639 Client ID \u0648Secret" };
+      const r = await call2("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", {
+        headers: { Authorization: "Bearer " + token }
+      });
+      if (r.ok && r.body && Array.isArray(r.body.items) && r.body.items.length) {
+        return { ok: true, account: String((r.body.items[0].snippet || {}).title || "\u0642\u0646\u0627\u0629 \u064A\u0648\u062A\u064A\u0648\u0628") };
+      }
+      if (r.ok) return { ok: false, error: "\u0627\u0644\u062A\u0648\u0643\u0646 \u0634\u063A\u0627\u0644 \u0628\u0633 \u0627\u0644\u062D\u0633\u0627\u0628 \u062F\u0647 \u0645\u0634 \u0639\u0644\u064A\u0647 \u0642\u0646\u0627\u0629 \u064A\u0648\u062A\u064A\u0648\u0628" };
+      return { ok: false, error: arabicError(r.status, r.body, "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0634\u063A\u0627\u0644") };
+    }
+  },
+  {
+    id: "linkedin",
+    name: "\u0644\u064A\u0646\u0643\u062F\u0625\u0646",
+    what: "\u0646\u0634\u0631 \u0628\u0648\u0633\u062A \u2014 \u0639\u064F\u0642\u062F \u0627\u0644\u0623\u062A\u0645\u062A\u0629",
+    tools: 3,
+    fields: [
+      { key: "token", label: "Access Token", hint: "\u0628\u0635\u0644\u0627\u062D\u064A\u0629 w_member_social", required: true }
+    ],
+    test: async (v) => {
+      const r = await call2("https://api.linkedin.com/v2/userinfo", { headers: { Authorization: "Bearer " + (v.token || "") } });
+      if (r.ok && r.body && (r.body.sub || r.body.name)) return { ok: true, account: String(r.body.name || r.body.sub) };
+      return { ok: false, error: arabicError(r.status, r.body, "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0634\u063A\u0627\u0644") };
+    }
+  },
+  {
+    id: "bluesky",
+    name: "\u0628\u0644\u0648\u0633\u0643\u0627\u064A",
+    what: "\u0646\u0634\u0631 \u0628\u0648\u0633\u062A \u2014 \u0639\u064F\u0642\u062F \u0627\u0644\u0623\u062A\u0645\u062A\u0629",
+    tools: 2,
+    fields: [
+      { key: "identifier", label: "\u0627\u0644\u0647\u0627\u0646\u062F\u0644", hint: "name.bsky.social", required: true },
+      { key: "app_password", label: "App Password", hint: "\u0645\u0646 Settings \u2192 App Passwords (\u0645\u0634 \u0628\u0627\u0633\u0648\u0631\u062F \u0627\u0644\u062D\u0633\u0627\u0628)", required: true }
+    ],
+    test: async (v) => {
+      const r = await call2("https://bsky.social/xrpc/com.atproto.server.createSession", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: v.identifier || "", password: v.app_password || "" })
+      });
+      if (r.ok && r.body && r.body.did) return { ok: true, account: "@" + String(r.body.handle || v.identifier) };
+      return { ok: false, error: arabicError(r.status, r.body, "\u0627\u0644\u0647\u0627\u0646\u062F\u0644 \u0623\u0648 App Password \u0645\u0634 \u0634\u063A\u0627\u0644") };
+    }
+  },
+  {
     id: "cloudflare",
     name: "Cloudflare",
     what: "\u0633\u064A\u0631\u0641\u0631\u0627\u062A \u0648workers (\u0663\u0660 \u0623\u062F\u0627\u0629)",
@@ -44872,6 +45185,61 @@ async function writeState(env, next) {
   delete row.id;
   row.updated_at = nowISO();
   await putDoc(env, COLL, DOC, row);
+}
+var KEY_ENV = {
+  facebook: { token: "facebookToken" },
+  instagram: { token: "instagramToken" },
+  x: { token: "xToken" },
+  linkedin: { token: "linkedinToken" },
+  tiktok: { token: "tiktokToken" },
+  youtube: { token: "googleToken" },
+  whatsapp: { token: "whatsappToken", phone_id: "whatsappPhoneId" },
+  telegram: { token: "telegramToken" },
+  bluesky: { identifier: "blueskyHandle", app_password: "blueskyPassword" }
+};
+async function freshGoogleToken(values) {
+  const token = String(values.token || "").trim();
+  const refresh = String(values.refresh_token || "").trim();
+  const clientId = String(values.client_id || "").trim();
+  const clientSecret = String(values.client_secret || "").trim();
+  if (!refresh || !clientId || !clientSecret) return token;
+  try {
+    const body = new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refresh,
+      grant_type: "refresh_token"
+    });
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    });
+    const data = await res.json().catch(() => null);
+    const next = String(data && data.access_token || "").trim();
+    return next || token;
+  } catch {
+    return token;
+  }
+}
+async function savedSecrets(env) {
+  const out = {};
+  const state = await readState(env);
+  const saved = state && state.keys || {};
+  for (const id of Object.keys(saved)) {
+    const map = KEY_ENV[id];
+    const row = saved[id];
+    if (!map || !row || !row.secret) continue;
+    const values = await unseal(env, row.secret);
+    if (!values || typeof values !== "object") continue;
+    const flat = values;
+    const token = id === "youtube" ? await freshGoogleToken(flat) : String(flat.token || "");
+    for (const field of Object.keys(map)) {
+      const value = field === "token" ? token : String(flat[field] || "").trim();
+      if (value) out[map[field]] = value;
+    }
+  }
+  return out;
 }
 async function agentPaused(env) {
   const state = await readState(env);
@@ -45314,11 +45682,18 @@ function nextDueAt(schedule, now = /* @__PURE__ */ new Date()) {
   return new Date(now.getTime() + minutesAhead * 60 * 1e3).toISOString();
 }
 async function executeAndStore(env, uid, workflowId, source, input) {
+  let secrets = {};
+  try {
+    secrets = await savedSecrets(env);
+  } catch {
+    secrets = {};
+  }
   const run = await runWorkflow(source, {
     input,
     workflowId,
     registry: REGISTRY,
     fetchImpl: safeRequest,
+    env: secrets,
     limits: { maxRunMs: 4e4 }
   });
   const stored = trimRunForStorage(run);
@@ -45361,7 +45736,7 @@ async function runDueAutomations(env) {
   const now = Date.now();
   let rows = [];
   try {
-    rows = await listDocs(env, WORKFLOWS, { limit: 400 });
+    rows = await queryEq(env, WORKFLOWS, "schedule.enabled", true, { limit: 400 });
   } catch {
     return 0;
   }
@@ -45583,6 +45958,23 @@ function slotOf(id) {
   for (let i = 0; i < id.length; i++) sum = (sum * 31 + id.charCodeAt(i)) % 3600;
   return sum;
 }
+var DUE_KEYS = "due_keys";
+var STATE_COLL = "almostashar_state";
+var READY_DOC = "slots_ready";
+function hhmm(hour, minute) {
+  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+}
+function dueKeysOf(id) {
+  const slot = slotOf(id);
+  const blocks = 24 / EVERY_HOURS;
+  const block = Math.floor(slot / 60) % blocks;
+  const minute = slot % 60;
+  const keys = [];
+  for (let hour = 0; hour < 24; hour++) {
+    if (Math.floor(hour / EVERY_HOURS) === block) keys.push(hhmm(hour, minute));
+  }
+  return keys;
+}
 function due(row, now) {
   if (row.active === false || row.archived) return false;
   const id = String(row.id || "");
@@ -45600,9 +45992,58 @@ function freshSentences(before, after) {
   return (fresh.length ? fresh.join(" ") : after).slice(0, 500);
 }
 async function runAlmostasharChecks(env, max = MAX_PER_RUN) {
-  const rows = await listDocs(env, "almostashar_watch", { max: 500 });
-  if (!rows.length) return { due: 0, checked: 0, changed: 0 };
   const now = /* @__PURE__ */ new Date();
+  const current = hhmm(now.getUTCHours(), now.getUTCMinutes());
+  let rows = [];
+  let ready2 = false;
+  try {
+    const flag = await getDoc(env, STATE_COLL, READY_DOC);
+    ready2 = !!(flag && flag.ready === true);
+  } catch {
+    ready2 = false;
+  }
+  if (ready2) {
+    if (now.getUTCMinutes() === 0) {
+      rows = await listDocs(env, "almostashar_watch", { max: 500 });
+      let fixed = 0;
+      for (const row of rows) {
+        if (row && Array.isArray(row[DUE_KEYS])) continue;
+        const id = String(row && row.id || "");
+        if (!id || fixed >= 25) continue;
+        try {
+          await patchDoc(env, "almostashar_watch", id, { [DUE_KEYS]: dueKeysOf(id) });
+          fixed++;
+        } catch {
+        }
+      }
+    } else {
+      rows = await queryArrayContains(env, "almostashar_watch", DUE_KEYS, current, { limit: 100 });
+    }
+  } else {
+    rows = await listDocs(env, "almostashar_watch", { max: 500 });
+    let fixed = 0;
+    let missing = 0;
+    for (const row of rows) {
+      if (!row) continue;
+      const id = String(row.id || "");
+      if (!id) continue;
+      if (Array.isArray(row[DUE_KEYS])) continue;
+      missing++;
+      if (fixed >= 25) continue;
+      try {
+        await patchDoc(env, "almostashar_watch", id, { [DUE_KEYS]: dueKeysOf(id) });
+        fixed++;
+      } catch {
+      }
+    }
+    if (!missing) {
+      try {
+        await patchDoc(env, STATE_COLL, READY_DOC, { ready: true, at: nowISO() });
+      } catch {
+      }
+    }
+  }
+  if (!rows.length) return { due: 0, checked: 0, changed: 0 };
   const dueRows = rows.filter((row) => due(row, now)).slice(0, max);
   let checked = 0;
   let changed = 0;
@@ -45928,6 +46369,9 @@ async function deliver(path, req, ctx) {
   const headers = baseHeaders();
   headers.set("Content-Type", type);
   headers.set("Cache-Control", cacheControlFor(path));
+  if (path.indexOf("files/published/") === 0) {
+    headers.set("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-forms allow-modals");
+  }
   const body = req.method === "HEAD" ? null : upstream.body;
   return new Response(body, { status: 200, headers });
 }
@@ -46063,6 +46507,15 @@ async function readDoc(env, coll, id) {
     return null;
   }
 }
+async function readDocStrict(env, coll, id) {
+  try {
+    const doc = await fsJson(env, "/" + coll + "/" + docIdOf(id));
+    return doc ? docToRow(doc) : null;
+  } catch (error) {
+    if (Number(error && error.status || 0) === 404) return null;
+    throw error;
+  }
+}
 async function listAll(env, coll) {
   try {
     const body = await fsJson(env, "/" + coll + "?pageSize=300");
@@ -46095,31 +46548,67 @@ function bearerOf(req) {
 function accessIndexId(hash) {
   return "h_" + String(hash || "").slice(0, 60);
 }
-async function resolveCaller(req, env, ctx) {
+var ACCESS_CACHE_TTL_MS = 5 * 60 * 1e3;
+var ACCESS_CACHE_MAX = 500;
+var accessCache = /* @__PURE__ */ new Map();
+function accessCacheGet(hash) {
+  const hit2 = accessCache.get(hash);
+  if (!hit2) return null;
+  if (hit2.expires <= Date.now()) {
+    accessCache.delete(hash);
+    return null;
+  }
+  accessCache.delete(hash);
+  accessCache.set(hash, hit2);
+  return hit2.caller;
+}
+function accessCacheSet(hash, caller2) {
+  if (accessCache.size >= ACCESS_CACHE_MAX) {
+    const oldest = accessCache.keys().next();
+    if (!oldest.done) accessCache.delete(oldest.value);
+  }
+  accessCache.set(hash, { caller: caller2, expires: Date.now() + ACCESS_CACHE_TTL_MS });
+}
+function forgetAccessToken(hash) {
+  accessCache.delete(hash);
+}
+function isQuotaError(error) {
+  if (!error) return false;
+  if (Number(error.status || 0) === 429) return true;
+  if (String(error.code || "") === "quota_exhausted") return true;
+  return /quota_exhausted/i.test(String(error.message || ""));
+}
+async function resolveCallerDetailed(req, env, ctx) {
   const bearer = bearerOf(req);
-  if (!bearer) return null;
+  if (!bearer) return { caller: null, lookup: "none" };
   if (isAccessTokenShape(bearer)) {
     const hash = await sha256(bearer.trim());
+    const cached2 = accessCacheGet(hash);
+    if (cached2) return { caller: cached2, lookup: "ok" };
     let rows = [];
+    let readReason = "";
     try {
       rows = await queryEq(env, ACCESS, "hash", hash, { limit: 5 });
     } catch (error) {
+      readReason = isQuotaError(error) ? "quota" : "failed";
       console.error("[tokens] access lookup failed", String(error && error.message || error).slice(0, 240));
     }
     let row = rows.find((item) => item && item.status === "active");
     if (!row) {
       try {
-        const direct = await readDoc(env, ACCESS, accessIndexId(hash));
+        const direct = await readDocStrict(env, ACCESS, accessIndexId(hash));
         if (direct && direct.status === "active" && direct.uid) row = direct;
+        readReason = "";
       } catch (error) {
+        readReason = isQuotaError(error) ? "quota" : "failed";
         console.error("[tokens] access index read failed", String(error && error.message || error).slice(0, 240));
       }
     }
-    if (!row || !row.uid) return null;
+    if (!row || !row.uid) return { caller: null, lookup: readReason || "none" };
     const bump = bumpAccessUse(env, row);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(bump);
     else await bump;
-    return {
+    const found = {
       uid: String(row.uid),
       email: String(row.email || ""),
       name: String(row.name || nameFromEmail(row.email)),
@@ -46128,19 +46617,28 @@ async function resolveCaller(req, env, ctx) {
       emailVerified: true,
       accessId: String(row.id || "")
     };
+    accessCacheSet(hash, found);
+    return { lookup: "ok", caller: found };
   }
   try {
     const user = await verifyFirebaseIdToken(bearer, env.FIREBASE_PROJECT_ID);
     return {
-      uid: user.uid,
-      email: user.email,
-      name: nameFromEmail(user.email),
-      kind: "member",
-      emailVerified: user.emailVerified === true
+      lookup: "ok",
+      caller: {
+        uid: user.uid,
+        email: user.email,
+        name: nameFromEmail(user.email),
+        kind: "member",
+        emailVerified: user.emailVerified === true
+      }
     };
   } catch {
-    return null;
+    return { caller: null, lookup: "none" };
   }
+}
+async function resolveCaller(req, env, ctx) {
+  const found = await resolveCallerDetailed(req, env, ctx);
+  return found.caller;
 }
 async function ensureMember(env, caller2) {
   const id = docIdOf(caller2.uid);
@@ -46183,6 +46681,7 @@ async function issueAccess(env, person, reason) {
     await writeDoc(env, ACCESS, String(row.id), Object.assign({}, row, { status: "revoked", revoked_at: nowISO(), revoked_reason: reason }));
     if (row.hash) {
       await writeDoc(env, ACCESS, accessIndexId(String(row.hash)), Object.assign({}, row, { status: "revoked", revoked_at: nowISO(), revoked_reason: reason }));
+      forgetAccessToken(String(row.hash));
     }
   }
   const token = newAccessToken();
@@ -46645,6 +47144,7 @@ async function tokensRoute(req, env, url) {
       await writeDoc(env, ACCESS, String(item.id), Object.assign({}, item, { status: "revoked", revoked_at: nowISO(), revoked_reason: "member_removed" }));
       if (item.hash) {
         await writeDoc(env, ACCESS, accessIndexId(String(item.hash)), Object.assign({}, item, { status: "revoked", revoked_at: nowISO(), revoked_reason: "member_removed" }));
+        forgetAccessToken(String(item.hash));
       }
     }
     return json({ ok: true, uid, status: "removed" });
@@ -46777,6 +47277,19 @@ async function tokensRoute(req, env, url) {
     return json({ ok: true, grant_id: id, status: "revoked" });
   }
   if (action === "rotate") {
+    const owner = await isOwnerCaller(env, caller2);
+    let allowed = owner || caller2.kind === "access";
+    if (!allowed) {
+      const mine = await queryEq(env, GRANTS, "grantee_uid", caller2.uid, { limit: 100 }).catch(() => []);
+      allowed = mine.some((grant) => grant && grant.status === "approved" && String(grant.owner_uid || "") !== caller2.uid);
+    }
+    if (!allowed) {
+      return json({
+        ok: false,
+        error: "needs_grant",
+        message: "\u062A\u0648\u0643\u0646 \u0627\u0644\u0648\u0635\u0648\u0644 \u0628\u064A\u0635\u062F\u0631 \u0628\u0639\u062F \u0645\u0648\u0627\u0641\u0642\u0629 \u0635\u0627\u062D\u0628 \u0627\u0644\u062A\u0648\u0643\u0646 \u0639\u0644\u0649 \u0637\u0644\u0628\u0643 \u2014 \u0627\u0637\u0644\u0628 \u0627\u0644\u0625\u0630\u0646 \u0627\u0644\u0623\u0648\u0644."
+      }, 403);
+    }
     const token = await issueAccess(env, { uid: caller2.uid, email: caller2.email, name: String(member && member.name || "") }, "rotate");
     return json({ ok: true, access_token: token, access_once: "\u0627\u0644\u062A\u0648\u0643\u0646 \u0627\u0644\u062C\u062F\u064A\u062F \u0628\u064A\u0638\u0647\u0631 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629\u060C \u0648\u0627\u0644\u0642\u062F\u064A\u0645 \u0627\u062A\u0644\u063A\u0649." });
   }
@@ -47288,6 +47801,326 @@ async function ask(req, env, ctx, deps) {
   return json({ error: "not_found" }, 404);
 }
 
+// workers/core/vision.ts
+var VISION_LIMITS = {
+  /* الحد اليومي لكل مستخدم — الرقم ده هو اللي بيظهر على الأداة */
+  perUserPerDay: 20,
+  /* سقف المنصة كلها في اليوم (مفتاح المنصة مجاني) */
+  platformPerDay: 300,
+  /* منع الطرق السريع: ٤ تحويلات في الدقيقة */
+  perUserPerMinute: 4,
+  /* أقصى حجم للصورة بعد التصغير على الجهاز */
+  maxImageBytes: 4 * 1024 * 1024,
+  maxHint: 400,
+  maxTokens: 16384,
+  timeoutMs: 75e3
+};
+var VISION_MODELS = ["gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+var IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
+var VISION_SYSTEM = [
+  "\u0627\u0646\u062A \u0628\u062A\u062D\u0648\u0651\u0644 \u0635\u0648\u0631\u0629 \u062A\u0635\u0645\u064A\u0645 \u0623\u0648 \u0633\u0643\u0631\u064A\u0646 \u0634\u0648\u062A \u0625\u0644\u0649 \u0643\u0648\u062F HTML \u0634\u063A\u0627\u0644.",
+  "\u0631\u062C\u0651\u0639 \u0645\u0644\u0641 HTML \u0648\u0627\u062D\u062F \u0628\u0633: \u064A\u0628\u062F\u0623 \u0628\u0640<!doctype html> \u0648\u064A\u0646\u062A\u0647\u064A \u0628\u0640</html>.",
+  "CSS \u062C\u0648\u0647 <style> \u0648JavaScript \u062C\u0648\u0647 <script> \u2014 \u0645\u0641\u064A\u0634 \u0645\u0644\u0641\u0627\u062A \u062E\u0627\u0631\u062C\u064A\u0629 \u0648\u0645\u0641\u064A\u0634 \u0645\u0643\u062A\u0628\u0627\u062A \u0645\u0646 CDN \u0648\u0645\u0641\u064A\u0634 \u0635\u0648\u0631 \u0645\u0646 \u0627\u0644\u0646\u062A.",
+  "\u0627\u0633\u062A\u062E\u062F\u0645 \u0625\u064A\u0645\u0648\u062C\u064A \u0623\u0648 SVG \u062C\u0648\u0647 \u0627\u0644\u0645\u0644\u0641 \u0628\u062F\u0644 \u0623\u064A \u0635\u0648\u0631\u0629 \u062E\u0627\u0631\u062C\u064A\u0629.",
+  "\u0642\u0644\u0651\u062F \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0632\u064A \u0645\u0627 \u0647\u0648: \u0646\u0641\u0633 \u0627\u0644\u062A\u0631\u062A\u064A\u0628\u060C \u0646\u0641\u0633 \u0627\u0644\u0623\u0644\u0648\u0627\u0646\u060C \u0646\u0641\u0633 \u0627\u0644\u0646\u0635\u0648\u0635\u060C \u0646\u0641\u0633 \u0627\u0644\u0645\u0633\u0627\u0641\u0627\u062A\u060C \u0648\u0646\u0641\u0633 \u0627\u0644\u0645\u062D\u0627\u0630\u0627\u0629.",
+  "\u0644\u0648 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0639\u0631\u0628\u064A \u0627\u0643\u062A\u0628\u0647 RTL \u0648\u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0632\u064A \u0645\u0627 \u0647\u0648 \u0645\u0643\u062A\u0648\u0628 \u0628\u0627\u0644\u062D\u0631\u0641.",
+  "\u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0643\u0644\u0647\u0627 \u0644\u0627\u062A\u064A\u0646\u064A\u0629 (0-9) \u0645\u0634 \u0639\u0631\u0628\u064A\u0629-\u0647\u0646\u062F\u064A\u0629.",
+  "\u062E\u0644\u0651\u064A\u0647 \u0645\u0648\u0628\u0627\u064A\u0644 \u0623\u0648\u0644\u0627\u064B \u0648\u064A\u0634\u062A\u063A\u0644 \u0639\u0644\u0649 \u0634\u0627\u0634\u0629 360 \u0628\u0643\u0633\u0644.",
+  "\u0623\u064A \u0632\u0631\u0627\u0631 \u0623\u0648 \u0644\u064A\u0646\u0643 \u0641\u064A \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0644\u0627\u0632\u0645 \u064A\u0634\u062A\u063A\u0644 \u0641\u0639\u0644\u064B\u0627 \u0623\u0648 \u064A\u062A\u0634\u0627\u0644 \u2014 \u0645\u0641\u064A\u0634 \u0639\u0646\u0635\u0631 \u0628\u0644\u0627 \u0648\u0638\u064A\u0641\u0629.",
+  "\u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0634\u0631\u062D \u062D\u0648\u0627\u0644\u064A\u0646 \u0627\u0644\u0643\u0648\u062F \u0648\u0645\u0646 \u063A\u064A\u0631 ```."
+].join(" ");
+function buildPrompt(hint) {
+  const extra = String(hint || "").trim().slice(0, VISION_LIMITS.maxHint);
+  const lines4 = [
+    "\u062D\u0648\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u062F\u064A \u0644\u0635\u0641\u062D\u0629 HTML \u0648\u0627\u062D\u062F\u0629 \u0643\u0627\u0645\u0644\u0629 \u0628\u0646\u0641\u0633 \u0627\u0644\u0634\u0643\u0644.",
+    "\u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 \u0635\u0641\u062D\u0629 \u0643\u0627\u0645\u0644\u0629 \u062A\u0634\u062A\u063A\u0644 \u0644\u0645\u0627 \u062A\u0641\u062A\u062D \u0644\u0648\u062D\u062F\u0647\u0627 \u0641\u064A \u0627\u0644\u0645\u062A\u0635\u0641\u062D."
+  ];
+  if (extra) lines4.push("\u0645\u0644\u0627\u062D\u0638\u0629 \u0645\u0646 \u0635\u0627\u062D\u0628 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0644\u0627\u0632\u0645 \u062A\u0644\u062A\u0632\u0645 \u0628\u064A\u0647\u0627: " + extra);
+  return lines4.join("\n");
+}
+function parseDataUrl(value) {
+  const raw = String(value || "").replace(/\s+/g, "");
+  if (!raw) return null;
+  const match = raw.match(/^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) return null;
+  const mime = String(match[1]).toLowerCase();
+  if (IMAGE_MIMES.indexOf(mime) === -1) return null;
+  const b6411 = match[2];
+  if (!b6411) return null;
+  return { mime, b64: b6411 };
+}
+function bytesOfBase64(b6411) {
+  const clean2 = String(b6411 || "").replace(/=+$/, "");
+  return Math.floor(clean2.length * 3 / 4);
+}
+function extractCode(text2) {
+  let out = String(text2 || "").trim();
+  if (!out) return "";
+  out = out.replace(/^```(?:html|HTML)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const lower = out.toLowerCase();
+  const start = lower.indexOf("<!doctype");
+  const startHtml = lower.indexOf("<html");
+  let from = -1;
+  if (start > -1) from = start;
+  else if (startHtml > -1) from = startHtml;
+  else {
+    const any = out.indexOf("<");
+    from = any > -1 ? any : -1;
+  }
+  if (from > 0) out = out.slice(from);
+  const endTag = out.toLowerCase().lastIndexOf("</html>");
+  if (endTag > -1) out = out.slice(0, endTag + 7);
+  return out.trim();
+}
+function isUsableCode(code) {
+  const value = String(code || "").toLowerCase();
+  return value.length > 120 && value.indexOf("<html") > -1 && value.indexOf("</html>") > -1;
+}
+function limitView(count, limit, resetIn) {
+  const used = Math.max(0, Math.min(limit, Number(count) || 0));
+  return {
+    limit,
+    used,
+    remaining: Math.max(0, limit - used),
+    reset_in_seconds: Math.max(1, Math.round(Number(resetIn) || 1))
+  };
+}
+function tooManyDaily(limit, resetIn) {
+  const minutes = Math.max(1, Math.round(resetIn / 60));
+  return json({
+    error: "daily_limit",
+    message: "\u062E\u0644\u0635 \u062D\u062F\u0643 \u0627\u0644\u064A\u0648\u0645\u064A: " + limit + " \u0635\u0648\u0631\u0629 \u0641\u064A \u0627\u0644\u064A\u0648\u0645. \u0628\u064A\u0631\u062C\u0639 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u062D\u0648\u0627\u0644\u064A " + minutes + " \u062F\u0642\u064A\u0642\u0629 (12 \u0628\u0627\u0644\u0644\u064A\u0644 UTC).",
+    hint: "\u0627\u0644\u062D\u062F \u0628\u064A\u062A\u062C\u062F\u062F \u0644\u0648\u062D\u062F\u0647 \u2014 \u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u062A\u0639\u0645\u0644\u0647\u0627. \u0644\u0648 \u0645\u0633\u062A\u0639\u062C\u0644 \u0627\u0633\u062A\u0646\u0649 \u0627\u0644\u0645\u0639\u0627\u062F \u0623\u0648 \u062C\u0631\u0651\u0628 \u0628\u0643\u0631\u0629.",
+    retryable: true,
+    limit,
+    remaining: 0,
+    reset_in_seconds: Math.round(resetIn)
+  }, 429);
+}
+async function callGeminiVision(key, model, mime, b6411, prompt) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), VISION_LIMITS.timeoutMs);
+  try {
+    const payload = {
+      contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b6411 } }] }],
+      systemInstruction: { parts: [{ text: VISION_SYSTEM }] },
+      generationConfig: { temperature: 0.15, maxOutputTokens: VISION_LIMITS.maxTokens }
+    };
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl.signal }
+    );
+    const raw = await res.text();
+    let data = null;
+    try {
+      data = raw ? JSON.parse(raw) : null;
+    } catch {
+      data = null;
+    }
+    if (!res.ok) {
+      const msg = data && data.error && data.error.message || "HTTP " + res.status;
+      return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
+    }
+    const cand = data && data.candidates && data.candidates[0];
+    const text2 = (cand && cand.content && cand.content.parts || []).map((part) => String(part.text || "")).join("");
+    if (!text2) {
+      const why = String(cand && cand.finishReason || data && data.promptFeedback && data.promptFeedback.blockReason || "empty");
+      return { ok: false, status: 502, message: "\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 (" + why + ")", text: "", model };
+    }
+    return { ok: true, status: 200, text: text2, model };
+  } catch (error) {
+    const aborted = !!(error && (error.name === "AbortError" || /abort/i.test(String(error.message || ""))));
+    return {
+      ok: false,
+      status: aborted ? 504 : 0,
+      timedOut: aborted,
+      message: aborted ? "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634 \u0641\u064A \u0627\u0644\u0648\u0642\u062A \u0627\u0644\u0645\u0633\u0645\u0648\u062D" : "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0644",
+      text: "",
+      model
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function shouldTryNextModel(answer) {
+  if (answer.ok) return false;
+  if (answer.status === 404) return true;
+  return /not found|is not supported|unsupported|does not exist|not available/i.test(String(answer.message || ""));
+}
+function describeFailure(answer) {
+  const status = Number(answer.status) || 0;
+  const raw = String(answer.message || "");
+  if (status === 429) {
+    return {
+      message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628 \u0644\u0623\u0646 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0628\u062A\u0627\u0639\u0647 \u062E\u0644\u0635 \u062F\u0644\u0648\u0642\u062A\u064A",
+      hint: "\u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u2014 \u0627\u0644\u062D\u062F \u0628\u064A\u0631\u062C\u0639 \u0628\u0633\u0631\u0639\u0629.",
+      retryable: true,
+      httpStatus: 429
+    };
+  }
+  if (status === 401 || status === 403 || /api[\s_-]?key|permission|unauthorized|invalid authentication/i.test(raw)) {
+    return {
+      message: "\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0646\u0635\u0629 \u0645\u0631\u0641\u0648\u0636 \u0645\u0646 \u0627\u0644\u0645\u0632\u0648\u0651\u062F",
+      hint: "\u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643 \u2014 \u0644\u0627\u0632\u0645 \u0645\u0641\u062A\u0627\u062D Gemini \u064A\u062A\u0638\u0628\u0637 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629.",
+      retryable: false,
+      httpStatus: 502
+    };
+  }
+  if (status === 400) {
+    return {
+      message: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621\u0629 \u0623\u0648 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628",
+      hint: "\u062C\u0631\u0651\u0628 \u0635\u0648\u0631\u0629 \u0623\u0648\u0636\u062D \u0623\u0648 \u0623\u0635\u063A\u0631 (PNG \u0623\u0648 JPG).",
+      retryable: true,
+      httpStatus: 400
+    };
+  }
+  if (status === 504) {
+    return {
+      message: "\u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0643\u0628\u064A\u0631 \u0648\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0623\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062D",
+      hint: "\u062C\u0631\u0651\u0628 \u0635\u0648\u0631\u0629 \u0623\u0628\u0633\u0637 \u0623\u0648 \u0623\u0642\u0644 \u0645\u0633\u0627\u062D\u0629.",
+      retryable: true,
+      httpStatus: 504
+    };
+  }
+  return {
+    message: "\u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u0645\u0627\u062D\u0635\u0644\u0634 \u2014 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u062C\u0639 \u062E\u0637\u0623",
+    hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A. \u0644\u0648 \u0627\u062A\u0643\u0631\u0631\u060C \u0642\u0648\u0644 \u0644\u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641.",
+    retryable: true,
+    httpStatus: 502
+  };
+}
+async function visionRoute(req, env, exec) {
+  if (req.method === "OPTIONS") return preflight();
+  if (req.method !== "GET" && req.method !== "POST") {
+    return json({ error: "method_not_allowed", hint: "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 \u0628\u064A\u0627\u062E\u062F GET \u0623\u0648 POST \u0628\u0633" }, 405);
+  }
+  const found = await resolveCallerDetailed(req, env, exec);
+  if (found.lookup === "quota") {
+    return json({
+      error: "quota_exhausted",
+      message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0644\u0642\u0631\u0627\u0621\u0629 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062E\u0644\u0635 \u2014 \u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u062D\u0633\u0627\u0628\u0643 \u062F\u0644\u0648\u0642\u062A\u064A.",
+      hint: "\u0628\u064A\u0631\u062C\u0639 \u062D\u0648\u0627\u0644\u064A \u0661\u0660 \u0627\u0644\u0635\u0628\u062D \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629. \u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643.",
+      retryable: true
+    }, 503);
+  }
+  if (found.lookup === "failed") {
+    return json({
+      error: "auth_lookup_failed",
+      message: "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u062D\u0633\u0627\u0628\u0643 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629.",
+      retryable: true
+    }, 503);
+  }
+  const caller2 = found.caller;
+  if (!caller2) return json({ error: "sign_in_required", message: "\u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644\u0643 \u0627\u0644\u0623\u0648\u0644 \u0639\u0634\u0627\u0646 \u062A\u0633\u062A\u062E\u062F\u0645 \u0627\u0644\u0623\u062F\u0627\u0629." }, 401);
+  if (caller2.emailVerified !== true) {
+    return json({ error: "email_not_verified", message: "\u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u0628\u062A\u0627\u0639 \u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0634 \u0645\u062A\u0623\u0643\u064E\u0651\u062F \u2014 \u0623\u0643\u0651\u062F\u0647 \u0627\u0644\u0623\u0648\u0644." }, 403);
+  }
+  const ip = clientIp(req);
+  const userDay = await peek(env, { scope: "vision_day", id: caller2.uid, windowSec: 86400, max: VISION_LIMITS.perUserPerDay });
+  if (req.method === "GET") {
+    const platform2 = await peek(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
+    return json({
+      ok: true,
+      limit: VISION_LIMITS.perUserPerDay,
+      used: userDay.count,
+      remaining: Math.max(0, VISION_LIMITS.perUserPerDay - userDay.count),
+      reset_in_seconds: userDay.retryAfter,
+      platform_remaining: Math.max(0, VISION_LIMITS.platformPerDay - platform2.count),
+      models: VISION_MODELS
+    });
+  }
+  const body = await readJson(req);
+  const image = parseDataUrl(body.image);
+  if (!image) {
+    return json({
+      error: "bad_image",
+      message: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0644\u064A \u0648\u0635\u0644 \u0645\u0634 \u0635\u0648\u0631\u0629 PNG \u0623\u0648 JPG \u0623\u0648 WEBP.",
+      hint: "\u0627\u0631\u0641\u0639 \u0635\u0648\u0631\u0629 \u062A\u0627\u0646\u064A\u0629 (\u0633\u0643\u0631\u064A\u0646 \u0634\u0648\u062A \u0623\u0648 \u062A\u0635\u0645\u064A\u0645) \u0648\u062C\u0631\u0651\u0628."
+    }, 400);
+  }
+  const bytes = bytesOfBase64(image.b64);
+  if (bytes > VISION_LIMITS.maxImageBytes) {
+    return json({
+      error: "image_too_large",
+      message: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0643\u0628\u064A\u0631\u0629 \u0623\u0648\u064A \u2014 \u0623\u0642\u0635\u0649 \u062D\u062C\u0645 4 \u0645\u064A\u062C\u0627.",
+      hint: "\u0635\u063A\u0651\u0631\u0647\u0627 \u0634\u0648\u064A\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.",
+      max_bytes: VISION_LIMITS.maxImageBytes
+    }, 413);
+  }
+  if (userDay.count >= VISION_LIMITS.perUserPerDay) return tooManyDaily(VISION_LIMITS.perUserPerDay, userDay.retryAfter);
+  const platform = await peek(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
+  if (platform.count >= VISION_LIMITS.platformPerDay) {
+    return json({
+      error: "platform_limit",
+      message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0644\u0644\u0623\u062F\u0627\u0629 \u0639\u0644\u0649 \u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u062E\u0644\u0635.",
+      hint: "\u0628\u064A\u0631\u062C\u0639 \u0628\u0643\u0631\u0629 \u0644\u0648\u062D\u062F\u0647. \u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u062A\u062F\u0641\u0639\u0647\u0627.",
+      retryable: true,
+      reset_in_seconds: platform.retryAfter
+    }, 503);
+  }
+  const burst = await hit(env, { scope: "vision_min", id: caller2.uid + ":" + ip, windowSec: 60, max: VISION_LIMITS.perUserPerMinute });
+  if (!burst.allowed) {
+    return json({
+      error: "too_fast",
+      message: "\u0628\u062A\u0628\u0639\u062A \u0623\u0633\u0631\u0639 \u0645\u0646 \u0627\u0644\u0644\u0627\u0632\u0645 \u2014 \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629 \u0628\u064A\u0646 \u0643\u0644 \u0635\u0648\u0631\u0629 \u0648\u0627\u0644\u062A\u0627\u0646\u064A\u0629.",
+      hint: "\u0627\u0644\u0623\u062F\u0627\u0629 \u0628\u062A\u0642\u0628\u0644 \u0664 \u062A\u062D\u0648\u064A\u0644\u0627\u062A \u0641\u064A \u0627\u0644\u062F\u0642\u064A\u0642\u0629.",
+      retryable: true,
+      retry_after: burst.retryAfter
+    }, 429);
+  }
+  const pick2 = await pickToken(env, caller2, "gemini");
+  if (!pick2) {
+    return json({
+      error: "no_token",
+      message: "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D Gemini \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629 \u062F\u0644\u0648\u0642\u062A\u064A.",
+      hint: "\u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D\u060C \u0648\u0628\u0639\u062F\u0647\u0627 \u0627\u0644\u0623\u062F\u0627\u0629 \u062A\u0634\u062A\u063A\u0644."
+    }, 409);
+  }
+  const prompt = buildPrompt(body.hint);
+  let answer = { ok: false, status: 0, text: "", model: VISION_MODELS[0] };
+  let tried = 0;
+  for (const model of VISION_MODELS) {
+    answer = await callGeminiVision(pick2.secret, model, image.mime, image.b64, prompt);
+    tried += 1;
+    if (answer.ok || !shouldTryNextModel(answer)) break;
+  }
+  const code = answer.ok ? extractCode(answer.text) : "";
+  const ok2 = answer.ok && isUsableCode(code);
+  await recordUsage(env, pick2, caller2, {
+    model: answer.model,
+    charsIn: prompt.length + Math.round(bytes / 4),
+    charsOut: code.length,
+    ok: ok2
+  });
+  if (!ok2) {
+    if (answer.ok && !isUsableCode(code)) {
+      return json({
+        error: "bad_output",
+        message: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u062C\u0639 \u0643\u0648\u062F \u0645\u0634 \u0643\u0627\u0645\u0644 \u2014 \u0645\u0641\u064A\u0634 \u0635\u0641\u062D\u0629 \u062A\u0634\u062A\u063A\u0644.",
+        hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0623\u0648 \u0635\u0648\u0651\u0631 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0623\u0648\u0636\u062D.",
+        retryable: true
+      }, 502);
+    }
+    const fail3 = describeFailure(answer);
+    return json({
+      error: "model_error",
+      status: answer.status,
+      message: fail3.message,
+      hint: fail3.hint,
+      retryable: fail3.retryable,
+      attempts: tried
+    }, fail3.httpStatus);
+  }
+  const after = await hit(env, { scope: "vision_day", id: caller2.uid, windowSec: 86400, max: VISION_LIMITS.perUserPerDay });
+  await hit(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
+  return json(Object.assign({
+    ok: true,
+    code,
+    model: answer.model,
+    bytes_in: bytes
+  }, limitView(after.count, VISION_LIMITS.perUserPerDay, after.retryAfter)));
+}
+
 // workers/core/tool-registry.ts
 var TOOLS = [
   { id: 0, name: "\u0628\u062D\u062B \u0627\u0644\u0644\u0648\u062D\u0629", category: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", capabilities: ["search"], inputs: "\u0643\u0644\u0645\u0629 \u0628\u062D\u062B", outputs: "\u0631\u0648\u0627\u0628\u0637 + \u0645\u0642\u062A\u0637\u0641\u0627\u062A", integration: "/api/search", auth: "none", cost: "free", quality: 4, latency_ms: 1200, runtime: "worker" },
@@ -47328,7 +48161,15 @@ var TOOLS = [
   { id: 38, name: "Instinct", category: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", capabilities: ["agent", "platform"], inputs: "\u0637\u0644\u0628", outputs: "\u062A\u0646\u0641\u064A\u0630", integration: "\u0627\u0644\u0645\u0646\u0635\u0629", auth: "none", cost: "free", quality: 5, latency_ms: 1e3, runtime: "none" },
   { id: 42, name: "Apktool M", category: "\u0645\u0648\u0628\u0627\u064A\u0644 \u0648\u063A\u064A\u0631 \u0648\u0627\u0636\u062D", capabilities: ["android", "apk"], inputs: "APK", outputs: "APK \u0645\u0641\u0643\u0648\u0643", integration: "\u062A\u0637\u0628\u064A\u0642 \u0623\u0646\u062F\u0631\u0648\u064A\u062F", auth: "none", cost: "n/a", quality: 3, latency_ms: 0, runtime: "none" },
   { id: 44, name: "Shizuku", category: "\u0645\u0648\u0628\u0627\u064A\u0644 \u0648\u063A\u064A\u0631 \u0648\u0627\u0636\u062D", capabilities: ["android", "system"], inputs: "\u0623\u0645\u0631", outputs: "\u062A\u0646\u0641\u064A\u0630", integration: "\u062A\u0637\u0628\u064A\u0642 \u0623\u0646\u062F\u0631\u0648\u064A\u062F", auth: "none", cost: "n/a", quality: 3, latency_ms: 0, runtime: "none" },
-  { id: 78, name: "Seal", category: "\u0645\u0648\u0628\u0627\u064A\u0644 \u0648\u063A\u064A\u0631 \u0648\u0627\u0636\u062D", capabilities: ["download"], inputs: "\u0631\u0627\u0628\u0637", outputs: "\u0645\u0644\u0641", integration: "\u062A\u0637\u0628\u064A\u0642 \u0623\u0646\u062F\u0631\u0648\u064A\u062F", auth: "none", cost: "n/a", quality: 3, latency_ms: 0, runtime: "none" }
+  { id: 78, name: "Seal", category: "\u0645\u0648\u0628\u0627\u064A\u0644 \u0648\u063A\u064A\u0631 \u0648\u0627\u0636\u062D", capabilities: ["download"], inputs: "\u0631\u0627\u0628\u0637", outputs: "\u0645\u0644\u0641", integration: "\u062A\u0637\u0628\u064A\u0642 \u0623\u0646\u062F\u0631\u0648\u064A\u062F", auth: "none", cost: "n/a", quality: 3, latency_ms: 0, runtime: "none" },
+  { id: 101, name: "\u062A\u062D\u0642\u0642 IBAN", category: "\u062A\u062D\u0642\u0642 \u0648\u0647\u0648\u064A\u0629", capabilities: ["verify"], inputs: "\u0631\u0642\u0645 IBAN", outputs: "\u0635\u062D\u0629 + \u0628\u0646\u0643 + BIC", integration: "/api/castom/v1/verify/iban", auth: "api_key", cost: "free", quality: 4, latency_ms: 700, runtime: "worker" },
+  { id: 102, name: "\u062A\u062D\u0642\u0642 \u0636\u0631\u064A\u0628\u0629 (VAT)", category: "\u062A\u062D\u0642\u0642 \u0648\u0647\u0648\u064A\u0629", capabilities: ["verify"], inputs: "\u0631\u0642\u0645 VAT", outputs: "\u0635\u062D\u0629 + \u0627\u0633\u0645 \u0627\u0644\u0634\u0631\u0643\u0629", integration: "/api/castom/v1/verify/vat", auth: "api_key", cost: "paid", quality: 3, latency_ms: 900, runtime: "worker" },
+  { id: 103, name: "\u062A\u062D\u0648\u064A\u0644 \u0639\u0645\u0644\u0627\u062A", category: "\u062A\u062D\u0648\u064A\u0644", capabilities: ["convert"], inputs: "\u0645\u0628\u0644\u063A + \u0645\u0646 + \u0625\u0644\u0649", outputs: "\u0645\u0628\u0644\u063A + \u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641", integration: "/api/castom/v1/convert/currency", auth: "api_key", cost: "paid", quality: 3, latency_ms: 800, runtime: "worker" },
+  { id: 104, name: "Base64", category: "\u062A\u062D\u0648\u064A\u0644", capabilities: ["convert"], inputs: "\u0646\u0635 + mode", outputs: "base64 + hex", integration: "/api/castom/v1/convert/base64", auth: "api_key", cost: "free", quality: 5, latency_ms: 700, runtime: "worker" },
+  { id: 105, name: "\u0647\u0627\u0634 SHA-256", category: "\u062A\u0648\u0644\u064A\u062F", capabilities: ["generate"], inputs: "\u0646\u0635", outputs: "\u0647\u0627\u0634 hex", integration: "/api/castom/v1/generate/hash/sha256", auth: "api_key", cost: "free", quality: 5, latency_ms: 660, runtime: "worker" },
+  { id: 106, name: "QR \u0643\u0648\u062F", category: "\u062A\u0648\u0644\u064A\u062F", capabilities: ["generate"], inputs: "\u0646\u0635 \u0623\u0648 \u0631\u0627\u0628\u0637", outputs: "\u0635\u0648\u0631\u0629 PNG (data URL)", integration: "/api/castom/v1/generate/qrcode", auth: "api_key", cost: "free", quality: 5, latency_ms: 640, runtime: "worker" },
+  { id: 107, name: "GeoIP", category: "\u0634\u0628\u0643\u0629", capabilities: ["lookup"], inputs: "IP", outputs: "\u062F\u0648\u0644\u0629 + \u0625\u062D\u062F\u0627\u062B\u064A\u0627\u062A + \u062A\u0648\u0642\u064A\u062A", integration: "/api/castom/v1/utilities/geoip", auth: "api_key", cost: "free", quality: 2, latency_ms: 530, runtime: "worker" },
+  { id: 108, name: "\u0633\u062D\u0628 \u0635\u0641\u062D\u0629 (Scrape)", category: "\u0648\u064A\u0628 \u0648\u0628\u062D\u062B", capabilities: ["scrape"], inputs: "\u0631\u0627\u0628\u0637", outputs: "\u0645\u062D\u062A\u0648\u0649 \u0627\u0644\u0635\u0641\u062D\u0629", integration: "/api/castom/v1/scrape", auth: "api_key", cost: "paid", quality: 3, latency_ms: 2e3, runtime: "worker" }
 ];
 
 // workers/core/route.ts
@@ -47470,13 +48311,19 @@ var ACADEMY_ACTIONS = [
   "save-site",
   "save-image",
   "img",
-  "avatar"
+  "avatar",
+  "stats",
+  "notifications",
+  "activity",
+  "uploads",
+  "grading",
+  "library-open"
 ];
 var MAX_IMAGE = 9e5;
 var MAX_AVATAR = 32e4;
 var MAX_TEXT = 4e3;
 var MAX_SITE = 2e5;
-var IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
+var IMAGE_MIMES2 = ["image/jpeg", "image/png", "image/webp"];
 var SITE_ORIGIN = "https://core.yy01035336255.workers.dev";
 var MAX_STATE = 3e5;
 function ownerEmail2(env) {
@@ -47521,7 +48368,7 @@ function keyOk(key) {
   return /^[a-zA-Z0-9._-]{1,60}$/.test(key);
 }
 function imageMimeOk(mime) {
-  return IMAGE_MIMES.indexOf(mime) !== -1;
+  return IMAGE_MIMES2.indexOf(mime) !== -1;
 }
 function b64Bytes(b6411) {
   const bin = atob(b6411);
@@ -47702,6 +48549,46 @@ async function stateOf2(env, uid) {
     return null;
   }
 }
+var NOTES = "academy_notifications";
+var ACTIVITY = "academy_activity";
+var UPLOADS = "academy_uploads";
+var QUIZ_KEYS = "academy_quiz_keys";
+var QUIZ_TRIES = "academy_quiz_attempts";
+var LIBOPEN = "academy_library_opens";
+async function aggValue(env, coll, where, agg) {
+  const structuredQuery = { from: [{ collectionId: coll }] };
+  if (where) {
+    structuredQuery.where = { fieldFilter: { field: { fieldPath: where.field }, op: "EQUAL", value: toValue(where.value) } };
+  }
+  const res = await fsJson(env, ":runAggregationQuery", {
+    method: "POST",
+    body: JSON.stringify({ structuredAggregationQuery: { structuredQuery, aggregations: [agg] } })
+  });
+  const row = Array.isArray(res) ? res.find((x) => x && x.result) : null;
+  const fields = row && row.result && row.result.aggregateFields || {};
+  const first = Object.keys(fields)[0];
+  const v = first ? fields[first] : null;
+  if (!v) return 0;
+  return Number(v.integerValue ?? v.doubleValue ?? 0) || 0;
+}
+function countAgg(env, coll, field, value) {
+  return aggValue(env, coll, field ? { field, value } : null, { alias: "n", count: {} });
+}
+function sumAgg(env, coll, fieldPath) {
+  return aggValue(env, coll, null, { alias: "s", sum: { field: { fieldPath } } });
+}
+async function logActivity(env, actor, kind, detail) {
+  try {
+    await putDoc(env, ACTIVITY, "act-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), {
+      kind,
+      actorUid: String(actor.uid || ""),
+      actorEmail: String(actor.email || ""),
+      detail,
+      at: nowISO()
+    });
+  } catch (e) {
+  }
+}
 async function academyRoute(req, env, url) {
   if (req.method === "OPTIONS") return preflight();
   SITE_ORIGIN = url.origin;
@@ -47825,7 +48712,20 @@ async function academyRoute(req, env, url) {
       lessonsDone: all.reduce((n, r) => n + num10(r.stats && r.stats.lessonsDone), 0),
       certs: all.reduce((n, r) => n + num10(r.stats && r.stats.certs), 0)
     };
-    return json({ ok: true, totals, users: all });
+    const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
+    const wantRole = String(url.searchParams.get("role") || "all").toLowerCase();
+    if (wantRole !== "all" && wantRole !== "student" && wantRole !== "teacher" && wantRole !== "owner") return json({ error: "role_invalid" }, 400);
+    const size = Math.max(1, Math.min(Number(url.searchParams.get("size") || 50) || 50, 200));
+    const page = Math.max(1, Number(url.searchParams.get("page") || 1) || 1);
+    const rows = all.filter((r) => {
+      if (wantRole !== "all" && String(r.role || "student") !== wantRole) return false;
+      if (!q) return true;
+      return (String(r.name || "") + " " + String(r.email || "") + " " + String(r.code || "")).toLowerCase().indexOf(q) > -1;
+    });
+    rows.sort((a, b) => String(b.lastSeenAt || "").localeCompare(String(a.lastSeenAt || "")));
+    const matched = rows.length;
+    const pages = Math.max(1, Math.ceil(matched / size));
+    return json({ ok: true, totals, matched, page, size, pages, q, role: wantRole, users: rows.slice((page - 1) * size, page * size) });
   }
   if (action === "delete-user") {
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -47847,6 +48747,7 @@ async function academyRoute(req, env, url) {
       await fsJson(env, "/" + PROGRESS + "/" + encodeURIComponent(target), { method: "DELETE" });
     } catch {
     }
+    await logActivity(env, me, "user_delete", { uid: target, email: String(targetDoc.email || ""), docs: docsDeleted });
     return json({
       ok: docsDeleted,
       deleted: target,
@@ -47855,6 +48756,180 @@ async function academyRoute(req, env, url) {
       auth: false,
       authNote: "auth_delete_needs_admin_credentials"
     });
+  }
+  const ownerBlock = () => role === "owner" ? null : json({ error: "forbidden" }, 403);
+  if (action === "stats") {
+    const no = ownerBlock();
+    if (no) return no;
+    const partial = [];
+    const safeCount = async (coll, field, value) => {
+      try {
+        return await countAgg(env, coll, field, value);
+      } catch (e) {
+        if (e?.code === "quota_exhausted") throw e;
+        partial.push(coll + (field ? "." + field : ""));
+        return null;
+      }
+    };
+    const [total, students, teachers, owners] = await Promise.all([
+      safeCount(USERS),
+      safeCount(USERS, "role", "student"),
+      safeCount(USERS, "role", "teacher"),
+      safeCount(USERS, "role", "owner")
+    ]);
+    let lessonsDone = null;
+    let certs = null;
+    try {
+      lessonsDone = await sumAgg(env, USERS, "stats.lessonsDone");
+    } catch (e) {
+      if (e?.code === "quota_exhausted") throw e;
+      partial.push("stats.lessonsDone");
+    }
+    try {
+      certs = await sumAgg(env, USERS, "stats.certs");
+    } catch (e) {
+      if (e?.code === "quota_exhausted") throw e;
+      partial.push("stats.certs");
+    }
+    let libraryOpens = null;
+    try {
+      libraryOpens = await countAgg(env, LIBOPEN);
+    } catch (e) {
+      if (e?.code === "quota_exhausted") throw e;
+      partial.push("library_opens");
+    }
+    let lastActivity = null;
+    try {
+      const res = await fsJson(env, ":runQuery", {
+        method: "POST",
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: USERS }], orderBy: [{ field: { fieldPath: "lastSeenAt" }, direction: "DESCENDING" }], limit: 1 } })
+      });
+      const row = Array.isArray(res) && res[0] && res[0].document ? docToRow(res[0].document) : null;
+      lastActivity = row ? String(row.lastSeenAt || "") || null : null;
+    } catch (e) {
+      if (e?.code === "quota_exhausted") throw e;
+      partial.push("lastSeenAt");
+    }
+    const avg = lessonsDone !== null && students ? Math.round(lessonsDone / students * 10) / 10 : null;
+    return json({
+      ok: true,
+      users: { total, students, teachers, owners },
+      lessonsDone,
+      certs,
+      avgLessonsDone: avg,
+      lastActivity,
+      libraryOpens,
+      libraryUsage: libraryOpens,
+      note: libraryOpens === null ? "\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0627\u0644\u0645\u0643\u062A\u0628\u0629 \u0645\u0634 \u0645\u062A\u062A\u0628\u064E\u0651\u0639 \u2014 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0641\u062A\u062D \u0645\u0634 \u0634\u063A\u0627\u0644." : "\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0627\u0644\u0645\u0643\u062A\u0628\u0629 = \u0639\u062F\u062F \u0645\u0631\u0627\u062A \u0641\u062A\u062D \u0639\u0646\u0627\u0635\u0631 \u0627\u0644\u0645\u0643\u062A\u0628\u0629.",
+      partial,
+      at: nowISO()
+    });
+  }
+  if (action === "notifications") {
+    const no = ownerBlock();
+    if (no) return no;
+    if (req.method === "GET") {
+      const rows = await queryEq(env, NOTES, "scope", String(url.searchParams.get("scope") || "all"), { limit: 200 });
+      rows.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+      return json({ ok: true, count: rows.length, notifications: rows });
+    }
+    if (req.method === "POST") {
+      const title = String(body.title || "").trim().slice(0, 120);
+      const text2 = String(body.body || "").trim().slice(0, 1e3);
+      if (!title) return json({ error: "title_required" }, 400);
+      const scope = String(body.scope || "all").toLowerCase();
+      if (["all", "students", "teachers"].indexOf(scope) === -1) return json({ error: "scope_invalid" }, 400);
+      const id = "note-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      await putDoc(env, NOTES, id, { title, body: text2, scope, by: String(me.uid || ""), at: nowISO(), read: false });
+      await logActivity(env, me, "notification_create", { id, scope });
+      return json({ ok: true, id });
+    }
+    if (req.method === "DELETE") {
+      const id = String(url.searchParams.get("id") || "");
+      if (!id) return json({ error: "id_required" }, 400);
+      await fsJson(env, "/" + NOTES + "/" + encodeURIComponent(id), { method: "DELETE" });
+      await logActivity(env, me, "notification_delete", { id });
+      return json({ ok: true, id });
+    }
+    return json({ error: "method_not_allowed" }, 405);
+  }
+  if (action === "activity") {
+    const no = ownerBlock();
+    if (no) return no;
+    const rows = await queryEq(env, ACTIVITY, "actorUid", String(url.searchParams.get("uid") || me.uid), { limit: 200 });
+    rows.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+    return json({ ok: true, count: rows.length, activity: rows.slice(0, 100) });
+  }
+  if (action === "uploads") {
+    const no = ownerBlock();
+    if (no) return no;
+    if (req.method === "GET") {
+      const id2 = String(url.searchParams.get("id") || "");
+      if (!id2) return json({ error: "id_required" }, 400);
+      const doc = await readDoc2(env, UPLOADS, id2);
+      if (!doc.b64) return json({ error: "not_found" }, 404);
+      return publicImage(b64Bytes(String(doc.b64)), String(doc.mime || "image/png"), 300);
+    }
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const name = String(body.name || "file").slice(0, 80);
+    const mime = String(body.mime || "image/png");
+    if (!imageMimeOk(mime)) return json({ error: "mime_invalid" }, 400);
+    const data = String(body.data || "");
+    if (!data || data.length > MAX_IMAGE) return json({ error: "data_required", max: MAX_IMAGE }, 400);
+    const id = "up-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    await putDoc(env, UPLOADS, id, { name, mime, b64: data, by: String(me.uid || ""), at: nowISO() });
+    await logActivity(env, me, "upload", { id, name, mime });
+    return json({ ok: true, id, url: SITE_ORIGIN + "/api/academy/uploads?id=" + encodeURIComponent(id) });
+  }
+  if (action === "grading") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const quizId = String(body.quizId || "").trim();
+    if (!quizId) return json({ error: "quiz_required" }, 400);
+    const answers = Array.isArray(body.answers) ? body.answers.map((n) => Number(n)) : [];
+    const key = await readDoc2(env, QUIZ_KEYS, docIdOf(quizId));
+    if (!key || !Array.isArray(key.answers) || !key.answers.length) {
+      return json({ error: "no_answer_key", quizId, hint: "\u0644\u0627\u0632\u0645 \u0645\u0641\u062A\u0627\u062D \u0625\u062C\u0627\u0628\u0627\u062A \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0642\u0628\u0644 \u0627\u0644\u062A\u0635\u062D\u064A\u062D" }, 409);
+    }
+    const correct = key.answers.map((n) => Number(n));
+    const total = correct.length;
+    let score2 = 0;
+    const review = [];
+    for (let i = 0; i < total; i++) {
+      const got = Number(answers[i]);
+      const want = correct[i];
+      if (got === want) {
+        score2++;
+        review.push("\u0633" + (i + 1) + ": \u0635\u062D");
+      } else review.push("\u0633" + (i + 1) + ": \u063A\u0644\u0637 \u2014 \u0627\u0644\u0635\u062D \u062E\u064A\u0627\u0631 " + (want + 1));
+    }
+    const pct = total ? Math.round(score2 / total * 100) : 0;
+    const passed = pct >= 60;
+    try {
+      await putDoc(env, QUIZ_TRIES, docIdOf(String(me.uid) + "-" + quizId + "-" + Date.now()), {
+        uid: String(me.uid || ""),
+        quizId,
+        score: score2,
+        total,
+        pct,
+        passed,
+        at: nowISO()
+      });
+    } catch (e) {
+    }
+    return json({ ok: true, quizId, score: score2, total, pct, passed, review });
+  }
+  if (action === "library-open") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const itemId = String(body.itemId || "").trim().slice(0, 80);
+    if (!itemId) return json({ error: "item_required" }, 400);
+    const id = docIdOf(String(me.uid) + "-" + itemId + "-" + Date.now());
+    try {
+      await putDoc(env, LIBOPEN, id, { uid: String(me.uid || ""), itemId, at: nowISO() });
+    } catch (e) {
+      if (e?.code === "quota_exhausted") throw e;
+      return json({ error: "not_recorded" }, 503);
+    }
+    return json({ ok: true });
   }
   if (action === "set-role") {
     if (role !== "owner") return json({ error: "forbidden" }, 403);
@@ -47868,6 +48943,7 @@ async function academyRoute(req, env, url) {
     if (next === "teacher" && !target.code) fix.code = codeOf(String(target.uid));
     if (next === "student") fix.teacherUid = target.teacherUid || "";
     await patchFields(env, USERS, String(target.uid), fix);
+    await logActivity(env, me, "set_role", { uid: String(target.uid), from: String(target.role || ""), to: next });
     return json({ ok: true, user: publicRow({ ...target, ...fix }) });
   }
   if (action === "assign") {
@@ -47899,6 +48975,7 @@ async function academyRoute(req, env, url) {
     if (role === "teacher" && String(target.teacherUid || "") !== user.uid) return json({ error: "forbidden" }, 403);
     await putDoc(env, PROGRESS, targetUid, { uid: targetUid, state: "", updatedAt: nowISO() });
     await patchFields(env, USERS, targetUid, { stats: cleanStats(null), updatedAt: nowISO() });
+    await logActivity(env, me, "reset_progress", { uid: targetUid });
     return json({ ok: true });
   }
   if (action === "save-site") {
@@ -47987,6 +49064,49 @@ function failText(prefix, res) {
   return prefix + " \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + String(msg).slice(0, 300);
 }
 var GRAPH = "https://graph.facebook.com/v21.0";
+function postText(post) {
+  const bits = [];
+  const title = String(post.title || "").trim();
+  const caption = String(post.caption || "").trim();
+  if (title) bits.push(title);
+  if (caption && caption !== title) bits.push(caption);
+  const tags = String(post.hashtags || "").trim();
+  if (tags) bits.push(tags);
+  const link = String(post.link || "").trim();
+  if (link) bits.push(link);
+  return bits.join("\n\n").trim();
+}
+function linkedinBody(c, urn, text2) {
+  const link = String(c.post.link || "").trim();
+  const share = { shareCommentary: { text: text2 }, shareMediaCategory: link ? "ARTICLE" : "NONE" };
+  if (link) share.media = [{ status: "READY", originalUrl: link }];
+  return {
+    author: urn,
+    lifecycleState: "PUBLISHED",
+    specificContent: { "com.linkedin.ugc.ShareContent": share },
+    visibility: { "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC" }
+  };
+}
+function mediaUrl(post) {
+  return String(post.video_url || post.image_url || "").trim();
+}
+function instagramSteps(c, media) {
+  const igId = String(c.creds.ig_user_id || "");
+  const isVideo = /\.(mp4|mov|m4v|webm)(\?|$)/i.test(media);
+  const fields = { caption: postText(c.post), access_token: String(c.creds.access_token || "") };
+  if (isVideo) {
+    fields.media_type = "REELS";
+    fields.video_url = media;
+  } else fields.image_url = media;
+  return [{
+    label: isVideo ? "\u062A\u062C\u0647\u064A\u0632 \u0627\u0644\u0631\u064A\u0644 (container)" : "\u062A\u062C\u0647\u064A\u0632 \u0627\u0644\u0635\u0648\u0631\u0629 (container)",
+    method: "POST",
+    url: GRAPH + "/" + encodeURIComponent(igId) + "/media",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields).toString(),
+    note: "\u0628\u0639\u062F\u0647\u0627 media_publish \u0628\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0640container"
+  }];
+}
 var youtubeGoogle = {
   id: "google_oauth",
   label: "\u062D\u0633\u0627\u0628 \u062C\u0648\u062C\u0644 (OAuth)",
@@ -48464,6 +49584,182 @@ var tiktokOauth = {
     };
   }
 };
+var XAPI = "https://api.x.com/2";
+var xUserToken = {
+  id: "user_token",
+  label: "\u062A\u0648\u0643\u0646 \u0645\u0633\u062A\u062E\u062F\u0645 (OAuth 2.0)",
+  needs: [
+    { key: "access_token", label: "Access Token", secret: true, required: true, hint: "OAuth 2.0 user context \u0628\u0635\u0644\u0627\u062D\u064A\u0629 tweet.write \u0648users.read." },
+    { key: "refresh_token", label: "Refresh Token", secret: true, required: false, hint: "\u0627\u062E\u062A\u064A\u0627\u0631\u064A." },
+    { key: "client_id", label: "Client ID", required: false },
+    { key: "client_secret", label: "Client Secret", secret: true, required: false }
+  ],
+  docs: [
+    "\u062A\u0637\u0628\u064A\u0642 \u0645\u0637\u0648\u0651\u0631: developer.x.com \u2192 User authentication settings \u2192 OAuth 2.0.",
+    "\u0627\u0644\u0640scopes: tweet.read tweet.write users.read offline.access.",
+    "\u0627\u0644\u062E\u0637\u0629 \u0627\u0644\u0645\u062C\u0627\u0646\u064A\u0629: \u0665\u0660\u0660 \u0628\u0648\u0633\u062A \u0641\u064A \u0627\u0644\u0634\u0647\u0631 \u0639\u0644\u0649 \u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u2014 \u0643\u0641\u0627\u064A\u0629 \u0644\u0644\u0646\u0634\u0631 \u0627\u0644\u064A\u0648\u0645\u064A.",
+    "\u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0639\u0644\u0649 X \u0645\u062D\u062A\u0627\u062C\u064A\u0646 OAuth 1.0a\u061B \u0627\u0644\u0646\u0633\u062E\u0629 \u062F\u064A \u0628\u062A\u0646\u0634\u0631 \u0646\u0635 (+\u0631\u0627\u0628\u0637) \u0628\u0633."
+  ],
+  async check(c) {
+    const res = await c.json(XAPI + "/users/me", { headers: { Authorization: "Bearer " + (c.creds.access_token || "") } });
+    if (!res.ok) return { ok: false, detail: failText("X", res) };
+    const user = res.body && res.body.data || {};
+    return {
+      ok: true,
+      account: user.username ? "@" + String(user.username) : String(user.id || ""),
+      detail: "\u0645\u062A\u0635\u0644 \u0628\u062D\u0633\u0627\u0628 X.",
+      metrics: { user_id: String(user.id || ""), username: String(user.username || ""), followers: Number((user.public_metrics || {}).followers_count || 0) }
+    };
+  },
+  async plan(c) {
+    const text2 = postText(c.post);
+    if (!text2) return { steps: [], error: "\u0645\u0641\u064A\u0634 \u0646\u0635 \u0644\u0644\u0628\u0648\u0633\u062A" };
+    const media = Boolean(c.post.video_url || c.post.image_url);
+    return {
+      steps: [{
+        label: "\u0646\u0634\u0631 \u0627\u0644\u0628\u0648\u0633\u062A \u0639\u0644\u0649 X",
+        method: "POST",
+        url: XAPI + "/tweets",
+        headers: { Authorization: "Bearer \u2022\u2022\u2022\u2022", "Content-Type": "application/json" },
+        body: { text: text2 },
+        note: media ? "\u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u0634 \u0628\u064A\u062A\u0631\u0641\u0639 \u0639\u0644\u0649 X (\u0645\u062D\u062A\u0627\u062C OAuth 1.0a) \u2014 \u0627\u0644\u0628\u0648\u0633\u062A \u0646\u0635\u064A + \u0627\u0644\u0631\u0627\u0628\u0637" : void 0
+      }]
+    };
+  },
+  async execute(c) {
+    const done = [];
+    const text2 = postText(c.post);
+    if (!text2) return { ok: false, detail: "\u0645\u0641\u064A\u0634 \u0646\u0635 \u0644\u0644\u0628\u0648\u0633\u062A", steps: done };
+    const res = await c.json(XAPI + "/tweets", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + (c.creds.access_token || ""), "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text2 })
+    });
+    done.push(viewOf({ label: "\u0646\u0634\u0631 \u0627\u0644\u0628\u0648\u0633\u062A \u0639\u0644\u0649 X", method: "POST", url: XAPI + "/tweets" }, res.status, res.body));
+    if (!res.ok) return { ok: false, status: res.status, detail: failText("X", res), steps: done };
+    const id = String(res.body && res.body.data && res.body.data.id || "");
+    const media = Boolean(c.post.video_url || c.post.image_url);
+    return { ok: true, status: res.status, detail: "\u0627\u062A\u0646\u0634\u0631 \u0639\u0644\u0649 X" + (id ? " \u2014 " + id : "") + (media ? " (\u0646\u0635 + \u0631\u0627\u0628\u0637\u060C \u0628\u062F\u0648\u0646 \u0648\u0633\u064A\u0637)" : ""), steps: done, metrics: { post_id: id } };
+  }
+};
+var LINKEDIN = "https://api.linkedin.com/v2";
+var linkedinMember = {
+  id: "member_token",
+  label: "\u062A\u0648\u0643\u0646 \u0639\u0636\u0648 (w_member_social)",
+  needs: [
+    { key: "access_token", label: "Access Token", secret: true, required: true, hint: "OAuth 2.0 \u0628\u0635\u0644\u0627\u062D\u064A\u0629 w_member_social + openid profile." },
+    { key: "author_urn", label: "Author URN", required: false, hint: "urn:li:person:XXXX \u0623\u0648 urn:li:organization:XXXX \u2014 \u0644\u0648 \u0641\u0627\u0636\u064A \u0628\u0646\u062C\u064A\u0628\u0647 \u0645\u0646 \u0627\u0644\u062D\u0633\u0627\u0628." }
+  ],
+  docs: [
+    "\u062A\u0637\u0628\u064A\u0642 \u0645\u0637\u0648\u0651\u0631: developer.linkedin.com \u2192 Create app \u2192 \u0631\u0628\u0637\u0647 \u0628\u0635\u0641\u062D\u0629 LinkedIn.",
+    "\u0627\u0644\u0645\u0646\u062A\u062C: Share on LinkedIn (w_member_social) \u2014 \u0628\u064A\u062A\u0641\u0639\u0651\u0644 \u0645\u0646 \u063A\u064A\u0631 \u0645\u0631\u0627\u062C\u0639\u0629 \u0641\u064A \u0645\u0639\u0638\u0645 \u0627\u0644\u062D\u0627\u0644\u0627\u062A.",
+    "\u0627\u0644\u0646\u0634\u0631 \u0639\u0644\u0649 \u0635\u0641\u062D\u0629 \u0634\u0631\u0643\u0629 \u0645\u062D\u062A\u0627\u062C w_organization_social \u0648author_urn \u0628\u0640urn:li:organization:."
+  ],
+  async check(c) {
+    const res = await c.json(LINKEDIN + "/userinfo", { headers: { Authorization: "Bearer " + (c.creds.access_token || "") } });
+    if (!res.ok) return { ok: false, detail: failText("\u0644\u064A\u0646\u0643\u062F\u0625\u0646", res) };
+    const b = res.body || {};
+    const urn = String(c.creds.author_urn || (b.sub ? "urn:li:person:" + b.sub : ""));
+    return {
+      ok: true,
+      account: String(b.name || b.sub || ""),
+      detail: "\u0645\u062A\u0635\u0644 \u0628\u062D\u0633\u0627\u0628 \u0644\u064A\u0646\u0643\u062F\u0625\u0646.",
+      metrics: { member_id: String(b.sub || ""), author_urn: urn },
+      credsUpdate: urn && !c.creds.author_urn ? { author_urn: urn } : void 0
+    };
+  },
+  async plan(c) {
+    const text2 = postText(c.post);
+    if (!text2) return { steps: [], error: "\u0645\u0641\u064A\u0634 \u0646\u0635 \u0644\u0644\u0628\u0648\u0633\u062A" };
+    return {
+      steps: [
+        { label: "\u0647\u0627\u062A \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062D\u0633\u0627\u0628 (Author URN)", method: "GET", url: LINKEDIN + "/userinfo", headers: { Authorization: "Bearer \u2022\u2022\u2022\u2022" }, note: "\u0644\u0648 Author URN \u0645\u062A\u0633\u062C\u0644\u060C \u0627\u0644\u062E\u0637\u0648\u0629 \u062F\u064A \u0628\u062A\u062A\u062E\u0637\u0649" },
+        { label: "\u0646\u0634\u0631 \u0627\u0644\u0628\u0648\u0633\u062A \u0639\u0644\u0649 \u0644\u064A\u0646\u0643\u062F\u0625\u0646", method: "POST", url: LINKEDIN + "/ugcPosts", headers: { Authorization: "Bearer \u2022\u2022\u2022\u2022", "Content-Type": "application/json" }, body: linkedinBody(c, String(c.creds.author_urn || ""), text2) }
+      ]
+    };
+  },
+  async execute(c) {
+    const done = [];
+    let urn = String(c.creds.author_urn || "");
+    if (!urn) {
+      const who = await c.json(LINKEDIN + "/userinfo", { headers: { Authorization: "Bearer " + (c.creds.access_token || "") } });
+      done.push(viewOf({ label: "\u0647\u0627\u062A \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062D\u0633\u0627\u0628 (Author URN)", method: "GET", url: LINKEDIN + "/userinfo" }, who.status, who.body));
+      if (!who.ok) return { ok: false, status: who.status, detail: failText("\u0644\u064A\u0646\u0643\u062F\u0625\u0646", who), steps: done };
+      const sub = String(who.body && who.body.sub || "");
+      if (!sub) return { ok: false, status: who.status, detail: "\u0644\u064A\u0646\u0643\u062F\u0625\u0646 \u0645\u0631\u062C\u0651\u0639\u0634 \u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u062D\u0633\u0627\u0628 \u2014 \u062D\u0637 Author URN \u0628\u0625\u064A\u062F\u0643.", steps: done };
+      urn = "urn:li:person:" + sub;
+    }
+    const text2 = postText(c.post);
+    if (!text2) return { ok: false, detail: "\u0645\u0641\u064A\u0634 \u0646\u0635 \u0644\u0644\u0628\u0648\u0633\u062A", steps: done, credsUpdate: { author_urn: urn } };
+    const res = await c.json(LINKEDIN + "/ugcPosts", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + (c.creds.access_token || ""), "Content-Type": "application/json", "X-Restli-Protocol-Version": "2.0.0" },
+      body: JSON.stringify(linkedinBody(c, urn, text2))
+    });
+    done.push(viewOf({ label: "\u0646\u0634\u0631 \u0627\u0644\u0628\u0648\u0633\u062A \u0639\u0644\u0649 \u0644\u064A\u0646\u0643\u062F\u0625\u0646", method: "POST", url: LINKEDIN + "/ugcPosts" }, res.status, res.body));
+    if (!res.ok) return { ok: false, status: res.status, detail: failText("\u0644\u064A\u0646\u0643\u062F\u0625\u0646", res), steps: done, credsUpdate: { author_urn: urn } };
+    const id = String(res.headers.get("x-restli-id") || res.body && res.body.id || "");
+    return { ok: true, status: res.status, detail: "\u0627\u062A\u0646\u0634\u0631 \u0639\u0644\u0649 \u0644\u064A\u0646\u0643\u062F\u0625\u0646" + (id ? " \u2014 " + id : ""), steps: done, metrics: { post_id: id }, credsUpdate: { author_urn: urn } };
+  }
+};
+var instagramBusiness = {
+  id: "business_account",
+  label: "\u062D\u0633\u0627\u0628 \u0623\u0639\u0645\u0627\u0644 (Graph API)",
+  needs: [
+    { key: "ig_user_id", label: "Instagram User ID", required: true, hint: "\u0645\u0639\u0631\u0651\u0641 \u062D\u0633\u0627\u0628 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0645\u0646 Graph API Explorer \u2014 \u0623\u0631\u0642\u0627\u0645." },
+    { key: "access_token", label: "Access Token", secret: true, required: true, hint: "\u062A\u0648\u0643\u0646 \u0635\u0641\u062D\u0629 \u0641\u064A\u0633\u0628\u0648\u0643 \u0627\u0644\u0645\u0631\u0628\u0648\u0637\u0629 \u0628\u0627\u0644\u062D\u0633\u0627\u0628\u060C \u0628\u0635\u0644\u0627\u062D\u064A\u0627\u062A instagram_basic + instagram_content_publish." }
+  ],
+  docs: [
+    "\u0644\u0627\u0632\u0645 \u062D\u0633\u0627\u0628 Instagram Business \u0623\u0648 Creator \u0645\u0631\u0628\u0648\u0637 \u0628\u0635\u0641\u062D\u0629 \u0641\u064A\u0633\u0628\u0648\u0643.",
+    "\u062A\u0637\u0628\u064A\u0642 Meta \u2192 Use case: Instagram Graph API \u2192 instagram_basic, instagram_content_publish, pages_show_list.",
+    "\u0627\u0644\u0646\u0634\u0631 \u0645\u062D\u062A\u0627\u062C \u0631\u0627\u0628\u0637 \u0635\u0648\u0631\u0629/\u0641\u064A\u062F\u064A\u0648 \u0639\u0627\u0645 (\u0645\u0634 \u0645\u0644\u0641 \u0645\u062D\u0644\u064A)."
+  ],
+  async check(c) {
+    const id = String(c.creds.ig_user_id || "");
+    const res = await c.json(GRAPH + "/" + encodeURIComponent(id) + "?fields=username,account_type,followers_count", {
+      headers: { Authorization: "Bearer " + (c.creds.access_token || "") }
+    });
+    if (!res.ok) return { ok: false, detail: failText("\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645", res) };
+    const b = res.body || {};
+    return {
+      ok: true,
+      account: b.username ? "@" + String(b.username) : id,
+      detail: "\u0645\u062A\u0635\u0644 \u0628\u062D\u0633\u0627\u0628 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 (" + String(b.account_type || "business") + ").",
+      metrics: { followers: Number(b.followers_count || 0), ig_user_id: id, account_type: String(b.account_type || "") }
+    };
+  },
+  async plan(c) {
+    const media = mediaUrl(c.post);
+    if (!media) return { steps: [], error: "\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0645\u0634 \u0628\u064A\u0646\u0634\u0631 \u0646\u0635 \u0644\u0648\u062D\u062F\u0647 \u2014 \u0645\u062D\u062A\u0627\u062C \u0635\u0648\u0631\u0629 \u0623\u0648 \u0641\u064A\u062F\u064A\u0648 \u0628\u0631\u0627\u0628\u0637 \u0639\u0627\u0645." };
+    return { steps: instagramSteps(c, media) };
+  },
+  async execute(c) {
+    const done = [];
+    const media = mediaUrl(c.post);
+    if (!media) return { ok: false, detail: "\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645 \u0645\u0634 \u0628\u064A\u0646\u0634\u0631 \u0646\u0635 \u0644\u0648\u062D\u062F\u0647 \u2014 \u0645\u062D\u062A\u0627\u062C \u0635\u0648\u0631\u0629 \u0623\u0648 \u0641\u064A\u062F\u064A\u0648 \u0628\u0631\u0627\u0628\u0637 \u0639\u0627\u0645.", steps: done };
+    const steps = instagramSteps(c, media);
+    const created = await c.json(steps[0].url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: String(steps[0].body || "")
+    });
+    done.push(viewOf(steps[0], created.status, created.body));
+    const creationId = String(created.body && created.body.id || "");
+    if (!created.ok || !creationId) return { ok: false, status: created.status, detail: failText("\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645", created), steps: done };
+    const publishUrl = GRAPH + "/" + encodeURIComponent(String(c.creds.ig_user_id || "")) + "/media_publish";
+    const published = await c.json(publishUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ creation_id: creationId, access_token: String(c.creds.access_token || "") }).toString()
+    });
+    done.push(viewOf({ label: "\u0646\u0634\u0631 \u0627\u0644\u0648\u0633\u064A\u0637 \u0639\u0644\u0649 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645", method: "POST", url: publishUrl }, published.status, published.body));
+    if (!published.ok) {
+      return { ok: false, status: published.status, detail: failText("\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645", published) + " (\u0627\u0644\u0648\u0633\u064A\u0637 \u0627\u062A\u062C\u0647\u0651\u0632 \u0628\u0633 \u0627\u0644\u0646\u0634\u0631 \u0641\u0634\u0644 \u2014 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u0645\u0643\u0646 \u064A\u0643\u0648\u0646 \u0644\u0633\u0647 \u0628\u064A\u062A\u0639\u0627\u0644\u062C)", steps: done };
+    }
+    const id = String(published.body && published.body.id || "");
+    return { ok: true, status: published.status, detail: "\u0627\u062A\u0646\u0634\u0631 \u0639\u0644\u0649 \u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645" + (id ? " \u2014 " + id : ""), steps: done, metrics: { post_id: id } };
+  }
+};
 var whatsappCloud = {
   id: "meta_cloud",
   label: "WhatsApp Cloud API",
@@ -48716,6 +50012,27 @@ var PLATFORMS = [
     providers: [whatsappCloud]
   },
   {
+    id: "x",
+    label: "X (\u062A\u0648\u064A\u062A\u0631)",
+    color: "#111111",
+    note: "\u0646\u0635 (+\u0631\u0627\u0628\u0637). \u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u062D\u062A\u0627\u062C\u064A\u0646 OAuth 1.0a.",
+    providers: [xUserToken]
+  },
+  {
+    id: "linkedin",
+    label: "\u0644\u064A\u0646\u0643\u062F\u0625\u0646",
+    color: "#0a66c2",
+    note: "\u0628\u0648\u0633\u062A \u0646\u0635\u064A (+\u0631\u0627\u0628\u0637) \u0639\u0644\u0649 \u062D\u0633\u0627\u0628\u0643 \u0623\u0648 \u0635\u0641\u062D\u062A\u0643.",
+    providers: [linkedinMember]
+  },
+  {
+    id: "instagram",
+    label: "\u0625\u0646\u0633\u062A\u062C\u0631\u0627\u0645",
+    color: "#e1306c",
+    note: "\u0635\u0648\u0631\u0629 \u0623\u0648 \u0631\u064A\u0644 \u0628\u0631\u0627\u0628\u0637 \u0639\u0627\u0645 \u2014 \u0645\u0634 \u0646\u0635 \u0644\u0648\u062D\u062F\u0647.",
+    providers: [instagramBusiness]
+  },
+  {
     id: "ntfy",
     label: "ntfy (\u0625\u0634\u0639\u0627\u0631 \u0641\u0648\u0631\u064A)",
     color: "#338574",
@@ -48860,8 +50177,8 @@ async function saveSettings(env, row) {
   if (existing) await patchDoc(env, SETTINGS, id, body);
   else await createDocWithId(env, SETTINGS, id, body);
 }
-async function allSettings(env) {
-  const rows = await listDocs(env, SETTINGS, { limit: 200 });
+async function enabledSettings(env) {
+  const rows = await queryEq(env, SETTINGS, "enabled", true, { limit: 200 });
   return rows;
 }
 async function recordRun(env, row) {
@@ -49074,20 +50391,20 @@ async function runDay(env, tenant, opts = {}) {
 async function socialTick(env) {
   let rows = [];
   try {
-    rows = await allSettings(env);
+    rows = await enabledSettings(env);
   } catch {
     return 0;
   }
   const now = Date.now();
   const parts2 = cairoParts(now);
-  const hhmm = String(parts2.h).padStart(2, "0") + ":" + String(parts2.mi).padStart(2, "0");
+  const hhmm2 = String(parts2.h).padStart(2, "0") + ":" + String(parts2.mi).padStart(2, "0");
   const day = dayInCairo(now);
   let ran = 0;
   for (const row of rows) {
     if (!row || row.enabled !== true) continue;
     if (String(row.last_run_date || "") === day) continue;
     const at = /^\d{1,2}:\d{2}$/.test(String(row.at_time || "")) ? String(row.at_time) : "09:00";
-    if (hhmm !== at) continue;
+    if (hhmm2 !== at) continue;
     try {
       await runDay(env, String(row.tenant), { live: true });
       await saveSettings(env, { ...await getSettings(env, String(row.tenant)), last_run_date: day, last_run_at: nowISO() });
@@ -49310,6 +50627,226 @@ async function socialRoute(req, env, url) {
   return json({ error: "unknown_action", actions: ["status", "save", "verify", "disconnect", "plan", "run", "settings", "digest", "runs"] }, 400);
 }
 
+// workers/core/roles.ts
+var ROLES = ["admin", "supervisor", "user"];
+var RANK = { user: 1, supervisor: 2, admin: 3 };
+var ROLE_AR = { admin: "\u0623\u062F\u0645\u0646", supervisor: "\u0645\u0634\u0631\u0641", user: "\u0645\u0633\u062A\u062E\u062F\u0645" };
+var ROLE_COLL = "roles";
+var INVITE_COLL = "roleinvites";
+var POLICY = {
+  "api/roles": "admin",
+  "api/settings": "admin",
+  "api/permissions": "admin",
+  "api/tokens": "admin",
+  "cf_publish": "admin",
+  "smalldb": "admin",
+  "automation": "supervisor",
+  "jobs": "supervisor",
+  "schedules": "supervisor",
+  "board": "supervisor",
+  "mini-api": "supervisor",
+  "site": "supervisor",
+  "oauth": "supervisor",
+  "api/vision": "supervisor",
+  "api/model": "supervisor",
+  "readlink": "user",
+  "api/route": "user",
+  "api/ask": "user",
+  "api/search": "user",
+  "forms": "user",
+  "push": "user",
+  "a11y": "user"
+};
+var DEFAULT_MIN = "supervisor";
+function minRoleFor(route, sub) {
+  const key = sub ? route + "/" + sub : route;
+  return POLICY[key] || POLICY[route] || DEFAULT_MIN;
+}
+function allows(role, need) {
+  if (!role) return false;
+  const have = RANK[role] || 0;
+  const want = RANK[need] || 99;
+  return have >= want;
+}
+function isRole(value) {
+  return ROLES.indexOf(String(value || "")) !== -1;
+}
+var cache = /* @__PURE__ */ new Map();
+var TTL_MS = 30 * 1e3;
+function cacheGet(uid) {
+  const hit2 = cache.get(uid);
+  if (!hit2) return null;
+  if (hit2.exp < Date.now()) {
+    cache.delete(uid);
+    return null;
+  }
+  return hit2;
+}
+function cacheSet(uid, role) {
+  if (cache.size > 500) cache.clear();
+  cache.set(uid, { role, exp: Date.now() + TTL_MS });
+}
+function forgetRole(uid) {
+  cache.delete(uid);
+}
+async function readRoleDoc(env, uid) {
+  try {
+    const doc = await fsJson(env, "/" + ROLE_COLL + "/" + encodeURIComponent(uid));
+    return docToRow(doc);
+  } catch (error) {
+    if (error && error.status === 404) return null;
+    throw error;
+  }
+}
+async function readInvite(env, email) {
+  const id = String(email || "").trim().toLowerCase();
+  if (!id) return null;
+  try {
+    const doc = await fsJson(env, "/" + INVITE_COLL + "/" + encodeURIComponent(id));
+    return docToRow(doc);
+  } catch (error) {
+    if (error && error.status === 404) return null;
+    throw error;
+  }
+}
+async function resolveRole(env, user) {
+  if (!user || !user.uid) return null;
+  const cached2 = cacheGet(user.uid);
+  if (cached2) return cached2.role;
+  const doc = await readRoleDoc(env, user.uid);
+  if (doc && isRole(doc.role)) {
+    cacheSet(user.uid, doc.role);
+    return doc.role;
+  }
+  const invite = await readInvite(env, user.email);
+  if (invite && isRole(invite.role)) {
+    const role = invite.role;
+    try {
+      await putDoc(env, ROLE_COLL, user.uid, {
+        uid: user.uid,
+        email: String(user.email || "").toLowerCase(),
+        role,
+        updated_at: nowISO(),
+        updated_by: "invite"
+      });
+    } catch {
+    }
+    cacheSet(user.uid, role);
+    return role;
+  }
+  cacheSet(user.uid, null);
+  return null;
+}
+async function whoamiAny(req, projectId) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return null;
+  try {
+    return await verifyFirebaseIdToken(token, projectId);
+  } catch {
+    return null;
+  }
+}
+async function resolveAccess(req, env, ownerUser) {
+  if (ownerUser) return { user: ownerUser, role: "admin" };
+  const any = await whoamiAny(req, env.FIREBASE_PROJECT_ID);
+  if (!any) return { user: null, role: null };
+  if (SERVICE_UIDS.indexOf(String(any.uid)) !== -1) return { user: any, role: "admin" };
+  const role = await resolveRole(env, any);
+  if (!role) {
+    return {
+      user: null,
+      role: null,
+      response: json({
+        error: "no_role",
+        message: "\u0627\u0644\u062D\u0633\u0627\u0628 \u062F\u0647 \u0645\u0627\u0644\u0648\u0634 \u062F\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629. \u0627\u0637\u0644\u0628 \u0645\u0646 \u0627\u0644\u0623\u062F\u0645\u0646 \u064A\u062D\u062F\u062F \u0644\u0643 \u062F\u0648\u0631: \u0623\u062F\u0645\u0646 \u0623\u0648 \u0645\u0634\u0631\u0641 \u0623\u0648 \u0645\u0633\u062A\u062E\u062F\u0645."
+      }, 403)
+    };
+  }
+  return { user: any, role };
+}
+var ROUTE_MATRIX = POLICY;
+var ROLE_MATRIX = {
+  admin: { rank: RANK.admin, ar: ROLE_AR.admin, sees: "\u0643\u0644 \u062D\u0627\u062C\u0629\u060C \u0648\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D \u0648\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A" },
+  supervisor: { rank: RANK.supervisor, ar: ROLE_AR.supervisor, sees: "\u0643\u0644 \u0628\u0631\u0627\u0645\u062C \u0627\u0644\u0634\u063A\u0644 \u0648\u0627\u0644\u0623\u062A\u0645\u062A\u0629 \u0648\u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u2014 \u0645\u0646 \u063A\u064A\u0631 \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0646\u0635\u0629 \u0648\u0644\u0627 \u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D \u0648\u0644\u0627 \u0627\u0644\u0623\u062F\u0648\u0627\u0631" },
+  user: { rank: RANK.user, ar: ROLE_AR.user, sees: "\u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u0648\u0627\u0644\u0645\u0633\u0627\u0639\u062F \u0648\u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0648\u0627\u0644\u0645\u0627\u0644 \u0648\u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0648\u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0623\u0643\u0627\u062F\u064A\u0645\u064A\u0629" }
+};
+async function listRoleDocs(env) {
+  try {
+    const data = await fsJson(env, "/" + ROLE_COLL + "?pageSize=200");
+    const docs = Array.isArray(data && data.documents) ? data.documents : [];
+    return docs.map((doc) => {
+      const row = docToRow(doc);
+      return { uid: String(row.uid || row.id || ""), email: String(row.email || ""), role: String(row.role || ""), updated_at: String(row.updated_at || "") };
+    }).filter((row) => row.uid && isRole(row.role));
+  } catch (error) {
+    if (error && error.status === 404) return [];
+    throw error;
+  }
+}
+async function listInvites(env) {
+  try {
+    const data = await fsJson(env, "/" + INVITE_COLL + "?pageSize=200");
+    const docs = Array.isArray(data && data.documents) ? data.documents : [];
+    return docs.map((doc) => {
+      const row = docToRow(doc);
+      return { email: String(row.email || row.id || "").toLowerCase(), role: String(row.role || ""), updated_at: String(row.updated_at || "") };
+    }).filter((row) => row.email && isRole(row.role));
+  } catch (error) {
+    if (error && error.status === 404) return [];
+    throw error;
+  }
+}
+async function rolesRoute(req, env, url, access) {
+  if (req.method === "OPTIONS") return preflight();
+  if (!allows(access.role, "admin")) {
+    return json({ error: "forbidden_role", need: "admin", have: access.role || "" }, 403);
+  }
+  if (req.method === "GET") {
+    const [roles, invites] = await Promise.all([listRoleDocs(env), listInvites(env)]);
+    return json({
+      ok: true,
+      me: {
+        uid: access.user ? access.user.uid : "",
+        email: access.user ? access.user.email : "",
+        role: access.role
+      },
+      roles,
+      invites,
+      matrix: ROLE_MATRIX,
+      routes: ROUTE_MATRIX
+    });
+  }
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const body = await readJson(req);
+  const role = String(body.role || "").trim();
+  if (!isRole(role)) return json({ error: "bad_role", allowed: ROLES }, 400);
+  const uid = String(body.uid || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  if (!uid && !email) return json({ error: "uid_or_email_required" }, 400);
+  const actor = access.user ? access.user.email || access.user.uid : "";
+  if (uid) {
+    if (access.user && uid === access.user.uid && role !== "admin") {
+      return json({ error: "cannot_demote_self", message: "\u0645\u0634 \u0647\u062A\u0642\u062F\u0631 \u062A\u0646\u0632\u0651\u0644 \u062F\u0648\u0631\u0643 \u0625\u0646\u062A \u2014 \u062E\u0644\u064A \u062D\u062F \u0623\u062F\u0645\u0646 \u062A\u0627\u0646\u064A \u0627\u0644\u0623\u0648\u0644." }, 400);
+    }
+    await putDoc(env, ROLE_COLL, uid, {
+      uid,
+      email,
+      role,
+      updated_at: nowISO(),
+      updated_by: actor
+    });
+    forgetRole(uid);
+    return json({ ok: true, uid, email, role });
+  }
+  await putDoc(env, INVITE_COLL, email, {
+    email,
+    role,
+    updated_at: nowISO(),
+    updated_by: actor
+  });
+  return json({ ok: true, invite: email, role });
+}
+
 // workers/core/index.ts
 var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social"];
 var LIMITS2 = {
@@ -49337,6 +50874,7 @@ var WRITE_PATHS = [
   "/api/ask/switch",
   "/api/ask",
   "/api/search",
+  "/api/vision",
   "/api/route",
   "/api/model/generate",
   "/api/tokens/member-add",
@@ -49387,7 +50925,8 @@ var DEFAULT_MODELS = {
   openrouter: "openai/gpt-4o-mini",
   groq: "llama-3.3-70b-versatile"
 };
-async function callModel(provider, key, opts) {
+var FALLBACK_GROQ_MODEL = "openai/gpt-oss-120b";
+async function callModelOnce(provider, key, opts) {
   const model = opts.model || DEFAULT_MODELS[provider] || "";
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45e3);
@@ -49475,10 +51014,85 @@ async function callModel(provider, key, opts) {
     const text2 = String(choice && choice.message && choice.message.content || "");
     return { ok: true, status: 200, text: text2, model };
   } catch (error) {
-    return { ok: false, status: 0, message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A", text: "", model };
+    const aborted = !!(error && (error.name === "AbortError" || /abort/i.test(String(error.message || ""))));
+    return {
+      ok: false,
+      status: aborted ? 504 : 0,
+      timedOut: aborted,
+      message: aborted ? "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0645\u0631\u062F\u0651\u0634 \u0641\u064A \u0664\u0665 \u062B\u0627\u0646\u064A\u0629" : "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0627\u0644\u0645\u0632\u0648\u0651\u062F",
+      text: "",
+      model
+    };
   } finally {
     clearTimeout(timer);
   }
+}
+var RETRY_STATUSES = [500, 502, 503, 504, 529];
+var RETRY_DELAYS_MS = [400, 900];
+async function retryTransient(attempt, delays = RETRY_DELAYS_MS) {
+  let last = await attempt();
+  let attempts = 1;
+  for (const delay of delays) {
+    if (last.ok || last.timedOut || RETRY_STATUSES.indexOf(last.status) === -1) break;
+    await new Promise((resolve3) => setTimeout(resolve3, delay));
+    last = await attempt();
+    attempts++;
+  }
+  return { ...last, attempts };
+}
+async function callModel(provider, key, opts) {
+  return retryTransient(() => callModelOnce(provider, key, opts));
+}
+function describeModelFailure(answer) {
+  const raw = String(answer.message || "").trim();
+  const status = Number(answer.status) || 0;
+  const tried = Number(answer.attempts || 1);
+  if (status === 401 || status === 403 || /api[\s_-]?key not valid|invalid[\s_-]?api[\s_-]?key|incorrect api key|unauthorized|permission|invalid authentication/i.test(raw)) {
+    return {
+      message: "\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0645\u0631\u0641\u0648\u0636 \u2014 \u0627\u0644\u0646\u062F\u0627\u0621 \u0645\u0634 \u0647\u064A\u0639\u0631\u0641 \u064A\u0639\u062F\u0651\u064A \u0628\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0647",
+      hint: "\u0631\u0627\u062C\u0639 \u0627\u0644\u062A\u0648\u0643\u0646 \u0641\u064A \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A\u060C \u0623\u0648 \u0627\u0637\u0644\u0628 \u0645\u0646 \u0635\u0627\u062D\u0628\u0647 \u064A\u0633\u0645\u062D\u0644\u0643 \u0628\u0627\u0633\u062A\u062E\u062F\u0627\u0645\u0647. \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0645\u0634 \u0647\u062A\u0635\u0644\u062D\u0647.",
+      retryable: false,
+      httpStatus: 502
+    };
+  }
+  if (status === 429) {
+    return {
+      message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0631\u0641\u0636 \u0627\u0644\u0646\u062F\u0627\u0621 \u0644\u0623\u0646 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u0633\u0645\u0648\u062D \u0645\u0646\u0647 \u062E\u0644\u0635",
+      hint: "\u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A\u060C \u0623\u0648 \u0628\u062F\u0651\u0644 \u0627\u0644\u0645\u0632\u0648\u0651\u062F.",
+      retryable: true,
+      httpStatus: 429
+    };
+  }
+  if (answer.timedOut) {
+    return {
+      message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0627\u062A\u0623\u062E\u0631 \u0648\u0645\u0631\u062F\u0651\u0634 \u0641\u064A \u0664\u0665 \u062B\u0627\u0646\u064A\u0629",
+      hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A\u060C \u0648\u0644\u0648 \u0627\u0644\u0637\u0644\u0628 \u0637\u0648\u064A\u0644 \u0642\u0635\u0651\u0631\u0647 \u2014 \u0627\u0644\u0631\u062F \u0628\u064A\u0627\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0639 \u0627\u0644\u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0637\u0648\u064A\u0644\u0629.",
+      retryable: true,
+      httpStatus: 504
+    };
+  }
+  if (status === 0) {
+    return {
+      message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u064A\u0646 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0648\u0627\u0644\u0645\u0632\u0648\u0651\u062F",
+      hint: "\u0627\u0644\u0637\u0644\u0628 \u0639\u062F\u0651\u0649 \u0645\u0646 \u0627\u0644\u0645\u0646\u0635\u0629 \u0628\u0633 \u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0645\u0631\u062F\u0651\u0634 \u062E\u0627\u0644\u0635 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.",
+      retryable: true,
+      httpStatus: 502
+    };
+  }
+  if (status >= 500) {
+    return {
+      message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0631\u062C\u0639 \u062E\u0637\u0623 \u0645\u0646 \u0639\u0646\u062F\u0647 \u0628\u0639\u062F " + tried + " \u0645\u062D\u0627\u0648\u0644\u0627\u062A",
+      hint: "\u062F\u0647 \u0639\u0637\u0644 \u0639\u0627\u0628\u0631 \u0639\u0646\u062F \u0627\u0644\u0645\u0632\u0648\u0651\u062F \u063A\u0627\u0644\u0628\u064B\u0627\u060C \u0645\u0634 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629.",
+      retryable: true,
+      httpStatus: 502
+    };
+  }
+  return {
+    message: raw || "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634",
+    hint: "\u0631\u0627\u062C\u0639 \u0627\u0644\u0637\u0644\u0628 \u2014 \u0645\u0645\u0643\u0646 \u064A\u0643\u0648\u0646 \u0641\u064A\u0647 \u062D\u0627\u062C\u0629 \u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0631\u0641\u0636\u0647\u0627 (\u0637\u0648\u0644\u060C \u0623\u0648 \u0635\u064A\u063A\u0629\u060C \u0623\u0648 \u0645\u0648\u062F\u064A\u0644 \u0645\u0634 \u0645\u062A\u0627\u062D).",
+    retryable: false,
+    httpStatus: 502
+  };
 }
 async function routeGuard(name, run) {
   try {
@@ -49497,251 +51111,313 @@ function passesWithAccessToken(req, pathname) {
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   return isAccessTokenShape(bearer);
 }
-var core_default = {
-  async fetch(req, env, exec) {
-    const url = new URL(req.url);
-    const parts2 = url.pathname.replace(/^\/+/, "").split("/");
-    const route = parts2[0];
-    const sub = parts2[1] || "";
-    if (!route) {
-      const rootStatic = await serveStatic(req, exec);
-      if (rootStatic) return rootStatic;
-      return routerJson({ ok: true, worker: "core", routes: ROUTES });
-    }
-    const staticRes = await serveStatic(req, exec);
-    if (staticRes) return staticRes;
-    const limiterEnv = env;
-    const ip = clientIpOf(req);
-    if (route === "a11y") {
-      if (req.method === "OPTIONS") return preflight();
-      const deviceId = String(req.headers.get("x-device-id") || "").trim();
-      const fail3 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
-      if (!fail3.allowed) return tooMany(fail3.retryAfter);
-      if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
-        const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS2.a11yPerDevice });
-        if (!v.allowed) return tooMany(v.retryAfter);
-      }
-      let res;
-      if (sub === "poll") res = await poll(req, env);
-      else if (sub === "report") res = await report(req, env);
-      else if (sub === "rotate") res = await rotate(req, env);
-      else if (sub === "register") res = await register(req, env);
-      else return routerJson({ error: "not_found", route: "a11y", sub }, 404);
-      if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
-      return res;
-    }
-    if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
-    if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
-    if (route === "api" && sub === "social") return await socialRoute(req, env, url);
-    const user = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
-    const ctx = { user, uid: appUserId(env, user), ip };
-    if (user && !user.emailVerified && user.uid !== env.WORKER_UID && SERVICE_UIDS.indexOf(String(user.uid)) === -1 && await isWriteRequest(req, url.pathname)) {
-      return routerJson({ error: "email_not_verified" }, 403);
-    }
-    if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
-    if (route === "api" && (sub === "search" || sub === "ask")) {
-      return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
-    }
-    if (route === "api" && sub === "route") {
-      const inner = async (path, task) => {
-        const u = new URL(req.url);
-        u.pathname = path;
-        u.search = "?q=" + encodeURIComponent(task);
-        return await ask(
-          new Request(u.toString(), {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ q: task, question: task })
-          }),
-          env,
-          ctx,
-          { callModel, pickToken, recordUsage }
-        );
-      };
-      return await routeRun(req, env, ctx, { inner });
-    }
-    if (route === "readlink") {
-      if (!user) return routerJson({ error: "sign_in_required" }, 401);
-      const v = await hit(limiterEnv, { scope: "uid_readlink", id: user.uid, ...LIMITS2.authedPerUid });
-      if (!v.allowed) return tooMany(v.retryAfter);
-      return await readlink_default.fetch(req, env);
-    }
-    if (req.method !== "OPTIONS") {
-      if (user) {
-        const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS2.authedPerUid });
-        if (!v.allowed) return tooMany(v.retryAfter);
-      } else if (PUBLIC_ROUTES.indexOf(route) !== -1) {
-        const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
-        if (!v.allowed) return tooMany(v.retryAfter);
-      } else if (passesWithAccessToken(req, url.pathname)) {
-        const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
-        if (!v.allowed) return tooMany(v.retryAfter);
-      } else {
-        return routerJson({ error: "sign_in_required" }, 401);
-      }
-    }
+async function handleFetch(req, env, exec) {
+  const url = new URL(req.url);
+  const parts2 = url.pathname.replace(/^\/+/, "").split("/");
+  const route = parts2[0];
+  const sub = parts2[1] || "";
+  if (!route) {
+    const rootStatic = await serveStatic(req, exec);
+    if (rootStatic) return rootStatic;
+    return routerJson({ ok: true, worker: "core", routes: ROUTES });
+  }
+  const staticRes = await serveStatic(req, exec);
+  if (staticRes) return staticRes;
+  const limiterEnv = env;
+  const ip = clientIpOf(req);
+  if (route === "a11y") {
     if (req.method === "OPTIONS") return preflight();
-    if (route === "api" && sub === "model" && parts2[2] === "generate") {
-      if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
-      const caller2 = await resolveCaller(req, env, exec);
-      if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
-      const perCaller = await hit(limiterEnv, { scope: "model_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
-      if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
+    const deviceId = String(req.headers.get("x-device-id") || "").trim();
+    const fail3 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
+    if (!fail3.allowed) return tooMany(fail3.retryAfter);
+    if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
+      const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS2.a11yPerDevice });
+      if (!v.allowed) return tooMany(v.retryAfter);
+    }
+    let res;
+    if (sub === "poll") res = await poll(req, env);
+    else if (sub === "report") res = await report(req, env);
+    else if (sub === "rotate") res = await rotate(req, env);
+    else if (sub === "register") res = await register(req, env);
+    else return routerJson({ error: "not_found", route: "a11y", sub }, 404);
+    if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
+    return res;
+  }
+  if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
+  if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
+  if (route === "api" && sub === "social") return await socialRoute(req, env, url);
+  const ownerUser = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+  const access = await resolveAccess(req, env, ownerUser);
+  if (access.response) return access.response;
+  const user = access.user;
+  const ctx = { user, uid: appUserId(env, user), ip };
+  if (user && !user.emailVerified && user.uid !== env.WORKER_UID && SERVICE_UIDS.indexOf(String(user.uid)) === -1 && await isWriteRequest(req, url.pathname)) {
+    return routerJson({ error: "email_not_verified" }, 403);
+  }
+  if (user) {
+    const need = minRoleFor(route, sub);
+    if (!allows(access.role, need)) {
+      return routerJson({
+        error: "forbidden_role",
+        need,
+        role: access.role || "",
+        message: "\u062F\u0648\u0631\u0643 (" + (access.role || "\u0628\u062F\u0648\u0646 \u062F\u0648\u0631") + ") \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0644\u0647 \u0628\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647. \u0623\u0642\u0644 \u062F\u0648\u0631 \u0645\u0637\u0644\u0648\u0628: " + need + "."
+      }, 403);
+    }
+  }
+  if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
+  if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
+  if (route === "api" && (sub === "search" || sub === "ask")) {
+    return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
+  }
+  if (route === "api" && sub === "vision") return await visionRoute(req, env, exec);
+  if (route === "api" && sub === "route") {
+    const inner = async (path, task) => {
+      const u = new URL(req.url);
+      u.pathname = path;
+      u.search = "?q=" + encodeURIComponent(task);
+      return await ask(
+        new Request(u.toString(), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ q: task, question: task })
+        }),
+        env,
+        ctx,
+        { callModel, pickToken, recordUsage }
+      );
+    };
+    return await routeRun(req, env, ctx, { inner });
+  }
+  if (route === "readlink") {
+    if (!user) return routerJson({ error: "sign_in_required" }, 401);
+    const v = await hit(limiterEnv, { scope: "uid_readlink", id: user.uid, ...LIMITS2.authedPerUid });
+    if (!v.allowed) return tooMany(v.retryAfter);
+    return await readlink_default.fetch(req, env);
+  }
+  if (req.method !== "OPTIONS") {
+    if (user) {
+      const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS2.authedPerUid });
+      if (!v.allowed) return tooMany(v.retryAfter);
+    } else if (PUBLIC_ROUTES.indexOf(route) !== -1) {
+      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
+      if (!v.allowed) return tooMany(v.retryAfter);
+    } else if (passesWithAccessToken(req, url.pathname)) {
+      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
+      if (!v.allowed) return tooMany(v.retryAfter);
+    } else {
+      return routerJson({ error: "sign_in_required" }, 401);
+    }
+  }
+  if (req.method === "OPTIONS") return preflight();
+  if (route === "api" && sub === "model" && parts2[2] === "generate") {
+    if (req.method !== "POST") return routerJson({ error: "method_not_allowed" }, 405);
+    const found = await resolveCallerDetailed(req, env, exec);
+    const caller2 = found.caller;
+    if (!caller2 && found.lookup === "quota") {
+      return routerJson({
+        error: "quota_exhausted",
+        message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0644\u0642\u0631\u0627\u0621\u0629 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062E\u0644\u0635 \u2014 \u0627\u0644\u0645\u0646\u0635\u0629 \u0645\u0634 \u0642\u0627\u062F\u0631\u0629 \u062A\u0642\u0631\u0627 \u062F\u0644\u0648\u0642\u062A\u064A. \u0628\u064A\u0631\u062C\u0639 \u062D\u0648\u0627\u0644\u064A \u0661\u0660 \u0627\u0644\u0635\u0628\u062D \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629.",
+        hint: "\u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643 \u0648\u0644\u0627 \u0641\u064A \u0627\u0644\u062A\u0648\u0643\u0646. \u0627\u0633\u062A\u0646\u0649 \u0644\u062D\u062F \u0645\u0627 \u0627\u0644\u062D\u062F \u064A\u062A\u062C\u062F\u062F.",
+        retryable: true
+      }, 503);
+    }
+    if (!caller2 && found.lookup === "failed") {
+      return routerJson({
+        error: "token_lookup_failed",
+        message: "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u062A\u0648\u0643\u0646 \u0627\u0644\u0648\u0635\u0648\u0644 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062A\u0633\u062C\u064A\u0644 \u062F\u062E\u0648\u0644\u0643",
+        hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629. \u0644\u0648 \u0627\u062A\u0643\u0631\u0631\u060C \u0642\u0648\u0644 \u0644\u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641 \u0625\u0646 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0648\u0627\u0642\u0639\u0629.",
+        retryable: true
+      }, 503);
+    }
+    if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
+    const perCaller = await hit(limiterEnv, { scope: "model_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
+    if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
+    let body = null;
+    try {
+      body = await req.json();
+    } catch {
+      return routerJson({ error: "bad_json" }, 400);
+    }
+    const prompt = String(body && (body.prompt || body.text) || "").trim();
+    if (!prompt || prompt.length > 3e4) return routerJson({ error: "prompt_required" }, 400);
+    const system = String(body && body.system || "").slice(0, 4e3);
+    let provider = String(body && body.provider || "gemini").trim().toLowerCase();
+    let model = String(body && body.model || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
+    const maxTokens = Math.max(64, Math.min(8192, Number(body && body.maxTokens) || 2048));
+    const projectId = String(body && body.project_id || "").slice(0, 60);
+    let project = null;
+    if (projectId) {
+      project = await projectForUse(env, caller2, projectId);
+      if (!project) return routerJson({ error: "project_not_allowed" }, 403);
+    }
+    let pick2 = await pickToken(env, caller2, provider);
+    const partnerKey = String(env.AI_KEY_PARTNER || "").trim();
+    if (partnerKey && caller2.kind === "access") {
+      const ownerAddr = String(env.OWNER_EMAIL || "").toLowerCase().trim();
+      const mineAddr = String(caller2.email || "").toLowerCase().trim();
+      const isPartner = !ownerAddr || mineAddr !== ownerAddr;
+      if (isPartner && (provider === "groq" || pick2 && pick2.kind === "platform")) {
+        const askedGroq = provider === "groq";
+        provider = "groq";
+        model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
+        pick2 = {
+          kind: "platform",
+          tokenId: "platform:groq:partner",
+          provider: "groq",
+          ownerUid: caller2.uid,
+          ownerEmail: caller2.email,
+          secret: partnerKey
+        };
+      }
+    }
+    if (!pick2) {
+      return routerJson({
+        error: "no_token",
+        provider,
+        hint: "\u0645\u0641\u064A\u0634 \u062A\u0648\u0643\u0646 " + provider + " \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629. \u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0623\u0648 \u0627\u0637\u0644\u0628 \u0625\u0630\u0646 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0645\u0646 \u0635\u0627\u062D\u0628\u0647."
+      }, 409);
+    }
+    let answer = await callModel(provider, pick2.secret, { prompt, system, model, maxTokens });
+    if (!answer.ok && provider === "groq" && Number(answer.status) === 404 && model !== FALLBACK_GROQ_MODEL) {
+      model = FALLBACK_GROQ_MODEL;
+      answer = await callModel(provider, pick2.secret, { prompt, system, model, maxTokens });
+    }
+    if (!answer.ok) {
+      await recordUsage(env, pick2, caller2, {
+        model: answer.model || model,
+        charsIn: prompt.length + system.length,
+        charsOut: 0,
+        ok: false,
+        project_id: projectId,
+        project_name: project ? String(project.name || "") : ""
+      });
+      const fail3 = describeModelFailure(answer);
+      return routerJson({
+        error: "model_error",
+        status: answer.status,
+        message: fail3.message,
+        hint: fail3.hint,
+        retryable: fail3.retryable,
+        attempts: Number(answer.attempts || 1)
+      }, fail3.httpStatus);
+    }
+    await recordUsage(env, pick2, caller2, {
+      model: answer.model || model,
+      charsIn: prompt.length + system.length,
+      charsOut: answer.text.length,
+      ok: true,
+      project_id: projectId,
+      project_name: project ? String(project.name || "") : ""
+    });
+    return routerJson({
+      ok: true,
+      text: answer.text,
+      model: answer.model || model,
+      billed_to: pick2.ownerEmail,
+      token_kind: pick2.kind,
+      key_source: pick2.tokenId === "platform:groq:partner" ? "partner" : pick2.kind
+    });
+  }
+  if (route === "api" && sub === "settings" && parts2[2] === "keys") {
+    if (!user) return routerJson({ error: "sign_in_required" }, 401);
+    const readSettingsRow = async () => {
+      try {
+        const doc = await fsJson(env, "/settings/owner");
+        return doc ? docToRow(doc) : {};
+      } catch {
+        return {};
+      }
+    };
+    if (req.method === "GET") {
+      const row = await readSettingsRow();
+      const data = row && row.data || {};
+      return routerJson({ ok: true, keys: data && data.keys || null });
+    }
+    if (req.method === "PUT" || req.method === "POST") {
       let body = null;
       try {
         body = await req.json();
       } catch {
         return routerJson({ error: "bad_json" }, 400);
       }
-      const prompt = String(body && (body.prompt || body.text) || "").trim();
-      if (!prompt || prompt.length > 3e4) return routerJson({ error: "prompt_required" }, 400);
-      const system = String(body && body.system || "").slice(0, 4e3);
-      const provider = String(body && body.provider || "gemini").trim().toLowerCase();
-      const model = String(body && body.model || "").replace(/[^A-Za-z0-9._:\/-]/g, "").slice(0, 80);
-      const maxTokens = Math.max(64, Math.min(8192, Number(body && body.maxTokens) || 2048));
-      const projectId = String(body && body.project_id || "").slice(0, 60);
-      let project = null;
-      if (projectId) {
-        project = await projectForUse(env, caller2, projectId);
-        if (!project) return routerJson({ error: "project_not_allowed" }, 403);
-      }
-      const pick2 = await pickToken(env, caller2, provider);
-      if (!pick2) {
-        return routerJson({
-          error: "no_token",
-          provider,
-          hint: "\u0645\u0641\u064A\u0634 \u062A\u0648\u0643\u0646 " + provider + " \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629. \u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0623\u0648 \u0627\u0637\u0644\u0628 \u0625\u0630\u0646 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0645\u0646 \u0635\u0627\u062D\u0628\u0647."
-        }, 409);
-      }
-      const answer = await callModel(provider, pick2.secret, { prompt, system, model, maxTokens });
-      if (!answer.ok) {
-        await recordUsage(env, pick2, caller2, {
-          model: answer.model || model,
-          charsIn: prompt.length + system.length,
-          charsOut: 0,
-          ok: false,
-          project_id: projectId,
-          project_name: project ? String(project.name || "") : ""
-        });
-        return routerJson({ error: "model_error", status: answer.status, message: answer.message }, answer.status === 429 ? 429 : 502);
-      }
-      await recordUsage(env, pick2, caller2, {
-        model: answer.model || model,
-        charsIn: prompt.length + system.length,
-        charsOut: answer.text.length,
-        ok: true,
-        project_id: projectId,
-        project_name: project ? String(project.name || "") : ""
-      });
-      return routerJson({
-        ok: true,
-        text: answer.text,
-        model: answer.model || model,
-        billed_to: pick2.ownerEmail,
-        token_kind: pick2.kind
-      });
+      const keys = body && body.keys;
+      if (!keys || typeof keys !== "object" || Array.isArray(keys)) return routerJson({ error: "keys_required" }, 400);
+      if (!keys.enc || String(keys.v) !== "1") return routerJson({ error: "not_encrypted" }, 400);
+      const row = await readSettingsRow();
+      const data = Object.assign({}, row && row.data || {}, { keys });
+      const next = Object.assign({}, row || {}, { data, updated_at: nowISO() });
+      delete next.id;
+      await putDoc(env, "settings", "owner", next);
+      return routerJson({ ok: true });
     }
-    if (route === "api" && sub === "settings" && parts2[2] === "keys") {
-      if (!user) return routerJson({ error: "sign_in_required" }, 401);
-      const readSettingsRow = async () => {
-        try {
-          const doc = await fsJson(env, "/settings/owner");
-          return doc ? docToRow(doc) : {};
-        } catch {
-          return {};
-        }
-      };
-      if (req.method === "GET") {
-        const row = await readSettingsRow();
-        const data = row && row.data || {};
-        return routerJson({ ok: true, keys: data && data.keys || null });
-      }
-      if (req.method === "PUT" || req.method === "POST") {
-        let body = null;
-        try {
-          body = await req.json();
-        } catch {
-          return routerJson({ error: "bad_json" }, 400);
-        }
-        const keys = body && body.keys;
-        if (!keys || typeof keys !== "object" || Array.isArray(keys)) return routerJson({ error: "keys_required" }, 400);
-        if (!keys.enc || String(keys.v) !== "1") return routerJson({ error: "not_encrypted" }, 400);
-        const row = await readSettingsRow();
-        const data = Object.assign({}, row && row.data || {}, { keys });
-        const next = Object.assign({}, row || {}, { data, updated_at: nowISO() });
-        delete next.id;
-        await putDoc(env, "settings", "owner", next);
-        return routerJson({ ok: true });
-      }
-      return routerJson({ error: "method_not_allowed" }, 405);
-    }
-    if (route === "api" && sub === "permissions") {
-      if (!user) return routerJson({ error: "sign_in_required" }, 401);
-      return await permissionsRoute(req, env, ctx);
-    }
-    if (route === "oauth") return await oauthRoute(req, env, url);
-    if (route === "jobs") return await jobs(req, env, ctx);
-    if (route === "schedules") return await schedules(req, env, ctx);
-    if (route === "board") return await board(req, env, ctx);
-    if (route === "forms") return await forms(req, env, ctx);
-    if (route === "smalldb") return await smalldb(req, env, ctx);
-    if (route === "mini-api") return await miniApi(req, env, ctx);
-    if (route === "site") return await site(req, env, ctx);
-    if (route === "push") return await push(req, env, ctx);
-    if (route === "cf_publish") return await cfPublish(req, env, ctx);
-    if (route === "automation") return await routeGuard("automation", () => automationEngine(req, env, ctx));
-    return routerJson({ error: "not_found", route }, 404);
-  },
-  /* ---------- الـcron: كل دقيقة ----------
-     بيحوّل الجدولة المستحقة لمهام، بينفّذ الطابور، وكل ٥ دقايق يبعت إشعارات. */
-  async scheduled(event, env, ctx) {
-    const run = async () => {
-      try {
-        await tickSchedules(env);
-      } catch {
-      }
-      try {
-        await runQueue(env, 5);
-      } catch {
-      }
-      try {
-        await runDueAutomations(env);
-      } catch {
-      }
-      try {
-        await socialTick(env);
-      } catch {
-      }
-      try {
-        await runAlmostasharChecks(env);
-      } catch {
-      }
-      const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
-      if (minute % 10 === 0) {
-        try {
-          const bridge = await syncDailyReport(env);
-          if (bridge && bridge.written === false && bridge.note && bridge.note.indexOf("\u0645\u0648\u062C\u0648\u062F \u0628\u0627\u0644\u0641\u0639\u0644") === -1) {
-            console.error("[jobs] daily report bridge:", String(bridge.note).slice(0, 240));
-          }
-        } catch (error) {
-          console.error("[jobs] daily report bridge threw:", String(error && error.message || error).slice(0, 240));
-        }
-      }
-      if (minute % 5 === 0) {
-        try {
-          await sendPushes(env);
-        } catch {
-        }
-        try {
-          await sendAlmostasharPushes(env);
-        } catch {
-        }
-      }
-    };
-    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
-    else await run();
+    return routerJson({ error: "method_not_allowed" }, 405);
   }
+  if (route === "api" && sub === "permissions") {
+    if (!user) return routerJson({ error: "sign_in_required" }, 401);
+    return await permissionsRoute(req, env, ctx);
+  }
+  if (route === "oauth") return await oauthRoute(req, env, url);
+  if (route === "jobs") return await jobs(req, env, ctx);
+  if (route === "schedules") return await schedules(req, env, ctx);
+  if (route === "board") return await board(req, env, ctx);
+  if (route === "forms") return await forms(req, env, ctx);
+  if (route === "smalldb") return await smalldb(req, env, ctx);
+  if (route === "mini-api") return await miniApi(req, env, ctx);
+  if (route === "site") return await site(req, env, ctx);
+  if (route === "push") return await push(req, env, ctx);
+  if (route === "cf_publish") return await cfPublish(req, env, ctx);
+  if (route === "automation") return await routeGuard("automation", () => automationEngine(req, env, ctx));
+  return routerJson({ error: "not_found", route }, 404);
+}
+async function handleScheduled(event, env, ctx) {
+  const step = async (name, fn) => {
+    try {
+      return await fn();
+    } catch (error) {
+      const msg = String(error && error.message || error || "unknown");
+      const quota = String(error && error.code || "") === "quota_exhausted" || /quota_exhausted|firestore_429/i.test(msg);
+      console.error("[cron] " + name + (quota ? " QUOTA_EXHAUSTED " : " failed ") + msg.slice(0, 200));
+      return null;
+    }
+  };
+  const run = async () => {
+    await step("tickSchedules", () => tickSchedules(env));
+    await step("runQueue", () => runQueue(env, 5));
+    await step("runDueAutomations", () => runDueAutomations(env));
+    await step("socialTick", () => socialTick(env));
+    await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
+    const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
+    if (minute % 10 === 0) {
+      try {
+        const bridge = await syncDailyReport(env);
+        if (bridge && bridge.written === false && bridge.note && bridge.note.indexOf("\u0645\u0648\u062C\u0648\u062F \u0628\u0627\u0644\u0641\u0639\u0644") === -1) {
+          console.error("[jobs] daily report bridge:", String(bridge.note).slice(0, 240));
+        }
+      } catch (error) {
+        console.error("[jobs] daily report bridge threw:", String(error && error.message || error).slice(0, 240));
+      }
+    }
+    if (minute % 5 === 0) {
+      try {
+        await sendPushes(env);
+      } catch {
+      }
+      try {
+        await sendAlmostasharPushes(env);
+      } catch {
+      }
+    }
+  };
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
+  else await run();
+}
+var core_default = {
+  /* كل رد بيمر من هنا: المسارات الحساسة بتفقد نجمة CORS (tightenCors). */
+  fetch: (req, env, exec) => handleFetch(req, env, exec).then((res) => tightenCors(req, res)),
+  scheduled: handleScheduled
 };
 export {
-  core_default as default
+  core_default as default,
+  retryTransient
 };

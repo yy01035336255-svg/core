@@ -60,7 +60,28 @@
     return d.getFullYear() + "-" + m + "-" + day;
   }
 
+  /* فتح قسم من المساعد — لو القسم مش من دور اللي داخل، بنقولها له صريحة
+     بدل ما ندوس على حاجة السيرفر هيرفضها بعدين. (الرفض الحقيقي على السيرفر) */
+  function roleBlocked(key) {
+    var roles = window.CoreRoles;
+    if (!roles || !roles.can) return false;
+    if (roles.can(key)) return false;
+    var name = key;
+    try {
+      var item = document.querySelector('.section-item[data-open="' + key + '"]');
+      if (item) name = (item.textContent || "").trim().slice(0, 40) || key;
+    } catch (e) {}
+    return { name: name };
+  }
+
   function openSection(key) {
+    var blocked = roleBlocked(key);
+    if (blocked) {
+      try {
+        reply("الشاشة «" + blocked.name + "» مش متاحة لدورك الحالي (" + (window.CoreRoles.label(window.CoreRoles.current()) || "بدون دور") + "). مش هحاول أفتحها وأقولك إني فتحتها — اطلب من الأدمن يرفع دورك لو محتاجها.");
+      } catch (e) {}
+      return false;
+    }
     var btn = document.querySelector('.section-item[data-open="' + key + '"]');
     if (btn) btn.click();
     return !!btn;
@@ -662,6 +683,7 @@
       }
 
       if (intent === "help") {
+        try { if (window.CoreVAHelp && window.CoreVAHelp.show) window.CoreVAHelp.show(); } catch (e) {}
         var helpText = "بأعرف: افتح <قسم>، ضيف صنف <اسم وكمية>، ضيف عميل <اسم ورقم>، سجل دين <اسم ومبلغ>، سجل مصروف <مبلغ وكلام>، فكرني <ميعاد>، ضيف للتسوق <حاجة>، المخزون ناقص إيه، الديون كام، مصروف النهاردة كام، التقرير، احسب خصم <نسبة> على <سعر>، احسب قسط <مبلغ> على <شهور>، ضيف مهمة، سجل ملاحظة، استخدم مفتاح، غير الموديل، مين بيرد عليّا، ابدأ الوقت، وقّف الوقت، وامسح الشات.";
         if (window.CoreModelBrain && window.CoreModelBrain.enabled()) {
           helpText += " وفيه عقل موديل شغال: قول أي حاجة عادي — «بعت ٣ كيلو كنافة لعم أحمد وخدت منه ٢٠٠ ولسه عليه ٥٠» — وأنا أفهمها وأنفّذها.";
