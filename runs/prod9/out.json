@@ -1,0 +1,14 @@
+{
+ "id": "prod9",
+ "command": "افتح ويكيبيديا، اكتب الأهرامات في بحث، اقرا",
+ "title": "كتابة وبحث",
+ "confirm": false,
+ "runner": "GitHub Actions / Chromium حقيقي",
+ "startedAt": "2026-12-31T00:11:14.967Z",
+ "done": false,
+ "ok": false,
+ "steps": [],
+ "finalText": "",
+ "url": "",
+ "note": ""
+}
