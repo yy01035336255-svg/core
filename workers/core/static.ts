@@ -316,7 +316,12 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
   /* ملفات الجذر: أي ملف في الجذر يتخدم (مش HTML بس). platform.zip و platform.json
      وصفحة التقرير كانت بتشتغل على GitHub Pages وترجع 404 على أصل الـWorker.
      الممنوع بس: الدوت فايلز وأي اسم شكله سر. */
-  const rootFile = pathname.replace(/^\/+/, "");
+  /* مسار بمقطع واحد بينتهي بشرطة (زي /skills/ أو /castom/ أو /downloads/)
+     بيتعامل زي نفسه من غير الشرطة. قبل كده serveStatic كان بيرجّع null
+     والراوتر يرد 404، وأي لينك قديم فيه شرطة كان بيقع. */
+  const oneSegmentSlash = pathname.length > 1 && pathname.endsWith("/") &&
+    pathname.replace(/^\/+/, "").replace(/\/+$/, "").indexOf("/") === -1;
+  const rootFile = (oneSegmentSlash ? pathname.slice(0, -1) : pathname).replace(/^\/+/, "");
   const ROOT_DENY = /^(\.|.*\.(env|pem|key|p12|pfx|kdbx)$|.*(secret|token|password|credential|private).*|id_rsa.*)/i;
   const isRootFile = rootFile.indexOf("/") === -1 && rootFile !== "" && !ROOT_DENY.test(rootFile) &&
     WORKER_ROUTES.indexOf(rootFile) === -1;
@@ -367,7 +372,11 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
 
   /* الملف بيتجاب من مساره في المستودع */
   const source = isApp ? rel : isCanvas ? "automation/" + rel : rel;
-  return await deliver(source, req, ctx);
+  const served = await deliver(source, req, ctx);
+  /* المسار اللي كان بشرطة وطلع مش موجود: نرجّعه للراوتر (404 بتاعه)
+     بدل ما نرد 404 نصي من هنا. */
+  if (oneSegmentSlash && served.status === 404) return null;
+  return served;
 }
 
 /* للفحص المحلي */
