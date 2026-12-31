@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "4.20261231.9999";
+  var APP_VERSION = "4.20261231.3207";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الرابع";
 
@@ -3911,7 +3911,8 @@
       ".big{font-size:30px;font-weight:800;margin:0}" +
       ".pill{display:inline-block;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.05);color:var(--muted)}" +
       ".thumb{width:100%;height:130px;border-radius:14px;background:linear-gradient(135deg,var(--accent),rgba(0,0,0,.15))}" +
-      ".ok{display:none;margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.05);font-size:13px}" +
+      ".ok{margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.05);font-size:13px}" +
+      ".reveal>summary{list-style:none;cursor:pointer}.reveal>summary::-webkit-details-marker{display:none}" +
       "</style></head><body><div class='screen'>" + inner + "</div></body></html>";
   }
 
@@ -3934,8 +3935,8 @@
         "<div class='card'><div class='thumb'></div><h2 style='margin-top:12px'>اسم المنتج</h2>" +
         "<p class='sub'>سطر بيشرح المنتج وفايدته في جملة.</p>" +
         "<p class='big' style='font-size:22px'>١٤٩ جنيه</p>" +
-        "<button class='btn' type='button' onclick=\"this.nextElementSibling.style.display='block'\">اطلبه دلوقتي</button>" +
-        "<p class='ok'>وصل الطلب — هنتواصل معاك على واتساب.</p></div>" +
+        "<details class='reveal'><summary class='btn'>اطلبه دلوقتي</summary>" +
+        "<p class='ok'>وصل الطلب — هنتواصل معاك على واتساب.</p></details></div>" +
         "<div class='card'><h2>التفاصيل</h2><div class='row'><span>التوصيل</span><b>٢–٤ أيام</b></div>" +
         "<div class='row'><span>الدفع</span><b>عند الاستلام</b></div></div>");
     }
@@ -3947,17 +3948,17 @@
         "<div class='row'><span>العنصر التاني</span><span class='pill'>شغّال</span></div>" +
         "<div class='row'><span>العنصر التالت</span><span class='pill'>متوقف</span></div>" +
         "<div class='row'><span>العنصر الرابع</span><span class='pill'>شغّال</span></div></div>" +
-        "<button class='btn' type='button' onclick=\"this.nextElementSibling.style.display='block'\">أضف عنصر</button>" +
-        "<p class='ok'>النموذج ده للعرض — ضيف اللي بعده من بياناتك.</p>");
+        "<details class='reveal'><summary class='btn'>أضف عنصر</summary>" +
+        "<p class='ok'>النموذج ده للعرض — ضيف اللي بعده من بياناتك.</p></details>");
     }
     return uiShell("فورم", color,
       "<h1>تسجيل الدخول</h1><p class='sub'>" + title + "</p>" +
-      "<div class='card'><form onsubmit=\"event.preventDefault();this.querySelector('.ok').style.display='block'\">" +
+      "<div class='card'><form>" +
       "<label for='a'>الإيميل</label><input id='a' type='email' placeholder='name@example.com' required>" +
       "<label for='b'>الباسورد</label><input id='b' type='password' placeholder='••••••••' required>" +
-      "<button class='btn' type='submit'>دخول</button>" +
-      "<p class='ok'>تم — النسخة دي للعرض بس، مفيش سيرفر.</p>" +
-      "</form><a class='link' href='#' onclick='return false'>نسيت الباسورد؟</a></div>");
+      "<details class='reveal'><summary class='btn'>دخول</summary>" +
+      "<p class='ok'>تم — النسخة دي للعرض بس، مفيش سيرفر.</p></details>" +
+      "</form><a class='link' href='./'>نسيت الباسورد؟</a></div>");
   }
 
   async function makeDesign(brief, kind, color) {
@@ -4107,7 +4108,7 @@
       id: "contact",
       title: "فورم تواصل",
       desc: "اسم وإيميل ورسالة",
-      html: shell("تواصل", "<h1>كلّمني</h1><p>ابعت رسالتك وهرد عليك في أقرب وقت.</p><div class='card'><form onsubmit=\"event.preventDefault();this.nextElementSibling.hidden=false\"><label>الاسم</label><input required><label>الإيميل</label><input type='email' required><label>رسالتك</label><textarea rows='4' required></textarea><p style='margin-top:12px'><button class='btn'>ابعت</button></p></form><p hidden>وصلت — هرد عليك قريب.</p></div>")
+      html: shell("تواصل", "<h1>كلّمني</h1><p>ابعت رسالتك وهرد عليك في أقرب وقت.</p><div class='card'><form><label>الاسم</label><input required><label>الإيميل</label><input type='email' required><label>رسالتك</label><textarea rows='4' required></textarea><details class='reveal'><summary class='btn'>ابعت</summary><p class='ok'>وصلت — هرد عليك قريب.</p></details></form></div>")
     },
     {
       id: "thanks",
