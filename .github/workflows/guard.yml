@@ -42,6 +42,9 @@ jobs:
         run: node tests/roles.mjs
       - name: فحص الحسابات
         run: node tests/accounting.mjs
+      # التوكنات: موافقة دايمة بتولّد توكن، والاستهلاك على صاحب التوكن، والشريك مايلغيش موافقة.
+      - name: فحص التوكنات
+        run: node tests/tokens.mjs && node tests/device-tokens.mjs
 
   revert:
     needs: test
