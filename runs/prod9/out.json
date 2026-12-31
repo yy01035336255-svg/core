@@ -7,8 +7,19 @@
  "startedAt": "2026-12-31T00:11:14.967Z",
  "done": false,
  "ok": false,
- "steps": [],
+ "steps": [
+  {
+   "i": 0,
+   "type": "goto",
+   "label": "فتح https://ar.wikipedia.org/wiki/مصر",
+   "ok": true,
+   "ms": 3303,
+   "note": "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1",
+   "text": "",
+   "shot": "runs/prod9/shots/0.jpg"
+  }
+ ],
  "finalText": "",
- "url": "",
+ "url": "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1",
  "note": ""
 }
