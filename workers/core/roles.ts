@@ -56,6 +56,14 @@ export const POLICY: Record<string, Role> = {
   "forms": "user",
   "push": "user",
   "a11y": "user",
+  /* المسارات دي كانت بتمشي على الافتراضي (مشرف) من غير ما تبان في الخريطة.
+     سجّلناها صريح: /api و/academy للمستخدم، /social للمشرف.
+     /api/social صريح كمان عشان مايورثش «مستخدم» من سطر api. */
+  "api": "user",
+  "api/academy": "user",
+  "api/social": "supervisor",
+  "academy": "user",
+  "social": "supervisor",
 };
 
 /* المسار اللي مش مذكور = مشرف. الجديد بيتقفل، مايتفتحش لوحده. */
