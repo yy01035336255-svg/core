@@ -123,10 +123,18 @@ img,svg{display:block}
   <div class="hero">
     <h1>متجر التطبيقات</h1>
     <p>كل أداة لوحدها: افتحها كموقع، أو نزّل الـAPK وثبّتها على التليفون.</p>
-    <div class="kpis"><span>47 أداة</span><span>12 ملف APK</span><span>كل واحدة لوحدها</span></div>
+    <div class="kpis"><span id="kTools">…</span><span id="kApk">…</span><span>كل واحدة لوحدها</span></div>
   </div>
 
   <div class="top3">
+<article class="big">
+  <div class="big-head">
+    <div class="big-ico"><svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="3.4"/><path d="M8.2 9.2h7.6M8.2 12.6h4.6M8.2 16h7.6"/></svg></div>
+    <h3>منصة مستر يوسف</h3>
+  </div>
+  <p>كل الأدوات والبرامج في تطبيق واحد على تليفونك — بيفتح المنصة كلها جواها.</p>
+  <div class="acts"><a class="btn btn-site" href="../"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a><a class="btn btn-apk" href="platform/app-platform.apk" download="app-platform.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>25 كيلو</em></a></div>
+</article>
 <article class="big">
   <div class="big-head">
     <div class="big-ico"><svg class="i i-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.2l1.7 4.9 4.9 1.7-4.9 1.7L12 16.4l-1.7-4.9L5.4 9.8l4.9-1.7z"/><path d="M18.6 15.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></div>
@@ -253,14 +261,6 @@ img,svg{display:block}
   <h2><span class="sec-t">أدوات بتستخدمها كل يوم</span> <span class="count">21</span></h2>
   
   <div class="grid">
-<article class="card">
-  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.2" y="4.2" width="15.6" height="15.6" rx="3.4"/><path d="M8.2 9.2h7.6M8.2 12.6h4.6M8.2 16h7.6"/></svg></div>
-  <div class="txt">
-    <h3>منصة مستر يوسف</h3>
-    <p class="ds">كل الأدوات والبرامج في تطبيق واحد على تليفونك — بيفتح المنصة جواها.</p>
-    <div class="acts"><a class="btn btn-site" href="../"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح</span></a><a class="btn btn-apk" href="platform/app-platform.apk" download="app-platform.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>25 كيلو</em></a></div>
-  </div>
-</article>
 <article class="card">
   <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.2 3.2h11.6v17.6l-2.9-1.9-2.9 1.9-2.9-1.9-2.9 1.9z"/><path d="M9.2 8.2h5.6M9.2 12h5.6"/></svg></div>
   <div class="txt">
@@ -685,5 +685,24 @@ img,svg{display:block}
   كل كارت بيفتح صفحته لوحده · <a href="../">رجوع للوحة</a></p>
 </main>
 
+<script>
+/* العدّادات بتتولد من الكروت نفسها — مفيش أرقام مكتوبة بإيد */
+(function () {
+  function run() {
+    var cards = document.querySelectorAll("article.big, article.card");
+    var apks = document.querySelectorAll('a[href$=".apk"]');
+    var t = document.getElementById("kTools"), a = document.getElementById("kApk");
+    if (t) t.textContent = cards.length + " أداة";
+    if (a) a.textContent = apks.length + " ملف APK";
+    var secs = document.querySelectorAll("section.sec");
+    for (var i = 0; i < secs.length; i++) {
+      var c = secs[i].querySelector(".count");
+      if (c) c.textContent = secs[i].querySelectorAll("article.card").length;
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+  else run();
+})();
+</script>
 </body>
 </html>
