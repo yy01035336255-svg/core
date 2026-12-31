@@ -29,6 +29,7 @@ import { academyRoute } from "./academy.ts";
 import { socialRoute, socialTick } from "./social/index.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
+import { resolveAccess, minRoleFor, allows, rolesRoute } from "./roles.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -442,7 +443,13 @@ export default {
        والمسار بيتحقق من التوكن جواه وبيعزل كل عميل بمستنده. */
     if (route === "api" && sub === "social") return await socialRoute(req, env, url);
 
-    const user: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+    /* ---------- مين داخل وبأي دور (القرار على السيرفر) ----------
+       صاحب المنصة أدمن دايمًا. أي حساب تاني لازم يكون له دور مسجّل
+       في Firestore، وإلا الطلب بيقف هنا بـ403 قبل أي مسار. */
+    const ownerUser: FirebaseUser | null = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
+    const access = await resolveAccess(req, env, ownerUser);
+    if (access.response) return access.response;
+    const user: FirebaseUser | null = access.user;
     const ctx = { user, uid: appUserId(env, user), ip };
     /* ---------- حارس email_verified ----------
        لازم يتنفّذ قبل أي مسار بيكتب — بما فيهم /api/tokens و/api/search
@@ -454,6 +461,24 @@ export default {
       return routerJson({ error: "email_not_verified" }, 403);
     }
 
+    /* ---------- أقل دور مسموح لكل مسار ----------
+       ده الحارس اللي بيخلي الصلاحيات حقيقية: حتى لو حد نادى الـAPI بإيده
+       أو عدّل الواجهة، الدور بيتقارن هنا والطلب بيرجع 403. */
+    if (user) {
+      const need = minRoleFor(route, sub);
+      if (!allows(access.role, need)) {
+        return routerJson({
+          error: "forbidden_role",
+          need,
+          role: access.role || "",
+          message: "دورك (" + (access.role || "بدون دور") + ") مش مسموح له بالمسار ده. أقل دور مطلوب: " + need + ".",
+        }, 403);
+      }
+    }
+
+
+    /* ---------- /api/roles: إدارة الأدوار (أدمن بس) ---------- */
+    if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
 
     /* ---------- /api/tokens: خزنة التوكنات ----------
        قبل بوابة الجلسة، لأن العضو بيشتغل بتوكن وصول (pk_…) مش بجلسة فايربيس.
