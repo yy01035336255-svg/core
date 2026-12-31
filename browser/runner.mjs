@@ -318,6 +318,23 @@ async function runStep(page, step, index) {
           }
         }
         if (page.url() === before) {
+          /* Enter على الصفحة نفسها (بعض الواجهات بتسمع على document) */
+          await page.keyboard.press("Enter").catch(function () {});
+          await page.waitForTimeout(1200);
+        }
+        if (page.url() === before) {
+          /* زرار جنب الخانة نفسه (أيقونة بحث جوه نفس الأب) */
+          await field.evaluate(function (el) {
+            var box = el.closest("form") || el.parentElement;
+            for (var up = 0; up < 3 && box; up += 1) {
+              var btn = box.querySelector('button, [role=button], input[type=submit], [type=image]');
+              if (btn && btn !== el) { btn.click(); return; }
+              box = box.parentElement;
+            }
+          }).catch(function () {});
+          await page.waitForTimeout(1500);
+        }
+        if (page.url() === before) {
           /* آخر حل: نبعت الفورم نفسه زي ما المتصفح بيعمل */
           await field.evaluate(function (el) {
             var form = el.form || (el.closest && el.closest("form"));
