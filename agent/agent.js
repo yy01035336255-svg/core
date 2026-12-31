@@ -560,6 +560,28 @@
       "٦) اربط كل زرار بـ addEventListener جوه السكربت نفسه (ممنوع onclick نهائي)، وخلي الأزرار تشتغل بعد تحميل الصفحة.\n" +
       "ممنوع أي مكتبة خارجية أو صورة من النت. رجّع الكود بس.";
   }
+  /* السكربت بيدوّر على عناصر لازم تكون موجودة فعلًا — أكتر عيب شفناه على اللايف:
+     أزرار بكيبورد كامل بس السكربت بيختار .btn أو id مش موجود، فالأزرار ميتة. */
+  function wiringProblem(html) {
+    var h = String(html || "");
+    var js = (h.match(/<script[\s\S]*?<\/script>/gi) || []).join("\n");
+    if (!js) return "مفيش سكربت";
+    var ids = (js.match(/getElementById\(\s*['"]([^'"]+)['"]\s*\)/g) || []).map(function (s) {
+      return s.replace(/[\s\S]*\(\s*['"]/, "").replace(/['"]\s*\)$/, "");
+    });
+    var missIds = ids.filter(function (id) { return h.indexOf('id="' + id + '"') < 0 && h.indexOf("id='" + id + "'") < 0; });
+    if (missIds.length) return "عناصر مش موجودة في الصفحة: " + missIds.slice(0, 3).join("، ");
+    var cls = (js.match(/querySelectorAll\(\s*['"]\.[\w-]+['"]\s*\)/g) || []).map(function (s) {
+      return s.replace(/[\s\S]*\./, "").replace(/['"]\s*\)$/, "");
+    });
+    var missCls = cls.filter(function (c) {
+      var re = new RegExp('class="[^"]*\\b' + c + '\\b');
+      return !re.test(h);
+    });
+    if (missCls.length) return "كلاسات السكربت مش موجودة على الأزرار: " + missCls.slice(0, 3).join("، ");
+    return "";
+  }
+
   /* برنامج حقيقي = سكربت + عناصر تشغيل. الحاسبة لازم كيبورد أرقام كامل. */
   function appCheck(html, subject) {
     var h = String(html || "");
@@ -571,6 +593,17 @@
     if (!hasJs) return { ok: false, why: "مفيش جافاسكريبت" };
     /* onclick مع دوال جوه سكوب = أزرار ميتة (جرّبناها على اللايف) */
     if (/onclick=/i.test(h)) return { ok: false, why: "أزرار بـ onclick — لازم addEventListener" };
+    var wire = wiringProblem(h);
+    if (wire) return { ok: false, why: wire };
+    /* فحص صيغة الجافاسكريبت نفسه — موديل بيرجّع سكربت مكسور = أزرار ميتة (شفناها على اللايف) */
+    var scripts = h.match(/<script[\s\S]*?<\/script>/gi) || [];
+    for (var si = 0; si < scripts.length; si += 1) {
+      var code = scripts[si].replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
+      if (!code.trim()) continue;
+      try { new Function(code); } catch (err) {
+        return { ok: false, why: "السكربت فيه خطأ صيغة: " + String(err && err.message || err).slice(0, 60) };
+      }
+    }
     if (buttons < 8) return { ok: false, why: "أزرار قليلة (" + buttons + ")" };
     if (wantsCalc && digits < 10) return { ok: false, why: "كيبورد الأرقام ناقص (" + digits + "/10)" };
     return { ok: true, why: "", buttons: buttons, digits: digits };
