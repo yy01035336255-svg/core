@@ -169,7 +169,7 @@
   /* ---------- ١) الإعدادات ---------- */
 
   // رقم الإصدار: المكان الوحيد في المشروع.
-  var APP_VERSION = "4.20261231.9999";
+  var APP_VERSION = "4.20261231.3207";
   window.APP_VERSION_RUNNING = APP_VERSION;
   var APP_VERSION_LABEL = "الإصدار الرابع";
 

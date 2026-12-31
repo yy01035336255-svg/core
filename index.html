@@ -14,13 +14,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="مستر يوسف">
   <meta name="application-name" content="مستر يوسف">
-  <link rel="stylesheet" href="assets/styles.min.css?v=4.20261231.9999">
+  <link rel="stylesheet" href="assets/styles.min.css?v=4.20261231.3207">
   <!-- قفل المحتوى قبل أي تحميل: مفيش حاجة تبان غير بوابة الدخول -->
   <style id="core-lock-css">html.core-locked body{visibility:hidden !important} html.core-locked #core-wall{visibility:visible !important} html.core-locked .my-gate--net{visibility:visible !important}</style>
   <!-- الدخول بجوجل بيرجّع نتيجة في عنوان الصفحة، وبنحتفظ بيها هنا قبل أي سكربت يمسح العنوان -->
   <script src="assets/boot.js"></script>
   
-  <script>window.CORE_ORB_OFF = true;</script>
   <script src="shared/auth.js"></script>
   <script src="shared/roles.js"></script>
   <script src="assets/fb-rest.js"></script>
@@ -36,7 +35,7 @@
       <div class="brand">
         <img class="logo" src="assets/logo.svg" alt="">
         <span class="badge" id="core-role-badge" hidden></span>
-        <span class="badge" id="version-badge">الإصدار v4.20261231.9999</span>
+        <span class="badge" id="version-badge">الإصدار v4.20261231.3207</span>
       </div>
     </div>
   </header>
@@ -2127,7 +2126,7 @@
       <div class="auto-card">
         <div class="auto-head">
           <h2>حول التطبيق</h2>
-          <span class="status">الإصدار v4.20261231.9999</span>
+          <span class="status">الإصدار v4.20261231.3207</span>
         </div>
         <p class="hint hint-top">لوحة واحدة فيها محادثة بأدوات حقيقية، أتمتة مجدولة، وذاكرة — كلها مجانية، وبتشتغل من جيت هاب Pages من غير سيرفر ولا بطاقة.</p>
 
@@ -2197,15 +2196,6 @@
         </span>
       </div>
       <div class="sheet-body">
-
-        <section class="block" id="assistant-block">
-          <h3><span class="num">•</span> المساعد</h3>
-          <p class="hint">المساعد بقى جوه البرنامج اللي بينزل معاك. من هنا تقدر تفتحه في المنصة زي الأول، أو تنزّل البرنامج.</p>
-          <div class="row">
-            <button class="ghost" id="open-assistant" type="button">افتح المساعد</button>
-            <a class="ghost" href="apps/" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">برنامج المساعد</a>
-          </div>
-        </section>
 
         <section class="block">
           <h3><span class="num">١</span> المفتاح</h3>
@@ -2383,31 +2373,16 @@
     </div>
   </div>
 
+  <button class="va-fab" id="va-fab" type="button" aria-label="المساعد الصوتي" title="المساعد الصوتي" aria-haspopup="dialog" aria-expanded="false">
+    <span class="va-fab-ico"><svg viewBox='0 0 24 24' aria-hidden='true' focusable='false' class='ui-ic'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0'/><path d='M12 18v3'/></svg></span><span class="va-fab-txt">المساعد</span>
+  </button>
 
   <!-- build:scripts:start -->
-      <script defer src="assets/bundle.min.js?v=4.20261231.9999"></script>
+      <script defer src="assets/bundle.min.js?v=4.20261231.3207"></script>
       <!-- build:scripts:end -->
 
 <script src="assets/extras.js"></script>
 
 
-<script>
-/* البرنامج اللي بينزل بيقفل فلاج الدايرة العائمة (CORE_ORB_OFF)، وبيفتح المساعد
-   من هنا بـ?assistant=1 — عشان المساعد يبقى جوه البرنامج مش عايم على الموقع. */
-(function () {
-  function openAssistant() {
-    var tab = document.getElementById("va-tab");
-    if (tab) { tab.click(); return true; }
-    return false;
-  }
-  document.addEventListener("click", function (event) {
-    var target = event.target;
-    if (target && target.closest && target.closest("#open-assistant")) { event.preventDefault(); openAssistant(); }
-  });
-  try {
-    if (/(?:^|[?&])assistant=1(?:&|$)/.test(location.search)) setTimeout(openAssistant, 700);
-  } catch (error) {}
-})();
-</script>
 </body>
 </html>

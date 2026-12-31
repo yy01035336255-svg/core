@@ -34,10 +34,6 @@
   "use strict";
 
   if (!root || !doc) return;
-  /* الإيجنت العائم بيطلع جوه البرنامج اللي بينزل مع مستر يوسف بس.
-     الموقع الرسمي وصفحة الإيجنت بيحطوا CORE_ORB_OFF قبل التحميل، فالدايرة
-     مش بتترسم هناك خالص. (طلب مستر يوسف ٣١/١٢) */
-  if (root.CORE_ORB_OFF) return;
   if (root.top !== root.self) return;
   if (root.__phAgentBarInit) return;
   root.__phAgentBarInit = true;
