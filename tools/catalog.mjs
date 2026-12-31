@@ -159,9 +159,14 @@ for (const t of coreTools) {
 for (const t of apiTools) {
   const st = apiStatus(t);
   const route = /^\/api\/([a-z0-9\-]+)/.exec(t.integration);
+  /* المسار لازم يكون متوصّل فعلًا في راوتر core، وإلا دوره بيتحرس في الـworker التاني */
+  const handled = route ? new RegExp('sub === "' + route[1] + '"').test(router) : false;
   let minRole = defaultMin;
   let roleNote = "افتراضي: المسار اللي مش مذكور في الخريطة = " + defaultMin;
-  if (route) {
+  let rolesAr = "";
+  if (route && !handled) {
+    rolesAr = "مش متسجل في راوتر core — بيتحرس على الـworker اللي بيخدمه";
+  } else if (route) {
     const key = "api/" + route[1];
     if (policy[key]) { minRole = policy[key]; roleNote = ""; }
     else if (policy["api"]) { minRole = policy["api"]; roleNote = "من سطر api"; }
@@ -170,7 +175,7 @@ for (const t of apiTools) {
     id: "api-" + (t.name || t.id), base: (t.name || "").trim(), name: t.name, desc: (t.inputs ? t.inputs + " ← " : "") + (t.outputs || "") + (t.category ? " · " + t.category : ""),
     group: t.category || "API", kind: "API",
     where: t.integration, status: st.status, why: st.why,
-    minRole, roles: ROLE_AR[minRole] + (roleNote ? " — " + roleNote : ""),
+    minRole, roles: rolesAr || ROLE_AR[minRole] + (roleNote ? " — " + roleNote : ""),
     sources: ["workers/core/tool-registry.ts"], places: ["API " + t.integration],
     hrefs: /^\/api\//.test(t.integration) ? [{ label: "جرّب المسار", try: t.integration }] : [],
     api: { auth: t.auth, cost: t.cost, runtime: t.runtime, capabilities: t.capabilities },
