@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-12-31T01:10:34.729Z",
+ "generated": "2026-12-31T08:06:27.483Z",
  "sources": [
   {
    "id": "public-apis",
@@ -39,10 +39,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 96,
-    "bytes": 324,
+    "ms": 108,
+    "bytes": 323,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:39.043Z"
+    "at": "2026-12-31T08:06:31.523Z"
    }
   },
   {
@@ -56,10 +56,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 31,
+    "ms": 30,
     "bytes": 2716,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:39.074Z"
+    "at": "2026-12-31T08:06:31.553Z"
    }
   },
   {
@@ -73,10 +73,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 115,
+    "ms": 39,
     "bytes": 71,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:39.190Z"
+    "at": "2026-12-31T08:06:31.592Z"
    }
   },
   {
@@ -90,10 +90,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 91,
+    "ms": 59,
     "bytes": 338,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:39.281Z"
+    "at": "2026-12-31T08:06:31.651Z"
    }
   },
   {
@@ -107,10 +107,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 53,
+    "ms": 31,
     "bytes": 22,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:39.334Z"
+    "at": "2026-12-31T08:06:31.682Z"
    }
   },
   {
@@ -124,10 +124,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 270,
-    "bytes": 78,
+    "ms": 438,
+    "bytes": 111,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:39.604Z"
+    "at": "2026-12-31T08:06:32.120Z"
    }
   },
   {
@@ -141,10 +141,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 94,
-    "bytes": 353,
+    "ms": 165,
+    "bytes": 87,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:39.698Z"
+    "at": "2026-12-31T08:06:32.285Z"
    }
   },
   {
@@ -158,10 +158,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 507,
-    "bytes": 310,
+    "ms": 648,
+    "bytes": 373,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:40.205Z"
+    "at": "2026-12-31T08:06:32.933Z"
    }
   },
   {
@@ -175,10 +175,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 1001,
+    "ms": 633,
     "bytes": 894,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:41.206Z"
+    "at": "2026-12-31T08:06:33.566Z"
    }
   },
   {
@@ -192,10 +192,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 101,
+    "ms": 75,
     "bytes": 34,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:41.307Z"
+    "at": "2026-12-31T08:06:33.641Z"
    }
   },
   {
@@ -209,10 +209,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 152,
-    "bytes": 37,
+    "ms": 161,
+    "bytes": 19,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:41.459Z"
+    "at": "2026-12-31T08:06:33.802Z"
    }
   },
   {
@@ -226,10 +226,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 169,
+    "ms": 142,
     "bytes": 2682,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:41.628Z"
+    "at": "2026-12-31T08:06:33.944Z"
    }
   },
   {
@@ -243,10 +243,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 186,
+    "ms": 189,
     "bytes": 51147,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:41.814Z"
+    "at": "2026-12-31T08:06:34.133Z"
    }
   },
   {
@@ -260,10 +260,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 206,
+    "ms": 132,
     "bytes": 68,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:42.020Z"
+    "at": "2026-12-31T08:06:34.265Z"
    }
   },
   {
@@ -277,10 +277,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 259,
-    "bytes": 450,
+    "ms": 199,
+    "bytes": 423,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:42.279Z"
+    "at": "2026-12-31T08:06:34.464Z"
    }
   },
   {
@@ -294,10 +294,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 298,
+    "ms": 284,
     "bytes": 2953,
     "bodyFlag": "",
-    "at": "2026-12-31T01:10:42.577Z"
+    "at": "2026-12-31T08:06:34.748Z"
    }
   }
  ],
@@ -51250,19 +51250,6 @@
    "free": true
   },
   {
-   "id": "npm:node-tesseract-ocr",
-   "name": "node-tesseract-ocr",
-   "desc": "A Node.js wrapper for the Tesseract OCR API",
-   "cat": "مكتبات npm",
-   "url": "https://www.npmjs.com/package/node-tesseract-ocr",
-   "auth": "—",
-   "https": true,
-   "cors": "—",
-   "source": "npm",
-   "kind": "library",
-   "free": true
-  },
-  {
    "id": "npm:@napi-rs/system-ocr",
    "name": "@napi-rs/system-ocr",
    "desc": "OCR via system provided API",
@@ -51276,11 +51263,11 @@
    "free": true
   },
   {
-   "id": "npm:tesseract.js",
-   "name": "tesseract.js",
-   "desc": "Pure Javascript Multilingual OCR",
+   "id": "npm:node-tesseract-ocr",
+   "name": "node-tesseract-ocr",
+   "desc": "A Node.js wrapper for the Tesseract OCR API",
    "cat": "مكتبات npm",
-   "url": "https://www.npmjs.com/package/tesseract.js",
+   "url": "https://www.npmjs.com/package/node-tesseract-ocr",
    "auth": "—",
    "https": true,
    "cors": "—",
@@ -51294,6 +51281,19 @@
    "desc": "PDF to Markdown and DOCX conversion powered by Mistral OCR.",
    "cat": "مكتبات npm",
    "url": "https://www.npmjs.com/package/mistral-ocr",
+   "auth": "—",
+   "https": true,
+   "cors": "—",
+   "source": "npm",
+   "kind": "library",
+   "free": true
+  },
+  {
+   "id": "npm:tesseract.js",
+   "name": "tesseract.js",
+   "desc": "Pure Javascript Multilingual OCR",
+   "cat": "مكتبات npm",
+   "url": "https://www.npmjs.com/package/tesseract.js",
    "auth": "—",
    "https": true,
    "cors": "—",
@@ -51536,11 +51536,11 @@
    "free": true
   },
   {
-   "id": "npm:@zag-js/qr-code",
-   "name": "@zag-js/qr-code",
-   "desc": "Core logic for the qr-code widget implemented as a state machine",
+   "id": "npm:qrcode-generator",
+   "name": "qrcode-generator",
+   "desc": "QR Code Generator implementation in JavaScript.",
    "cat": "مكتبات npm",
-   "url": "https://www.npmjs.com/package/@zag-js/qr-code",
+   "url": "https://www.npmjs.com/package/qrcode-generator",
    "auth": "—",
    "https": true,
    "cors": "—",
@@ -51549,11 +51549,11 @@
    "free": true
   },
   {
-   "id": "npm:qrcode-generator",
-   "name": "qrcode-generator",
-   "desc": "QR Code Generator implementation in JavaScript.",
+   "id": "npm:@zag-js/qr-code",
+   "name": "@zag-js/qr-code",
+   "desc": "Core logic for the qr-code widget implemented as a state machine",
    "cat": "مكتبات npm",
-   "url": "https://www.npmjs.com/package/qrcode-generator",
+   "url": "https://www.npmjs.com/package/@zag-js/qr-code",
    "auth": "—",
    "https": true,
    "cors": "—",
