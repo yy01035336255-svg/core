@@ -440,6 +440,7 @@ async function runStep(page, step, index) {
 }
 
 let page = null;
+let context = null;
 
 /* بعض المواقع بتفتح النتيجة في تاب جديد — نتنقل عليه ونكمّل فيه */
 async function adoptNewTab(context, before, row) {
@@ -456,7 +457,7 @@ async function adoptNewTab(context, before, row) {
 async function main() {
   flush("browser-run " + ID + ": بدء");
   const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-  const context = await browser.newContext({
+  context = await browser.newContext({
     viewport: VIEW,
     userAgent: UA,
     locale: "ar-EG",
