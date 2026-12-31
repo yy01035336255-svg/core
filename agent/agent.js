@@ -557,6 +557,7 @@
       "٣) شاشة نتيجة كبيرة فوق بتتحدّث مع كل ضغطة، ومفيش زرار من غير وظيفة.\n" +
       "٤) جافاسكريبت جوه الملف بيحسب فعلًا (جمع وطرح وقسمة)، وممنوع eval.\n" +
       "٥) تصميم نضيف: زوايا دائرية، ألوان هادية، مساحات لمس ٤٤px.\n" +
+      "٦) اربط كل زرار بـ addEventListener جوه السكربت نفسه (ممنوع onclick نهائي)، وخلي الأزرار تشتغل بعد تحميل الصفحة.\n" +
       "ممنوع أي مكتبة خارجية أو صورة من النت. رجّع الكود بس.";
   }
   /* برنامج حقيقي = سكربت + عناصر تشغيل. الحاسبة لازم كيبورد أرقام كامل. */
@@ -568,6 +569,8 @@
     var digits = (h.match(/<button[^>]*>\s*[0-9٠-٩]\s*<\/button>/gi) || []).length;
     var wantsCalc = /(حاسب|حاسبة|calculator)/i.test(String(subject || ""));
     if (!hasJs) return { ok: false, why: "مفيش جافاسكريبت" };
+    /* onclick مع دوال جوه سكوب = أزرار ميتة (جرّبناها على اللايف) */
+    if (/onclick=/i.test(h)) return { ok: false, why: "أزرار بـ onclick — لازم addEventListener" };
     if (buttons < 8) return { ok: false, why: "أزرار قليلة (" + buttons + ")" };
     if (wantsCalc && digits < 10) return { ok: false, why: "كيبورد الأرقام ناقص (" + digits + "/10)" };
     return { ok: true, why: "", buttons: buttons, digits: digits };
