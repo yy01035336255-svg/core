@@ -8,10 +8,18 @@
 type Bucket = { reads: number; writes: number };
 
 const HOUR_MS = 3600 * 1000;
-const START = Date.now();
-let hourIndex = Math.floor(START / HOUR_MS);
+/* الساعة وقت تحميل الموديول مش مضمونة: الـWorker بيقيس الوقت عند أول طلب
+   (شوفنا /api/usage/reads بيرجّع since = 1970 لأن Date.now() عند التحميل = 0).
+   فبنبدأ العدّاد كسول أول مرة يتنادى، مش في سطر الموديول. */
+let startedAt = 0;
+let hourIndex = -1;
 const counts: Record<string, Bucket> = {};
 let currentRoute = "";
+
+function startMs(): number {
+  if (!startedAt) startedAt = Date.now();
+  return startedAt;
+}
 
 /* المسار الحالي — بيتظبط في الراوتر أول كل طلب وفي كل خطوة cron. */
 export function setUsageRoute(route: string): void {
@@ -20,6 +28,11 @@ export function setUsageRoute(route: string): void {
 
 function rollIfNeeded(): void {
   const now = Math.floor(Date.now() / HOUR_MS);
+  if (hourIndex < 0) {
+    hourIndex = now;
+    startMs();
+    return;
+  }
   if (now === hourIndex) return;
   hourIndex = now;
   for (const key of Object.keys(counts)) delete counts[key];
@@ -51,7 +64,7 @@ export function usageSnapshot(): {
     .sort((a, b) => (b.reads - a.reads) || (b.writes - a.writes));
   const totals = rows.reduce((acc, row) => ({ reads: acc.reads + row.reads, writes: acc.writes + row.writes }), { reads: 0, writes: 0 });
   return {
-    since: new Date(START).toISOString(),
+    since: new Date(startMs()).toISOString(),
     hourStartedAt: new Date(hourIndex * HOUR_MS).toISOString(),
     totals,
     rows,
