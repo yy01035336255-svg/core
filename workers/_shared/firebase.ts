@@ -47,11 +47,28 @@ export async function fsFetch(env: FirebaseEnv, path: string, init: RequestInit 
   return await fetch(base + path, { ...init, headers });
 }
 
+import { usageRecord } from "./usage.ts";
+
 export async function fsJson(env: FirebaseEnv, path: string, init: RequestInit = {}): Promise<any> {
   const res = await fsFetch(env, path, init);
   const text = await res.text();
   let body: any = null;
   try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text }; }
+  /* عدّاد الاستهلاك: كل نداء Firestore بيعدّي من هنا. قراءة = GET أو :runQuery،
+     والباقي كتابة. عدد المستندات بيتحسب من الرد لو الرد قايمة. */
+  try {
+    const method = String((init && init.method) || "GET").toUpperCase();
+    const isRead = method === "GET" || path.indexOf(":runQuery") > -1;
+    let amount = 1;
+    if (isRead) {
+      if (Array.isArray(body)) {
+        amount = body.reduce((sum: number, row: any) => sum + ((row && row.document) ? 1 : 0) + (Array.isArray(row && row.found) ? row.found.length : 0), 0) || 1;
+      } else if (body && Array.isArray(body.documents)) {
+        amount = body.documents.length || 1;
+      }
+    }
+    usageRecord(isRead ? "read" : "write", amount);
+  } catch (error) { /* العدّاد مايعطّلش الطلب */ }
   if (!res.ok) {
     /* كل خطأ بيشيل الحالة الرقمية معاه (status)، ومحدش بيقرا نص الرسالة
        عشان يعرف نوعه — نص الرسالة بيتغير، والحالة لأ.
