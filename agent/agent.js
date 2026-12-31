@@ -610,6 +610,55 @@
     return { ok: true, why: "", buttons: buttons, digits: digits };
   }
 
+  /* اختبار تشغيل حقيقي: بنحمّل الصفحة في إطار معزول، بندوس ٧ + ٨ =، وبنسأل النتيجة.
+     برنامج مش بيعمل وظيفته = مش برنامج، مهما كان شكله حلو. */
+  function frameTest(html, subject) {
+    return new Promise(function (resolve) {
+      var wantsCalc = /(حاسب|حاسبة|calculator)/i.test(String(subject || ""));
+      if (!wantsCalc || typeof document === "undefined") return resolve({ ok: true, skipped: true });
+      var frame = null;
+      var done = false;
+      function finish(res) {
+        if (done) return;
+        done = true;
+        try { window.removeEventListener("message", onMsg); } catch (e) {}
+        try { if (frame && frame.parentNode) frame.parentNode.removeChild(frame); } catch (e) {}
+        resolve(res);
+      }
+      function onMsg(ev) {
+        var d = String((ev && ev.data) || "");
+        if (d.indexOf("CALC:") === 0) {
+          var shown = d.slice(5);
+          var latin = shown.replace(/[٠-٩]/g, function (ch) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(ch)); });
+          var num = latin.replace(/[^\d.-]/g, "");
+          finish({ ok: /(^|[^\d])15([^\d]|$)/.test(num), shown: shown, skipped: false });
+        }
+        if (d.indexOf("CALCERR:") === 0) finish({ ok: false, why: "خطأ وقت التشغيل: " + d.slice(8).slice(0, 80), skipped: false });
+      }
+      var harness = "<scr" + "ipt>(function(){" +
+        "function b(t){var a=[].slice.call(document.querySelectorAll('button'));for(var i=0;i<a.length;i++){if(a[i].textContent.trim()===t)return a[i];}return null;}" +
+        "function d(){var e=document.querySelector('#result,.result,.display,.screen,output,#display');return e?e.textContent.trim():'';}" +
+        "window.addEventListener('error',function(e){parent.postMessage('CALCERR:'+e.message,'*');});" +
+        "setTimeout(function(){try{var seq=['\u0667','7','+','\u0668','8','='];" +
+        "for(var i=0;i<seq.length;i++){var el=b(seq[i]);if(el){el.click();}}" +
+        "setTimeout(function(){parent.postMessage('CALC:'+d(),'*');},250);}catch(err){parent.postMessage('CALCERR:'+err.message,'*');}},350);" +
+        "})();</scr" + "ipt>";
+      try {
+        window.addEventListener("message", onMsg);
+        frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-scripts");
+        frame.setAttribute("aria-hidden", "true");
+        frame.style.cssText = "position:fixed;left:-9999px;top:0;width:390px;height:700px;opacity:0;pointer-events:none";
+        var page = String(html);
+        frame.srcdoc = /<\/body>/i.test(page) ? page.replace(/<\/body>/i, harness + "</body>") : (page + harness);
+        document.body.appendChild(frame);
+        setTimeout(function () { finish({ ok: false, why: "الصفحة ماردّتش على التجربة", skipped: false }); }, 4500);
+      } catch (e) {
+        finish({ ok: true, skipped: true });
+      }
+    });
+  }
+
   function htmlOf(text) {
     var raw = String(text || "");
     var i = raw.search(/<!doctype html|<html[\s>]/i);
@@ -684,6 +733,27 @@
       var retry = await askText(buildPromptFor(kind, subject) + "\nالنسخة اللي قبلك كان ناقصها: " + gate.why + ". متكررهاش.", system);
       var retryHtml = retry.ok ? htmlOf(retry.text) : "";
       if (retryHtml) { html = retryHtml; gate = appCheck(html, subject); }
+    }
+
+    /* تجربة تشغيل فعلية — الضغط على الأزرار وقراءة النتيجة */
+    if (html && gate.ok) {
+      var run = await frameTest(html, subject);
+      if (!run.ok && !run.skipped) {
+        pushAgent(state, "شغّلته فعليًا: " + (run.why || ("النتيجة طلعت «" + run.shown + "» بدل ١٥")) + " — بصلّحه.");
+        writeState(state);
+        notify();
+        var fix = await askText("الصفحة دي فيها عيب تشغيل: " + (run.why || "لما تدوس ٧ + ٨ = النتيجة مش بتطلع ١٥") +
+          ". صلّح السكربت ورجّع الصفحة كاملة (HTML واحد) من غير أي كلام:\n" + String(html).slice(0, 8000), system);
+        var fixedHtml = fix.ok ? htmlOf(fix.text) : "";
+        if (fixedHtml) {
+          html = fixedHtml;
+          gate = appCheck(html, subject);
+          if (gate.ok) {
+            run = await frameTest(html, subject);
+            if (!run.ok && !run.skipped) gate = { ok: false, why: "التشغيل: " + (run.why || ("طلع «" + run.shown + "» بدل ١٥")) };
+          }
+        }
+      }
     }
     if (!html) {
       state = readState();
