@@ -46661,6 +46661,148 @@ function nameFromEmail(email) {
   const at = text2.indexOf("@");
   return at > 0 ? text2.slice(0, at) : text2;
 }
+var DEVICE_PREFIX = "dt_";
+var DEVICE_RE = /^dt_[A-Za-z0-9_-]{24,64}$/;
+function isDeviceTokenShape(value) {
+  return DEVICE_RE.test(String(value || "").trim());
+}
+function newDeviceToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return DEVICE_PREFIX + b64url2(bytes);
+}
+var TOOLS = [
+  { id: "model.generate", name: "\u062A\u0648\u0644\u064A\u062F \u0646\u0635 \u0628\u0645\u0648\u062F\u064A\u0644", method: "POST", path: "/api/model/generate", note: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0646 \u0627\u0644\u062E\u0632\u0646\u0629\u060C \u0645\u0634 \u0645\u0646 \u0627\u0644\u0645\u062A\u0635\u0641\u062D" },
+  { id: "model.proxy", name: "\u0628\u0631\u0648\u0643\u0633\u064A \u0645\u0632\u0648\u0651\u062F", method: "POST", path: "/api/proxy", note: "\u0623\u064A \u0645\u0632\u0648\u0651\u062F \u0644\u064A\u0647 \u0645\u0641\u062A\u0627\u062D \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631" },
+  { id: "tokens.state", name: "\u062D\u0627\u0644\u0629 \u0627\u0644\u062A\u0648\u0643\u0646", method: "GET", path: "/api/tokens/state", note: "\u0627\u0644\u062A\u0648\u0643\u0646 \u064A\u0642\u0631\u0627 \u0635\u0644\u0627\u062D\u064A\u0627\u062A\u0647 \u0648\u0627\u0633\u062A\u0647\u0644\u0627\u0643\u0647" },
+  { id: "tokens.usage", name: "\u0633\u062C\u0644 \u0627\u0644\u0627\u0633\u062A\u0647\u0644\u0627\u0643", method: "GET", path: "/api/tokens/usage", note: "\u0622\u062E\u0631 \u0627\u0644\u0646\u062F\u0627\u0621\u0627\u062A \u0627\u0644\u0645\u0633\u062C\u0644\u0629" }
+];
+var TOOL_IDS = TOOLS.map((tool7) => tool7.id);
+var ALL_SCOPES = "*";
+function toolOf(id) {
+  const key = String(id || "").trim();
+  return TOOLS.find((tool7) => tool7.id === key) || null;
+}
+function toolForPath(method, pathname) {
+  const verb = String(method || "GET").trim().toUpperCase();
+  let path = String(pathname || "").trim();
+  if (!path) return null;
+  if (path.length > 1 && path.endsWith("/")) path = path.replace(/\/+$/, "");
+  return TOOLS.find((tool7) => tool7.path === path && (tool7.method === verb || tool7.method === "ANY")) || null;
+}
+function parseScopes(input) {
+  const raw = Array.isArray(input) ? input : input == null ? [] : [input];
+  const seen = [];
+  const bad = [];
+  for (const item of raw) {
+    const key = String(item || "").trim();
+    if (!key) continue;
+    if (key === ALL_SCOPES) return { ok: true, scopes: [ALL_SCOPES], bad: [] };
+    if (TOOL_IDS.indexOf(key) === -1) {
+      bad.push(key);
+      continue;
+    }
+    if (seen.indexOf(key) === -1) seen.push(key);
+  }
+  return { ok: bad.length === 0 && seen.length > 0, scopes: seen, bad };
+}
+function scopeAllows(scopes, toolId) {
+  const list = Array.isArray(scopes) ? scopes.map((item) => String(item || "")) : [];
+  if (list.indexOf(ALL_SCOPES) !== -1) return true;
+  return list.indexOf(String(toolId || "")) !== -1;
+}
+function scopeLabel(scopes) {
+  const list = Array.isArray(scopes) ? scopes.map((item) => String(item || "")) : [];
+  if (!list.length) return "\u0628\u062F\u0648\u0646 \u0623\u062F\u0648\u0627\u062A";
+  if (list.indexOf(ALL_SCOPES) !== -1) return "\u0643\u0644 \u0627\u0644\u0623\u062F\u0648\u0627\u062A";
+  const names = list.map((id) => (toolOf(id) || { name: id }).name);
+  return names.join(" \xB7 ");
+}
+var DURATIONS = [
+  { days: 1, label: "\u0662\u0664 \u0633\u0627\u0639\u0629" },
+  { days: 7, label: "\u0667 \u0623\u064A\u0627\u0645" },
+  { days: 30, label: "\u0663\u0660 \u064A\u0648\u0645" },
+  { days: 90, label: "\u0669\u0660 \u064A\u0648\u0645" },
+  { days: 365, label: "\u0633\u0646\u0629" },
+  { days: 0, label: "\u062F\u0627\u064A\u0645 \u2014 \u0644\u062D\u062F \u0645\u0627 \u062A\u0644\u063A\u064A\u0647" }
+];
+function isDurationDays(days) {
+  const value = Number(days);
+  return DURATIONS.some((item) => item.days === value);
+}
+function expiryFromDays(days, now = Date.now()) {
+  const value = Number(days);
+  if (!value || value <= 0) return "";
+  return new Date(now + value * 24 * 60 * 60 * 1e3).toISOString();
+}
+function isExpired(expiresAt, now = Date.now()) {
+  const text2 = String(expiresAt || "");
+  if (!text2) return false;
+  const at = Date.parse(text2);
+  if (!Number.isFinite(at)) return false;
+  return at <= now;
+}
+function deviceState(row, now = Date.now()) {
+  if (!row) return "revoked";
+  if (String(row.status || "") !== "active") return "revoked";
+  if (isExpired(row.expires_at, now)) return "expired";
+  return "active";
+}
+function deviceView(row, now = Date.now()) {
+  const item = row || {};
+  const state = deviceState(item, now);
+  return {
+    id: String(item.device_id || item.id || ""),
+    label: String(item.label || ""),
+    hint: String(item.hint || ""),
+    prefix: String(item.prefix || ""),
+    scopes: Array.isArray(item.scopes) ? item.scopes.map((value) => String(value || "")) : [],
+    scopes_label: scopeLabel(item.scopes),
+    status: state,
+    expires_at: String(item.expires_at || ""),
+    created_at: String(item.created_at || ""),
+    last_used_at: String(item.last_used_at || ""),
+    uses: Number(item.uses || 0)
+  };
+}
+function denyMessage(code) {
+  if (code === "revoked") return "\u0627\u0644\u062A\u0648\u0643\u0646 \u062F\u0647 \u0627\u062A\u0644\u063A\u0649 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A. \u0648\u0644\u0651\u062F \u062A\u0648\u0643\u0646 \u062C\u062F\u064A\u062F \u0645\u0646 \u0647\u0646\u0627\u0643.";
+  if (code === "expired") return "\u0627\u0644\u062A\u0648\u0643\u0646 \u062F\u0647 \u062E\u0644\u0635\u062A \u0645\u062F\u062A\u0647. \u0648\u0644\u0651\u062F \u062A\u0648\u0643\u0646 \u062C\u062F\u064A\u062F \u0628\u0645\u062F\u0629 \u0623\u0637\u0648\u0644 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A.";
+  return "\u0627\u0644\u062A\u0648\u0643\u0646 \u0645\u0634 \u0645\u0639\u0631\u0648\u0641 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629. \u0627\u062A\u0623\u0643\u062F \u0625\u0646\u0647 \u0645\u062A\u0646\u0633\u062E\u0634 \u0643\u0627\u0645\u0644\u060C \u0623\u0648 \u0648\u0644\u0651\u062F \u0648\u0627\u062D\u062F \u062C\u062F\u064A\u062F.";
+}
+function usesPartnerKey(input) {
+  if (!String(input.partnerKey || "").trim()) return false;
+  if (String(input.callerKind || "") !== "access") return false;
+  const ownerAddr = String(input.ownerEmail || "").trim().toLowerCase();
+  const mineAddr = String(input.callerEmail || "").trim().toLowerCase();
+  if (ownerAddr && mineAddr === ownerAddr) return false;
+  if (mineAddr.endsWith("@core-agent.local")) return false;
+  const pick2 = input.pick || null;
+  if (pick2 && pick2.kind && pick2.kind !== "platform") return false;
+  if (pick2 && pick2.kind === "platform" && String(pick2.ownerUid || "")) return false;
+  return true;
+}
+function modelAccessDecision(input) {
+  const kind = String(input.callerKind || "");
+  if (kind === "access") return { allow: true, reason: "access_token" };
+  const email = String(input.callerEmail || "").trim().toLowerCase();
+  const ownerAddr = String(input.ownerEmail || "").trim().toLowerCase();
+  if (email && ownerAddr && email === ownerAddr) return { allow: true, reason: "owner" };
+  if (email.endsWith("@core-agent.local")) return { allow: true, reason: "service" };
+  const callerUid = String(input.callerUid || "");
+  const ownerUid = String(input.ownerUid || "");
+  if (ownerUid && callerUid === ownerUid) return { allow: true, reason: "owner_uid" };
+  const serviceUids = Array.isArray(input.serviceUids) ? input.serviceUids.map((value) => String(value)) : [];
+  if (callerUid && serviceUids.indexOf(callerUid) !== -1) return { allow: true, reason: "service_uid" };
+  if (callerUid && String(input.workerUid || "") && callerUid === String(input.workerUid)) {
+    return { allow: true, reason: "service_uid" };
+  }
+  const member = input.member || null;
+  if (member) {
+    if (String(member.status || "") === "active") return { allow: true, reason: "member" };
+    if (String(member.role || "") === "owner") return { allow: true, reason: "owner_row" };
+  }
+  return { allow: false, reason: "not_a_member" };
+}
 
 // workers/core/tokens.ts
 var MEMBERS = "tv_members";
@@ -46669,6 +46811,8 @@ var GRANTS = "tv_grants";
 var ACCESS = "tv_access";
 var USAGE = "tv_usage";
 var PROJECTS = "tv_projects";
+var DEVICES = "tv_devices";
+var CALLS = "tv_calls";
 var PLATFORM_TOKEN = "platform:gemini";
 function ownerEmail(env) {
   return String(env && env.OWNER_EMAIL || "").toLowerCase();
@@ -46759,6 +46903,224 @@ function accessCacheSet(hash, caller2) {
 function forgetAccessToken(hash) {
   accessCache.delete(hash);
 }
+function deviceIndexId(hash) {
+  return "d_" + String(hash || "").slice(0, 60);
+}
+async function resolveDeviceRow(env, bearer) {
+  const hash = await sha256(String(bearer || "").trim());
+  let row = null;
+  try {
+    row = await readDocStrict(env, DEVICES, deviceIndexId(hash));
+    if (!row) {
+      const rows = await queryEq(env, DEVICES, "hash", hash, { limit: 5 });
+      row = rows.find((item) => item && item.hash === hash) || null;
+    }
+  } catch (error) {
+    console.error("[tokens] device lookup failed", String(error && error.message || error).slice(0, 240));
+    return { row: null, error: "failed" };
+  }
+  if (!row) return { row: null, error: "invalid" };
+  const state = deviceState(row);
+  if (state === "revoked") return { row, error: "revoked" };
+  if (state === "expired") return { row, error: "expired" };
+  return { row, error: null };
+}
+async function recordCall(env, call3) {
+  const at = String(call3.at || nowISO());
+  const id = "cl_" + at.replace(/[^0-9]/g, "").slice(0, 14) + "_" + randomId("");
+  try {
+    await writeDoc(env, CALLS, id, Object.assign({}, call3, { at }));
+  } catch (error) {
+    console.error("[tokens] call log failed", String(error && error.message || error).slice(0, 200));
+  }
+}
+var invalidLog = /* @__PURE__ */ new Map();
+function shouldLogInvalid(req) {
+  const ip = String(req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "?").split(",")[0].trim();
+  const now = Date.now();
+  const last = invalidLog.get(ip) || 0;
+  if (now - last < 60 * 1e3) return false;
+  if (invalidLog.size > 500) invalidLog.clear();
+  invalidLog.set(ip, now);
+  return true;
+}
+async function beginDeviceCall(req, env, url) {
+  if (req.method === "OPTIONS") return {};
+  const bearer = bearerOf(req);
+  if (!isDeviceTokenShape(bearer)) return {};
+  const method = String(req.method || "GET").toUpperCase();
+  const path = url.pathname;
+  const presented = tokenHint(bearer);
+  const found = await resolveDeviceRow(env, bearer);
+  if (!found.row) {
+    const code = found.error === "failed" ? "lookup_failed" : "invalid";
+    if (found.error === "failed" || shouldLogInvalid(req)) {
+      await recordCall(env, {
+        uid: "",
+        email: "",
+        device_id: "",
+        device_label: "",
+        hint: presented,
+        tool: "",
+        method,
+        path,
+        status: 401,
+        ok: false,
+        reason: code
+      });
+    }
+    return {
+      response: json({
+        error: code === "lookup_failed" ? "token_lookup_failed" : "token_invalid",
+        message: code === "lookup_failed" ? "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u0627\u0644\u062A\u0648\u0643\u0646 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629." : denyMessage("invalid"),
+        retryable: code === "lookup_failed"
+      }, code === "lookup_failed" ? 503 : 401)
+    };
+  }
+  const row = found.row;
+  if (found.error === "revoked" || found.error === "expired") {
+    await recordCall(env, {
+      uid: String(row.uid || ""),
+      email: String(row.email || ""),
+      device_id: String(row.device_id || row.id || ""),
+      device_label: String(row.label || ""),
+      hint: String(row.hint || presented),
+      tool: "",
+      method,
+      path,
+      status: 401,
+      ok: false,
+      reason: found.error
+    });
+    return {
+      response: json({ error: "token_" + found.error, message: denyMessage(found.error), device: String(row.label || "") }, 401)
+    };
+  }
+  const tool7 = toolForPath(method, path);
+  if (!tool7) {
+    await recordCall(env, {
+      uid: String(row.uid || ""),
+      email: String(row.email || ""),
+      device_id: String(row.device_id || row.id || ""),
+      device_label: String(row.label || ""),
+      hint: String(row.hint || ""),
+      tool: "",
+      method,
+      path,
+      status: 404,
+      ok: false,
+      reason: "tool_not_found"
+    });
+    return {
+      response: json({
+        error: "tool_not_found",
+        message: "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 \u0645\u0634 \u0623\u062F\u0627\u0629 \u0645\u062A\u0627\u062D\u0629 \u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0627\u0644\u0623\u062C\u0647\u0632\u0629.",
+        tools: TOOLS.map((item) => item.id)
+      }, 404)
+    };
+  }
+  if (!scopeAllows(row.scopes, tool7.id)) {
+    await recordCall(env, {
+      uid: String(row.uid || ""),
+      email: String(row.email || ""),
+      device_id: String(row.device_id || row.id || ""),
+      device_label: String(row.label || ""),
+      hint: String(row.hint || ""),
+      tool: tool7.id,
+      method,
+      path,
+      status: 403,
+      ok: false,
+      reason: "scope_denied"
+    });
+    return {
+      response: json({
+        error: "scope_denied",
+        message: "\u0627\u0644\u062A\u0648\u0643\u0646 \u062F\u0647 \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0644\u0647 \u0628\u0627\u0644\u0623\u062F\u0627\u0629 \xAB" + tool7.name + "\xBB. \u0635\u0644\u0627\u062D\u064A\u0627\u062A\u0647: " + scopeLabel(row.scopes) + ".",
+        need: tool7.id,
+        scopes: Array.isArray(row.scopes) ? row.scopes : []
+      }, 403)
+    };
+  }
+  return {
+    call: {
+      deviceId: String(row.device_id || row.id || ""),
+      uid: String(row.uid || ""),
+      email: String(row.email || ""),
+      name: String(row.name || nameFromEmail(row.email)),
+      label: String(row.label || ""),
+      hint: String(row.hint || ""),
+      tool: tool7.id,
+      method,
+      path,
+      startedAt: Date.now()
+    }
+  };
+}
+async function endDeviceCall(env, call3, status) {
+  const at = nowISO();
+  await recordCall(env, {
+    uid: call3.uid,
+    email: call3.email,
+    name: call3.name,
+    device_id: call3.deviceId,
+    device_label: call3.label,
+    hint: call3.hint,
+    tool: call3.tool,
+    method: call3.method,
+    path: call3.path,
+    status,
+    ok: status < 400,
+    ms: Math.max(0, Date.now() - call3.startedAt),
+    at
+  });
+  if (!call3.deviceId) return;
+  try {
+    const row = await readDoc(env, DEVICES, call3.deviceId);
+    if (!row) return;
+    const patch2 = { uses: Number(row.uses || 0) + 1, last_used_at: at };
+    await patchFields(env, DEVICES, call3.deviceId, patch2);
+    const hash = String(row.hash || "");
+    if (hash) await patchFields(env, DEVICES, deviceIndexId(hash), patch2);
+  } catch (error) {
+    console.error("[tokens] device counter failed", String(error && error.message || error).slice(0, 200));
+  }
+}
+async function issueDeviceToken(env, person, input) {
+  const token = newDeviceToken();
+  const hash = await sha256(token);
+  const id = randomId("dv");
+  const at = nowISO();
+  const row = {
+    device_id: id,
+    uid: person.uid,
+    email: person.email || "",
+    name: person.name || nameFromEmail(person.email),
+    label: input.label,
+    scopes: input.scopes,
+    hash,
+    prefix: token.slice(0, 9),
+    hint: tokenHint(token),
+    status: "active",
+    expires_at: expiryFromDays(input.days),
+    created_at: at,
+    created_by: person.uid,
+    uses: 0,
+    last_used_at: ""
+  };
+  await writeDoc(env, DEVICES, id, row);
+  await writeDoc(env, DEVICES, deviceIndexId(hash), Object.assign({}, row, { id: deviceIndexId(hash) }));
+  const check = await readDocStrict(env, DEVICES, deviceIndexId(hash)).catch(() => null);
+  if (!check || String(check.status || "") !== "active") throw new Error("\u062A\u0639\u0630\u0651\u0631 \u062A\u062B\u0628\u064A\u062A \u062A\u0648\u0643\u0646 \u0627\u0644\u062C\u0647\u0627\u0632 \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631");
+  return { token, device: deviceView(row) };
+}
+async function revokeDeviceToken(env, row, reason) {
+  const id = String(row.device_id || row.id || "");
+  const patch2 = { status: "revoked", revoked_at: nowISO(), revoked_reason: reason };
+  if (id) await patchFields(env, DEVICES, id, patch2);
+  const hash = String(row.hash || "");
+  if (hash) await patchFields(env, DEVICES, deviceIndexId(hash), patch2);
+}
 function isQuotaError(error) {
   if (!error) return false;
   if (Number(error.status || 0) === 429) return true;
@@ -46768,6 +47130,26 @@ function isQuotaError(error) {
 async function resolveCallerDetailed(req, env, ctx) {
   const bearer = bearerOf(req);
   if (!bearer) return { caller: null, lookup: "none" };
+  if (isDeviceTokenShape(bearer)) {
+    const found = await resolveDeviceRow(env, bearer);
+    if (!found.row || found.error) {
+      return {
+        caller: null,
+        lookup: found.error === "failed" ? "failed" : "none",
+        reason: found.error || "invalid"
+      };
+    }
+    const row = found.row;
+    const deviceCaller = {
+      uid: String(row.uid || ""),
+      email: String(row.email || ""),
+      name: String(row.name || nameFromEmail(row.email)),
+      kind: "device",
+      emailVerified: true,
+      accessId: String(row.device_id || row.id || "")
+    };
+    return { lookup: "ok", caller: deviceCaller };
+  }
   if (isAccessTokenShape(bearer)) {
     const hash = await sha256(bearer.trim());
     const cached2 = accessCacheGet(hash);
@@ -46822,6 +47204,27 @@ async function resolveCallerDetailed(req, env, ctx) {
   } catch {
     return { caller: null, lookup: "none" };
   }
+}
+async function modelAccess(env, caller2) {
+  const base2 = {
+    callerKind: caller2.kind,
+    callerEmail: caller2.email,
+    callerUid: caller2.uid,
+    ownerEmail: ownerEmail(env),
+    ownerUid: String(env && env.OWNER_UID || ""),
+    /* حسابات الخدمة بالـuid — إيميلها مش لازم يكون @core-agent.local */
+    serviceUids: SERVICE_UIDS,
+    workerUid: String(env && env.WORKER_UID || "")
+  };
+  const quick = modelAccessDecision(Object.assign({}, base2, { member: null }));
+  if (quick.allow) return quick;
+  let row = null;
+  try {
+    row = await readDoc(env, MEMBERS, caller2.uid);
+  } catch {
+    row = null;
+  }
+  return modelAccessDecision(Object.assign({}, base2, { member: row }));
 }
 async function resolveCaller(req, env, ctx) {
   const found = await resolveCallerDetailed(req, env, ctx);
@@ -47092,6 +47495,23 @@ async function publicState2(env, caller2, member) {
   const outgoingAll = await queryEq(env, GRANTS, "grantee_uid", caller2.uid, { limit: 200 }).catch(() => []);
   const myAccess = await queryEq(env, ACCESS, "uid", caller2.uid, { limit: 20 }).catch(() => []);
   const active = myAccess.find((row) => row && row.status === "active") || null;
+  const deviceRows = await queryEq(env, DEVICES, "uid", caller2.uid, { limit: 200 }).catch(() => []);
+  const myDevices = deviceRows.filter((row) => row && row.device_id && String(row.id || "") === String(row.device_id || "")).map((row) => deviceView(row)).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  const callRows = owner ? await listAll(env, CALLS) : await queryEq(env, CALLS, "uid", caller2.uid, { limit: 200 }).catch(() => []);
+  const calls = callRows.filter((row) => row && (owner || String(row.uid || "") === caller2.uid)).map((row) => ({
+    id: String(row.id || ""),
+    at: String(row.at || ""),
+    who: String(row.email || row.uid || "\u2014"),
+    device_label: String(row.device_label || ""),
+    hint: String(row.hint || ""),
+    tool: String(row.tool || ""),
+    method: String(row.method || ""),
+    path: String(row.path || ""),
+    status: Number(row.status || 0),
+    ok: row.ok === true,
+    reason: String(row.reason || ""),
+    ms: Number(row.ms || 0)
+  })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
   const tokenById = /* @__PURE__ */ new Map();
   for (const row of myTokens) tokenById.set(String(row.id || ""), row);
   const incoming = incomingAll.filter((grant) => grant && grant.status === "pending").map((grant) => {
@@ -47196,6 +47616,10 @@ async function publicState2(env, caller2, member) {
       vault_ready: Boolean(String(env.PERMISSIONS_KEY || env.PUSH_TRIGGER_KEY || "").length >= 16)
     },
     providers: PROVIDERS2.map((p) => ({ id: p.id, name: p.name, hint: p.hint, model: p.model })),
+    devices: myDevices,
+    calls,
+    tools: TOOLS.map((tool7) => ({ id: tool7.id, name: tool7.name, method: tool7.method, path: tool7.path, note: tool7.note })),
+    durations: DURATIONS.map((item) => ({ days: item.days, label: item.label })),
     my_tokens: await Promise.all(myTokens.map((row) => tokenView(env, row, incomingAll.concat(outgoingAll)))),
     incoming,
     outgoing,
@@ -47335,6 +47759,43 @@ async function tokensRoute(req, env, url) {
       }
     }
     return json({ ok: true, uid, status: "removed" });
+  }
+  if (action === "device-new") {
+    const label = String(body.label || "").trim().slice(0, 40);
+    if (label.length < 2) return json({ ok: false, error: "label_required", message: "\u0627\u0643\u062A\u0628 \u0627\u0633\u0645 \u0644\u0644\u062C\u0647\u0627\u0632 \u0623\u0648 \u0627\u0644\u062D\u0633\u0627\u0628" }, 400);
+    const parsed = parseScopes(body.scopes);
+    if (!parsed.ok) {
+      return json({
+        ok: false,
+        error: "bad_scopes",
+        message: parsed.bad.length ? "\u0623\u062F\u0648\u0627\u062A \u0645\u0634 \u0645\u0639\u0631\u0648\u0641\u0629: " + parsed.bad.join("\u060C ") : "\u0627\u062E\u062A\u0627\u0631 \u0623\u062F\u0627\u0629 \u0648\u0627\u062D\u062F\u0629 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644",
+        tools: TOOLS.map((tool7) => tool7.id)
+      }, 400);
+    }
+    const days = Number(body.days == null ? 30 : body.days);
+    if (!isDurationDays(days)) {
+      return json({ ok: false, error: "bad_duration", message: "\u0627\u062E\u062A\u0627\u0631 \u0645\u062F\u0629 \u0645\u0646 \u0627\u0644\u0642\u0627\u064A\u0645\u0629", durations: DURATIONS }, 400);
+    }
+    const issued = await issueDeviceToken(
+      env,
+      { uid: caller2.uid, email: caller2.email, name: String(member && member.name || caller2.name || "") },
+      { label, scopes: parsed.scopes, days }
+    );
+    return json({
+      ok: true,
+      device: issued.device,
+      access_token: issued.token,
+      access_once: "\u0627\u0644\u062A\u0648\u0643\u0646 \u062F\u0647 \u0628\u064A\u0638\u0647\u0631 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629. \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0628\u064A\u062D\u0641\u0638 \u0647\u0627\u0634 \u0628\u0633 \u2014 \u0645\u0641\u064A\u0634 \u0646\u0633\u062E\u0629 \u062A\u0631\u062C\u0639 \u062A\u0627\u0646\u064A."
+    });
+  }
+  if (action === "device-revoke") {
+    const id = String(body.device_id || "");
+    const row = id ? await readDoc(env, DEVICES, id) : null;
+    if (!row) return json({ ok: false, error: "not_found" }, 404);
+    const owner = await isOwnerCaller(env, caller2);
+    if (!owner && String(row.uid || "") !== caller2.uid) return json({ ok: false, error: "not_yours" }, 403);
+    await revokeDeviceToken(env, row, "revoked_by:" + caller2.uid);
+    return json({ ok: true, device_id: id, status: "revoked", message: "\u0627\u0644\u062A\u0648\u0643\u0646 \u0627\u062A\u0644\u063A\u0649 \u2014 \u0623\u064A \u0646\u062F\u0627\u0621 \u0628\u064A\u0647 \u0628\u064A\u0631\u062C\u0639 401 \u0645\u0646 \u062F\u0644\u0648\u0642\u062A\u064A." });
   }
   if (action === "register") {
     const meta = providerOf(body.provider);
@@ -47504,6 +47965,265 @@ async function tokensRoute(req, env, url) {
     return json({ ok: true, totals, by_token: Array.from(byToken.values()), recent: rows.slice(0, 30) });
   }
   return json({ error: "not_found", action }, 404);
+}
+
+// workers/core/media.ts
+var MEDIA_PROVIDERS = ["bfl", "ideogram", "runway", "luma", "stability", "elevenlabs"];
+var REQ_TIMEOUT = 25e3;
+var POLL_TOTAL = 45e3;
+var B64_CAP = 9e5;
+function withTimeout2(ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => {
+    try {
+      ctrl.abort();
+    } catch (e) {
+    }
+  }, ms);
+  return { signal: ctrl.signal, done: () => clearTimeout(t) };
+}
+async function readJson3(res) {
+  const raw = await res.text();
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+function errMsg(data, status) {
+  const m = data && data.error && (data.error.message || data.error) || data && data.detail || data && data.message || data && data.errors && data.errors[0] && data.errors[0].message || "";
+  return String(m || "HTTP " + status).slice(0, 200);
+}
+async function bfl(key, prompt, model) {
+  const m = model || "flux-pro-1.1";
+  const t = withTimeout2(REQ_TIMEOUT);
+  try {
+    const res = await fetch("https://api.bfl.ai/v1/" + encodeURIComponent(m), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-key": key },
+      body: JSON.stringify({ prompt }),
+      signal: t.signal
+    });
+    const data = await readJson3(res);
+    if (!res.ok) return { ok: false, status: res.status, message: errMsg(data, res.status), model: m };
+    const pollUrl = data && (data.polling_url || data.pollingUrl);
+    if (!pollUrl) return { ok: false, status: 502, message: "\u0645\u0641\u064A\u0634 polling_url \u0641\u064A \u0631\u062F BFL", model: m };
+    const started = Date.now();
+    while (Date.now() - started < POLL_TOTAL) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const p = withTimeout2(REQ_TIMEOUT);
+      try {
+        const pr = await fetch(pollUrl, { headers: { "x-key": key }, signal: p.signal });
+        const pd = await readJson3(pr);
+        const st = String(pd && pd.status || "");
+        if (st === "Ready" || st === "succeeded" || st === "Success") {
+          const url = pd && pd.result && (pd.result.sample || pd.result.url || pd.result.image) || "";
+          if (url) return { ok: true, status: 200, url: String(url), model: m };
+          return { ok: false, status: 502, message: "\u062E\u0644\u0635 \u0627\u0644\u062A\u0648\u0644\u064A\u062F \u0645\u0646 \u063A\u064A\u0631 \u0644\u064A\u0646\u0643", model: m };
+        }
+        if (st === "Error" || st === "failed" || st === "Content Moderated") {
+          return { ok: false, status: 502, message: String(pd && pd.result && pd.result.error || "\u0627\u0644\u062A\u0648\u0644\u064A\u062F \u0641\u0634\u0644"), model: m };
+        }
+      } finally {
+        p.done();
+      }
+    }
+    return { ok: false, status: 504, message: "\u0627\u0644\u062A\u0648\u0644\u064A\u062F \u062E\u062F \u0623\u0643\u062A\u0631 \u0645\u0646 45 \u062B\u0627\u0646\u064A\u0629 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A", model: m };
+  } catch (e) {
+    return { ok: false, status: 0, message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0640BFL", model: m };
+  } finally {
+    t.done();
+  }
+}
+async function ideogram(key, prompt, model) {
+  const m = model || "V_2";
+  const t = withTimeout2(REQ_TIMEOUT);
+  try {
+    const res = await fetch("https://api.ideogram.ai/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Api-Key": key },
+      body: JSON.stringify({ image_request: { prompt, model: m, aspect_ratio: "ASPECT_1_1" } }),
+      signal: t.signal
+    });
+    const data = await readJson3(res);
+    if (!res.ok) return { ok: false, status: res.status, message: errMsg(data, res.status), model: m };
+    const url = data && data.data && data.data[0] && data.data[0].url;
+    if (!url) return { ok: false, status: 502, message: "\u0645\u0641\u064A\u0634 \u0644\u064A\u0646\u0643 \u0635\u0648\u0631\u0629 \u0641\u064A \u0631\u062F Ideogram", model: m };
+    return { ok: true, status: 200, url: String(url), model: m };
+  } catch (e) {
+    return { ok: false, status: 0, message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0640Ideogram", model: m };
+  } finally {
+    t.done();
+  }
+}
+async function runway(key, prompt, model) {
+  const m = model || "gen4_image";
+  const H = {
+    "Content-Type": "application/json",
+    Authorization: "Bearer " + key,
+    "X-Runway-Version": "2024-11-06"
+  };
+  const t = withTimeout2(REQ_TIMEOUT);
+  try {
+    const res = await fetch("https://api.dev.runwayml.com/v1/text_to_image", {
+      method: "POST",
+      headers: H,
+      body: JSON.stringify({ promptText: prompt, model: m, ratio: "1080:1080" }),
+      signal: t.signal
+    });
+    const data = await readJson3(res);
+    if (!res.ok) return { ok: false, status: res.status, message: errMsg(data, res.status), model: m };
+    const id = data && data.id;
+    if (!id) return { ok: false, status: 502, message: "\u0645\u0641\u064A\u0634 id \u0645\u0647\u0645\u0629 \u0641\u064A \u0631\u062F Runway", model: m };
+    const started = Date.now();
+    while (Date.now() - started < POLL_TOTAL) {
+      await new Promise((r) => setTimeout(r, 2e3));
+      const p = withTimeout2(REQ_TIMEOUT);
+      try {
+        const pr = await fetch("https://api.dev.runwayml.com/v1/tasks/" + encodeURIComponent(id), { headers: H, signal: p.signal });
+        const pd = await readJson3(pr);
+        const st = String(pd && pd.status || "");
+        if (st === "SUCCEEDED") {
+          const out = pd && pd.output || [];
+          const url = Array.isArray(out) ? out[0] : "";
+          if (url) return { ok: true, status: 200, url: String(url), model: m };
+          return { ok: false, status: 502, message: "\u062E\u0644\u0635\u062A \u0627\u0644\u0645\u0647\u0645\u0629 \u0645\u0646 \u063A\u064A\u0631 \u0644\u064A\u0646\u0643", model: m };
+        }
+        if (st === "FAILED") {
+          return { ok: false, status: 502, message: String(pd && pd.failure || "\u0627\u0644\u0645\u0647\u0645\u0629 \u0641\u0634\u0644\u062A"), model: m };
+        }
+      } finally {
+        p.done();
+      }
+    }
+    return { ok: false, status: 504, message: "Runway \u062E\u062F \u0623\u0643\u062A\u0631 \u0645\u0646 45 \u062B\u0627\u0646\u064A\u0629", model: m };
+  } catch (e) {
+    return { ok: false, status: 0, message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0640Runway", model: m };
+  } finally {
+    t.done();
+  }
+}
+async function luma(key, prompt, model) {
+  const m = model || "photon-1";
+  const H = { "Content-Type": "application/json", Authorization: "Bearer " + key };
+  const t = withTimeout2(REQ_TIMEOUT);
+  try {
+    const res = await fetch("https://api.lumalabs.ai/dream-machine/v1/generations", {
+      method: "POST",
+      headers: H,
+      body: JSON.stringify({ prompt, model: m }),
+      signal: t.signal
+    });
+    const data = await readJson3(res);
+    if (!res.ok) return { ok: false, status: res.status, message: errMsg(data, res.status), model: m };
+    const id = data && data.id;
+    if (!id) return { ok: false, status: 502, message: "\u0645\u0641\u064A\u0634 id \u0641\u064A \u0631\u062F Luma", model: m };
+    const started = Date.now();
+    while (Date.now() - started < POLL_TOTAL) {
+      await new Promise((r) => setTimeout(r, 2e3));
+      const p = withTimeout2(REQ_TIMEOUT);
+      try {
+        const pr = await fetch("https://api.lumalabs.ai/dream-machine/v1/generations/" + encodeURIComponent(id), { headers: H, signal: p.signal });
+        const pd = await readJson3(pr);
+        const st = String(pd && pd.state || "");
+        if (st === "completed") {
+          const url = pd && pd.assets && (pd.assets.image || pd.assets.video);
+          if (url) return { ok: true, status: 200, url: String(url), model: m };
+          return { ok: false, status: 502, message: "\u062E\u0644\u0635 \u0627\u0644\u062A\u0648\u0644\u064A\u062F \u0645\u0646 \u063A\u064A\u0631 \u0644\u064A\u0646\u0643", model: m };
+        }
+        if (st === "failed") {
+          return { ok: false, status: 502, message: String(pd && pd.failure_reason || "\u0627\u0644\u062A\u0648\u0644\u064A\u062F \u0641\u0634\u0644"), model: m };
+        }
+      } finally {
+        p.done();
+      }
+    }
+    return { ok: false, status: 504, message: "Luma \u062E\u062F \u0623\u0643\u062A\u0631 \u0645\u0646 45 \u062B\u0627\u0646\u064A\u0629", model: m };
+  } catch (e) {
+    return { ok: false, status: 0, message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0640Luma", model: m };
+  } finally {
+    t.done();
+  }
+}
+async function stability(key, prompt, model) {
+  const m = model || "core";
+  const t = withTimeout2(REQ_TIMEOUT);
+  try {
+    const form = new FormData();
+    form.append("prompt", prompt);
+    form.append("output_format", "png");
+    const res = await fetch("https://api.stability.ai/v2beta/stable-image/generate/" + encodeURIComponent(m), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + key, Accept: "image/*" },
+      body: form,
+      signal: t.signal
+    });
+    if (!res.ok) {
+      const data = await readJson3(res);
+      return { ok: false, status: res.status, message: errMsg(data, res.status), model: m };
+    }
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > B64_CAP) {
+      return { ok: false, status: 413, message: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0643\u0628\u064A\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0631\u062F (" + Math.round(buf.byteLength / 1024) + " \u0643\u064A\u0644\u0648)", model: m };
+    }
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+    return { ok: true, status: 200, text: "data:image/png;base64," + btoa(bin), model: m };
+  } catch (e) {
+    return { ok: false, status: 0, message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0640Stability", model: m };
+  } finally {
+    t.done();
+  }
+}
+async function elevenlabs(key, prompt, model) {
+  const voice = model || "21m00Tcm4TlvDq8ikWAM";
+  const t = withTimeout2(REQ_TIMEOUT);
+  try {
+    const res = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + encodeURIComponent(voice), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "xi-api-key": key },
+      body: JSON.stringify({ text: prompt, model_id: "eleven_multilingual_v2" }),
+      signal: t.signal
+    });
+    if (!res.ok) {
+      const data = await readJson3(res);
+      return { ok: false, status: res.status, message: errMsg(data, res.status), model: voice };
+    }
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > B64_CAP) {
+      return { ok: false, status: 413, message: "\u0627\u0644\u0635\u0648\u062A \u0643\u0628\u064A\u0631 \u0639\u0644\u0649 \u0627\u0644\u0631\u062F (" + Math.round(buf.byteLength / 1024) + " \u0643\u064A\u0644\u0648)", model: voice };
+    }
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+    return { ok: true, status: 200, text: "data:audio/mpeg;base64," + btoa(bin), model: voice };
+  } catch (e) {
+    return { ok: false, status: 0, message: "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0640ElevenLabs", model: voice };
+  } finally {
+    t.done();
+  }
+}
+async function callMedia(provider, key, opts) {
+  const prompt = String(opts.prompt || "").slice(0, 4e3);
+  const model = String(opts.model || "").slice(0, 80);
+  if (!prompt) return { ok: false, status: 400, message: "\u0645\u062D\u062A\u0627\u062C \u0648\u0635\u0641 \u0644\u0644\u0644\u064A \u0639\u0627\u064A\u0632 \u062A\u0639\u0645\u0644\u0647" };
+  switch (provider) {
+    case "bfl":
+      return bfl(key, prompt, model);
+    case "ideogram":
+      return ideogram(key, prompt, model);
+    case "runway":
+      return runway(key, prompt, model);
+    case "luma":
+      return luma(key, prompt, model);
+    case "stability":
+      return stability(key, prompt, model);
+    case "elevenlabs":
+      return elevenlabs(key, prompt, model);
+    default:
+      return { ok: false, status: 400, message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u062F\u0647 \u0645\u0634 \u0645\u0646 \u0645\u0632\u0648\u0651\u062F\u064A \u0627\u0644\u0645\u062D\u062A\u0648\u0649" };
+  }
 }
 
 // workers/core/ask.ts
@@ -48309,7 +49029,7 @@ async function visionRoute(req, env, exec) {
 }
 
 // workers/core/tool-registry.ts
-var TOOLS = [
+var TOOLS2 = [
   { id: 0, name: "\u0628\u062D\u062B \u0627\u0644\u0644\u0648\u062D\u0629", category: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", capabilities: ["search"], inputs: "\u0643\u0644\u0645\u0629 \u0628\u062D\u062B", outputs: "\u0631\u0648\u0627\u0628\u0637 + \u0645\u0642\u062A\u0637\u0641\u0627\u062A", integration: "/api/search", auth: "none", cost: "free", quality: 4, latency_ms: 1200, runtime: "worker" },
   { id: 0, name: "\u0648\u064A\u0643\u064A\u0628\u064A\u062F\u064A\u0627", category: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", capabilities: ["search"], inputs: "\u0643\u0644\u0645\u0629 \u0628\u062D\u062B", outputs: "\u0639\u0646\u0627\u0648\u064A\u0646 + \u0645\u0642\u062A\u0637\u0641\u0627\u062A", integration: "Wikipedia API", auth: "none", cost: "free", quality: 3, latency_ms: 800, runtime: "worker" },
   { id: 0, name: "\u0625\u062C\u0627\u0628\u0629 \u0645\u0642\u062A\u0637\u0641\u0629", category: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", capabilities: ["text"], inputs: "\u0633\u0624\u0627\u0644", outputs: "\u0645\u0642\u062A\u0637\u0641 \u0645\u0646 \u0648\u064A\u0643\u064A\u0628\u064A\u062F\u064A\u0627", integration: "Wikipedia API", auth: "none", cost: "free", quality: 2, latency_ms: 900, runtime: "worker" },
@@ -48381,7 +49101,7 @@ function score(t) {
   return t.quality * 20 - t.latency_ms / 1e3 * 2 - (t.cost === "free" ? 0 : 30);
 }
 function candidates(cap) {
-  return TOOLS.filter((t) => t.capabilities.includes(cap) && t.runtime === "worker").sort(
+  return TOOLS2.filter((t) => t.capabilities.includes(cap) && t.runtime === "worker").sort(
     (a, b) => score(b) - score(a)
   );
 }
@@ -49268,7 +49988,13 @@ function cleanUrl(raw) {
   let url = String(raw || "").trim();
   if (!url) return "";
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-  return /^https?:\/\/[^\s]+$/i.test(url) ? url : "";
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
 }
 function normalizeSteps(raw) {
   if (!Array.isArray(raw) || !raw.length) return { error: "\u0645\u0641\u064A\u0634 \u062E\u0637\u0648\u0627\u062A" };
@@ -51173,7 +51899,16 @@ var POLICY = {
   "api/search": "user",
   "forms": "user",
   "push": "user",
-  "a11y": "user"
+  "a11y": "user",
+  /* المسارات دي كانت بتمشي على الافتراضي (مشرف) من غير ما تبان في الخريطة.
+     سجّلناها صريح: /api و/academy للمستخدم، /social للمشرف.
+     /api/social صريح كمان عشان مايورثش «مستخدم» من سطر api. */
+  /* مفيش سطر "api" هنا بقصد: أي مسار جديد تحت /api لازم يتسجل واحد واحد،
+     وإلا بيرجع للافتراضي (مشرف) — deny-by-default. */
+  "api/academy": "user",
+  "api/social": "supervisor",
+  "academy": "user",
+  "social": "supervisor"
 };
 var DEFAULT_MIN = "supervisor";
 function minRoleFor(route, sub) {
@@ -51321,6 +52056,7 @@ async function listInvites(env) {
 }
 async function rolesRoute(req, env, url, access) {
   if (req.method === "OPTIONS") return preflight();
+  if (!access.user) return json({ error: "sign_in_required" }, 401);
   if (!allows(access.role, "admin")) {
     return json({ error: "forbidden_role", need: "admin", have: access.role || "" }, 403);
   }
@@ -51699,12 +52435,37 @@ async function routeGuard(name, run) {
   }
 }
 var ACCESS_MODEL_PATHS = ["/api/model/generate"];
+var DEVICE_TOOL_PATHS = TOOLS.map((tool7) => tool7.path);
 function passesWithAccessToken(req, pathname) {
-  if (ACCESS_MODEL_PATHS.indexOf(pathname) === -1) return false;
   const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (isDeviceTokenShape(bearer)) {
+    const clean2 = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+    return DEVICE_TOOL_PATHS.indexOf(clean2) !== -1;
+  }
+  if (ACCESS_MODEL_PATHS.indexOf(pathname) === -1) return false;
   return isAccessTokenShape(bearer);
 }
 async function handleFetch(req, env, exec) {
+  const gate = await beginDeviceCall(req, env, new URL(req.url));
+  if (gate.response) return gate.response;
+  if (!gate.call) return await routeCore(req, env, exec);
+  let res;
+  try {
+    res = await routeCore(req, env, exec);
+  } catch (error) {
+    await endDeviceCall(env, gate.call, 500);
+    throw error;
+  }
+  await endDeviceCall(env, gate.call, res.status);
+  return res;
+}
+function isServiceCaller(env, caller2) {
+  const uid = String(caller2 && caller2.uid || "");
+  if (uid && SERVICE_UIDS.indexOf(uid) !== -1) return true;
+  if (uid && String(env.WORKER_UID || "") && uid === String(env.WORKER_UID)) return true;
+  return /@core-agent\.local$/i.test(String(caller2 && caller2.email || ""));
+}
+async function routeCore(req, env, exec) {
   const url = new URL(req.url);
   const parts2 = url.pathname.replace(/^\/+/, "").split("/");
   const route = parts2[0];
@@ -51820,6 +52581,9 @@ async function handleFetch(req, env, exec) {
     const caller2 = found.caller;
     if (!caller2 && found.lookup === "quota") return routerJson({ error: "quota_exhausted", retryable: true }, 503);
     if (!caller2 && found.lookup === "failed") return routerJson({ error: "token_lookup_failed", retryable: true }, 503);
+    if (!caller2 && found.reason) {
+      return routerJson({ error: "token_" + found.reason, message: denyMessage(found.reason) }, 401);
+    }
     if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
     const perCaller = await hit(limiterEnv, { scope: "proxy_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
     if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
@@ -51840,6 +52604,19 @@ async function handleFetch(req, env, exec) {
         provider,
         hint: "\u0645\u0641\u064A\u0634 \u062A\u0648\u0643\u0646 " + provider + " \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629. \u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u0645\u0632\u0648\u0651\u062F\u064A\u0646 \u0623\u0648 \u0627\u0637\u0644\u0628 \u0625\u0630\u0646 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0645\u0646 \u0635\u0627\u062D\u0628\u0647."
       }, 409);
+    }
+    if (MEDIA_PROVIDERS.indexOf(provider) !== -1) {
+      const media = await callMedia(provider, pick2.secret, { prompt, model });
+      await recordUsage(env, pick2, caller2, {
+        model: media.model || model,
+        charsIn: prompt.length,
+        charsOut: (media.url || media.text || "").length,
+        ok: media.ok
+      });
+      if (!media.ok) {
+        return routerJson({ error: "media_error", status: media.status, message: media.message }, media.status === 0 ? 502 : Math.min(599, Number(media.status) || 502));
+      }
+      return routerJson({ ok: true, provider, url: media.url || "", text: media.text || "", model: media.model || model });
     }
     const answer = await callModel(provider, pick2.secret, {
       prompt,
@@ -51878,7 +52655,18 @@ async function handleFetch(req, env, exec) {
         retryable: true
       }, 503);
     }
+    if (!caller2 && found.reason) {
+      return routerJson({ error: "token_" + found.reason, message: denyMessage(found.reason) }, 401);
+    }
     if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
+    const access2 = await modelAccess(env, caller2);
+    if (!access2.allow) {
+      return routerJson({
+        error: "not_a_member",
+        message: "\u0627\u0644\u062D\u0633\u0627\u0628 \u062F\u0647 \u0645\u0634 \u0639\u0636\u0648 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629 \u2014 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629 \u064A\u0636\u064A\u0641\u0643 \u0627\u0644\u0623\u0648\u0644\u060C \u0648\u0628\u0639\u062F\u0647\u0627 \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u064A\u0634\u062A\u063A\u0644.",
+        hint: "\u0644\u0648 \u0627\u0646\u062A \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0627\u062F\u062E\u0644 \u0628\u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u0628\u062A\u0627\u0639\u0647 \u0623\u0648 \u0628\u062A\u0648\u0643\u0646 \u0627\u0644\u0648\u0635\u0648\u0644."
+      }, 403);
+    }
     const perCaller = await hit(limiterEnv, { scope: "model_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
     if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
     let body = null;
@@ -51901,21 +52689,38 @@ async function handleFetch(req, env, exec) {
     }
     let pick2 = await pickToken(env, caller2, provider);
     const partnerKey = String(env.AI_KEY_PARTNER || "").trim();
-    if (partnerKey && caller2.kind === "access") {
-      const ownerAddr = String(env.OWNER_EMAIL || "").toLowerCase().trim();
-      const mineAddr = String(caller2.email || "").toLowerCase().trim();
-      const isPartner = !ownerAddr || mineAddr !== ownerAddr;
-      if (isPartner && (provider === "groq" || pick2 && pick2.kind === "platform")) {
-        const askedGroq = provider === "groq";
-        provider = "groq";
-        model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
+    if (usesPartnerKey({
+      partnerKey,
+      callerKind: caller2.kind,
+      callerEmail: caller2.email,
+      ownerEmail: String(env.OWNER_EMAIL || ""),
+      provider,
+      pick: pick2
+    })) {
+      const askedGroq = provider === "groq";
+      provider = "groq";
+      model = askedGroq && model ? model : FALLBACK_GROQ_MODEL;
+      pick2 = {
+        kind: "platform",
+        tokenId: "platform:groq:partner",
+        provider: "groq",
+        ownerUid: caller2.uid,
+        ownerEmail: caller2.email,
+        secret: partnerKey
+      };
+    }
+    if (!pick2 && isServiceCaller(env, caller2)) {
+      const platformKey = String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "").trim();
+      if (platformKey) {
+        provider = "gemini";
+        model = "";
         pick2 = {
           kind: "platform",
-          tokenId: "platform:groq:partner",
-          provider: "groq",
-          ownerUid: caller2.uid,
-          ownerEmail: caller2.email,
-          secret: partnerKey
+          tokenId: PLATFORM_TOKEN,
+          provider: "gemini",
+          ownerUid: "",
+          ownerEmail: String(env.OWNER_EMAIL || ""),
+          secret: platformKey
         };
       }
     }

@@ -70,7 +70,14 @@ function cleanUrl(raw: unknown): string {
   let url = String(raw || "").trim();
   if (!url) return "";
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-  return /^https?:\/\/[^\s]+$/i.test(url) ? url : "";
+  /* new URL بيتعامل مع المسافات والحروف العربية بالتشفير الصح */
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
 }
 
 /* ---------- التحقق من المهمة ---------- */
