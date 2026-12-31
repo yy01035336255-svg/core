@@ -150,6 +150,9 @@ const DEFAULT_MODELS: Record<string, string> = {
 /* موديل Groq احتياطي شغال على مفتاح الشريك: llama-3.3-70b-versatile مش متاح عليه */
 const FALLBACK_GROQ_MODEL = "openai/gpt-oss-120b";
 
+/* حساب كلاودفلير — نفس الافتراضي اللي في deploy-worker.yml، وينفع يتغير من متغير الريبو */
+const CF_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
+
 async function callModelOnce(
   provider: string,
   key: string,
@@ -221,7 +224,65 @@ async function callModelOnce(
       fireworks: "https://api.fireworks.ai/inference/v1/chat/completions",
       xai: "https://api.x.ai/v1/chat/completions",
       perplexity: "https://api.perplexity.ai/chat/completions",
+      /* Doubao (Volcengine Ark) و Hunyuan (Tencent) بيتكلموا نفس شكل OpenAI */
+      doubao: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+      hunyuan: "https://api.hunyuan.cloud.tencent.com/v1/chat/completions",
     };
+
+    /* ---------- Cloudflare Workers AI: مسار مختلف ----------
+       المفتاح توكن API بكلاودفلير، والموديل اسمه فيه شرطة مائلة (@cf/meta/...).
+       الرد بيجي في result.response. */
+    if (provider === "cloudflare") {
+      const cfModel = /^[A-Za-z0-9@/._-]{3,120}$/.test(model || "") ? model : "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+      const res = await fetch("https://api.cloudflare.com/client/v4/accounts/" + CF_ACCOUNT + "/ai/run/" + cfModel, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+        body: JSON.stringify({
+          messages: [{ role: "user", content: opts.prompt }],
+          max_tokens: Math.max(16, Math.min(2048, opts.maxTokens)),
+        }),
+        signal: ctrl.signal,
+      });
+      const raw = await res.text();
+      let data: any = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!res.ok || (data && data.success === false)) {
+        const msg = (data && data.errors && data.errors[0] && data.errors[0].message) || (data && data.error && data.error.message) || ("HTTP " + res.status);
+        return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model: cfModel };
+      }
+      const out = (data && data.result && (data.result.response || data.result.text)) || "";
+      return { ok: true, status: 200, text: String(out), model: cfModel };
+    }
+
+    /* ---------- Baidu Qianfan: تبديل المفتاح بسر ----------
+       المفتاح بيتخزن في الخزنة على شكل "AK:SK"، وبعدها بيتحوّل لتوكن
+       وينده على موديل ERNIE، والرد في result. */
+    if (provider === "baidu") {
+      const parts = String(key).split(/[:|,]/);
+      const ak = (parts[0] || "").trim();
+      const sk = (parts[1] || "").trim();
+      if (!ak || !sk) return { ok: false, status: 400, message: "مفتاح Baidu لازم يتخزن AK:SK (مفتاح وسر)", text: "", model };
+      const tokRes = await fetch("https://aip.baidubce.com/oauth/2.0/token?grant_type=client_credentials&client_id=" + encodeURIComponent(ak) + "&client_secret=" + encodeURIComponent(sk), { signal: ctrl.signal });
+      const tokJson: any = await tokRes.json().catch(() => null);
+      const at = tokJson && tokJson.access_token;
+      if (!at) return { ok: false, status: 401, message: "Baidu رفض المفتاح أو السر", text: "", model };
+      const bm = model || "ernie-4.5-8k-preview";
+      const res = await fetch("https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/" + encodeURIComponent(bm) + "?access_token=" + encodeURIComponent(at), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: opts.prompt }] }),
+        signal: ctrl.signal,
+      });
+      const raw = await res.text();
+      let data: any = null;
+      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+      if (!res.ok || (data && data.error_code)) {
+        const msg = (data && data.error_msg) || ("HTTP " + res.status);
+        return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model: bm };
+      }
+      return { ok: true, status: 200, text: String((data && data.result) || ""), model: bm };
+    }
+
     const endpoint = OPENAI_COMPATIBLE[provider];
     if (!endpoint) return { ok: false, status: 400, message: "المزوّد ده مش موصول بالموديل لسه", text: "", model };
 
