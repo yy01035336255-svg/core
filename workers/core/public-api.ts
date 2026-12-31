@@ -36,6 +36,7 @@ import {
 } from "./vision.ts";
 import jobsQueue from "../jobs/index.ts";
 import automationEngine from "./automation-engine.ts";
+import { safeFetch, stripHtml } from "../_shared/net.ts";
 import { resolveCallerDetailed, pickToken, recordUsage, callerKeyScopes } from "./tokens.ts";
 
 export const API_VERSION = "1.1.0";
@@ -63,6 +64,7 @@ const LIMITS: Record<string, { windowSec: number; max: number; label: string }> 
   vision: { windowSec: 3600, max: 10, label: "١٠ تحويلات في الساعة" },
   jobs: { windowSec: 3600, max: 30, label: "٣٠ مهمة في الساعة" },
   automation: { windowSec: 3600, max: 60, label: "٦٠ طلب في الساعة" },
+  agent: { windowSec: 3600, max: 20, label: "٢٠ مهمة في الساعة" },
 };
 
 /* كل قدرة شغالة: المسار، المدخلات، مثال، وشكل الرد */
@@ -159,6 +161,22 @@ export const ENDPOINTS: Endpoint[] = [
     ],
     example: { html: "<!doctype html><html lang=ar><body><h1>مرحبا</h1></body></html>", slug: "test-site" },
     reply: { ok: true, url: "https://core.yy01035336255.workers.dev/site/?name=…/test-site", name: "…/test-site", bytes: 72 },
+  },
+  {
+    id: "agent.run",
+    method: "POST",
+    path: "/v1/agent",
+    name: "الإيجنت — مهمة ← نتيجة",
+    what: "بتبعت مهمة، والإيجنت بيشتغل بنفسه: يختار أداة من أدوات المنصة (بحث · جلب صفحة · نص · كود · وقت)، يشغّلها، يشوف نتيجتها، ويكمّل لحد ما يرجّع نتيجة نهائية. الرد فيه النتيجة ومعاها خطوات الشغل واحدة واحدة.",
+    scope: "agent.run",
+    limit: LIMITS.agent.label,
+    body: [
+      { key: "task", type: "string", required: true, note: "المهمة بالعربي أو الإنجليزي (أقصى ٤٠٠٠ حرف)" },
+      { key: "context", type: "string", note: "سياق أو ذاكرة تبعتها مع المهمة (اختياري، أقصى ٤٠٠٠ حرف)" },
+      { key: "max_steps", type: "number", note: "أقصى عدد خطوات (١ إلى ٤، افتراضي ٣)" },
+    ],
+    example: { task: "ابحث عن سعر صرف الدولار مقابل الجنيه المصري النهاردة وقولي الرقم في سطر واحد" },
+    reply: { ok: true, result: "الدولار ≈ ٤٨.٥ جنيه…", steps: [{ step: 1, tool: "search.web", ok: true, chars: 640 }], steps_used: 1, model: "gemini-flash-lite-latest" },
   },
   {
     id: "vision.to-code",
@@ -534,6 +552,7 @@ export function openapiDoc(origin: string) {
       { name: "image", description: "توليد الصور" },
       { name: "search", description: "البحث" },
       { name: "site", description: "نشر المواقع" },
+      { name: "agent", description: "الإيجنت — مهمة ← نتيجة" },
       { name: "vision", description: "صورة ← كود" },
       { name: "jobs", description: "طابور المهام" },
       { name: "automation", description: "الأتمتة (قراءة)" },
@@ -607,7 +626,7 @@ td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start}
 <body>
 <main>
 <h1>API المنصة</h1>
-<p class="lead">واجهة واحدة لكل اللي شغّال فعلاً في المنصة: نص، كود، صورة، صورة←كود، بحث، نشر مواقع، طابور مهام، وأتمتة (قراءة). تقدر تضيفها في أي منصة ذكاء اصطناعي تانية — بمفتاح واحد.</p>
+<p class="lead">واجهة واحدة لكل اللي شغّال فعلاً في المنصة: إيجنت (مهمة ← نتيجة)، نص، كود، صورة، صورة←كود، بحث، نشر مواقع، طابور مهام، وأتمتة (قراءة). تقدر تضيفها في أي منصة ذكاء اصطناعي تانية — بمفتاح واحد.</p>
 <p><span class="tag">الإصدار ${esc(API_VERSION)}</span><span class="tag">الدخول: مفتاح</span><span class="tag">حد لكل مفتاح</span></p>
 
 <div class="ok">
@@ -723,6 +742,154 @@ async function visionRoute(env: any, caller: any, opts: { image: string; hint: s
     return fail(answer.status === 429 ? 429 : 502, "model_error", String(answer.message || "التحويل ماحصلش"), { model: answer.model, attempts: tried });
   }
   return { ok: true, model: answer.model, bytes_in: bytes, chars: code.length, code };
+}
+
+/* ---------------- الإيجنت: مهمة ← نتيجة ----------------
+   المسار ده مش أداة واحدة: عقل صغير بيلف على أدوات المنصة بنفسه.
+   كل لفة: موديل يقرر أداة، إحنا ننفّذها، نرجّعله النتيجة، لحد ما يدّي
+   نتيجة نهائية. مفيش أي مفتاح بيظهر، والاستهلاك بيتسجل على صاحب المفتاح. */
+const AGENT_MAX_STEPS = 4;
+const AGENT_TOOLS = ["search.web", "fetch_url", "text.generate", "code.generate", "now"];
+
+const AGENT_SYSTEM = [
+  "انت عقل منصة مستر يوسف. بتستلم مهمة وبترجع نتيجة نهائية.",
+  "الأدوات المتاحة: search.web(query,limit) · fetch_url(url) · text.generate(prompt) · code.generate(prompt,language) · now().",
+  'لو محتاج أداة ارد بـJSON بس بالشكل {"tool":"search.web","input":{"query":"...","limit":5}} من غير أي كلام حواليه.',
+  'لو المهمة خلصت أو مش محتاجة أداة ارد بـ{"final":"النتيجة النهائية"} — بالعربي، قصيرة ومفيدة، من غير حشو.',
+  "ممنوع تخترع معلومة: اللي جاي من أداة هو الحقيقة، ولو الأداة رجّعت فاضي قول كده.",
+  "أقصى ٤ خطوات، ومتستخدمش أداة من غير لزوم.",
+].join(" ");
+
+function parseAgentStep(text: string): { tool?: string; input?: Record<string, any>; final?: string } | null {
+  const raw = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  if (!raw) return null;
+  const tryParse = (value: string) => {
+    try { return JSON.parse(value); } catch { return null; }
+  };
+  let data = tryParse(raw);
+  if (!data) {
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start > -1 && end > start) data = tryParse(raw.slice(start, end + 1));
+  }
+  if (!data || typeof data !== "object") return null;
+  if (typeof (data as any).final === "string") return { final: String((data as any).final) };
+  const tool = String((data as any).tool || "");
+  if (!tool) return null;
+  const input = (data as any).input && typeof (data as any).input === "object" ? (data as any).input : {};
+  return { tool, input };
+}
+
+async function runAgentTool(
+  env: any,
+  caller: any,
+  deps: PublicApiDeps,
+  tool: string,
+  input: Record<string, any>,
+): Promise<{ ok: boolean; text: string }> {
+  const arg = (key: string, max = 4000) => String(input[key] == null ? "" : input[key]).slice(0, max).trim();
+  try {
+    if (tool === "now") {
+      const now = new Date();
+      return { ok: true, text: now.toISOString() + " · القاهرة: " + new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" }).format(now) };
+    }
+    if (tool === "search.web") {
+      const query = arg("query", 300) || arg("q", 300);
+      if (!query) return { ok: false, text: "محتاج query." };
+      const limit = Math.max(1, Math.min(8, Number(input.limit || 5)));
+      const engine: any = await webSearch(query, limit);
+      const rows = (engine && engine.results ? engine.results : []).slice(0, limit);
+      if (!rows.length) return { ok: true, text: "مفيش نتائج للبحث: " + query };
+      return { ok: true, text: rows.map((row: any, i: number) => (i + 1) + ") " + String(row.title || "") + "\n" + String(row.url || "") + "\n" + String(row.snippet || "")).join("\n\n") };
+    }
+    if (tool === "fetch_url") {
+      const url = arg("url", 2000);
+      if (!url) return { ok: false, text: "محتاج url." };
+      const { response, text, ms } = await safeFetch(url);
+      const title = stripHtml((text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
+      return { ok: response.ok, text: "الحالة: " + response.status + " · " + ms + " مللي\nالعنوان: " + (title || "بدون عنوان") + "\n\n" + stripHtml(text).slice(0, 3000) };
+    }
+    if (tool === "text.generate" || tool === "code.generate") {
+      const prompt = arg("prompt", MAX_PROMPT);
+      if (!prompt) return { ok: false, text: "محتاج prompt." };
+      const pick = await pickToken(env, caller, "gemini");
+      if (!pick || !pick.secret) return { ok: false, text: "مفيش مفتاح موديل على المنصة." };
+      const system = tool === "code.generate"
+        ? "اكتب الكود كامل وجاهز للتشغيل، من غير شرح طويل." + (arg("language", 20) ? " اللغة: " + arg("language", 20) + "." : "")
+        : "";
+      const out = await deps.callModel("gemini", pick.secret, { prompt, system, model: DEFAULT_MODEL.gemini, maxTokens: 1500 });
+      return { ok: out.ok, text: String(out.text || out.message || "").slice(0, 4000) };
+    }
+    return { ok: false, text: "أداة مش معروفة: " + tool + ". المتاح: " + AGENT_TOOLS.join(" · ") };
+  } catch (error: any) {
+    return { ok: false, text: "الأداة وقعت: " + String((error && error.message) || error).slice(0, 200) };
+  }
+}
+
+async function agentRoute(
+  env: any,
+  caller: any,
+  deps: PublicApiDeps,
+  opts: { task: string; context: string; maxSteps: number },
+) {
+  const pick = await pickToken(env, caller, "gemini");
+  if (!pick || !pick.secret) {
+    return fail(409, "no_key", "مفيش مفتاح Gemini على المنصة — الإيجنت محتاجه.");
+  }
+  const steps: Array<Record<string, unknown>> = [];
+  let scratch = "المهمة: " + opts.task;
+  if (opts.context) scratch += "\n\nسياق جاي مع المهمة:\n" + opts.context;
+  let charsIn = scratch.length;
+  let charsOut = 0;
+
+  const ask = async (prompt: string) => {
+    const out = await deps.callModel("gemini", pick.secret, {
+      prompt,
+      system: AGENT_SYSTEM,
+      model: DEFAULT_MODEL.gemini,
+      maxTokens: 1500,
+    });
+    charsIn += prompt.length;
+    charsOut += String(out.text || "").length;
+    return out;
+  };
+
+  for (let i = 0; i < opts.maxSteps; i++) {
+    const answer = await ask(scratch);
+    if (!answer.ok) {
+      try { await recordUsage(env, pick, caller, { model: answer.model, charsIn, charsOut, ok: false }); } catch (error) { /* السجل مش حرج */ }
+      return fail(502, "model_error", String(answer.message || "الموديل مردّش"), { step: i + 1 });
+    }
+    const step = parseAgentStep(answer.text);
+    if (step && step.final) {
+      try { await recordUsage(env, pick, caller, { model: answer.model, charsIn, charsOut, ok: true }); } catch (error) { /* السجل مش حرج */ }
+      return { ok: true, result: step.final, steps, steps_used: steps.length, model: answer.model || DEFAULT_MODEL.gemini, chars: step.final.length };
+    }
+    if (!step || !step.tool) {
+      /* الموديل رد بكلام عادي بدل JSON — نعتبره النتيجة بدل ما نلفّه في دايرة */
+      const plain = String(answer.text || "").trim();
+      try { await recordUsage(env, pick, caller, { model: answer.model, charsIn, charsOut, ok: Boolean(plain) }); } catch (error) { /* السجل مش حرج */ }
+      if (!plain) return fail(502, "empty_answer", "الإيجنت مردّش بحاجة — جرّب مهمة أوضح.");
+      return { ok: true, result: plain, steps, steps_used: steps.length, model: answer.model || DEFAULT_MODEL.gemini, chars: plain.length };
+    }
+    if (AGENT_TOOLS.indexOf(step.tool) === -1) {
+      steps.push({ step: i + 1, tool: step.tool, ok: false, error: "أداة مش معروفة" });
+      scratch += "\n\nالأداة «" + step.tool + "» مش موجودة. المتاح: " + AGENT_TOOLS.join(" · ") + " — اختار من المتاح.";
+      continue;
+    }
+    const observation = await runAgentTool(env, caller, deps, step.tool, step.input || {});
+    steps.push({ step: i + 1, tool: step.tool, input: step.input || {}, ok: observation.ok, chars: observation.text.length, preview: observation.text.slice(0, 300) });
+    scratch += "\n\nنداء الأداة " + step.tool + " بالمدخلات " + JSON.stringify(step.input || {}) + " رجّع:\n" + observation.text.slice(0, 4000) +
+      "\n\nكمّل: لو عندك النتيجة النهائية ارد بـ{\"final\":\"...\"}، ولو محتاج أداة تانية ارد بـ{\"tool\":...}.";
+  }
+
+  /* خلصت الخطوات — نطلب النتيجة النهائية من غير أدوات */
+  const last = await ask(scratch + "\n\nادّي النتيجة النهائية دلوقتي في {\"final\":\"...\"} بس، من غير أي أداة.");
+  const finalStep = last.ok ? parseAgentStep(last.text) : null;
+  const result = String((finalStep && finalStep.final) || (last.ok ? last.text : "") || "").trim();
+  try { await recordUsage(env, pick, caller, { model: last.model, charsIn, charsOut, ok: Boolean(result) }); } catch (error) { /* السجل مش حرج */ }
+  if (!result) return fail(502, "no_result", "الإيجنت خلّص الخطوات من غير نتيجة — جرّب مهمة أصغر.", { steps });
+  return { ok: true, result, steps, steps_used: steps.length, model: last.model || DEFAULT_MODEL.gemini, chars: result.length };
 }
 
 /* ---------------- طابور المهام ----------------
@@ -977,6 +1144,15 @@ export async function publicApiRoute(req: Request, env: any, exec: any, deps: Pu
       const bare = String(body.image_base64 || "").replace(/\s+/g, "");
       const image = raw || (bare ? "data:image/png;base64," + bare : "");
       const out = await visionRoute(env, caller, { image, hint: str(body.hint || body.note, 400) });
+      if (out instanceof Response) return out;
+      return json(out);
+    }
+
+    if (sub === "agent") {
+      const task = str(body.task || body.prompt || body.q, 4000);
+      if (!task) return fail(400, "task_required", "ابعت task فيه المهمة اللي عايزها.");
+      const maxSteps = Math.max(1, Math.min(AGENT_MAX_STEPS, Number(body.max_steps || 3)));
+      const out = await agentRoute(env, caller, deps, { task, context: str(body.context || body.memory, 4000), maxSteps });
       if (out instanceof Response) return out;
       return json(out);
     }

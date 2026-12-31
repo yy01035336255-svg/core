@@ -129,6 +129,7 @@ export const TOOLS: ToolMeta[] = [
   { id: "search.web", name: "بحث في الويب (API)", method: "POST", path: "/v1/search", note: "كلمة بحث ← نتائج حقيقية" },
   { id: "site.publish", name: "نشر موقع (API)", method: "POST", path: "/v1/site", note: "HTML ← لينك موقع شغّال" },
   { id: "api.me", name: "حالة المفتاح (API)", method: "GET", path: "/v1/me", note: "المفتاح يقرا نوعه وصلاحياته" },
+  { id: "agent.run", name: "الإيجنت (API)", method: "POST", path: "/v1/agent", note: "مهمة ← نتيجة بأدوات المنصة" },
   { id: "vision.to-code", name: "صورة ← كود (API)", method: "POST", path: "/v1/vision", note: "سكرين شوت ← صفحة HTML شغّالة" },
   { id: "jobs.enqueue", name: "إنشاء مهمة (API)", method: "POST", path: "/v1/jobs", note: "مهمة على الطابور تتنفّذ في الخلفية" },
   { id: "jobs.read", name: "حالة المهام (API)", method: "GET", path: "/v1/jobs", note: "قايمة المهام ونتايجها" },
