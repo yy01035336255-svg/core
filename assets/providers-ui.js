@@ -317,7 +317,7 @@
     /* ===================== محتوى مدفوع ===================== */
     {
       id: "bfl", name: "Black Forest Labs (FLUX)", ar: "فلكس", sec: "paid",
-      kind: "media", base: "", run: "",
+      kind: "media", base: "", run: "", proxy: "flux-pro-1.1",
       keys: "https://dashboard.bfl.ai",
       docs: "https://bfl.ai/pricing",
       keyHow: "حساب على dashboard.bfl.ai ورصيد مسبق الدفع. مفيش طبقة مجانية، وفيه خصم 25% لحد 6/1/2027.",
@@ -331,7 +331,7 @@
     },
     {
       id: "runway", name: "Runway", ar: "رانوي", sec: "paid",
-      kind: "media", base: "", run: "",
+      kind: "media", base: "", run: "", proxy: "gen4_image",
       keys: "https://dev.runwayml.com",
       docs: "https://docs.dev.runwayml.com/guides/pricing/",
       keyHow: "حساب مطوّر على dev.runwayml.com وكريدتس بـ$0.01 للكريدت. مفيش طبقة مجانية للـAPI.",
@@ -345,7 +345,7 @@
     },
     {
       id: "luma", name: "Luma AI", ar: "لوما", sec: "paid",
-      kind: "media", base: "", run: "",
+      kind: "media", base: "", run: "", proxy: "photon-1",
       keys: "https://lumalabs.ai/dashboard/api-keys",
       docs: "https://lumalabs.ai/api/pricing",
       keyHow: "حساب على Luma وطلب مفتاح من الداشبورد. مفيش طبقة مجانية، من $0.04 للتوليد.",
@@ -356,7 +356,7 @@
     },
     {
       id: "stability", name: "Stability AI", ar: "ستابيليتي", sec: "paid",
-      kind: "media", base: "", run: "",
+      kind: "media", base: "", run: "", proxy: "core",
       keys: "https://platform.stability.ai/account/keys",
       docs: "https://platform.stability.ai/pricing",
       keyHow: "حساب على platform.stability.ai — 25 كريدت مجانًا عند التسجيل، وبعدها 1 كريدت = $0.01.",
@@ -368,7 +368,7 @@
     },
     {
       id: "ideogram", name: "Ideogram", ar: "أيديوجرام", sec: "paid",
-      kind: "media", base: "", run: "",
+      kind: "media", base: "", run: "", proxy: "V_2",
       keys: "https://ideogram.ai/manage-api",
       docs: "https://www.ideogram.ai/api-pricing",
       keyHow: "حساب Ideogram وكريدتس من $10 (الكريدت بـ1 سنت). أرخص صورة $0.008.",
@@ -379,7 +379,7 @@
     },
     {
       id: "elevenlabs", name: "ElevenLabs", ar: "إيليفن لابز (صوت)", sec: "paid",
-      kind: "media", base: "", run: "",
+      kind: "media", base: "", run: "", proxy: "21m00Tcm4TlvDq8ikWAM",
       keys: "https://elevenlabs.io/app/settings/api-keys",
       docs: "https://elevenlabs.io/pricing",
       keyHow: "خطة مجانية بـ10,000 كريدت في الشهر، والمفتاح من الإعدادات. المدفوع من $5 لـ30 ألف كريدت.",
@@ -621,7 +621,10 @@
         return { ok: false, wait: true, msg: "جاهز من السيرفر — مستني مفتاح " + p.name + " في خزنة التوكنات." };
       }
       if (!r.ok) return { ok: false, msg: (j && (j.message || j.error || j.hint)) || ("HTTP " + r.status) };
-      return { ok: true, msg: "رد السيرفر: " + String((j && j.text) || "").slice(0, 140) };
+      if (j && j.url) return { ok: true, url: String(j.url), msg: "الناتج جاهز — افتحه من اللينك." };
+      var t2 = String((j && j.text) || "");
+      if (t2.indexOf("data:") === 0) return { ok: true, data: t2, msg: "الناتج جاهز (محتوى مضمّن)." };
+      return { ok: true, msg: "رد السيرفر: " + t2.slice(0, 140) };
     } catch (e) {
       return { ok: false, msg: "مش قادر يوصل للسيرفر: " + ((e && e.message) || "شبكة") };
     } finally { if (timer) clearTimeout(timer); }
@@ -732,6 +735,18 @@
         try { store.set(KEY_PREFIX + p.id + ".ok", pr.ok ? "1" : (pr.wait ? "" : "0")); } catch (e) {}
         msg.className = "pv-msg " + (pr.ok ? "ok" : (pr.wait ? "" : "bad"));
         msg.textContent = pr.msg;
+        if (pr.url) {
+          var link = document.createElement("a");
+          link.href = pr.url; link.target = "_blank"; link.rel = "noopener";
+          link.textContent = " ↗ افتح الناتج";
+          msg.appendChild(link);
+        }
+        if (pr.data) {
+          var dl = document.createElement("a");
+          dl.href = pr.data; dl.target = "_blank"; dl.rel = "noopener";
+          dl.textContent = " ↗ افتح الناتج";
+          msg.appendChild(dl);
+        }
         runBtn.disabled = false;
         var st2 = statusOf(p);
         pill.className = "pv-state " + st2.cls;
