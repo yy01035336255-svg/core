@@ -4610,7 +4610,7 @@
         status.textContent = "بيرد عليك دلوقتي: " + String(p.label).replace(/^(مجاني|مدفوع) · /, "") + " (" + tail + "…) — من اللستة تحت.";
         status.className = "status ok";
       } else {
-        status.textContent = "مفيش مفتاح بيرد لسه — الصق مفتاح فوق ودوس «حفظ».";
+        status.textContent = "مفيش مفتاح على الجهاز — الصق مفتاح فوق ودوس «حفظ». ولو مسجّل دخول، المحادثة بتشتغل بمفتاح السيرفر من غير مفتاح هنا.";
         status.className = "status";
       }
     }
@@ -5153,6 +5153,36 @@
       return message;
     }
 
+    /* جلسة اللوحة — نفس التوكن اللي الـworker بيقبله (core.auth.session) */
+    function serverToken() {
+      try {
+        var s = JSON.parse(window.localStorage.getItem("core.auth.session") || "null");
+        if (s && s.token) return String(s.token);
+      } catch (error) { /* مفيش جلسة */ }
+      return "";
+    }
+
+    /* نداء مفتاح السيرفر — نفس مسار صفحة الإيجنت (/api/model/generate) */
+    async function askServerChat(payload) {
+      var tok = serverToken();
+      if (!tok) throw new Error("محتاج تسجيل دخول عشان المحادثة تستخدم مفتاح السيرفر.");
+      var turns = (payload || []).map(function (m) {
+        return (m.role === "assistant" ? "الإيجنت: " : "المستخدم: ") + String(m.content || "");
+      }).join("\n");
+      var response = await fetch(WORKER_HOST + "/api/model/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
+        body: JSON.stringify({ model: "gemini-flash-lite-latest", prompt: turns, system: "", maxTokens: 2048 })
+      });
+      var txt = await response.text();
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch (error) { data = null; }
+      if (!response.ok) throw new Error((data && (data.message || data.error)) || ("السيرفر رد " + response.status));
+      var out = String((data && data.text) || "").trim();
+      if (!out) throw new Error("السيرفر رجّع رد فاضي.");
+      return { text: out, steps: null, truncated: false };
+    }
+
     async function send() {
       clearError();
       var prompt = promptEl.value.trim();
@@ -5169,9 +5199,21 @@
       var gateway = gatewayEl ? gatewayEl.value.trim() : "";
       var key = talkKey ? talkKey.key : savedKey(providerKey, provider);
 
+      /* مفيش مفتاح على الجهاز؟ بنمشي بمسار السيرفر زي /agent/ بالظبط:
+         جلسة اللوحة بتبعت للـworker، والمفتاح جوه السيرفر مش في المتصفح.
+         كده المحادثة بتشتغل على أي جهاز جديد من غير ما حد يلزق مفتاح. */
+      var serverPath = false;
       if (!gateway && !key) {
-        showError("مفيش مفتاح دوره «للكلام» في اللستة. افتح الإعدادات (⚙️) ← المفاتيح، وضيف مفتاح واختار له «للكلام»، وبعدها ابعت.");
-        return;
+        if (serverToken()) {
+          serverPath = true;
+          if (attachment) {
+            showError("المرفقات (صورة أو PDF) محتاجة مفتاح موديل على الجهاز. شيل المرفق وابعت نص، أو ضيف مفتاح من الإعدادات (⚙️) ← المفاتيح.");
+            return;
+          }
+        } else {
+          showError("مفيش مفتاح دوره «للكلام» ومفيش تسجيل دخول. سجّل دخول من الإعدادات (⚙️)، أو ضيف مفتاح واختار له «للكلام»، وبعدها ابعت.");
+          return;
+        }
       }
 
       var att = attachment;
@@ -5219,12 +5261,16 @@
       try {
         var result;
         try {
+          if (serverPath) {
+            result = await askServerChat(trimMessages(thread.messages));
+          } else {
           result = await runToolLoop({
             providerKey: providerKey,
             modelId: plan.modelId,
             gateway: gateway,
             payload: trimMessages(thread.messages)
           });
+          }
         } catch (chatError) {
           // الموديل مش مدعوم على المفتاح ده: بدّل لموديل تاني من نفس المزوّد لوحده،
           // بدل ما نرمي الخطأ في وش المستخدم ونسيبه يختار بإيده.
@@ -5281,7 +5327,7 @@
           steps: result.steps && result.steps.length ? result.steps : null
         });
         liveSteps = [];
-        thread.model = provider.label + " · " + plan.modelId;
+        thread.model = serverPath ? "مفتاح السيرفر" : (provider.label + " · " + plan.modelId);
         thread.providerKey = providerKey;
         thread.modelId = plan.modelId;
         thread.gateway = gateway;
