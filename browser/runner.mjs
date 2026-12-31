@@ -183,6 +183,12 @@ async function findField(page, step) {
     }
   }
 
+  /* خانات البحث الشائعة قبل أي خانة */
+  for (const sel of ['input[type=search]:visible', 'input[name=q]:visible', 'input[name=search]:visible', 'input[type=text]:visible']) {
+    const loc = page.locator(sel);
+    if (await loc.count().catch(function () { return 0; })) return loc.first();
+  }
+
   /* آخر حل: أول خانة ظاهرة في الصفحة — أحسن من إن الخطوة تفشل */
   const any = page.locator(VISIBLE);
   if (await any.count().catch(function () { return 0; })) return any.first();
@@ -278,8 +284,17 @@ async function runStep(page, step, index) {
       }
       await field.fill(String(step.value || ""));
       if (step.submit) {
+        const before = page.url();
         await field.press("Enter");
         await page.waitForTimeout(1800);
+        if (page.url() === before) {
+          /* Enter ما عملش حاجة — دوس زرار الإرسال */
+          const submitBtn = page.locator('button[type=submit]:visible, input[type=submit]:visible, button:has-text("بحث"):visible, button:has-text("Search"):visible').first();
+          if (await submitBtn.count().catch(function () { return 0; })) {
+            await submitBtn.click({ timeout: 5000 }).catch(function () {});
+            await page.waitForTimeout(1800);
+          }
+        }
       }
       out.url = page.url();
       const row = record(step, index, { ok: true, ms: Date.now() - started, note: out.url });
