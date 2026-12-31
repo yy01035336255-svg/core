@@ -94,12 +94,30 @@ tbody tr:hover { background: #fbfaf8; }
 @media (max-width: 720px) {
   .wrap { padding: 14px 10px 50px; }
   h1 { font-size: 22px; }
+  .sub { font-size: 12px; }
+  .cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { padding: 11px 12px; border-radius: 12px; }
+  .card .v { font-size: 23px; }
+  .card .n { font-size: 10px; }
+  .toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .search { flex: none; width: 100%; }
+  .chips { gap: 5px; }
+  .chip { padding: 6px 11px; font-size: 12px; }
+  .tablebox { background: transparent; border: 0; border-radius: 0; overflow: visible; }
   thead { display: none; }
   table, tbody, tr, td { display: block; width: 100%; }
-  tbody tr { border-bottom: 1px solid var(--line); padding: 12px 12px 14px; }
-  tbody td { border: 0; padding: 3px 0; }
-  tbody td::before {
-    content: attr(data-th); display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px;
+  tbody tr {
+    background: var(--card); border: 1px solid var(--line); border-radius: 13px;
+    padding: 12px 13px 13px; margin-bottom: 9px;
   }
-  .card .v { font-size: 24px; }
+  tbody tr:last-child { margin-bottom: 0; }
+  tbody td { border: 0; padding: 5px 0; }
+  tbody td:first-child { padding-top: 0; }
+  tbody td::before {
+    content: attr(data-th); display: block; font-size: 10px; color: var(--muted); margin-bottom: 3px;
+    letter-spacing: .2px;
+  }
+  .name { font-size: 15px; }
+  .out { max-width: none; }
+  .act .btn, .act a.btn { padding: 7px 12px; }
 }
