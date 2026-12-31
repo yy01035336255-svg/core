@@ -197,6 +197,25 @@ export async function savedSecrets(env: any): Promise<Record<string, string>> {
       if (value) out[map[field]] = value;
     }
   }
+  /* جوجل: لو اتربط من زرار «ربط جوجل» في صفحة الصلاحيات، توكنه بيغذّي googleToken
+     كمان — من غير ما المستخدم يلزق refresh token بإيده. */
+  if (!out.googleToken) {
+    const box = state && state.services && state.services.google ? state.services.google.token : null;
+    const setup = state ? state.google_setup : null;
+    if (box && setup) {
+      const svc = await unseal(env, box);
+      const cfg = await unseal(env, setup);
+      if (svc && cfg) {
+        const token = await freshGoogleToken({
+          token: String(svc.access_token || ""),
+          refresh_token: String(svc.refresh_token || ""),
+          client_id: String(cfg.client_id || ""),
+          client_secret: String(cfg.client_secret || ""),
+        });
+        if (token) out.googleToken = token;
+      }
+    }
+  }
   return out;
 }
 
