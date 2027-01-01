@@ -40,9 +40,45 @@ def duration(path):
         return 0.0
 
 
+GEMINI_KEYS = [k.strip() for k in (os.environ.get("GEMINI_KEYS") or "").split(",") if k.strip()]
+VOICE_GEMINI = os.environ.get("GEMINI_VOICE") or "Achird"
+
+
+def speak_gemini(text, path):
+    """صوت Gemini مع تبديل تلقائي بين المفاتيح — بيرجع True لو نجح."""
+    if not GEMINI_KEYS:
+        return False
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from gemini_rotate import Rotator, QuotaExhausted
+    except Exception:  # noqa: BLE001
+        return False
+    rotator = Rotator(GEMINI_KEYS, log_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice-rotate.log"))
+    try:
+        audio, mime = rotator.speech(text, voice=VOICE_GEMINI)
+    except QuotaExhausted as error:
+        print("كل مفاتيح Gemini خلصت:", str(error)[:120])
+        return False
+    except Exception as error:  # noqa: BLE001
+        print("Gemini TTS فشل:", str(error)[:120])
+        return False
+    raw = os.path.splitext(path)[0] + ".raw"
+    with open(raw, "wb") as handle:
+        handle.write(audio)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-ar", "24000", "-ac", "1", path],
+                   capture_output=True, text=True)
+    try:
+        os.remove(raw)
+    except OSError:
+        pass
+    return duration(path) > 0.6
+
+
 async def speak(text, path):
     import edge_tts
 
+    if speak_gemini(text, path):
+        return True
     last = None
     for attempt in range(3):
         try:
