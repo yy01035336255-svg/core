@@ -83,7 +83,7 @@
 
 1. **مش قادرين ننشر بالاعتماد اللي عندنا.** الـworker مش service account: بيدخل بإيميل وباسورد (`WORKER_EMAIL` + `WORKER_PASSWORD` مع `FIREBASE_API_KEY`) وبياخد Firebase ID token. وFirestore Rules API بيطلب Google OAuth2 access token — الـID token مش مقبول عنده. طلب قراءة من غير توكن رجع `403 PERMISSION_DENIED`.
 2. **الـuid `239d4a93-00e1-4363-b561-aac117eab53d` مجهول المصدر** — مش معروف هو بتاع حساب يوسف ولا حساب `runner2` (الـworker). النشر ممكن يقفل الدخول على يوسف، أو يقفل الـworker (ومعاه a11y والطابور والجوبز والـrate limit).
-3. **الخطر اللي القواعد بتحاول تقفله نظري مش عملي:** `runner2@core-agent.local` و`yy01035336255@gmail.com` حسابين موجودين بالفعل، ومحدش يقدر يسجّل بإيميل مستخدم.
+3. **الخطر اللي القواعد بتحاول تقفله نظري مش عملي:** `runner2@core-agent.local` و`yy01035336255-svg@users.noreply.github.com` حسابين موجودين بالفعل، ومحدش يقدر يسجّل بإيميل مستخدم.
 
 **الخيارات لو اتنشرت يوم من الأيام:**
 
