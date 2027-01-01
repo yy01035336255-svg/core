@@ -3,7 +3,7 @@
 
 import { json, preflight, readJson } from "../_shared/http.ts";
 import { listDocs, createDoc } from "../_shared/fsquery.ts";
-import { queryEq, sortBy, putDoc, nowISO } from "../_shared/db.ts";
+import { queryEq, sortBy, putDoc, nowISO, queryFieldGte } from "../_shared/db.ts";
 
 const te = new TextEncoder();
 
@@ -118,9 +118,16 @@ export async function sendOne(env: any, sub: Record<string, any>, report: Record
 /** بيبعت إشعار لكل تقرير جديد لسه ما اتبعتش. بيرجّع ملخص. */
 export async function sendPushes(env: any): Promise<{ sent: number; failed: number; removed: number; subs: number }> {
   if (!env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC_KEY) return { sent: 0, failed: 0, removed: 0, subs: 0 };
+  const since = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
+  /* بوابة رخيصة: لو مفيش أي تقرير جديد في آخر ٦ ساعات، مفيش حاجة تتبعت.
+     قبل كده كنا بنمسح كل المشتركين ونسأل لكل واحد عن تقاريره كل ٥ دقايق
+     (مشترك × ٢٠ قراءة × ٢٨٨ دورة في اليوم). الاستعلام لوحده = قراءة واحدة. */
+  let fresh: Record<string, any>[] = [];
+  try { fresh = await queryFieldGte(env, "watch_reports", "created_at", since, { limit: 1 }); }
+  catch { fresh = [{ __fallback: true }]; }
+  if (!fresh.length) return { sent: 0, failed: 0, removed: 0, subs: 0 };
   const subs = await listDocs(env, "push_subs", { max: 500 });
   if (!subs.length) return { sent: 0, failed: 0, removed: 0, subs: 0 };
-  const since = new Date(Date.now() - 6 * 3600 * 1000).toISOString();
   let sent = 0, failed = 0, removed = 0;
 
   for (const sub of subs) {
