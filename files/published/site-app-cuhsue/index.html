@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاضر - نظام تسجيل الحضور وحساب النسب</title>
+<style>
+:root {
+  --bg-color: #faf7f0;
+  --card-bg: #ffffff;
+  --text-color: #222222;
+  --primary-color: #000000;
+  --accent-color: #f5c518;
+  --border-radius-card: 18px;
+  --border-radius-btn: 12px;
+  --font-family: system-ui, Tahoma, sans-serif;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: var(--font-family);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+.container {
+  width: 100%;
+  max-width: 390px;
+  background-color: var(--card-bg);
+  border-radius: var(--border-radius-card);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  padding: 20px;
+}
+h1 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  text-align: center;
+  color: var(--primary-color);
+}
+.student-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.student-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background-color: var(--bg-color);
+  border-radius: var(--border-radius-btn);
+}
+.student-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.toggle-btn {
+  background-color: var(--primary-color);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--border-radius-btn);
+  height: 44px;
+  padding: 0 16px;
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.toggle-btn.present {
+  background-color: var(--accent-color);
+  color: var(--primary-color);
+}
+.calc-btn {
+  width: 100%;
+  background-color: var(--primary-color);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--border-radius-btn);
+  height: 44px;
+  font-family: var(--font-family);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 20px;
+}
+.calc-btn:active {
+  opacity: 0.85;
+}
+.results-section {
+  background-color: var(--bg-color);
+  border-radius: var(--border-radius-btn);
+  padding: 16px;
+  text-align: center;
+}
+.results-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+#attendance-rate {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary-color);
+  margin-bottom: 4px;
+}
+#attendance-summary {
+  font-size: 13px;
+  color: #555555;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>حاضر</h1>
+  
+  <div class="student-list">
+    <div class="student-item">
+      <span class="student-name">أحمد محمد</span>
+      <button id="btn-student-1" class="toggle-btn" data-status="absent">غائب</button>
+    </div>
+    <div class="student-item">
+      <span class="student-name">محمود علي</span>
+      <button id="btn-student-2" class="toggle-btn present" data-status="present">حاضر</button>
+    </div>
+    <div class="student-item">
+      <span class="student-name">فاطمة حسن</span>
+      <button id="btn-student-3" class="toggle-btn present" data-status="present">حاضر</button>
+    </div>
+  </div>
+
+  <button id="btn-calc" class="calc-btn">حساب النسب وإجمالي الحضور</button>
+
+  <div class="results-section">
+    <div class="results-title">النتيجة الإجمالية</div>
+    <div id="attendance-rate">67%</div>
+    <div id="attendance-summary">إجمالي الحاضرين: 2 من 3</div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const buttons = document.querySelectorAll(".toggle-btn");
+  
+  buttons.forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const currentStatus = btn.getAttribute("data-status");
+      if (currentStatus === "present") {
+        btn.setAttribute("data-status", "absent");
+        btn.textContent = "غائب";
+        btn.classList.remove("present");
+      } else {
+        btn.setAttribute("data-status", "present");
+        btn.textContent = "حاضر";
+        btn.classList.add("present");
+      }
+    });
+  });
+
+  const calcBtn = document.getElementById("btn-calc");
+  calcBtn.addEventListener("click", function() {
+    calculateAttendance();
+  });
+
+  function calculateAttendance() {
+    const totalStudents = buttons.length;
+    let presentCount = 0;
+
+    buttons.forEach(function(btn) {
+      if (btn.getAttribute("data-status") === "present") {
+        presentCount++;
+      }
+    });
+
+    const rate = Math.round((presentCount / totalStudents) * 100);
+    
+    const rateElem = document.getElementById("attendance-rate");
+    const summaryElem = document.getElementById("attendance-summary");
+
+    rateElem.textContent = rate + "%";
+    summaryElem.textContent = "إجمالي الحاضرين: " + presentCount + " من " + totalStudents;
+  }
+});
+</script>
+
+</body>
+</html>
