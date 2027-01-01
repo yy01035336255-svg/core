@@ -768,6 +768,34 @@
     ensureFresh: ensureFresh,
     restore: restore
   };
+  /* مراقب الإصدار: لو الصفحة اتخدت من الكاش وإصدارها أقدم من version.json،
+     بنعمل reload مرة واحدة برقم عشوائي عشان نجيب HTML جديد.
+     ده بيعالج إن GitHub Pages بيدّي HTML كاش ومفيش تحكم في الهيدرز. */
+  try {
+    if (root.fetch && root.document) {
+      var checkVersion = function () {
+        var tag = root.document.querySelector('script[src*="?v="]') || root.document.querySelector('link[href*="?v="]');
+        var mine = tag ? String(tag.src || tag.href || "") : "";
+        var mm = mine.match(/[?&]v=([0-9.]+)/);
+        var myv = mm ? mm[1] : "";
+        if (!myv) return;
+        root.fetch(String(ASSET_BASE || "/") + "version.json?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            var latest = j && j.version;
+            if (!latest || latest === myv) return;
+            var key = "core.reloaded." + latest;
+            try { if (root.sessionStorage.getItem(key)) return; root.sessionStorage.setItem(key, "1"); } catch (e) {}
+            var u = root.location.pathname + "?cb=" + Date.now() + (root.location.hash || "");
+            root.location.replace(u);
+          })
+          .catch(function () {});
+      };
+      if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", checkVersion);
+      else setTimeout(checkVersion, 300);
+    }
+  } catch (e) {}
+
   /* استرجاع هادئ أول ما الصفحة تفتح: مفيش نافذة دخول لو المستخدم لسه مسجّل في فايربيس */
   try {
     if (root.document) {
