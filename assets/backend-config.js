@@ -10,6 +10,8 @@
 (function () {
   var cfg = {
     backend: "firebase",
+    /* OAuth Web client بتاع مشروع youssef-core — مستخدم في الدخول بجوجل (GIS) */
+    googleClientId: "534401738647-btu5gdl70ljap5qm9f5mnl8cnsb5rc6",
     /* مفيش رجوع لسوبابيز: قاعدة واحدة بس — Firebase */
     fallback: null,
     firebase: {
