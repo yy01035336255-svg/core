@@ -84,7 +84,7 @@ const PAGE_DIRS = [
   "pharmacy", "almostashar", "agent", "apps", "books", "code", "content", "data", "dev",
   "export", "files", "operations", "progress", "project", "rules", "stock", "storehouse",
   "syscheck", "terminal", "ui", "usage", "versions", "commands", "social",
-  "vault-admin", "orbit-admin",
+  "vault-admin", "orbit-admin", "sources-admin",
 ];
 
 /* أسماء مسارات الـWorker نفسها — ممنوع تتفسّر كملفات جذر.

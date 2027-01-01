@@ -39,6 +39,7 @@ import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 import { resolveAccess, minRoleFor, allows, rolesRoute } from "./roles.ts";
 import { vaultRoute } from "./vault-api.ts";
+import { sourcesRoute } from "./sources-api.ts";
 import { orbitRoute } from "./orbit-api.ts";
 
 export interface Env {
@@ -974,6 +975,11 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
     /* ---------- /api/vault: خزنة أسرار السيرفر (أدمن بس، ومفيش رد بيرجّع السر) ---------- */
     if (route === "api" && sub === "vault") {
       return vaultRoute(req, env as any, user, parts.slice(2));
+    }
+
+    /* ---------- /api/sources: مزامنة المصادر (أدمن بس، كل عملية في audit_logs) ---------- */
+    if (route === "api" && sub === "sources") {
+      return sourcesRoute(req, env as any, user, parts.slice(2));
     }
 
     /* ---------- /api/permissions: صفحة الصلاحيات (جلسة صاحبها بس) ----------

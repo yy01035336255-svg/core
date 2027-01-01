@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مزامنة المصادر — مستر يوسف</title>
+<style>
+  :root{
+    --ink:#0b0b0c; --muted:#6b7280; --line:#e6e7eb; --bg:#ffffff; --soft:#f6f7f9;
+    --blue:#2563eb; --green:#0f9d58; --amber:#d97706; --red:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+  .pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  main{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+  .card h2{margin:0 0 4px;font-size:15px}
+  .card p.sub{margin:0 0 12px;font-size:12px;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;background:var(--soft)}
+  input:focus,select:focus{outline:2px solid #c7d2fe;background:#fff}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  button{border:0;border-radius:10px;padding:12px 14px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer}
+  .primary{background:var(--ink);color:#fff;width:100%;margin-top:12px}
+  .ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    border:1px solid var(--line);border-radius:12px;padding:12px}
+  .item .name{font-size:14px;font-weight:600}
+  .item .meta{font-size:11px;color:var(--muted);margin-top:3px;direction:ltr;text-align:right}
+  .tag{font-size:11px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;flex:0 0 auto}
+  .ok{color:var(--green);border-color:var(--line);background:#fff}
+  .warn{color:var(--amber);border-color:var(--line);background:#fff}
+  .bad{color:var(--red);border-color:var(--line);background:#fff}
+  .new{color:var(--blue);border-color:var(--line);background:#fff}
+  .empty{border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
+  .note{font-size:11px;color:var(--muted);line-height:1.7}
+  .num{font-size:22px;font-weight:700;letter-spacing:-.5px}
+  .stats{display:flex;gap:10px}
+  .stat{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .stat span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> مزامنة المصادر</div>
+  <span class="pill">أدمن فقط</span>
+</header>
+
+<main>
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><div class="num" id="n-sources">3</div><span>مصدر</span></div>
+      <div class="stat"><div class="num" id="n-items">86</div><span>بند</span></div>
+      <div class="stat"><div class="num" id="n-events">7</div><span>تغيّر جديد</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>أضف مصدر</h2>
+    <p class="sub">المصادر المسموحة بس: GitHub · npm · PyPI · HuggingFace · APIs.guru</p>
+    <label for="kind">المصدر</label>
+    <select id="kind">
+      <option value="github">GitHub</option>
+      <option value="npm">npm</option>
+      <option value="pypi">PyPI</option>
+      <option value="huggingface">HuggingFace</option>
+      <option value="apisguru">APIs.guru</option>
+    </select>
+    <label for="query">كلمة البحث</label>
+    <input id="query" placeholder="مثال: arabic nlp" autocomplete="off">
+    <label for="label">اسم مختصر (اختياري)</label>
+    <input id="label" placeholder="مثال: موديلات عربية" autocomplete="off">
+    <button class="primary" id="add">إضافة المصدر</button>
+  </section>
+
+  <section class="card">
+    <h2>المصادر المسجّلة</h2>
+    <p class="sub">المزامنة بتشتغل مرة كل ساعة على الأقل لكل مصدر</p>
+    <div class="list" id="list">
+      <div class="item">
+        <div><div class="name">GitHub · arabic nlp</div><div class="meta">آخر مزامنة 12:11 · 30 بند</div></div>
+        <span class="tag ok">متزامن</span>
+      </div>
+      <div class="item">
+        <div><div class="name">npm · openai sdk</div><div class="meta">آخر مزامنة 11:52 · 25 بند</div></div>
+        <span class="tag ok">متزامن</span>
+      </div>
+      <div class="item">
+        <div><div class="name">HuggingFace · text-generation</div><div class="meta">آخر مزامنة 11:30 · 31 بند</div></div>
+        <span class="tag warn">قبل الميعاد</span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" id="sync">زامن الكل</button>
+      <button class="ghost" id="events">الأحداث</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>آخر التغيّرات</h2>
+    <p class="sub">كل تغيير حدث مش كتابة فوق القديم</p>
+    <div class="list" id="events-list">
+      <div class="item"><div><div class="name">openai-sdk</div><div class="meta">version 6.2.0 → 6.3.0</div></div><span class="tag new">تحديث</span></div>
+      <div class="item"><div><div class="name">arabic-bert-base</div><div class="meta">بند جديد · huggingface</div></div><span class="tag new">جديد</span></div>
+      <div class="item"><div><div class="name">next.js</div><div class="meta">15.0.0 → 15.1.0</div></div><span class="tag new">تحديث</span></div>
+    </div>
+    <p class="note" style="margin-top:12px">كل مصدر بيتقرا من هوست واحد مسموح بالظبط، والتحويلات (redirect) مرفوضة. أي رد مش 200 بيتسجل فشل.</p>
+  </section>
+</main>
+<script>
+  // الصفحة بتكلم /api/sources على نفس الأصل. من غير جلسة أدمن بترجع 403.
+  async function api(path, body){
+    const res = await fetch('/api/sources' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return res.json().catch(() => ({ ok:false, error:'bad_response' }));
+  }
+  const $ = (id) => document.getElementById(id);
+  $('add').addEventListener('click', async () => {
+    const query = $('query').value.trim();
+    if (!query) return;
+    const r = await api('/add', { kind: $('kind').value, query, label: $('label').value.trim() });
+    if (!r.ok) return alert('مرفوض: ' + r.error);
+    $('query').value = ''; $('label').value = '';
+    load();
+  });
+  async function load(){
+    const r = await api('');
+    if (!r.ok) return;
+    $('n-sources').textContent = r.sources.length;
+    $('n-items').textContent = r.sources.reduce((a,s)=>a+(s.item_count||0),0);
+    const list = $('list');
+    if (!r.sources.length){ list.innerHTML = '<div class="empty">مفيش مصادر لسه</div>'; return; }
+    list.innerHTML = r.sources.map((s)=>(
+      '<div class="item"><div><div class="name">'+s.kind+' · '+s.query+'</div>'+
+      '<div class="meta">'+(s.last_sync ? 'آخر مزامنة '+s.last_sync.slice(11,16) : 'لسه ما اتزامنش')+
+      ' · '+s.item_count+' بند</div></div><span class="tag '+(s.last_sync?'ok':'warn')+'">'+
+      (s.last_sync?'متزامن':'لسه')+'</span></div>'
+    )).join('');
+  }
+  load();
+</script>
+</body>
+</html>
