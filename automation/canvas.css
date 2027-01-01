@@ -1,7 +1,7 @@
 /* القاعدة النهائية: مفيش أخضر خالص — الخلفيات أبيض وأصفر، والأزرار بلون وظيفتها */
 .au-body {
   --my-bg: #ffffff;        /* أبيض دافي — مش ناصع */
-  --my-surface: #ffffff;   /* كروت وأقسام: أصفر فاتح جدًا */
+  --my-surface: #ffffff;   /* كروت وأقسام: أبيض */
   --my-ink: #111111;
   --my-muted: #6f6a5e;
   --my-line: #f0e9d8;
@@ -132,7 +132,7 @@
 }
 
 /* ألوان أنواع العُقد */
-.au-node--trigger .au-node__icon { background: color-mix(in srgb, #f5c518 30%, transparent); color: #111111; }
+.au-node--trigger .au-node__icon { background: color-mix(in srgb, #fff 30%, transparent); color: #111111; }
 .au-node--http .au-node__icon { background: color-mix(in srgb, #1d4ed8 14%, transparent); color: #1d4ed8; }
 .au-node--ai .au-node__icon { background: color-mix(in srgb, #7c3aed 14%, transparent); color: #7c3aed; }
 .au-node--condition .au-node__icon { background: color-mix(in srgb, #a86a00 16%, transparent); color: #a86a00; }
