@@ -407,7 +407,7 @@
     ".pv-ar{font-size:11px;color:var(--muted,#7b7669)}",
     ".pv-state{margin-inline-start:auto;font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid var(--line,#e6e2d8)}",
     ".pv-state.off{background:#f4f2ec;color:#6b6659}",
-    ".pv-state.saved{background:#fff7e0;color:#8a6d00}",
+    ".pv-state.saved{background:#fff;color:#8a6d00}",
     ".pv-state.ok{background:#e8f7ee;color:#0a7a3d}",
     ".pv-state.bad{background:#fdecec;color:#b02a2a}",
     ".pv-free{font-size:12px;color:#4b463c;background:#faf8f2;border-radius:8px;padding:6px 8px}",
