@@ -833,8 +833,123 @@
   }
 
   /* كل قالب هنا مجرَّب على اللايف بالضغط على أزراره — «اعمل برنامج X» تطلع شغالة من أول مرة */
+  /* ٥) سجل مصاريف: بنضيف بند، بيتحفظ في المتصفح، والإجمالي بيتحدّث */
+  function expensesHtml(subject) {
+    var title = String(subject || "سجل المصاريف").slice(0, 40);
+    var css = ".row{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:8px}" +
+      ".row2{display:grid;grid-template-columns:1fr 96px;gap:8px}" +
+      "input,select{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
+      "border:1px solid #e8eaef;background:#fff;color:#111}" +
+      ".totals{margin-top:12px;background:#f8f9fb;border-radius:18px;padding:14px;display:flex;justify-content:space-between;font-size:14px}" +
+      ".totals b{font-size:18px;display:block;margin-top:4px}" +
+      ".item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;" +
+      "border:1px solid #eef0f3;border-radius:14px;margin-bottom:8px}" +
+      ".item .t{font-size:14px;font-weight:700}.item .c{font-size:11.5px;color:#6b7280}" +
+      ".item .a{font-weight:800;direction:ltr}" +
+      ".del{min-height:44px;min-width:44px;background:#fff5f5;color:#b91c1c;border-color:#fde2e2;font-size:18px;padding:0}" +
+      ".empty{text-align:center;color:#9ca3af;font-size:13px;padding:14px 0}" +
+      ".clear{width:100%;margin-top:6px;background:#f6f7f9}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+    var body = "<h1>" + title + "</h1>" +
+      "<div class='row'><input id='desc' placeholder='على إيه؟ (مثال: مواصلات)'><select id='cat'>" +
+      "<option>أكل</option><option>مواصلات</option><option>فواتير</option><option>تاني</option></select></div>" +
+      "<div class='row2'><input id='amt' type='number' inputmode='decimal' placeholder='المبلغ'>" +
+      "<button class='primary' id='add'>سجّل</button></div>" +
+      "<div class='totals'><div>النهاردة<b id='today'>0.00</b></div><div>الشهر<b id='month'>0.00</b></div>" +
+      "<div>الكل<b id='all'>0.00</b></div></div>" +
+      "<div id='list' style='margin-top:12px'></div>" +
+      "<button class='clear' id='clear'>امسح الكل</button>" +
+      "<p class='note'>كل حاجة بتتحفظ على جهازك</p>";
+    var js = "var KEY='expenses.v1';var items=[];" +
+      "try{items=JSON.parse(localStorage.getItem(KEY)||'[]')||[];}catch(e){items=[];}" +
+      "var listEl=document.getElementById('list');" +
+      "function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){}}" +
+      "function money(n){return (Math.round(n*100)/100).toFixed(2);}" +
+      "function todayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}" +
+      "function monthKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1);}" +
+      "function render(){listEl.innerHTML='';" +
+      "if(!items.length){var p=document.createElement('div');p.className='empty';p.textContent='مفيش مصاريف مسجّلة';listEl.appendChild(p);}" +
+      "items.slice().reverse().forEach(function(it,idx){var row=document.createElement('div');row.className='item';" +
+      "var left=document.createElement('div');var t=document.createElement('div');t.className='t';t.textContent=it.d||'مصروف';" +
+      "var c=document.createElement('div');c.className='c';c.textContent=(it.c||'')+' · '+it.k;" +
+      "left.appendChild(t);left.appendChild(c);" +
+      "var right=document.createElement('div');right.style.display='flex';right.style.alignItems='center';right.style.gap='8px';" +
+      "var a=document.createElement('span');a.className='a';a.textContent=money(it.a)+' ج.م';" +
+      "var del=document.createElement('button');del.className='del';del.textContent='×';" +
+      "del.addEventListener('click',function(){var real=items.length-1-idx;items.splice(real,1);save();render();});" +
+      "right.appendChild(a);right.appendChild(del);row.appendChild(left);row.appendChild(right);listEl.appendChild(row);});" +
+      "var tSum=0,mSum=0,aSum=0;var tk=todayKey(),mk=monthKey();" +
+      "items.forEach(function(it){var v=Number(it.a)||0;aSum+=v;if(it.k===tk)tSum+=v;if(String(it.k).indexOf(mk)===0)mSum+=v;});" +
+      "document.getElementById('today').textContent=money(tSum);" +
+      "document.getElementById('month').textContent=money(mSum);" +
+      "document.getElementById('all').textContent=money(aSum);}" +
+      "function add(){var d=document.getElementById('desc').value.trim();" +
+      "var a=parseFloat(document.getElementById('amt').value);" +
+      "if(!a||a<=0){document.getElementById('amt').focus();return;}" +
+      "items.push({d:d||'مصروف',a:a,c:document.getElementById('cat').value,k:todayKey()});" +
+      "save();document.getElementById('desc').value='';document.getElementById('amt').value='';render();}" +
+      "document.getElementById('add').addEventListener('click',add);" +
+      "document.getElementById('amt').addEventListener('keydown',function(e){if(e.key==='Enter')add();});" +
+      "document.getElementById('clear').addEventListener('click',function(){if(!items.length)return;" +
+      "items=[];save();render();});" +
+      "render();";
+    return shell(title, css, body, js);
+  }
+
+  /* ٦) قائمة مهام: تزوّد، تعلّم خلصت، تمسح */
+  function todosHtml(subject) {
+    var title = String(subject || "قائمة مهام").slice(0, 40);
+    var css = ".row{display:grid;grid-template-columns:1fr 96px;gap:8px}" +
+      "input[type=text]{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
+      "border:1px solid #e8eaef;background:#fff;color:#111}" +
+      ".count{margin:12px 0;font-size:13px;color:#6b7280;text-align:center}" +
+      ".count b{color:#111}" +
+      ".item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #eef0f3;border-radius:14px;margin-bottom:8px}" +
+      ".item.done .t{text-decoration:line-through;color:#9ca3af}" +
+      ".chk{width:26px;height:26px;min-height:26px;border-radius:8px;border:1px solid #d1d5db;background:#fff;flex:0 0 auto}" +
+      ".item.done .chk{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
+      ".t{flex:1;font-size:15px;min-width:0;overflow-wrap:anywhere}" +
+      ".del{min-height:44px;min-width:44px;background:#fff5f5;color:#b91c1c;border-color:#fde2e2;font-size:18px;padding:0}" +
+      ".empty{text-align:center;color:#9ca3af;font-size:13px;padding:14px 0}" +
+      ".clear{width:100%;margin-top:6px;background:#f6f7f9}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+    var body = "<h1>" + title + "</h1>" +
+      "<div class='row'><input id='txt' type='text' placeholder='اكتب مهمة…'><button class='primary' id='add'>زوّد</button></div>" +
+      "<div class='count'><b id='left'>0</b> لسه · <b id='done'>0</b> خلصت</div>" +
+      "<div id='list'></div>" +
+      "<button class='clear' id='clear'>امسح اللي خلص</button>" +
+      "<p class='note'>بتتحفظ على جهازك</p>";
+    var js = "var KEY='todos.v1';var items=[];" +
+      "try{items=JSON.parse(localStorage.getItem(KEY)||'[]')||[];}catch(e){items=[];}" +
+      "var listEl=document.getElementById('list');" +
+      "function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){}}" +
+      "function render(){listEl.innerHTML='';" +
+      "if(!items.length){var p=document.createElement('div');p.className='empty';p.textContent='مفيش مهام لسه';listEl.appendChild(p);}" +
+      "items.forEach(function(it,idx){var row=document.createElement('div');row.className='item'+(it.done?' done':'');" +
+      "var chk=document.createElement('button');chk.className='chk';chk.textContent=it.done?'✓':'';" +
+      "chk.setAttribute('aria-label','خلصت');" +
+      "chk.addEventListener('click',function(){it.done=!it.done;save();render();});" +
+      "var t=document.createElement('div');t.className='t';t.textContent=it.x;" +
+      "var del=document.createElement('button');del.className='del';del.textContent='×';" +
+      "del.addEventListener('click',function(){items.splice(idx,1);save();render();});" +
+      "row.appendChild(chk);row.appendChild(t);row.appendChild(del);listEl.appendChild(row);});" +
+      "var open=items.filter(function(i){return !i.done;}).length;" +
+      "document.getElementById('left').textContent=open;" +
+      "document.getElementById('done').textContent=items.length-open;}" +
+      "function add(){var el=document.getElementById('txt');var v=el.value.trim();if(!v)return;" +
+      "items.push({x:v,done:false});el.value='';save();render();}" +
+      "document.getElementById('add').addEventListener('click',add);" +
+      "document.getElementById('txt').addEventListener('keydown',function(e){if(e.key==='Enter')add();});" +
+      "document.getElementById('clear').addEventListener('click',function(){" +
+      "items=items.filter(function(i){return !i.done;});save();render();});" +
+      "render();";
+    return shell(title, css, body, js);
+  }
+
   /* الترتيب مهم: «حاسبة فاتورة» فيها كلمة حاسبة، فلازم الفاتورة تتفحص الأول */
   var APP_TEMPLATES = [
+    { id: "expenses", re: /(مصاريف|مصروف|مصروفات|expense|spending|بصرف)/i, build: expensesHtml, label: "سجل مصاريف" },
+    { id: "todos", re: /(مهام|مهمه|مهمة|قائمة مهام|todo|to-do|task)/i, build: todosHtml, label: "قائمة مهام" },
     { id: "invoice", re: /(فاتورة|فاتوره|فاتور|خصم|ضريبة|ضريبه|نسبة|invoice|vat)/i, build: invoiceHtml, label: "حاسبة فاتورة" },
     { id: "timer", re: /(مؤقت|موقت|عداد|stopwatch|timer|ساعة إيقاف|ساعه ايقاف|عدّاد)/i, build: timerHtml, label: "مؤقت وعداد" },
     { id: "converter", re: /(محول|تحويل|وحدات|converter|unit)/i, build: converterHtml, label: "محول وحدات" },
