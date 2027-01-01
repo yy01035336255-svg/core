@@ -70,7 +70,7 @@ tbody tr:hover { background: #fbfaf8; }
 .badge { display: inline-block; border-radius: 8px; padding: 3px 8px; font-size: 12px; border: 1px solid var(--line); background: var(--soft); white-space: nowrap; }
 .badge.ok { background: #111; color: #fff; border-color: var(--ink, #1c1c1c); }
 .badge.gate { background: #fff; color: var(--ink); border-color: var(--ink, #1c1c1c); }
-.badge.key { background: #fff7ed; color: var(--warn); border-color: #f3d9b5; }
+.badge.key { background: #fff7ed; color: var(--warn); border-color: #d8d4c8; }
 .badge.no { background: #fef2f2; color: var(--bad); border-color: #f5c9c9; }
 .role { font-size: 13px; }
 .role small { display: block; color: var(--muted); font-size: 11px; }
