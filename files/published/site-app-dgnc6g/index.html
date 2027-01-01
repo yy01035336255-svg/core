@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>حاسبة الإيجار السريعة</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+    body{
+        margin:0;
+        padding:0;
+        background:#faf7f0;
+        font-family:system-ui,Tahoma,Arial,sans-serif;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        min-height:100vh;
+    }
+    .card{
+        background:#fff;
+        border-radius:18px;
+        box-shadow:0 2px 6px rgba(0,0,0,0.1);
+        padding:20px;
+        width:90%;
+        max-width:390px;
+        box-sizing:border-box;
+    }
+    label{
+        display:block;
+        margin-bottom:8px;
+        font-weight:600;
+    }
+    input{
+        width:100%;
+        padding:10px;
+        margin-bottom:16px;
+        border:1px solid #ccc;
+        border-radius:6px;
+        font-size:1rem;
+        box-sizing:border-box;
+    }
+    button{
+        width:100%;
+        background:#000;
+        color:#fff;
+        border:none;
+        border-radius:12px;
+        min-height:44px;
+        font-size:1rem;
+        cursor:pointer;
+        transition:background .2s;
+    }
+    button:hover{
+        background:#f5c518;
+        color:#000;
+    }
+    #out{
+        margin-top:16px;
+        padding:10px;
+        min-height:1.5em;
+        background:#f5f5f5;
+        border-radius:6px;
+        text-align:center;
+        font-weight:600;
+    }
+</style>
+</head>
+<body>
+<div class="card">
+    <label for="price">إجمالي الإيجار (ج.م)</label>
+    <input type="number" id="price" placeholder="مثال: 3000" min="0" step="0.01">
+    
+    <label for="count">عدد الأفراد</label>
+    <input type="number" id="count" placeholder="مثال: 3" min="1" step="1">
+    
+    <button id="calc">احسب النصيب</button>
+    
+    <div id="out"></div>
+</div>
+
+<script>
+(function(){
+    const priceInput=document.getElementById('price');
+    const countInput=document.getElementById('count');
+    const calcBtn=document.getElementById('calc');
+    const outDiv=document.getElementById('out');
+
+    function formatResult(value){
+        return value.toFixed(2)+' ج.م';
+    }
+
+    function calculate(){
+        const price=parseFloat(priceInput.value);
+        const count=parseInt(countInput.value,10);
+        if(isNaN(price) || price<0){
+            outDiv.textContent='الرجاء إدخال مبلغ إيجار صحيح';
+            return;
+        }
+        if(isNaN(count) || count<=0){
+            outDiv.textContent='عدد الأفراد يجب أن يكون أكبر من الصفر';
+            return;
+        }
+        const share=price/count;
+        outDiv.textContent=formatResult(share);
+    }
+
+    calcBtn.addEventListener('click',calculate);
+
+    // عرض النتيجة الافتراضية عند التحميل
+    priceInput.value='0';
+    countInput.value='1';
+    calculate();
+})();
+</script>
+</body>
+</html>
