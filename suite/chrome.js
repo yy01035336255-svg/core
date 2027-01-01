@@ -52,7 +52,7 @@
       if (!/\.v1$/.test(k)) continue;
       try {
         var v = JSON.parse(localStorage.getItem(k)) || {};
-        for (var p in v) if (Array.isArray(v[p]) && v[p].length) return false;
+        for (var p in v) if (Array.isArray(v[p]) && v[p].length && typeof v[p][0] === "object") return false;
       } catch (e) {}
     }
     return true;
