@@ -24,7 +24,7 @@
   --accent: #1c1c1c;
   --accent-soft: #e6e2d6;
   --warn: #8a4b00;
-  --warn-soft: #fdf3e3;
+  --warn-soft: #fff;
   --err: #b3261e;
   --err-soft: #fdeceb;
   --radius: 14px;
@@ -339,7 +339,7 @@ h3 { font-size: 15px; margin: 0 0 8px; }
   color: var(--accent);
   border: 1px solid var(--line);
 }
-.mini.primary { background: var(--warn-soft); color: var(--warn); border-color: #f0e0c6; }
+.mini.primary { background: var(--warn-soft); color: var(--warn); border-color: #d8d4c8; }
 .cut-note { font-size: 12px; color: var(--warn); }
 .msg-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
@@ -545,7 +545,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
   padding: 4px 11px;
 }
 .step.bad { background: var(--err-soft); color: var(--err); border-color: #f3cfcc; }
-.step.running { background: var(--warn-soft); color: var(--warn); border-color: #f0e0c6; }
+.step.running { background: var(--warn-soft); color: var(--warn); border-color: #d8d4c8; }
 .step-icon { font-size: 12px; }
 .step-label { font-weight: 600; }
 .step-arg { color: var(--ink); opacity: .8; }
@@ -2062,7 +2062,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .key-actions{flex-wrap:wrap;row-gap:6px;justify-content:flex-end}
 
 /* شريط التحديث — بيظهر لما يكون فيه نسخة أحدث على السيرفر */
-.update-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:8px 14px;background:#fff4e5;color:#7a3d00;font-size:13px;border-bottom:1px solid #f0d9bd}
+.update-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:8px 14px;background:#fff;color:#7a3d00;font-size:13px;border-bottom:1px solid #d8d4c8}
 .update-line button{background:#7a3d00;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:700}
 .key-probe{flex-basis:100%;margin:6px 0 0;font-size:12.5px;line-height:1.7;padding:8px 10px;border-radius:10px}
 .key-probe-ok{background:#e8f5ef;color:var(--ink, #1c1c1c)}
@@ -2350,7 +2350,7 @@ body:not(.va-fab-up) .section:not(.section-ai) { padding-bottom: 80px; }
 .prov-head strong { font-size: 14.5px; }
 .prov-status { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 .prov-wait { background: #f1efe9; color: #5a5850; }
-.prov-saved { background: #fff5e0; color: #8a6a1f; }
+.prov-saved { background: #fff; color: #8a6a1f; }
 .prov-ok { background: #e7f1ef; color: var(--accent); }
 .prov-bad { background: #fdeceb; color: #b3261e; }
 .prov-free { margin: 0; font-size: 13px; font-weight: 600; }
