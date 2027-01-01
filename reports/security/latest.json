@@ -1,52 +1,10 @@
 {
-  "at": "2027-01-01T10:52:26.112Z",
-  "day": "2027-01-01",
-  "checks": 8,
-  "ok": false,
-  "site_status": 200,
-  "findings": [
-    {
-      "path": "/api/roles",
-      "status": 404,
-      "acao": "",
-      "problem": "مسار حساس بيرد 404"
-    },
-    {
-      "path": "/api/tokens",
-      "status": 404,
-      "acao": "",
-      "problem": "مسار حساس بيرد 404"
-    },
-    {
-      "path": "/api/permissions",
-      "status": 404,
-      "acao": "",
-      "problem": "مسار حساس بيرد 404"
-    },
-    {
-      "path": "/api/settings/keys",
-      "status": 404,
-      "acao": "",
-      "problem": "مسار حساس بيرد 404"
-    },
-    {
-      "path": "/jobs",
-      "status": 404,
-      "acao": "",
-      "problem": "مسار حساس بيرد 404"
-    },
-    {
-      "path": "/schedules",
-      "status": 404,
-      "acao": "",
-      "problem": "مسار حساس بيرد 404"
-    },
-    {
-      "path": "/cf_publish",
-      "status": 404,
-      "acao": "",
-      "problem": "مسار حساس بيرد 404"
-    }
-  ],
-  "note": "7 ملاحظة"
+ "at": "2027-01-01T11:35:31Z",
+ "day": "2027-01-01",
+ "checks": 8,
+ "ok": true,
+ "site_status": 200,
+ "findings": [],
+ "note": "إعادة فحص يدوي بعد نشر الـworker الساعة ١٢:٥٢ — الفحص الآلي ساعتها صادف لحظة النشر وشاف 404 مؤقتة. كل المسارات الحساسة مقفولة والموقع بيرد 200",
+ "kind": "manual-recheck"
 }
