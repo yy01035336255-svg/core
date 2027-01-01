@@ -14,7 +14,7 @@
   var planName = prog ? prog.plan.name : "";
 
   var fit = document.createElement("style");
-  fit.textContent = "@media (max-width:560px){.sb-wide-only{display:none!important}.suite-bar .sb-name{max-width:96px;overflow:hidden;text-overflow:ellipsis}.suite-bar .sb-link{padding:4px 8px;font-size:12px}}";
+  fit.textContent = "@media (max-width:560px){.sb-wide-only{display:none!important}.suite-bar .sb-name{max-width:150px;overflow:hidden;text-overflow:ellipsis}.suite-bar .sb-link{padding:4px 8px;font-size:12px}}";
   document.head.appendChild(fit);
   document.documentElement.style.setProperty("--accent", accent);
   document.documentElement.style.setProperty("--accent-soft", accent + "14");
@@ -46,7 +46,9 @@
   allLink.className += " sb-wide-only";
   bar.appendChild(allLink);
   bar.appendChild(a(base + "api/#" + slug, "الـAPI"));
-  bar.appendChild(a(base + "../", "اللوحة", "sb-link dark"));
+  var dash = a(base + "../", "اللوحة", "sb-link dark");
+  dash.className += " sb-wide-only";
+  bar.appendChild(dash);
 
 
   /* لافتة «ابدأ فاضي» — بتظهر بس لما البرنامج ميكونش فيه أي سجل،
