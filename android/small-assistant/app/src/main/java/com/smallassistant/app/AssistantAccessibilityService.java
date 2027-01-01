@@ -44,8 +44,27 @@ public class AssistantAccessibilityService extends AccessibilityService {
         instance = this;
     }
 
+    private volatile String lastOtherPackage = "";
+
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event == null || event.getPackageName() == null) {
+            return;
+        }
+        String pkg = event.getPackageName().toString();
+        if (pkg.isEmpty() || pkg.equals(getPackageName())) {
+            return;
+        }
+        if (pkg.startsWith("com.android.systemui") || pkg.contains("launcher")
+                || pkg.startsWith("com.android.permissioncontroller")) {
+            return;
+        }
+        lastOtherPackage = pkg;
+    }
+
+    /** The last real app the user was in, before coming back to our own screen. */
+    public String lastOtherPackage() {
+        return lastOtherPackage;
     }
 
     @Override

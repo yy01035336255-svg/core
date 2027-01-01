@@ -47,6 +47,15 @@ public class CommandEngine {
             "ابليكيشن", "فضلك", "لو", "سمحت", "من", "زر", "الزرار", "خانة", "خانه", "علي"};
     private static final String[] POLITE = {"يا مساعد", "مساعد", "من فضلك", "لو سمحت", "بليز", "please"};
 
+    /**
+     * Where one instruction ends and the next begins. "و" only splits when what
+     * follows is a verb or a definite noun ("واضغط البطارية", "والبطارية"), so a
+     * name like "واتساب" is never cut in half.
+     */
+    private static final String CONJUNCTION =
+            "(?:\\s+ثم\\s+|\\s+و(?=(?:ال|افتح|اضغط|دوس|اكتب|ارجع|انزل|اطلع|اقرا|اختار|شغل|روح|خش|ادخل|حط|صور|اقفل|سيب))"
+            + "|\\s+وبعدين\\s+|\\s*،\\s*|\\s*,\\s*|\\n+)";
+
     private final Context context;
     private final SettingsStore settings;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -91,21 +100,11 @@ public class CommandEngine {
     // ------------------------------------------------------------ parsing
 
     private List<Step> parseLocally(String text) {
-        String[] parts = text.split("(?:\\s+ثم\\s+|\\s+و\\s+|\\s+وبعدين\\s+|\\s*،\\s*|\\s*,\\s*|\\n+)");
+        String[] parts = text.split(CONJUNCTION);
         List<Step> steps = new ArrayList<>();
         for (String part : parts) {
             String p = stripPoliteness(part);
             if (p.isEmpty()) {
-                continue;
-            }
-            String[] pair = splitConjunction(p);
-            if (pair != null) {
-                Step first = parseOne(pair[0]);
-                if (first != null) {
-                    steps.add(first);
-                }
-                Step second = parseOne(pair[1]);
-                steps.add(second != null ? second : new Step("click", pair[1]));
                 continue;
             }
             Step step = parseOne(p);

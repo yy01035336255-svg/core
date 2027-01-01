@@ -163,11 +163,44 @@ public class Runner {
         return head + (ok ? " — الشاشة بقت عليه ✅" : " — اتفتح بس الشاشة لسه مش عليه");
     }
 
+    /**
+     * The user talks to us from our own screen, so before acting we step back
+     * into the app they were in. That is the app the command is about.
+     */
+    public String returnToUserApp() {
+        AssistantAccessibilityService svc = AssistantAccessibilityService.get();
+        if (svc == null) {
+            return "";
+        }
+        if (!ctx.getPackageName().equals(svc.foregroundPackage())) {
+            return "";
+        }
+        String last = svc.lastOtherPackage();
+        if (last == null || last.isEmpty()) {
+            return "";
+        }
+        Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(last);
+        if (launch == null) {
+            return "";
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            ctx.startActivity(launch);
+        } catch (Exception e) {
+            return "";
+        }
+        boolean ok = waitForPackage(last, 6000);
+        Log.i(TAG, "STEP return-to pkg=" + last + " ok=" + ok);
+        return ok ? "رجعت لـ«" + labelOf(last) + "» اللي كنت فيه." : "";
+    }
+
     public String tap(String phrase) {
         AssistantAccessibilityService svc = AssistantAccessibilityService.get();
         if (svc == null) {
             return "صلاحية الوصول مقفولة، مقدرتش أدوس.";
         }
+        String back = returnToUserApp();
+        sleep(800);
         String appBefore = svc.foregroundLabel();
         String before = svc.screenSignature();
         for (int attempt = 0; attempt < 3; attempt++) {
@@ -182,6 +215,9 @@ public class Runner {
                 String line = "دوست على «" + hit + "» في «" + appBefore + "»";
                 if (attempt == 2) {
                     line = "رجعت خطوة وصلّحت: " + line;
+                }
+                if (!back.isEmpty()) {
+                    line = back + "\n" + line;
                 }
                 return line + (changed ? " — الشاشة اتغيّرت ✅" : " — الشاشة ما اتغيّرتش");
             }
@@ -240,8 +276,11 @@ public class Runner {
         if (svc == null) {
             return "صلاحية الوصول مقفولة، مقدرتش أقرا الشاشة.";
         }
+        String back = returnToUserApp();
+        sleep(400);
         Log.i(TAG, "STEP read app=" + svc.foregroundPackage());
-        return svc.readScreen();
+        String text = svc.readScreen();
+        return back.isEmpty() ? text : back + "\n" + text;
     }
 
     // --------------------------------------------------------------- waiting

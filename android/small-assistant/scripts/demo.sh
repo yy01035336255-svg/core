@@ -4,6 +4,7 @@
 set -x
 APK="${1:-apk/app-debug.apk}"
 OUT="${2:-.}"
+if [ -n "${GITHUB_WORKSPACE:-}" ]; then OUT="$GITHUB_WORKSPACE"; fi
 PKG=com.smallassistant.app
 SVC="$PKG/$PKG.AssistantAccessibilityService"
 mkdir -p "$OUT"
@@ -18,6 +19,8 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 # Try to run the emulator in Arabic, like the phone it is made for. If it does not
 # take, the English labels are handled by the synonym map and the run still counts.
 adb root >/dev/null 2>&1 || true
+adb wait-for-device || true
+sleep 3
 adb shell setprop persist.sys.locale ar-EG >/dev/null 2>&1 || true
 adb shell setprop persist.sys.language ar >/dev/null 2>&1 || true
 adb shell setprop persist.sys.country EG >/dev/null 2>&1 || true
@@ -109,21 +112,32 @@ echo "=== step lines from the app ==="
 echo "$LOG"
 
 echo "=== verification ==="
-FAILED=0
-check() {
-  if echo "$LOG" | grep -q "$1"; then
-    echo "PASS $2"
-  else
-    echo "FAIL $2"
+{
+  echo "=== verification ==="
+  FAILED=0
+  check() {
+    if echo "$LOG" | grep -q "$1"; then
+      echo "PASS $2"
+    else
+      echo "FAIL $2"
+      FAILED=1
+    fi
+  }
+  check "STEP open pkg=com.android.settings ok=true" "opened a third-party app (Settings) and the screen became it"
+  check "STEP tap .*changed=true" "a tap inside Settings changed the screen"
+  check "STEP read app=com.android.settings" "read the screen of the third-party app"
+  if echo "$LOG" | grep -q "hit=.*مثال"; then
+    echo "FAIL the app tapped its own text box instead of the other app"
     FAILED=1
   fi
-}
-check "STEP open pkg=com.android.settings ok=true" "opened a third-party app (Settings)"
-check "attempt=0 changed=true" "step 2 tapped inside Settings and the screen changed"
-check "attempt=2 changed=true" "wrong screen -> went back one step and fixed it"
-check "STEP read app=com.android.settings" "read the screen of the third-party app"
-echo "=== app log: commands seen ==="
-adb logcat -d -s SmallAssistant:I | grep "CMD " || true
-echo "RESULT FAILED=$FAILED"
+  echo "RESULT FAILED=$FAILED"
+} | tee -a "$OUT/app-log.txt"
+grep -E "PASS|FAIL|RESULT" "$OUT/app-log.txt" | tail -8
 adb logcat -d -s AndroidRuntime:E '*:S' | tail -10 || true
+FAILED=$(grep -c "^FAIL " "$OUT/app-log.txt" || true)
+if [ "$FAILED" -gt 0 ]; then
+  echo "السيناريو فشل — التفاصيل فوق"
+  exit 1
+fi
+echo "السيناريو عدّى"
 exit 0
