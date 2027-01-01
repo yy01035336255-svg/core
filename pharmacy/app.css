@@ -3,9 +3,9 @@
 :root{
   --bg:var(--c-bg,#fff); --panel:var(--c-surface-2,#ffffff); --ink:var(--c-ink,#111111);
   --muted:var(--c-muted,#6b6b6b);
-  --line:var(--c-line,#f0e9d8); --yellow:var(--c-accent,#111); --yellow-2:#e0b013;
-  --yellow-soft:#fdf3cf;
-  --warn:var(--c-warning,#a86a00); --warn-soft:#fdf3cf;
+  --line:var(--c-line,#f0e9d8); --yellow:var(--c-accent,#111); --yellow-2:#fff;
+  --yellow-soft:#fff;
+  --warn:var(--c-warning,#a86a00); --warn-soft:#fff;
   --danger:var(--c-danger,#b3261e); --danger-soft:#fdeceb;
   --ok:var(--c-success,#0f7b46); --ok-soft:#e6e2d6;
   --shadow:var(--my-shadow,0 1px 2px rgba(20,20,20,.05),0 10px 24px rgba(20,20,20,.05));
