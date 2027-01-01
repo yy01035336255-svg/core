@@ -54,6 +54,9 @@ function slotOf(id: string): number {
    بدل ما يمسح كل المستندات كل دقيقة. */
 const DUE_KEYS = "due_keys";
 const STATE_COLL = "almostashar_state";
+/* كاش الراية في ذاكرة النسخة — ١٠ دقايق */
+const READY_TTL_MS = 10 * 60 * 1000;
+const readyCache: { value: boolean | null; at: number } = { value: null, at: 0 };
 const READY_DOC = "slots_ready";
 
 function hhmm(hour: number, minute: number): string {
@@ -94,13 +97,30 @@ function freshSentences(before: string, after: string): string {
 /** بيعدّي على البنود المستحقة ويحدّثها. بيرجّع ملخص. */
 export async function runAlmostasharChecks(env: any, max = MAX_PER_RUN): Promise<{ due: number; checked: number; changed: number }> {
   const now = new Date();
+  /* كل بند بيتفحص مرة كل ٦ ساعات، فالجرانولارية الدقيقة مش لازمة: بنشتغل
+     كل ٥ دقايق بدل كل دقيقة. أقصى تأخير للفحص ٥ دقايق بدل دقيقة، والتكلفة
+     بتنزل لخُمسها (الاستعلام الدقيقي كان 1,440 قراءة في اليوم لوحده). */
+  if (now.getUTCMinutes() % 5 !== 0) return { due: 0, checked: 0, changed: 0 };
   const current = hhmm(now.getUTCHours(), now.getUTCMinutes());
   let rows: Record<string, any>[] = [];
+  /* راية «البذور خلصت» بتتقرا من فايربيس مرة كل ١٠ دقايق بدل كل دقيقة.
+     النداء كل دقيقة كان بيكلّف 1,440 قراءة في اليوم لوحده من غير أي فايدة —
+     الراية بتتغيّر مرة واحدة في عمر المشروع. لو النسخة دي شايفة قيمة قديمة،
+     أسوأ حاجة إنها تروح مسار المسحة الكاملة (صحّ بس أغلى)، أو تفتكر إنها جاهزة
+     وهي لسه — وده مش بيحصل لأن القيمة بتتحول من false لـtrue مرة واحدة. */
   let ready = false;
-  try {
-    const flag = await getDoc(env, STATE_COLL, READY_DOC);
-    ready = !!(flag && flag.ready === true);
-  } catch { ready = false; }
+  const cached = readyCache.value;
+  const fresh = cached !== null && (Date.now() - Number(readyCache.at || 0)) < READY_TTL_MS;
+  if (fresh) {
+    ready = cached === true;
+  } else {
+    try {
+      const flag = await getDoc(env, STATE_COLL, READY_DOC);
+      ready = !!(flag && flag.ready === true);
+      readyCache.value = ready;
+      readyCache.at = Date.now();
+    } catch { ready = false; }
+  }
 
   if (ready) {
     /* المسار الرخيص: المستندات المستحقة في الدقيقة دي بس (array-contains على حقل واحد).
@@ -134,7 +154,7 @@ export async function runAlmostasharChecks(env: any, max = MAX_PER_RUN): Promise
       try { await patchDoc(env, "almostashar_watch", id, { [DUE_KEYS]: dueKeysOf(id) }); fixed++; } catch { /* مش حرج */ }
     }
     if (!missing) {
-      try { await patchDoc(env, STATE_COLL, READY_DOC, { ready: true, at: nowISO() }); } catch { /* نحاول تاني */ }
+      try { await patchDoc(env, STATE_COLL, READY_DOC, { ready: true, at: nowISO() }); readyCache.value = true; readyCache.at = Date.now(); } catch { /* نحاول تاني */ }
     }
   }
 
