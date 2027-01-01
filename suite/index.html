@@ -56,7 +56,7 @@
     body.appendChild(el("div", "ar", p.ar));
     body.appendChild(el("p", null, p.tagline));
     var price = el("div", "price");
-    price.appendChild(el("b", null, p.plan.note || "التسعير قريبًا"));
+    price.appendChild(el("b", null, p.plan.note || "السعر يتحدد"));
     price.appendChild(el("span", null, "· " + p.plan.name));
     body.appendChild(price);
     card.appendChild(body);
@@ -82,7 +82,7 @@
     tier.appendChild(t1);
     var t2 = el("div");
     t2.style.textAlign = "left";
-    t2.appendChild(el("b", null, p.plan.note || "التسعير قريبًا"));
+    t2.appendChild(el("b", null, p.plan.note || "السعر يتحدد"));
     t2.appendChild(el("div", "note", p.plan.name));
     tier.appendChild(t2);
     sec.appendChild(tier);
