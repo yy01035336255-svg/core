@@ -12,6 +12,8 @@
     var r = parseInt(m.slice(0, 2), 16), g = parseInt(m.slice(2, 4), 16), b = parseInt(m.slice(4, 6), 16);
     /* أي لون أخضر أو تركواز أو زيتي بيتحوّل لأسود — مفيش أخضر خالص */
     if (g >= r && g >= b && g > 70) return "#111111";
+    /* مفيش أصفر كمان: أي درجة صفرا بتتحوّل لأسود */
+    if (r > 200 && g > 150 && b < 110) return "#111111";
     return "#" + m.toLowerCase();
   }
 
