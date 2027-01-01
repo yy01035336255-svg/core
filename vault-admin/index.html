@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خزنة الأسرار — مستر يوسف</title>
+<style>
+  :root{
+    --ink:#0b0b0c; --muted:#6b7280; --line:#e6e7eb; --bg:#ffffff; --soft:#f6f7f9;
+    --blue:#2563eb; --green:#0f9d58; --amber:#d97706; --red:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+  .pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  main{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+  .card h2{margin:0 0 4px;font-size:15px}
+  .card p.sub{margin:0 0 12px;font-size:12px;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;background:var(--soft)}
+  input:focus,select:focus{outline:2px solid #c7d2fe;background:#fff}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  button{border:0;border-radius:10px;padding:12px 14px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer}
+  .primary{background:var(--ink);color:#fff;width:100%;margin-top:12px}
+  .ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    border:1px solid var(--line);border-radius:12px;padding:12px}
+  .item .name{font-size:14px;font-weight:600}
+  .item .meta{font-size:11px;color:var(--muted);margin-top:3px;direction:ltr;text-align:right}
+  .tag{font-size:11px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--muted)}
+  .ok{color:var(--green);border-color:#cdebd8;background:#f2fbf5}
+  .warn{color:var(--amber);border-color:#f6e0bd;background:#fffaf0}
+  .bad{color:var(--red);border-color:#f6cccc;background:#fff5f5}
+  .empty{border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
+  .note{font-size:11px;color:var(--muted);line-height:1.7}
+  .bar{display:flex;gap:8px;margin-top:10px}
+  .bar button{flex:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> خزنة الأسرار</div>
+  <span class="pill">أدمن فقط</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>أضف مفتاح</h2>
+    <p class="sub">بيتشفّر على السيرفر (AES-GCM) ومش بيرجع لأي صفحة. بتشوف آخر 4 حروف بس.</p>
+    <label for="provider">المزوّد</label>
+    <select id="provider">
+      <option>Google Gemini</option>
+      <option>Groq</option>
+      <option>OpenRouter</option>
+      <option>GitHub</option>
+      <option>Cloudflare</option>
+    </select>
+    <label for="secret">المفتاح</label>
+    <input id="secret" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
+    <button class="primary" id="save">حفظ المفتاح</button>
+  </section>
+
+  <section class="card">
+    <h2>المفاتيح المحفوظة</h2>
+    <p class="sub">3 مفاتيح · آخر تحديث 12:04 ص</p>
+    <div class="list" id="list">
+      <div class="item">
+        <div>
+          <div class="name">Google Gemini</div>
+          <div class="meta">AIza…4f2c</div>
+        </div>
+        <span class="tag ok">مخزّن</span>
+      </div>
+      <div class="item">
+        <div>
+          <div class="name">Groq</div>
+          <div class="meta">gsk_…9b71</div>
+        </div>
+        <span class="tag ok">مخزّن</span>
+      </div>
+      <div class="item">
+        <div>
+          <div class="name">Cloudflare</div>
+          <div class="meta">v1.0-…0a7d</div>
+        </div>
+        <span class="tag warn">يحتاج فحص</span>
+      </div>
+    </div>
+    <div class="bar">
+      <button class="ghost" id="probe">افحص الاتصال</button>
+      <button class="ghost" id="rotate">إعادة تشفير</button>
+    </div>
+    <p class="note" style="margin-top:12px">الفحص بيقبل هوستات من قائمة مسموحة بس، و401/403/404 معناها «مش شغال» مش نجاح.</p>
+  </section>
+
+  <section class="card">
+    <h2>سجل العمليات</h2>
+    <p class="sub">كل قراءة وكتابة بتتسجل</p>
+    <div class="list">
+      <div class="item"><div><div class="name">vault_save</div><div class="meta">Groq · 12:04</div></div><span class="tag">أدمن</span></div>
+      <div class="item"><div><div class="name">vault_probe</div><div class="meta">api.cloudflare.com · 401 → مش شغال</div></div><span class="tag bad">فشل</span></div>
+    </div>
+  </section>
+</main>
+<script>
+  // الصفحة بتكلم /api/vault على نفس الأصل. لو مفيش جلسة أدمن بترجع 403.
+  async function api(path, body){
+    const res = await fetch('/api/vault' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return res.json().catch(() => ({ ok:false, error:'bad_response' }));
+  }
+  const $ = (id) => document.getElementById(id);
+  $('save').addEventListener('click', async () => {
+    const secret = $('secret').value.trim();
+    if (!secret) return;
+    const r = await api('/save', { name: $('provider').value, provider: $('provider').value, secret });
+    $('secret').value = '';
+    alert(r.ok ? 'اتحفظ. آخر 4 حروف: ' + r.secret.last4 : 'مرفوض: ' + r.error);
+  });
+  $('probe').addEventListener('click', async () => {
+    const r = await api('/probe', { url: 'https://api.github.com/rate_limit', allow: ['github.com'] });
+    alert(r.ok ? 'شغال (' + r.status + ')' : 'مش شغال: ' + r.reason);
+  });
+  $('rotate').addEventListener('click', async () => {
+    const r = await api('/rotate', {});
+    alert(r.ok ? 'اتعاد تشفير ' + r.reencrypted + ' مفتاح' : 'مرفوض: ' + r.error);
+  });
+</script>
+</body>
+</html>
