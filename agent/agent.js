@@ -1162,7 +1162,7 @@
       ".clock span{font-size:13px;color:#6b7280}" +
       ".row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}" +
       ".row2{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}" +
-      ".done{color:#b42318;font-weight:800}" +
+      ".clock span.done{color:#b42318;font-weight:800}" +
       ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
 
     var isDown = spec.mode === "countdown";
