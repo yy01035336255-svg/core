@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التقييم والمالية — مستر يوسف</title>
+<style>
+  :root{--ink:#0b0b0c;--muted:#6b7280;--line:#e6e7eb;--soft:#f6f7f9;--blue:#2563eb;--green:#0f9d58;--amber:#d97706;--red:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font-family:"Noto Naskh Arabic","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+  .pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  main{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h2{margin:0 0 4px;font-size:15px}
+  .card p.sub{margin:0 0 12px;font-size:12px;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:var(--soft)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  button{border:0;border-radius:10px;padding:12px 14px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer}
+  .primary{background:var(--ink);color:#fff;width:100%;margin-top:12px}
+  .ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .bar{display:flex;gap:8px;margin-top:10px}.bar button{flex:1}
+  .metric{display:flex;align-items:baseline;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+  .metric:last-child{border-bottom:0}
+  .metric .k{font-size:13px;color:var(--muted)}
+  .metric .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .crit{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .crit:last-child{border-bottom:0}
+  .crit .n{flex:1}
+  .barw{width:70px;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}
+  .barw i{display:block;height:100%;background:var(--ink)}
+  .num{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);width:34px;text-align:left}
+  .tag{font-size:11px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);background:#fff}
+  .ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .item .name{font-size:14px;font-weight:600}
+  .item .meta{font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+  .note{font-size:11px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+  a{color:var(--blue);text-decoration:none;font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="dot"></span> التقييم والمالية</div><span class="pill">أدمن فقط</span></header>
+<main>
+
+  <section class="card">
+    <h2>تقييم أداة</h2>
+    <p class="sub">100 نقطة · 9 معايير · أي معيار من غير دليل مبيتحسبش</p>
+    <div class="metric"><span class="k">النتيجة</span><span class="v">82.5</span></div>
+    <div class="metric"><span class="k">الثقة</span><span class="v">90</span></div>
+    <div class="crit"><span class="n">الجودة والموثوقية</span><span class="barw"><i style="width:90%"></i></span><span class="num">90</span></div>
+    <div class="crit"><span class="n">النشاط والتحديثات</span><span class="barw"><i style="width:80%"></i></span><span class="num">80</span></div>
+    <div class="crit"><span class="n">القيمة مقابل التكلفة</span><span class="barw"><i style="width:85%"></i></span><span class="num">85</span></div>
+    <div class="crit"><span class="n">الأمان</span><span class="barw"><i style="width:70%"></i></span><span class="num">70</span></div>
+    <div class="crit"><span class="n">التوثيق</span><span class="barw"><i style="width:0%"></i></span><span class="num">—</span></div>
+    <p class="note"><span class="warn">التوثيق: درجة من غير دليل — متحسبتش.</span></p>
+    <button class="primary" id="run">احسب التقييم</button>
+  </section>
+
+  <section class="card">
+    <h2>المالية</h2>
+    <p class="sub">شهر 2027-01 · مصاريف وميزانية وتوفير</p>
+    <div class="metric"><span class="k">إجمالي المصاريف</span><span class="v">$148.50</span></div>
+    <div class="metric"><span class="k">ميزانية الشهر</span><span class="v">$200.00</span></div>
+    <div class="metric"><span class="k">المتبقي</span><span class="v">$51.50</span></div>
+    <label for="amount">مصروف جديد (دولار)</label>
+    <div class="row">
+      <input id="amount" type="number" inputmode="decimal" placeholder="0.00">
+      <select id="cat"><option>infra</option><option>ai</option><option>content</option></select>
+    </div>
+    <button class="primary" id="add">أضف مصروف</button>
+    <div class="bar"><button class="ghost" id="rep">تقرير الشهر</button><button class="ghost" id="bud">تنبيهات الميزانية</button></div>
+  </section>
+
+  <section class="card">
+    <h2>تنبيهات</h2>
+    <p class="sub">بتتولد مرة واحدة لكل شهر ومستوى</p>
+    <div class="item"><div><div class="name">ميزانية global</div><div class="meta">85.00 من 100.00 · 85%</div></div><span class="tag warn">قربت من الحد</span></div>
+    <div class="item"><div><div class="name">مزود Cloudflare</div><div class="meta">فحص اتصال: 401</div></div><span class="tag bad">مش شغال</span></div>
+    <div class="item"><div><div class="name">خزنة المفاتيح</div><div class="meta">آخر كتابة 12:04</div></div><span class="tag ok">سليم</span></div>
+    <p class="note">راجع <a href="/vault-admin/">شاشة الخزنة</a> لإدارة المفاتيح.</p>
+  </section>
+
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  async function api(path, body){
+    const r = await fetch(path, {method: body ? 'POST' : 'GET', headers:{'Content-Type':'application/json'}, credentials:'include', body: body ? JSON.stringify(body) : undefined});
+    return r.json().catch(() => ({ok:false,error:'bad_response'}));
+  }
+  $('run').addEventListener('click', async () => {
+    const r = await api('/api/evaluation/run', {scores:{quality:90,activity:80,value:85,security:70}, evidence:[{criterion:'quality',url:'https://example.com',at:'2026-12-20'}]});
+    alert(r.ok ? 'النتيجة ' + r.result.score + ' · الثقة ' + r.result.confidence : 'مرفوض: ' + r.error);
+  });
+  $('add').addEventListener('click', async () => {
+    const amount = Number($('amount').value);
+    if (!amount) return;
+    const r = await api('/api/finance/expense', {title:'مصروف', category:$('cat').value, amount_usd:amount});
+    alert(r.ok ? 'اتسجل · تنبيهات جديدة: ' + r.alerts : 'مرفوض: ' + r.error);
+  });
+  $('rep').addEventListener('click', async () => {
+    const r = await api('/api/finance/report');
+    alert(r.ok ? 'إجمالي ' + r.report.total_usd : 'مرفوض: ' + r.error);
+  });
+  $('bud').addEventListener('click', async () => {
+    const r = await api('/api/finance/summary');
+    alert(r.ok ? 'ميزانيات: ' + r.budgets.length : 'مرفوض: ' + r.error);
+  });
+</script>
+</body>
+</html>

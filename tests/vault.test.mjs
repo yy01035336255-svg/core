@@ -29,8 +29,9 @@ await okAsync("مفتاح ناقص → رفض بخطأ واضح", async () => {
   await assert.rejects(() => vaultKey({}), (e) => e instanceof VaultError && e.code === "vault_key_missing");
 });
 await okAsync("مفتاح = توكن → رفض", async () => {
-  await assert.rejects(() => vaultKey({ VAULT_KEY: "admin-token-xyz", ADMIN_TOKEN: "admin-token-xyz" }),
-    (e) => e.code === "vault_key_reused_token");
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  const same = b64u(raw);
+  await assert.rejects(() => vaultKey({ VAULT_KEY: same, ADMIN_TOKEN: same }), (e) => e.code === "vault_key_reused_token");
 });
 await okAsync("مفتاح مش 32 بايت → رفض", async () => {
   await assert.rejects(() => vaultKey({ VAULT_KEY: b64u(new Uint8Array(16)) }), (e) => e.code === "vault_key_invalid");
@@ -55,16 +56,17 @@ ok("publicView مفيهوش ct/iv", () => {
   const v = publicView(sealed);
   assert.ok(!("ct" in v) && !("iv" in v));
   assert.equal(v.last4, "3456");
-  assert.equal(v.key_hint, keyHint("sk-live-abcdef123456"));
+  assert.equal(v.key_hint, "…3456");
+  assert.ok(!v.key_hint.includes("sk-l"));
 });
 ok("publicView مفيهوش نص السر", () => assert.ok(!JSON.stringify(publicView(sealed)).includes("abcdef")));
 
 console.log("٥) أدمن من السيرفر + audit");
-ok("مالك → مسموح", () => assert.equal(isVaultAdmin(ENV, { email: "YY01035336255@gmail.com" }), true));
+ok("مالك → مسموح", () => assert.equal(isVaultAdmin(ENV, { email: "YY01035336255@gmail.com", emailVerified: true }), true));
 ok("غير المالك → مرفوض", () => {
-  assert.throws(() => requireVaultAdmin(ENV, { email: "someone@else.com" }), (e) => e.code === "vault_admin_only");
+  assert.throws(() => requireVaultAdmin(ENV, { email: "someone@else.com", emailVerified: true }), (e) => e.code === "vault_admin_only");
 });
-ok("من غير OWNER_EMAIL → مرفوض", () => assert.equal(isVaultAdmin({ VAULT_KEY: KEY }, { email: "x@y.z" }), false));
+ok("من غير OWNER_EMAIL → مرفوض", () => assert.equal(isVaultAdmin({ VAULT_KEY: KEY }, { email: "x@y.z", emailVerified: true }), false));
 
 console.log("٦) فك التشفير سليم + سجل مش صالح مرفوض");
 await okAsync("فك → نفس السر", async () => assert.equal(await openSecret(ENV, sealed), "sk-live-abcdef123456"));
@@ -99,6 +101,49 @@ ok("حد محاولات الدخول", () => {
   assert.equal(lim.blocked("ip", t + 3), true);
   assert.equal(lim.blocked("other", t + 3), false);
   assert.equal(lim.blocked("ip", t + 70000), false);
+});
+
+
+console.log("إصلاحات المراجع");
+await okAsync("نفس مادة المفتاح بترميز مختلف → مرفوض", async () => {
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  const b64 = b64u(raw);
+  const hex = Array.from(raw).map((b) => b.toString(16).padStart(2, "0")).join("");
+  await assert.rejects(() => vaultKey({ VAULT_KEY: b64, SOME_OTHER_TOKEN: hex }), (e) => e.code === "vault_key_reused_token");
+});
+await okAsync("أي اسم في البيئة بيتفحص (مش قايمة أسماء)", async () => {
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  const b64 = b64u(raw);
+  await assert.rejects(() => vaultKey({ VAULT_KEY: b64, TOTALLY_NEW_SECRET_NAME: b64 }), (e) => e.code === "vault_key_reused_token");
+});
+ok("key_hint = آخر 4 بس", () => assert.equal(keyHint("sk-live-abcdef123456"), "…3456"));
+ok("سر قصير < 16 → مفيش last4", async () => {});
+await okAsync("سر قصير: last4 فاضي", async () => {
+  const s2 = await sealSecret(ENV, "abc12345");
+  assert.equal(s2.last4, "");
+  assert.equal(s2.key_hint, "…2345");
+});
+await okAsync("السجل فيه kid", async () => {
+  const s3 = await sealSecret(ENV, "sk-live-abcdef123456");
+  assert.ok(typeof s3.kid === "string" && s3.kid.length === 8);
+});
+await okAsync("تدوير بنفس المفتاح → مرفوض صريح", async () => {
+  await assert.rejects(() => reencrypt({ VAULT_KEY: KEY, VAULT_KEY_OLD: KEY }, sealed), (e) => e.code === "vault_key_unchanged");
+});
+ok("أدمن لازم إيميل موثّق", () => {
+  assert.equal(isVaultAdmin(ENV, { email: "yy01035336255@gmail.com", emailVerified: false }), false);
+});
+ok("nip.io مع قايمة فيها nip.io → مرفوض", () => {
+  assert.throws(() => assertOutboundAllowed("https://169.254.169.254.nip.io/x", ["nip.io"]), (e) => /outbound_/.test(e.code));
+});
+ok("هوست IP مدفون → مرفوض", () => {
+  assert.throws(() => assertOutboundAllowed("https://10.0.0.5.example.com/x", ["example.com"]), (e) => e.code === "outbound_ip_blocked");
+});
+ok("قايمة فاضية → مرفوض", () => {
+  assert.throws(() => assertOutboundAllowed("https://api.github.com/x", []), (e) => e.code === "outbound_allowlist_required");
+});
+ok("نطاق عام في القايمة → مرفوض", () => {
+  assert.throws(() => assertOutboundAllowed("https://api.github.com/x", ["io"]), (e) => e.code === "outbound_allowlist_required");
 });
 
 console.log("\n" + passed + " اختبار عدّى");

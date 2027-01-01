@@ -52,6 +52,7 @@ export async function vaultRoute(
   try {
     requireVaultAdmin(env, user);
   } catch {
+    await audit(env, user, "vault_denied", "vault", "email=" + String(user.email || "")).catch(() => {});
     return routerJson({ ok: false, error: "vault_admin_only" }, 403);
   }
 
@@ -119,12 +120,13 @@ export async function vaultRoute(
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 12000);
-      const res = await fetch(url.toString(), { method: "GET", signal: ctrl.signal, headers: { Accept: "application/json" } });
+      const res = await fetch(url.toString(), { method: "GET", signal: ctrl.signal, redirect: "manual", headers: { Accept: "application/json" } });
       clearTimeout(timer);
       status = res.status;
     } catch {
       status = 0;
     }
+    // redirect: manual — أي 3xx بيتعامل معاه كفشل، مش بنتبع تحويلات بره القايمة
     const verdict = classifyProbe(status);
     limiter.record(ip);
     await audit(env, user, "vault_probe", url.hostname, "status=" + status + " ok=" + verdict.ok + " reason=" + verdict.reason);

@@ -40,6 +40,7 @@ export interface VaultEnv {
 export interface SealedSecret {
   v: number;
   alg: string;
+  kid?: string;
   iv: string;
   ct: string;
   key_hint: string;
@@ -68,17 +69,55 @@ function b64uDecode(text: string): Uint8Array {
   return out;
 }
 
-function tokenKeys(env: VaultEnv): string[] {
-  return [env.ADMIN_TOKEN, env.TOKEN_KEY, env.GITHUB_TOKEN, env.CLOUDFLARE_API_TOKEN]
-    .map((v) => String(v || ""))
-    .filter((v) => v.length > 0);
+/** كل قيم البيئة النصية — مش قايمة أسماء، عشان مايفوتش سرّ جديد. */
+function envStrings(env: VaultEnv): string[] {
+  const out: string[] = [];
+  for (const k of Object.keys(env || {})) {
+    if (/^VAULT_KEY/i.test(k)) continue; // المفتاح نفسه مش سرّ تاني
+    const v = (env as any)[k];
+    if (typeof v === "string" && v.length >= 8) out.push(v);
+  }
+  return out;
+}
+
+function hexToBytes(s: string): Uint8Array | null {
+  if (!/^[0-9a-fA-F]+$/.test(s) || s.length % 2 !== 0) return null;
+  const out = new Uint8Array(s.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+/** كل تمثيلات القيمة (base64url / hex / نص) عشان نفس المادة بترميز مختلف متعديش. */
+function representations(value: string): Uint8Array[] {
+  const out: Uint8Array[] = [];
+  try { out.push(b64uDecode(value)); } catch { /* ignore */ }
+  const hex = hexToBytes(value);
+  if (hex) out.push(hex);
+  out.push(new TextEncoder().encode(value));
+  return out;
+}
+
+/** هل نفس مادة المفتاح موجودة في البيئة تحت أي اسم وبأي ترميز؟ */
+export function reusesEnvSecret(env: VaultEnv, keyBytes: Uint8Array): boolean {
+  for (const v of envStrings(env)) {
+    for (const rep of representations(v)) {
+      if (rep.length >= 8 && sameBytes(rep, keyBytes)) return true;
+    }
+  }
+  return false;
 }
 
 /** مفتاح الخزنة: لازم موجود، ٣٢ بايت، ومش نفس أي مفتاح توكن. */
 export async function vaultKey(env: VaultEnv, which: "current" | "old" = "current"): Promise<CryptoKey> {
   const raw = String(which === "old" ? env.VAULT_KEY_OLD || "" : env.VAULT_KEY || "");
   if (!raw) throw new VaultError(which === "old" ? "vault_key_old_missing" : "vault_key_missing");
-  if (tokenKeys(env).indexOf(raw) !== -1) throw new VaultError("vault_key_reused_token");
   let bytes: Uint8Array;
   try {
     bytes = b64uDecode(raw);
@@ -86,14 +125,24 @@ export async function vaultKey(env: VaultEnv, which: "current" | "old" = "curren
     throw new VaultError("vault_key_invalid");
   }
   if (bytes.length !== KEY_BYTES) throw new VaultError("vault_key_invalid");
+  if (reusesEnvSecret(env, bytes)) throw new VaultError("vault_key_reused_token");
   return crypto.subtle.importKey("raw", bytes, { name: VAULT_ALG }, false, ["encrypt", "decrypt"]);
 }
 
 export function keyHint(value: string): string {
   const raw = String(value || "");
   if (!raw) return "";
-  if (raw.length <= 8) return "…" + raw.slice(-2);
-  return raw.slice(0, 4) + "…" + raw.slice(-4);
+  if (raw.length <= 4) return "…";
+  return "…" + raw.slice(-4);
+}
+
+/** معرّف المفتاح (kid): أول 8 هيكس من SHA-256 للمفتاح — بيتخزن مع كل سجل للتدوير. */
+export async function keyId(env: VaultEnv): Promise<string> {
+  const raw = String(env.VAULT_KEY || "");
+  if (!raw) throw new VaultError("vault_key_missing");
+  const bytes = b64uDecode(raw);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).slice(0, 4).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** تشفير سرّ. بيرجّع سجل جاهز للتخزين — مفيهوش أي نص صريح غير آخر ٤ حروف. */
@@ -107,10 +156,11 @@ export async function sealSecret(env: VaultEnv, plaintext: string, meta: SecretM
   return {
     v: VAULT_VERSION,
     alg: VAULT_ALG,
+    kid: await keyId(env),
     iv: b64uEncode(iv),
     ct: b64uEncode(new Uint8Array(cipher)),
     key_hint: keyHint(meta.key_hint || value),
-    last4: value.slice(-4),
+    last4: value.length >= 16 ? value.slice(-4) : "",
     created_at: now,
     updated_at: now,
   };
@@ -150,6 +200,7 @@ export function isVaultAdmin(env: VaultEnv, user: FirebaseUser | null): boolean 
   const owner = String(env.OWNER_EMAIL || "").toLowerCase();
   if (!user || !user.email) return false;
   if (!owner) return false;
+  if (!user.emailVerified) return false;
   return String(user.email).toLowerCase() === owner;
 }
 
@@ -159,6 +210,14 @@ export function requireVaultAdmin(env: VaultEnv, user: FirebaseUser | null): voi
 
 /** إعادة التشفير عند تغيير المفتاح: يفك بالقديم ويشفر بالجديد. */
 export async function reencrypt(env: VaultEnv, sealed: SealedSecret, meta: SecretMeta = {}): Promise<SealedSecret> {
+  const cur = String(env.VAULT_KEY || "");
+  const old = String(env.VAULT_KEY_OLD || "");
+  if (!old) throw new VaultError("vault_key_old_missing");
+  let same = cur === old;
+  if (!same) {
+    try { same = sameBytes(b64uDecode(cur), b64uDecode(old)); } catch { same = false; }
+  }
+  if (same) throw new VaultError("vault_key_unchanged");
   const plain = await openSecret(env, sealed, "old");
   const fresh = await sealSecret(env, plain, { key_hint: sealed.key_hint, now: meta.now });
   return { ...fresh, created_at: sealed.created_at || fresh.created_at };
@@ -186,7 +245,24 @@ export function assertOutboundAllowed(rawUrl: string, allowedHosts: string[]): U
       throw new VaultError("outbound_ip_blocked");
     }
   }
-  const allow = (allowedHosts || []).map((h) => String(h || "").toLowerCase().trim()).filter(Boolean);
+  // ٣) نطاقات ديناميكية بتحوّل أي IP لهوست — ممنوعة في القايمة
+  const DYN = ["nip.io", "sslip.io", "xip.io", "localtest.me", "lvh.me", "traefik.me", "vcap.me", "lacolhost.com"];
+  if (DYN.some((d) => host === d || host.endsWith("." + d))) throw new VaultError("outbound_host_blocked");
+  // ٣) هوست فيه IP مدفون (169.254.169.254.nip.io وأمثاله)
+  const labels = host.split(".");
+  for (let i = 0; i + 3 < labels.length; i++) {
+    const four = labels.slice(i, i + 4);
+    if (four.every((l) => /^\d{1,3}$/.test(l)) && four.every((l) => Number(l) <= 255)) {
+      throw new VaultError("outbound_ip_blocked");
+    }
+  }
+  if (/^\d+$/.test(labels[0]) || /^0x[0-9a-f]+$/.test(labels[0])) throw new VaultError("outbound_ip_blocked");
+
+  // ٣) القايمة لازم هوستات خدمة محددة: لازم نقطتين على الأقل، وممنوع نطاق عام
+  const allow = (allowedHosts || [])
+    .map((h) => String(h || "").toLowerCase().trim().replace(/^\*?\./, ""))
+    .filter((h) => h && h.split(".").length >= 2 && DYN.indexOf(h) === -1);
+  if (!allow.length) throw new VaultError("outbound_allowlist_required");
   const ok = allow.some((h) => host === h || host.endsWith("." + h));
   if (!ok) throw new VaultError("outbound_host_not_allowed");
   return url;

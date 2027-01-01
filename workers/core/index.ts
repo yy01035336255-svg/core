@@ -39,6 +39,7 @@ import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, nowISO } from "../_shared/db.ts";
 import { resolveAccess, minRoleFor, allows, rolesRoute } from "./roles.ts";
 import { vaultRoute } from "./vault-api.ts";
+import { orbitRoute } from "./orbit-api.ts";
 
 export interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -963,6 +964,11 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
       }
 
       return routerJson({ error: "method_not_allowed" }, 405);
+    }
+
+    /* ---------- /api/evaluation و/api/finance: محرك التقييم والمالية ---------- */
+    if (route === "api" && (sub === "evaluation" || sub === "finance")) {
+      return orbitRoute(req, env as any, user, String(sub), parts.slice(2));
     }
 
     /* ---------- /api/vault: خزنة أسرار السيرفر (أدمن بس، ومفيش رد بيرجّع السر) ---------- */
