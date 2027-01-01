@@ -137,9 +137,7 @@ shot 9-stop-button
 open_app_screen
 tap_id btnAddNet
 sleep 1
-set_field winFrom "0"
-set_field winTo "23"
-tap_id btnSaveWindow
+tap_id btnWindowAll
 sleep 1
 tap_id btnQueueStart
 adb shell input keyevent 26 >/dev/null 2>&1
@@ -152,7 +150,10 @@ open_app_screen
 shot 4-after-screen-off
 
 # ---------------------------------------------------- 5) battery guard at 15%
+adb shell dumpsys battery unplug >/dev/null 2>&1
 adb shell dumpsys battery set level 15 >/dev/null 2>&1
+sleep 1
+tap_id btnWindowAll
 sleep 1
 tap_id btnAddNet
 sleep 1
@@ -173,13 +174,8 @@ sleep 28
 shot 6-ui-on-charger
 
 # ------------------------------------------- 7) night window: work waits
-HOUR=$(adb shell date +%H | tr -d '\r' | sed 's/^0//')
-FROM=$(( (HOUR + 2) % 24 ))
-TO=$(( (HOUR + 3) % 24 ))
 open_app_screen
-set_field winFrom "$FROM"
-set_field winTo "$TO"
-tap_id btnSaveWindow
+tap_id btnWindowNight
 sleep 1
 tap_id btnAddUi
 sleep 1
@@ -189,9 +185,7 @@ shot 7-night-window
 open_app_screen
 tap_id btnQueueStop
 sleep 1
-set_field winFrom "0"
-set_field winTo "23"
-tap_id btnSaveWindow
+tap_id btnWindowAll
 sleep 2
 shot 8-report
 
@@ -228,7 +222,7 @@ echo "=== verification ==="
   check "POINTER move to=" "the pointer moved towards the target before tapping"
   check "POINTER click" "the pointer tapped the target"
   check "POINTER stop pressed" "the stop button was pressed while a command was running"
-  check "CMD cancelled by user" "the command gave up immediately when stopped"
+  check "STEP tap cancelled" "the command gave up immediately when stopped"
   check "CHANNEL register" "the app talked to the platform endpoint and logged the answer"
   if echo "$LOG" | grep -q "http_429"; then
     echo "NOTE the platform rate-limited this runner IP (429 too_many) — registration is capped per day"

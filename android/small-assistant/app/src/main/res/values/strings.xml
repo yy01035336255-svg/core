@@ -38,5 +38,7 @@
     <string name="window_from">من ساعة</string>
     <string name="window_to">لحد ساعة</string>
     <string name="window_save">احفظ النافذة</string>
+    <string name="window_all">دايمًا</string>
+    <string name="window_night">٢–٦</string>
     <string name="window_note">برّه النافذة مفيش شغل خالص. الحارس بيوقف عند بطارية أقل من ٢٠٪ أو حرارة عالية، وبيقفل لما الطابور يخلص.</string>
 </resources>

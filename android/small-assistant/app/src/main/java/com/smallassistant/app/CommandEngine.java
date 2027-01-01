@@ -354,6 +354,16 @@ public class CommandEngine {
             log.append(stepNumber(i)).append(". ").append(line).append('\n');
             reply(callback, log.toString().trim());
             if (stop) {
+                if (active != null) {
+                    active.endSession();
+                }
+                return;
+            }
+            if (active != null && active.isCancelled()) {
+                log.append("وقفت بأمرك.").append('\n');
+                reply(callback, log.toString().trim());
+                active.endSession();
+                Log.i(TAG, "CMD cancelled by user");
                 return;
             }
             sleepQuiet(400);

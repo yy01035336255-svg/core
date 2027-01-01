@@ -128,6 +128,18 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnQueueStart).setOnClickListener(v -> startQueue(WorkerService.ACTION_START));
         findViewById(R.id.btnQueueStop).setOnClickListener(v -> startQueue(WorkerService.ACTION_STOP));
         findViewById(R.id.btnRunNow).setOnClickListener(v -> startQueue(WorkerService.ACTION_NOW));
+        findViewById(R.id.btnWindowAll).setOnClickListener(v -> {
+            queue.setWindow(0, 0);
+            winFrom.setText("0");
+            winTo.setText("0");
+            showQueue();
+        });
+        findViewById(R.id.btnWindowNight).setOnClickListener(v -> {
+            queue.setWindow(2, 6);
+            winFrom.setText("2");
+            winTo.setText("6");
+            showQueue();
+        });
         findViewById(R.id.btnSaveWindow).setOnClickListener(v -> {
             queue.setWindow(readHour(winFrom, 2), readHour(winTo, 6));
             showQueue();
