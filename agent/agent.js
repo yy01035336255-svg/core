@@ -999,16 +999,21 @@
   function specPrompt(subject) {
     return "حوّل طلب البرنامج ده لوصف بنيوي JSON بس، من غير أي كلام قبله أو بعده:\n" +
       "الطلب: " + subject + "\n\n" +
-      "الشكل المطلوب (نمط إدخال ← حساب ← نتيجة):\n" +
+      "اختار نمط واحد من الاتنين:\n" +
+      "أ) نمط إدخال ← حساب ← نتيجة:\n" +
       "{\"pattern\":\"compute\",\"title\":\"عنوان قصير\",\"fields\":[" +
       "{\"id\":\"price\",\"label\":\"السعر\",\"type\":\"number\",\"default\":\"100\"}]," +
-      "\"expr\":\"price - price*disc/100\",\"resultLabel\":\"الناتج\",\"format\":\"money\",\"suffix\":\"ج.م\",\"note\":\"سطر توضيحي\"}\n\n" +
+      "\"expr\":\"price - price*disc/100\",\"resultLabel\":\"الناتج\",\"format\":\"money\",\"suffix\":\"ج.م\",\"note\":\"سطر توضيحي\"}\n" +
+      "ب) نمط قائمة إضافة/حذف (سجل، دفعات، مشتريات، حاجز):\n" +
+      "{\"pattern\":\"list\",\"title\":\"عنوان قصير\",\"fields\":[" +
+      "{\"id\":\"name\",\"label\":\"الاسم\",\"type\":\"text\"},{\"id\":\"amount\",\"label\":\"المبلغ\",\"type\":\"number\"}]," +
+      "\"amount\":\"amount\",\"sumLabel\":\"الإجمالي\",\"format\":\"money\",\"suffix\":\"ج.م\",\"store\":true,\"note\":\"سطر توضيحي\"}\n\n" +
       "قواعد:\n" +
-      "١) pattern لازم يكون \"compute\" (إدخال ← حساب ← نتيجة) أو \"unsupported\" لو الطلب مش من النوع ده.\n" +
-      "٢) كل الحقول اللي بتدخل في الحساب لازم type=number، ومعاها default رقمي.\n" +
-      "٣) expr بيتكتب بمتغيرات الحقول (نفس الـid) وعمليات + - * / % وأقواس بس. ممنوع أي حاجة تانية.\n" +
-      "٤) format: \"money\" (رقم بمنزلتين) أو \"number\".\n" +
-      "٥) من ١ لـ٥ حقول. عربي في كل النصوص.";
+      "١) pattern لازم يكون \"compute\" أو \"list\" أو \"unsupported\" لو الطلب مش من النوعين دول.\n" +
+      "٢) compute: كل الحقول type=number ومعاها default رقمي، وexpr بمتغيرات الحقول وعمليات + - * / % وأقواس بس.\n" +
+      "٣) list: أول حقل text (اسم العنصر)، ولو فيه مبلغ/سعر خليه number وحط \"amount\" بنفس الـid؛ لو مفيش مبالغ خلي amount فاضي \"\".\n" +
+      "٤) format: \"money\" (رقم بمنزلتين) أو \"number\". store: true لو المستخدم عايز البيانات تتحفظ.\n" +
+      "٥) من ١ لـ٤ حقول. عربي في كل النصوص.";
   }
 
   function jsonOf(text) {
@@ -1020,14 +1025,17 @@
 
   function cleanSpec(spec) {
     if (!spec || typeof spec !== "object") return null;
-    if (String(spec.pattern || "") !== "compute") return { pattern: "unsupported", reason: String(spec.reason || "الطلب مش من نمط إدخال ← حساب ← نتيجة") };
-    var fields = Array.isArray(spec.fields) ? spec.fields.slice(0, 5) : [];
+    var pat = String(spec.pattern || "");
+    if (pat !== "compute" && pat !== "list") {
+      return { pattern: "unsupported", reason: String(spec.reason || "الطلب مش من الأنماط المدعومة") };
+    }
+    var fields = Array.isArray(spec.fields) ? spec.fields.slice(0, 4) : [];
     var clean = [];
     fields.forEach(function (f, i) {
       if (!f) return;
       var id = String(f.id || ("f" + i)).replace(/[^A-Za-z0-9_]/g, "");
       if (!id || !/^[A-Za-z_]/.test(id)) id = "f" + i;
-      var type = String(f.type || "number") === "text" ? "text" : "number";
+      var type = String(f.type || (pat === "list" ? "text" : "number")) === "text" ? "text" : "number";
       clean.push({
         id: id,
         label: String(f.label || id).slice(0, 40),
@@ -1036,17 +1044,37 @@
       });
     });
     if (!clean.length) return null;
+    var title = String(spec.title || "برنامج").slice(0, 40);
+    var fmt = String(spec.format || "number") === "money" ? "money" : "number";
+    var suffix = String(spec.suffix || "").slice(0, 12);
+    var note = String(spec.note || "").slice(0, 120);
+    if (pat === "list") {
+      var amount = String(spec.amount || "").replace(/[^A-Za-z0-9_]/g, "");
+      var hasAmount = false;
+      clean.forEach(function (f) { if (f.id === amount) hasAmount = true; });
+      return {
+        pattern: "list",
+        title: title,
+        fields: clean,
+        amount: hasAmount ? amount : "",
+        sumLabel: String(spec.sumLabel || "الإجمالي").slice(0, 30),
+        format: fmt,
+        suffix: suffix,
+        store: spec.store !== false,
+        note: note
+      };
+    }
     var expr = String(spec.expr || "").slice(0, 200);
     if (!expr || !/[0-9A-Za-z_]/.test(expr)) return null;
     return {
       pattern: "compute",
-      title: String(spec.title || "برنامج").slice(0, 40),
+      title: title,
       fields: clean,
       expr: expr,
       resultLabel: String(spec.resultLabel || "النتيجة").slice(0, 30),
-      format: String(spec.format || "number") === "money" ? "money" : "number",
-      suffix: String(spec.suffix || "").slice(0, 12),
-      note: String(spec.note || "").slice(0, 120)
+      format: fmt,
+      suffix: suffix,
+      note: note
     };
   }
 
@@ -1091,6 +1119,85 @@
     return shell(spec.title, css, body.join(""), js);
   }
 
+  /* مفتاح تخزين مشتق من محتوى البرنامج — العنوان العربي بيتشال في التنظيف فبنستخدم هاش */
+  function listKeyOf(spec) {
+    var sig = [spec.title, (spec.fields || []).map(function (f) { return f.id; }).join(","), spec.amount || ""].join("|");
+    var h = 5381;
+    for (var i = 0; i < sig.length; i += 1) h = ((h * 33) ^ sig.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+
+  /* نمط قائمة إضافة/حذف: الموديل بيوصف الحقول بس، والبناء والسلوك من هنا */
+  function listHtml(spec) {
+    var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
+      "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      ".add{margin-top:12px;width:100%}" +
+      ".items{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}" +
+      ".it{display:flex;align-items:center;gap:10px;background:#f8f9fb;border-radius:14px;padding:10px 12px}" +
+      ".it .nm{flex:1;font-size:15px;font-weight:700;overflow-wrap:anywhere}" +
+      ".it .am{font-size:14px;color:#374151;direction:ltr}" +
+      ".del{min-width:44px;min-height:44px;width:44px;height:44px;border-radius:12px;border:1px solid #f1d5d5;" +
+      "background:#fff5f5;color:#b42318;font-size:20px;line-height:1;cursor:pointer}" +
+      ".tot{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
+      ".tot span{font-size:13px;color:#6b7280}" +
+      ".tot b{display:block;font-size:30px;margin-top:6px;direction:ltr}" +
+      ".empty{text-align:center;color:#9ca3af;font-size:13px;margin:16px 0 0}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}" +
+      ".clr{margin-top:10px;width:100%}";
+
+    var body = ["<h1>" + spec.title + "</h1>"];
+    spec.fields.forEach(function (f) {
+      body.push("<label for='in_" + f.id + "'>" + f.label + "</label>");
+      body.push("<input id='in_" + f.id + "' type='" + (f.type === "number" ? "number" : "text") + "'" +
+        (f.type === "number" ? " inputmode='decimal'" : "") + " value=''>");
+    });
+    body.push("<button class='primary add' id='add'>إضافة</button>");
+    body.push("<ul class='items' id='items'></ul>");
+    body.push("<p class='empty' id='empty'>مفيش عناصر لسه</p>");
+    if (spec.amount) body.push("<div class='tot'><span>" + spec.sumLabel + "</span><b id='tot'>—</b></div>");
+    body.push("<button class='ghost clr' id='clr'>مسح الكل</button>");
+    if (spec.note) body.push("<p class='note'>" + spec.note + "</p>");
+
+    var js = "var IDS = " + JSON.stringify(spec.fields.map(function (f) { return f.id; })) + ";" +
+      "var AM = " + JSON.stringify(spec.amount) + ";" +
+      "var FMT = " + JSON.stringify(spec.format) + ";" +
+      "var SUF = " + JSON.stringify(spec.suffix) + ";" +
+      "var STORE = " + JSON.stringify(!!spec.store) + ";" +
+      "var KEY = " + JSON.stringify("prog-list-" + listKeyOf(spec)) + ";" +
+      "var rows = [];" +
+      "try { if (STORE) rows = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { rows = []; }" +
+      "function save(){ try { if (STORE) localStorage.setItem(KEY, JSON.stringify(rows)); } catch (e) {} }" +
+      "function money(n){ if (FMT === 'money') return n.toFixed(2) + (SUF ? ' ' + SUF : '');" +
+      "var r = Math.round(n * 10000) / 10000; return String(r) + (SUF ? ' ' + SUF : ''); }" +
+      "function render(){ var ul = document.getElementById('items'); ul.innerHTML = '';" +
+      "rows.forEach(function (r, idx) { var li = document.createElement('li'); li.className = 'it';" +
+      "var nm = document.createElement('span'); nm.className = 'nm';" +
+      "nm.textContent = String(r.v[IDS[0]] || '—'); li.appendChild(nm);" +
+      "if (AM) { var am = document.createElement('span'); am.className = 'am';" +
+      "am.textContent = money(parseFloat(r.v[AM]) || 0); li.appendChild(am); }" +
+      "var d = document.createElement('button'); d.className = 'del'; d.type = 'button';" +
+      "d.setAttribute('aria-label', 'حذف'); d.textContent = '×';" +
+      "d.addEventListener('click', function () { rows.splice(idx, 1); save(); render(); });" +
+      "li.appendChild(d); ul.appendChild(li); });" +
+      "document.getElementById('empty').style.display = rows.length ? 'none' : 'block';" +
+      "if (AM) { var t = 0; rows.forEach(function (r) { t += parseFloat(r.v[AM]) || 0; });" +
+      "document.getElementById('tot').textContent = money(t); } }" +
+      "function add(){ var v = {}, ok = false;" +
+      "IDS.forEach(function (id) { var el = document.getElementById('in_' + id);" +
+      "var raw = el ? el.value : ''; v[id] = raw;" +
+      "if (id === IDS[0] && String(raw).trim()) ok = true; });" +
+      "if (!ok) { document.getElementById(IDS[0] ? 'in_' + IDS[0] : 'add').focus(); return; }" +
+      "rows.push({ v: v, t: Date.now() }); save(); render();" +
+      "IDS.forEach(function (id) { var el = document.getElementById('in_' + id); if (el) el.value = ''; }); }" +
+      "document.getElementById('add').addEventListener('click', add);" +
+      "IDS.forEach(function (id) { var el = document.getElementById('in_' + id); if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } }); });" +
+      "document.getElementById('clr').addEventListener('click', function () { if (!rows.length) return; rows = []; save(); render(); });" +
+      "render();";
+
+    return shell(spec.title, css, body.join(""), js);
+  }
+
   /* مسار «برنامج مش من القوالب»: وصف بنيوي ← تجميع ← نشر */
   async function buildFromSpec(state, subject) {
     pushAgent(state, "بجهّز وصف البرنامج…");
@@ -1111,7 +1218,7 @@
       state.status = "paused";
       return state;
     }
-    var html = computeHtml(spec);
+    var html = spec.pattern === "list" ? listHtml(spec) : computeHtml(spec);
     state.artifact = html;
     writeState(state);
     notify();
@@ -1123,7 +1230,7 @@
     var pub = await publishHtml(slugFor("app", { id: "custom-" + hsh.toString(36) }), html);
     state = readState();
     if (pub.ok) {
-      pushArt(state, "البرنامج جاهز ومنشور (نمط: إدخال ← حساب ← نتيجة):\n" + pub.url +
+      pushArt(state, "البرنامج جاهز ومنشور (نمط: " + (spec.pattern === "list" ? "قائمة إضافة/حذف" : "إدخال ← حساب ← نتيجة") + "):\n" + pub.url +
         "\n\nبيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
       state.link = pub.url;
       state.status = "finished";
