@@ -30,7 +30,11 @@
   padding:9px 11px;text-align:right;color:inherit;transition:transform .08s ease,border-color .1s ease;
 }
 .py-step:hover{transform:translateY(-1px)}
-.py-step__icon{font-size:1.05rem;line-height:1}
+.py-step__icon{font-size:1.05rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:0 0 22px}
+.py-ico{display:inline-block;vertical-align:-3px;flex:0 0 auto}
+.py-ico--sm{width:14px;height:14px;vertical-align:-2px}
+#py-level-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#py-level-name .py-ico{width:22px;height:22px}
 .py-step__txt{display:grid;gap:1px;min-width:0;flex:1}
 .py-step__name{font-size:.88rem;font-weight:900}
 .py-step__sub{font-size:.68rem;color:var(--my-muted,#6b6b6b);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
