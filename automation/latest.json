@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-27T00:54:11+02:00",
-  "ran_at_utc": "2026-12-26T22:54:11+00:00",
+  "ran_at": "2027-01-01T09:41:12+02:00",
+  "ran_at_utc": "2027-01-01T07:41:12+00:00",
   "repo": "yy01035336255-svg/core",
   "sites": [
     {
@@ -8,7 +8,7 @@
       "url": "https://yy01035336255-svg.github.io/build-log/",
       "status": "ok",
       "http": 200,
-      "ms": 275,
+      "ms": 134,
       "error": ""
     },
     {
@@ -16,196 +16,196 @@
       "url": "https://yy01035336255-svg.github.io/core/",
       "status": "ok",
       "http": 200,
-      "ms": 127,
+      "ms": 190,
       "error": ""
     }
   ],
   "commits": [
     {
-      "sha": "9e270e7",
-      "message": "automation: إعادة محاولة الدفع بدل ما النتيجة تضيع",
-      "at": "2026-12-26T22:53:49Z",
+      "sha": "3c932a4",
+      "message": "Refactor engine-patterns.json structure and content",
+      "at": "2027-01-01T07:39:09Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "1ae0893",
-      "message": "agent-run: خطوة ضمان التقرير اليومي",
-      "at": "2026-12-26T22:52:00Z",
+      "sha": "39d7fff",
+      "message": "نشر موقع من اللوحة: site-app-custom-1jnyftb",
+      "at": "2027-01-01T07:37:05Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "058d233",
-      "message": "agent: ضمان التقرير اليومي لو الجدولة اتأخرت",
-      "at": "2026-12-26T22:51:52Z",
+      "sha": "479b11e",
+      "message": "Add support for dates pattern in agent.js",
+      "at": "2027-01-01T07:35:41Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "9b5de04",
-      "message": "تقرير يومي: 2026-12-26 [skip ci]",
-      "at": "2026-12-26T22:50:43Z",
+      "sha": "34339e0",
+      "message": "نشر موقع من اللوحة: site-app-calculator",
+      "at": "2027-01-01T07:33:25Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "ddd3f4e",
+      "message": "Fix formatting and comments in agent.js",
+      "at": "2027-01-01T07:31:24Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "46b163a",
+      "message": "نشر موقع من اللوحة: site-app-calculator",
+      "at": "2027-01-01T07:29:50Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "5887711",
+      "message": "نشر موقع من اللوحة: site-app-custom-16ptk2",
+      "at": "2027-01-01T07:28:36Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "c5165c7",
+      "message": "نشر موقع من اللوحة: site-app-custom-16ptk2",
+      "at": "2027-01-01T07:27:11Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "9b2373f",
+      "message": "Fix CSS class definition for done state",
+      "at": "2027-01-01T07:25:55Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "df74bee",
+      "message": "نشر موقع من اللوحة: site-app-custom-2q4tcf",
+      "at": "2027-01-01T06:55:40Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "e5f6dc4",
+      "message": "نشر موقع من اللوحة: site-app-custom-1atb9zl",
+      "at": "2027-01-01T06:54:25Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "531e891",
+      "message": "Refine regex for invoice template and improve logic",
+      "at": "2027-01-01T06:53:18Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "6636bc4",
+      "message": "نشر موقع من اللوحة: site-app-invoice",
+      "at": "2027-01-01T06:51:54Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "a6ef91f",
+      "message": "Add files via upload",
+      "at": "2027-01-01T06:50:03Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "7f2933a",
+      "message": "نشر موقع من اللوحة: site-app-custom-16ptk2",
+      "at": "2027-01-01T06:45:39Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "c2c99c3",
+      "message": "Add timer pattern support in agent.js",
+      "at": "2027-01-01T06:43:56Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "ccfb959",
+      "message": "نشر موقع من اللوحة: site-app-custom-19x0bw6",
+      "at": "2027-01-01T05:47:39Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "a6a668a",
+      "message": "Fix formatting and add search functionality",
+      "at": "2027-01-01T05:46:20Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "e366710",
+      "message": "نشر موقع من اللوحة: site-app-custom-1i2j927",
+      "at": "2027-01-01T05:43:15Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "88f786c",
+      "message": "Refactor specPrompt and cleanSpec functions",
+      "at": "2027-01-01T05:41:57Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "5912335",
+      "message": "نشر موقع من اللوحة: site-app-custom-ko6hzi",
+      "at": "2027-01-01T05:38:43Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "9cf2939",
+      "message": "Update publishHtml logic to include hash in slug",
+      "at": "2027-01-01T05:37:26Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "d5cbbea",
+      "message": "نشر موقع من اللوحة: site-app-custom",
+      "at": "2027-01-01T05:33:54Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "abda6ba",
+      "message": "Update input styles in auth.js for better UI",
+      "at": "2027-01-01T05:30:31Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "d2dbe06",
+      "message": "Implement secure evalExpr function and spec handling",
+      "at": "2027-01-01T05:25:50Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "dda5dcb",
+      "message": "Enhance input field styling in style.css",
+      "at": "2027-01-01T04:23:11Z",
+      "author": "yy01035336255-svg"
+    },
+    {
+      "sha": "4bd0471",
+      "message": "skills: تجميعة تلقائية 2027-01-01T02:57Z",
+      "at": "2027-01-01T02:57:06Z",
+      "author": "skills-sync"
+    },
+    {
+      "sha": "4edaba2",
+      "message": "تقرير يومي: 2027-01-01 [skip ci]",
+      "at": "2027-01-01T02:19:06Z",
       "author": "daily-report"
     },
     {
-      "sha": "2c27187",
-      "message": "أداة المحل: إشارة السالب في الأرقام تظهر صح",
-      "at": "2026-12-26T22:42:24Z",
+      "sha": "ad16530",
+      "message": "نشر موقع من اللوحة: site-app-invoice",
+      "at": "2027-01-01T01:30:51Z",
       "author": "yy01035336255-svg"
     },
     {
-      "sha": "fabc107",
-      "message": "أداة المحل: خانات الأرقام تظهر LTR زي ما اتكتبت",
-      "at": "2026-12-26T22:40:58Z",
+      "sha": "f4dd31c",
+      "message": "نشر موقع من اللوحة: site-app-converter",
+      "at": "2027-01-01T01:30:49Z",
       "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "9b2b478",
-      "message": "Update service worker cache version to v3",
-      "at": "2026-12-26T22:36:51Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "0b07322",
-      "message": "أداة المحل: تكبير كود QR في الفاتورة",
-      "at": "2026-12-26T22:36:30Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "13e5326",
-      "message": "أداة المحل: كود QR أقصر وأكبر يمسح بسهولة",
-      "at": "2026-12-26T22:36:10Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "af9fed5",
-      "message": "أداة المحل: تحديث الكاش إلى v2",
-      "at": "2026-12-26T22:33:45Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "1646a41",
-      "message": "أداة المحل: كود QR مرسوم بدقة أوضح للمسح",
-      "at": "2026-12-26T22:33:24Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "c391fd5",
-      "message": "أداة المحل: تبويبات أنظف وكود QR أوضح",
-      "at": "2026-12-26T22:33:02Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "97e8c89",
-      "message": "usage: إصلاح أرقام الإجمالي (حقيقية)",
-      "at": "2026-12-26T22:28:03Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "1a21f70",
-      "message": "أداة المحل: تشغيل بدون إنترنت (service worker)",
-      "at": "2026-12-26T22:27:36Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "5424d1a",
-      "message": "أداة المحل: منطق الحاسبة والفاتورة وكود QR",
-      "at": "2026-12-26T22:27:08Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "f44b14d",
-      "message": "أداة المحل: صفحة الحاسبة والفاتورة",
-      "at": "2026-12-26T22:26:58Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "84cd819",
-      "message": "usage: إجمالي حقيقي + حدود مجانية موثّقة لكل مزوّد",
-      "at": "2026-12-26T22:25:54Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "50b233c",
-      "message": "usage: الصفوف القديمة تتحسب حقيقية لو مفيش نداء تقديري",
-      "at": "2026-12-26T22:22:51Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "c9c6a2a",
-      "message": "usage: مطابقة أسماء المزوّدين مع السجل",
-      "at": "2026-12-26T22:20:49Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "7f2ac4b",
-      "message": "usage: جدول لكل مزوّد — النهاردة/الشهر/المتبقي/النسبة",
-      "at": "2026-12-26T22:18:28Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "37ed234",
-      "message": "app: عدّاد توكنز لكل مزوّد (أرقام حقيقية بس)",
-      "at": "2026-12-26T22:18:08Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "311de9c",
-      "message": "agent: زرار إيقاف ٢٤ ساعة بعدّاد + ربط الحساب في اللوحة",
-      "at": "2026-12-26T22:11:39Z",
-      "author": "instinct-agent"
-    },
-    {
-      "sha": "0152c9a",
-      "message": "ايجنت: كتابة سجل المهام على السيرفر من غير ما تفتح لوحة التحكم",
-      "at": "2026-12-26T22:11:39Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "dffc473",
-      "message": "ايجنت: حالة الأمر (مفتاح/إذن) في السجل",
-      "at": "2026-12-26T22:06:57Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "f4aceb0",
-      "message": "تحكم الإيجنت: كتابة «محتاج مفتاح/إذن» في السجل وقراءتها",
-      "at": "2026-12-26T22:05:48Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "179959c",
-      "message": "تحكم الإيجنت: كتابة «محتاج مفتاح/إذن» في السجل وقراءتها",
-      "at": "2026-12-26T22:05:14Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "ac0ba1d",
-      "message": "تحكم الإيجنت: كتابة «محتاج مفتاح/إذن» في السجل وقراءتها",
-      "at": "2026-12-26T22:04:54Z",
-      "author": "yy01035336255-svg"
-    },
-    {
-      "sha": "7d637a9",
-      "message": "APK: go build",
-      "at": "2026-12-26T22:03:17Z",
-      "author": "apk-bot"
-    },
-    {
-      "sha": "8a56097",
-      "message": "APK: kotlin build",
-      "at": "2026-12-26T22:01:48Z",
-      "author": "apk-bot"
-    },
-    {
-      "sha": "90cd98b",
-      "message": "PHP: API جاهز للنشر",
-      "at": "2026-12-26T22:01:26Z",
-      "author": "apk-bot"
     }
   ],
   "commits_error": "",
   "counts": {
-    "issues": 1,
-    "pulls": 0
+    "issues": 2,
+    "pulls": 5
   },
   "counts_error": "",
   "commits_source": "api",
