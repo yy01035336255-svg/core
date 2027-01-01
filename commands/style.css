@@ -10,7 +10,7 @@ button.ok{background:var(--c-accent);border-color:var(--c-accent)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .muted{color:var(--my-muted);font-size:.82rem}
 .chip{font-size:.75rem;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid var(--my-line);background:#fff;white-space:nowrap}
-.chip.pending,.chip.review{background:#fef3c7}
+.chip.pending,.chip.review{background:#fff}
 .chip.running,.chip.approved{background:#dbeafe}
 .chip.done{background:#dcfce7}
 .chip.failed,.chip.rejected{background:#fee2e2}
@@ -22,7 +22,7 @@ details>summary{cursor:pointer;font-weight:700;font-size:.85rem;margin-top:8px}
 select{font:inherit;padding:8px;border:1px solid var(--my-line);border-radius:10px;background:#fff;color:var(--ink, #1c1c1c)}
 .role .rname{min-width:64px;font-weight:700;font-size:.85rem}
 .role input{flex:1;min-width:130px;width:auto;padding:8px}
-.warn{background:#fef3c7;border-radius:10px;padding:10px;margin-top:8px;font-weight:800}
+.warn{background:#fff;border-radius:10px;padding:10px;margin-top:8px;font-weight:800}
 .btnlink{display:inline-block;background:#111;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;text-decoration:none}
 .files{font-size:.82rem;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
 #xfiles{min-height:64px}
