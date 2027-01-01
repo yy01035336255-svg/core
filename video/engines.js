@@ -105,15 +105,25 @@
   }
 
   /* ---------- التسجيل ---------- */
-  function pickMime() {
+  var MP4_MIMES = ["video/mp4;codecs=avc1", "video/mp4"];
+  var WEBM_MIMES = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ];
+
+  function supported(mime) {
+    try {
+      return !!(root.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(mime));
+    } catch (error) { return false; }
+  }
+
+  /* preferMp4: بيدوّر على H.264 الأول (MP4)، وبعدها WebM */
+  function pickMime(preferMp4) {
     if (typeof MediaRecorder === "undefined") return "";
-    var list = [
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm"
-    ];
+    var list = (preferMp4 ? MP4_MIMES : []).concat(WEBM_MIMES);
     for (var i = 0; i < list.length; i += 1) {
-      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i];
+      if (supported(list[i])) return list[i];
     }
     return "";
   }
@@ -128,14 +138,19 @@
     if (o.audio) {
       o.audio.getAudioTracks().forEach(function (track) { stream.addTrack(track); });
     }
-    var mime = pickMime();
-    var rec;
-    try {
-      rec = mime
-        ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000, audioBitsPerSecond: 128000 })
-        : new MediaRecorder(stream);
-    } catch (error) {
+    var prefer = !!o.mp4;
+    var list = (prefer ? MP4_MIMES : []).concat(WEBM_MIMES).filter(supported);
+    var mime = "";
+    var rec = null;
+    for (var i = 0; i < list.length && !rec; i += 1) {
+      try {
+        rec = new MediaRecorder(stream, { mimeType: list[i], videoBitsPerSecond: 3500000, audioBitsPerSecond: 128000 });
+        mime = list[i];
+      } catch (error) { rec = null; }
+    }
+    if (!rec) {
       rec = new MediaRecorder(stream);
+      mime = rec.mimeType || "";
     }
     var chunks = [];
     rec.ondataavailable = function (event) {
@@ -144,7 +159,7 @@
     var stopped = new Promise(function (resolve) { rec.onstop = resolve; });
     var cancelled = false;
     var started = performance.now();
-    rec.start(250);
+    rec.start(mime.indexOf("mp4") >= 0 ? undefined : 250);
 
     var loop = new Promise(function (resolve) {
       function frame() {
@@ -168,6 +183,7 @@
         return new Blob(chunks, { type: (mime || "video/webm").split(";")[0] });
       }),
       stop: function () { cancelled = true; },
+      mime: mime,
       elapsed: function () { return (performance.now() - started) / 1000; }
     };
   }
@@ -255,7 +271,7 @@
     W: W, H: H, FPS: FPS, FONT: FONT, THEMES: THEMES,
     pick: pick, mkCanvas: mkCanvas, setFont: setFont, wrap: wrap, fit: fit,
     textBlock: textBlock, roundRect: roundRect, easeOut: easeOut,
-    record: record, musicStream: musicStream,
+    record: record, pickMime: pickMime, musicStream: musicStream,
     loadBitmap: loadBitmap, coverDraw: coverDraw, stamp: stamp
   };
 })(window);

@@ -149,18 +149,20 @@
     },
     {
       id: "server",
-      name: "فيديو سيرفر MP4",
-      tag: "MP4 حقيقي",
-      desc: "السيرفر بيرسم الشرائح بـffmpeg ويطلّع MP4 وبيحفظه على لينك عام.",
+      name: "فيديو MP4 مباشر",
+      tag: "MP4 من غير مفتاح",
+      desc: "المتصفح بيسجّل MP4 بترميز H.264 على طول — نفس المسار، من غير سيرفر ومن غير توكن.",
       limit: 3,
-      how: "GitHub Actions + ffmpeg — MP4 H.264، وبيرجع لينك مباشر.",
+      how: "MediaRecorder + H.264 جوه المتصفح — MP4 على طول. لو المتصفح رفض، بيرجع WebM لوحده.",
       out: "mp4",
       fields: [
         { k: "title", label: "العنوان", type: "text", ph: "مثال: عرض النهاردة" },
         { k: "slides", label: "الشرائح (سطر لكل شريحة، و| تفصل بين العنوان والفرعي)", type: "area", rows: 5, ph: "أول شريحة | سطر تحتها\nتاني شريحة | سطر تحتها" },
-        { k: "token", label: "توكن جيت هاب (بيتحفظ على جهازك)", type: "text", ph: "ghp_… أو github_pat_…" }
+        { k: "music", label: "موسيقى خلفية", type: "check", value: true },
+        { k: "gh", label: "ارفع كمان نسخة على لينك عام — جيت هاب (اختياري)", type: "check" },
+        { k: "token", label: "توكن جيت هاب (اختياري — سيبها فاضية عادي)", type: "text", ph: "ghp_… — مش شرط" }
       ],
-      run: runServer
+      run: runMp4
     }
   ];
 
@@ -770,7 +772,7 @@
     });
   }
 
-  /* ---------- ٦) فيديو سيرفر MP4 ---------- */
+  /* ---------- ٦) فيديو MP4 مباشر — من غير مفتاح ---------- */
   function ghToken(vals) {
     var typed = String((vals && vals.token) || "").trim();
     if (typed) {
@@ -786,17 +788,85 @@
     try { return String(localStorage.getItem("core.gh.videoToken") || "").trim(); } catch (error) { return ""; }
   }
 
-  function runServer(vals, api) {
-    var token = ghToken(vals);
-    if (!token) return Promise.reject(new Error("محتاج توكن جيت هاب (صلاحية Actions + Contents) — اكتبه فوق."));
-    var title = String(vals.title || "").trim() || "فيديو";
-    var slides = String(vals.slides || "").split(/\r?\n/)
+  function parseSlides(vals) {
+    return String(vals.slides || "").split(/\r?\n/)
       .map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 8)
       .map(function (s) {
         var parts = s.split("|");
         return { title: (parts[0] || "").trim(), sub: (parts[1] || "").trim() };
       });
+  }
+
+  function runMp4(vals, api) {
+    var ctx = api.canvas.getContext("2d");
+    var title = String(vals.title || "").trim() || "فيديو";
+    var slides = parseSlides(vals);
     if (!slides.length) return Promise.reject(new Error("اكتب شريحة واحدة على الأقل."));
+
+    var per = 3;
+    var total = slides.length * per;
+    var music = vals.music ? E.musicStream(total + 0.6, 5) : null;
+
+    function drawAt(t) {
+      var i = Math.min(slides.length - 1, Math.floor(t / per));
+      var local = t - i * per;
+      var slide = slides[i];
+      var p = Math.min(1, local / 0.45);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#111111";
+      ctx.fillRect(0, 0, W, 16);
+      ctx.globalAlpha = E.easeOut(p);
+      E.textBlock(ctx, slide.title || title, { y: H * 0.44, size: 112, maxLines: 3, color: "#111111" });
+      if (slide.sub) {
+        E.textBlock(ctx, slide.sub, { y: H * 0.6, size: 56, maxLines: 3, color: "#5a5a5a", weight: 500 });
+      }
+      /* نقط التقدّم تحت */
+      ctx.globalAlpha = 1;
+      var n = slides.length;
+      var gap = 18;
+      var size = Math.min(26, (W - 260 - gap * (n - 1)) / n);
+      var totalW = n * size + (n - 1) * gap;
+      var x0 = (W - totalW) / 2;
+      for (var k = 0; k < n; k += 1) {
+        ctx.fillStyle = k === i ? "#111111" : "#d5d5d5";
+        ctx.fillRect(x0 + k * (size + gap), H - 170, size, size);
+      }
+      ctx.restore();
+    }
+
+    var rec = E.record(api.canvas, {
+      seconds: total,
+      mp4: true,
+      audio: music ? music.stream : null,
+      draw: drawAt
+    });
+    api.track(rec, music);
+    say(api.id, "بيسجّل MP4 على جهازك…");
+
+    return rec.promise.then(function (blob) {
+      if (music) { try { music.close(); } catch (error) {} }
+      var isMp4 = (blob.type || "").indexOf("mp4") >= 0;
+      var ext = isMp4 ? "mp4" : "webm";
+      var name = "mp4-" + E.stamp() + "." + ext;
+      var meta = isMp4
+        ? "MP4 · H.264 · من غير مفتاح ولا سيرفر"
+        : "متصفحك رفض MP4 — اتحفظ WebM (وبيتشغّل عادي)";
+      finish(api, blob, name, meta);
+      if (!vals.gh) return blob;
+      return pushGithub(vals, title, slides, api).then(function () { return blob; }, function (error) {
+        say(api.id, "النسخة المحلية جاهزة ✓ — جيت هاب مشي: " + ((error && error.message) || "خطأ"), "ok");
+        return blob;
+      });
+    });
+  }
+
+  /* اختياري: نسخة على لينك عام عن طريق جيت هاب (مش شرط لأي طريقة) */
+  function pushGithub(vals, title, slides, api) {
+    var token = ghToken(vals);
+    if (!token) return Promise.reject(new Error("مفيش توكن — النسخة المحلية اتعملت عادي."));
     var slug = "r" + Date.now().toString(36);
     var headers = {
       "Accept": "application/vnd.github+json",
@@ -805,8 +875,7 @@
       "Content-Type": "application/json"
     };
     var startedAt = Date.now();
-    say(api.id, "بيبعت الطلب للسيرفر…");
-
+    say(api.id, "بيبعت نسخة للسيرفر (اختياري)…");
     return fetch("https://api.github.com/repos/" + REPO + "/actions/workflows/" + WORKFLOW + "/dispatches", {
       method: "POST",
       headers: headers,
@@ -817,24 +886,12 @@
         throw new Error("جيت هاب رفض الطلب (" + res.status + ")" + (data && data.message ? ": " + data.message : ""));
       });
     }).then(function () {
-      say(api.id, "السيرفر بيشتغل… (دقيقة لـ3)");
       return waitRun(headers, startedAt, slug, api);
     }).then(function (run) {
       if (run.conclusion !== "success") throw new Error("السيرفر وقف: " + (run.conclusion || run.status));
       var link = PAGES + "video/render/" + slug + ".mp4";
-      var out = $("out-" + api.id);
-      $("meta-" + api.id).textContent = "MP4 على السيرفر · " + link;
-      var open = $("open-" + api.id);
-      open.href = link;
-      open.hidden = false;
-      var dl = $("dl-" + api.id);
-      dl.href = link;
-      dl.setAttribute("download", slug + ".mp4");
-      $("meta-" + api.id).innerHTML = 'MP4 على السيرفر · <span dir="ltr">' + esc(link) + '</span>';
-      out.hidden = false;
-      bump(api.id);
-      paintLimits();
-      say(api.id, "خلص. اللينك فوق، وبيتفعّل خلال دقيقة بعد النشر.", "ok");
+      var meta = $("meta-" + api.id);
+      meta.innerHTML = meta.textContent + ' · <a href="' + esc(link) + '" target="_blank" rel="noopener">لينك عام</a>';
       return link;
     });
   }

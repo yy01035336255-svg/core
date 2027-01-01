@@ -131,3 +131,13 @@ footer{padding:18px 14px 30px;text-align:center;font-size:.76rem;color:var(--mut
   .btn{padding:0 14px;font-size:.86rem}
   .shero h2{font-size:1.02rem}
 }
+
+/* أدلة الفيديو */
+.proofs { margin: 26px 0 8px; }
+.proofs h2 { font-size: 17px; margin: 0 0 6px; }
+.proofs .hint { margin: 0 0 10px; font-size: 13px; color: #6f6a5c; }
+.proofs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.proofs li { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e6e2d6; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.proofs li span { flex: 1; font-weight: 700; }
+.proofs li a { text-decoration: none; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 9px; background: #111; color: #fff; }
+.proofs li a.alt { background: #fff; color: #111; border: 1px solid #111; }
