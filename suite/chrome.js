@@ -40,6 +40,7 @@
 
   var grow = document.createElement("span"); grow.className = "sb-grow"; bar.appendChild(grow);
   bar.appendChild(a(base, "كل البرامج"));
+  bar.appendChild(a(base + "api/#" + slug, "الـAPI"));
   bar.appendChild(a(base + "../", "اللوحة", "sb-link dark"));
 
   function mount() {
