@@ -9,8 +9,8 @@ var JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@s
 var cached = null;
 function b64urlToBytes(input) {
   const s = input.replace(/-/g, "+").replace(/_/g, "/");
-  const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - s.length % 4);
-  const bin = atob(s + pad);
+  const pad2 = s.length % 4 === 0 ? "" : "=".repeat(4 - s.length % 4);
+  const bin = atob(s + pad2);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
@@ -111,8 +111,25 @@ function usageRecord(kind, n = 1) {
     const amount = Number.isFinite(n) && n > 0 ? n : 1;
     if (kind === "read") bucket.reads += amount;
     else bucket.writes += amount;
+    const pend = pending[key] || (pending[key] = { reads: 0, writes: 0 });
+    if (kind === "read") pend.reads += amount;
+    else pend.writes += amount;
   } catch (error) {
   }
+}
+var pending = {};
+function takePending() {
+  const out = {};
+  for (const key of Object.keys(pending)) {
+    out[key] = { reads: pending[key].reads, writes: pending[key].writes };
+    delete pending[key];
+  }
+  return out;
+}
+function pendingSnapshot() {
+  const out = {};
+  for (const key of Object.keys(pending)) out[key] = { reads: pending[key].reads, writes: pending[key].writes };
+  return out;
 }
 function usageSnapshot() {
   rollIfNeeded();
@@ -277,6 +294,22 @@ async function queryFieldLte(env, coll, field, value, opts = {}) {
   }
   return rows;
 }
+async function queryFieldGte(env, coll, field, value, opts = {}) {
+  const limit = Math.max(1, Math.min(Number(opts.limit || 300), 3e3));
+  const body = {
+    structuredQuery: {
+      from: [{ collectionId: coll }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "GREATER_THAN_OR_EQUAL", value: toValue(value) } },
+      limit
+    }
+  };
+  const res = await fsJson(env, ":runQuery", { method: "POST", body: JSON.stringify(body) });
+  const rows = [];
+  for (const item of Array.isArray(res) ? res : []) {
+    if (item && item.document) rows.push(docToRow(item.document));
+  }
+  return rows;
+}
 function sortBy(rows, field, desc = true) {
   return rows.slice().sort((a, b) => {
     const av = a[field], bv = b[field];
@@ -409,6 +442,78 @@ function appUserId(env, user) {
   return user.uid;
 }
 
+// workers/_shared/usage-daily.ts
+var COLL = "usage_daily";
+function dayKey(at) {
+  const d = at ? new Date(at) : /* @__PURE__ */ new Date();
+  return d.toISOString().slice(0, 10);
+}
+function safeRoute(route) {
+  return String(route || "unknown").replace(/[^A-Za-z0-9_]/g, "_").slice(0, 60) || "unknown";
+}
+async function flushUsageDaily(env) {
+  const pending2 = takePending();
+  const keys = Object.keys(pending2).filter((k) => pending2[k].reads || pending2[k].writes);
+  if (!keys.length) return { routes: 0 };
+  const fieldTransforms = [];
+  for (const key of keys) {
+    const route = safeRoute(key);
+    if (pending2[key].reads) {
+      fieldTransforms.push({ fieldPath: "r_" + route + "_reads", increment: { integerValue: String(pending2[key].reads) } });
+    }
+    if (pending2[key].writes) {
+      fieldTransforms.push({ fieldPath: "r_" + route + "_writes", increment: { integerValue: String(pending2[key].writes) } });
+    }
+  }
+  fieldTransforms.push({ fieldPath: "updated_at", setToServerValue: "REQUEST_TIME" });
+  const document = "projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents/" + COLL + "/" + dayKey();
+  try {
+    await fsJson(env, ":commit", {
+      method: "POST",
+      body: JSON.stringify({ writes: [{ transform: { document, fieldTransforms } }] })
+    });
+    return { routes: keys.length };
+  } catch (error) {
+    return { routes: 0 };
+  }
+}
+async function readUsageDaily(env, day) {
+  const key = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : dayKey();
+  const rows = [];
+  let source = "firestore";
+  try {
+    const doc = await fsJson(env, "/" + COLL + "/" + key, {});
+    const fields = doc && doc.fields || {};
+    const map = {};
+    for (const name of Object.keys(fields)) {
+      const m = name.match(/^r_(.+)_(reads|writes)$/);
+      if (!m) continue;
+      const route = m[1];
+      const bucket = map[route] || (map[route] = { reads: 0, writes: 0 });
+      const raw = fields[name];
+      const value = Number(raw && (raw.integerValue || raw.doubleValue) || 0) || 0;
+      if (m[2] === "reads") bucket.reads += value;
+      else bucket.writes += value;
+    }
+    for (const route of Object.keys(map)) rows.push({ route, reads: map[route].reads, writes: map[route].writes });
+  } catch (error) {
+    source = "memory_only";
+  }
+  const pend = pendingSnapshot();
+  for (const route of Object.keys(pend)) {
+    const found = rows.find((r) => r.route === safeRoute(route));
+    if (found) {
+      found.reads += pend[route].reads;
+      found.writes += pend[route].writes;
+    } else if (pend[route].reads || pend[route].writes) {
+      rows.push({ route: safeRoute(route), reads: pend[route].reads, writes: pend[route].writes });
+    }
+  }
+  rows.sort((a, b) => b.reads - a.reads || b.writes - a.writes);
+  const totals = rows.reduce((acc, r) => ({ reads: acc.reads + r.reads, writes: acc.writes + r.writes }), { reads: 0, writes: 0 });
+  return { day: key, rows, totals, source };
+}
+
 // workers/_shared/http.ts
 var CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -439,6 +544,7 @@ function preflight() {
 }
 var SENSITIVE_PATHS = [
   "/api/settings",
+  "/api/roles",
   "/api/permissions",
   "/api/tokens",
   "/api/model",
@@ -1009,11 +1115,11 @@ async function queryDns(host, type, deadline) {
 async function resolvesPublic2(host, deadline) {
   const start = String(host || "").trim().toLowerCase().replace(/\.$/, "");
   if (!start || blockedHost2(start) || Date.now() >= deadline) return false;
-  const pending = [start];
+  const pending2 = [start];
   const seen = /* @__PURE__ */ new Set();
   let addressCount = 0;
-  while (pending.length) {
-    const current = pending.shift();
+  while (pending2.length) {
+    const current = pending2.shift();
     if (blockedHost2(current) || seen.has(current) || seen.size >= 16 || Date.now() >= deadline) return false;
     seen.add(current);
     const [a, aaaa] = await Promise.all([queryDns(current, "A", deadline), queryDns(current, "AAAA", deadline)]);
@@ -1024,7 +1130,7 @@ async function resolvesPublic2(host, deadline) {
     if (targets.size === 0 && a.addresses.length + aaaa.addresses.length === 0) return false;
     for (const target of targets) {
       if (seen.has(target)) return false;
-      pending.push(target);
+      pending2.push(target);
     }
   }
   return addressCount > 0;
@@ -2188,9 +2294,16 @@ async function sendOne(env, sub, report2) {
 }
 async function sendPushes(env) {
   if (!env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC_KEY) return { sent: 0, failed: 0, removed: 0, subs: 0 };
+  const since = new Date(Date.now() - 6 * 3600 * 1e3).toISOString();
+  let fresh = [];
+  try {
+    fresh = await queryFieldGte(env, "watch_reports", "created_at", since, { limit: 1 });
+  } catch {
+    fresh = [{ __fallback: true }];
+  }
+  if (!fresh.length) return { sent: 0, failed: 0, removed: 0, subs: 0 };
   const subs = await listDocs(env, "push_subs", { max: 500 });
   if (!subs.length) return { sent: 0, failed: 0, removed: 0, subs: 0 };
-  const since = new Date(Date.now() - 6 * 3600 * 1e3).toISOString();
   let sent = 0, failed = 0, removed = 0;
   for (const sub of subs) {
     const endpoint = cleanEndpoint(sub.endpoint);
@@ -13747,8 +13860,8 @@ tool3(
   ],
   function(p) {
     var n = String(p.number || "").replace(/\D/g, "");
-    var pad = Math.max(1, Math.round(num6(p.pad) || 5));
-    while (n.length < pad) n = "0" + n;
+    var pad2 = Math.max(1, Math.round(num6(p.pad) || 5));
+    while (n.length < pad2) n = "0" + n;
     return ok({ text: String(p.prefix || "") + n });
   }
 );
@@ -43056,13 +43169,13 @@ var node373 = {
       return fail(scrub("OpenAI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (oaHint2(res.status, data) || "HTTP " + res.status), secrets), { status: res.status });
     }
     var item = data.data && data.data[0] || {};
-    var b6411 = item.b64_json || null;
+    var b6412 = item.b64_json || null;
     return ok({
       model,
       size: payload.size,
       url: item.url || null,
-      imageBase64: b6411,
-      dataUrl: b6411 ? "data:image/png;base64," + b6411 : null,
+      imageBase64: b6412,
+      dataUrl: b6412 ? "data:image/png;base64," + b6412 : null,
       revisedPrompt: item.revised_prompt || null,
       keyMasked: maskSecret(key)
     });
@@ -44005,13 +44118,13 @@ var node380 = {
     }
     var buf = await res.arrayBuffer();
     if (timer) clearTimeout(timer);
-    var b6411 = toBase642(buf);
-    if (!b6411) return fail("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0648\u0651\u0644 \u0627\u0644\u0635\u0648\u062A \u0644\u0640 base64 \u0641\u064A \u0627\u0644\u0628\u064A\u0626\u0629 \u062F\u064A \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0627\u0644\u0645\u062D\u0631\u0643.");
+    var b6412 = toBase642(buf);
+    if (!b6412) return fail("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0648\u0651\u0644 \u0627\u0644\u0635\u0648\u062A \u0644\u0640 base64 \u0641\u064A \u0627\u0644\u0628\u064A\u0626\u0629 \u062F\u064A \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0627\u0644\u0645\u062D\u0631\u0643.");
     return ok({
-      audioBase64: b6411,
+      audioBase64: b6412,
       mimeType: "audio/mpeg",
       bytes: buf.byteLength,
-      dataUrl: "data:audio/mpeg;base64," + b6411,
+      dataUrl: "data:audio/mpeg;base64," + b6412,
       voiceId: voice,
       model: p.model || "eleven_multilingual_v2",
       keyMasked: maskSecret(key)
@@ -44420,13 +44533,13 @@ var node383 = {
     }
     var buf = await res.arrayBuffer();
     if (timer) clearTimeout(timer);
-    var b6411 = toBase643(buf);
-    if (!b6411) return fail("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0648\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0640 base64 \u0641\u064A \u0627\u0644\u0628\u064A\u0626\u0629 \u062F\u064A \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0627\u0644\u0645\u062D\u0631\u0643.");
+    var b6412 = toBase643(buf);
+    if (!b6412) return fail("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0648\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u0644\u0640 base64 \u0641\u064A \u0627\u0644\u0628\u064A\u0626\u0629 \u062F\u064A \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0627\u0644\u0645\u062D\u0631\u0643.");
     var mime = fmt === "jpeg" ? "image/jpeg" : "image/" + fmt;
     return ok({
-      imageBase64: b6411,
+      imageBase64: b6412,
       mimeType: mime,
-      dataUrl: "data:" + mime + ";base64," + b6411,
+      dataUrl: "data:" + mime + ";base64," + b6412,
       bytes: buf.byteLength,
       engine,
       aspectRatio: p.aspectRatio || "1:1",
@@ -45156,7 +45269,7 @@ async function keysAction(req, env, ctx, action, state, helpers) {
 }
 
 // workers/core/permissions.ts
-var COLL = "permissions";
+var COLL2 = "permissions";
 var DOC = "owner";
 var MONEY_LOCK = Object.freeze({
   locked: true,
@@ -45250,7 +45363,7 @@ async function unseal(env, box) {
 }
 async function readState(env) {
   try {
-    const doc = await fsJson(env, "/" + COLL + "/" + DOC);
+    const doc = await fsJson(env, "/" + COLL2 + "/" + DOC);
     return doc ? docToRow(doc) : {};
   } catch {
     return {};
@@ -45260,7 +45373,7 @@ async function writeState(env, next) {
   const row = Object.assign({}, next);
   delete row.id;
   row.updated_at = nowISO();
-  await putDoc(env, COLL, DOC, row);
+  await putDoc(env, COLL2, DOC, row);
 }
 var KEY_ENV = {
   facebook: { token: "facebookToken" },
@@ -45585,10 +45698,10 @@ async function permissionsRoute(req, env, ctx) {
     if (!cfg) return json({ error: "not_configured", hint: "\u0636\u064A\u0641 Client ID \u0648Client Secret \u0627\u0644\u0623\u0648\u0644." }, 409);
     const { verifier, challenge } = await pkcePair();
     const nonce = crypto.randomUUID().replace(/-/g, "");
-    const pending = Object.assign({}, state.oauth_pending || {}, {
+    const pending2 = Object.assign({}, state.oauth_pending || {}, {
       [nonce]: { at: nowISO(), uid: ctx.uid, service, verifier }
     });
-    await writeState(env, Object.assign({}, state, { oauth_pending: pending }));
+    await writeState(env, Object.assign({}, state, { oauth_pending: pending2 }));
     const target = new URL(service === "x" ? "https://x.com/i/oauth2/authorize" : "https://www.linkedin.com/oauth/v2/authorization");
     target.searchParams.set("response_type", "code");
     target.searchParams.set("client_id", cfg.clientId);
@@ -45605,10 +45718,10 @@ async function permissionsRoute(req, env, ctx) {
     const google = googleConfig(state);
     if (!google) return json({ error: "not_configured", hint: "\u0636\u064A\u0641 Client ID \u0648Client Secret \u0627\u0644\u0623\u0648\u0644." }, 409);
     const nonce = crypto.randomUUID().replace(/-/g, "");
-    const pending = Object.assign({}, state.oauth_pending || {}, {
+    const pending2 = Object.assign({}, state.oauth_pending || {}, {
       [nonce]: { at: nowISO(), uid: ctx.uid }
     });
-    await writeState(env, Object.assign({}, state, { oauth_pending: pending }));
+    await writeState(env, Object.assign({}, state, { oauth_pending: pending2 }));
     const target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     target.searchParams.set("client_id", google.clientId);
     target.searchParams.set("redirect_uri", redirectUri(url));
@@ -45633,8 +45746,8 @@ async function oauthRoute(req, env, url) {
   const failBack = (code2) => Response.redirect(back + "?" + provider + "=" + encodeURIComponent(code2), 302);
   const state = await readState(env);
   const nonce = String(url.searchParams.get("state") || "");
-  const pending = (state.oauth_pending || {})[nonce];
-  if (!nonce || !pending) return failBack("state");
+  const pending2 = (state.oauth_pending || {})[nonce];
+  if (!nonce || !pending2) return failBack("state");
   const code = String(url.searchParams.get("code") || "");
   if (!code) return failBack("cancelled");
   const cfg = await oauthSetup(env, state, provider);
@@ -45661,7 +45774,7 @@ async function oauthRoute(req, env, url) {
       form.set("grant_type", "authorization_code");
       form.set("code", code);
       form.set("redirect_uri", redirect);
-      form.set("code_verifier", String(pending.verifier || ""));
+      form.set("code_verifier", String(pending2.verifier || ""));
       const basic = toB64(new TextEncoder().encode(cfg.clientId + ":" + cfg.clientSecret));
       const res = await fetch("https://api.x.com/2/oauth2/token", {
         method: "POST",
@@ -45736,7 +45849,7 @@ async function oauthRoute(req, env, url) {
       secret: keyBox,
       account,
       connected_at: nowISO(),
-      connected_by: String(pending.uid || ""),
+      connected_by: String(pending2.uid || ""),
       last_test: nowISO(),
       last_error: ""
     };
@@ -46184,6 +46297,199 @@ var DEMO_WORKFLOW = {
   ]
 };
 
+// workers/core/daily-jobs.ts
+var REPO = "yy01035336255-svg/core";
+var SITE = "https://yy01035336255-svg.github.io/core";
+var WORKER = "https://core.yy01035336255.workers.dev";
+var RETRY_WINDOW_MIN = 45;
+var SENSITIVE2 = ["/api/roles", "/api/tokens", "/api/permissions", "/api/settings/keys", "/jobs", "/schedules", "/cf_publish"];
+var DAILY_JOBS = [
+  { key: "report", time: "00:00", kind: "workflow", workflow: "daily-report.yml", event: "daily-report", title: "\u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0627\u0644\u064A\u0648\u0645\u064A" },
+  { key: "video", time: "06:00", kind: "workflow", workflow: "daily-video.yml", event: "daily-video", title: "\u0641\u064A\u062F\u064A\u0648 \u0627\u0644\u0646\u0634\u0631 \u0627\u0644\u064A\u0648\u0645\u064A" },
+  { key: "security", time: "09:00", kind: "security", title: "\u0627\u0644\u0641\u062D\u0635 \u0627\u0644\u0623\u0645\u0646\u064A \u0627\u0644\u064A\u0648\u0645\u064A" },
+  { key: "backup", time: "21:15", kind: "workflow", workflow: "backup.yml", event: "backup", title: "\u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629" }
+];
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+function minutesOfDay(h, m) {
+  return h * 60 + m;
+}
+var attempted = /* @__PURE__ */ new Set();
+function dueMinute(job, nowMin) {
+  const parts2 = job.time.split(":");
+  const target = minutesOfDay(Number(parts2[0]), Number(parts2[1]));
+  const diff = nowMin - target;
+  if (diff < 0) return "";
+  if (diff <= RETRY_WINDOW_MIN) return "window";
+  return diff <= 12 * 60 ? "catchup" : "";
+}
+function b6410(text2) {
+  const bytes = new TextEncoder().encode(text2);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+async function gh(env, path, init = {}) {
+  const token = String(env && env.GH_TOKEN || "").trim();
+  if (!token) return { ok: false, status: 0, text: "GH_TOKEN \u0645\u0634 \u0645\u062A\u0638\u0628\u0637 \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631" };
+  try {
+    const res = await fetch("https://api.github.com" + path, {
+      method: init.method || "GET",
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "core-worker-daily",
+        "Content-Type": "application/json",
+        ...init.headers || {}
+      },
+      body: init.body
+    });
+    const text2 = await res.text();
+    return { ok: res.ok, status: res.status, text: text2.slice(0, 400) };
+  } catch (error) {
+    return { ok: false, status: 0, text: String(error && error.message || error).slice(0, 200) };
+  }
+}
+async function commitJson(env, path, data, message) {
+  const body = JSON.stringify(data, null, 2) + "\n";
+  const existing = await gh(env, "/repos/" + REPO + "/contents/" + path);
+  let sha = "";
+  if (existing.ok) {
+    try {
+      sha = String(JSON.parse(existing.text).sha || "");
+    } catch {
+      sha = "";
+    }
+  }
+  const payload = { message, content: b6410(body), branch: "main" };
+  if (sha) payload.sha = sha;
+  const res = await gh(env, "/repos/" + REPO + "/contents/" + path, { method: "PUT", body: JSON.stringify(payload) });
+  return { ok: res.ok, note: res.ok ? path : "GitHub " + res.status + " " + res.text.slice(0, 120) };
+}
+async function dispatchWorkflow(env, job) {
+  const file = String(job.workflow || "");
+  const first = await gh(env, "/repos/" + REPO + "/actions/workflows/" + file + "/dispatches", {
+    method: "POST",
+    body: JSON.stringify({ ref: "main" })
+  });
+  if (first.ok) return { ok: true, note: "workflow_dispatch", detail: file };
+  const second = await gh(env, "/repos/" + REPO + "/dispatches", {
+    method: "POST",
+    body: JSON.stringify({ event_type: String(job.event || ""), client_payload: { from: "worker-cron" } })
+  });
+  if (second.ok) return { ok: true, note: "repository_dispatch", detail: file + " \xB7 workflow_dispatch " + first.status };
+  return {
+    ok: false,
+    note: "\u0627\u0644\u0625\u0637\u0644\u0627\u0642 \u0641\u0634\u0644",
+    detail: "workflow_dispatch " + first.status + " \xB7 repository_dispatch " + second.status + " \xB7 " + second.text.slice(0, 140)
+  };
+}
+async function securityScan(env, day) {
+  const origin = "https://probe.invalid";
+  const findings = [];
+  for (const path of SENSITIVE2) {
+    try {
+      const res = await fetch(WORKER + path, { method: "GET", headers: { Origin: origin } });
+      const acao = String(res.headers.get("access-control-allow-origin") || "");
+      const open = acao === "*" || acao.toLowerCase() === origin;
+      const denied2 = res.status === 401 || res.status === 403;
+      if (open) findings.push({ path, status: res.status, acao, problem: "CORS \u0645\u0641\u062A\u0648\u062D \u0644\u0623\u064A \u0623\u0635\u0644" });
+      else if (!denied2) findings.push({ path, status: res.status, acao, problem: "\u0645\u0633\u0627\u0631 \u062D\u0633\u0627\u0633 \u0628\u064A\u0631\u062F " + res.status });
+    } catch (error) {
+      findings.push({ path, problem: "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644: " + String(error && error.message || error).slice(0, 120) });
+    }
+  }
+  let siteStatus = 0;
+  try {
+    const res = await fetch(SITE + "/?probe=" + Date.now());
+    siteStatus = res.status;
+  } catch {
+    siteStatus = 0;
+  }
+  if (siteStatus !== 200) findings.push({ path: "/", status: siteStatus, problem: "\u0627\u0644\u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0645\u0634 \u0628\u064A\u0631\u062F 200" });
+  const ok2 = findings.length === 0;
+  const report2 = {
+    at: nowISO(),
+    day,
+    checks: SENSITIVE2.length + 1,
+    ok: ok2,
+    site_status: siteStatus,
+    findings,
+    note: ok2 ? "\u0643\u0644 \u0627\u0644\u0645\u0633\u0627\u0631\u0627\u062A \u0627\u0644\u062D\u0633\u0627\u0633\u0629 \u0645\u0642\u0641\u0648\u0644\u0629 \u0648\u0627\u0644\u0645\u0648\u0642\u0639 \u0628\u064A\u0631\u062F 200" : findings.length + " \u0645\u0644\u0627\u062D\u0638\u0629"
+  };
+  const commit = await commitJson(env, "reports/security/latest.json", report2, "\u0641\u062D\u0635 \u0623\u0645\u0646\u064A " + day + " [skip ci]");
+  try {
+    await putDoc(env, "watch_reports", "security-" + day, {
+      title: "\u0627\u0644\u0641\u062D\u0635 \u0627\u0644\u0623\u0645\u0646\u064A \u2014 " + day,
+      kind: "security",
+      body: ok2 ? "\u062A\u0645\u0627\u0645: " + report2.checks + " \u0645\u0633\u0627\u0631 \u0645\u0641\u062D\u0648\u0635\u060C \u0645\u0641\u064A\u0634 \u0645\u0644\u0627\u062D\u0638\u0627\u062A." : findings.length + " \u0645\u0644\u0627\u062D\u0638\u0629: " + findings.map((f) => String(f.path) + " \u2014 " + String(f.problem)).join(" \xB7 "),
+      created_at: nowISO()
+    });
+  } catch {
+  }
+  return {
+    ok: ok2,
+    note: ok2 ? "\u0645\u0641\u064A\u0634 \u0645\u0644\u0627\u062D\u0638\u0627\u062A" : findings.length + " \u0645\u0644\u0627\u062D\u0638\u0629",
+    detail: commit.ok ? commit.note : "\u0627\u0644\u062A\u0642\u0631\u064A\u0631 \u0645\u0634 \u0627\u062A\u062D\u0641\u0638: " + commit.note
+  };
+}
+async function runOne(env, job, day) {
+  if (job.kind === "security") return await securityScan(env, day);
+  const result = await dispatchWorkflow(env, job);
+  if (result.ok && job.key === "backup") {
+    try {
+      await putDoc(env, "watch_reports", "backup-" + day, {
+        title: "\u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629 \u2014 " + day,
+        kind: "backup",
+        body: "\u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u062A\u0628\u0646\u062A \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631: https://github.com/" + REPO + "/releases/tag/backup-" + day,
+        created_at: nowISO()
+      });
+    } catch {
+    }
+  }
+  return result;
+}
+async function runDailyJobs(env, event) {
+  const at = Number(event && event.scheduledTime) || Date.now();
+  const p = cairoParts(at);
+  const nowMin = minutesOfDay(p.h, p.mi);
+  const day = p.y + "-" + pad(p.mo) + "-" + pad(p.d);
+  const ran = [];
+  for (const job of DAILY_JOBS) {
+    const slot = dueMinute(job, nowMin);
+    if (!slot) continue;
+    const id = job.key + "-" + day;
+    let existing = null;
+    try {
+      existing = await getDoc(env, "daily_jobs", id);
+    } catch {
+      existing = null;
+    }
+    if (existing && String(existing.status || "") === "ok") continue;
+    if (slot === "catchup") {
+      if (attempted.has(id)) continue;
+      attempted.add(id);
+    }
+    const result = await runOne(env, job, day);
+    try {
+      await putDoc(env, "daily_jobs", id, {
+        key: job.key,
+        day,
+        at: job.time,
+        status: result.ok ? "ok" : "failed",
+        note: result.note,
+        detail: result.detail,
+        created_at: nowISO()
+      });
+    } catch {
+    }
+    if (result.ok) ran.push(job.key);
+    else console.error("[daily] " + job.key + " failed: " + result.note + " \xB7 " + result.detail);
+  }
+  return { ran, day };
+}
+
 // workers/core/service-uids.ts
 var SERVICE_UIDS = ["48tn97LPclb2clnr29omZphvLUn1"];
 
@@ -46355,11 +46661,18 @@ async function runAlmostasharChecks(env, max = MAX_PER_RUN) {
 }
 async function sendAlmostasharPushes(env) {
   if (!env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC_KEY) return { sent: 0, failed: 0, subs: 0 };
+  const since = new Date(Date.now() - 24 * 3600 * 1e3).toISOString();
+  let fresh = [];
+  try {
+    fresh = await queryFieldGte(env, "almostashar_alerts", "created_at", since, { limit: 5 });
+  } catch {
+    fresh = [{ __fallback: true }];
+  }
+  if (!fresh.length) return { sent: 0, failed: 0, subs: 0 };
+  const alerts = fresh.filter((row) => !row.pushed).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).slice(0, 5);
+  if (!alerts.length) return { sent: 0, failed: 0, subs: 0 };
   const subs = await listDocs(env, "almostashar_push", { max: 200 });
   if (!subs.length) return { sent: 0, failed: 0, subs: 0 };
-  const since = new Date(Date.now() - 24 * 3600 * 1e3).toISOString();
-  const alerts = (await listDocs(env, "almostashar_alerts", { max: 200 })).filter((row) => String(row.created_at || "") >= since && !row.pushed).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).slice(0, 5);
-  if (!alerts.length) return { sent: 0, failed: 0, subs: subs.length };
   let sent = 0;
   let failed = 0;
   for (const alert of alerts) {
@@ -46686,488 +46999,6 @@ async function serveStatic(req, ctx) {
   return served;
 }
 
-// workers/core/ask.ts
-var ASK_LIMITS = {
-  perIpPerHour: 20,
-  // سؤال/ساعة لكل IP
-  dailyTotal: 300,
-  // سقف المنصة كلها في اليوم
-  searchPerIpPerMinute: 30,
-  // بحث خام (بدون موديل) لكل IP
-  maxQuestion: 500,
-  maxSourcesFast: 5,
-  maxSourcesDeep: 8,
-  maxSnippet: 400,
-  maxContext: 8e3,
-  maxPages: 3,
-  // كام صفحة نجيب نصها بعد البحث
-  pageChars: 4e3,
-  // أقصى نص من صفحة واحدة
-  pageMaxBytes: 2e5,
-  // بنقطع الـHTML قبل التحويل
-  pageTimeoutMs: 3e3,
-  // مهلة الصفحة الواحدة — صفحة بطيئة مش بتعطّل الطلب
-  cacheSeconds: 600,
-  providers: ["gemini", "groq", "openrouter"],
-  maxTokens: 2048
-};
-var SETTINGS_COLL = "settings";
-var SETTINGS_ID = "owner";
-var SWITCH_KEY = "ask_enabled";
-var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36";
-var WIKI_UA = "egypt-one-pro-search/1.0 (+https://core.yy01035336255.workers.dev/)";
-var SYSTEM = "\u0623\u062C\u0628 \u0645\u0646 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u0645\u0631\u0641\u0642\u0629 \u0628\u0633 (\u0641\u064A\u0647\u0627 \u0645\u0642\u062A\u0637\u0641 \u0648\u0646\u0635 \u0627\u0644\u0635\u0641\u062D\u0629)\u060C \u0648\u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0627\u0644\u0645\u0635\u0631\u064A \u0627\u0644\u0648\u0627\u0636\u062D \u0645\u0646 \u063A\u064A\u0631 \u0645\u0642\u062F\u0645\u0627\u062A. \u0643\u0644 \u0645\u0639\u0644\u0648\u0645\u0629 \u062C\u0646\u0628\u0647\u0627 \u0631\u0642\u0645 \u0645\u0635\u062F\u0631\u0647\u0627 \u0628\u0627\u0644\u0634\u0643\u0644 [1] \u0623\u0648 [2]. \u0644\u0648 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0645\u0634 \u0643\u0641\u0627\u064A\u0629\u060C \u0642\u0648\u0644 \u0643\u062F\u0647 \u0641\u064A \u0633\u0637\u0631 \u0648\u0627\u062D\u062F \u0628\u062F\u0644 \u0645\u0627 \u062A\u062E\u0645\u0651\u0646. \u062E\u0644\u064A\u0643 \u0645\u062E\u062A\u0635\u0631 \u0648\u0645\u0631\u062A\u0651\u0628 \u0641\u064A \u0646\u0642\u0627\u0637 \u0644\u0648 \u0627\u0644\u0633\u0624\u0627\u0644 \u0645\u062D\u062A\u0627\u062C \u0643\u062F\u0647.";
-function clean(text2) {
-  return String(text2 || "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-}
-function decodeUrl(href) {
-  try {
-    const url = new URL(href, "https://duckduckgo.com");
-    const target = url.searchParams.get("uddg");
-    if (target) return decodeURIComponent(target);
-    return url.toString();
-  } catch {
-    return href;
-  }
-}
-function parseDdg(html3, max) {
-  const results = [];
-  const snippets = [];
-  const snippetRe = /<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
-  let match;
-  while ((match = snippetRe.exec(html3)) && snippets.length < max * 2) {
-    snippets.push(clean(match[1]));
-  }
-  const blockRe = /<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-  let index = 0;
-  while ((match = blockRe.exec(html3)) && results.length < max) {
-    const url = decodeUrl(match[1]);
-    const title = clean(match[2]);
-    if (!title || !/^https?:/i.test(url)) continue;
-    results.push({ title, url, snippet: snippets[index] || "" });
-    index += 1;
-  }
-  return results;
-}
-async function ddg(query, max, news) {
-  const target = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query) + "&kl=eg-ar" + (news ? "&df=w" : "");
-  const response = await fetch(target, {
-    headers: {
-      "User-Agent": UA,
-      Accept: "text/html,application/xhtml+xml",
-      "Accept-Language": "ar,en;q=0.8"
-    },
-    cf: { cacheTtl: ASK_LIMITS.cacheSeconds, cacheEverything: true }
-  });
-  const html3 = await response.text();
-  if (!response.ok || html3.indexOf("result__a") === -1) return [];
-  return parseDdg(html3, max);
-}
-async function wiki(query, max, lang) {
-  const url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(query) + "&srlimit=" + max + "&format=json&origin=*";
-  const response = await fetch(url, { headers: { "User-Agent": WIKI_UA } });
-  const data = await response.json();
-  const list = data && data.query && data.query.search || [];
-  return list.map((item) => ({
-    title: item.title,
-    url: "https://" + lang + ".wikipedia.org/wiki/" + encodeURIComponent(String(item.title).replace(/ /g, "_")),
-    snippet: clean(item.snippet || "")
-  }));
-}
-function htmlToText(html3) {
-  return String(html3 || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<noscript[\s\S]*?<\/noscript>/gi, " ").replace(/<nav[\s\S]*?<\/nav>/gi, " ").replace(/<header[\s\S]*?<\/header>/gi, " ").replace(/<footer[\s\S]*?<\/footer>/gi, " ").replace(/<aside[\s\S]*?<\/aside>/gi, " ").replace(/<form[\s\S]*?<\/form>/gi, " ").replace(/<svg[\s\S]*?<\/svg>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-}
-function allowedUrl(raw) {
-  let url;
-  try {
-    url = new URL(String(raw || ""));
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-  const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    const p = host.split(".").map(Number);
-    const priv = p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] === 169 && p[1] === 254 || p[0] === 172 && p[1] >= 16 && p[1] <= 31 || p[0] === 192 && p[1] === 168;
-    if (priv) return null;
-  }
-  return url.toString();
-}
-function wikiSummaryUrl(url) {
-  const host = url.hostname.toLowerCase();
-  const match = host.match(/^([a-z-]+)\.(m\.)?wikipedia\.org$/);
-  if (!match || url.pathname.indexOf("/wiki/") !== 0) return null;
-  return "https://" + match[1] + ".wikipedia.org/api/rest_v1/page/summary/" + url.pathname.slice(6);
-}
-async function pageText(rawUrl) {
-  const url = allowedUrl(rawUrl);
-  if (!url) return "";
-  const summary = wikiSummaryUrl(new URL(url));
-  if (summary) {
-    const controller0 = new AbortController();
-    const timer0 = setTimeout(() => controller0.abort(), ASK_LIMITS.pageTimeoutMs);
-    try {
-      const res = await fetch(summary, {
-        signal: controller0.signal,
-        headers: { "User-Agent": WIKI_UA, Accept: "application/json" }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const extract = String(data && data.extract || "").trim();
-        if (extract.length >= 200) return extract.slice(0, ASK_LIMITS.pageChars);
-      }
-    } catch {
-    } finally {
-      clearTimeout(timer0);
-    }
-  }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ASK_LIMITS.pageTimeoutMs);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      redirect: "follow",
-      headers: { "User-Agent": UA, Accept: "text/html,text/plain;q=0.8" }
-    });
-    if (!res.ok) return "";
-    const type = String(res.headers.get("content-type") || "");
-    if (type && type.indexOf("html") === -1 && type.indexOf("text/plain") === -1) return "";
-    const html3 = (await res.text()).slice(0, ASK_LIMITS.pageMaxBytes);
-    const text2 = htmlToText(html3);
-    return text2.length < 200 ? "" : text2.slice(0, ASK_LIMITS.pageChars);
-  } catch {
-    return "";
-  } finally {
-    clearTimeout(timer);
-  }
-}
-async function cacheRead(key) {
-  try {
-    const store = globalThis.caches;
-    if (!store || !store.default) return null;
-    const res = await store.default.match(new Request("https://cache.local/" + key));
-    if (!res) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-async function cacheWrite(key, value) {
-  try {
-    const store = globalThis.caches;
-    if (!store || !store.default) return;
-    await store.default.put(
-      new Request("https://cache.local/" + key),
-      new Response(JSON.stringify(value), {
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "max-age=" + ASK_LIMITS.cacheSeconds
-        }
-      })
-    );
-  } catch {
-  }
-}
-async function readSwitch(env) {
-  try {
-    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
-    const row = docToRow(doc) || {};
-    const data = row && row.data || {};
-    return data[SWITCH_KEY] === true;
-  } catch {
-    return false;
-  }
-}
-async function writeSwitch(env, enabled) {
-  let row = {};
-  try {
-    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
-    row = docToRow(doc) || {};
-  } catch {
-    row = {};
-  }
-  const data = Object.assign({}, row && row.data || {}, { [SWITCH_KEY]: enabled });
-  const next = Object.assign({}, row, { data, updated_at: nowISO() });
-  delete next.id;
-  await putDoc(env, SETTINGS_COLL, SETTINGS_ID, next);
-}
-async function switchRoute(req, env, ctx, sub) {
-  const user = ctx && ctx.user;
-  if (!user) return json({ error: "sign_in_required" }, 401);
-  const owner = String(env.OWNER_EMAIL || "").trim().toLowerCase();
-  const email = String(user && user.email || "").trim().toLowerCase();
-  if (!owner || email !== owner) return json({ error: "owner_only" }, 403);
-  if (sub === "status") return json({ ok: true, enabled: await readSwitch(env) });
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const body = await readJson(req);
-  const enabled = body.enabled === true;
-  await writeSwitch(env, enabled);
-  return json({ ok: true, enabled });
-}
-async function webSearch(query, max, news = false) {
-  const key = "search:" + (news ? "n:" : "w:") + max + ":" + query;
-  const cached2 = await cacheRead(key);
-  if (cached2) return cached2;
-  let results = [];
-  let engine = "";
-  try {
-    results = await ddg(query, max, news);
-    if (results.length) engine = "duckduckgo";
-  } catch {
-    results = [];
-  }
-  if (!results.length) {
-    try {
-      results = await wiki(query, max, "ar");
-      if (results.length) engine = "wikipedia-ar";
-    } catch {
-      results = [];
-    }
-  }
-  if (!results.length) {
-    try {
-      results = await wiki(query, max, "en");
-      if (results.length) engine = "wikipedia-en";
-    } catch {
-      results = [];
-    }
-  }
-  const out = { ok: results.length > 0, engine: engine || "none", results };
-  if (out.ok) await cacheWrite(key, out);
-  return out;
-}
-function limited(retryAfter, body, status = 429) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, content-type",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Content-Type": "application/json; charset=utf-8",
-      "Retry-After": String(retryAfter),
-      "Cache-Control": "no-store"
-    }
-  });
-}
-async function overIp(env, ip) {
-  const v = await hit(env, {
-    scope: "ask_ip",
-    id: ip,
-    windowSec: 3600,
-    max: ASK_LIMITS.perIpPerHour
-  });
-  if (v.degraded) {
-    return limited(60, {
-      error: "limit_unavailable",
-      message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u0629."
-    }, 503);
-  }
-  if (!v.allowed) {
-    return limited(v.retryAfter, {
-      error: "ip_limit",
-      message: "\u0648\u0635\u0644\u062A \u062D\u062F " + ASK_LIMITS.perIpPerHour + " \u0633\u0624\u0627\u0644 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629. \u062C\u0631\u0651\u0628 \u0628\u0639\u062F " + Math.ceil(v.retryAfter / 60) + " \u062F\u0642\u064A\u0642\u0629.",
-      retry_after: v.retryAfter
-    });
-  }
-  return null;
-}
-async function overDaily(env) {
-  const cap = Number(env.ASK_DAILY_TOTAL || ASK_LIMITS.dailyTotal);
-  const v = await hit(env, {
-    scope: "ask_day",
-    id: "platform",
-    windowSec: 86400,
-    max: cap
-  });
-  if (v.degraded) {
-    return limited(60, {
-      error: "limit_unavailable",
-      message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u0629."
-    }, 503);
-  }
-  if (!v.allowed) {
-    return limited(v.retryAfter, {
-      error: "daily_cap",
-      message: "\u062E\u0644\u0635 \u062D\u062F \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629 (" + cap + " \u0633\u0624\u0627\u0644). \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0647\u064A\u0631\u062C\u0639 \u064A\u0634\u062A\u063A\u0644 \u0628\u0643\u0631\u0629.",
-      retry_after: v.retryAfter
-    });
-  }
-  return null;
-}
-async function searchRoute(req, env, ctx, url) {
-  if (req.method !== "GET" && req.method !== "POST") {
-    return json({ error: "method_not_allowed" }, 405);
-  }
-  let query = String(url.searchParams.get("q") || "").trim();
-  let max = Number(url.searchParams.get("max") || 0);
-  if (!query && req.method === "POST") {
-    const body = await readJson(req);
-    query = String(body.q || body.query || "").trim();
-    if (!max) max = Number(body.max || 0);
-  }
-  if (!query) return json({ error: "query_required" }, 400);
-  if (query.length > ASK_LIMITS.maxQuestion) {
-    return json({ error: "query_too_long", max: ASK_LIMITS.maxQuestion }, 400);
-  }
-  const v = await hit(env, {
-    scope: "search_ip",
-    id: ctx.ip || clientIp(req),
-    windowSec: 60,
-    max: ASK_LIMITS.searchPerIpPerMinute
-  });
-  if (!v.degraded && !v.allowed) {
-    return limited(v.retryAfter, {
-      error: "rate_limited",
-      message: "\u0628\u062D\u062B \u0643\u062A\u064A\u0631 \u0641\u064A \u0648\u0642\u062A \u0642\u0635\u064A\u0631 \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629.",
-      retry_after: v.retryAfter
-    });
-  }
-  const limit = Math.max(1, Math.min(ASK_LIMITS.maxSourcesDeep, max || ASK_LIMITS.maxSourcesFast));
-  const found = await webSearch(query, limit);
-  return json({
-    ok: found.ok,
-    query,
-    engine: found.engine,
-    count: found.results.length,
-    results: found.results
-  });
-}
-async function askRoute(req, env, ctx, deps) {
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const body = await readJson(req);
-  const question = String(body.question || body.q || "").trim();
-  if (question.length < 2) return json({ error: "question_required" }, 400);
-  if (question.length > ASK_LIMITS.maxQuestion) {
-    return json({ error: "question_too_long", max: ASK_LIMITS.maxQuestion }, 400);
-  }
-  const mode = String(body.mode || "");
-  const source = String(body.source || "");
-  const deep = mode.indexOf("\u0645\u0639\u0645\u0651\u0642") !== -1;
-  const news = source.indexOf("\u0623\u062E\u0628\u0627\u0631") !== -1;
-  const ipBlocked = await overIp(env, ctx.ip || clientIp(req));
-  if (ipBlocked) return ipBlocked;
-  const dayBlocked = await overDaily(env);
-  if (dayBlocked) return dayBlocked;
-  const started = Date.now();
-  const max = deep ? ASK_LIMITS.maxSourcesDeep : ASK_LIMITS.maxSourcesFast;
-  const found = await webSearch(question, max, news);
-  if (!found.ok) {
-    return json({
-      ok: true,
-      answer: "\u0645\u0641\u064A\u0634 \u0646\u062A\u0627\u064A\u062C \u0644\u0644\u0628\u062D\u062B \u062F\u0647. \u062C\u0631\u0651\u0628 \u062A\u0635\u064A\u063A \u0627\u0644\u0633\u0624\u0627\u0644 \u0628\u0634\u0643\u0644 \u062A\u0627\u0646\u064A.",
-      sources: [],
-      engine: found.engine,
-      took_ms: Date.now() - started
-    });
-  }
-  const candidates2 = [];
-  for (const uid of [String(env.OWNER_APP_UID || "").trim(), String(env.WORKER_UID || "").trim()]) {
-    if (uid) {
-      candidates2.push({ uid, email: String(env.OWNER_EMAIL || ""), name: "Egypt One Pro", kind: "member" });
-    }
-  }
-  candidates2.push({ uid: "public-ask", email: "", name: "Egypt One Pro", kind: "member" });
-  let pick2 = null;
-  let provider = "";
-  let caller2 = candidates2[candidates2.length - 1];
-  for (const who of candidates2) {
-    for (const name of ASK_LIMITS.providers) {
-      const candidate = await deps.pickToken(env, who, name);
-      if (candidate) {
-        pick2 = candidate;
-        provider = name;
-        caller2 = who;
-        break;
-      }
-    }
-    if (pick2) break;
-  }
-  if (!pick2) {
-    return json({
-      error: "no_model_key",
-      message: "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D \u0645\u0648\u062F\u064A\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u0643\u0644\u0651\u0645 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629."
-    }, 503);
-  }
-  const pages = await Promise.all(
-    found.results.slice(0, ASK_LIMITS.maxPages).map((item) => pageText(item.url))
-  );
-  let pagesRead = 0;
-  let context = "";
-  const sources = [];
-  found.results.forEach((item, i) => {
-    const page = pages[i] || "";
-    if (page) pagesRead += 1;
-    const body2 = page || item.snippet.slice(0, ASK_LIMITS.maxSnippet);
-    const head = "[" + (i + 1) + "] " + item.title + "\n" + item.url + "\n";
-    const room = ASK_LIMITS.maxContext - context.length - head.length - 2;
-    if (room < 200) return;
-    context += head + body2.slice(0, room) + "\n\n";
-    sources.push(item);
-  });
-  const prompt = "\u0627\u0644\u0645\u0635\u0627\u062F\u0631:\n" + context + "\n\u0627\u0644\u0633\u0624\u0627\u0644: " + question + (deep ? "\n\n\u0627\u0644\u0645\u0637\u0644\u0648\u0628: \u0625\u062C\u0627\u0628\u0629 \u0645\u0641\u0635\u0651\u0644\u0629 \u0641\u064A \u0646\u0642\u0627\u0637\u060C \u0648\u0627\u0630\u0643\u0631 \u0631\u0642\u0645 \u0627\u0644\u0645\u0635\u062F\u0631 \u062C\u0646\u0628 \u0643\u0644 \u0646\u0642\u0637\u0629." : "");
-  const answer = await deps.callModel(provider, pick2.secret, {
-    prompt,
-    system: SYSTEM,
-    model: "",
-    maxTokens: ASK_LIMITS.maxTokens
-  });
-  if (!answer.ok) {
-    try {
-      await deps.recordUsage(env, pick2, caller2, {
-        model: answer.model || "",
-        charsIn: prompt.length + SYSTEM.length,
-        charsOut: 0,
-        ok: false
-      });
-    } catch {
-    }
-    return json({
-      error: "model_error",
-      status: answer.status,
-      message: answer.message || "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A."
-    }, answer.status === 429 ? 429 : 502);
-  }
-  try {
-    await deps.recordUsage(env, pick2, caller2, {
-      model: answer.model || "",
-      charsIn: prompt.length + SYSTEM.length,
-      charsOut: answer.text.length,
-      ok: true
-    });
-  } catch {
-  }
-  return json({
-    ok: true,
-    answer: answer.text,
-    sources: sources.map((s) => ({ title: s.title, url: s.url })),
-    engine: found.engine,
-    model: answer.model || "",
-    pages_read: pagesRead,
-    context_chars: context.length,
-    took_ms: Date.now() - started
-  });
-}
-async function ask(req, env, ctx, deps) {
-  const url = new URL(req.url);
-  const parts2 = url.pathname.replace(/^\/+/, "").split("/");
-  const which = parts2[1] || "";
-  const sub = parts2[2] || "";
-  if (req.method === "OPTIONS") return preflight();
-  if (which === "ask" && (sub === "status" || sub === "switch")) {
-    return await switchRoute(req, env, ctx, sub);
-  }
-  if (!await readSwitch(env)) {
-    return json({
-      error: "service_off",
-      message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0648\u0642\u0648\u0641\u0629 \u0645\u0624\u0642\u062A\u064B\u0627."
-    }, 503);
-  }
-  if (which === "search") return await searchRoute(req, env, ctx, url);
-  if (which === "ask") return await askRoute(req, env, ctx, deps);
-  return json({ error: "not_found" }, 404);
-}
-
 // workers/core/token-core.ts
 var PROVIDERS2 = [
   { id: "gemini", name: "Google Gemini", model: true, hint: "AIza\u2026" },
@@ -47444,25 +47275,6 @@ async function bumpAccessUse(env, row) {
 }
 function bearerOf(req) {
   return (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-}
-async function callerKeyScopes(env, req) {
-  const bearer = bearerOf(req);
-  if (!bearer) return { label: "", scopes: [], expires_at: "", kind: "none" };
-  if (isDeviceTokenShape(bearer)) {
-    const found = await resolveDeviceRow(env, bearer);
-    const row = found.row || null;
-    if (!row) return { label: "", scopes: [], expires_at: "", kind: "device" };
-    return {
-      label: String(row.label || ""),
-      scopes: Array.isArray(row.scopes) ? row.scopes.map((value) => String(value || "")) : [],
-      expires_at: String(row.expires_at || ""),
-      kind: "device"
-    };
-  }
-  if (isAccessTokenShape(bearer)) {
-    return { label: "\u062A\u0648\u0643\u0646 \u0648\u0635\u0648\u0644", scopes: [ALL_SCOPES], expires_at: "", kind: "access" };
-  }
-  return { label: "", scopes: [], expires_at: "", kind: "none" };
 }
 function accessIndexId(hash) {
   return "h_" + String(hash || "").slice(0, 60);
@@ -48555,1345 +48367,6 @@ async function tokensRoute(req, env, url) {
   return json({ error: "not_found", action }, 404);
 }
 
-// workers/core/vision.ts
-var VISION_LIMITS = {
-  /* الحد اليومي لكل مستخدم — الرقم ده هو اللي بيظهر على الأداة */
-  perUserPerDay: 20,
-  /* سقف المنصة كلها في اليوم (مفتاح المنصة مجاني) */
-  platformPerDay: 300,
-  /* منع الطرق السريع: ٤ تحويلات في الدقيقة */
-  perUserPerMinute: 4,
-  /* أقصى حجم للصورة بعد التصغير على الجهاز */
-  maxImageBytes: 4 * 1024 * 1024,
-  maxHint: 400,
-  maxTokens: 16384,
-  timeoutMs: 75e3
-};
-var VISION_MODELS = ["gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
-var IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
-var VISION_SYSTEM = [
-  "\u0627\u0646\u062A \u0628\u062A\u062D\u0648\u0651\u0644 \u0635\u0648\u0631\u0629 \u062A\u0635\u0645\u064A\u0645 \u0623\u0648 \u0633\u0643\u0631\u064A\u0646 \u0634\u0648\u062A \u0625\u0644\u0649 \u0643\u0648\u062F HTML \u0634\u063A\u0627\u0644.",
-  "\u0631\u062C\u0651\u0639 \u0645\u0644\u0641 HTML \u0648\u0627\u062D\u062F \u0628\u0633: \u064A\u0628\u062F\u0623 \u0628\u0640<!doctype html> \u0648\u064A\u0646\u062A\u0647\u064A \u0628\u0640</html>.",
-  "CSS \u062C\u0648\u0647 <style> \u0648JavaScript \u062C\u0648\u0647 <script> \u2014 \u0645\u0641\u064A\u0634 \u0645\u0644\u0641\u0627\u062A \u062E\u0627\u0631\u062C\u064A\u0629 \u0648\u0645\u0641\u064A\u0634 \u0645\u0643\u062A\u0628\u0627\u062A \u0645\u0646 CDN \u0648\u0645\u0641\u064A\u0634 \u0635\u0648\u0631 \u0645\u0646 \u0627\u0644\u0646\u062A.",
-  "\u0627\u0633\u062A\u062E\u062F\u0645 \u0625\u064A\u0645\u0648\u062C\u064A \u0623\u0648 SVG \u062C\u0648\u0647 \u0627\u0644\u0645\u0644\u0641 \u0628\u062F\u0644 \u0623\u064A \u0635\u0648\u0631\u0629 \u062E\u0627\u0631\u062C\u064A\u0629.",
-  "\u0642\u0644\u0651\u062F \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0632\u064A \u0645\u0627 \u0647\u0648: \u0646\u0641\u0633 \u0627\u0644\u062A\u0631\u062A\u064A\u0628\u060C \u0646\u0641\u0633 \u0627\u0644\u0623\u0644\u0648\u0627\u0646\u060C \u0646\u0641\u0633 \u0627\u0644\u0646\u0635\u0648\u0635\u060C \u0646\u0641\u0633 \u0627\u0644\u0645\u0633\u0627\u0641\u0627\u062A\u060C \u0648\u0646\u0641\u0633 \u0627\u0644\u0645\u062D\u0627\u0630\u0627\u0629.",
-  "\u0644\u0648 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0639\u0631\u0628\u064A \u0627\u0643\u062A\u0628\u0647 RTL \u0648\u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0632\u064A \u0645\u0627 \u0647\u0648 \u0645\u0643\u062A\u0648\u0628 \u0628\u0627\u0644\u062D\u0631\u0641.",
-  "\u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0643\u0644\u0647\u0627 \u0644\u0627\u062A\u064A\u0646\u064A\u0629 (0-9) \u0645\u0634 \u0639\u0631\u0628\u064A\u0629-\u0647\u0646\u062F\u064A\u0629.",
-  "\u062E\u0644\u0651\u064A\u0647 \u0645\u0648\u0628\u0627\u064A\u0644 \u0623\u0648\u0644\u0627\u064B \u0648\u064A\u0634\u062A\u063A\u0644 \u0639\u0644\u0649 \u0634\u0627\u0634\u0629 360 \u0628\u0643\u0633\u0644.",
-  "\u0623\u064A \u0632\u0631\u0627\u0631 \u0623\u0648 \u0644\u064A\u0646\u0643 \u0641\u064A \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0644\u0627\u0632\u0645 \u064A\u0634\u062A\u063A\u0644 \u0641\u0639\u0644\u064B\u0627 \u0623\u0648 \u064A\u062A\u0634\u0627\u0644 \u2014 \u0645\u0641\u064A\u0634 \u0639\u0646\u0635\u0631 \u0628\u0644\u0627 \u0648\u0638\u064A\u0641\u0629.",
-  "\u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0634\u0631\u062D \u062D\u0648\u0627\u0644\u064A\u0646 \u0627\u0644\u0643\u0648\u062F \u0648\u0645\u0646 \u063A\u064A\u0631 ```."
-].join(" ");
-function buildPrompt(hint) {
-  const extra = String(hint || "").trim().slice(0, VISION_LIMITS.maxHint);
-  const lines4 = [
-    "\u062D\u0648\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u062F\u064A \u0644\u0635\u0641\u062D\u0629 HTML \u0648\u0627\u062D\u062F\u0629 \u0643\u0627\u0645\u0644\u0629 \u0628\u0646\u0641\u0633 \u0627\u0644\u0634\u0643\u0644.",
-    "\u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 \u0635\u0641\u062D\u0629 \u0643\u0627\u0645\u0644\u0629 \u062A\u0634\u062A\u063A\u0644 \u0644\u0645\u0627 \u062A\u0641\u062A\u062D \u0644\u0648\u062D\u062F\u0647\u0627 \u0641\u064A \u0627\u0644\u0645\u062A\u0635\u0641\u062D."
-  ];
-  if (extra) lines4.push("\u0645\u0644\u0627\u062D\u0638\u0629 \u0645\u0646 \u0635\u0627\u062D\u0628 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0644\u0627\u0632\u0645 \u062A\u0644\u062A\u0632\u0645 \u0628\u064A\u0647\u0627: " + extra);
-  return lines4.join("\n");
-}
-function parseDataUrl(value) {
-  const raw = String(value || "").replace(/\s+/g, "");
-  if (!raw) return null;
-  const match = raw.match(/^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i);
-  if (!match) return null;
-  const mime = String(match[1]).toLowerCase();
-  if (IMAGE_MIMES.indexOf(mime) === -1) return null;
-  const b6411 = match[2];
-  if (!b6411) return null;
-  return { mime, b64: b6411 };
-}
-function bytesOfBase64(b6411) {
-  const clean2 = String(b6411 || "").replace(/=+$/, "");
-  return Math.floor(clean2.length * 3 / 4);
-}
-function extractCode(text2) {
-  let out = String(text2 || "").trim();
-  if (!out) return "";
-  out = out.replace(/^```(?:html|HTML)?\s*/i, "").replace(/```\s*$/i, "").trim();
-  const lower = out.toLowerCase();
-  const start = lower.indexOf("<!doctype");
-  const startHtml = lower.indexOf("<html");
-  let from = -1;
-  if (start > -1) from = start;
-  else if (startHtml > -1) from = startHtml;
-  else {
-    const any = out.indexOf("<");
-    from = any > -1 ? any : -1;
-  }
-  if (from > 0) out = out.slice(from);
-  const endTag = out.toLowerCase().lastIndexOf("</html>");
-  if (endTag > -1) out = out.slice(0, endTag + 7);
-  return out.trim();
-}
-function isUsableCode(code) {
-  const value = String(code || "").toLowerCase();
-  return value.length > 120 && value.indexOf("<html") > -1 && value.indexOf("</html>") > -1;
-}
-function limitView(count, limit, resetIn) {
-  const used = Math.max(0, Math.min(limit, Number(count) || 0));
-  return {
-    limit,
-    used,
-    remaining: Math.max(0, limit - used),
-    reset_in_seconds: Math.max(1, Math.round(Number(resetIn) || 1))
-  };
-}
-function tooManyDaily(limit, resetIn) {
-  const minutes = Math.max(1, Math.round(resetIn / 60));
-  return json({
-    error: "daily_limit",
-    message: "\u062E\u0644\u0635 \u062D\u062F\u0643 \u0627\u0644\u064A\u0648\u0645\u064A: " + limit + " \u0635\u0648\u0631\u0629 \u0641\u064A \u0627\u0644\u064A\u0648\u0645. \u0628\u064A\u0631\u062C\u0639 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u062D\u0648\u0627\u0644\u064A " + minutes + " \u062F\u0642\u064A\u0642\u0629 (12 \u0628\u0627\u0644\u0644\u064A\u0644 UTC).",
-    hint: "\u0627\u0644\u062D\u062F \u0628\u064A\u062A\u062C\u062F\u062F \u0644\u0648\u062D\u062F\u0647 \u2014 \u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u062A\u0639\u0645\u0644\u0647\u0627. \u0644\u0648 \u0645\u0633\u062A\u0639\u062C\u0644 \u0627\u0633\u062A\u0646\u0649 \u0627\u0644\u0645\u0639\u0627\u062F \u0623\u0648 \u062C\u0631\u0651\u0628 \u0628\u0643\u0631\u0629.",
-    retryable: true,
-    limit,
-    remaining: 0,
-    reset_in_seconds: Math.round(resetIn)
-  }, 429);
-}
-async function callGeminiVision(key, model, mime, b6411, prompt) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), VISION_LIMITS.timeoutMs);
-  try {
-    const payload = {
-      contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b6411 } }] }],
-      systemInstruction: { parts: [{ text: VISION_SYSTEM }] },
-      generationConfig: { temperature: 0.15, maxOutputTokens: VISION_LIMITS.maxTokens }
-    };
-    const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl.signal }
-    );
-    const raw = await res.text();
-    let data = null;
-    try {
-      data = raw ? JSON.parse(raw) : null;
-    } catch {
-      data = null;
-    }
-    if (!res.ok) {
-      const msg = data && data.error && data.error.message || "HTTP " + res.status;
-      return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
-    }
-    const cand = data && data.candidates && data.candidates[0];
-    const text2 = (cand && cand.content && cand.content.parts || []).map((part) => String(part.text || "")).join("");
-    if (!text2) {
-      const why = String(cand && cand.finishReason || data && data.promptFeedback && data.promptFeedback.blockReason || "empty");
-      return { ok: false, status: 502, message: "\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 (" + why + ")", text: "", model };
-    }
-    return { ok: true, status: 200, text: text2, model };
-  } catch (error) {
-    const aborted = !!(error && (error.name === "AbortError" || /abort/i.test(String(error.message || ""))));
-    return {
-      ok: false,
-      status: aborted ? 504 : 0,
-      timedOut: aborted,
-      message: aborted ? "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634 \u0641\u064A \u0627\u0644\u0648\u0642\u062A \u0627\u0644\u0645\u0633\u0645\u0648\u062D" : "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0644",
-      text: "",
-      model
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-function shouldTryNextModel(answer) {
-  if (answer.ok) return false;
-  if (answer.status === 404) return true;
-  return /not found|is not supported|unsupported|does not exist|not available/i.test(String(answer.message || ""));
-}
-function describeFailure(answer) {
-  const status = Number(answer.status) || 0;
-  const raw = String(answer.message || "");
-  if (status === 429) {
-    return {
-      message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628 \u0644\u0623\u0646 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0628\u062A\u0627\u0639\u0647 \u062E\u0644\u0635 \u062F\u0644\u0648\u0642\u062A\u064A",
-      hint: "\u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u2014 \u0627\u0644\u062D\u062F \u0628\u064A\u0631\u062C\u0639 \u0628\u0633\u0631\u0639\u0629.",
-      retryable: true,
-      httpStatus: 429
-    };
-  }
-  if (status === 401 || status === 403 || /api[\s_-]?key|permission|unauthorized|invalid authentication/i.test(raw)) {
-    return {
-      message: "\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0646\u0635\u0629 \u0645\u0631\u0641\u0648\u0636 \u0645\u0646 \u0627\u0644\u0645\u0632\u0648\u0651\u062F",
-      hint: "\u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643 \u2014 \u0644\u0627\u0632\u0645 \u0645\u0641\u062A\u0627\u062D Gemini \u064A\u062A\u0638\u0628\u0637 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629.",
-      retryable: false,
-      httpStatus: 502
-    };
-  }
-  if (status === 400) {
-    return {
-      message: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621\u0629 \u0623\u0648 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628",
-      hint: "\u062C\u0631\u0651\u0628 \u0635\u0648\u0631\u0629 \u0623\u0648\u0636\u062D \u0623\u0648 \u0623\u0635\u063A\u0631 (PNG \u0623\u0648 JPG).",
-      retryable: true,
-      httpStatus: 400
-    };
-  }
-  if (status === 504) {
-    return {
-      message: "\u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0643\u0628\u064A\u0631 \u0648\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0623\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062D",
-      hint: "\u062C\u0631\u0651\u0628 \u0635\u0648\u0631\u0629 \u0623\u0628\u0633\u0637 \u0623\u0648 \u0623\u0642\u0644 \u0645\u0633\u0627\u062D\u0629.",
-      retryable: true,
-      httpStatus: 504
-    };
-  }
-  return {
-    message: "\u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u0645\u0627\u062D\u0635\u0644\u0634 \u2014 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u062C\u0639 \u062E\u0637\u0623",
-    hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A. \u0644\u0648 \u0627\u062A\u0643\u0631\u0631\u060C \u0642\u0648\u0644 \u0644\u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641.",
-    retryable: true,
-    httpStatus: 502
-  };
-}
-async function visionRoute(req, env, exec) {
-  if (req.method === "OPTIONS") return preflight();
-  if (req.method !== "GET" && req.method !== "POST") {
-    return json({ error: "method_not_allowed", hint: "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 \u0628\u064A\u0627\u062E\u062F GET \u0623\u0648 POST \u0628\u0633" }, 405);
-  }
-  const found = await resolveCallerDetailed(req, env, exec);
-  if (found.lookup === "quota") {
-    return json({
-      error: "quota_exhausted",
-      message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0644\u0642\u0631\u0627\u0621\u0629 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062E\u0644\u0635 \u2014 \u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u062D\u0633\u0627\u0628\u0643 \u062F\u0644\u0648\u0642\u062A\u064A.",
-      hint: "\u0628\u064A\u0631\u062C\u0639 \u062D\u0648\u0627\u0644\u064A \u0661\u0660 \u0627\u0644\u0635\u0628\u062D \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629. \u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643.",
-      retryable: true
-    }, 503);
-  }
-  if (found.lookup === "failed") {
-    return json({
-      error: "auth_lookup_failed",
-      message: "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u062D\u0633\u0627\u0628\u0643 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629.",
-      retryable: true
-    }, 503);
-  }
-  const caller2 = found.caller;
-  if (!caller2) return json({ error: "sign_in_required", message: "\u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644\u0643 \u0627\u0644\u0623\u0648\u0644 \u0639\u0634\u0627\u0646 \u062A\u0633\u062A\u062E\u062F\u0645 \u0627\u0644\u0623\u062F\u0627\u0629." }, 401);
-  if (caller2.emailVerified !== true) {
-    return json({ error: "email_not_verified", message: "\u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u0628\u062A\u0627\u0639 \u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0634 \u0645\u062A\u0623\u0643\u064E\u0651\u062F \u2014 \u0623\u0643\u0651\u062F\u0647 \u0627\u0644\u0623\u0648\u0644." }, 403);
-  }
-  const ip = clientIp(req);
-  const userDay = await peek(env, { scope: "vision_day", id: caller2.uid, windowSec: 86400, max: VISION_LIMITS.perUserPerDay });
-  if (req.method === "GET") {
-    const platform2 = await peek(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
-    return json({
-      ok: true,
-      limit: VISION_LIMITS.perUserPerDay,
-      used: userDay.count,
-      remaining: Math.max(0, VISION_LIMITS.perUserPerDay - userDay.count),
-      reset_in_seconds: userDay.retryAfter,
-      platform_remaining: Math.max(0, VISION_LIMITS.platformPerDay - platform2.count),
-      models: VISION_MODELS
-    });
-  }
-  const body = await readJson(req);
-  const image = parseDataUrl(body.image);
-  if (!image) {
-    return json({
-      error: "bad_image",
-      message: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0644\u064A \u0648\u0635\u0644 \u0645\u0634 \u0635\u0648\u0631\u0629 PNG \u0623\u0648 JPG \u0623\u0648 WEBP.",
-      hint: "\u0627\u0631\u0641\u0639 \u0635\u0648\u0631\u0629 \u062A\u0627\u0646\u064A\u0629 (\u0633\u0643\u0631\u064A\u0646 \u0634\u0648\u062A \u0623\u0648 \u062A\u0635\u0645\u064A\u0645) \u0648\u062C\u0631\u0651\u0628."
-    }, 400);
-  }
-  const bytes = bytesOfBase64(image.b64);
-  if (bytes > VISION_LIMITS.maxImageBytes) {
-    return json({
-      error: "image_too_large",
-      message: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0643\u0628\u064A\u0631\u0629 \u0623\u0648\u064A \u2014 \u0623\u0642\u0635\u0649 \u062D\u062C\u0645 4 \u0645\u064A\u062C\u0627.",
-      hint: "\u0635\u063A\u0651\u0631\u0647\u0627 \u0634\u0648\u064A\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.",
-      max_bytes: VISION_LIMITS.maxImageBytes
-    }, 413);
-  }
-  if (userDay.count >= VISION_LIMITS.perUserPerDay) return tooManyDaily(VISION_LIMITS.perUserPerDay, userDay.retryAfter);
-  const platform = await peek(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
-  if (platform.count >= VISION_LIMITS.platformPerDay) {
-    return json({
-      error: "platform_limit",
-      message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0644\u0644\u0623\u062F\u0627\u0629 \u0639\u0644\u0649 \u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u062E\u0644\u0635.",
-      hint: "\u0628\u064A\u0631\u062C\u0639 \u0628\u0643\u0631\u0629 \u0644\u0648\u062D\u062F\u0647. \u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u062A\u062F\u0641\u0639\u0647\u0627.",
-      retryable: true,
-      reset_in_seconds: platform.retryAfter
-    }, 503);
-  }
-  const burst = await hit(env, { scope: "vision_min", id: caller2.uid + ":" + ip, windowSec: 60, max: VISION_LIMITS.perUserPerMinute });
-  if (!burst.allowed) {
-    return json({
-      error: "too_fast",
-      message: "\u0628\u062A\u0628\u0639\u062A \u0623\u0633\u0631\u0639 \u0645\u0646 \u0627\u0644\u0644\u0627\u0632\u0645 \u2014 \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629 \u0628\u064A\u0646 \u0643\u0644 \u0635\u0648\u0631\u0629 \u0648\u0627\u0644\u062A\u0627\u0646\u064A\u0629.",
-      hint: "\u0627\u0644\u0623\u062F\u0627\u0629 \u0628\u062A\u0642\u0628\u0644 \u0664 \u062A\u062D\u0648\u064A\u0644\u0627\u062A \u0641\u064A \u0627\u0644\u062F\u0642\u064A\u0642\u0629.",
-      retryable: true,
-      retry_after: burst.retryAfter
-    }, 429);
-  }
-  const pick2 = await pickToken(env, caller2, "gemini");
-  if (!pick2) {
-    return json({
-      error: "no_token",
-      message: "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D Gemini \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629 \u062F\u0644\u0648\u0642\u062A\u064A.",
-      hint: "\u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D\u060C \u0648\u0628\u0639\u062F\u0647\u0627 \u0627\u0644\u0623\u062F\u0627\u0629 \u062A\u0634\u062A\u063A\u0644."
-    }, 409);
-  }
-  const prompt = buildPrompt(body.hint);
-  let answer = { ok: false, status: 0, text: "", model: VISION_MODELS[0] };
-  let tried = 0;
-  for (const model of VISION_MODELS) {
-    answer = await callGeminiVision(pick2.secret, model, image.mime, image.b64, prompt);
-    tried += 1;
-    if (answer.ok || !shouldTryNextModel(answer)) break;
-  }
-  const code = answer.ok ? extractCode(answer.text) : "";
-  const ok2 = answer.ok && isUsableCode(code);
-  await recordUsage(env, pick2, caller2, {
-    model: answer.model,
-    charsIn: prompt.length + Math.round(bytes / 4),
-    charsOut: code.length,
-    ok: ok2
-  });
-  if (!ok2) {
-    if (answer.ok && !isUsableCode(code)) {
-      return json({
-        error: "bad_output",
-        message: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u062C\u0639 \u0643\u0648\u062F \u0645\u0634 \u0643\u0627\u0645\u0644 \u2014 \u0645\u0641\u064A\u0634 \u0635\u0641\u062D\u0629 \u062A\u0634\u062A\u063A\u0644.",
-        hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0623\u0648 \u0635\u0648\u0651\u0631 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0623\u0648\u0636\u062D.",
-        retryable: true
-      }, 502);
-    }
-    const fail4 = describeFailure(answer);
-    return json({
-      error: "model_error",
-      status: answer.status,
-      message: fail4.message,
-      hint: fail4.hint,
-      retryable: fail4.retryable,
-      attempts: tried
-    }, fail4.httpStatus);
-  }
-  const after = await hit(env, { scope: "vision_day", id: caller2.uid, windowSec: 86400, max: VISION_LIMITS.perUserPerDay });
-  await hit(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
-  return json(Object.assign({
-    ok: true,
-    code,
-    model: answer.model,
-    bytes_in: bytes
-  }, limitView(after.count, VISION_LIMITS.perUserPerDay, after.retryAfter)));
-}
-
-// workers/core/public-api.ts
-var API_VERSION = "1.1.0";
-var DEFAULT_PROVIDER = "gemini";
-var DEFAULT_MODEL = {
-  gemini: "gemini-flash-lite-latest",
-  anthropic: "claude-3-5-haiku-latest",
-  openai: "gpt-4o-mini",
-  openrouter: "openai/gpt-4o-mini",
-  groq: "llama-3.3-70b-versatile"
-};
-var IMAGE_MODEL = "gemini-2.5-flash-image";
-var MAX_PROMPT = 8e3;
-var MAX_HTML3 = 9e5;
-var LIMITS = {
-  text: { windowSec: 3600, max: 60, label: "\u0666\u0660 \u0637\u0644\u0628 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  code: { windowSec: 3600, max: 60, label: "\u0666\u0660 \u0637\u0644\u0628 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  image: { windowSec: 3600, max: 20, label: "\u0662\u0660 \u0635\u0648\u0631\u0629 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  search: { windowSec: 3600, max: 60, label: "\u0666\u0660 \u0628\u062D\u062B \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  site: { windowSec: 3600, max: 10, label: "\u0661\u0660 \u0645\u0648\u0627\u0642\u0639 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  vision: { windowSec: 3600, max: 10, label: "\u0661\u0660 \u062A\u062D\u0648\u064A\u0644\u0627\u062A \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  jobs: { windowSec: 3600, max: 30, label: "\u0663\u0660 \u0645\u0647\u0645\u0629 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  automation: { windowSec: 3600, max: 60, label: "\u0666\u0660 \u0637\u0644\u0628 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" },
-  agent: { windowSec: 3600, max: 20, label: "\u0662\u0660 \u0645\u0647\u0645\u0629 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629" }
-};
-var ENDPOINTS = [
-  {
-    id: "text.generate",
-    method: "POST",
-    path: "/v1/text",
-    name: "\u062A\u0648\u0644\u064A\u062F \u0646\u0635",
-    what: "\u0633\u0624\u0627\u0644 \u0623\u0648 \u0637\u0644\u0628 \u2190 \u0646\u0635. \u0628\u064A\u0633\u062A\u062E\u062F\u0645 \u0645\u0648\u062F\u064A\u0644 \u0645\u0646 \u0645\u0641\u0627\u062A\u064A\u062D \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0648\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0634 \u0628\u064A\u0638\u0647\u0631 \u0641\u064A \u0627\u0644\u0631\u062F.",
-    scope: "text.generate",
-    limit: LIMITS.text.label,
-    body: [
-      { key: "prompt", type: "string", required: true, note: "\u0627\u0644\u0633\u0624\u0627\u0644 \u0623\u0648 \u0627\u0644\u0637\u0644\u0628 (\u0623\u0642\u0635\u0649 \u0668\u0660\u0660\u0660 \u062D\u0631\u0641)" },
-      { key: "system", type: "string", note: "\u062A\u0639\u0644\u064A\u0645\u0627\u062A \u0644\u0644\u0646\u0645\u0648\u0630\u062C (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" },
-      { key: "provider", type: "string", note: "gemini (\u0627\u0641\u062A\u0631\u0627\u0636\u064A) \xB7 groq \xB7 openrouter \xB7 openai \xB7 anthropic" },
-      { key: "model", type: "string", note: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0644\u0648 \u0639\u0627\u064A\u0632 \u0645\u0648\u062F\u064A\u0644 \u0645\u0639\u064A\u0651\u0646" },
-      { key: "max_tokens", type: "number", note: "\u0623\u0642\u0635\u0649 \u0637\u0648\u0644 \u0644\u0644\u0631\u062F (\u0627\u0641\u062A\u0631\u0627\u0636\u064A \u0661\u0660\u0662\u0664\u060C \u0648\u0623\u0642\u0635\u0649 \u0664\u0660\u0669\u0666)" }
-    ],
-    example: { prompt: "\u0627\u0643\u062A\u0628 \u0663 \u0639\u0646\u0627\u0648\u064A\u0646 \u0642\u0635\u064A\u0631\u0629 \u0644\u0645\u0642\u0627\u0644 \u0639\u0646 \u0627\u0644\u0642\u0647\u0648\u0629 \u0627\u0644\u0645\u0635\u0631\u064A\u0629" },
-    reply: { ok: true, provider: "gemini", model: "gemini-flash-lite-latest", text: "\u0661. \u2026", chars: 42 }
-  },
-  {
-    id: "code.generate",
-    method: "POST",
-    path: "/v1/code",
-    name: "\u062A\u0648\u0644\u064A\u062F \u0643\u0648\u062F",
-    what: "\u0648\u0635\u0641 \u0628\u0631\u0646\u0627\u0645\u062C \u2190 \u0643\u0648\u062F \u062C\u0627\u0647\u0632. \u0628\u064A\u0631\u062C\u0639 \u0627\u0644\u0643\u0648\u062F \u0644\u0648\u062D\u062F\u0647 \u0641\u064A code\u060C \u0648\u0645\u0639\u0627\u0647 \u0627\u0644\u0646\u0635 \u0627\u0644\u0643\u0627\u0645\u0644.",
-    scope: "code.generate",
-    limit: LIMITS.code.label,
-    body: [
-      { key: "prompt", type: "string", required: true, note: "\u0627\u0644\u0628\u0631\u0646\u0627\u0645\u062C \u0627\u0644\u0645\u0637\u0644\u0648\u0628: \u0625\u064A\u0647 \u0627\u0644\u0644\u064A \u0628\u064A\u0639\u0645\u0644\u0647 \u0648\u0628\u0623\u064A \u0644\u063A\u0629" },
-      { key: "language", type: "string", note: "html \xB7 js \xB7 python \xB7 php \u2026 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" },
-      { key: "system", type: "string", note: "\u062A\u0639\u0644\u064A\u0645\u0627\u062A \u0625\u0636\u0627\u0641\u064A\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" },
-      { key: "max_tokens", type: "number", note: "\u0623\u0642\u0635\u0649 \u0637\u0648\u0644 \u0644\u0644\u0631\u062F (\u0627\u0641\u062A\u0631\u0627\u0636\u064A \u0662\u0660\u0664\u0668)" }
-    ],
-    example: { prompt: "\u0635\u0641\u062D\u0629 HTML \u0641\u064A\u0647\u0627 \u0622\u0644\u0629 \u062D\u0627\u0633\u0628\u0629 \u0628\u0633\u064A\u0637\u0629", language: "html" },
-    reply: { ok: true, language: "html", code: "<!doctype html>\u2026", text: "\u2026", chars: 900 }
-  },
-  {
-    id: "image.generate",
-    method: "POST",
-    path: "/v1/image",
-    name: "\u062A\u0648\u0644\u064A\u062F \u0635\u0648\u0631\u0629",
-    what: "\u0648\u0635\u0641 \u2190 \u0635\u0648\u0631\u0629. \u0627\u0644\u0635\u0648\u0631\u0629 \u0628\u062A\u0631\u062C\u0639 base64 \u062C\u0648\u0647 \u0627\u0644\u0631\u062F\u060C \u0648\u0645\u0639\u0627\u0647\u0627 data_url \u062C\u0627\u0647\u0632 \u0644\u0644\u0639\u0631\u0636. \u0627\u0644\u0648\u0635\u0641 \u0627\u0644\u0639\u0631\u0628\u064A \u0628\u064A\u062A\u0631\u062C\u0645 \u0644\u0625\u0646\u062C\u0644\u064A\u0632\u064A \u0627\u0644\u0623\u0648\u0644 (\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0627\u0628\u064A\u0641\u0647\u0645\u0634 \u0639\u0631\u0628\u064A).",
-    scope: "image.generate",
-    limit: LIMITS.image.label,
-    body: [
-      { key: "prompt", type: "string", required: true, note: "\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629 (\u0623\u0642\u0635\u0649 \u0662\u0660\u0660\u0660 \u062D\u0631\u0641)" },
-      { key: "model", type: "string", note: "\u0633\u064A\u0628\u0647 \u0641\u0627\u0636\u064A \u2014 \u0627\u0644\u0645\u0648\u0644\u0651\u062F \u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A @cf/black-forest-labs/flux-1-schnell" }
-    ],
-    example: { prompt: "\u0644\u0648\u062C\u0648 \u0628\u0633\u064A\u0637 \u0644\u0645\u0642\u0647\u0649 \u0645\u0635\u0631\u064A\u060C \u0644\u0648\u0646 \u0628\u0646\u064A \u0648\u0623\u0628\u064A\u0636\u060C \u062E\u0644\u0641\u064A\u0629 \u0628\u064A\u0636\u0627\u0621" },
-    reply: { ok: true, model: "@cf/black-forest-labs/flux-1-schnell", mime_type: "image/jpeg", bytes: 147295, prompt_used: "minimal logo for an Egyptian coffee shop\u2026", image_base64: "\u2026", data_url: "data:image/jpeg;base64,\u2026" }
-  },
-  {
-    id: "search.web",
-    method: "POST",
-    path: "/v1/search",
-    name: "\u0628\u062D\u062B \u0641\u064A \u0627\u0644\u0648\u064A\u0628",
-    what: "\u0643\u0644\u0645\u0629 \u0628\u062D\u062B \u2190 \u0646\u062A\u0627\u0626\u062C \u062D\u0642\u064A\u0642\u064A\u0629 (\u0639\u0646\u0648\u0627\u0646 + \u0644\u064A\u0646\u0643 + \u0645\u0642\u062A\u0637\u0641). \u0645\u062C\u0627\u0646\u064A \u0648\u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0645\u0641\u062A\u0627\u062D \u0645\u0632\u0648\u0651\u062F.",
-    scope: "search.web",
-    limit: LIMITS.search.label,
-    body: [
-      { key: "query", type: "string", required: true, note: "\u0643\u0644\u0645\u0629 \u0627\u0644\u0628\u062D\u062B" },
-      { key: "limit", type: "number", note: "\u0639\u062F\u062F \u0627\u0644\u0646\u062A\u0627\u0626\u062C (\u0661 \u0625\u0644\u0649 \u0668\u060C \u0627\u0641\u062A\u0631\u0627\u0636\u064A \u0665)" }
-    ],
-    example: { query: "\u0623\u0633\u0639\u0627\u0631 \u0627\u0644\u0630\u0647\u0628 \u0641\u064A \u0645\u0635\u0631 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629", limit: 3 },
-    reply: { ok: true, count: 3, results: [{ title: "\u2026", url: "https://\u2026", snippet: "\u2026" }] }
-  },
-  {
-    id: "site.publish",
-    method: "POST",
-    path: "/v1/site",
-    name: "\u0646\u0634\u0631 \u0645\u0648\u0642\u0639",
-    what: "HTML \u2190 \u0644\u064A\u0646\u0643 \u0645\u0648\u0642\u0639 \u0634\u063A\u0651\u0627\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0648\u0645\u062D\u062F\u0634 \u063A\u064A\u0631 \u0635\u0627\u062D\u0628\u0647 \u064A\u0642\u062F\u0631 \u064A\u0643\u062A\u0628 \u0641\u0648\u0642\u0647.",
-    scope: "site.publish",
-    limit: LIMITS.site.label,
-    body: [
-      { key: "html", type: "string", required: true, note: "\u0635\u0641\u062D\u0629 HTML \u0643\u0627\u0645\u0644\u0629 (\u0662\u0660 \u062D\u0631\u0641 \u0625\u0644\u0649 \u0669\u0660\u0660 \u0643\u064A\u0644\u0648)" },
-      { key: "slug", type: "string", note: "\u0627\u0633\u0645 \u0642\u0635\u064A\u0631 \u0644\u0644\u064A\u0646\u0643 (\u062D\u0631\u0648\u0641 \u0625\u0646\u062C\u0644\u064A\u0632\u064A \u0648\u0623\u0631\u0642\u0627\u0645 \u0648-) \u2014 \u0627\u062E\u062A\u064A\u0627\u0631\u064A" }
-    ],
-    example: { html: "<!doctype html><html lang=ar><body><h1>\u0645\u0631\u062D\u0628\u0627</h1></body></html>", slug: "test-site" },
-    reply: { ok: true, url: "https://core.yy01035336255.workers.dev/site/?name=\u2026/test-site", name: "\u2026/test-site", bytes: 72 }
-  },
-  {
-    id: "agent.run",
-    method: "POST",
-    path: "/v1/agent",
-    name: "\u0627\u0644\u0625\u064A\u062C\u0646\u062A \u2014 \u0645\u0647\u0645\u0629 \u2190 \u0646\u062A\u064A\u062C\u0629",
-    what: "\u0628\u062A\u0628\u0639\u062A \u0645\u0647\u0645\u0629\u060C \u0648\u0627\u0644\u0625\u064A\u062C\u0646\u062A \u0628\u064A\u0634\u062A\u063A\u0644 \u0628\u0646\u0641\u0633\u0647: \u064A\u062E\u062A\u0627\u0631 \u0623\u062F\u0627\u0629 \u0645\u0646 \u0623\u062F\u0648\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0628\u062D\u062B \xB7 \u062C\u0644\u0628 \u0635\u0641\u062D\u0629 \xB7 \u0646\u0635 \xB7 \u0643\u0648\u062F \xB7 \u0648\u0642\u062A)\u060C \u064A\u0634\u063A\u0651\u0644\u0647\u0627\u060C \u064A\u0634\u0648\u0641 \u0646\u062A\u064A\u062C\u062A\u0647\u0627\u060C \u0648\u064A\u0643\u0645\u0651\u0644 \u0644\u062D\u062F \u0645\u0627 \u064A\u0631\u062C\u0651\u0639 \u0646\u062A\u064A\u062C\u0629 \u0646\u0647\u0627\u0626\u064A\u0629. \u0627\u0644\u0631\u062F \u0641\u064A\u0647 \u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u0648\u0645\u0639\u0627\u0647\u0627 \u062E\u0637\u0648\u0627\u062A \u0627\u0644\u0634\u063A\u0644 \u0648\u0627\u062D\u062F\u0629 \u0648\u0627\u062D\u062F\u0629.",
-    scope: "agent.run",
-    limit: LIMITS.agent.label,
-    body: [
-      { key: "task", type: "string", required: true, note: "\u0627\u0644\u0645\u0647\u0645\u0629 \u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0623\u0648 \u0627\u0644\u0625\u0646\u062C\u0644\u064A\u0632\u064A (\u0623\u0642\u0635\u0649 \u0664\u0660\u0660\u0660 \u062D\u0631\u0641)" },
-      { key: "context", type: "string", note: "\u0633\u064A\u0627\u0642 \u0623\u0648 \u0630\u0627\u0643\u0631\u0629 \u062A\u0628\u0639\u062A\u0647\u0627 \u0645\u0639 \u0627\u0644\u0645\u0647\u0645\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A\u060C \u0623\u0642\u0635\u0649 \u0664\u0660\u0660\u0660 \u062D\u0631\u0641)" },
-      { key: "max_steps", type: "number", note: "\u0623\u0642\u0635\u0649 \u0639\u062F\u062F \u062E\u0637\u0648\u0627\u062A (\u0661 \u0625\u0644\u0649 \u0664\u060C \u0627\u0641\u062A\u0631\u0627\u0636\u064A \u0663)" }
-    ],
-    example: { task: "\u0627\u0628\u062D\u062B \u0639\u0646 \u0633\u0639\u0631 \u0635\u0631\u0641 \u0627\u0644\u062F\u0648\u0644\u0627\u0631 \u0645\u0642\u0627\u0628\u0644 \u0627\u0644\u062C\u0646\u064A\u0647 \u0627\u0644\u0645\u0635\u0631\u064A \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629 \u0648\u0642\u0648\u0644\u064A \u0627\u0644\u0631\u0642\u0645 \u0641\u064A \u0633\u0637\u0631 \u0648\u0627\u062D\u062F" },
-    reply: { ok: true, result: "\u0627\u0644\u062F\u0648\u0644\u0627\u0631 \u2248 \u0664\u0668.\u0665 \u062C\u0646\u064A\u0647\u2026", steps: [{ step: 1, tool: "search.web", ok: true, chars: 640 }], steps_used: 1, model: "gemini-flash-lite-latest" }
-  },
-  {
-    id: "vision.to-code",
-    method: "POST",
-    path: "/v1/vision",
-    name: "\u0635\u0648\u0631\u0629 \u2190 \u0643\u0648\u062F",
-    what: "\u0633\u0643\u0631\u064A\u0646 \u0634\u0648\u062A \u0623\u0648 \u062A\u0635\u0645\u064A\u0645 \u2190 \u0635\u0641\u062D\u0629 HTML \u0648\u0627\u062D\u062F\u0629 \u0634\u063A\u0651\u0627\u0644\u0629 (CSS \u0648JS \u062C\u0648\u0627\u0647\u0627) \u0628\u0646\u0641\u0633 \u0627\u0644\u0634\u0643\u0644. \u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0627\u0628\u062A\u062A\u062E\u0632\u0651\u0646\u0634 \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631: \u0628\u062A\u0631\u0648\u062D \u0644\u0644\u0645\u0648\u062F\u064A\u0644 \u0648\u062E\u0644\u0627\u0635.",
-    scope: "vision.to-code",
-    limit: LIMITS.vision.label,
-    body: [
-      { key: "image", type: "string", required: true, note: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0643\u0640data URL: data:image/png;base64,\u2026 (PNG \u0623\u0648 JPG \u0623\u0648 WEBP\u060C \u0623\u0642\u0635\u0649 \u0664 \u0645\u064A\u062C\u0627)" },
-      { key: "hint", type: "string", note: "\u0645\u0644\u0627\u062D\u0638\u0629 \u0639\u0644\u0649 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A\u060C \u0623\u0642\u0635\u0649 \u0664\u0660\u0660 \u062D\u0631\u0641)" }
-    ],
-    example: { image: "data:image/png;base64,iVBORw0KGgo\u2026", hint: "\u0627\u0644\u0632\u0631\u0627\u0631 \u0627\u0644\u0623\u0633\u0627\u0633\u064A \u0623\u062E\u0636\u0631" },
-    reply: { ok: true, model: "gemini-flash-lite-latest", bytes_in: 182340, chars: 2874, code: "<!doctype html>\u2026" }
-  },
-  {
-    id: "jobs.enqueue",
-    method: "POST",
-    path: "/v1/jobs",
-    name: "\u0625\u0646\u0634\u0627\u0621 \u0645\u0647\u0645\u0629 \u0641\u064A \u0627\u0644\u0637\u0627\u0628\u0648\u0631",
-    what: "\u0628\u062A\u0633\u062C\u0651\u0644 \u0645\u0647\u0645\u0629 \u0639\u0644\u0649 \u0637\u0627\u0628\u0648\u0631 \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0648\u0627\u0644\u0640cron \u0628\u064A\u0646\u0641\u0651\u0630\u0647\u0627 \u0641\u064A \u0623\u0642\u0644 \u0645\u0646 \u062F\u0642\u064A\u0642\u0629. \u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u0628\u062A\u062A\u0642\u0631\u0627 \u0645\u0646 GET /v1/jobs.",
-    scope: "jobs.enqueue",
-    limit: LIMITS.jobs.label,
-    body: [
-      { key: "kind", type: "string", required: true, note: "fetch_page \xB7 probe_url \xB7 csv_stats \xB7 api_ping" },
-      { key: "url", type: "string", required: true, note: "\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0647\u0645\u0629 (http \u0623\u0648 https)" }
-    ],
-    example: { kind: "probe_url", url: "https://example.com" },
-    reply: { ok: true, job: { id: "job-abc123", kind: "probe_url", status: "queued", url: "https://example.com", created_at: "\u2026" }, runs_in: "\u0627\u0644\u0637\u0627\u0628\u0648\u0631 \u0628\u064A\u0634\u062A\u063A\u0644 \u0643\u0644 \u062F\u0642\u064A\u0642\u0629" }
-  },
-  {
-    id: "jobs.read",
-    method: "GET",
-    path: "/v1/jobs",
-    name: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0645\u0647\u0627\u0645 \u0648\u0646\u062A\u0627\u064A\u062C\u0647\u0627",
-    what: "\u0642\u0627\u064A\u0645\u0629 \u0645\u0647\u0627\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0648\u0622\u062E\u0631 \u0646\u062A\u064A\u062C\u0629 \u0644\u0643\u0644 \u0645\u0647\u0645\u0629. \u0644\u0648 \u0628\u0639\u062A id \u0628\u062A\u0631\u062C\u0651\u0639 \u0627\u0644\u0645\u0647\u0645\u0629 \u062F\u064A \u0628\u0633.",
-    scope: "jobs.read",
-    limit: LIMITS.jobs.label,
-    body: [
-      { key: "id", type: "string", note: "\u0631\u0642\u0645 \u0627\u0644\u0645\u0647\u0645\u0629 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A) \u2014 query string" }
-    ],
-    example: {},
-    reply: { ok: true, count: 2, jobs: [{ id: "job-abc123", kind: "probe_url", status: "done", url: "https://example.com", result: "\u0627\u0644\u062D\u0627\u0644\u0629: 200 OK\u2026" }] }
-  },
-  {
-    id: "automation.read",
-    method: "GET",
-    path: "/v1/automation",
-    name: "\u0627\u0644\u0623\u062A\u0645\u062A\u0629 \u2014 \u0642\u0631\u0627\u0621\u0629",
-    what: "\u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648\u0647\u0627\u062A \u0627\u0644\u0644\u064A \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u0648\u0622\u062E\u0631 \u062A\u0634\u063A\u064A\u0644\u0627\u062A\u0647\u0627. \u0642\u0631\u0627\u0621\u0629 \u0628\u0633: \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0645\u0646 \u0628\u0631\u0651\u0647 \u0628\u064A\u0644\u0645\u0633 \u062D\u0633\u0627\u0628\u0627\u062A \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0641\u0645\u062D\u062A\u0627\u062C \u0645\u0648\u0627\u0641\u0642\u062A\u0647 \u0642\u0628\u0644 \u0645\u0627 \u064A\u062A\u0641\u062A\u062D \u0639\u0644\u0649 \u0645\u0641\u062A\u0627\u062D.",
-    scope: "automation.read",
-    limit: LIMITS.automation.label,
-    body: [
-      { key: "run", type: "string", note: "\u0631\u0642\u0645 \u062A\u0634\u063A\u064A\u0644 \u0645\u0639\u064A\u0651\u0646 \u062A\u0631\u062C\u0651\u0639 \u062A\u0641\u0627\u0635\u064A\u0644\u0647 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A) \u2014 query string" }
-    ],
-    example: {},
-    reply: { ok: true, workflows: [{ id: "wf-1", name: "\u062A\u0642\u0631\u064A\u0631 \u064A\u0648\u0645\u064A", nodes: 6, enabled: true }], runs: [{ id: "run-1", workflow_name: "\u062A\u0642\u0631\u064A\u0631 \u064A\u0648\u0645\u064A", status: "success" }] }
-  },
-  {
-    id: "api.me",
-    method: "GET",
-    path: "/v1/me",
-    name: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0645\u0641\u062A\u0627\u062D",
-    what: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0628\u064A\u0631\u062F \u0639\u0644\u0649 \u0646\u0641\u0633\u0647: \u0647\u0648 \u0645\u064A\u0646\u060C \u0648\u0635\u0644\u0627\u062D\u064A\u0627\u062A\u0647 \u0625\u064A\u0647\u060C \u0648\u0627\u0633\u062A\u0647\u0644\u0627\u0643\u0647.",
-    scope: "api.me",
-    limit: "\u0645\u0646 \u063A\u064A\u0631 \u062D\u062F",
-    body: [],
-    example: {},
-    reply: { ok: true, key: { kind: "device", label: "\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0646\u0635\u0627\u062A", scopes: ["text.generate"], expires_at: "" }, tools: ["text.generate", "\u2026"] }
-  }
-];
-var NOT_READY = [
-  { id: "video.generate", name: "\u062A\u0648\u0644\u064A\u062F \u0641\u064A\u062F\u064A\u0648", why: "\u0645\u062D\u062A\u0627\u062C \u0645\u0641\u062A\u0627\u062D \u0645\u0632\u0648\u0651\u062F \u0641\u064A\u062F\u064A\u0648 \u0645\u062F\u0641\u0648\u0639 (Runway \u0623\u0648 Luma \u0623\u0648 BFL). \u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D \u0634\u063A\u0651\u0627\u0644 \u062F\u0644\u0648\u0642\u062A\u064A\u060C \u0648\u0627\u0644\u0645\u0646\u0635\u0629 \u0645\u0634 \u0628\u062A\u0641\u062A\u062D \u0623\u064A \u062D\u0627\u062C\u0629 \u0645\u062F\u0641\u0648\u0639\u0629 \u0645\u0646 \u063A\u064A\u0631 \u0645\u0648\u0627\u0641\u0642\u0629 \u0635\u0627\u062D\u0628\u0647\u0627." },
-  { id: "automation.run", name: "\u062A\u0634\u063A\u064A\u0644 \u0623\u062A\u0645\u062A\u0629", why: "\u0627\u0644\u0642\u0631\u0627\u0621\u0629 \u0627\u062A\u0641\u062A\u062D\u062A \u0639\u0644\u0649 /v1/automation. \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0646\u0641\u0633\u0647 \u0644\u0633\u0647 \u0628\u062C\u0644\u0633\u0629 \u0635\u0627\u062D\u0628\u0647\u0627\u060C \u0644\u0623\u0646 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0628\u064A\u0643\u062A\u0628 \u0648\u064A\u0646\u0634\u0631 \u0639\u0644\u0649 \u062D\u0633\u0627\u0628\u0627\u062A\u0647 \u2014 \u0628\u064A\u062A\u0641\u062A\u062D \u0639\u0644\u0649 \u0645\u0641\u062A\u0627\u062D \u0628\u0639\u062F \u0645\u0648\u0627\u0641\u0642\u062A\u0647." },
-  { id: "social.publish", name: "\u0627\u0644\u0646\u0634\u0631 \u0639\u0644\u0649 \u0627\u0644\u0633\u0648\u0634\u064A\u0627\u0644", why: "\u0634\u063A\u0651\u0627\u0644 \u0628\u062D\u0633\u0627\u0628 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629 \u0648\u0628\u062C\u0644\u0633\u0629\u060C \u0648\u0645\u062D\u062A\u0627\u062C \u0645\u0648\u0627\u0641\u0642\u062A\u0647 \u0642\u0628\u0644 \u0645\u0627 \u064A\u062A\u0641\u062A\u062D \u0639\u0644\u0649 \u0645\u0641\u062A\u0627\u062D." },
-  { id: "apk.build", name: "\u0628\u0646\u0627\u0621 \u062A\u0637\u0628\u064A\u0642 \u0623\u0646\u062F\u0631\u0648\u064A\u062F", why: "\u0628\u064A\u062A\u0628\u0646\u064A \u0639\u0644\u0649 GitHub Actions \u0628\u0645\u0641\u062A\u0627\u062D \u062A\u0648\u0642\u064A\u0639 \u0641\u064A \u0627\u0644\u062E\u0632\u0646\u0629\u060C \u0645\u0634 \u0639\u0644\u0649 \u0627\u0644\u0640worker." }
-];
-function esc2(text2) {
-  return String(text2 == null ? "" : text2).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-function fail3(status, error, message, extra) {
-  return json(Object.assign({ ok: false, error, message }, extra || {}), status);
-}
-async function gate(env, sub, id) {
-  const rule = LIMITS[sub];
-  if (!rule) return null;
-  const v = await hit(env, { scope: "v1_" + sub, id, windowSec: rule.windowSec, max: rule.max });
-  if (v.allowed) return null;
-  return fail3(429, "rate_limited", "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0647 \u0639\u062F\u0651\u0649 \u062D\u062F\u0647: " + rule.label + ". \u062C\u0631\u0651\u0628 \u0628\u0639\u062F " + Math.ceil(Number(v.retryAfter || 60) / 60) + " \u062F\u0642\u064A\u0642\u0629.", { retry_after: v.retryAfter });
-}
-async function textRoute(env, caller2, deps, opts) {
-  const provider = String(opts.provider || DEFAULT_PROVIDER).toLowerCase();
-  const pick2 = await pickToken(env, caller2, provider);
-  if (!pick2 || !pick2.secret) {
-    return fail3(409, "no_key", "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D " + provider + " \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629. \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629 \u064A\u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A.");
-  }
-  const model = String(opts.model || DEFAULT_MODEL[provider] || "");
-  const answer = await deps.callModel(provider, pick2.secret, {
-    prompt: opts.prompt,
-    system: opts.system,
-    model,
-    maxTokens: opts.maxTokens
-  });
-  try {
-    await recordUsage(env, pick2, caller2, {
-      model: answer.model || model,
-      charsIn: opts.prompt.length,
-      charsOut: String(answer.text || "").length,
-      ok: Boolean(answer.ok)
-    });
-  } catch (error) {
-    console.error("[v1] usage: " + String(error && error.message || error));
-  }
-  if (!answer.ok) {
-    return fail3(Number(answer.status) >= 400 ? 502 : 502, "model_error", String(answer.message || "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634"), {
-      provider,
-      model: answer.model || model
-    });
-  }
-  return { ok: true, provider, model: answer.model || model, text: answer.text, chars: String(answer.text || "").length };
-}
-async function cfImage(env, prompt) {
-  const ai = env.AI;
-  if (!ai || typeof ai.run !== "function") return null;
-  try {
-    const out = await ai.run("@cf/black-forest-labs/flux-1-schnell", { prompt, steps: 4 });
-    const b6411 = String(out && (out.image || out.result && out.result.image) || "");
-    if (!b6411) return null;
-    return { model: "@cf/black-forest-labs/flux-1-schnell", mime: "image/jpeg", b64: b6411 };
-  } catch (error) {
-    console.error("[v1] cf image: " + String(error && error.message || error).slice(0, 200));
-    return null;
-  }
-}
-function imageAnswer(found) {
-  return {
-    ok: true,
-    model: found.model,
-    mime_type: found.mime,
-    bytes: Math.round(found.b64.length * 3 / 4),
-    image_base64: found.b64,
-    data_url: "data:" + found.mime + ";base64," + found.b64,
-    text: ""
-  };
-}
-async function toEnglishPrompt(env, caller2, deps, prompt) {
-  if (!/[\u0600-\u06FF]/.test(prompt)) return prompt;
-  try {
-    const pick2 = await pickToken(env, caller2, "gemini");
-    if (!pick2 || !pick2.secret) return prompt;
-    const out = await deps.callModel("gemini", pick2.secret, {
-      prompt,
-      system: "Translate this image description into one short English prompt for an image model. Reply with the English prompt only \u2014 no quotes, no explanation.",
-      model: DEFAULT_MODEL.gemini,
-      maxTokens: 300
-    });
-    const text2 = String(out.text || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
-    return out.ok && text2 ? text2 : prompt;
-  } catch (error) {
-    return prompt;
-  }
-}
-async function imageRoute(env, caller2, deps, opts) {
-  const pick2 = await pickToken(env, caller2, "gemini");
-  if (!pick2 || !pick2.secret) {
-    return fail3(409, "no_key", "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D Gemini \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u2014 \u062A\u0648\u0644\u064A\u062F \u0627\u0644\u0635\u0648\u0631 \u0645\u062D\u062A\u0627\u062C\u0647.");
-  }
-  const model = String(opts.model || IMAGE_MODEL);
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6e4);
-  try {
-    const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(pick2.secret),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
-        }),
-        signal: ctrl.signal
-      }
-    );
-    const raw = await res.text();
-    let data = null;
-    try {
-      data = raw ? JSON.parse(raw) : null;
-    } catch {
-      data = null;
-    }
-    if (!res.ok) {
-      const msg = data && data.error && data.error.message || "HTTP " + res.status;
-      const english = await toEnglishPrompt(env, caller2, deps, opts.prompt);
-      const fallback = await cfImage(env, english);
-      if (fallback) return Object.assign(imageAnswer(fallback), { prompt_used: english });
-      return fail3(502, "image_failed", String(msg).slice(0, 240), { model });
-    }
-    const parts2 = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [];
-    let b6411 = "";
-    let mime = "";
-    let said = "";
-    for (const part of parts2) {
-      const inline = part && (part.inlineData || part.inline_data);
-      if (inline && inline.data) {
-        b6411 = String(inline.data);
-        mime = String(inline.mimeType || inline.mime_type || "image/png");
-      } else if (part && part.text) {
-        said += String(part.text);
-      }
-    }
-    if (!b6411) {
-      const english = await toEnglishPrompt(env, caller2, deps, opts.prompt);
-      const fallback = await cfImage(env, english);
-      if (fallback) return Object.assign(imageAnswer(fallback), { prompt_used: english });
-      return fail3(502, "no_image", "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634 \u0635\u0648\u0631\u0629. " + (said ? String(said).slice(0, 200) : "\u062C\u0631\u0651\u0628 \u0648\u0635\u0641 \u0623\u0648\u0636\u062D."), { model });
-    }
-    try {
-      await recordUsage(env, pick2, caller2, { model, charsIn: opts.prompt.length, charsOut: b6411.length, ok: true });
-    } catch (error) {
-    }
-    return {
-      ok: true,
-      model,
-      mime_type: mime,
-      bytes: Math.round(b6411.length * 3 / 4),
-      image_base64: b6411,
-      data_url: "data:" + mime + ";base64," + b6411,
-      text: said || ""
-    };
-  } catch (error) {
-    return fail3(504, "image_timeout", "\u062A\u0648\u0644\u064A\u062F \u0627\u0644\u0635\u0648\u0631\u0629 \u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062D \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-async function siteRoute(env, caller2, ip, origin, opts) {
-  const html3 = String(opts.html || "");
-  if (html3.length < 20) return fail3(400, "bad_html", "\u0627\u0644\u0635\u0641\u062D\u0629 \u0642\u0635\u064A\u0631\u0629 \u062C\u062F\u064B\u0627 \u2014 \u0627\u0628\u0639\u062A HTML \u0643\u0627\u0645\u0644.");
-  if (html3.length > MAX_HTML3) return fail3(400, "bad_html", "\u0627\u0644\u0635\u0641\u062D\u0629 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0669\u0660\u0660 \u0643\u064A\u0644\u0648.");
-  if (html3.indexOf("<") === -1) return fail3(400, "bad_html", "\u062F\u0647 \u0645\u0634 HTML.");
-  const slug = String(opts.slug || "").toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "site-" + Date.now().toString(36);
-  const name = caller2.uid + "/" + slug;
-  const call3 = (body) => site(
-    new Request(origin + "/site", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-    env,
-    { uid: caller2.uid, ip, user: { uid: caller2.uid } }
-  );
-  const saved = await call3({ name, html: html3 });
-  if (!saved.ok) {
-    const data = await saved.json().catch(() => null);
-    return fail3(saved.status || 400, data && data.error || "site_failed", "\u0627\u0644\u0646\u0634\u0631 \u0645\u0631\u062F\u0651\u0634 \u2014 " + String(data && data.error || saved.status));
-  }
-  const published = await call3({ name, is_public: true });
-  if (!published.ok) {
-    return fail3(502, "site_private", "\u0627\u062A\u062D\u0641\u0638 \u0628\u0633 \u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062E\u0644\u064A\u0647 \u0639\u0627\u0645 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.");
-  }
-  return { ok: true, name, url: origin + "/site/?name=" + encodeURIComponent(name), bytes: html3.length, is_public: true };
-}
-async function meRoute(env, req, caller2) {
-  const info = await callerKeyScopes(env, req);
-  const allowed = TOOLS.filter((tool7) => {
-    const scopes = info.scopes || [];
-    return scopes.indexOf("*") !== -1 || scopes.indexOf(tool7.id) !== -1;
-  });
-  return {
-    ok: true,
-    key: {
-      kind: info.kind,
-      label: info.label,
-      scopes: info.scopes,
-      expires_at: info.expires_at
-    },
-    caller: { uid: caller2.uid, email: caller2.email, name: caller2.name },
-    endpoints: allowed.filter((tool7) => tool7.path.indexOf("/v1/") === 0).map((tool7) => ({ id: tool7.id, path: tool7.path, method: tool7.method }))
-  };
-}
-function openapiDoc(origin) {
-  const paths = {};
-  for (const item of ENDPOINTS) {
-    const schemaProps = {};
-    const required = [];
-    for (const field of item.body) {
-      schemaProps[field.key] = { type: field.type, description: field.note };
-      if (field.required) required.push(field.key);
-    }
-    const op = {
-      operationId: item.id.replace(/\./g, "_"),
-      summary: item.name,
-      description: item.what,
-      tags: [item.scope.split(".")[0]],
-      security: [{ apiKey: [] }],
-      responses: {
-        "200": {
-          description: "\u0646\u062C\u062D",
-          content: { "application/json": { example: item.reply } }
-        },
-        "401": { description: "\u0645\u0641\u062A\u0627\u062D \u063A\u0644\u0637 \u0623\u0648 \u0645\u0644\u063A\u064A" },
-        "403": { description: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0644\u0647 \u0628\u0627\u0644\u0623\u062F\u0627\u0629 \u062F\u064A" },
-        "429": { description: "\u0639\u062F\u0651\u0649 \u062D\u062F \u0627\u0644\u0625\u0631\u0633\u0627\u0644" }
-      }
-    };
-    if (item.method === "POST") {
-      op.requestBody = {
-        required: true,
-        content: {
-          "application/json": {
-            schema: { type: "object", properties: schemaProps, required },
-            example: item.example
-          }
-        }
-      };
-    }
-    paths[item.path] = { [item.method.toLowerCase()]: op };
-  }
-  paths["/v1/me"] = {
-    get: {
-      operationId: "api_me",
-      summary: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0645\u0641\u062A\u0627\u062D",
-      description: "\u0628\u064A\u0631\u062C\u0639 \u0646\u0648\u0639 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0648\u0635\u0644\u0627\u062D\u064A\u0627\u062A\u0647 \u0648\u0627\u0644\u0645\u0633\u0627\u0631\u0627\u062A \u0627\u0644\u0644\u064A \u064A\u0642\u062F\u0631 \u064A\u0633\u062A\u062E\u062F\u0645\u0647\u0627.",
-      tags: ["meta"],
-      security: [{ apiKey: [] }],
-      responses: { "200": { description: "\u0646\u062C\u062D" }, "401": { description: "\u0645\u0641\u062A\u0627\u062D \u063A\u0644\u0637" } }
-    }
-  };
-  return {
-    openapi: "3.1.0",
-    info: {
-      title: "Mr Youssef Platform API",
-      version: API_VERSION,
-      description: "\u0648\u0627\u062C\u0647\u0629 \u0628\u0631\u0645\u062C\u0629 \u0648\u0627\u062D\u062F\u0629 \u0644\u0644\u0645\u0646\u0635\u0629: \u0646\u0635\u060C \u0643\u0648\u062F\u060C \u0635\u0648\u0631\u0629\u060C \u0628\u062D\u062B\u060C \u0648\u0646\u0634\u0631 \u0645\u0648\u0627\u0642\u0639. \u0627\u0644\u062F\u062E\u0648\u0644 \u0628\u0645\u0641\u062A\u0627\u062D \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0648\u0643\u0644 \u0645\u0641\u062A\u0627\u062D \u0644\u0647 \u0635\u0644\u0627\u062D\u064A\u0627\u062A \u0648\u062D\u062F \u0625\u0631\u0633\u0627\u0644.",
-      contact: { name: "Mr Youssef", url: origin }
-    },
-    servers: [{ url: origin }],
-    tags: [
-      { name: "text", description: "\u062A\u0648\u0644\u064A\u062F \u0627\u0644\u0646\u0635\u0648\u0635" },
-      { name: "code", description: "\u062A\u0648\u0644\u064A\u062F \u0627\u0644\u0643\u0648\u062F" },
-      { name: "image", description: "\u062A\u0648\u0644\u064A\u062F \u0627\u0644\u0635\u0648\u0631" },
-      { name: "search", description: "\u0627\u0644\u0628\u062D\u062B" },
-      { name: "site", description: "\u0646\u0634\u0631 \u0627\u0644\u0645\u0648\u0627\u0642\u0639" },
-      { name: "agent", description: "\u0627\u0644\u0625\u064A\u062C\u0646\u062A \u2014 \u0645\u0647\u0645\u0629 \u2190 \u0646\u062A\u064A\u062C\u0629" },
-      { name: "vision", description: "\u0635\u0648\u0631\u0629 \u2190 \u0643\u0648\u062F" },
-      { name: "jobs", description: "\u0637\u0627\u0628\u0648\u0631 \u0627\u0644\u0645\u0647\u0627\u0645" },
-      { name: "automation", description: "\u0627\u0644\u0623\u062A\u0645\u062A\u0629 (\u0642\u0631\u0627\u0621\u0629)" },
-      { name: "meta", description: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0648\u0627\u0644\u062D\u0627\u0644\u0629" }
-    ],
-    components: {
-      securitySchemes: {
-        apiKey: { type: "http", scheme: "bearer", description: "Authorization: Bearer <\u0627\u0644\u0645\u0641\u062A\u0627\u062D>" }
-      }
-    },
-    paths,
-    "x-not-ready": NOT_READY
-  };
-}
-function docsHtml(origin) {
-  const rows = ENDPOINTS.map((item) => {
-    const inputs = item.body.length ? item.body.map((field) => "<li><b>" + esc2(field.key) + "</b> \xB7 " + esc2(field.type) + (field.required ? " \xB7 \u0645\u0637\u0644\u0648\u0628" : "") + " \u2014 " + esc2(field.note) + "</li>").join("") : "<li>\u0645\u0641\u064A\u0634 \u0645\u062F\u062E\u0644\u0627\u062A \u2014 \u0628\u062A\u0631\u062F \u0639\u0644\u0649 \u0637\u0648\u0644.</li>";
-    const example = item.method === "POST" ? "curl -s " + esc2(origin + item.path) + " \\\n  -H 'Authorization: Bearer pk_\u2026' \\\n  -H 'Content-Type: application/json' \\\n  -d '" + esc2(JSON.stringify(item.example)) + "'" : "curl -s " + esc2(origin + item.path) + " \\\n  -H 'Authorization: Bearer pk_\u2026'";
-    return '<section class="ep" id="' + esc2(item.id) + '"><h3>' + esc2(item.name) + " <code>" + esc2(item.method) + " " + esc2(item.path) + "</code></h3><p>" + esc2(item.what) + '</p><p class="meta">\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629: <code>' + esc2(item.scope) + "</code> \xB7 \u0627\u0644\u062D\u062F: " + esc2(item.limit) + "</p><h4>\u0627\u0644\u0645\u062F\u062E\u0644\u0627\u062A</h4><ul>" + inputs + "</ul><h4>\u0645\u062B\u0627\u0644</h4><pre>" + example + "</pre><h4>\u0634\u0643\u0644 \u0627\u0644\u0631\u062F</h4><pre>" + esc2(JSON.stringify(item.reply, null, 2)) + "</pre></section>";
-  }).join("\n");
-  const notReady = NOT_READY.map(
-    (item) => "<li><b>" + esc2(item.name) + "</b> <code>" + esc2(item.id) + "</code> \u2014 " + esc2(item.why) + "</li>"
-  ).join("");
-  return `<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>API \u0627\u0644\u0645\u0646\u0635\u0629 \u2014 \u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641</title>
-<style>
-:root{--ink:#111;--muted:#5b6472;--line:#e3e6ec;--bg:#f7f7f9;--brand:#1d4ed8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif}
-main{max-width:860px;margin:0 auto;padding:24px 18px 64px}
-h1{font-size:26px;margin:0 0 6px}
-h2{font-size:20px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-h3{font-size:17px;margin:0 0 8px}
-h4{font-size:14px;margin:14px 0 6px;color:var(--muted)}
-p{margin:6px 0}
-code{background:#eef1f6;padding:1px 6px;border-radius:6px;font-size:13px;direction:ltr;display:inline-block}
-pre{background:#0f172a;color:#e6edf7;padding:12px;border-radius:10px;overflow:auto;direction:ltr;text-align:left;font-size:13px;line-height:1.6}
-.lead{color:var(--muted)}
-.ep{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
-.meta{color:var(--muted);font-size:14px}
-ul{margin:6px 0;padding-inline-start:20px}
-li{margin:3px 0}
-.tag{display:inline-block;background:#e8efff;color:var(--brand);border-radius:999px;padding:2px 10px;font-size:13px;margin-inline-end:6px}
-.warn{background:#fff7e6;border:1px solid #f3d9a4;border-radius:12px;padding:12px 14px}
-.ok{background:#eaf7ee;border:1px solid #bfe3c8;border-radius:12px;padding:12px 14px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start}
-</style>
-</head>
-<body>
-<main>
-<h1>API \u0627\u0644\u0645\u0646\u0635\u0629</h1>
-<p class="lead">\u0648\u0627\u062C\u0647\u0629 \u0648\u0627\u062D\u062F\u0629 \u0644\u0643\u0644 \u0627\u0644\u0644\u064A \u0634\u063A\u0651\u0627\u0644 \u0641\u0639\u0644\u0627\u064B \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629: \u0625\u064A\u062C\u0646\u062A (\u0645\u0647\u0645\u0629 \u2190 \u0646\u062A\u064A\u062C\u0629)\u060C \u0646\u0635\u060C \u0643\u0648\u062F\u060C \u0635\u0648\u0631\u0629\u060C \u0635\u0648\u0631\u0629\u2190\u0643\u0648\u062F\u060C \u0628\u062D\u062B\u060C \u0646\u0634\u0631 \u0645\u0648\u0627\u0642\u0639\u060C \u0637\u0627\u0628\u0648\u0631 \u0645\u0647\u0627\u0645\u060C \u0648\u0623\u062A\u0645\u062A\u0629 (\u0642\u0631\u0627\u0621\u0629). \u062A\u0642\u062F\u0631 \u062A\u0636\u064A\u0641\u0647\u0627 \u0641\u064A \u0623\u064A \u0645\u0646\u0635\u0629 \u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A \u062A\u0627\u0646\u064A\u0629 \u2014 \u0628\u0645\u0641\u062A\u0627\u062D \u0648\u0627\u062D\u062F.</p>
-<p><span class="tag">\u0627\u0644\u0625\u0635\u062F\u0627\u0631 ${esc2(API_VERSION)}</span><span class="tag">\u0627\u0644\u062F\u062E\u0648\u0644: \u0645\u0641\u062A\u0627\u062D</span><span class="tag">\u062D\u062F \u0644\u0643\u0644 \u0645\u0641\u062A\u0627\u062D</span></p>
-
-<div class="ok">
-<b>\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0623\u0633\u0627\u0633\u064A:</b> <code>${esc2(origin)}</code><br>
-<b>\u0627\u0644\u062F\u062E\u0648\u0644:</b> <code>Authorization: Bearer pk_\u2026</code><br>
-<b>\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0646:</b> \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629 (\u062A\u0648\u0643\u0646\u0627\u062A \u0627\u0644\u0623\u062C\u0647\u0632\u0629) \u2014 \u062A\u062E\u062A\u0627\u0631 \u0627\u0644\u0623\u062F\u0648\u0627\u062A \u0648\u0627\u0644\u0645\u062F\u0629\u060C \u0648\u062A\u0644\u063A\u064A\u0647 \u0648\u0642\u062A \u0645\u0627 \u062A\u062D\u0628.
-</div>
-
-<h2>\u0627\u0644\u0645\u0633\u0627\u0631\u0627\u062A</h2>
-${rows}
-
-<h2>\u0623\u062E\u0637\u0627\u0621 \u0645\u0648\u062D\u0651\u062F\u0629</h2>
-<table>
-<tr><th>\u0627\u0644\u0643\u0648\u062F</th><th>\u0627\u0644\u0645\u0639\u0646\u0649</th></tr>
-<tr><td>401</td><td>\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u063A\u0644\u0637 \u0623\u0648 \u0645\u0644\u063A\u064A \u0623\u0648 \u062E\u0644\u0635\u062A \u0645\u062F\u062A\u0647</td></tr>
-<tr><td>403</td><td>\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0644\u0647 \u0628\u0627\u0644\u0623\u062F\u0627\u0629 \u062F\u064A</td></tr>
-<tr><td>429</td><td>\u0639\u062F\u0651\u0649 \u062D\u062F \u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u2014 \u0627\u0644\u0631\u062F \u0641\u064A\u0647 retry_after \u0628\u0627\u0644\u062B\u0648\u0627\u0646\u064A</td></tr>
-<tr><td>409</td><td>\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D \u0645\u0632\u0648\u0651\u062F \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u0644\u0644\u0642\u062F\u0631\u0629 \u062F\u064A</td></tr>
-<tr><td>502</td><td>\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0631\u062F \u0628\u062E\u0637\u0623 \u2014 \u0627\u0644\u0631\u062F \u0641\u064A\u0647 \u0631\u0633\u0627\u0644\u062A\u0647</td></tr>
-</table>
-
-<h2>\u0645\u0634 \u062C\u0627\u0647\u0632 \u0644\u0633\u0647</h2>
-<div class="warn">
-<p>\u0627\u0644\u062D\u0627\u062C\u0627\u062A \u062F\u064A \u0645\u0648\u062C\u0648\u062F\u0629 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629 \u0628\u0633 \u0644\u0633\u0647 \u0645\u0634 \u0645\u0641\u062A\u0648\u062D\u0629 \u0639\u0644\u0649 \u0627\u0644\u0640API. \u0645\u0643\u062A\u0648\u0628\u0629 \u0628\u0627\u0644\u0633\u0628\u0628 \u0627\u0644\u062D\u0642\u064A\u0642\u064A \u0628\u062F\u0644 \u0645\u0627 \u0646\u0628\u064A\u0639 \u0648\u0647\u0645:</p>
-<ul>${notReady}</ul>
-</div>
-
-<h2>\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0622\u0644\u064A</h2>
-<p>OpenAPI \u062C\u0627\u0647\u0632 \u0644\u0623\u064A \u0645\u0646\u0635\u0629 \u062A\u0642\u0631\u0627\u0647: <code>${esc2(origin)}/v1/openapi.json</code></p>
-</main>
-</body>
-</html>`;
-}
-async function askVisionModel(key, model, mime, b6411, prompt) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6e4);
-  try {
-    const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b6411 } }] }],
-          systemInstruction: { parts: [{ text: VISION_SYSTEM }] },
-          generationConfig: { temperature: 0.15, maxOutputTokens: VISION_LIMITS.maxTokens }
-        }),
-        signal: ctrl.signal
-      }
-    );
-    const raw = await res.text();
-    let data = null;
-    try {
-      data = raw ? JSON.parse(raw) : null;
-    } catch {
-      data = null;
-    }
-    if (!res.ok) {
-      const msg = data && data.error && data.error.message || "HTTP " + res.status;
-      return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
-    }
-    const cand = data && data.candidates && data.candidates[0];
-    const text2 = (cand && cand.content && cand.content.parts || []).map((part) => String(part.text || "")).join("");
-    if (!text2) {
-      const why = String(cand && cand.finishReason || "empty");
-      return { ok: false, status: 502, message: "\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 (" + why + ")", text: "", model };
-    }
-    return { ok: true, status: 200, message: "", text: text2, model };
-  } catch (error) {
-    const aborted = !!(error && (error.name === "AbortError" || /abort/i.test(String(error.message || ""))));
-    return {
-      ok: false,
-      status: aborted ? 504 : 502,
-      message: aborted ? "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0623\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062D" : "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0644",
-      text: "",
-      model
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-async function visionRoute2(env, caller2, opts) {
-  const image = parseDataUrl(opts.image);
-  if (!image) {
-    return fail3(400, "bad_image", "\u0627\u0628\u0639\u062A image \u0639\u0644\u0649 \u0634\u0643\u0644 data URL \u0644\u0635\u0648\u0631\u0629 PNG \u0623\u0648 JPG \u0623\u0648 WEBP \u2014 \u0645\u062B\u0627\u0644: data:image/png;base64,\u2026");
-  }
-  const bytes = bytesOfBase64(image.b64);
-  if (bytes > VISION_LIMITS.maxImageBytes) {
-    return fail3(413, "image_too_large", "\u0627\u0644\u0635\u0648\u0631\u0629 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0664 \u0645\u064A\u062C\u0627 \u2014 \u0635\u063A\u0651\u0631\u0647\u0627 \u0648\u062C\u0631\u0651\u0628.", { max_bytes: VISION_LIMITS.maxImageBytes });
-  }
-  const pick2 = await pickToken(env, caller2, "gemini");
-  if (!pick2 || !pick2.secret) {
-    return fail3(409, "no_key", "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D Gemini \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u2014 \u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u0645\u062D\u062A\u0627\u062C\u0647. \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629 \u064A\u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A.");
-  }
-  const prompt = buildPrompt(opts.hint);
-  let answer = { ok: false, status: 0, message: "", text: "", model: VISION_MODELS[0] };
-  let tried = 0;
-  for (const model of VISION_MODELS) {
-    answer = await askVisionModel(pick2.secret, model, image.mime, image.b64, prompt);
-    tried += 1;
-    if (answer.ok) break;
-    const next = answer.status === 404 || /not found|is not supported|unsupported|does not exist|not available/i.test(String(answer.message || ""));
-    if (!next) break;
-  }
-  const code = answer.ok ? extractCode(answer.text) : "";
-  const ok2 = Boolean(answer.ok) && isUsableCode(code);
-  try {
-    await recordUsage(env, pick2, caller2, { model: answer.model, charsIn: prompt.length + Math.round(bytes / 4), charsOut: code.length, ok: ok2 });
-  } catch (error) {
-  }
-  if (!ok2) {
-    if (answer.ok) return fail3(502, "bad_output", "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u062C\u0651\u0639 \u0643\u0648\u062F \u0645\u0634 \u0643\u0627\u0645\u0644 \u2014 \u0645\u0641\u064A\u0634 \u0635\u0641\u062D\u0629 \u062A\u0634\u062A\u063A\u0644. \u062C\u0631\u0651\u0628 \u0635\u0648\u0631\u0629 \u0623\u0648\u0636\u062D.");
-    return fail3(answer.status === 429 ? 429 : 502, "model_error", String(answer.message || "\u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u0645\u0627\u062D\u0635\u0644\u0634"), { model: answer.model, attempts: tried });
-  }
-  return { ok: true, model: answer.model, bytes_in: bytes, chars: code.length, code };
-}
-var AGENT_MAX_STEPS = 4;
-var AGENT_TOOLS = ["search.web", "fetch_url", "text.generate", "code.generate", "now"];
-var AGENT_SYSTEM = [
-  "\u0627\u0646\u062A \u0639\u0642\u0644 \u0645\u0646\u0635\u0629 \u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641. \u0628\u062A\u0633\u062A\u0644\u0645 \u0645\u0647\u0645\u0629 \u0648\u0628\u062A\u0631\u062C\u0639 \u0646\u062A\u064A\u062C\u0629 \u0646\u0647\u0627\u0626\u064A\u0629.",
-  "\u0627\u0644\u0623\u062F\u0648\u0627\u062A \u0627\u0644\u0645\u062A\u0627\u062D\u0629: search.web(query,limit) \xB7 fetch_url(url) \xB7 text.generate(prompt) \xB7 code.generate(prompt,language) \xB7 now().",
-  '\u0644\u0648 \u0645\u062D\u062A\u0627\u062C \u0623\u062F\u0627\u0629 \u0627\u0631\u062F \u0628\u0640JSON \u0628\u0633 \u0628\u0627\u0644\u0634\u0643\u0644 {"tool":"search.web","input":{"query":"...","limit":5}} \u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0643\u0644\u0627\u0645 \u062D\u0648\u0627\u0644\u064A\u0647.',
-  '\u0644\u0648 \u0627\u0644\u0645\u0647\u0645\u0629 \u062E\u0644\u0635\u062A \u0623\u0648 \u0645\u0634 \u0645\u062D\u062A\u0627\u062C\u0629 \u0623\u062F\u0627\u0629 \u0627\u0631\u062F \u0628\u0640{"final":"\u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0646\u0647\u0627\u0626\u064A\u0629"} \u2014 \u0628\u0627\u0644\u0639\u0631\u0628\u064A\u060C \u0642\u0635\u064A\u0631\u0629 \u0648\u0645\u0641\u064A\u062F\u0629\u060C \u0645\u0646 \u063A\u064A\u0631 \u062D\u0634\u0648.',
-  "\u0645\u0645\u0646\u0648\u0639 \u062A\u062E\u062A\u0631\u0639 \u0645\u0639\u0644\u0648\u0645\u0629: \u0627\u0644\u0644\u064A \u062C\u0627\u064A \u0645\u0646 \u0623\u062F\u0627\u0629 \u0647\u0648 \u0627\u0644\u062D\u0642\u064A\u0642\u0629\u060C \u0648\u0644\u0648 \u0627\u0644\u0623\u062F\u0627\u0629 \u0631\u062C\u0651\u0639\u062A \u0641\u0627\u0636\u064A \u0642\u0648\u0644 \u0643\u062F\u0647.",
-  "\u0623\u0642\u0635\u0649 \u0664 \u062E\u0637\u0648\u0627\u062A\u060C \u0648\u0645\u062A\u0633\u062A\u062E\u062F\u0645\u0634 \u0623\u062F\u0627\u0629 \u0645\u0646 \u063A\u064A\u0631 \u0644\u0632\u0648\u0645."
-].join(" ");
-function parseAgentStep(text2) {
-  const raw = String(text2 || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
-  if (!raw) return null;
-  const tryParse = (value) => {
-    try {
-      return JSON.parse(value);
-    } catch {
-      return null;
-    }
-  };
-  let data = tryParse(raw);
-  if (!data) {
-    const start = raw.indexOf("{");
-    const end = raw.lastIndexOf("}");
-    if (start > -1 && end > start) data = tryParse(raw.slice(start, end + 1));
-  }
-  if (!data || typeof data !== "object") return null;
-  if (typeof data.final === "string") return { final: String(data.final) };
-  const tool7 = String(data.tool || "");
-  if (!tool7) return null;
-  const input = data.input && typeof data.input === "object" ? data.input : {};
-  return { tool: tool7, input };
-}
-async function runAgentTool(env, caller2, deps, tool7, input) {
-  const arg2 = (key, max = 4e3) => String(input[key] == null ? "" : input[key]).slice(0, max).trim();
-  try {
-    if (tool7 === "now") {
-      const now = /* @__PURE__ */ new Date();
-      return { ok: true, text: now.toISOString() + " \xB7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629: " + new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "full", timeStyle: "short" }).format(now) };
-    }
-    if (tool7 === "search.web") {
-      const query = arg2("query", 300) || arg2("q", 300);
-      if (!query) return { ok: false, text: "\u0645\u062D\u062A\u0627\u062C query." };
-      const limit = Math.max(1, Math.min(8, Number(input.limit || 5)));
-      const engine = await webSearch(query, limit);
-      const rows = (engine && engine.results ? engine.results : []).slice(0, limit);
-      if (!rows.length) return { ok: true, text: "\u0645\u0641\u064A\u0634 \u0646\u062A\u0627\u0626\u062C \u0644\u0644\u0628\u062D\u062B: " + query };
-      return { ok: true, text: rows.map((row, i) => i + 1 + ") " + String(row.title || "") + "\n" + String(row.url || "") + "\n" + String(row.snippet || "")).join("\n\n") };
-    }
-    if (tool7 === "fetch_url") {
-      const url = arg2("url", 2e3);
-      if (!url) return { ok: false, text: "\u0645\u062D\u062A\u0627\u062C url." };
-      const { response, text: text2, ms } = await safeFetch2(url);
-      const title = stripHtml2((text2.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
-      return { ok: response.ok, text: "\u0627\u0644\u062D\u0627\u0644\u0629: " + response.status + " \xB7 " + ms + " \u0645\u0644\u0644\u064A\n\u0627\u0644\u0639\u0646\u0648\u0627\u0646: " + (title || "\u0628\u062F\u0648\u0646 \u0639\u0646\u0648\u0627\u0646") + "\n\n" + stripHtml2(text2).slice(0, 3e3) };
-    }
-    if (tool7 === "text.generate" || tool7 === "code.generate") {
-      const prompt = arg2("prompt", MAX_PROMPT);
-      if (!prompt) return { ok: false, text: "\u0645\u062D\u062A\u0627\u062C prompt." };
-      const pick2 = await pickToken(env, caller2, "gemini");
-      if (!pick2 || !pick2.secret) return { ok: false, text: "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D \u0645\u0648\u062F\u064A\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629." };
-      const system = tool7 === "code.generate" ? "\u0627\u0643\u062A\u0628 \u0627\u0644\u0643\u0648\u062F \u0643\u0627\u0645\u0644 \u0648\u062C\u0627\u0647\u0632 \u0644\u0644\u062A\u0634\u063A\u064A\u0644\u060C \u0645\u0646 \u063A\u064A\u0631 \u0634\u0631\u062D \u0637\u0648\u064A\u0644." + (arg2("language", 20) ? " \u0627\u0644\u0644\u063A\u0629: " + arg2("language", 20) + "." : "") : "";
-      const out = await deps.callModel("gemini", pick2.secret, { prompt, system, model: DEFAULT_MODEL.gemini, maxTokens: 1500 });
-      return { ok: out.ok, text: String(out.text || out.message || "").slice(0, 4e3) };
-    }
-    return { ok: false, text: "\u0623\u062F\u0627\u0629 \u0645\u0634 \u0645\u0639\u0631\u0648\u0641\u0629: " + tool7 + ". \u0627\u0644\u0645\u062A\u0627\u062D: " + AGENT_TOOLS.join(" \xB7 ") };
-  } catch (error) {
-    return { ok: false, text: "\u0627\u0644\u0623\u062F\u0627\u0629 \u0648\u0642\u0639\u062A: " + String(error && error.message || error).slice(0, 200) };
-  }
-}
-async function agentRoute(env, caller2, deps, opts) {
-  const pick2 = await pickToken(env, caller2, "gemini");
-  if (!pick2 || !pick2.secret) {
-    return fail3(409, "no_key", "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D Gemini \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u2014 \u0627\u0644\u0625\u064A\u062C\u0646\u062A \u0645\u062D\u062A\u0627\u062C\u0647.");
-  }
-  const steps = [];
-  let scratch = "\u0627\u0644\u0645\u0647\u0645\u0629: " + opts.task;
-  if (opts.context) scratch += "\n\n\u0633\u064A\u0627\u0642 \u062C\u0627\u064A \u0645\u0639 \u0627\u0644\u0645\u0647\u0645\u0629:\n" + opts.context;
-  let charsIn = scratch.length;
-  let charsOut = 0;
-  const ask2 = async (prompt) => {
-    const out = await deps.callModel("gemini", pick2.secret, {
-      prompt,
-      system: AGENT_SYSTEM,
-      model: DEFAULT_MODEL.gemini,
-      maxTokens: 1500
-    });
-    charsIn += prompt.length;
-    charsOut += String(out.text || "").length;
-    return out;
-  };
-  for (let i = 0; i < opts.maxSteps; i++) {
-    const answer = await ask2(scratch);
-    if (!answer.ok) {
-      try {
-        await recordUsage(env, pick2, caller2, { model: answer.model, charsIn, charsOut, ok: false });
-      } catch (error) {
-      }
-      return fail3(502, "model_error", String(answer.message || "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634"), { step: i + 1 });
-    }
-    const step = parseAgentStep(answer.text);
-    if (step && step.final) {
-      try {
-        await recordUsage(env, pick2, caller2, { model: answer.model, charsIn, charsOut, ok: true });
-      } catch (error) {
-      }
-      return { ok: true, result: step.final, steps, steps_used: steps.length, model: answer.model || DEFAULT_MODEL.gemini, chars: step.final.length };
-    }
-    if (!step || !step.tool) {
-      const plain = String(answer.text || "").trim();
-      try {
-        await recordUsage(env, pick2, caller2, { model: answer.model, charsIn, charsOut, ok: Boolean(plain) });
-      } catch (error) {
-      }
-      if (!plain) return fail3(502, "empty_answer", "\u0627\u0644\u0625\u064A\u062C\u0646\u062A \u0645\u0631\u062F\u0651\u0634 \u0628\u062D\u0627\u062C\u0629 \u2014 \u062C\u0631\u0651\u0628 \u0645\u0647\u0645\u0629 \u0623\u0648\u0636\u062D.");
-      return { ok: true, result: plain, steps, steps_used: steps.length, model: answer.model || DEFAULT_MODEL.gemini, chars: plain.length };
-    }
-    if (AGENT_TOOLS.indexOf(step.tool) === -1) {
-      steps.push({ step: i + 1, tool: step.tool, ok: false, error: "\u0623\u062F\u0627\u0629 \u0645\u0634 \u0645\u0639\u0631\u0648\u0641\u0629" });
-      scratch += "\n\n\u0627\u0644\u0623\u062F\u0627\u0629 \xAB" + step.tool + "\xBB \u0645\u0634 \u0645\u0648\u062C\u0648\u062F\u0629. \u0627\u0644\u0645\u062A\u0627\u062D: " + AGENT_TOOLS.join(" \xB7 ") + " \u2014 \u0627\u062E\u062A\u0627\u0631 \u0645\u0646 \u0627\u0644\u0645\u062A\u0627\u062D.";
-      continue;
-    }
-    const observation = await runAgentTool(env, caller2, deps, step.tool, step.input || {});
-    steps.push({ step: i + 1, tool: step.tool, input: step.input || {}, ok: observation.ok, chars: observation.text.length, preview: observation.text.slice(0, 300) });
-    scratch += "\n\n\u0646\u062F\u0627\u0621 \u0627\u0644\u0623\u062F\u0627\u0629 " + step.tool + " \u0628\u0627\u0644\u0645\u062F\u062E\u0644\u0627\u062A " + JSON.stringify(step.input || {}) + " \u0631\u062C\u0651\u0639:\n" + observation.text.slice(0, 4e3) + '\n\n\u0643\u0645\u0651\u0644: \u0644\u0648 \u0639\u0646\u062F\u0643 \u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0646\u0647\u0627\u0626\u064A\u0629 \u0627\u0631\u062F \u0628\u0640{"final":"..."}\u060C \u0648\u0644\u0648 \u0645\u062D\u062A\u0627\u062C \u0623\u062F\u0627\u0629 \u062A\u0627\u0646\u064A\u0629 \u0627\u0631\u062F \u0628\u0640{"tool":...}.';
-  }
-  const last = await ask2(scratch + '\n\n\u0627\u062F\u0651\u064A \u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0646\u0647\u0627\u0626\u064A\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u0641\u064A {"final":"..."} \u0628\u0633\u060C \u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0623\u062F\u0627\u0629.');
-  const finalStep = last.ok ? parseAgentStep(last.text) : null;
-  const result = String(finalStep && finalStep.final || (last.ok ? last.text : "") || "").trim();
-  try {
-    await recordUsage(env, pick2, caller2, { model: last.model, charsIn, charsOut, ok: Boolean(result) });
-  } catch (error) {
-  }
-  if (!result) return fail3(502, "no_result", "\u0627\u0644\u0625\u064A\u062C\u0646\u062A \u062E\u0644\u0651\u0635 \u0627\u0644\u062E\u0637\u0648\u0627\u062A \u0645\u0646 \u063A\u064A\u0631 \u0646\u062A\u064A\u062C\u0629 \u2014 \u062C\u0631\u0651\u0628 \u0645\u0647\u0645\u0629 \u0623\u0635\u063A\u0631.", { steps });
-  return { ok: true, result, steps, steps_used: steps.length, model: last.model || DEFAULT_MODEL.gemini, chars: result.length };
-}
-var JOB_KINDS = ["fetch_page", "probe_url", "csv_stats", "api_ping"];
-function callJobs(env, origin, ip, caller2, body) {
-  return jobs(
-    new Request(origin + "/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-    env,
-    { uid: caller2.uid, ip }
-  );
-}
-async function jobsEnqueue(env, caller2, ip, origin, opts) {
-  const res = await callJobs(env, origin, ip, caller2, { action: "enqueue", kind: opts.kind, params: { url: opts.url } });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data || !data.ok) {
-    const code = String(data && data.error || "job_failed");
-    const message = code === "bad_url" ? "\u0627\u0644\u0631\u0627\u0628\u0637 \u0645\u0634 \u0635\u062D \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640http \u0623\u0648 https." : code === "unknown_kind" ? "\u0646\u0648\u0639 \u0627\u0644\u0645\u0647\u0645\u0629 \u0645\u0634 \u0645\u0639\u0631\u0648\u0641. \u0627\u0644\u0623\u0646\u0648\u0627\u0639: " + JOB_KINDS.join(" \xB7 ") : "\u0627\u0644\u0645\u0647\u0645\u0629 \u0645\u0627\u062A\u0633\u062C\u0644\u062A\u0634 (" + code + ").";
-    return fail3(res.status || 400, code, message, { kinds: JOB_KINDS });
-  }
-  const job = data.job || {};
-  return {
-    ok: true,
-    job: {
-      id: String(job.id || ""),
-      kind: String(job.kind || opts.kind),
-      status: String(job.status || "queued"),
-      url: String(job.params && job.params.url || opts.url),
-      created_at: String(job.created_at || "")
-    },
-    runs_in: "\u0627\u0644\u0637\u0627\u0628\u0648\u0631 \u0628\u064A\u0634\u062A\u063A\u0644 \u0643\u0644 \u062F\u0642\u064A\u0642\u0629 \u2014 \u0627\u0633\u062A\u0639\u0644\u0645 \u0628\u0640GET /v1/jobs?id=\u2026 \u0628\u0639\u062F \u0634\u0648\u064A\u0629"
-  };
-}
-async function jobsList(env, caller2, ip, origin, id) {
-  const res = await callJobs(env, origin, ip, caller2, { action: "list" });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data || !data.ok) return fail3(res.status || 502, "jobs_failed", "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u0627\u0644\u0637\u0627\u0628\u0648\u0631 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.");
-  const rows = Array.isArray(data.jobs) ? data.jobs : [];
-  const compact = rows.map((row) => ({
-    id: String(row.id || ""),
-    kind: String(row.kind || ""),
-    status: String(row.status || ""),
-    url: String(row.params && row.params.url || ""),
-    created_at: String(row.created_at || ""),
-    finished_at: String(row.finished_at || ""),
-    result: row.result ? String(row.result).slice(0, 4e3) : "",
-    error: row.error ? String(row.error).slice(0, 300) : ""
-  }));
-  if (id) {
-    const one = compact.find((row) => row.id === id);
-    if (!one) return fail3(404, "not_found", "\u0645\u0641\u064A\u0634 \u0645\u0647\u0645\u0629 \u0628\u0627\u0644\u0631\u0642\u0645 \u062F\u0647 \u0639\u0644\u0649 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0647.");
-    return { ok: true, job: one };
-  }
-  return { ok: true, count: compact.length, jobs: compact.slice(0, 20), kinds: JOB_KINDS };
-}
-function callAutomation(env, origin, ip, caller2, body) {
-  return automationEngine(
-    new Request(origin + "/automation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-    env,
-    { uid: caller2.uid, ip }
-  );
-}
-async function automationRead(env, caller2, ip, origin, runId2) {
-  if (runId2) {
-    const res = await callAutomation(env, origin, ip, caller2, { action: "run_get", run_id: runId2 });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data || !data.ok) return fail3(res.status || 404, "not_found", "\u0645\u0641\u064A\u0634 \u062A\u0634\u063A\u064A\u0644 \u0628\u0627\u0644\u0631\u0642\u0645 \u062F\u0647 \u0639\u0644\u0649 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0647.");
-    const run = data.run || {};
-    return {
-      ok: true,
-      run: {
-        id: String(run.id || runId2),
-        workflow_id: String(run.workflow_id || ""),
-        workflow_name: String(run.workflow_name || ""),
-        status: String(run.status || ""),
-        started_at: String(run.started_at || ""),
-        finished_at: String(run.finished_at || ""),
-        duration_ms: Number(run.duration_ms || 0),
-        error: run.error ? String(run.error).slice(0, 300) : "",
-        notes: Array.isArray(run.notes) ? run.notes.slice(0, 10) : []
-      }
-    };
-  }
-  const [listRes, runsRes] = await Promise.all([
-    callAutomation(env, origin, ip, caller2, { action: "list" }),
-    callAutomation(env, origin, ip, caller2, { action: "runs", limit: 10 })
-  ]);
-  const list = await listRes.json().catch(() => null);
-  const runs = await runsRes.json().catch(() => null);
-  if (!list || !list.ok) return fail3(listRes.status || 502, "automation_failed", "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u0627\u0644\u0623\u062A\u0645\u062A\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.");
-  const workflows = (Array.isArray(list.workflows) ? list.workflows : []).map((row) => ({
-    id: String(row.id || ""),
-    name: String(row.name || row.title || ""),
-    nodes: Array.isArray(row.nodes) ? row.nodes.length : 0,
-    enabled: Boolean(row.schedule && row.schedule.enabled),
-    next_due_at: String(row.schedule && row.schedule.next_due_at || ""),
-    updated_at: String(row.updated_at || row.created_at || "")
-  }));
-  const recent = (runs && Array.isArray(runs.runs) ? runs.runs : []).map((row) => ({
-    id: String(row.id || ""),
-    workflow_id: String(row.workflow_id || ""),
-    workflow_name: String(row.workflow_name || ""),
-    status: String(row.status || ""),
-    started_at: String(row.started_at || ""),
-    finished_at: String(row.finished_at || ""),
-    duration_ms: Number(row.duration_ms || 0)
-  }));
-  return {
-    ok: true,
-    workflows,
-    runs: recent,
-    run_from_api: false,
-    note: "\u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0645\u0646 \u0628\u0631\u0651\u0647 \u0644\u0633\u0647 \u0645\u0642\u0641\u0648\u0644 \u2014 \u0628\u064A\u062A\u0641\u062A\u062D \u0639\u0644\u0649 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0628\u0639\u062F \u0645\u0648\u0627\u0641\u0642\u0629 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0644\u0623\u0646 \u0627\u0644\u0648\u0648\u0631\u0643\u0641\u0644\u0648 \u0628\u064A\u0643\u062A\u0628 \u0648\u064A\u0646\u0634\u0631 \u0639\u0644\u0649 \u062D\u0633\u0627\u0628\u0627\u062A\u0647."
-  };
-}
-async function publicApiRoute(req, env, exec, deps) {
-  const url = new URL(req.url);
-  const origin = url.origin;
-  const parts2 = url.pathname.replace(/^\/+/, "").split("/");
-  const sub = String(parts2[1] || "").toLowerCase();
-  if (req.method === "OPTIONS") return preflight();
-  if (!sub) {
-    return json({
-      ok: true,
-      name: "Mr Youssef Platform API",
-      version: API_VERSION,
-      docs: origin + "/v1/docs",
-      openapi: origin + "/v1/openapi.json",
-      endpoints: ENDPOINTS.map((item) => ({ id: item.id, method: item.method, path: item.path, name: item.name })),
-      not_ready: NOT_READY
-    });
-  }
-  if (sub === "docs") {
-    return new Response(docsHtml(origin), {
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
-    });
-  }
-  if (sub === "openapi.json") return json(openapiDoc(origin));
-  if (sub === "health") return json({ ok: true, worker: "core", api: API_VERSION, at: (/* @__PURE__ */ new Date()).toISOString() });
-  const known = ENDPOINTS.find((item) => item.path === "/v1/" + sub);
-  if (!known) return fail3(404, "not_found", "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F. \u0627\u0644\u0642\u0627\u064A\u0645\u0629 \u0643\u0644\u0647\u0627 \u0639\u0644\u0649 " + origin + "/v1");
-  const found = await resolveCallerDetailed(req, env, exec);
-  if (!found.caller) {
-    if (found.lookup === "quota" || found.lookup === "failed") {
-      return fail3(503, "lookup_failed", "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629.", { retryable: true });
-    }
-    return fail3(401, "bad_key", "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u063A\u0644\u0637 \u0623\u0648 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F. \u0647\u0627\u062A\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629.");
-  }
-  const caller2 = found.caller;
-  const limited2 = await gate(env, sub, caller2.uid);
-  if (limited2) return limited2;
-  let body = {};
-  if (req.method === "POST") {
-    try {
-      body = await readJson(req) || {};
-    } catch {
-      return fail3(400, "bad_json", "\u0627\u0644\u062C\u0633\u0645 \u0645\u0634 JSON \u0635\u0627\u0644\u062D.");
-    }
-  }
-  const str3 = (value, max) => String(value == null ? "" : value).slice(0, max).trim();
-  try {
-    if (sub === "me") {
-      return json(await meRoute(env, req, caller2));
-    }
-    if (sub === "text" || sub === "code") {
-      const prompt = str3(body.prompt || body.q || body.question, MAX_PROMPT);
-      if (!prompt) return fail3(400, "prompt_required", "\u0627\u0628\u0639\u062A prompt \u0641\u064A\u0647 \u0627\u0644\u0637\u0644\u0628.");
-      const maxTokens = Math.max(64, Math.min(4096, Number(body.max_tokens || (sub === "code" ? 2048 : 1024))));
-      const system = sub === "code" ? str3(body.system, 2e3) + " \u0627\u0643\u062A\u0628 \u0627\u0644\u0643\u0648\u062F \u0643\u0627\u0645\u0644 \u0648\u062C\u0627\u0647\u0632 \u0644\u0644\u062A\u0634\u063A\u064A\u0644 \u062C\u0648\u0647 \u0628\u0644\u0648\u0643 \u0648\u0627\u062D\u062F\u060C \u0645\u0646 \u063A\u064A\u0631 \u0634\u0631\u062D \u0637\u0648\u064A\u0644." : str3(body.system, 2e3);
-      const out = await textRoute(env, caller2, deps, {
-        prompt,
-        system,
-        provider: str3(body.provider, 30),
-        model: str3(body.model, 80),
-        maxTokens
-      });
-      if (out instanceof Response) return out;
-      if (sub === "code") {
-        const text2 = String(out.text || "");
-        const fence = text2.match(/```[a-zA-Z0-9+#-]*\n([\s\S]*?)```/);
-        return json(Object.assign({}, out, {
-          language: str3(body.language, 20) || "",
-          code: fence ? fence[1].trim() : text2.trim()
-        }));
-      }
-      return json(out);
-    }
-    if (sub === "image") {
-      const prompt = str3(body.prompt, 2e3);
-      if (!prompt) return fail3(400, "prompt_required", "\u0627\u0628\u0639\u062A prompt \u0641\u064A\u0647 \u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629.");
-      const out = await imageRoute(env, caller2, deps, { prompt, model: str3(body.model, 80) });
-      if (out instanceof Response) return out;
-      return json(out);
-    }
-    if (sub === "search") {
-      const query = str3(body.query || body.q, 300);
-      if (!query) return fail3(400, "query_required", "\u0627\u0628\u0639\u062A query \u0641\u064A\u0647 \u0643\u0644\u0645\u0629 \u0627\u0644\u0628\u062D\u062B.");
-      const limit = Math.max(1, Math.min(8, Number(body.limit || 5)));
-      const engine = await webSearch(query, limit);
-      const results = (engine && engine.results ? engine.results : []).slice(0, limit).map((row) => ({
-        title: String(row.title || ""),
-        url: String(row.url || ""),
-        snippet: String(row.snippet || "")
-      }));
-      return json({ ok: true, query, count: results.length, results });
-    }
-    if (sub === "site") {
-      const out = await siteRoute(env, caller2, deps.ip, origin, { html: String(body.html || ""), slug: str3(body.slug, 40) });
-      if (out instanceof Response) return out;
-      return json(out);
-    }
-    if (sub === "vision") {
-      const raw = String(body.image || "").trim();
-      const bare = String(body.image_base64 || "").replace(/\s+/g, "");
-      const image = raw || (bare ? "data:image/png;base64," + bare : "");
-      const out = await visionRoute2(env, caller2, { image, hint: str3(body.hint || body.note, 400) });
-      if (out instanceof Response) return out;
-      return json(out);
-    }
-    if (sub === "agent") {
-      const task = str3(body.task || body.prompt || body.q, 4e3);
-      if (!task) return fail3(400, "task_required", "\u0627\u0628\u0639\u062A task \u0641\u064A\u0647 \u0627\u0644\u0645\u0647\u0645\u0629 \u0627\u0644\u0644\u064A \u0639\u0627\u064A\u0632\u0647\u0627.");
-      const maxSteps = Math.max(1, Math.min(AGENT_MAX_STEPS, Number(body.max_steps || 3)));
-      const out = await agentRoute(env, caller2, deps, { task, context: str3(body.context || body.memory, 4e3), maxSteps });
-      if (out instanceof Response) return out;
-      return json(out);
-    }
-    if (sub === "jobs") {
-      if (req.method === "POST") {
-        const kind = str3(body.kind, 30);
-        if (!kind) return fail3(400, "kind_required", "\u0627\u0628\u0639\u062A kind: " + JOB_KINDS.join(" \xB7 "));
-        const url2 = str3(body.url || body.link, 2e3);
-        if (!url2) return fail3(400, "url_required", "\u0627\u0628\u0639\u062A url \u0644\u0644\u0635\u0641\u062D\u0629 \u0623\u0648 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0644\u064A \u0627\u0644\u0645\u0647\u0645\u0629 \u062A\u0634\u062A\u063A\u0644 \u0639\u0644\u064A\u0647.");
-        const out2 = await jobsEnqueue(env, caller2, deps.ip, origin, { kind, url: url2 });
-        if (out2 instanceof Response) return out2;
-        return json(out2);
-      }
-      const out = await jobsList(env, caller2, deps.ip, origin, str3(url.searchParams.get("id"), 200));
-      if (out instanceof Response) return out;
-      return json(out);
-    }
-    if (sub === "automation") {
-      const out = await automationRead(env, caller2, deps.ip, origin, str3(url.searchParams.get("run"), 200));
-      if (out instanceof Response) return out;
-      return json(out);
-    }
-    return fail3(404, "not_found", "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F.");
-  } catch (error) {
-    console.error("[v1] " + sub + ": " + String(error && error.message || error));
-    return fail3(500, "server_error", "\u062D\u0635\u0644 \u062E\u0637\u0623 \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.", { detail: String(error && error.message || error).slice(0, 200) });
-  }
-}
-
 // workers/core/media.ts
 var MEDIA_PROVIDERS = ["bfl", "ideogram", "runway", "luma", "stability", "elevenlabs"];
 var REQ_TIMEOUT = 25e3;
@@ -50153,6 +48626,808 @@ async function callMedia(provider, key, opts) {
   }
 }
 
+// workers/core/ask.ts
+var ASK_LIMITS = {
+  perIpPerHour: 20,
+  // سؤال/ساعة لكل IP
+  dailyTotal: 300,
+  // سقف المنصة كلها في اليوم
+  searchPerIpPerMinute: 30,
+  // بحث خام (بدون موديل) لكل IP
+  maxQuestion: 500,
+  maxSourcesFast: 5,
+  maxSourcesDeep: 8,
+  maxSnippet: 400,
+  maxContext: 8e3,
+  maxPages: 3,
+  // كام صفحة نجيب نصها بعد البحث
+  pageChars: 4e3,
+  // أقصى نص من صفحة واحدة
+  pageMaxBytes: 2e5,
+  // بنقطع الـHTML قبل التحويل
+  pageTimeoutMs: 3e3,
+  // مهلة الصفحة الواحدة — صفحة بطيئة مش بتعطّل الطلب
+  cacheSeconds: 600,
+  providers: ["gemini", "groq", "openrouter"],
+  maxTokens: 2048
+};
+var SETTINGS_COLL = "settings";
+var SETTINGS_ID = "owner";
+var SWITCH_KEY = "ask_enabled";
+var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36";
+var WIKI_UA = "egypt-one-pro-search/1.0 (+https://core.yy01035336255.workers.dev/)";
+var SYSTEM = "\u0623\u062C\u0628 \u0645\u0646 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u0645\u0631\u0641\u0642\u0629 \u0628\u0633 (\u0641\u064A\u0647\u0627 \u0645\u0642\u062A\u0637\u0641 \u0648\u0646\u0635 \u0627\u0644\u0635\u0641\u062D\u0629)\u060C \u0648\u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0627\u0644\u0645\u0635\u0631\u064A \u0627\u0644\u0648\u0627\u0636\u062D \u0645\u0646 \u063A\u064A\u0631 \u0645\u0642\u062F\u0645\u0627\u062A. \u0643\u0644 \u0645\u0639\u0644\u0648\u0645\u0629 \u062C\u0646\u0628\u0647\u0627 \u0631\u0642\u0645 \u0645\u0635\u062F\u0631\u0647\u0627 \u0628\u0627\u0644\u0634\u0643\u0644 [1] \u0623\u0648 [2]. \u0644\u0648 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0645\u0634 \u0643\u0641\u0627\u064A\u0629\u060C \u0642\u0648\u0644 \u0643\u062F\u0647 \u0641\u064A \u0633\u0637\u0631 \u0648\u0627\u062D\u062F \u0628\u062F\u0644 \u0645\u0627 \u062A\u062E\u0645\u0651\u0646. \u062E\u0644\u064A\u0643 \u0645\u062E\u062A\u0635\u0631 \u0648\u0645\u0631\u062A\u0651\u0628 \u0641\u064A \u0646\u0642\u0627\u0637 \u0644\u0648 \u0627\u0644\u0633\u0624\u0627\u0644 \u0645\u062D\u062A\u0627\u062C \u0643\u062F\u0647.";
+function clean(text2) {
+  return String(text2 || "").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+function decodeUrl(href) {
+  try {
+    const url = new URL(href, "https://duckduckgo.com");
+    const target = url.searchParams.get("uddg");
+    if (target) return decodeURIComponent(target);
+    return url.toString();
+  } catch {
+    return href;
+  }
+}
+function parseDdg(html3, max) {
+  const results = [];
+  const snippets = [];
+  const snippetRe = /<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+  let match;
+  while ((match = snippetRe.exec(html3)) && snippets.length < max * 2) {
+    snippets.push(clean(match[1]));
+  }
+  const blockRe = /<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  let index = 0;
+  while ((match = blockRe.exec(html3)) && results.length < max) {
+    const url = decodeUrl(match[1]);
+    const title = clean(match[2]);
+    if (!title || !/^https?:/i.test(url)) continue;
+    results.push({ title, url, snippet: snippets[index] || "" });
+    index += 1;
+  }
+  return results;
+}
+async function ddg(query, max, news) {
+  const target = "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query) + "&kl=eg-ar" + (news ? "&df=w" : "");
+  const response = await fetch(target, {
+    headers: {
+      "User-Agent": UA,
+      Accept: "text/html,application/xhtml+xml",
+      "Accept-Language": "ar,en;q=0.8"
+    },
+    cf: { cacheTtl: ASK_LIMITS.cacheSeconds, cacheEverything: true }
+  });
+  const html3 = await response.text();
+  if (!response.ok || html3.indexOf("result__a") === -1) return [];
+  return parseDdg(html3, max);
+}
+async function wiki(query, max, lang) {
+  const url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(query) + "&srlimit=" + max + "&format=json&origin=*";
+  const response = await fetch(url, { headers: { "User-Agent": WIKI_UA } });
+  const data = await response.json();
+  const list = data && data.query && data.query.search || [];
+  return list.map((item) => ({
+    title: item.title,
+    url: "https://" + lang + ".wikipedia.org/wiki/" + encodeURIComponent(String(item.title).replace(/ /g, "_")),
+    snippet: clean(item.snippet || "")
+  }));
+}
+function htmlToText(html3) {
+  return String(html3 || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<noscript[\s\S]*?<\/noscript>/gi, " ").replace(/<nav[\s\S]*?<\/nav>/gi, " ").replace(/<header[\s\S]*?<\/header>/gi, " ").replace(/<footer[\s\S]*?<\/footer>/gi, " ").replace(/<aside[\s\S]*?<\/aside>/gi, " ").replace(/<form[\s\S]*?<\/form>/gi, " ").replace(/<svg[\s\S]*?<\/svg>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+function allowedUrl(raw) {
+  let url;
+  try {
+    url = new URL(String(raw || ""));
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const p = host.split(".").map(Number);
+    const priv = p[0] === 0 || p[0] === 10 || p[0] === 127 || p[0] === 169 && p[1] === 254 || p[0] === 172 && p[1] >= 16 && p[1] <= 31 || p[0] === 192 && p[1] === 168;
+    if (priv) return null;
+  }
+  return url.toString();
+}
+function wikiSummaryUrl(url) {
+  const host = url.hostname.toLowerCase();
+  const match = host.match(/^([a-z-]+)\.(m\.)?wikipedia\.org$/);
+  if (!match || url.pathname.indexOf("/wiki/") !== 0) return null;
+  return "https://" + match[1] + ".wikipedia.org/api/rest_v1/page/summary/" + url.pathname.slice(6);
+}
+async function pageText(rawUrl) {
+  const url = allowedUrl(rawUrl);
+  if (!url) return "";
+  const summary = wikiSummaryUrl(new URL(url));
+  if (summary) {
+    const controller0 = new AbortController();
+    const timer0 = setTimeout(() => controller0.abort(), ASK_LIMITS.pageTimeoutMs);
+    try {
+      const res = await fetch(summary, {
+        signal: controller0.signal,
+        headers: { "User-Agent": WIKI_UA, Accept: "application/json" }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const extract = String(data && data.extract || "").trim();
+        if (extract.length >= 200) return extract.slice(0, ASK_LIMITS.pageChars);
+      }
+    } catch {
+    } finally {
+      clearTimeout(timer0);
+    }
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ASK_LIMITS.pageTimeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: { "User-Agent": UA, Accept: "text/html,text/plain;q=0.8" }
+    });
+    if (!res.ok) return "";
+    const type = String(res.headers.get("content-type") || "");
+    if (type && type.indexOf("html") === -1 && type.indexOf("text/plain") === -1) return "";
+    const html3 = (await res.text()).slice(0, ASK_LIMITS.pageMaxBytes);
+    const text2 = htmlToText(html3);
+    return text2.length < 200 ? "" : text2.slice(0, ASK_LIMITS.pageChars);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function cacheRead(key) {
+  try {
+    const store = globalThis.caches;
+    if (!store || !store.default) return null;
+    const res = await store.default.match(new Request("https://cache.local/" + key));
+    if (!res) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+async function cacheWrite(key, value) {
+  try {
+    const store = globalThis.caches;
+    if (!store || !store.default) return;
+    await store.default.put(
+      new Request("https://cache.local/" + key),
+      new Response(JSON.stringify(value), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "max-age=" + ASK_LIMITS.cacheSeconds
+        }
+      })
+    );
+  } catch {
+  }
+}
+async function readSwitch(env) {
+  try {
+    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
+    const row = docToRow(doc) || {};
+    const data = row && row.data || {};
+    return data[SWITCH_KEY] === true;
+  } catch {
+    return false;
+  }
+}
+async function writeSwitch(env, enabled) {
+  let row = {};
+  try {
+    const doc = await fsJson(env, "/" + SETTINGS_COLL + "/" + SETTINGS_ID);
+    row = docToRow(doc) || {};
+  } catch {
+    row = {};
+  }
+  const data = Object.assign({}, row && row.data || {}, { [SWITCH_KEY]: enabled });
+  const next = Object.assign({}, row, { data, updated_at: nowISO() });
+  delete next.id;
+  await putDoc(env, SETTINGS_COLL, SETTINGS_ID, next);
+}
+async function switchRoute(req, env, ctx, sub) {
+  const user = ctx && ctx.user;
+  if (!user) return json({ error: "sign_in_required" }, 401);
+  const owner = String(env.OWNER_EMAIL || "").trim().toLowerCase();
+  const email = String(user && user.email || "").trim().toLowerCase();
+  if (!owner || email !== owner) return json({ error: "owner_only" }, 403);
+  if (sub === "status") return json({ ok: true, enabled: await readSwitch(env) });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const body = await readJson(req);
+  const enabled = body.enabled === true;
+  await writeSwitch(env, enabled);
+  return json({ ok: true, enabled });
+}
+async function webSearch(query, max, news = false) {
+  const key = "search:" + (news ? "n:" : "w:") + max + ":" + query;
+  const cached2 = await cacheRead(key);
+  if (cached2) return cached2;
+  let results = [];
+  let engine = "";
+  try {
+    results = await ddg(query, max, news);
+    if (results.length) engine = "duckduckgo";
+  } catch {
+    results = [];
+  }
+  if (!results.length) {
+    try {
+      results = await wiki(query, max, "ar");
+      if (results.length) engine = "wikipedia-ar";
+    } catch {
+      results = [];
+    }
+  }
+  if (!results.length) {
+    try {
+      results = await wiki(query, max, "en");
+      if (results.length) engine = "wikipedia-en";
+    } catch {
+      results = [];
+    }
+  }
+  const out = { ok: results.length > 0, engine: engine || "none", results };
+  if (out.ok) await cacheWrite(key, out);
+  return out;
+}
+function limited(retryAfter, body, status = 429) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "authorization, content-type",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Content-Type": "application/json; charset=utf-8",
+      "Retry-After": String(retryAfter),
+      "Cache-Control": "no-store"
+    }
+  });
+}
+async function overIp(env, ip) {
+  const v = await hit(env, {
+    scope: "ask_ip",
+    id: ip,
+    windowSec: 3600,
+    max: ASK_LIMITS.perIpPerHour
+  });
+  if (v.degraded) {
+    return limited(60, {
+      error: "limit_unavailable",
+      message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u0629."
+    }, 503);
+  }
+  if (!v.allowed) {
+    return limited(v.retryAfter, {
+      error: "ip_limit",
+      message: "\u0648\u0635\u0644\u062A \u062D\u062F " + ASK_LIMITS.perIpPerHour + " \u0633\u0624\u0627\u0644 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629. \u062C\u0631\u0651\u0628 \u0628\u0639\u062F " + Math.ceil(v.retryAfter / 60) + " \u062F\u0642\u064A\u0642\u0629.",
+      retry_after: v.retryAfter
+    });
+  }
+  return null;
+}
+async function overDaily(env) {
+  const cap = Number(env.ASK_DAILY_TOTAL || ASK_LIMITS.dailyTotal);
+  const v = await hit(env, {
+    scope: "ask_day",
+    id: "platform",
+    windowSec: 86400,
+    max: cap
+  });
+  if (v.degraded) {
+    return limited(60, {
+      error: "limit_unavailable",
+      message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u062F\u0642\u064A\u0642\u0629."
+    }, 503);
+  }
+  if (!v.allowed) {
+    return limited(v.retryAfter, {
+      error: "daily_cap",
+      message: "\u062E\u0644\u0635 \u062D\u062F \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629 (" + cap + " \u0633\u0624\u0627\u0644). \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0647\u064A\u0631\u062C\u0639 \u064A\u0634\u062A\u063A\u0644 \u0628\u0643\u0631\u0629.",
+      retry_after: v.retryAfter
+    });
+  }
+  return null;
+}
+async function searchRoute(req, env, ctx, url) {
+  if (req.method !== "GET" && req.method !== "POST") {
+    return json({ error: "method_not_allowed" }, 405);
+  }
+  let query = String(url.searchParams.get("q") || "").trim();
+  let max = Number(url.searchParams.get("max") || 0);
+  if (!query && req.method === "POST") {
+    const body = await readJson(req);
+    query = String(body.q || body.query || "").trim();
+    if (!max) max = Number(body.max || 0);
+  }
+  if (!query) return json({ error: "query_required" }, 400);
+  if (query.length > ASK_LIMITS.maxQuestion) {
+    return json({ error: "query_too_long", max: ASK_LIMITS.maxQuestion }, 400);
+  }
+  const v = await hit(env, {
+    scope: "search_ip",
+    id: ctx.ip || clientIp(req),
+    windowSec: 60,
+    max: ASK_LIMITS.searchPerIpPerMinute
+  });
+  if (!v.degraded && !v.allowed) {
+    return limited(v.retryAfter, {
+      error: "rate_limited",
+      message: "\u0628\u062D\u062B \u0643\u062A\u064A\u0631 \u0641\u064A \u0648\u0642\u062A \u0642\u0635\u064A\u0631 \u2014 \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629.",
+      retry_after: v.retryAfter
+    });
+  }
+  const limit = Math.max(1, Math.min(ASK_LIMITS.maxSourcesDeep, max || ASK_LIMITS.maxSourcesFast));
+  const found = await webSearch(query, limit);
+  return json({
+    ok: found.ok,
+    query,
+    engine: found.engine,
+    count: found.results.length,
+    results: found.results
+  });
+}
+async function askRoute(req, env, ctx, deps) {
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const body = await readJson(req);
+  const question = String(body.question || body.q || "").trim();
+  if (question.length < 2) return json({ error: "question_required" }, 400);
+  if (question.length > ASK_LIMITS.maxQuestion) {
+    return json({ error: "question_too_long", max: ASK_LIMITS.maxQuestion }, 400);
+  }
+  const mode = String(body.mode || "");
+  const source = String(body.source || "");
+  const deep = mode.indexOf("\u0645\u0639\u0645\u0651\u0642") !== -1;
+  const news = source.indexOf("\u0623\u062E\u0628\u0627\u0631") !== -1;
+  const ipBlocked = await overIp(env, ctx.ip || clientIp(req));
+  if (ipBlocked) return ipBlocked;
+  const dayBlocked = await overDaily(env);
+  if (dayBlocked) return dayBlocked;
+  const started = Date.now();
+  const max = deep ? ASK_LIMITS.maxSourcesDeep : ASK_LIMITS.maxSourcesFast;
+  const found = await webSearch(question, max, news);
+  if (!found.ok) {
+    return json({
+      ok: true,
+      answer: "\u0645\u0641\u064A\u0634 \u0646\u062A\u0627\u064A\u062C \u0644\u0644\u0628\u062D\u062B \u062F\u0647. \u062C\u0631\u0651\u0628 \u062A\u0635\u064A\u063A \u0627\u0644\u0633\u0624\u0627\u0644 \u0628\u0634\u0643\u0644 \u062A\u0627\u0646\u064A.",
+      sources: [],
+      engine: found.engine,
+      took_ms: Date.now() - started
+    });
+  }
+  const candidates2 = [];
+  for (const uid of [String(env.OWNER_APP_UID || "").trim(), String(env.WORKER_UID || "").trim()]) {
+    if (uid) {
+      candidates2.push({ uid, email: String(env.OWNER_EMAIL || ""), name: "Egypt One Pro", kind: "member" });
+    }
+  }
+  candidates2.push({ uid: "public-ask", email: "", name: "Egypt One Pro", kind: "member" });
+  let pick2 = null;
+  let provider = "";
+  let caller2 = candidates2[candidates2.length - 1];
+  for (const who of candidates2) {
+    for (const name of ASK_LIMITS.providers) {
+      const candidate = await deps.pickToken(env, who, name);
+      if (candidate) {
+        pick2 = candidate;
+        provider = name;
+        caller2 = who;
+        break;
+      }
+    }
+    if (pick2) break;
+  }
+  if (!pick2) {
+    return json({
+      error: "no_model_key",
+      message: "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D \u0645\u0648\u062F\u064A\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u0643\u0644\u0651\u0645 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629."
+    }, 503);
+  }
+  const pages = await Promise.all(
+    found.results.slice(0, ASK_LIMITS.maxPages).map((item) => pageText(item.url))
+  );
+  let pagesRead = 0;
+  let context = "";
+  const sources = [];
+  found.results.forEach((item, i) => {
+    const page = pages[i] || "";
+    if (page) pagesRead += 1;
+    const body2 = page || item.snippet.slice(0, ASK_LIMITS.maxSnippet);
+    const head = "[" + (i + 1) + "] " + item.title + "\n" + item.url + "\n";
+    const room = ASK_LIMITS.maxContext - context.length - head.length - 2;
+    if (room < 200) return;
+    context += head + body2.slice(0, room) + "\n\n";
+    sources.push(item);
+  });
+  const prompt = "\u0627\u0644\u0645\u0635\u0627\u062F\u0631:\n" + context + "\n\u0627\u0644\u0633\u0624\u0627\u0644: " + question + (deep ? "\n\n\u0627\u0644\u0645\u0637\u0644\u0648\u0628: \u0625\u062C\u0627\u0628\u0629 \u0645\u0641\u0635\u0651\u0644\u0629 \u0641\u064A \u0646\u0642\u0627\u0637\u060C \u0648\u0627\u0630\u0643\u0631 \u0631\u0642\u0645 \u0627\u0644\u0645\u0635\u062F\u0631 \u062C\u0646\u0628 \u0643\u0644 \u0646\u0642\u0637\u0629." : "");
+  const answer = await deps.callModel(provider, pick2.secret, {
+    prompt,
+    system: SYSTEM,
+    model: "",
+    maxTokens: ASK_LIMITS.maxTokens
+  });
+  if (!answer.ok) {
+    try {
+      await deps.recordUsage(env, pick2, caller2, {
+        model: answer.model || "",
+        charsIn: prompt.length + SYSTEM.length,
+        charsOut: 0,
+        ok: false
+      });
+    } catch {
+    }
+    return json({
+      error: "model_error",
+      status: answer.status,
+      message: answer.message || "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634 \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A."
+    }, answer.status === 429 ? 429 : 502);
+  }
+  try {
+    await deps.recordUsage(env, pick2, caller2, {
+      model: answer.model || "",
+      charsIn: prompt.length + SYSTEM.length,
+      charsOut: answer.text.length,
+      ok: true
+    });
+  } catch {
+  }
+  return json({
+    ok: true,
+    answer: answer.text,
+    sources: sources.map((s) => ({ title: s.title, url: s.url })),
+    engine: found.engine,
+    model: answer.model || "",
+    pages_read: pagesRead,
+    context_chars: context.length,
+    took_ms: Date.now() - started
+  });
+}
+async function ask(req, env, ctx, deps) {
+  const url = new URL(req.url);
+  const parts2 = url.pathname.replace(/^\/+/, "").split("/");
+  const which = parts2[1] || "";
+  const sub = parts2[2] || "";
+  if (req.method === "OPTIONS") return preflight();
+  if (which === "ask" && (sub === "status" || sub === "switch")) {
+    return await switchRoute(req, env, ctx, sub);
+  }
+  if (!await readSwitch(env)) {
+    return json({
+      error: "service_off",
+      message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0648\u0642\u0648\u0641\u0629 \u0645\u0624\u0642\u062A\u064B\u0627."
+    }, 503);
+  }
+  if (which === "search") return await searchRoute(req, env, ctx, url);
+  if (which === "ask") return await askRoute(req, env, ctx, deps);
+  return json({ error: "not_found" }, 404);
+}
+
+// workers/core/vision.ts
+var VISION_LIMITS = {
+  /* الحد اليومي لكل مستخدم — الرقم ده هو اللي بيظهر على الأداة */
+  perUserPerDay: 20,
+  /* سقف المنصة كلها في اليوم (مفتاح المنصة مجاني) */
+  platformPerDay: 300,
+  /* منع الطرق السريع: ٤ تحويلات في الدقيقة */
+  perUserPerMinute: 4,
+  /* أقصى حجم للصورة بعد التصغير على الجهاز */
+  maxImageBytes: 4 * 1024 * 1024,
+  maxHint: 400,
+  maxTokens: 16384,
+  timeoutMs: 75e3
+};
+var VISION_MODELS = ["gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+var IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
+var VISION_SYSTEM = [
+  "\u0627\u0646\u062A \u0628\u062A\u062D\u0648\u0651\u0644 \u0635\u0648\u0631\u0629 \u062A\u0635\u0645\u064A\u0645 \u0623\u0648 \u0633\u0643\u0631\u064A\u0646 \u0634\u0648\u062A \u0625\u0644\u0649 \u0643\u0648\u062F HTML \u0634\u063A\u0627\u0644.",
+  "\u0631\u062C\u0651\u0639 \u0645\u0644\u0641 HTML \u0648\u0627\u062D\u062F \u0628\u0633: \u064A\u0628\u062F\u0623 \u0628\u0640<!doctype html> \u0648\u064A\u0646\u062A\u0647\u064A \u0628\u0640</html>.",
+  "CSS \u062C\u0648\u0647 <style> \u0648JavaScript \u062C\u0648\u0647 <script> \u2014 \u0645\u0641\u064A\u0634 \u0645\u0644\u0641\u0627\u062A \u062E\u0627\u0631\u062C\u064A\u0629 \u0648\u0645\u0641\u064A\u0634 \u0645\u0643\u062A\u0628\u0627\u062A \u0645\u0646 CDN \u0648\u0645\u0641\u064A\u0634 \u0635\u0648\u0631 \u0645\u0646 \u0627\u0644\u0646\u062A.",
+  "\u0627\u0633\u062A\u062E\u062F\u0645 \u0625\u064A\u0645\u0648\u062C\u064A \u0623\u0648 SVG \u062C\u0648\u0647 \u0627\u0644\u0645\u0644\u0641 \u0628\u062F\u0644 \u0623\u064A \u0635\u0648\u0631\u0629 \u062E\u0627\u0631\u062C\u064A\u0629.",
+  "\u0642\u0644\u0651\u062F \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0632\u064A \u0645\u0627 \u0647\u0648: \u0646\u0641\u0633 \u0627\u0644\u062A\u0631\u062A\u064A\u0628\u060C \u0646\u0641\u0633 \u0627\u0644\u0623\u0644\u0648\u0627\u0646\u060C \u0646\u0641\u0633 \u0627\u0644\u0646\u0635\u0648\u0635\u060C \u0646\u0641\u0633 \u0627\u0644\u0645\u0633\u0627\u0641\u0627\u062A\u060C \u0648\u0646\u0641\u0633 \u0627\u0644\u0645\u062D\u0627\u0630\u0627\u0629.",
+  "\u0644\u0648 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0639\u0631\u0628\u064A \u0627\u0643\u062A\u0628\u0647 RTL \u0648\u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0632\u064A \u0645\u0627 \u0647\u0648 \u0645\u0643\u062A\u0648\u0628 \u0628\u0627\u0644\u062D\u0631\u0641.",
+  "\u0627\u0644\u0623\u0631\u0642\u0627\u0645 \u0643\u0644\u0647\u0627 \u0644\u0627\u062A\u064A\u0646\u064A\u0629 (0-9) \u0645\u0634 \u0639\u0631\u0628\u064A\u0629-\u0647\u0646\u062F\u064A\u0629.",
+  "\u062E\u0644\u0651\u064A\u0647 \u0645\u0648\u0628\u0627\u064A\u0644 \u0623\u0648\u0644\u0627\u064B \u0648\u064A\u0634\u062A\u063A\u0644 \u0639\u0644\u0649 \u0634\u0627\u0634\u0629 360 \u0628\u0643\u0633\u0644.",
+  "\u0623\u064A \u0632\u0631\u0627\u0631 \u0623\u0648 \u0644\u064A\u0646\u0643 \u0641\u064A \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0644\u0627\u0632\u0645 \u064A\u0634\u062A\u063A\u0644 \u0641\u0639\u0644\u064B\u0627 \u0623\u0648 \u064A\u062A\u0634\u0627\u0644 \u2014 \u0645\u0641\u064A\u0634 \u0639\u0646\u0635\u0631 \u0628\u0644\u0627 \u0648\u0638\u064A\u0641\u0629.",
+  "\u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0634\u0631\u062D \u062D\u0648\u0627\u0644\u064A\u0646 \u0627\u0644\u0643\u0648\u062F \u0648\u0645\u0646 \u063A\u064A\u0631 ```."
+].join(" ");
+function buildPrompt(hint) {
+  const extra = String(hint || "").trim().slice(0, VISION_LIMITS.maxHint);
+  const lines4 = [
+    "\u062D\u0648\u0651\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u062F\u064A \u0644\u0635\u0641\u062D\u0629 HTML \u0648\u0627\u062D\u062F\u0629 \u0643\u0627\u0645\u0644\u0629 \u0628\u0646\u0641\u0633 \u0627\u0644\u0634\u0643\u0644.",
+    "\u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 \u0635\u0641\u062D\u0629 \u0643\u0627\u0645\u0644\u0629 \u062A\u0634\u062A\u063A\u0644 \u0644\u0645\u0627 \u062A\u0641\u062A\u062D \u0644\u0648\u062D\u062F\u0647\u0627 \u0641\u064A \u0627\u0644\u0645\u062A\u0635\u0641\u062D."
+  ];
+  if (extra) lines4.push("\u0645\u0644\u0627\u062D\u0638\u0629 \u0645\u0646 \u0635\u0627\u062D\u0628 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0644\u0627\u0632\u0645 \u062A\u0644\u062A\u0632\u0645 \u0628\u064A\u0647\u0627: " + extra);
+  return lines4.join("\n");
+}
+function parseDataUrl(value) {
+  const raw = String(value || "").replace(/\s+/g, "");
+  if (!raw) return null;
+  const match = raw.match(/^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i);
+  if (!match) return null;
+  const mime = String(match[1]).toLowerCase();
+  if (IMAGE_MIMES.indexOf(mime) === -1) return null;
+  const b6412 = match[2];
+  if (!b6412) return null;
+  return { mime, b64: b6412 };
+}
+function bytesOfBase64(b6412) {
+  const clean2 = String(b6412 || "").replace(/=+$/, "");
+  return Math.floor(clean2.length * 3 / 4);
+}
+function extractCode(text2) {
+  let out = String(text2 || "").trim();
+  if (!out) return "";
+  out = out.replace(/^```(?:html|HTML)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const lower = out.toLowerCase();
+  const start = lower.indexOf("<!doctype");
+  const startHtml = lower.indexOf("<html");
+  let from = -1;
+  if (start > -1) from = start;
+  else if (startHtml > -1) from = startHtml;
+  else {
+    const any = out.indexOf("<");
+    from = any > -1 ? any : -1;
+  }
+  if (from > 0) out = out.slice(from);
+  const endTag = out.toLowerCase().lastIndexOf("</html>");
+  if (endTag > -1) out = out.slice(0, endTag + 7);
+  return out.trim();
+}
+function isUsableCode(code) {
+  const value = String(code || "").toLowerCase();
+  return value.length > 120 && value.indexOf("<html") > -1 && value.indexOf("</html>") > -1;
+}
+function limitView(count, limit, resetIn) {
+  const used = Math.max(0, Math.min(limit, Number(count) || 0));
+  return {
+    limit,
+    used,
+    remaining: Math.max(0, limit - used),
+    reset_in_seconds: Math.max(1, Math.round(Number(resetIn) || 1))
+  };
+}
+function tooManyDaily(limit, resetIn) {
+  const minutes = Math.max(1, Math.round(resetIn / 60));
+  return json({
+    error: "daily_limit",
+    message: "\u062E\u0644\u0635 \u062D\u062F\u0643 \u0627\u0644\u064A\u0648\u0645\u064A: " + limit + " \u0635\u0648\u0631\u0629 \u0641\u064A \u0627\u0644\u064A\u0648\u0645. \u0628\u064A\u0631\u062C\u0639 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u062D\u0648\u0627\u0644\u064A " + minutes + " \u062F\u0642\u064A\u0642\u0629 (12 \u0628\u0627\u0644\u0644\u064A\u0644 UTC).",
+    hint: "\u0627\u0644\u062D\u062F \u0628\u064A\u062A\u062C\u062F\u062F \u0644\u0648\u062D\u062F\u0647 \u2014 \u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u062A\u0639\u0645\u0644\u0647\u0627. \u0644\u0648 \u0645\u0633\u062A\u0639\u062C\u0644 \u0627\u0633\u062A\u0646\u0649 \u0627\u0644\u0645\u0639\u0627\u062F \u0623\u0648 \u062C\u0631\u0651\u0628 \u0628\u0643\u0631\u0629.",
+    retryable: true,
+    limit,
+    remaining: 0,
+    reset_in_seconds: Math.round(resetIn)
+  }, 429);
+}
+async function callGeminiVision(key, model, mime, b6412, prompt) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), VISION_LIMITS.timeoutMs);
+  try {
+    const payload = {
+      contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b6412 } }] }],
+      systemInstruction: { parts: [{ text: VISION_SYSTEM }] },
+      generationConfig: { temperature: 0.15, maxOutputTokens: VISION_LIMITS.maxTokens }
+    };
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl.signal }
+    );
+    const raw = await res.text();
+    let data = null;
+    try {
+      data = raw ? JSON.parse(raw) : null;
+    } catch {
+      data = null;
+    }
+    if (!res.ok) {
+      const msg = data && data.error && data.error.message || "HTTP " + res.status;
+      return { ok: false, status: res.status, message: String(msg).slice(0, 200), text: "", model };
+    }
+    const cand = data && data.candidates && data.candidates[0];
+    const text2 = (cand && cand.content && cand.content.parts || []).map((part) => String(part.text || "")).join("");
+    if (!text2) {
+      const why = String(cand && cand.finishReason || data && data.promptFeedback && data.promptFeedback.blockReason || "empty");
+      return { ok: false, status: 502, message: "\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 (" + why + ")", text: "", model };
+    }
+    return { ok: true, status: 200, text: text2, model };
+  } catch (error) {
+    const aborted = !!(error && (error.name === "AbortError" || /abort/i.test(String(error.message || ""))));
+    return {
+      ok: false,
+      status: aborted ? 504 : 0,
+      timedOut: aborted,
+      message: aborted ? "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0631\u062F\u0651\u0634 \u0641\u064A \u0627\u0644\u0648\u0642\u062A \u0627\u0644\u0645\u0633\u0645\u0648\u062D" : "\u0645\u0641\u064A\u0634 \u0627\u062A\u0635\u0627\u0644 \u0628\u0627\u0644\u0645\u0648\u062F\u064A\u0644",
+      text: "",
+      model
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function shouldTryNextModel(answer) {
+  if (answer.ok) return false;
+  if (answer.status === 404) return true;
+  return /not found|is not supported|unsupported|does not exist|not available/i.test(String(answer.message || ""));
+}
+function describeFailure(answer) {
+  const status = Number(answer.status) || 0;
+  const raw = String(answer.message || "");
+  if (status === 429) {
+    return {
+      message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628 \u0644\u0623\u0646 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0628\u062A\u0627\u0639\u0647 \u062E\u0644\u0635 \u062F\u0644\u0648\u0642\u062A\u064A",
+      hint: "\u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u2014 \u0627\u0644\u062D\u062F \u0628\u064A\u0631\u062C\u0639 \u0628\u0633\u0631\u0639\u0629.",
+      retryable: true,
+      httpStatus: 429
+    };
+  }
+  if (status === 401 || status === 403 || /api[\s_-]?key|permission|unauthorized|invalid authentication/i.test(raw)) {
+    return {
+      message: "\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0646\u0635\u0629 \u0645\u0631\u0641\u0648\u0636 \u0645\u0646 \u0627\u0644\u0645\u0632\u0648\u0651\u062F",
+      hint: "\u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643 \u2014 \u0644\u0627\u0632\u0645 \u0645\u0641\u062A\u0627\u062D Gemini \u064A\u062A\u0638\u0628\u0637 \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629.",
+      retryable: false,
+      httpStatus: 502
+    };
+  }
+  if (status === 400) {
+    return {
+      message: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0634 \u0645\u0642\u0631\u0648\u0621\u0629 \u0623\u0648 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628",
+      hint: "\u062C\u0631\u0651\u0628 \u0635\u0648\u0631\u0629 \u0623\u0648\u0636\u062D \u0623\u0648 \u0623\u0635\u063A\u0631 (PNG \u0623\u0648 JPG).",
+      retryable: true,
+      httpStatus: 400
+    };
+  }
+  if (status === 504) {
+    return {
+      message: "\u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0643\u0628\u064A\u0631 \u0648\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0623\u062E\u062F \u0648\u0642\u062A \u0623\u0637\u0648\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u0645\u0648\u062D",
+      hint: "\u062C\u0631\u0651\u0628 \u0635\u0648\u0631\u0629 \u0623\u0628\u0633\u0637 \u0623\u0648 \u0623\u0642\u0644 \u0645\u0633\u0627\u062D\u0629.",
+      retryable: true,
+      httpStatus: 504
+    };
+  }
+  return {
+    message: "\u0627\u0644\u062A\u062D\u0648\u064A\u0644 \u0645\u0627\u062D\u0635\u0644\u0634 \u2014 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u062C\u0639 \u062E\u0637\u0623",
+    hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A. \u0644\u0648 \u0627\u062A\u0643\u0631\u0631\u060C \u0642\u0648\u0644 \u0644\u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641.",
+    retryable: true,
+    httpStatus: 502
+  };
+}
+async function visionRoute(req, env, exec) {
+  if (req.method === "OPTIONS") return preflight();
+  if (req.method !== "GET" && req.method !== "POST") {
+    return json({ error: "method_not_allowed", hint: "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 \u0628\u064A\u0627\u062E\u062F GET \u0623\u0648 POST \u0628\u0633" }, 405);
+  }
+  const found = await resolveCallerDetailed(req, env, exec);
+  if (found.lookup === "quota") {
+    return json({
+      error: "quota_exhausted",
+      message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0644\u0642\u0631\u0627\u0621\u0629 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062E\u0644\u0635 \u2014 \u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u062D\u0633\u0627\u0628\u0643 \u062F\u0644\u0648\u0642\u062A\u064A.",
+      hint: "\u0628\u064A\u0631\u062C\u0639 \u062D\u0648\u0627\u0644\u064A \u0661\u0660 \u0627\u0644\u0635\u0628\u062D \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629. \u062F\u064A \u0645\u0634 \u0645\u0634\u0643\u0644\u0629 \u0641\u064A \u062D\u0633\u0627\u0628\u0643.",
+      retryable: true
+    }, 503);
+  }
+  if (found.lookup === "failed") {
+    return json({
+      error: "auth_lookup_failed",
+      message: "\u0645\u0634 \u0642\u0627\u062F\u0631\u064A\u0646 \u0646\u0642\u0631\u0627 \u062D\u0633\u0627\u0628\u0643 \u062F\u0644\u0648\u0642\u062A\u064A \u2014 \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629.",
+      retryable: true
+    }, 503);
+  }
+  const caller2 = found.caller;
+  if (!caller2) return json({ error: "sign_in_required", message: "\u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644\u0643 \u0627\u0644\u0623\u0648\u0644 \u0639\u0634\u0627\u0646 \u062A\u0633\u062A\u062E\u062F\u0645 \u0627\u0644\u0623\u062F\u0627\u0629." }, 401);
+  if (caller2.emailVerified !== true) {
+    return json({ error: "email_not_verified", message: "\u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u0628\u062A\u0627\u0639 \u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0634 \u0645\u062A\u0623\u0643\u064E\u0651\u062F \u2014 \u0623\u0643\u0651\u062F\u0647 \u0627\u0644\u0623\u0648\u0644." }, 403);
+  }
+  const ip = clientIp(req);
+  const userDay = await peek(env, { scope: "vision_day", id: caller2.uid, windowSec: 86400, max: VISION_LIMITS.perUserPerDay });
+  if (req.method === "GET") {
+    const platform2 = await peek(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
+    return json({
+      ok: true,
+      limit: VISION_LIMITS.perUserPerDay,
+      used: userDay.count,
+      remaining: Math.max(0, VISION_LIMITS.perUserPerDay - userDay.count),
+      reset_in_seconds: userDay.retryAfter,
+      platform_remaining: Math.max(0, VISION_LIMITS.platformPerDay - platform2.count),
+      models: VISION_MODELS
+    });
+  }
+  const body = await readJson(req);
+  const image = parseDataUrl(body.image);
+  if (!image) {
+    return json({
+      error: "bad_image",
+      message: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0644\u064A \u0648\u0635\u0644 \u0645\u0634 \u0635\u0648\u0631\u0629 PNG \u0623\u0648 JPG \u0623\u0648 WEBP.",
+      hint: "\u0627\u0631\u0641\u0639 \u0635\u0648\u0631\u0629 \u062A\u0627\u0646\u064A\u0629 (\u0633\u0643\u0631\u064A\u0646 \u0634\u0648\u062A \u0623\u0648 \u062A\u0635\u0645\u064A\u0645) \u0648\u062C\u0631\u0651\u0628."
+    }, 400);
+  }
+  const bytes = bytesOfBase64(image.b64);
+  if (bytes > VISION_LIMITS.maxImageBytes) {
+    return json({
+      error: "image_too_large",
+      message: "\u0627\u0644\u0635\u0648\u0631\u0629 \u0643\u0628\u064A\u0631\u0629 \u0623\u0648\u064A \u2014 \u0623\u0642\u0635\u0649 \u062D\u062C\u0645 4 \u0645\u064A\u062C\u0627.",
+      hint: "\u0635\u063A\u0651\u0631\u0647\u0627 \u0634\u0648\u064A\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A.",
+      max_bytes: VISION_LIMITS.maxImageBytes
+    }, 413);
+  }
+  if (userDay.count >= VISION_LIMITS.perUserPerDay) return tooManyDaily(VISION_LIMITS.perUserPerDay, userDay.retryAfter);
+  const platform = await peek(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
+  if (platform.count >= VISION_LIMITS.platformPerDay) {
+    return json({
+      error: "platform_limit",
+      message: "\u0627\u0644\u062D\u062F \u0627\u0644\u064A\u0648\u0645\u064A \u0627\u0644\u0645\u062C\u0627\u0646\u064A \u0644\u0644\u0623\u062F\u0627\u0629 \u0639\u0644\u0649 \u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0645\u0646\u0635\u0629 \u062E\u0644\u0635.",
+      hint: "\u0628\u064A\u0631\u062C\u0639 \u0628\u0643\u0631\u0629 \u0644\u0648\u062D\u062F\u0647. \u0645\u0641\u064A\u0634 \u062D\u0627\u062C\u0629 \u062A\u062F\u0641\u0639\u0647\u0627.",
+      retryable: true,
+      reset_in_seconds: platform.retryAfter
+    }, 503);
+  }
+  const burst = await hit(env, { scope: "vision_min", id: caller2.uid + ":" + ip, windowSec: 60, max: VISION_LIMITS.perUserPerMinute });
+  if (!burst.allowed) {
+    return json({
+      error: "too_fast",
+      message: "\u0628\u062A\u0628\u0639\u062A \u0623\u0633\u0631\u0639 \u0645\u0646 \u0627\u0644\u0644\u0627\u0632\u0645 \u2014 \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629 \u0628\u064A\u0646 \u0643\u0644 \u0635\u0648\u0631\u0629 \u0648\u0627\u0644\u062A\u0627\u0646\u064A\u0629.",
+      hint: "\u0627\u0644\u0623\u062F\u0627\u0629 \u0628\u062A\u0642\u0628\u0644 \u0664 \u062A\u062D\u0648\u064A\u0644\u0627\u062A \u0641\u064A \u0627\u0644\u062F\u0642\u064A\u0642\u0629.",
+      retryable: true,
+      retry_after: burst.retryAfter
+    }, 429);
+  }
+  const pick2 = await pickToken(env, caller2, "gemini");
+  if (!pick2) {
+    return json({
+      error: "no_token",
+      message: "\u0645\u0641\u064A\u0634 \u0645\u0641\u062A\u0627\u062D Gemini \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629 \u062F\u0644\u0648\u0642\u062A\u064A.",
+      hint: "\u0636\u064A\u0641\u0647 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D\u060C \u0648\u0628\u0639\u062F\u0647\u0627 \u0627\u0644\u0623\u062F\u0627\u0629 \u062A\u0634\u062A\u063A\u0644."
+    }, 409);
+  }
+  const prompt = buildPrompt(body.hint);
+  let answer = { ok: false, status: 0, text: "", model: VISION_MODELS[0] };
+  let tried = 0;
+  for (const model of VISION_MODELS) {
+    answer = await callGeminiVision(pick2.secret, model, image.mime, image.b64, prompt);
+    tried += 1;
+    if (answer.ok || !shouldTryNextModel(answer)) break;
+  }
+  const code = answer.ok ? extractCode(answer.text) : "";
+  const ok2 = answer.ok && isUsableCode(code);
+  await recordUsage(env, pick2, caller2, {
+    model: answer.model,
+    charsIn: prompt.length + Math.round(bytes / 4),
+    charsOut: code.length,
+    ok: ok2
+  });
+  if (!ok2) {
+    if (answer.ok && !isUsableCode(code)) {
+      return json({
+        error: "bad_output",
+        message: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0631\u062C\u0639 \u0643\u0648\u062F \u0645\u0634 \u0643\u0627\u0645\u0644 \u2014 \u0645\u0641\u064A\u0634 \u0635\u0641\u062D\u0629 \u062A\u0634\u062A\u063A\u0644.",
+        hint: "\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0623\u0648 \u0635\u0648\u0651\u0631 \u0627\u0644\u062A\u0635\u0645\u064A\u0645 \u0623\u0648\u0636\u062D.",
+        retryable: true
+      }, 502);
+    }
+    const fail3 = describeFailure(answer);
+    return json({
+      error: "model_error",
+      status: answer.status,
+      message: fail3.message,
+      hint: fail3.hint,
+      retryable: fail3.retryable,
+      attempts: tried
+    }, fail3.httpStatus);
+  }
+  const after = await hit(env, { scope: "vision_day", id: caller2.uid, windowSec: 86400, max: VISION_LIMITS.perUserPerDay });
+  await hit(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
+  return json(Object.assign({
+    ok: true,
+    code,
+    model: answer.model,
+    bytes_in: bytes
+  }, limitView(after.count, VISION_LIMITS.perUserPerDay, after.retryAfter)));
+}
+
 // workers/core/tool-registry.ts
 var TOOLS2 = [
   { id: 0, name: "\u0628\u062D\u062B \u0627\u0644\u0644\u0648\u062D\u0629", category: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", capabilities: ["search"], inputs: "\u0643\u0644\u0645\u0629 \u0628\u062D\u062B", outputs: "\u0631\u0648\u0627\u0628\u0637 + \u0645\u0642\u062A\u0637\u0641\u0627\u062A", integration: "/api/search", auth: "none", cost: "free", quality: 4, latency_ms: 1200, runtime: "worker" },
@@ -50208,7 +49483,7 @@ var TOOLS2 = [
 var SETTINGS_COLL2 = "settings";
 var SETTINGS_ID2 = "owner";
 var SWITCH_KEY2 = "ask_enabled";
-var LIMITS2 = { perIpPerMinute: 30, maxTask: 400 };
+var LIMITS = { perIpPerMinute: 30, maxTask: 400 };
 var WIKI_UA2 = "egypt-one-pro-router/1.0 (+https://core.yy01035336255.workers.dev/)";
 var INTENT = [
   ["search", ["\u0627\u0628\u062D\u062B", "\u0627\u0628\u062D\u062B\u0644\u064A", "\u0644\u064A\u0646\u0643", "\u0644\u064A\u0646\u0643\u0627\u062A", "\u0645\u0635\u0627\u062F\u0631", "\u0631\u0648\u0627\u0628\u0637", "\u0628\u062D\u062B"]],
@@ -50259,13 +49534,13 @@ async function routeRun(req, env, ctx, deps) {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const inner = deps && deps.inner || (async (path, task2) => internal(req, path + (path.indexOf("?") > -1 ? "&" : "?") + "q=" + encodeURIComponent(task2)));
   const ip = clientIp(req);
-  const v = await hit(env, { scope: "route_ip", id: ip, windowSec: 60, max: LIMITS2.perIpPerMinute });
+  const v = await hit(env, { scope: "route_ip", id: ip, windowSec: 60, max: LIMITS.perIpPerMinute });
   if (!v.allowed) return json({ error: "too_many", retry_after: v.retryAfter }, 429);
   if (!await switchOn(env)) {
     return json({ error: "service_off", message: "\u0627\u0644\u062E\u062F\u0645\u0629 \u0645\u0648\u0642\u0648\u0641\u0629 \u0645\u0624\u0642\u062A\u064B\u0627." }, 503);
   }
   const body = await readJson(req);
-  const task = String(body.task || body.q || "").trim().slice(0, LIMITS2.maxTask);
+  const task = String(body.task || body.q || "").trim().slice(0, LIMITS.maxTask);
   if (!task) return json({ error: "task_required", message: "\u0627\u0628\u0639\u062A \u0627\u0644\u0645\u0647\u0645\u0629 \u0641\u064A \u0627\u0644\u062D\u0642\u0644 task." }, 400);
   const cap = classify(task);
   const list = candidates(cap);
@@ -50323,7 +49598,7 @@ async function routeRun(req, env, ctx, deps) {
 // workers/core/academy.ts
 var USERS = "academy_users";
 var PROGRESS = "academy_progress";
-var SITE = "academy_site";
+var SITE2 = "academy_site";
 var SITE_IMG = "academy_site_img";
 var AVATARS = "academy_avatars";
 var ACADEMY_ACTIONS = [
@@ -50402,8 +49677,8 @@ function keyOk(key) {
 function imageMimeOk(mime) {
   return IMAGE_MIMES2.indexOf(mime) !== -1;
 }
-function b64Bytes(b6411) {
-  const bin = atob(b6411);
+function b64Bytes(b6412) {
+  const bin = atob(b6412);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
@@ -50434,7 +49709,7 @@ async function readDoc2(env, coll, id) {
   }
 }
 async function siteDoc(env) {
-  return await readDoc2(env, SITE, "main");
+  return await readDoc2(env, SITE2, "main");
 }
 function cleanUi(raw, depth = 0) {
   if (raw === null || raw === void 0) return null;
@@ -51018,7 +50293,7 @@ async function academyRoute(req, env, url) {
     const size = JSON.stringify(ui).length;
     if (size > MAX_SITE) return json({ error: "ui_too_large", max: MAX_SITE }, 413);
     const version = String(Date.now());
-    await putDoc(env, SITE, "main", { ui, version, updatedAt: nowISO(), bytes: size });
+    await putDoc(env, SITE2, "main", { ui, version, updatedAt: nowISO(), bytes: size });
     return json({ ok: true, version, bytes: size });
   }
   if (action === "save-image") {
@@ -51052,8 +50327,8 @@ async function academyRoute(req, env, url) {
 }
 
 // workers/core/browser.ts
-var REPO = "yy01035336255-svg/core";
-var DISPATCH = "https://api.github.com/repos/" + REPO + "/dispatches";
+var REPO2 = "yy01035336255-svg/core";
+var DISPATCH = "https://api.github.com/repos/" + REPO2 + "/dispatches";
 var MAX_STEPS = 25;
 var TTL_MS = 60 * 60 * 1e3;
 var RUNS2 = "browser_runs";
@@ -51282,14 +50557,14 @@ async function browserStep(req, env) {
   const shots = Array.isArray(body.shots) ? body.shots.slice(0, MAX_STEPS + 2) : [];
   for (const shot of shots) {
     const index = Number(shot && shot.i);
-    const b6411 = String(shot && shot.b64 || "");
-    if (!Number.isFinite(index) || !b6411) continue;
-    if (b6411.length > MAX_SHOT_BYTES) continue;
+    const b6412 = String(shot && shot.b64 || "");
+    if (!Number.isFinite(index) || !b6412) continue;
+    if (b6412.length > MAX_SHOT_BYTES) continue;
     await putDoc(env, SHOTS, id + "_" + index, {
       runId: id,
       i: index,
       owner: run.owner,
-      b64: b6411,
+      b64: b6412,
       at: nowISO(),
       expiresAt: Number(run.expiresAt) || Date.now() + TTL_MS
     });
@@ -52431,7 +51706,7 @@ var SETTINGS = "social_settings";
 var RUNS3 = "social_runs";
 var enc = new TextEncoder();
 var dec = new TextDecoder();
-function b6410(bytes) {
+function b6411(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
   return btoa(s);
@@ -52451,7 +51726,7 @@ async function encryptSecrets(secret2, data) {
   const key = await keyOf(secret2);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(data || {})));
-  return "v1." + b6410(iv) + "." + b6410(new Uint8Array(ct));
+  return "v1." + b6411(iv) + "." + b6411(new Uint8Array(ct));
 }
 async function decryptSecrets(secret2, blob) {
   if (!secret2 || !blob) return {};
@@ -53232,8 +52507,8 @@ async function rolesRoute(req, env, url, access) {
 }
 
 // workers/core/index.ts
-var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social", "browser", "v1"];
-var LIMITS3 = {
+var ROUTES = ["a11y", "readlink", "jobs", "forms", "board", "schedules", "smalldb", "mini-api", "site", "push", "cf_publish", "automation", "api", "oauth", "academy", "social", "browser"];
+var LIMITS2 = {
   a11yPerDevice: { windowSec: 60, max: 60 },
   // /a11y/poll و /a11y/report لنفس الجهاز
   a11yFailPerIp: { windowSec: 600, max: 10 },
@@ -53571,27 +52846,17 @@ function passesWithAccessToken(req, pathname) {
   return isAccessTokenShape(bearer);
 }
 async function handleFetch(req, env, exec) {
-  if (!req.headers.get("authorization")) {
-    const alt = String(req.headers.get("x-api-key") || "").trim();
-    if (alt) {
-      const copy = new Headers(req.headers);
-      copy.set("authorization", "Bearer " + alt);
-      const hasBody = req.method !== "GET" && req.method !== "HEAD";
-      const payload = hasBody ? await req.arrayBuffer() : null;
-      req = new Request(req.url, { method: req.method, headers: copy, body: payload });
-    }
-  }
-  const gate2 = await beginDeviceCall(req, env, new URL(req.url));
-  if (gate2.response) return gate2.response;
-  if (!gate2.call) return await routeCore(req, env, exec);
+  const gate = await beginDeviceCall(req, env, new URL(req.url));
+  if (gate.response) return gate.response;
+  if (!gate.call) return await routeCore(req, env, exec);
   let res;
   try {
     res = await routeCore(req, env, exec);
   } catch (error) {
-    await endDeviceCall(env, gate2.call, 500);
+    await endDeviceCall(env, gate.call, 500);
     throw error;
   }
-  await endDeviceCall(env, gate2.call, res.status);
+  await endDeviceCall(env, gate.call, res.status);
   return res;
 }
 function isServiceCaller(env, caller2) {
@@ -53612,7 +52877,6 @@ async function routeCore(req, env, exec) {
     return routerJson({ ok: true, worker: "core", routes: ROUTES });
   }
   if (route === "browser" && req.method === "OPTIONS") return preflight();
-  if (url.pathname === "/v1") return Response.redirect(url.origin + "/v1/", 308);
   const staticRes = await serveStatic(req, exec);
   if (staticRes) return staticRes;
   const limiterEnv = env;
@@ -53620,10 +52884,10 @@ async function routeCore(req, env, exec) {
   if (route === "a11y") {
     if (req.method === "OPTIONS") return preflight();
     const deviceId = String(req.headers.get("x-device-id") || "").trim();
-    const fail4 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS3.a11yFailPerIp });
-    if (!fail4.allowed) return tooMany(fail4.retryAfter);
+    const fail3 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
+    if (!fail3.allowed) return tooMany(fail3.retryAfter);
     if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
-      const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS3.a11yPerDevice });
+      const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS2.a11yPerDevice });
       if (!v.allowed) return tooMany(v.retryAfter);
     }
     let res;
@@ -53632,7 +52896,7 @@ async function routeCore(req, env, exec) {
     else if (sub === "rotate") res = await rotate(req, env);
     else if (sub === "register") res = await register(req, env);
     else return routerJson({ error: "not_found", route: "a11y", sub }, 404);
-    if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS3.a11yFailPerIp });
+    if (res.status === 401) await hit(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
     return res;
   }
   if (route === "browser") {
@@ -53669,9 +52933,6 @@ async function routeCore(req, env, exec) {
   }
   if (route === "api" && sub === "roles") return await rolesRoute(req, env, url, access);
   if (route === "api" && sub === "tokens") return await tokensRoute(req, env, url);
-  if (route === "v1") {
-    return await publicApiRoute(req, env, exec, { callModel, ip });
-  }
   if (route === "api" && (sub === "search" || sub === "ask")) {
     return await ask(req, env, ctx, { callModel, pickToken, recordUsage });
   }
@@ -53696,19 +52957,19 @@ async function routeCore(req, env, exec) {
   }
   if (route === "readlink") {
     if (!user) return routerJson({ error: "sign_in_required" }, 401);
-    const v = await hit(limiterEnv, { scope: "uid_readlink", id: user.uid, ...LIMITS3.authedPerUid });
+    const v = await hit(limiterEnv, { scope: "uid_readlink", id: user.uid, ...LIMITS2.authedPerUid });
     if (!v.allowed) return tooMany(v.retryAfter);
     return await readlink_default.fetch(req, env);
   }
   if (req.method !== "OPTIONS") {
     if (user) {
-      const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS3.authedPerUid });
+      const v = await hit(limiterEnv, { scope: "uid_" + route, id: user.uid, ...LIMITS2.authedPerUid });
       if (!v.allowed) return tooMany(v.retryAfter);
     } else if (PUBLIC_ROUTES.indexOf(route) !== -1) {
-      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS3.publicPerIp });
+      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
       if (!v.allowed) return tooMany(v.retryAfter);
     } else if (passesWithAccessToken(req, url.pathname)) {
-      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS3.publicPerIp });
+      const v = await hit(limiterEnv, { scope: "ip_" + route, id: ip, ...LIMITS2.publicPerIp });
       if (!v.allowed) return tooMany(v.retryAfter);
     } else {
       return routerJson({ error: "sign_in_required" }, 401);
@@ -53725,7 +52986,7 @@ async function routeCore(req, env, exec) {
       return routerJson({ error: "token_" + found.reason, message: denyMessage(found.reason) }, 401);
     }
     if (!caller2) return routerJson({ error: "sign_in_required" }, 401);
-    const perCaller = await hit(limiterEnv, { scope: "proxy_" + caller2.uid, id: caller2.uid, ...LIMITS3.authedPerUid });
+    const perCaller = await hit(limiterEnv, { scope: "proxy_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
     if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
     let body = null;
     try {
@@ -53807,7 +53068,7 @@ async function routeCore(req, env, exec) {
         hint: "\u0644\u0648 \u0627\u0646\u062A \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629\u060C \u0627\u062F\u062E\u0644 \u0628\u0627\u0644\u0625\u064A\u0645\u064A\u0644 \u0628\u062A\u0627\u0639\u0647 \u0623\u0648 \u0628\u062A\u0648\u0643\u0646 \u0627\u0644\u0648\u0635\u0648\u0644."
       }, 403);
     }
-    const perCaller = await hit(limiterEnv, { scope: "model_" + caller2.uid, id: caller2.uid, ...LIMITS3.authedPerUid });
+    const perCaller = await hit(limiterEnv, { scope: "model_" + caller2.uid, id: caller2.uid, ...LIMITS2.authedPerUid });
     if (!perCaller.allowed) return tooMany(perCaller.retryAfter);
     let body = null;
     try {
@@ -53885,15 +53146,15 @@ async function routeCore(req, env, exec) {
         project_id: projectId,
         project_name: project ? String(project.name || "") : ""
       });
-      const fail4 = describeModelFailure(answer);
+      const fail3 = describeModelFailure(answer);
       return routerJson({
         error: "model_error",
         status: answer.status,
-        message: fail4.message,
-        hint: fail4.hint,
-        retryable: fail4.retryable,
+        message: fail3.message,
+        hint: fail3.hint,
+        retryable: fail3.retryable,
         attempts: Number(answer.attempts || 1)
-      }, fail4.httpStatus);
+      }, fail3.httpStatus);
     }
     await recordUsage(env, pick2, caller2, {
       model: answer.model || model,
@@ -53950,7 +53211,14 @@ async function routeCore(req, env, exec) {
     if (!user) return routerJson({ error: "sign_in_required" }, 401);
     const ownerUid = String(env.OWNER_APP_UID || "");
     if (!ownerUid || appUserId(env, user) !== ownerUid) return routerJson({ error: "not_owner" }, 403);
-    return routerJson(usageSnapshot());
+    const day = url.searchParams.get("day") || "";
+    let daily = null;
+    try {
+      daily = await readUsageDaily(env, day);
+    } catch {
+      daily = null;
+    }
+    return routerJson({ ...usageSnapshot(), daily });
   }
   if (route === "api" && sub === "permissions") {
     if (!user) return routerJson({ error: "sign_in_required" }, 401);
@@ -53987,6 +53255,7 @@ async function handleScheduled(event, env, ctx) {
     await step("runDueAutomations", () => runDueAutomations(env));
     await step("socialTick", () => socialTick(env));
     await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
+    await step("runDailyJobs", () => runDailyJobs(env, event));
     const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
     if (minute % 10 === 0) {
       try {
@@ -54011,6 +53280,7 @@ async function handleScheduled(event, env, ctx) {
       } catch {
       }
     }
+    await step("flushUsage", () => flushUsageDaily(env));
   };
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
   else await run();
