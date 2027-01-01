@@ -22,13 +22,13 @@
   .card h2{margin:0 0 8px;font-size:14px;color:var(--brand)}
   .big{font-size:26px;font-weight:900;line-height:1.2}
   .sub{font-size:12px;color:var(--muted)}
-  .bar{height:10px;background:#eee0b8;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+  .bar{height:10px;background:#fff;border-radius:99px;overflow:hidden;margin:8px 0 4px}
   .bar > i{display:block;height:100%;background:#2563eb}
   table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
   th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right}
   th{color:var(--muted);font-weight:700;font-size:11.5px}
   .tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10.5px;border:1px solid var(--line);color:var(--muted)}
-  .tag.est{color:var(--warn);border-color:#f3d3a3;background:var(--c-surface,#fff)}
+  .tag.est{color:var(--warn);border-color:#d8d4c8;background:var(--c-surface,#fff)}
   .ok{color:#2563eb;font-weight:800}
   .bad{color:var(--bad);font-weight:800}
   .empty{color:var(--muted);text-align:center;padding:22px 0}
@@ -36,7 +36,7 @@
   input[type=number]{width:140px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit}
   input.cap{width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12px}
   button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--c-ink,#111111);color:#fff}
-  .b-off{background:#eee0b8;color:#1c1c1c}
+  .b-off{background:#fff;color:#1c1c1c}
   code{background:var(--c-surface,#fff);color:#1c1c1c;padding:1px 6px;border-radius:6px;font-size:11px;direction:ltr;display:inline-block}
 
 @media (max-width:719px){
