@@ -246,9 +246,8 @@
     if (!isDemo()) return false;
     var u = String(url || "");
     var m = String(method || "GET").toUpperCase();
-    if (/\/api\/(keys|secrets?|vault|oauth|payments?|billing|checkout|publish|deploy|admin|tokens?|permissions?|push|email|social)/i.test(u)) return true;
-    if (m !== "GET" && m !== "HEAD" && /\/api\//i.test(u)) return true;
-    return false;
+    /* الممنوع: المفاتيح والمزودين والدفع والنشر والإدارة — أي مسار تاني (أدوات/حساب) بيشتغل عادي */
+    return /\/api\/(keys|secrets?|vault|oauth|payments?|billing|checkout|publish|deploy|admin|tokens?|permissions?|push|email|social)/i.test(u);
   }
   /* شبكة أمان: أي طلب محظور في وضع التجربة بيترفض محليًا برسالة عربية */
   try {
