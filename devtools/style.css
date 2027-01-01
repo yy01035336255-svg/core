@@ -30,7 +30,7 @@ button{font-family:inherit}
   background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;
   cursor:pointer;min-height:132px;
   box-shadow:0 1px 2px rgba(16,33,29,.05),0 10px 24px rgba(16,33,29,.04)}
-.card:hover{border-color:#e6d9b4}
+.card:hover{border-color:#d8d4c8}
 .card .ico{width:40px;height:40px;border-radius:12px;background:#111;color:var(--accent);
   display:grid;place-items:center;font-weight:900;font-size:.8rem;letter-spacing:.5px;margin-bottom:6px}
 .card b{font-size:.95rem;font-weight:800}
