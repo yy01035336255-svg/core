@@ -1157,17 +1157,21 @@
     try { return JSON.stringify(data, null, 2); } catch (error) { return String(data); }
   }
 
+  /* الاستيراد المباشر بدل حقن <script> inline: سياسة الـCSP بتمنع السكريبت
+     اللي متحطوط جوه الصفحة، فكانت الأدوات المحلية ما بتوصلش للمساعد خالص.
+     import() ديناميكي بيشتغل من ملف عادي ومش محتاج CSP أوسع. */
   function loadLocalTools() {
-    if (!root.document || !root.document.createElement) return;
+    if (!root.document) return;
     if (root.PH && root.PH.localTools) { registerLocalTools(root.PH.localTools); return; }
     try {
-      var script = root.document.createElement("script");
-      script.type = "module";
-      script.textContent = "var base = location.pathname.indexOf('/core/') === 0 ? '/core/automation/nodes/tools/index.js' : '/automation/nodes/tools/index.js';" +
-        "import(base).then(function(m){ var list = m.default || m.TOOL_NODES || m.NODES || [];" +
-        " window.PH = window.PH || {}; window.PH.localTools = list;" +
-        " try { window.dispatchEvent(new Event('ph:localtools')); } catch (e) {} }).catch(function(){});";
-      root.document.head.appendChild(script);
+      var here = String((root.location && root.location.pathname) || "");
+      var base = here.indexOf("/core/") === 0 ? "/core/automation/nodes/tools/index.js" : "/automation/nodes/tools/index.js";
+      import(base).then(function (m) {
+        var list = m.default || m.TOOL_NODES || m.NODES || [];
+        root.PH = root.PH || {};
+        root.PH.localTools = list;
+        try { root.dispatchEvent(new Event("ph:localtools")); } catch (error) {}
+      }).catch(function () {});
     } catch (error) {}
   }
 
