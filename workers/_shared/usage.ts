@@ -47,9 +47,32 @@ export function usageRecord(kind: "read" | "write", n = 1): void {
     const amount = Number.isFinite(n) && n > 0 ? n : 1;
     if (kind === "read") bucket.reads += amount;
     else bucket.writes += amount;
+    /* نفس الزيادة بتتجمّع كمان في «المعلّق» اللي بيتكتب في فايربيس مرة كل دورة
+       (usage-daily.ts)، فبيبقى عندنا رقم يوم كامل مش ساعة isolate واحدة. */
+    const pend = pending[key] || (pending[key] = { reads: 0, writes: 0 });
+    if (kind === "read") pend.reads += amount;
+    else pend.writes += amount;
   } catch (error) {
     /* العدّاد عمره ما يعطّل طلب */
   }
+}
+
+/* المعلّق: اللي اتجمّع من آخر تصفير، بيتاخد مرة واحدة ويتكتب في فايربيس. */
+const pending: Record<string, Bucket> = {};
+
+export function takePending(): Record<string, Bucket> {
+  const out: Record<string, Bucket> = {};
+  for (const key of Object.keys(pending)) {
+    out[key] = { reads: pending[key].reads, writes: pending[key].writes };
+    delete pending[key];
+  }
+  return out;
+}
+
+export function pendingSnapshot(): Record<string, Bucket> {
+  const out: Record<string, Bucket> = {};
+  for (const key of Object.keys(pending)) out[key] = { reads: pending[key].reads, writes: pending[key].writes };
+  return out;
 }
 
 export function usageSnapshot(): {
