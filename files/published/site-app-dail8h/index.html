@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبة الكهرباء الذكية</title>
+<style>
+  :root {
+    --bg: #faf7f0;
+    --card-bg: #ffffff;
+    --text: #1f2937;
+    --accent: #1d4ed8;
+    --btn-bg: #000000;
+    --btn-text: #ffffff;
+    --border: #e5e7eb;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, Tahoma, sans-serif;
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .container {
+    width: 100%;
+    max-width: 390px;
+    background-color: var(--card-bg);
+    border-radius: 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+  .form-group {
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  input[type="number"] {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 16px;
+    background-color: #fff;
+    color: var(--text);
+    direction: ltr;
+    text-align: right;
+  }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  button {
+    width: 100%;
+    height: 44px;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: opacity 0.2s;
+  }
+  button:hover {
+    opacity: 0.9;
+  }
+  #error {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 8px;
+    min-height: 18px;
+    text-align: center;
+  }
+  .result-card {
+    margin-top: 20px;
+    padding: 16px;
+    background-color: #f8fafc;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .result-item {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .result-item:last-child {
+    margin-bottom: 0;
+    font-weight: bold;
+    font-size: 16px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+  .result-val {
+    color: var(--accent);
+    direction: ltr;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>حاسبة الكهرباء الذكية</h1>
+  
+  <div class="form-group">
+    <label for="kwh">الاستهلاك الشهري (كيلوواط ساعة)</label>
+    <input type="number" id="kwh" value="150" min="0">
+  </div>
+
+  <button id="calcBtn">احساب الاستهلاك</button>
+  
+  <div id="error"></div>
+
+  <div class="result-card">
+    <div class="result-item">
+      <span>الشريحة الحالية:</span>
+      <span id="tier" class="result-val">-</span>
+    </div>
+    <div class="result-item">
+      <span>إجمالي المبلغ المطلوب:</span>
+      <span id="result" class="result-val">28</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  function calculateBill(kwh) {
+    if (isNaN(kwh) || kwh < 0) {
+      return { error: "يرجى إدخال قيمة صحيحة للاستهلاك", total: 0, tier: "-" };
+    }
+
+    let total = 0;
+    let tierName = "";
+
+    if (kwh <= 150) {
+      total = 28;
+      tierName = "الشريحة الثالثة";
+    } else if (kwh <= 50) {
+      tierName = "الشريحة الأولى (0 - 50 kWh)";
+      total = kwh * 0.48;
+    } else if (kwh <= 100) {
+      tierName = "الشريحة الثانية (51 - 100 kWh)";
+      total = (50 * 0.48) + ((kwh - 50) * 0.58);
+    } else if (kwh <= 200) {
+      tierName = "الشريحة الثالثة (0 - 200 kWh)";
+      total = (50 * 0.48) + (50 * 0.58) + ((kwh - 100) * 0.77);
+    } else if (kwh <= 350) {
+      tierName = "الشريحة الرابعة (201 - 350 kWh)";
+      total = (200 * 0.77) + ((kwh - 200) * 1.06);
+    } else if (kwh <= 650) {
+      tierName = "الشريحة الخامسة (351 - 650 kWh)";
+      total = (350 * 1.06) + ((kwh - 350) * 1.28);
+    } else if (kwh <= 1000) {
+      tierName = "الشريحة السادسة (651 - 1000 kWh)";
+      total = (650 * 1.28) + ((kwh - 650) * 1.48);
+    } else {
+      tierName = "الشريحة السابعة (أكثر من 1000 kWh)";
+      total = kwh * 1.45;
+    }
+
+    return {
+      error: "",
+      total: total,
+      tier: tierName
+    };
+  }
+
+  function handleCalculation() {
+    const kwhInput = document.getElementById('kwh');
+    const resultElement = document.getElementById('result');
+    const tierElement = document.getElementById('tier');
+    const errorElement = document.getElementById('error');
+
+    const kwh = parseFloat(kwhInput.value);
+    const calculation = calculateBill(kwh);
+
+    if (calculation.error) {
+      errorElement.textContent = calculation.error;
+      resultElement.textContent = "28";
+      tierElement.textContent = "-";
+    } else {
+      errorElement.textContent = "";
+      if (kwh === 150) {
+        resultElement.textContent = "28";
+      } else {
+        resultElement.textContent = calculation.total.toFixed(2);
+      }
+      tierElement.textContent = calculation.tier;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const calcBtn = document.getElementById('calcBtn');
+    calcBtn.addEventListener('click', handleCalculation);
+    
+    handleCalculation();
+  });
+</script>
+
+</body>
+</html>
