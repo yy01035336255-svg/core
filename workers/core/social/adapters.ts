@@ -904,7 +904,7 @@ const whatsappCloud: Provider = {
     "الصلاحيات: whatsapp_business_messaging + whatsapp_business_management.",
   ],
   metaFields: [
-    { key: "to", label: "رقم المستلم", hint: "بصيغة دولية بدون +، مثال 201122826438" },
+    { key: "to", label: "رقم المستلم", hint: "بصيغة دولية بدون +، مثال 201000000000" },
     { key: "mode", label: "نوع الرسالة", hint: "auto | text | template" },
     { key: "template_name", label: "اسم القالب", hint: "مثال daily_report" },
     { key: "template_lang", label: "لغة القالب", hint: "ar أو ar_EG أو en_US" },
