@@ -1,6 +1,6 @@
 // اختبار موانع الدمج التلاتة اللي المراجع لقاها + الإصلاحات الصغيرة.
 import assert from "node:assert/strict";
-import { validateExpense, periodOf, money } from "../workers/_shared/finance.ts";
+import { validateExpense, periodOf, money, USD_PER_UNIT_RANGE } from "../workers/_shared/finance.ts";
 import { probeAllowlist } from "../workers/core/vault-api.ts";
 import { sealSecret, openSecret, keyHint, keyId } from "../workers/_shared/vault.ts";
 import { hintOf, rotationRefused } from "../workers/_shared/provider-keys.ts";
@@ -81,21 +81,34 @@ ok("سعر صرف سالب → مرفوض", () => {
   assert.throws(() => validateExpense({ title: "باقة", category: "tools", amount_usd: 500, currency: "EGP", usd_per_unit: -1 }),
     (e) => e.code === "usd_per_unit_required");
 });
-ok("سعر صرف بره الحد المنطقي (5000) → مرفوض", () => {
-  assert.throws(() => validateExpense({ title: "باقة", category: "tools", amount_usd: 500, currency: "EGP", usd_per_unit: 5000 }),
-    (e) => e.code === "usd_per_unit_out_of_range");
-});
-ok("سعر صرف صغير جدًا (0.00001) → مرفوض", () => {
+ok("مدى الجنيه: 0.005 لحد 0.1 — 0.00001 مرفوض", () => {
   assert.throws(() => validateExpense({ title: "باقة", category: "tools", amount_usd: 500, currency: "EGP", usd_per_unit: 0.00001 }),
-    (e) => e.code === "usd_per_unit_out_of_range");
+    (e) => e.code === "usd_per_unit_out_of_range" && e.currency === "EGP");
 });
-ok("500 جنيه بسعر 50 (الاتجاه الغلط) → مرفوض", () => {
-  /* 50 دولار للجنيه مستحيل عمليًا؛ الحد المسموح 1000 كان بيسمح بيه،
-     والمفروض الاتجاه يتقرا usd_per_unit فالمستر يكتب 0.02 مش 50.
-     القيمة 50 نفسها داخل الحد، فبنرفضها بقاعدة الاتجاه في الشيت مش هنا. */
-  const e = validateExpense({ title: "باقة", category: "tools", amount_usd: 500, currency: "EGP", usd_per_unit: 50 });
-  assert.equal(e.amount_usd, 25000);
-  assert.ok(e.usd_per_unit === 50);
+ok("مدى الجنيه: 500 بسعر 50 (الاتجاه الغلط) → مرفوض باسم العملة", () => {
+  assert.throws(() => validateExpense({ title: "باقة", category: "tools", amount_usd: 500, currency: "EGP", usd_per_unit: 50 }),
+    (e) => e.code === "usd_per_unit_out_of_range" && e.currency === "EGP" && String(e.message).includes("EGP"));
+});
+ok("مدى الجنيه: 0.12 مرفوض، 0.1 مقبول", () => {
+  assert.throws(() => validateExpense({ title: "باقة", category: "tools", amount_usd: 100, currency: "EGP", usd_per_unit: 0.12 }),
+    (e) => e.code === "usd_per_unit_out_of_range");
+  assert.equal(validateExpense({ title: "باقة", category: "tools", amount_usd: 100, currency: "EGP", usd_per_unit: 0.1 }).amount_usd, 10);
+});
+ok("مدى الريال والدرهم: 0.2 لحد 0.35", () => {
+  assert.equal(validateExpense({ title: "بند", category: "tools", amount_usd: 100, currency: "SAR", usd_per_unit: 0.27 }).amount_usd, 27);
+  assert.throws(() => validateExpense({ title: "بند", category: "tools", amount_usd: 100, currency: "AED", usd_per_unit: 0.5 }),
+    (e) => e.code === "usd_per_unit_out_of_range" && e.currency === "AED");
+  assert.throws(() => validateExpense({ title: "بند", category: "tools", amount_usd: 100, currency: "SAR", usd_per_unit: 0.1 }),
+    (e) => e.code === "usd_per_unit_out_of_range" && e.currency === "SAR");
+});
+ok("مدى اليورو والإسترليني: 0.8 لحد 1.6", () => {
+  assert.equal(validateExpense({ title: "بند", category: "tools", amount_usd: 10, currency: "EUR", usd_per_unit: 1.08 }).amount_usd, 10.8);
+  assert.equal(validateExpense({ title: "بند", category: "tools", amount_usd: 10, currency: "GBP", usd_per_unit: 1.27 }).amount_usd, 12.7);
+  assert.throws(() => validateExpense({ title: "بند", category: "tools", amount_usd: 10, currency: "GBP", usd_per_unit: 2 }),
+    (e) => e.code === "usd_per_unit_out_of_range" && e.currency === "GBP");
+});
+ok("عملة تانية (USD بس مش محتاجة) — كل العملات المعروفة ليها مدى", () => {
+  assert.deepEqual(Object.keys(USD_PER_UNIT_RANGE).sort(), ["AED", "EGP", "EUR", "GBP", "SAR"]);
 });
 
 console.log("ص٩) الشهر بتوقيت القاهرة");

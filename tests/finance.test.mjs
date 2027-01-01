@@ -18,7 +18,9 @@ ok("0.1 + 0.2 = 0.3", () => assert.equal(money(0.1 + 0.2), 0.3));
 ok("جمع 3 أرقام عشرية دقيق", () => assert.equal(sumExpenses([exp(0.1), exp(0.2), exp(0.3)]), 0.6));
 ok("مبلغ صفر → رفض", () => assert.throws(() => exp(0), (e) => e.code === "amount_must_be_positive"));
 ok("مبلغ سالب → رفض", () => assert.throws(() => exp(-5), (e) => e.code === "amount_must_be_positive"));
-ok("عملة غير مدعومة → رفض", () => assert.throws(() => validateExpense({ title: "بند", category: "c", amount_usd: 5, currency: "GBP" }), (e) => e.code === "currency_unsupported"));
+ok("عملة غير مدعومة → رفض", () => assert.throws(() => validateExpense({ title: "بند", category: "c", amount_usd: 5, currency: "JPY" }), (e) => e.code === "currency_unsupported"));
+ok("GBP مدعومة بس محتاجة سعر صرف", () => assert.throws(() => validateExpense({ title: "بند", category: "c", amount_usd: 5, currency: "GBP" }), (e) => e.code === "usd_per_unit_required"));
+ok("GBP بسعر داخل المدى", () => assert.equal(validateExpense({ title: "بند", category: "c", amount_usd: 5, currency: "GBP", usd_per_unit: 1.25 }).amount_usd, 6.25));
 ok("فترة من التاريخ", () => assert.equal(periodOf(NOW), "2027-01"));
 
 console.log("الميزانيات");

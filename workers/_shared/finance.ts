@@ -9,7 +9,19 @@
 
 import { cairoParts } from "./cairo.ts";
 
-export type Currency = "USD" | "EGP" | "EUR";
+export type Currency = "USD" | "EGP" | "EUR" | "GBP" | "SAR" | "AED";
+
+/* مدى منطقي لسعر الصرف لكل عملة (كام دولار للوحدة).
+   العملة اللي سعرها بره مداها = غلط في الاتجاه أو رقم مبالغ فيه، فبيترفض
+   برسالة فيها اسم العملة — مش تحويل صامت. */
+export const USD_PER_UNIT_RANGE: Record<string, [number, number]> = {
+  EGP: [0.005, 0.1],
+  SAR: [0.2, 0.35],
+  AED: [0.2, 0.35],
+  EUR: [0.8, 1.6],
+  GBP: [0.8, 1.6],
+};
+export const DEFAULT_USD_PER_UNIT_RANGE: [number, number] = [0.0001, 1000];
 
 export interface Expense {
   id?: string;
@@ -43,9 +55,11 @@ export interface Alert {
 
 export class FinanceError extends Error {
   code: string;
-  constructor(code: string) {
-    super(code);
+  currency?: string;
+  constructor(code: string, currency?: string) {
+    super(currency ? code + ":" + currency : code);
     this.code = code;
+    this.currency = currency;
     this.name = "FinanceError";
   }
 }
@@ -64,7 +78,7 @@ export function validateExpense(input: Partial<Expense>): Expense {
   const category = String(input.category || "").trim().toLowerCase();
   if (!category) throw new FinanceError("category_required");
   const currency = String(input.currency || "USD").toUpperCase() as Currency;
-  if (["USD", "EGP", "EUR"].indexOf(currency) === -1) throw new FinanceError("currency_unsupported");
+  if (["USD", "EGP", "EUR", "GBP", "SAR", "AED"].indexOf(currency) === -1) throw new FinanceError("currency_unsupported");
   /* مفيش خلط عملات: أي عملة غير الدولار لازم معاها سعر الصرف اللي اتحوّلت بيه،
      والمبلغ الأصلي بيتحفظ زي ما هو. من غير سعر صرف → رفض، مش تحويل صامت. */
   let amountUsd = amount;
@@ -73,10 +87,12 @@ export function validateExpense(input: Partial<Expense>): Expense {
   if (currency !== "USD") {
     const raw = (input as any).usd_per_unit ?? (input as any).fx_rate;
     const rate = Number(raw);
-    if (!Number.isFinite(rate) || rate <= 0) throw new FinanceError("usd_per_unit_required");
-    /* حد منطقي: من 0.0001 لحد 1000 دولار للوحدة. 500 جنيه بسعر 50
-       (يعني 25000 دولار) كان بيعدّي قبل كده — دلوقتي مرفوض. */
-    if (rate < 0.0001 || rate > 1000) throw new FinanceError("usd_per_unit_out_of_range");
+    if (!Number.isFinite(rate) || rate <= 0) throw new FinanceError("usd_per_unit_required", currency);
+    /* مدى لكل عملة: الجنيه من 0.005 لـ0.1 دولار للوحدة، والدرهم/الريال من
+       0.2 لـ0.35، واليورو/الجنيه الإسترليني من 0.8 لـ1.6، وأي عملة تانية
+       0.0001 لـ1000. 500 جنيه بسعر 50 = 25000 دولار، وده بره المدى → رفض. */
+    const band = USD_PER_UNIT_RANGE[currency] || DEFAULT_USD_PER_UNIT_RANGE;
+    if (rate < band[0] || rate > band[1]) throw new FinanceError("usd_per_unit_out_of_range", currency);
     fxRate = Math.round(rate * 1e6) / 1e6;
     original = amount;
     amountUsd = money(amount * fxRate);
