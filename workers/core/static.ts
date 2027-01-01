@@ -20,6 +20,8 @@
    ملاحظة: POST /automation بيفضل رايح لمحرّك الأتمتة زي ما هو.
    ============================================================ */
 
+import { demoPage } from "./preview-demo.ts";
+
 /* مصدر الملفات الحالي (نفس الملفات اللي GitHub Pages بيخدمها) */
 const PAGES_BASE = "https://yy01035336255-svg.github.io/core/";
 
@@ -309,6 +311,21 @@ async function deliver(path: string, req: Request, ctx?: any, rawBranch: string 
    (null معناها: كمّل على مسارات الـWorker العادية)
    ============================================================ */
 export async function serveStatic(req: Request, ctx?: any, env?: any): Promise<Response | null> {
+  /* وضع المعاينة: الشاشات التلاتة بتتخدم من نسخة ثابتة ببيانات تجريبية،
+     من غير أي نداء API ومن غير تسجيل دخول. بيتشغّل بمتغير PREVIEW_DEMO=1
+     اللي بيتظبط على سكربت المعاينة بس — اللايف مابيشوفهوش. */
+  if (String((env && env.PREVIEW_DEMO) || "") === "1") {
+    let p = "";
+    try { p = new URL(req.url).pathname; } catch { p = ""; }
+    const demo = demoPage(p);
+    if (demo !== null) {
+      const h = baseHeaders();
+      h.set("Content-Type", "text/html; charset=utf-8");
+      h.set("Cache-Control", "no-store");
+      h.set("X-Preview-Demo", "1");
+      return new Response(req.method === "HEAD" ? null : demo, { status: 200, headers: h });
+    }
+  }
   /* فرع المعاينة (لو متظبط في البيئة) — بيستخدم كاحتياطي لو الصفحة
      لسه مش منشورة على GitHub Pages. اللايف مابيحطش المتغير ده. */
   const rawBranch = String((env && env.PAGES_RAW_BRANCH) || "").trim();
