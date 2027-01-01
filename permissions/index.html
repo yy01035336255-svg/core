@@ -209,5 +209,20 @@
   <!-- ?v= عشان أي تعديل في app.js يوصل فورًا بدل ما المتصفح يفضل على نسخة قديمة ٥ دقايق -->
   <script src="app.js?v=4.20261228.2376"></script>
   <script src="roles.js"></script>
+<script src="../shared/auth.js?v=4.20270101.3697"></script>
+<script>
+/* بوابة الدخول الموحّدة: نفس شاشة الجذر، ومفيش محتوى قبل الدخول */
+(function () {
+  function boot() {
+    try {
+      if (!window.CoreAuth) return;
+      if (window.CoreAuth.isSignedIn && window.CoreAuth.isSignedIn()) return;
+      window.CoreAuth.wall({}).catch(function () {});
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 </body>
 </html>
