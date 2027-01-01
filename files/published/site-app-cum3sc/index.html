@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سجل الطلبات السريع</title>
+<style>
+  :root {
+    --bg: #faf7f0;
+    --card: #ffffff;
+    --text: #222222;
+    --primary: #000000;
+    --accent: #f5c518;
+    --border: #e0dcd0;
+    --radius-card: 18px;
+    --radius-btn: 12px;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, Tahoma, sans-serif;
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .app-container {
+    width: 100%;
+    max-width: 390px;
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    padding: 20px;
+    border: 1px solid var(--border);
+  }
+  h1 {
+    font-size: 1.25rem;
+    margin-bottom: 16px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .form-group {
+    margin-bottom: 12px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    direction: ltr;
+    text-align: right;
+  }
+  input:focus {
+    border-color: var(--primary);
+  }
+  input#item-name {
+    direction: rtl;
+    text-align: right;
+  }
+  .btn-container {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  button {
+    flex: 1;
+    height: 44px;
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-btn);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  button:active {
+    opacity: 0.85;
+  }
+  button.secondary {
+    background: var(--accent);
+    color: var(--primary);
+  }
+  .summary-box {
+    margin-top: 20px;
+    padding: 12px;
+    background: var(--bg);
+    border-radius: var(--radius-btn);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .table-container {
+    margin-top: 16px;
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-btn);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th, td {
+    padding: 10px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--bg);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+  tr:last-child td {
+    border-bottom: none;
+  }
+  .msg-area {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: #d9534f;
+    min-height: 16px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <h1>سجل الطلبات السريع</h1>
+  
+  <div class="form-group">
+    <label for="item-name">اسم الطلب</label>
+    <input type="text" id="item-name" placeholder="أدخل اسم الطلب">
+  </div>
+  
+  <div class="form-group">
+    <label for="price">السعر</label>
+    <input type="number" id="price" step="0.01" placeholder="0.00">
+  </div>
+  
+  <div class="btn-container">
+    <button id="calc">حفظ الطلب</button>
+    <button id="clear" class="secondary">مسح القائمة</button>
+  </div>
+  
+  <div class="msg-area" id="msg"></div>
+
+  <div class="table-container">
+    <table id="orders-table">
+      <thead>
+        <tr>
+          <th>الطلب</th>
+          <th>السعر</th>
+        </tr>
+      </thead>
+      <tbody id="orders-body">
+        <!-- يتم تعبئتها ديناميكياً -->
+      </tbody>
+    </table>
+  </div>
+
+  <div class="summary-box">
+    <span>الإجمالي:</span>
+    <span id="out">0.00 ج.م</span>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const itemNameInput = document.getElementById('item-name');
+    const priceInput = document.getElementById('price');
+    const calcBtn = document.getElementById('calc');
+    const clearBtn = document.getElementById('clear');
+    const outElement = document.getElementById('out');
+    const ordersBody = document.getElementById('orders-body');
+    const msgElement = document.getElementById('msg');
+
+    let orders = [];
+
+    function formatMoney(amount) {
+      return Number(amount).toFixed(2) + ' ج.م';
+    }
+
+    function updateUI() {
+      ordersBody.innerHTML = '';
+      let total = 0;
+
+      if (orders.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 2;
+        td.style.textAlign = 'center';
+        td.style.color = '#777';
+        td.textContent = 'لا توجد طلبات مسجلة';
+        tr.appendChild(td);
+        ordersBody.appendChild(tr);
+      } else {
+        orders.forEach(order => {
+          total += order.price;
+          const tr = document.createElement('tr');
+          
+          const tdName = document.createElement('td');
+          tdName.textContent = order.name;
+          
+          const tdPrice = document.createElement('td');
+          tdPrice.textContent = formatMoney(order.price);
+          
+          tr.appendChild(tdName);
+          tr.appendChild(tdPrice);
+          ordersBody.appendChild(tr);
+        });
+      }
+
+      outElement.textContent = formatMoney(total);
+    }
+
+    function handleAddOrder() {
+      msgElement.textContent = '';
+      const nameVal = itemNameInput.value.trim();
+      const priceVal = parseFloat(priceInput.value);
+
+      if (isNaN(priceVal) || priceVal <= 0) {
+        msgElement.textContent = 'الرجاء إدخال سعر صحيح أكبر من الصفر';
+        return;
+      }
+
+      const finalName = nameVal === '' ? 'طلب جديد' : nameVal;
+
+      orders.push({
+        name: finalName,
+        price: priceVal
+      });
+
+      itemNameInput.value = '';
+      priceInput.value = '';
+      itemNameInput.focus();
+
+      updateUI();
+    }
+
+    function handleClear() {
+      orders = [];
+      msgElement.textContent = '';
+      itemNameInput.value = '';
+      priceInput.value = '';
+      updateUI();
+    }
+
+    calcBtn.addEventListener('click', handleAddOrder);
+    clearBtn.addEventListener('click', handleClear);
+
+    priceInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        handleAddOrder();
+      }
+    });
+
+    itemNameInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        priceInput.focus();
+      }
+    });
+
+    updateUI();
+  });
+</script>
+
+</body>
+</html>
