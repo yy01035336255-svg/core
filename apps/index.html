@@ -124,7 +124,7 @@ img,svg{display:block}
   <div class="hero">
     <h1>متجر التطبيقات</h1>
     <p>كل أداة لوحدها: افتحها كموقع، أو نزّل الـAPK وثبّتها على التليفون.</p>
-    <div class="kpis"><span>49 أداة</span><span>12 ملف APK</span><span>كل واحدة لوحدها</span></div>
+    <div class="kpis"><span data-kpi="tools">49 أداة</span><span data-kpi="apks">12 ملف APK</span><span>كل واحدة لوحدها</span></div>
   </div>
 
   <div class="top3">
@@ -619,5 +619,22 @@ img,svg{display:block}
   كل كارت بيفتح صفحته لوحده · <a href="../">رجوع للوحة</a></p>
 </main>
 
+<script>
+/* العدّاد بيتحسب من الصفحة نفسها، مش رقم مكتوب بالإيد */
+(function(){
+  try{
+    var items=document.querySelectorAll('main article');
+    var seen={},k=0;
+    document.querySelectorAll('main a[href$=".apk"], main a[href*=".apk?"]').forEach(function(a){
+      var h=a.getAttribute('href'); if(h && !seen[h]){seen[h]=1;k++;}
+    });
+    var t=document.querySelector('[data-kpi="tools"]'), p=document.querySelector('[data-kpi="apks"]');
+    if(t) t.textContent=items.length+' أداة';
+    if(p) p.textContent=k+' ملف APK';
+    document.documentElement.setAttribute('data-tools',items.length);
+    document.documentElement.setAttribute('data-apks',k);
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
