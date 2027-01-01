@@ -27,4 +27,16 @@
     <string name="switch_camera">تبديل الكاميرا</string>
     <string name="close">إغلاق</string>
     <string name="accessibility_description">بيستخدم الصلاحية دي إنه يقرا الشاشة ويعرف هو في أنهي تطبيق، ويفتح التطبيقات ويدوس ويكتب وينزل على الشاشة بدل منك، وقت ما تقوله أمر.</string>
+    <string name="queue_section">طابور المهام والشغل في الخلفية</string>
+    <string name="queue_note">مهام الشبكة والملفات بتنفّذ على طول حتى والشاشة مقفولة. المهام اللي محتاجة شاشة بتستنى التليفون يبقى فاضي، أو الشاحن، أو «نفّذ دلوقتي».</string>
+    <string name="add_net">مهمة شبكة</string>
+    <string name="add_ui">مهمة شاشة</string>
+    <string name="queue_start">ابدأ الطابور</string>
+    <string name="queue_stop">وقف</string>
+    <string name="run_now">نفّذ دلوقتي</string>
+    <string name="window_section">النافذة الليلية والحارس</string>
+    <string name="window_from">من ساعة</string>
+    <string name="window_to">لحد ساعة</string>
+    <string name="window_save">احفظ النافذة</string>
+    <string name="window_note">برّه النافذة مفيش شغل خالص. الحارس بيوقف عند بطارية أقل من ٢٠٪ أو حرارة عالية، وبيقفل لما الطابور يخلص.</string>
 </resources>

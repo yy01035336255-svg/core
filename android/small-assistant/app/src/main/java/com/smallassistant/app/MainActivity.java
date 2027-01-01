@@ -33,6 +33,10 @@ public class MainActivity extends AppCompatActivity {
     private CheckBox listenSwitch;
     private SettingsStore settings;
     private CommandEngine engine;
+    private TaskQueue queue;
+    private TextView queueText;
+    private EditText winFrom;
+    private EditText winTo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -106,6 +110,30 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.chipB).setOnClickListener(v -> runQuick(getString(R.string.chip_b)));
         findViewById(R.id.chipC).setOnClickListener(v -> runQuick(getString(R.string.chip_c)));
 
+        queue = new TaskQueue(this);
+        queueText = findViewById(R.id.queueText);
+        winFrom = findViewById(R.id.winFrom);
+        winTo = findViewById(R.id.winTo);
+        winFrom.setText(String.valueOf(queue.windowFrom()));
+        winTo.setText(String.valueOf(queue.windowTo()));
+
+        findViewById(R.id.btnAddNet).setOnClickListener(v -> {
+            queue.add(TaskQueue.KIND_NET, "جلب صفحة من النت", "https://api.github.com/zen");
+            showQueue();
+        });
+        findViewById(R.id.btnAddUi).setOnClickListener(v -> {
+            queue.add(TaskQueue.KIND_UI, "افتح الإعدادات واضغط البطارية", "افتح الإعدادات واضغط البطارية");
+            showQueue();
+        });
+        findViewById(R.id.btnQueueStart).setOnClickListener(v -> startQueue(WorkerService.ACTION_START));
+        findViewById(R.id.btnQueueStop).setOnClickListener(v -> startQueue(WorkerService.ACTION_STOP));
+        findViewById(R.id.btnRunNow).setOnClickListener(v -> startQueue(WorkerService.ACTION_NOW));
+        findViewById(R.id.btnSaveWindow).setOnClickListener(v -> {
+            queue.setWindow(readHour(winFrom, 2), readHour(winTo, 6));
+            showQueue();
+            Toast.makeText(this, "النافذة: " + queue.windowText(), Toast.LENGTH_SHORT).show();
+        });
+
         findViewById(R.id.btnSaveKey).setOnClickListener(v -> {
             saveSettings(true);
             Toast.makeText(this, "تم الحفظ", Toast.LENGTH_SHORT).show();
@@ -115,6 +143,56 @@ public class MainActivity extends AppCompatActivity {
         if (incoming != null && !incoming.trim().isEmpty()) {
             runQuick(incoming.trim());
         }
+    }
+
+    private int readHour(EditText field, int fallback) {
+        try {
+            int value = Integer.parseInt(field.getText().toString().trim());
+            return Math.max(0, Math.min(23, value));
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    private void startQueue(String action) {
+        Intent intent = new Intent(this, WorkerService.class).setAction(action);
+        try {
+            if (WorkerService.ACTION_STOP.equals(action)) {
+                startService(intent);
+            } else {
+                ContextCompat.startForegroundService(this, intent);
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "مقدرتش أشغّل الطابور: " + e.getClass().getSimpleName(),
+                    Toast.LENGTH_LONG).show();
+        }
+        showQueue();
+    }
+
+    private void showQueue() {
+        if (queueText == null || queue == null) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("النافذة الليلية: ").append(queue.windowText()).append('\n');
+        int queued = queue.count("queued");
+        int running = queue.count("running");
+        int done = queue.count("done");
+        int failed = queue.count("failed");
+        sb.append("الطابور: ").append(queued).append(" مستنية · ").append(running).append(" شغالة · ")
+                .append(done).append(" خلصت · ").append(failed).append(" فشلت\n");
+        for (TaskQueue.Task t : queue.all()) {
+            sb.append("• ").append(t.title).append(" — ").append(t.status);
+            if (!t.result.isEmpty()) {
+                sb.append(" · ").append(t.result.length() > 60 ? t.result.substring(0, 60) + "…" : t.result);
+            }
+            sb.append('\n');
+        }
+        String report = queue.lastReport();
+        if (!report.isEmpty()) {
+            sb.append("آخر تقرير: ").append(report);
+        }
+        queueText.setText(sb.toString().trim());
     }
 
     private void openAccessibilityPage() {
@@ -201,6 +279,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         refreshStatus();
+        showQueue();
     }
 
     private void refreshStatus() {

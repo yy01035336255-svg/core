@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Real scenario on the CI emulator: real taps on the real APK, recorded with screenrecord.
-# Every step the app performs is printed as "STEP ..." in logcat, so the run is checked, not assumed.
+# Every step the app performs is printed as "STEP ..." / "QUEUE ..." in logcat, so the run
+# is checked, not assumed. Any FAIL makes this script exit non-zero.
 set -x
 APK="${1:-apk/app-debug.apk}"
 OUT="${2:-.}"
@@ -16,8 +17,9 @@ adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
 adb shell pm grant "$PKG" android.permission.CAMERA || true
 adb shell pm grant "$PKG" android.permission.RECORD_AUDIO || true
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
-# Try to run the emulator in Arabic, like the phone it is made for. If it does not
-# take, the English labels are handled by the synonym map and the run still counts.
+
+# Arabic UI, like the phone it is made for. If it does not take, the synonym map
+# still matches the English labels and the run counts.
 adb root >/dev/null 2>&1 || true
 adb wait-for-device || true
 sleep 3
@@ -32,6 +34,8 @@ adb shell getprop persist.sys.locale || true
 adb shell settings put secure enabled_accessibility_services "$SVC"
 adb shell settings put secure accessibility_enabled 1
 adb shell settings put system screen_off_timeout 1800000
+adb shell dumpsys battery reset >/dev/null 2>&1 || true
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb shell input keyevent 224 || true
 sleep 2
 adb shell dumpsys accessibility | grep -i -m2 smallassistant || true
@@ -66,39 +70,111 @@ PY2
   fi
 }
 
+set_field() {
+  tap_id "$1"
+  sleep 1
+  adb shell input keyevent 123 >/dev/null 2>&1
+  adb shell input keyevent 67 >/dev/null 2>&1
+  adb shell input keyevent 67 >/dev/null 2>&1
+  adb shell input text "$2" >/dev/null 2>&1
+  sleep 1
+}
+
 shot() {
   adb exec-out screencap -p > "$OUT/shot-$1.png" 2>/dev/null || true
-  ls -l "$OUT/shot-$1.png" 2>/dev/null || true
 }
 
 open_app_screen() {
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
   sleep 4
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 }
 
-adb shell screenrecord --time-limit 170 --bit-rate 4000000 --size 540x1170 /sdcard/demo.mp4 &
+adb shell screenrecord --time-limit 260 --bit-rate 3000000 --size 540x1170 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
 
 open_app_screen
 shot 0-start
 
-# 1) one Arabic sentence -> open Settings, then tap Battery inside it
+# ---------------------------------------------------------------- 1) command
 tap_id chipA
 sleep 16
 shot 1-settings-battery
 
-# 2) asked for something that is not on this screen: it goes back one step and fixes itself
+# ------------------------------------------------- 2) wrong screen, fix it
 open_app_screen
 tap_id chipB
 sleep 18
 shot 2-network
 
-# 3) read the screen of the third-party app it is standing in
+# ---------------------------------------------------------- 3) read screen
 open_app_screen
 tap_id chipC
 sleep 8
 shot 3-read
+
+# ------------------------------------- 4) queue: net task with the screen off
+open_app_screen
+tap_id btnAddNet
+sleep 1
+set_field winFrom "0"
+set_field winTo "23"
+tap_id btnSaveWindow
+sleep 1
+tap_id btnQueueStart
+adb shell input keyevent 26 >/dev/null 2>&1
+echo "screen turned off right after starting the queue"
+sleep 20
+adb shell input keyevent 26 >/dev/null 2>&1
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 3
+open_app_screen
+shot 4-after-screen-off
+
+# ---------------------------------------------------- 5) battery guard at 15%
+adb shell dumpsys battery set level 15 >/dev/null 2>&1
+sleep 1
+tap_id btnAddNet
+sleep 1
+tap_id btnQueueStart
+sleep 12
+shot 5-battery-guard
+adb shell dumpsys battery reset >/dev/null 2>&1 || true
+
+# --------------------------------- 6) on the charger: the screen task may run
+adb shell dumpsys battery set ac 1 >/dev/null 2>&1
+adb shell dumpsys battery set level 90 >/dev/null 2>&1
+sleep 2
+open_app_screen
+tap_id btnAddUi
+sleep 1
+tap_id btnQueueStart
+sleep 28
+shot 6-ui-on-charger
+
+# ------------------------------------------- 7) night window: work waits
+HOUR=$(adb shell date +%H | tr -d '\r' | sed 's/^0//')
+FROM=$(( (HOUR + 2) % 24 ))
+TO=$(( (HOUR + 3) % 24 ))
+open_app_screen
+set_field winFrom "$FROM"
+set_field winTo "$TO"
+tap_id btnSaveWindow
+sleep 1
+tap_id btnAddUi
+sleep 1
+tap_id btnQueueStart
+sleep 14
+shot 7-night-window
+open_app_screen
+tap_id btnQueueStop
+sleep 1
+set_field winFrom "0"
+set_field winTo "23"
+tap_id btnSaveWindow
+sleep 2
+shot 8-report
 
 adb shell pkill -INT screenrecord || true
 sleep 3
@@ -130,9 +206,15 @@ echo "=== verification ==="
     echo "FAIL the app tapped its own text box instead of the other app"
     FAILED=1
   fi
+  check "QUEUE net start .*screen=off" "network task started with the screen off"
+  check "QUEUE net done" "network task finished in the background"
+  check "QUEUE guard battery=15" "battery guard stopped the queue at 15%"
+  check "QUEUE ui start .*charging=true" "screen task ran because the phone was on the charger"
+  check "QUEUE window outside" "night window blocked the work"
+  check "QUEUE REPORT" "one report written at the end"
   echo "RESULT FAILED=$FAILED"
 } | tee -a "$OUT/app-log.txt"
-grep -E "PASS|FAIL|RESULT" "$OUT/app-log.txt" | tail -8
+grep -E "PASS|FAIL|RESULT" "$OUT/app-log.txt" | tail -12
 adb logcat -d -s AndroidRuntime:E '*:S' | tail -10 || true
 FAILED=$(grep -c "^FAIL " "$OUT/app-log.txt" || true)
 if [ "$FAILED" -gt 0 ]; then
