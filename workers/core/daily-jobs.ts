@@ -41,6 +41,10 @@ function minutesOfDay(h: number, m: number): number {
 }
 
 const attempted = new Set<string>();
+/* نجح في النسخة دي — مش محتاج قراءة تانية عشان نتأكد */
+const doneToday = new Set<string>();
+/* آخر دقيقة حاولنا فيها لكل مهمة (لتنظيم إعادة المحاولة جوه النافذة) */
+const lastTry = new Map<string, number>();
 
 /* دورة واحدة بس في عمر الـisolate للميعاد اللي فات — حماية من حلقة لو
    الكتابة في فايربيس وقعت والمستند عمره ما اتكتب. */
@@ -194,13 +198,23 @@ export async function runDailyJobs(env: any, event?: any): Promise<{ ran: string
     const slot = dueMinute(job, nowMin);
     if (!slot) continue;
     const id = job.key + "-" + day;
-    let existing: Record<string, any> | null = null;
-    try { existing = await getDoc(env, "daily_jobs", id); } catch { existing = null; }
-    if (existing && String(existing.status || "") === "ok") continue;
+    /* ١) اللي نجح خلاص في النسخة دي مش بنقراه تاني */
+    if (doneToday.has(id)) continue;
+    /* ٢) التعويض: محاولة واحدة بس لكل نسخة — والقرار قبل أي قراءة فايربيس.
+       قبل كده كان بيقرا كل دقيقة طول ١٢ ساعة وبعدين يقرر إنه مش هيعمل حاجة. */
     if (slot === "catchup") {
       if (attempted.has(id)) continue;
       attempted.add(id);
     }
+    /* ٣) نافذة الـ45 دقيقة: محاولة كل 5 دقايق بدل كل دقيقة */
+    if (slot === "window") {
+      const last = lastTry.get(id) || -999;
+      if (nowMin - last < 5) continue;
+      lastTry.set(id, nowMin);
+    }
+    let existing: Record<string, any> | null = null;
+    try { existing = await getDoc(env, "daily_jobs", id); } catch { existing = null; }
+    if (existing && String(existing.status || "") === "ok") { doneToday.add(id); continue; }
     const result = await runOne(env, job, day);
     try {
       await putDoc(env, "daily_jobs", id, {
@@ -213,7 +227,7 @@ export async function runDailyJobs(env: any, event?: any): Promise<{ ran: string
         created_at: nowISO(),
       });
     } catch { /* لو فايربيس وقع، مش بنمنع التنفيذ */ }
-    if (result.ok) ran.push(job.key);
+    if (result.ok) { ran.push(job.key); doneToday.add(id); }
     else console.error("[daily] " + job.key + " failed: " + result.note + " · " + result.detail);
   }
   return { ran: ran, day: day };
