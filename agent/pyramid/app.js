@@ -23,6 +23,23 @@
 
   /* ---------------- أدوات ---------------- */
   function $(id) { return document.getElementById(id); }
+
+  /* أيقونات SVG مضمّنة بدل الإيموجي — خط واحد، بتاخد لون النص */
+  var ICONS = {
+    puzzle: '<path d="M4 9h2.2a1.8 1.8 0 1 1 0-3.6H8V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v1.4h1.8a1.8 1.8 0 1 1 0 3.6H16V13a1 1 0 0 1-1 1h-1.4v1.8a1.8 1.8 0 1 1-3.6 0V14H9a1 1 0 0 1-1-1V9H4z"/>',
+    search: '<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 18 18"/>',
+    compass: '<circle cx="10" cy="10" r="7"/><path d="M12.8 7.2 11 11l-3.8 1.8L9 9z"/>',
+    shield: '<path d="M10 2.5 16 4.6v5c0 3.4-2.3 6.4-6 7.9-3.7-1.5-6-4.5-6-7.9v-5z"/>',
+    user: '<circle cx="10" cy="7.2" r="2.8"/><path d="M4.5 17c.6-3 2.9-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/>',
+    check: '<path d="m4.5 10.5 3.5 3.5 7-7.5"/>',
+    cross: '<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>',
+    dot: '<circle cx="10" cy="10" r="2.5"/>'
+  };
+  function iconSvg(name, cls) {
+    var body = ICONS[name] || ICONS.dot;
+    return '<svg class="py-ico' + (cls ? " " + cls : "") + '" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
+  }
+
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -136,7 +153,7 @@
       var on = l.id === S.sel ? " py-step--on" : "";
       var owner = l.key === "owner" ? " py-step--owner" : "";
       return '<button type="button" class="py-step' + on + owner + '" data-level="' + l.id + '" style="width:' + widths[l.id] + '">' +
-        '<span class="py-step__icon">' + esc(l.icon) + "</span>" +
+        '<span class="py-step__icon">' + iconSvg(l.icon) + "</span>" +
         '<span class="py-step__txt"><span class="py-step__name">' + esc(l.name) + "</span>" +
         '<span class="py-step__sub">' + esc(l.role) + "</span></span>" +
         '<span class="py-step__n">' + l.id + "</span></button>";
@@ -153,7 +170,7 @@
   function renderLevel(id) {
     var l = levelOf(id);
     if (!l) return;
-    $("py-level-name").textContent = l.icon + " " + l.name;
+    $("py-level-name").innerHTML = iconSvg(l.icon) + " " + esc(l.name);
     $("py-level-num").textContent = "مستوى " + l.id;
     $("py-level-role").textContent = l.role;
     $("py-level-does").innerHTML = (l.does || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
@@ -323,7 +340,7 @@
         '<td class="t">' + esc(fmtTime(r.at)) + "</td>" +
         "<td>" + esc(it ? it.title : r.item) + "</td>" +
         "<td>" + esc(r.reviewer) + "</td>" +
-        '<td><span class="py-v ' + (ok ? "py-v--ok" : "py-v--no") + '">' + (ok ? "معتمد ✓" : "مرجوع ✗") + "</span></td>" +
+        '<td><span class="py-v ' + (ok ? "py-v--ok" : "py-v--no") + '">' + (ok ? "معتمد " + iconSvg("check", "py-ico--sm") : "مرجوع " + iconSvg("cross", "py-ico--sm")) + "</span></td>" +
         '<td class="reason">' + esc(r.note) + "</td>" +
         "</tr>";
     }).join("");
@@ -372,7 +389,7 @@
   function copyIntro() {
     var txt = (S.identity && S.identity.self_intro) || "";
     var done = function () {
-      $("py-copy-note").textContent = "اتنسخ ✓";
+      $("py-copy-note").innerHTML = "اتنسخ " + iconSvg("check", "py-ico--sm");
       setTimeout(function () { $("py-copy-note").textContent = ""; }, 2000);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
