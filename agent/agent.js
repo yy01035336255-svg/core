@@ -1008,17 +1008,20 @@
       "{\"pattern\":\"list\",\"title\":\"عنوان قصير\",\"fields\":[" +
       "{\"id\":\"name\",\"label\":\"الاسم\",\"type\":\"text\"},{\"id\":\"amount\",\"label\":\"المبلغ\",\"type\":\"number\"}]," +
       "\"amount\":\"amount\",\"sumLabel\":\"الإجمالي\",\"format\":\"money\",\"suffix\":\"ج.م\",\"store\":true,\"note\":\"سطر توضيحي\"}\n\n" +
+      "د) نمط تواريخ (عمر، فرق بين تاريخين، عدّ تنازلي ليوم):\n" +
+      "{\"pattern\":\"dates\",\"mode\":\"age\",\"title\":\"عنوان قصير\",\"note\":\"سطر توضيحي\"}\n" +
+      "(mode: \"age\" لحساب العمر، \"diff\" للفرق بين تاريخين، \"countdown\" للعد التنازلي ليوم)\n" +
       "ج) نمط عدّاد/مؤقت:\n" +
       "{\"pattern\":\"timer\",\"mode\":\"countdown\",\"preset\":300,\"title\":\"عنوان قصير\",\"note\":\"سطر توضيحي\"}\n" +
       "(mode: \"countdown\" لو بيعد تنازلي من وقت، \"stopwatch\" لو بيعد تصاعدي)\n\n" +
       "قواعد:\n" +
-      "١) pattern لازم يكون \"compute\" أو \"list\" أو \"timer\" أو \"unsupported\" لو الطلب مش من الأنواع دي.\n" +
+      "١) pattern لازم يكون \"compute\" أو \"list\" أو \"timer\" أو \"dates\" أو \"unsupported\" لو الطلب مش من الأنواع دي.\n" +
       "٢) compute: كل الحقول type=number ومعاها default رقمي، وexpr بمتغيرات الحقول وعمليات + - * / % وأقواس بس.\n" +
       "٣) list: أول حقل text (اسم العنصر)، ولو فيه مبلغ/سعر خليه number وحط \"amount\" بنفس الـid؛ لو مفيش مبالغ خلي amount فاضي \"\".\n" +
       "٤) format: \"money\" (رقم بمنزلتين) أو \"number\". store: true لو المستخدم عايز البيانات تتحفظ، وsearch: true لو طلب بحث/فلترة جوه القائمة.\n" +
       "٥) من ١ لـ٤ حقول. عربي في كل النصوص.\n" +
       "٦) timer: preset بالثواني (رقم صحيح 1..86400)، ومفيش fields.\n" +
-      "٧) لو الطلب محتاج تواريخ (عمر، فرق أيام، مواعيد) أو صور أو أي حاجة مش أرقام وحساب/قائمة/مؤقت — رجّع pattern=\"unsupported\" ومتخترعش حل.";
+      "٧) لو الطلب محتاج صور أو أي حاجة مش أرقام/قوائم/مؤقت/تواريخ — رجّع pattern=\"unsupported\" ومتخترعش حل.";
   }
 
   function jsonOf(text) {
@@ -1031,7 +1034,7 @@
   function cleanSpec(spec) {
     if (!spec || typeof spec !== "object") return null;
     var pat = String(spec.pattern || "");
-    if (pat !== "compute" && pat !== "list" && pat !== "timer") {
+    if (pat !== "compute" && pat !== "list" && pat !== "timer" && pat !== "dates") {
       return { pattern: "unsupported", reason: String(spec.reason || "الطلب مش من الأنماط المدعومة") };
     }
     var fields = Array.isArray(spec.fields) ? spec.fields.slice(0, 4) : [];
@@ -1052,6 +1055,15 @@
     var fmt = String(spec.format || "number") === "money" ? "money" : "number";
     var suffix = String(spec.suffix || "").slice(0, 12);
     var note = String(spec.note || "").slice(0, 120);
+    if (pat === "dates") {
+      var md = String(spec.mode || "");
+      return {
+        pattern: "dates",
+        title: title,
+        mode: (md === "diff" || md === "countdown") ? md : "age",
+        note: note
+      };
+    }
     if (pat === "timer") {
       var preset0 = parseInt(spec.preset, 10);
       if (!isFinite(preset0) || preset0 <= 0 || preset0 > 86400) preset0 = 300;
@@ -1151,6 +1163,65 @@
     var m = Math.floor(d / 60);
     var s = d - m * 60;
     return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+  }
+
+  /* نمط تواريخ: عمر / فرق بين تاريخين / عد تنازلي ليوم */
+  function datesHtml(spec) {
+    var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
+      "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
+      ".out span{font-size:13px;color:#6b7280}" +
+      ".out b{display:block;font-size:30px;margin-top:6px}" +
+      ".out i{display:block;font-size:13px;color:#6b7280;margin-top:6px;font-style:normal}" +
+      ".row{display:grid;grid-template-columns:1fr 96px;gap:8px;margin-top:12px}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+
+    var body = ["<h1>" + spec.title + "</h1>"];
+    if (spec.mode === "diff") {
+      body.push("<label for='d1'>التاريخ الأول</label><input id='d1' type='date'>");
+      body.push("<label for='d2'>التاريخ التاني</label><input id='d2' type='date'>");
+    } else if (spec.mode === "countdown") {
+      body.push("<label for='d1'>اليوم المطلوب</label><input id='d1' type='date'>");
+    } else {
+      body.push("<label for='d1'>تاريخ الميلاد</label><input id='d1' type='date'>");
+    }
+    body.push("<div class='out'><span id='lb'>" +
+      (spec.mode === "age" ? "العمر" : (spec.mode === "diff" ? "الفرق" : "الباقي")) +
+      "</span><b id='res'>—</b><i id='sub'></i></div>");
+    body.push("<div class='row'><button class='primary' id='calc'>احسب</button>" +
+      "<button class='ghost' id='reset'>تصفير</button></div>");
+    if (spec.note) body.push("<p class='note'>" + spec.note + "</p>");
+
+    var js = "var MODE = " + JSON.stringify(spec.mode) + ";" +
+      "function parseD(v){ if(!v) return null; var p = String(v).split('-');" +
+      "if (p.length !== 3) return null; var y = +p[0], m = +p[1], d = +p[2];" +
+      "if (!y || !m || !d) return null; return new Date(y, m - 1, d); }" +
+      "function today(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }" +
+      "function ymd(a, b){ var s = a <= b ? a : b, e = a <= b ? b : a;" +
+      "var y = e.getFullYear() - s.getFullYear(); var m = e.getMonth() - s.getMonth(); var d = e.getDate() - s.getDate();" +
+      "if (d < 0) { m -= 1; var pm = new Date(e.getFullYear(), e.getMonth(), 0).getDate(); d += pm; }" +
+      "if (m < 0) { y -= 1; m += 12; } return { y: y, m: m, d: d }; }" +
+      "function days(a, b){ return Math.round((b - a) / 86400000); }" +
+      "function calc(){ var r = document.getElementById('res'), sub = document.getElementById('sub');" +
+      "var d1 = parseD((document.getElementById('d1') || {}).value);" +
+      "var d2El = document.getElementById('d2'); var d2 = d2El ? parseD(d2El.value) : today();" +
+      "if (!d1) { r.textContent = '—'; sub.textContent = 'اختار التاريخ'; return; }" +
+      "if (MODE === 'age') { if (d1 > today()) { r.textContent = '—'; sub.textContent = 'التاريخ في المستقبل'; return; }" +
+      "var t = ymd(d1, today()); r.textContent = t.y + ' سنة و' + t.m + ' شهر و' + t.d + ' يوم';" +
+      "sub.textContent = 'إجمالي ' + days(d1, today()) + ' يوم'; return; }" +
+      "if (MODE === 'diff') { if (!d2) { r.textContent = '—'; sub.textContent = 'اختار التاريخ التاني'; return; }" +
+      "var t2 = ymd(d1, d2); r.textContent = days(d1, d2) + ' يوم';" +
+      "sub.textContent = t2.y + ' سنة و' + t2.m + ' شهر و' + t2.d + ' يوم'; return; }" +
+      "var left = days(today(), d1); r.textContent = (left >= 0 ? left + ' يوم باقي' : Math.abs(left) + ' يوم فات');" +
+      "sub.textContent = left >= 0 ? 'على ' + (document.getElementById('d1') || {}).value : 'اليوم عدّى'; }" +
+      "document.getElementById('calc').addEventListener('click', calc);" +
+      "document.getElementById('reset').addEventListener('click', function(){ var a = document.getElementById('d1'), b = document.getElementById('d2');" +
+      "if (a) a.value = ''; if (b) b.value = ''; document.getElementById('res').textContent = '—'; document.getElementById('sub').textContent = ''; });" +
+      "var a0 = document.getElementById('d1'), b0 = document.getElementById('d2');" +
+      "if (a0) a0.addEventListener('change', calc); if (b0) b0.addEventListener('change', calc);";
+
+    return shell(spec.title, css, body.join(""), js);
   }
 
   /* نمط عدّاد/مؤقت: البناء والسلوك من هنا، الموديل بيوصف النوع والمدة بس */
@@ -1321,7 +1392,8 @@
       return state;
     }
     var html = spec.pattern === "list" ? listHtml(spec) :
-      (spec.pattern === "timer" ? timerAppHtml(spec) : computeHtml(spec));
+      (spec.pattern === "timer" ? timerAppHtml(spec) :
+        (spec.pattern === "dates" ? datesHtml(spec) : computeHtml(spec)));
     state.artifact = html;
     writeState(state);
     notify();
@@ -1334,7 +1406,7 @@
     state = readState();
     if (pub.ok) {
       pushArt(state, "البرنامج جاهز ومنشور (نمط: " + (spec.pattern === "list" ? "قائمة إضافة/حذف" :
-        (spec.pattern === "timer" ? "عدّاد/مؤقت" : "إدخال ← حساب ← نتيجة")) + "):\n" + pub.url +
+        (spec.pattern === "timer" ? "عدّاد/مؤقت" : (spec.pattern === "dates" ? "تواريخ" : "إدخال ← حساب ← نتيجة"))) + "):\n" + pub.url +
         "\n\nبيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
       state.link = pub.url;
       state.status = "finished";
