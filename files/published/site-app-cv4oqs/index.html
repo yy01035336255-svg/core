@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سجل المنتجات السريع</title>
+<style>
+  :root {
+    --bg-color: #faf7f0;
+    --card-bg: #ffffff;
+    --text-color: #222222;
+    --accent-color: #f5c518;
+    --btn-bg: #111111;
+    --btn-text: #ffffff;
+    --border-color: #e0dcd0;
+    --error-color: #d93838;
+    --font-family: system-ui, -apple-system, Tahoma, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: var(--font-family);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px 16px;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 390px;
+    background-color: var(--card-bg);
+    border-radius: 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    padding: 24px 20px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-align: center;
+    border-bottom: 3px solid var(--accent-color);
+    padding-bottom: 8px;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  input[type="text"],
+  input[type="number"] {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    font-size: 16px;
+    font-family: var(--font-family);
+    background-color: #fff;
+    color: var(--text-color);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--accent-color);
+  }
+
+  button {
+    width: 100%;
+    height: 44px;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: var(--font-family);
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-top: 4px;
+  }
+
+  button:hover {
+    opacity: 0.9;
+  }
+
+  #error-msg {
+    color: var(--error-color);
+    font-size: 13px;
+    margin-top: 8px;
+    min-height: 18px;
+    text-align: center;
+  }
+
+  .table-container {
+    margin-top: 20px;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: right;
+  }
+
+  th, td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  th {
+    font-weight: 700;
+    background-color: #fcfbfa;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <h1>سجل المنتجات السريع</h1>
+  
+  <div class="form-group">
+    <label for="product-name">اسم المنتج</label>
+    <input type="text" id="product-name" placeholder="أدخل اسم المنتج">
+  </div>
+
+  <div class="form-group">
+    <label for="product-price">السعر</label>
+    <input type="number" id="product-price" placeholder="أدخل السعر" step="0.01" min="0">
+  </div>
+
+  <button id="add-btn" type="button">إضافة المنتج</button>
+  
+  <div id="error-msg"></div>
+
+  <div class="table-container">
+    <table id="product-list">
+      <thead>
+        <tr>
+          <th>المنتج</th>
+          <th>السعر</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- تُضاف المنتجات هنا -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const nameInput = document.getElementById('product-name');
+    const priceInput = document.getElementById('product-price');
+    const addBtn = document.getElementById('add-btn');
+    const productList = document.getElementById('product-list');
+    const errorMsg = document.getElementById('error-msg');
+    const tbody = productList.querySelector('tbody');
+
+    // قائمة المنتجات الافتراضية
+    const initialProducts = [
+      { name: 'دفتر ملاحظات', price: 15.00 },
+      { name: 'قلم جاف', price: 5.50 }
+    ];
+
+    function renderProducts(products) {
+      tbody.innerHTML = '';
+      if (products.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 2;
+        td.style.textAlign = 'center';
+        td.style.color = '#777';
+        td.textContent = 'لا توجد منتجات مضافة بعد';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      products.forEach(item => {
+        const tr = document.createElement('tr');
+        
+        const nameTd = document.createElement('td');
+        nameTd.textContent = item.name;
+        
+        const priceTd = document.createElement('td');
+        priceTd.textContent = Number(item.price).toFixed(2) + ' ج.م';
+        
+        tr.appendChild(nameTd);
+        tr.appendChild(priceTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    // تشغيل أولي
+    let currentProducts = [...initialProducts];
+    renderProducts(currentProducts);
+
+    addBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      const priceVal = priceInput.value.trim();
+
+      errorMsg.textContent = '';
+
+      if (name === '') {
+        errorMsg.textContent = 'يرجى إدخال اسم المنتج';
+        nameInput.focus();
+        return;
+      }
+
+      if (priceVal === '' || isNaN(priceVal) || Number(priceVal) < 0) {
+        errorMsg.textContent = 'يرجى إدخال سعر صحيح للمنتج';
+        priceInput.focus();
+        return;
+      }
+
+      const price = parseFloat(priceVal);
+
+      // إضافة المنتج للقائمة
+      currentProducts.push({ name, price });
+      renderProducts(currentProducts);
+
+      // إعادة الحقول للوضع الافتراضي
+      nameInput.value = '';
+      priceInput.value = '';
+      nameInput.focus();
+    });
+  });
+</script>
+
+</body>
+</html>
