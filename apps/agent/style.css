@@ -21,6 +21,11 @@
     overflow-wrap:anywhere; word-break:break-word;
   }
   input, textarea, select, button { max-width:100%; }
+  /* مساحة لمس ٤٤px للحقول — القياس بـgetBoundingClientRect طلّع ٤٠/٣٧/٣٥ (١/١/٢٠٢٧) */
+  #card input, #card select, #card textarea, .login input {
+    min-height:44px !important;
+    box-sizing:border-box !important;
+  }
   /* شريط المساعد العايم مش جزء من الصفحة دي (CORE_ORB_OFF في index.html)،
      وكان بياخد ٤٣٤px ويسيب الصفحة ٤٦٦ على عرض ٣٩٠ (٣١/١٢/٢٠٢٦) */
   #ph-orb-wrap, #ph-ab, #ph-ab-panel { display:none !important; }
