@@ -15,6 +15,7 @@
       <p>كل برنامج على مساره في المنصة، بخطة واضحة، وكل واحد لوحته الكاملة.</p>
     </div>
     <div class="acts">
+      <a class="btn" href="api/">واجهة الـAPI</a>
       <a class="btn" href="../">لوحة التحكم</a>
     </div>
   </div>
@@ -96,7 +97,9 @@
     row2.style.flexWrap = "wrap";
     var b1 = el("a", "btn dark sm", "افتح البرنامج");
     b1.href = p.slug + "/";
-    row2.appendChild(b1);
+    var b2 = el("a", "btn sm", "الـAPI");
+    b2.href = "api/#" + p.slug;
+    row2.appendChild(b1); row2.appendChild(b2);
     sec.appendChild(row2);
 
 
