@@ -114,8 +114,7 @@
     { id: "page-terminal", name: "الطرفية", desc: "محرك أوامر آمن في المتصفح.", group: "صفحات", path: "terminal/" },
     { id: "page-ui", name: "مكتبة المكوّنات", desc: "مكوّنات جاهزة لأي صفحة.", group: "صفحات", path: "ui/" },
     { id: "page-usage", name: "عدّاد التوكنز", desc: "كل نداء مزوّد وعدد التوكنز.", group: "صفحات", path: "usage/" },
-    { id: "devtools", name: "أدوات المطوّر", desc: "٩ أدوات برمجية على جهازك: JSON وRegex وهاش وBase64 وJWT وUUID ووقت وSQL وCron.", group: "برمجة", path: "devtools/" },
-    { id: "bots", name: "أدوات البوت", desc: "بوت ويب لموقعك، بوت تيليجرام وديسكورد، ومولّد كود بوت جاهز.", group: "أتمتة", path: "bots/" },
-    { id: "page-versions", name: "النسخ", desc: "كل نسخة من المنصة.", group: "صفحات", path: "versions/" }
+    { id: "page-versions", name: "النسخ", desc: "كل نسخة من المنصة.", group: "صفحات", path: "versions/" },
+    { id: "page-video", name: "الفيديو", desc: "6 طرق لتوليد فيديو: نص، صور، صوت، أرقام، وسيرفر.", group: "صفحات", path: "video/" }
   ];
 })(typeof window !== "undefined" ? window : this);
