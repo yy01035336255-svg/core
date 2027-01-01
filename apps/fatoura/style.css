@@ -30,7 +30,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;
-  padding:7px 13px;font-size:.78rem;font-weight:800;cursor:pointer;color:var(--ink, #1c1c1c)}
+  padding:7px 13px;font-size:.78rem;font-weight:800;cursor:pointer;color:var(--ink, #1c1c1c);min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 .tab.on{background:#111;color:#fff;border-color:var(--ink, #1c1c1c)}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-inline-start:3px;border-radius:999px;
   background:var(--accent);color:var(--ink, #1c1c1c);font-size:.66rem;text-align:center}
