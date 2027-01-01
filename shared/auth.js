@@ -373,6 +373,12 @@
     }).catch(function () { return s; });
   }
 
+  function oauthTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error("مش قادر أفتح صفحة الدخول — جرّب الإيميل والباسورد، أو أعد تحميل الصفحة.")); }, ms || 20000);
+    })]);
+  }
+
   async function startOAuth(provider, redirectTo) {
     var cfg = config();
     /* Firebase: جيت هاب برضه مباشر — مفيش سوبابيز في النص */
@@ -490,6 +496,11 @@
       var bg = p === "google" ? "#ffffff" : "#161b22";
       var fg = p === "google" ? "#1f1f1f" : "#ffffff";
       var bd = p === "google" ? "1px solid #e3e3e3" : "1px solid #30363d";
+      if (p === "github") {
+        /* جيت هاب مش شغّال على النطاق ده — بنقولها صريحة بدل زرار بيفضل «بفتح…» */
+        return '<div style="width:100%;padding:14px 18px;margin-top:12px;border-radius:14px;border:1px dashed #d8d4c8;'
+          + 'background:#fff;color:#1c1c1c;font-size:15px;font-weight:800;text-align:center">الدخول بجيت هاب غير متاح دلوقتي</div>';
+      }
       return '<button type="button" data-provider="' + p + '" style="display:flex;align-items:center;justify-content:center;gap:10px;'
         + 'width:100%;padding:15px 18px;margin-top:12px;border-radius:14px;border:' + bd + ';background:' + bg + ';color:' + fg + ';'
         + 'font-size:17px;font-weight:700;cursor:pointer;font-family:inherit">'
@@ -535,9 +546,14 @@
       button.addEventListener("click", function () {
         var provider = button.getAttribute("data-provider");
         if (msg) msg.textContent = "بفتح " + (provider === "google" ? "جوجل" : "جيت هاب") + "…";
-        Promise.resolve(startOAuth(provider, root.location.origin + root.location.pathname)).then(function (result) {
+        button.disabled = true;
+        oauthTimeout(Promise.resolve(startOAuth(provider, root.location.origin + root.location.pathname)), 25000).then(function (result) {
+          button.disabled = false;
           if (result && !result.ok && msg) msg.textContent = result.message || "مش قادر أفتح صفحة الدخول.";
-        }).catch(function () { if (msg) msg.textContent = "مش قادر أفتح صفحة الدخول."; });
+        }).catch(function (e) {
+          button.disabled = false;
+          if (msg) msg.textContent = String((e && e.message) || "مش قادر أفتح صفحة الدخول.");
+        });
       });
     });
 
@@ -601,7 +617,8 @@
         '<h1 class="my-gate__title">' + (accountMode ? "تسجيل الدخول" : (pass ? "ادخل رمز الجهاز" : "اعمل رمز دخول للجهاز")) + '</h1>',
         '<p class="my-gate__app">' + appName + '</p>',
         '<div class="my-gate__social my-gate__social--top">' + (cfg.providers || []).map(function (p) {
-          return '<button class="my-gate__btn" type="button" data-provider="' + p + '">الدخول بـ ' + (p === "google" ? "Google" : "GitHub") + '</button>';
+          if (p === "github") return '<div class="my-gate__btn" style="cursor:default;opacity:.9;border-style:dashed">الدخول بجيت هاب غير متاح دلوقتي</div>';
+          return '<button class="my-gate__btn" type="button" data-provider="' + p + '">الدخول بـ Google</button>';
         }).join("") + '</div>',
         accountMode
           ? '<div class="my-gate__field"><label class="my-gate__label" for="my-email">الإيميل</label><input class="my-gate__input" id="my-email" type="email" autocomplete="username" placeholder="you@example.com"></div>' +
@@ -665,8 +682,10 @@
         button.addEventListener("click", async function () {
           var provider = button.getAttribute("data-provider");
           say("بفتح صفحة " + provider + "…");
-          var result = await startOAuth(provider, root.location.href.split("#")[0]);
-          if (!result.ok) say(result.message, "bad");
+          try {
+            var result = await oauthTimeout(startOAuth(provider, root.location.href.split("#")[0]), 25000);
+            if (result && !result.ok) say(result.message, "bad");
+          } catch (e) { say(String((e && e.message) || "مش قادر أفتح صفحة الدخول."), "bad"); }
         });
       });
 
