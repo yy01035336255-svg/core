@@ -2,7 +2,7 @@
    كل حاجة هنا معزولة: الطلب اللي شايل توكن dm_ مبيوصلش لأي مسار تاني في الـworker
    ومبيتعداش بوابة الجلسة. مفيش أي مفتاح في الرد — التوكن موقّع بـHMAC بس. */
 
-import { hit } from "../_shared/ratelimit.ts";
+import { hit, peek as peekLimit } from "../_shared/ratelimit.ts";
 
 /* ---------- مفاتيح الإيقاف والسقف ---------- */
 const SESSION_HOURS = 24;
@@ -181,9 +181,15 @@ export function checkIban(raw: string): { ok: boolean; country: string; check: s
   return { ok: rem === 1, country: v.slice(0, 2), check: v.slice(2, 4), formatted: v.replace(/(.{4})/g, "$1 ").trim() };
 }
 
-/* ---------- العدّادات ---------- */
+/* ---------- العدّادات ----------
+   بنفحص الأول بـpeek: لو وصل السقف، النداء بيترفض من غير ما العدّاد يزيد.
+   كده العدّاد بيقف عند الحد بالظبط (20) ومبيكملش 21 و22. */
 async function count(env: any, scope: string, id: string, windowSec: number, max: number) {
   try {
+    const pre = await peekLimit(env, { scope, id, windowSec, max });
+    if (!pre.allowed) {
+      return { used: Number(pre.count || max), allowed: false, retryAfter: Number(pre.retryAfter || 60), degraded: !!pre.degraded };
+    }
     const v = await hit(env, { scope, id, windowSec, max });
     return { used: Number(v.count || 0), allowed: !!v.allowed, retryAfter: Number(v.retryAfter || 60), degraded: !!v.degraded };
   } catch (e) {
