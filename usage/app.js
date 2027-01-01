@@ -303,7 +303,25 @@ function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
         }).join("")
       : '<tr><td colspan="3">مفيش قراءات في الساعة دي لحد دلوقتي.</td></tr>';
     var foot = '</tbody><tfoot><tr><td><strong>الإجمالي</strong></td><td><strong>' + fnum(totals.reads) + '</strong></td><td><strong>' + fnum(totals.writes) + '</strong></td></tr></tfoot></table>';
-    fshow(head + body + foot, "الساعة بدأت " + (started || "—") + " · لكل نسخة تشغيل على حدة، فالمجموع ممكن يطلع أقل من الحقيقة.");
+    var dailyHtml = "";
+    var dailyNote = "";
+    var d = data && data.daily;
+    if (d && d.rows) {
+      var drows = d.rows.slice(0, 15);
+      var dbody = drows.length
+        ? drows.map(function (r) {
+            return '<tr><td dir="ltr">' + fesc(r.route) + '</td><td>' + fnum(r.reads) + '</td><td>' + fnum(r.writes) + '</td></tr>';
+          }).join("")
+        : '<tr><td colspan="3">مفيش بيانات مسجّلة لليوم ده لسه.</td></tr>';
+      dailyHtml = '<h3 style="margin:18px 0 6px">اليوم الكامل (' + fesc(d.day) + ')</h3>' +
+        '<table><thead><tr><th>المسار</th><th>قراءات</th><th>كتابات</th></tr></thead><tbody>' + dbody + '</tbody>' +
+        '<tfoot><tr><td><strong>الإجمالي</strong></td><td><strong>' + fnum((d.totals || {}).reads || 0) + '</strong></td><td><strong>' + fnum((d.totals || {}).writes || 0) + '</strong></td></tr></tfoot></table>';
+      dailyNote = d.source === "firestore"
+        ? " · عدّاد اليوم محفوظ في فايربيس، فبيجمع كل نسخ التشغيل."
+        : " · عدّاد اليوم مش متاح من فايربيس دلوقتي — اللي فوق من ذاكرة النسخة دي بس.";
+    }
+    fshow(head + body + foot + dailyHtml,
+      "الساعة بدأت " + (started || "—") + " · لكل نسخة تشغيل على حدة، فالمجموع ممكن يطلع أقل من الحقيقة." + dailyNote);
   }
 
   async function fload(){
