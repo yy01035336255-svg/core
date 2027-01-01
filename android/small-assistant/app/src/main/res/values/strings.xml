@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">المساعد الصغير</string>
+    <string name="intro">بكرة عايمة فوق أي تطبيق. دوس عليها، اكتب أمرك بالعربي، وهي تنفّذ وترد عليك. مش بتسأل «دي لمين؟» — بتحدد البرنامج بنفسها من الشاشة أو من اسمه في الجملة.</string>
+    <string name="step_accessibility">فعّل صلاحية الوصول (خطوة واحدة)</string>
+    <string name="step_overlay">الظهور فوق التطبيقات</string>
+    <string name="step_mic">صلاحية المايك (لكلمة التنبيه)</string>
+    <string name="step_start">تشغيل المساعد</string>
+    <string name="stop_assistant">إيقاف المساعد</string>
+    <string name="wake_section">كلمة التنبيه</string>
+    <string name="wake_hint">اكتب كلمتك (افتراضي: يا مساعد)</string>
+    <string name="listen_label">تشغيل السماع لكلمة التنبيه</string>
+    <string name="safety_note">أمان: المساعد مش بيشتغل على شاشة القفل، ومش بيبعت رسالة ولا بيدفع ولا بيحذف حاجة من غير موافقتك في كل مرة. أي حاجة من دول بيوقف ويستنى موافقة.</string>
+    <string name="try_it">جرّب أمر من هنا</string>
+    <string name="command_hint">مثال: افتح الإعدادات واضغط على البطارية</string>
+    <string name="run">نفّذ</string>
+    <string name="chip_a">افتح الإعدادات واضغط البطارية</string>
+    <string name="chip_b">دوس على الشبكة والإنترنت</string>
+    <string name="chip_c">اقرا الشاشة</string>
+    <string name="deep_section">الفهم العميق (اختياري)</string>
+    <string name="deep_note">الأوامر الشائعة شغالة من غير نت ومن غير مفتاح. لو عايز فهم أعمق لأوامر مركبة، حط مفتاحك هنا. المفتاح بيتخزن على تليفونك بس.</string>
+    <string name="api_key_hint">مفتاح API (اختياري)</string>
+    <string name="endpoint_hint">عنوان الخدمة (OpenAI-compatible)</string>
+    <string name="model_hint">اسم الموديل</string>
+    <string name="save">حفظ</string>
+    <string name="shoot">تصوير</string>
+    <string name="switch_camera">تبديل الكاميرا</string>
+    <string name="close">إغلاق</string>
+    <string name="accessibility_description">بيستخدم الصلاحية دي إنه يقرا الشاشة ويعرف هو في أنهي تطبيق، ويفتح التطبيقات ويدوس ويكتب وينزل على الشاشة بدل منك، وقت ما تقوله أمر.</string>
+</resources>
