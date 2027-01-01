@@ -141,20 +141,62 @@
       },
       "checks": [
         {
+          "mode": "age",
           "set": {
             "d1": "2007-05-26"
           },
           "expect": "19 سنة و7 شهر و6 يوم"
         },
         {
+          "mode": "age",
           "set": {
             "d1": "2030-01-01"
           },
           "expect": "التاريخ في المستقبل"
         },
         {
-          "click": "reset",
-          "expect": "—"
+          "mode": "diff",
+          "url": "https://yy01035336255-svg.github.io/core/files/published/site-app-custom-1tq7a89/",
+          "set": {
+            "d1": "2027-01-01",
+            "d2": "2027-03-15"
+          },
+          "expect": "73 يوم",
+          "expectSub": "2 شهر و14 يوم"
+        },
+        {
+          "mode": "diff",
+          "set": {
+            "d1": "2027-03-15",
+            "d2": "2027-01-01"
+          },
+          "expect": "-73 يوم",
+          "expectSub": "-2 شهر و14 يوم"
+        }
+      ]
+    },
+    {
+      "id": "compute-percent",
+      "label": "حساب نسبة مضافة (تحقق دقة الأرقام)",
+      "url": "https://yy01035336255-svg.github.io/core/files/published/site-app-custom-l62vp2/",
+      "spec": {
+        "pattern": "compute",
+        "expr": "amount * 1.14",
+        "note": "طلب: احسب الضريبة 14% على المبلغ"
+      },
+      "checks": [
+        {
+          "set": {
+            "amount": "100"
+          },
+          "expect": "114.00",
+          "label": "المبلغ بعد الضريبة"
+        },
+        {
+          "set": {
+            "amount": "1000"
+          },
+          "expect": "1140.00"
         }
       ]
     }
