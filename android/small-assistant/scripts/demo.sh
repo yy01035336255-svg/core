@@ -151,6 +151,10 @@ shot 4-after-screen-off
 
 # ---------------------------------------------------- 5) battery guard at 15%
 adb shell dumpsys battery unplug >/dev/null 2>&1
+adb shell dumpsys battery set ac 0 >/dev/null 2>&1
+adb shell dumpsys battery set usb 0 >/dev/null 2>&1
+adb shell dumpsys battery set wireless 0 >/dev/null 2>&1
+adb shell dumpsys battery set status 3 >/dev/null 2>&1
 adb shell dumpsys battery set level 15 >/dev/null 2>&1
 sleep 1
 tap_id btnWindowAll

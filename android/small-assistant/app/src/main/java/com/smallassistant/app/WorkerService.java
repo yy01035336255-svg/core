@@ -125,7 +125,7 @@ public class WorkerService extends Service {
             handler.postDelayed(tick, 10000);
             return;
         }
-        if (level < MIN_BATTERY && !charging) {
+        if (level < MIN_BATTERY) {
             Log.i(TAG, "QUEUE guard battery=" + level + " — stopped");
             notifyNow("بطارية " + level + "% — وقفت الشغل");
             finishQueue("وقف حارس البطارية عند " + level + "%");
@@ -200,13 +200,21 @@ public class WorkerService extends Service {
         queue.setRunNow(false);
         task.status = "running";
         queue.update(task);
-        new CommandEngine(this).execute(task.command, result -> {
-            boolean ok = result != null && result.contains("✅");
-            task.status = ok ? "done" : "failed";
-            task.result = result == null ? "" : result.replace('\n', ' ');
-            queue.update(task);
-            Log.i(TAG, "QUEUE ui " + task.status + " " + oneLine(result));
-            handler.postDelayed(tick, 1200);
+        new CommandEngine(this).execute(task.command, new CommandEngine.Callback() {
+            @Override
+            public void onResult(String text) {
+                // progress only — the final answer comes through onFinished
+            }
+
+            @Override
+            public void onFinished(String result) {
+                boolean ok = result != null && result.contains("✅");
+                task.status = ok ? "done" : "failed";
+                task.result = result == null ? "" : result.replace('\n', ' ');
+                queue.update(task);
+                Log.i(TAG, "QUEUE ui " + task.status + " " + oneLine(result));
+                handler.postDelayed(tick, 1200);
+            }
         });
     }
 

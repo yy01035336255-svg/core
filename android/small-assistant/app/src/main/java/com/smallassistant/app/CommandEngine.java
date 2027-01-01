@@ -27,7 +27,13 @@ public class CommandEngine {
     private static final String TAG = "SmallAssistant";
 
     public interface Callback {
+        /** Called every time the log grows. */
         void onResult(String text);
+
+        /** Called once, when the whole sentence is finished (or given up on). */
+        default void onFinished(String text) {
+            onResult(text);
+        }
     }
 
     private static class Step {
@@ -73,6 +79,13 @@ public class CommandEngine {
 
     private void reply(Callback callback, String text) {
         mainHandler.post(() -> callback.onResult(text));
+    }
+
+    private void finish(Callback callback, String text) {
+        mainHandler.post(() -> {
+            callback.onResult(text);
+            callback.onFinished(text);
+        });
     }
 
     private void executeBlocking(String raw, Callback callback) {
@@ -291,19 +304,19 @@ public class CommandEngine {
             Step step = steps.get(i);
             if (active != null && active.isCancelled()) {
                 log.append("وقفت بأمرك.").append('\n');
-                reply(callback, log.toString().trim());
+                finish(callback, log.toString().trim());
                 active.endSession();
                 Log.i(TAG, "CMD cancelled by user");
                 return;
             }
             if (LockState.isLocked(context)) {
                 log.append(LockState.lockedMessage());
-                reply(callback, log.toString().trim());
+                finish(callback, log.toString().trim());
                 return;
             }
             if (needsAccessibility(step) && !AssistantAccessibilityService.isReady()) {
                 log.append("صلاحية الوصول مقفولة. من شاشة التطبيق دوس «فعّل صلاحية الوصول» مرة واحدة.");
-                reply(callback, log.toString().trim());
+                finish(callback, log.toString().trim());
                 return;
             }
             String line;
@@ -357,11 +370,12 @@ public class CommandEngine {
                 if (active != null) {
                     active.endSession();
                 }
+                finish(callback, log.toString().trim());
                 return;
             }
             if (active != null && active.isCancelled()) {
                 log.append("وقفت بأمرك.").append('\n');
-                reply(callback, log.toString().trim());
+                finish(callback, log.toString().trim());
                 active.endSession();
                 Log.i(TAG, "CMD cancelled by user");
                 return;
@@ -371,6 +385,7 @@ public class CommandEngine {
         if (active != null) {
             active.endSession();
         }
+        finish(callback, log.toString().trim());
         Log.i(TAG, "CMD done: " + steps.size() + " steps");
     }
 
