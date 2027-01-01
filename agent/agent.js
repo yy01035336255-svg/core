@@ -415,10 +415,14 @@
     var n = norm(raw);
     if (!n) return null;
     if (OPEN_VERB.test(raw)) return { id: "open", subject: raw.replace(OPEN_VERB, "").trim() };
-    if (IMAGE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "image", subject: subjectOf(raw) };
-    if (/^(ارسم|ارسمي|ارسملي)/.test(n)) return { id: "image", subject: subjectOf(raw) };
-    if (SITE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "site", subject: subjectOf(raw) };
+    /* «اعمل صورة/لوجو …» = صورة فعلًا. لكن «برنامج يضيف صورة المنتج» = برنامج،
+       مش طلب توليد صورة (ده كان بيضيّع الطلب على أداة الصور). */
+    var imageObject = /(اعمل|اعملي|اعمللي|صمم|صممي|صمملي|ارسم|ارسمي|ارسملي|ولد|ولّد|هات)\s+(لي|لى|ليا)?\s*(صوره|صورة|لوجو|شعار|ايقونه|أيقونة|بوستر|تصميم|image|logo|poster)/.test(n);
+    if (imageObject) return { id: "image", subject: subjectOf(raw) };
     if (APP_WORD.test(n) && BUILD_VERB.test(n)) return { id: "app", subject: subjectOf(raw) };
+    if (SITE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "site", subject: subjectOf(raw) };
+    if (/^(ارسم|ارسمي|ارسملي)/.test(n)) return { id: "image", subject: subjectOf(raw) };
+    if (IMAGE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "image", subject: subjectOf(raw) };
     return null;
   }
 
