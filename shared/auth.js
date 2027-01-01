@@ -630,18 +630,14 @@
       "font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif", "color:var(--ink, #1c1c1c)"
     ].join(";");
 
-    var providers = (cfg.providers || []).filter(function (p) { return p === "google" || p === "github"; });
-    var names = { google: "الدخول بجوجل", github: "الدخول بجيت هاب" };
-    var icons = { google: "G", github: "⌥" };
+    /* جوجل بس — جيت هاب مش شغّال على النطاق ده، فمفيش زرار ليه خالص */
+    var providers = (cfg.providers || []).filter(function (p) { return p === "google"; });
+    var names = { google: "الدخول بجوجل" };
+    var icons = { google: "G" };
     var buttons = providers.map(function (p) {
       var bg = p === "google" ? "#ffffff" : "#161b22";
       var fg = p === "google" ? "#1f1f1f" : "#ffffff";
       var bd = p === "google" ? "1px solid #e3e3e3" : "1px solid #30363d";
-      if (p === "github") {
-        /* جيت هاب مش شغّال على النطاق ده — بنقولها صريحة بدل زرار بيفضل «بفتح…» */
-        return '<div style="width:100%;padding:14px 18px;margin-top:12px;border-radius:14px;border:1px dashed #d8d4c8;'
-          + 'background:#fff;color:#1c1c1c;font-size:15px;font-weight:800;text-align:center">الدخول بجيت هاب غير متاح دلوقتي</div>';
-      }
       return '<button type="button" data-provider="' + p + '" style="display:flex;align-items:center;justify-content:center;gap:10px;'
         + 'width:100%;padding:15px 18px;margin-top:12px;border-radius:14px;border:' + bd + ';background:' + bg + ';color:' + fg + ';'
         + 'font-size:17px;font-weight:700;cursor:pointer;font-family:inherit">'
