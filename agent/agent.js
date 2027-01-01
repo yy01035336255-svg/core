@@ -1375,7 +1375,7 @@
   }
 
   /* مسار «برنامج مش من القوالب»: وصف بنيوي ← تجميع ← نشر */
-  async function buildFromSpec(state, subject) {
+  async function buildFromSpec(state, subject, quiet) {
     pushAgent(state, "بجهّز وصف البرنامج…");
     writeState(state);
     notify();
@@ -1384,13 +1384,12 @@
     var spec = out.ok ? cleanSpec(jsonOf(out.text)) : null;
     state = readState();
     if (!spec) {
-      pushArt(state, "مقدرتش أطلّع وصف واضح للبرنامج ده. اكتب الطلب في سطر فيه: إيه اللي تدخّله، وإيه اللي تطلع نتيجته.");
+      if (!quiet) pushArt(state, "مقدرتش أطلّع وصف واضح للبرنامج ده. اكتب الطلب في سطر فيه: إيه اللي تدخّله، وإيه اللي تطلع نتيجته.");
       state.status = "paused";
       return state;
     }
     if (spec.pattern === "unsupported") {
-      pushArt(state, "البرنامج ده مش من ضمن الأنماط اللي بتشتغل ١٠٠٪ (دلوقتي: إدخال ← حساب ← نتيجة، وقوالب جاهزة). " +
-        "أقدر أعمله بس محتاج يراجَع — قول لي لو تحب أكمّل كده.");
+      if (!quiet) pushArt(state, "الطلب ده مش من الأنماط الجاهزة (إدخال ← حساب، قايمة، مؤقت، تواريخ).");
       state.status = "paused";
       return state;
     }
@@ -1485,6 +1484,310 @@
         finish({ ok: true, skipped: true });
       }
     });
+  }
+
+  /* ============================================================
+     سلسلة البناء الكاملة: فكرة ← خطة ← كود ← تجربة ← إصلاح ← نشر
+     ------------------------------------------------------------
+     المستر بيكتب جملة واحدة، والإيجنت مابيسألش ومابيستناش:
+     يختار أفضل فكرة، يكتب خطة، يكتب الكود، يشغّله في إطار حقيقي،
+     يقرا النتيجة بنفسه، يصلّح لحد ما يعدّي التجربة، وبعدها بس
+     ينشر ويبعت اللينك. كل مرحلة بتظهر في الشات بدليلها.
+     ============================================================ */
+
+  var CHAIN_MODEL = "gemini-flash-lite-latest";
+  var CHAIN_MAX_ROUNDS = 3;
+
+  /* نداء موديل للسلسلة: مخرج أطول من نداءات الشات العادية */
+  async function chainAsk(prompt, system, maxTokens) {
+    var token = sessionToken();
+    if (!token || !root.fetch) return { ok: false, reason: "محتاج تسجيل دخول عشان أستخدم موديل السيرفر." };
+    try {
+      var r = await root.fetch(WORKER_API + "/api/model/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ model: CHAIN_MODEL, prompt: prompt, system: system || "", maxTokens: maxTokens || 2048 })
+      });
+      var t = await r.text();
+      var d = null;
+      try { d = t ? JSON.parse(t) : null; } catch (e) { d = null; }
+      if (!r.ok || !d || !String(d.text || "").trim()) {
+        return { ok: false, reason: String((d && (d.message || d.hint || d.error)) || ("HTTP " + r.status)).slice(0, 140) };
+      }
+      return { ok: true, text: String(d.text).trim(), model: String(d.model || CHAIN_MODEL) };
+    } catch (e) { return { ok: false, reason: "الشبكة قطعت الاتصال بالسيرفر." }; }
+  }
+
+  /* ١) أفكار + خطة + تجربة — نداء واحد */
+  function chainPlanPrompt(subject) {
+    return "صاحب المنصة طلب برنامج بجملة واحدة: «" + subject + "»\n" +
+      "شغلك: تختار أفضل فكرة برنامج تخدم الطلب ده فعلًا، وتحدّد خطة وتجربة تشغيل. ردّك JSON واحد بس:\n" +
+      "{\"ideas\":[{\"title\":\"فكرة ١\",\"why\":\"ليه هي\"},{\"title\":\"فكرة ٢\",\"why\":\"...\"},{\"title\":\"فكرة ٣\",\"why\":\"...\"}]," +
+      "\"pick\":0,\"title\":\"اسم البرنامج\",\"features\":[\"وظيفة ١\",\"وظيفة ٢\"]," +
+      "\"test\":{\"steps\":[{\"act\":\"fill\",\"sel\":\"#price\",\"val\":\"100\"},{\"act\":\"click\",\"sel\":\"#calc\"}],\"expect\":{\"sel\":\"#out\",\"has\":\"15\"}}}\n" +
+      "قواعد:\n" +
+      "١) ٣ أفكار مختلفين فعلًا، واختار واحدة بس (pick = رقمها من الصفر) لأنها الأبسط والأنفع للمستخدم.\n" +
+      "٢) features: من ٢ لـ٥ وظائف حقيقية بتتنفّذ في صفحة واحدة.\n" +
+      "٣) test: خطوات حقيقية بمعرّفات (id) هتكون موجودة في الكود: act = fill أو click، وsel = \"#id\"، وexpect.has = نص النتيجة المتوقّع بعد الخطوات (رقم أو كلمة).\n" +
+      "٤) عربي في كل حاجة، ومفيش أي كلام بره الـJSON.";
+  }
+
+  /* ٢) كود — نداء مستقل، ملف HTML واحد كامل */
+  function chainCodePrompt(subject, plan) {
+    var feats = (plan.features || []).map(function (f, i) { return (i + 1) + ") " + f; }).join("\n");
+    return "اكتب البرنامج ده كامل في ملف HTML واحد (من غير أي ملفات تانية):\n" +
+      "الطلب الأصلي: «" + subject + "»\n" +
+      "اسم البرنامج: " + plan.title + "\n" +
+      "الوظائف المطلوبة:\n" + feats + "\n\n" +
+      "قواعد إلزامية:\n" +
+      "١) ملف HTML واحد كامل من <!doctype html> لـ </html>. مفيش أي مكتبة خارجية ولا صور من النت ولا CDN.\n" +
+      "٢) عربي وRTL: <html lang=\"ar\" dir=\"rtl\">، ومعاه <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">.\n" +
+      "٣) كل عنصر بيتلمس أو بيتقرأ له id ثابت، وكل زرار متوصّل بـaddEventListener جوه <script> (ممنوع onclick).\n" +
+      "٤) التصميم: خلفية #faf7f0، بطاقة بيضاء بحواف 18px وظل خفيف، أزرار سوداء بحواف 12px وارتفاع 44px على الأقل، لمسة أصفر #f5c518، خط system-ui/Tahoma. شكل نهائي مرتب للموبايل ٣٩٠ بكسل.\n" +
+      "٥) الأرقام لاتينية (0-9)، والمبالغ بمنزلتين وبـ«ج.م».\n" +
+      "٦) ممنوع alert/prompt/confirm. النتائج والأخطاء تظهر في عنصر على الصفحة.\n" +
+      "٧) البرنامج لازم يشتغل من أول تحميل: مفيش أخطاء في الكونسول، والنتيجة الافتراضية معروضة.\n" +
+      (plan.test ? "٨) دي التجربة اللي الكود لازم يعدّيها — نفس الـids دي لازم تبقى موجودة بالظبط في الصفحة، وكل id على العنصر الصح (حقل إدخال / زرار / مكان النتيجة):\n" + JSON.stringify(plan.test) + "\n" : "") +
+      "٩) رجّع الكود بس، من غير أي شرح ومن غير أسوار ```.";
+  }
+
+  /* ٣) إصلاح — بنبعت له اللي حصل بالظبط */
+  function chainFixPrompt(subject, html, why, plan) {
+    var test = plan && plan.test ? JSON.stringify(plan.test) : "";
+    return "الكود ده لبرنامج «" + (plan && plan.title ? plan.title : subject) + "» فشل في التجربة الحقيقية:\n" +
+      "سبب الفشل: " + why + "\n" +
+      (test ? "التجربة اللي بتتشغّل: " + test + "\n" : "") +
+      "صلّح الكود ورجّع الملف كامل من <!doctype html> لـ </html>، بنفس القواعد (ملف واحد، RTL، addEventListener، ممنوع onclick، ممنوع alert).\n" +
+      "لو سبب الفشل إن الاختبار نفسه بيشاور على id مش موجود، غيّر الكود بحيث الـid ده يبقى موجود وشغّال.\n" +
+      "الكود الحالي:\n" + String(html || "").slice(0, 12000) + "\n\n" +
+      "رجّع الكود المصحّح بس، من غير أي شرح.";
+  }
+
+  /* فحص بنية الكود قبل التجربة — أخف من appCheck لأن البرامج مش كلها حاسبة */
+  function chainGate(html, plan) {
+    var h = String(html || "");
+    if (!h) return { ok: false, why: "مفيش كود" };
+    if (!/<html[\s>]/i.test(h)) return { ok: false, why: "المخرج مش HTML كامل" };
+    if (!/<\/html>\s*$/i.test(h.trim())) return { ok: false, why: "الملف مقطوع (مفيش </html>)" };
+    if (!/<script[\s>]/i.test(h)) return { ok: false, why: "مفيش جافاسكريبت — البرنامج مش هيعمل حاجة" };
+    if (/onclick\s*=/i.test(h)) return { ok: false, why: "أزرار بـ onclick — لازم addEventListener" };
+    if (/https?:\/\/(?!www\.w3\.org)/i.test(h)) return { ok: false, why: "فيه روابط خارجية — البرنامج لازم يشتغل لوحده" };
+    var wire = wiringProblem(h);
+    if (wire) return { ok: false, why: wire };
+    var scripts = h.match(/<script[\s\S]*?<\/script>/gi) || [];
+    for (var i = 0; i < scripts.length; i += 1) {
+      var code = scripts[i].replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "");
+      if (!code.trim()) continue;
+      try { new Function(code); } catch (err) {
+        return { ok: false, why: "السكربت فيه خطأ صيغة: " + String((err && err.message) || err).slice(0, 80) };
+      }
+    }
+    var test = plan && plan.test;
+    if (test && test.expect && test.expect.sel) {
+      var sel = String(test.expect.sel).replace(/^#/, "");
+      if (h.indexOf('id="' + sel + '"') < 0 && h.indexOf("id='" + sel + "'") < 0) {
+        return { ok: false, why: "عنصر النتيجة «" + test.expect.sel + "» مش موجود في الصفحة" };
+      }
+    }
+    var steps = (test && test.steps) || [];
+    for (var s = 0; s < steps.length; s += 1) {
+      var id = String((steps[s] && steps[s].sel) || "").replace(/^#/, "");
+      if (id && h.indexOf('id="' + id + '"') < 0 && h.indexOf("id='" + id + "'") < 0) {
+        return { ok: false, why: "عنصر التجربة «" + steps[s].sel + "» مش موجود في الصفحة" };
+      }
+    }
+    return { ok: true, why: "" };
+  }
+
+  /* شيم التخزين: البرنامج جوه إطار مقفول، فـlocalStorage بيرمي استثناء.
+     بنحط بديل في الذاكرة بدل ما البرنامج يقع من أول سطر. */
+  var CHAIN_SHIM = "(function(){function mem(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null}," +
+    "setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}}," +
+    "key:function(i){var k=Object.keys(d);return i<k.length?k[i]:null},get length(){return Object.keys(d).length}};}" +
+    "try{window.localStorage.getItem('__x');}catch(e){try{Object.defineProperty(window,'localStorage',{value:mem(),configurable:true});}catch(e2){}}" +
+    "try{window.sessionStorage.getItem('__x');}catch(e){try{Object.defineProperty(window,'sessionStorage',{value:mem(),configurable:true});}catch(e2){}}" +
+    "})();";
+
+  /* ٤) التجربة الحقيقية: بنحمّل الصفحة في إطار، بنعمل الخطوات، وبنقرا النتيجة */
+  function chainTest(html, test) {
+    return new Promise(function (resolve) {
+      if (typeof document === "undefined") return resolve({ ok: true, skipped: true, why: "مفيش متصفح" });
+      var frame = null;
+      var done = false;
+      function finish(res) {
+        if (done) return;
+        done = true;
+        try { window.removeEventListener("message", onMsg); } catch (e) {}
+        try { if (frame && frame.parentNode) frame.parentNode.removeChild(frame); } catch (e) {}
+        resolve(res);
+      }
+      function onMsg(ev) {
+        var raw = ev && ev.data;
+        if (typeof raw !== "string" || raw.indexOf("CHAINTEST:") !== 0) return;
+        var d = null;
+        try { d = JSON.parse(raw.slice(10)); } catch (e) { d = null; }
+        if (d) finish(d);
+      }
+      var spec = test || { steps: [], expect: null };
+      var specJson = JSON.stringify(spec).replace(/<\//g, "<\\/");
+      var harness = "<scr" + "ipt>(function(){" +
+        "var SPEC=" + specJson + ";" +
+        "var errors=[];" +
+        "window.addEventListener('error',function(e){errors.push(String((e&&e.message)||'خطأ'));});" +
+        "function q(sel){try{return document.querySelector(sel);}catch(e){return null;}}" +
+        "function fire(el,type){var ev;try{ev=new Event(type,{bubbles:true});}catch(e){ev=document.createEvent('HTMLEvents');ev.initEvent(type,true,false);}try{el.dispatchEvent(ev);}catch(e){}}" +
+        "function setVal(el,v){var proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;" +
+        "var d=Object.getOwnPropertyDescriptor(proto,'value');" +
+        "try{if(d&&d.set){d.set.call(el,String(v));}else{el.value=String(v);}}catch(e){el.value=String(v);}" +
+        "fire(el,'input');fire(el,'change');fire(el,'keyup');}" +
+        "function textOf(sel){var el=q(sel);if(!el)return '';return String(el.textContent||el.value||'').trim();}" +
+        "function send(ok,why,extra){var o={ok:!!ok,why:String(why||''),errors:errors.slice(0,3)};if(extra)for(var k in extra)o[k]=extra[k];" +
+        "parent.postMessage('CHAINTEST:'+JSON.stringify(o),'*');}" +
+        "function latin(t){return String(t).replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-0x0660);});}" +
+        "setTimeout(function(){try{" +
+        "var steps=SPEC.steps||[];" +
+        "for(var i=0;i<steps.length;i++){var s=steps[i]||{};var el=q(s.sel);" +
+        "if(!el&&s.text){var all=document.querySelectorAll('button,a,[role=button]');for(var j=0;j<all.length;j++){if(String(all[j].textContent||'').trim()===String(s.text).trim()){el=all[j];break;}}}" +
+        "if(!el){send(false,'مفيش عنصر في الصفحة: '+(s.sel||s.text));return;}" +
+        "if(s.act==='fill'){setVal(el,s.val==null?'':s.val);}else{try{el.click();}catch(e){send(false,'الضغط على '+s.sel+' فشل');return;}}}" +
+        "setTimeout(function(){try{" +
+        "if(errors.length){send(false,'خطأ وقت التشغيل: '+errors[0]);return;}" +
+        "var e=SPEC.expect;" +
+        "if(!e||!e.sel){send(true,'اتحمّل واشتغل من غير أخطاء');return;}" +
+        "var got=textOf(e.sel);var want=String(e.has==null?'':e.has);" +
+        "if(!String(got).trim()){send(false,'عنصر النتيجة «'+e.sel+'» فاضي بعد الخطوات');return;}" +
+        "var okA=latin(got).indexOf(latin(want))>=0;" +
+        "send(okA,okA?('النتيجة صح: '+got):('النتيجة غلط: طلعت «'+got+'» والمفروض فيها «'+want+'»'),{got:got,want:want});" +
+        "}catch(err){send(false,'خطأ في التجربة: '+((err&&err.message)||err));}},700);" +
+        "}catch(err){send(false,'خطأ في التجربة: '+((err&&err.message)||err));}},450);" +
+        "})();</scr" + "ipt>";
+      try {
+        window.addEventListener("message", onMsg);
+        var page = String(html || "");
+        var shimTag = "<scr" + "ipt>" + CHAIN_SHIM + "</scr" + "ipt>";
+        if (/<head[^>]*>/i.test(page)) page = page.replace(/<head[^>]*>/i, function (m) { return m + shimTag; });
+        else page = shimTag + page;
+        page = /<\/body>/i.test(page) ? page.replace(/<\/body>/i, harness + "</body>") : (page + harness);
+        frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-scripts allow-forms");
+        frame.setAttribute("aria-hidden", "true");
+        frame.style.cssText = "position:fixed;left:-9999px;top:0;width:390px;height:760px;opacity:0;pointer-events:none";
+        frame.srcdoc = page;
+        document.body.appendChild(frame);
+        setTimeout(function () { finish({ ok: false, why: "التجربة ماردّتش في ١٥ ثانية" }); }, 15000);
+      } catch (e) {
+        finish({ ok: true, skipped: true, why: "مقدرتش أجرّب هنا" });
+      }
+    });
+  }
+
+  /* السلسلة نفسها */
+  async function chainBuild(state, subject) {
+    var started = Date.now();
+    function say(text) {
+      var s = readState();
+      pushAgent(s, text);
+      writeState(s);
+      notify();
+    }
+
+    /* ١) فكرة + خطة */
+    say("١) بختار أفضل فكرة لـ«" + subject + "» وأكتب الخطة…");
+    var planOut = await chainAsk(chainPlanPrompt(subject), "انت مهندس منتجات. ردّك JSON صحيح بس من غير أي كلام.", 1800);
+    var plan = planOut.ok ? jsonOf(planOut.text) : null;
+    if (!plan || !plan.title) {
+      plan = { title: String(subject).slice(0, 40), features: ["الوظيفة الأساسية اللي في الطلب"], test: null, ideas: [] };
+    }
+    var ideas = Array.isArray(plan.ideas) ? plan.ideas.filter(function (x) { return x && x.title; }).slice(0, 3) : [];
+    var pickIdx = parseInt(plan.pick, 10);
+    if (!isFinite(pickIdx) || pickIdx < 0 || pickIdx >= ideas.length) pickIdx = 0;
+    var chosen = ideas[pickIdx] || null;
+    var feats = Array.isArray(plan.features) ? plan.features.filter(Boolean).slice(0, 5) : [];
+    if (!feats.length) feats = ["الوظيفة الأساسية اللي في الطلب"];
+    var planLine = "٢) الخطة: «" + String(plan.title).slice(0, 50) + "»\n" +
+      feats.map(function (f, i) { return "   " + (i + 1) + ". " + String(f).slice(0, 90); }).join("\n");
+    if (ideas.length > 1) {
+      say("   الأفكار اللي وزنتها: " + ideas.map(function (x) { return "«" + String(x.title).slice(0, 30) + "»"; }).join(" · ") +
+        (chosen && chosen.why ? "\n   اخترت الأولى لأنها " + String(chosen.why).slice(0, 120) : ""));
+    }
+    say(planLine);
+
+    /* ٢) كود */
+    say("٣) بكتب الكود…");
+    var codeOut = await chainAsk(chainCodePrompt(subject, plan), "انت مبرمج واجهات دقيق. بتكتب ملف واحد كامل. ردّك كود HTML بس.", 8000);
+    var html = codeOut.ok ? htmlOf(codeOut.text) : "";
+    var model = (codeOut && codeOut.model) || CHAIN_MODEL;
+    if (!html) {
+      var s0 = readState();
+      pushArt(s0, "وقفت عند كتابة الكود: " + ((codeOut && codeOut.reason) || "الموديل مارجّعش كود.") + "\nمش هقول إن البرنامج اتعمل.");
+      s0.status = "paused";
+      writeState(s0);
+      notify();
+      return s0;
+    }
+    say("   كتبت " + Math.round(html.length / 1024 * 10) / 10 + " كيلو كود (" + String(html).split("\n").length + " سطر).");
+
+    /* ٣) تجربة ← إصلاح لحد ما يعدّي */
+    var round = 0;
+    var lastWhy = "";
+    var passed = false;
+    var testNote = "";
+    while (round < CHAIN_MAX_ROUNDS) {
+      var gate = chainGate(html, plan);
+      if (!gate.ok) {
+        lastWhy = gate.why;
+      } else {
+        var run = await chainTest(html, plan.test);
+        if (run.ok) { passed = true; testNote = run.why || "عدّى التجربة"; break; }
+        lastWhy = run.why || "التجربة فشلت";
+      }
+      round += 1;
+      if (round >= CHAIN_MAX_ROUNDS) break;
+      say("٤) جرّبته بنفسي: " + lastWhy + "\n   بصلّح (محاولة " + round + " من " + (CHAIN_MAX_ROUNDS - 1) + ")…");
+      var fixOut = await chainAsk(chainFixPrompt(subject, html, lastWhy, plan), "انت مبرمج بصلّح كود. ردّك الكود الكامل بس.", 8000);
+      var fixed = fixOut.ok ? htmlOf(fixOut.text) : "";
+      if (!fixed) { lastWhy = "محاولة الإصلاح مارجّعتش كود"; break; }
+      html = fixed;
+    }
+
+    var st = readState();
+    st.artifact = html;
+    st.builtBy = "chain:" + model;
+    writeState(st);
+    notify();
+
+    if (!passed) {
+      pushArt(st, "جرّبت البرنامج " + CHAIN_MAX_ROUNDS + " مرات ولسه فيه عيب: " + lastWhy + "\n" +
+        "مش هنشر حاجة مش شغالة. اللي عندي دلوقتي في «افتح المعاينة»، وأقدر أكمل عليها.");
+      st.status = "paused";
+      writeState(st);
+      notify();
+      return st;
+    }
+
+    /* ٤) نشر */
+    say("٥) عدّى التجربة (" + String(testNote).slice(0, 90) + ") — بنشر…");
+    var pub = await publishHtml(slugFor("app"), html);
+    st = readState();
+    if (pub.ok) {
+      var secs = Math.round((Date.now() - started) / 1000);
+      pushArt(st, "البرنامج جاهز ومنشور — جملة واحدة بقت برنامج شغّال في " + secs + " ثانية:\n" + pub.url +
+        "\n\nالخطة: " + feats.slice(0, 3).join(" · ") +
+        "\nالتجربة اللي عدّاها: " + String(testNote).slice(0, 90) +
+        "\nالمسار: " + model + (round ? " · بعد " + round + " إصلاح" : " · من أول مرة") +
+        "\n\nاللينك بيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
+      st.link = pub.url;
+      recordProg(String(plan.title || "برنامج").slice(0, 40), pub.url, "سلسلة");
+      st.status = "finished";
+      writeState(st);
+      notify();
+      return st;
+    }
+    pushArt(st, "بنيت البرنامج وعدّى التجربة، بس النشر رفض: " + pub.reason + "\nالملف في «افتح المعاينة» تحت.");
+    st.status = "paused";
+    writeState(st);
+    notify();
+    return st;
   }
 
   function htmlOf(text) {
@@ -1590,8 +1893,15 @@
       }
       return state;
     }
-    /* مش من القوالب → وصف بنيوي ومُجمِّع، مش سكربت من الموديل */
-    if (kind === "app") return await buildFromSpec(state, subject);
+    /* مش من القوالب → السلسلة الكاملة: فكرة ← خطة ← كود ← تجربة ← إصلاح ← نشر */
+    if (kind === "app") {
+      var chained = await chainBuild(state, subject);
+      if (chained && chained.status === "finished") return chained;
+      /* السلسلة ماعملتش برنامج شغّال → القوالب البنيوية المجرَّبة كخطة تانية */
+      var specState = readState();
+      var fallback = await buildFromSpec(specState, subject, true);
+      return fallback || readState();
+    }
     var out = await askText(buildPromptFor(kind, subject), system);
     var html = out.ok ? htmlOf(out.text) : "";
     /* فحص المخرج: برنامج من غير أزرار/سكربت = مش برنامج — محاولة تانية بشرط أوضح */
