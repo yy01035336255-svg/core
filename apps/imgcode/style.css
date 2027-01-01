@@ -7,7 +7,7 @@
 :root{
   --bg:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
   --line:#e6e2d6; --accent:#1c1c1c; --err:#b3261e; --err-soft:#fff;
-  --ok:#14532d; --radius:14px;
+  --ok:#1c1c1c; --radius:14px;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -111,7 +111,7 @@ main{max-width:760px; margin:0 auto; padding:14px 14px 8px; display:grid; gap:12
 /* ---------- الحالة ---------- */
 .status{font-size:.8rem; color:var(--muted); min-height:1.2em; margin:0}
 .status.bad{color:var(--err); font-weight:700}
-.status.good{color:var(--ok); font-weight:700}
+.status.good{color:var(--ink); font-weight:700}
 
 /* ---------- النتيجة ---------- */
 .out-head{display:flex; align-items:center; justify-content:space-between; gap:10px}
