@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبة العمر وأيام عيد الميلاد</title>
+<style>
+  :root {
+    --bg-color: #faf7f0;
+    --card-bg: #ffffff;
+    --text-color: #222222;
+    --accent-color: #f5c518;
+    --btn-bg: #111111;
+    --btn-hover: #333333;
+    --btn-text: #ffffff;
+    --border-color: #dddddd;
+    --error-color: #d9534f;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, Tahoma, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 390px;
+    background-color: var(--card-bg);
+    border-radius: 18px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    padding: 24px;
+    border: 1px solid rgba(0,0,0,0.04);
+  }
+
+  h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-align: center;
+    color: var(--text-color);
+    position: relative;
+  }
+
+  h1::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    background-color: var(--accent-color);
+    margin: 8px auto 0;
+    border-radius: 2px;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  input[type="date"] {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 1rem;
+    font-family: inherit;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: #fff;
+    color: var(--text-color);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="date"]:focus {
+    border-color: var(--accent-color);
+  }
+
+  button {
+    width: 100%;
+    height: 44px;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: inherit;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 4px;
+  }
+
+  button:hover {
+    background-color: var(--btn-hover);
+  }
+
+  #result {
+    margin-top: 20px;
+    padding: 16px;
+    background-color: var(--bg-color);
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    border: 1px solid var(--border-color);
+  }
+
+  .result-title {
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #111;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 4px;
+  }
+
+  .error {
+    color: var(--error-color);
+    font-weight: bold;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>حاسبة العمر وأيام عيد الميلاد</h1>
+    
+    <div class="form-group">
+      <label for="birthdate">تاريخ الميلاد</label>
+      <input type="date" id="birthdate" value="1995-01-01">
+    </div>
+
+    <button type="button" id="calcBtn">احسب العمر</button>
+
+    <div id="result">
+      <!-- النتائج ستظهر هنا -->
+    </div>
+  </div>
+
+<script>
+  function calculateAgeAndBirthday() {
+    const birthdateInput = document.getElementById('birthdate');
+    const resultDiv = document.getElementById('result');
+    
+    const birthVal = birthdateInput.value;
+    if (!birthVal) {
+      resultDiv.innerHTML = '<div class="error">الرجاء إدخال تاريخ الميلاد.</div>';
+      return;
+    }
+
+    const birthDate = new Date(birthVal);
+    const today = new Date();
+
+    if (isNaN(birthDate.getTime())) {
+      resultDiv.innerHTML = '<div class="error">تاريخ غير صالح.</div>';
+      return;
+    }
+
+    if (birthDate > today) {
+      resultDiv.innerHTML = '<div class="error">تاريخ الميلاد لا يمكن أن يكون في المستقبل.</div>';
+      return;
+    }
+
+    // 1) حساب العمر الدقيق بالسنين والشهور والأيام
+    let years = today.getFullYear() - birthDate.getFullYear();
+    let months = today.getMonth() - birthDate.getMonth();
+    let days = today.getDate() - birthDate.getDate();
+
+    if (days < 0) {
+      months--;
+      const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      days += prevMonth.getDate();
+    }
+
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    // 2) حساب عدد الأيام المتبقية حتى عيد الميلاد القادم
+    const currentYear = today.getFullYear();
+    let nextBirthday = new Date(currentYear, birthDate.getMonth(), birthDate.getDate());
+
+    // إزالة أجزاء الوقت للمقارنة بدقة
+    const todayClean = new Date(currentYear, today.getMonth(), today.getDate());
+
+    if (nextBirthday < todayClean) {
+      nextBirthday.setFullYear(currentYear + 1);
+    }
+
+    const oneDayTime = 1000 * 60 * 60 * 24;
+    const diffTime = nextBirthday.getTime() - todayClean.getTime();
+    const daysUntilNextBday = Math.round(diffTime / oneDayTime);
+
+    // عرض النتيجة
+    resultDiv.innerHTML = `
+      <div class="result-title">النتيجة:</div>
+      <div>العمر: <strong>${years}</strong> سنة، <strong>${months}</strong> شهر، و <strong>${days}</strong> يوم.</div>
+      <div style="margin-top: 8px;">متبقي حتى عيد الميلاد القادم: <strong>${daysUntilNextBday}</strong> يوم.</div>
+    `;
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const calcBtn = document.getElementById('calcBtn');
+    calcBtn.addEventListener('click', calculateAgeAndBirthday);
+
+    // تشغيل الحساب تلقائياً عند تحميل الصفحة للقيم الافتراضية
+    calculateAgeAndBirthday();
+  });
+</script>
+
+</body>
+</html>
