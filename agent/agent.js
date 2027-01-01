@@ -961,6 +961,174 @@
     { id: "calculator", re: /(حاسب|حاسبة|calculator|آلة حاسبة)/i, build: calculatorHtml, label: "حاسبة" }
   ];
 
+  /* ============================================================
+     مُجمِّع البرامج: الموديل يرجّع وصف بنيوي (JSON) بس، وإحنا
+     اللي بنبني الـHTML/JS من هنا. السبب: كل مرة الموديل كتب
+     سكربت بنفسه على اللايف طلع مكسور (صيغة أو أزرار ميتة).
+     ============================================================ */
+
+  /* حساب تعبير رياضي بأمان — بدون eval. بيتحقن في الصفحة زي ما هو. */
+  var EVAL_JS = "function evalExpr(expr, vars) {" +
+    "var t = String(expr || '').match(/\\d+(?:\\.\\d+)?|[A-Za-z_][A-Za-z0-9_]*|[+\\-*/%()]/g) || [];" +
+    "var out = [], ops = [], prec = {'+':1,'-':1,'*':2,'/':2,'%':2};" +
+    "for (var i = 0; i < t.length; i++) {" +
+    "var x = t[i];" +
+    "if (/^\\d/.test(x)) { out.push(parseFloat(x)); continue; }" +
+    "if (/^[A-Za-z_]/.test(x)) { var v = vars[x]; out.push(typeof v === 'number' ? v : (parseFloat(v) || 0)); continue; }" +
+    "if (x === '(') { ops.push(x); continue; }" +
+    "if (x === ')') { while (ops.length && ops[ops.length-1] !== '(') out.push(ops.pop()); ops.pop(); continue; }" +
+    "var prev = t[i-1];" +
+    "if (x === '-' && (i === 0 || prev === '(' || prec[prev])) out.push(0);" +
+    "while (ops.length && ops[ops.length-1] !== '(' && prec[ops[ops.length-1]] >= prec[x]) out.push(ops.pop());" +
+    "ops.push(x);" +
+    "}" +
+    "while (ops.length) out.push(ops.pop());" +
+    "var st = [];" +
+    "for (var j = 0; j < out.length; j++) {" +
+    "var y = out[j];" +
+    "if (typeof y === 'number') { st.push(y); continue; }" +
+    "var b = st.pop(), a = st.pop();" +
+    "if (y === '+') st.push(a + b); else if (y === '-') st.push(a - b);" +
+    "else if (y === '*') st.push(a * b); else if (y === '/') st.push(b === 0 ? 0 : a / b);" +
+    "else if (y === '%') st.push(b === 0 ? 0 : a % b);" +
+    "}" +
+    "var r = st.pop();" +
+    "return (typeof r === 'number' && isFinite(r)) ? r : 0;" +
+    "}";
+
+  function specPrompt(subject) {
+    return "حوّل طلب البرنامج ده لوصف بنيوي JSON بس، من غير أي كلام قبله أو بعده:\n" +
+      "الطلب: " + subject + "\n\n" +
+      "الشكل المطلوب (نمط إدخال ← حساب ← نتيجة):\n" +
+      "{\"pattern\":\"compute\",\"title\":\"عنوان قصير\",\"fields\":[" +
+      "{\"id\":\"price\",\"label\":\"السعر\",\"type\":\"number\",\"default\":\"100\"}]," +
+      "\"expr\":\"price - price*disc/100\",\"resultLabel\":\"الناتج\",\"format\":\"money\",\"suffix\":\"ج.م\",\"note\":\"سطر توضيحي\"}\n\n" +
+      "قواعد:\n" +
+      "١) pattern لازم يكون \"compute\" (إدخال ← حساب ← نتيجة) أو \"unsupported\" لو الطلب مش من النوع ده.\n" +
+      "٢) كل الحقول اللي بتدخل في الحساب لازم type=number، ومعاها default رقمي.\n" +
+      "٣) expr بيتكتب بمتغيرات الحقول (نفس الـid) وعمليات + - * / % وأقواس بس. ممنوع أي حاجة تانية.\n" +
+      "٤) format: \"money\" (رقم بمنزلتين) أو \"number\".\n" +
+      "٥) من ١ لـ٥ حقول. عربي في كل النصوص.";
+  }
+
+  function jsonOf(text) {
+    var raw = String(text || "");
+    var i = raw.indexOf("{"), j = raw.lastIndexOf("}");
+    if (i < 0 || j <= i) return null;
+    try { return JSON.parse(raw.slice(i, j + 1)); } catch (e) { return null; }
+  }
+
+  function cleanSpec(spec) {
+    if (!spec || typeof spec !== "object") return null;
+    if (String(spec.pattern || "") !== "compute") return { pattern: "unsupported", reason: String(spec.reason || "الطلب مش من نمط إدخال ← حساب ← نتيجة") };
+    var fields = Array.isArray(spec.fields) ? spec.fields.slice(0, 5) : [];
+    var clean = [];
+    fields.forEach(function (f, i) {
+      if (!f) return;
+      var id = String(f.id || ("f" + i)).replace(/[^A-Za-z0-9_]/g, "");
+      if (!id || !/^[A-Za-z_]/.test(id)) id = "f" + i;
+      var type = String(f.type || "number") === "text" ? "text" : "number";
+      clean.push({
+        id: id,
+        label: String(f.label || id).slice(0, 40),
+        type: type,
+        def: String(f.default == null ? (type === "number" ? "0" : "") : f.default).slice(0, 30)
+      });
+    });
+    if (!clean.length) return null;
+    var expr = String(spec.expr || "").slice(0, 200);
+    if (!expr || !/[0-9A-Za-z_]/.test(expr)) return null;
+    return {
+      pattern: "compute",
+      title: String(spec.title || "برنامج").slice(0, 40),
+      fields: clean,
+      expr: expr,
+      resultLabel: String(spec.resultLabel || "النتيجة").slice(0, 30),
+      format: String(spec.format || "number") === "money" ? "money" : "number",
+      suffix: String(spec.suffix || "").slice(0, 12),
+      note: String(spec.note || "").slice(0, 120)
+    };
+  }
+
+  function computeHtml(spec) {
+    var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
+      "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
+      ".out span{font-size:13px;color:#6b7280}" +
+      ".out b{display:block;font-size:32px;margin-top:6px;direction:ltr}" +
+      ".row{display:grid;grid-template-columns:1fr 96px;gap:8px;margin-top:12px}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+
+    var body = ["<h1>" + spec.title + "</h1>"];
+    spec.fields.forEach(function (f) {
+      body.push("<label for='in_" + f.id + "'>" + f.label + "</label>");
+      body.push("<input id='in_" + f.id + "' type='" + (f.type === "number" ? "number" : "text") + "'" +
+        (f.type === "number" ? " inputmode='decimal'" : "") + " value='" + f.def.replace(/'/g, "") + "'>");
+    });
+    body.push("<div class='out'><span>" + spec.resultLabel + "</span><b id='res'>—</b></div>");
+    body.push("<div class='row'><button class='primary' id='calc'>احسب</button>" +
+      "<button class='ghost' id='reset'>تصفير</button></div>");
+    if (spec.note) body.push("<p class='note'>" + spec.note + "</p>");
+
+    var ids = spec.fields.map(function (f) { return f.id; });
+    var js = EVAL_JS +
+      "var IDS = " + JSON.stringify(ids) + ";" +
+      "var EXPR = " + JSON.stringify(spec.expr) + ";" +
+      "var FMT = " + JSON.stringify(spec.format) + ";" +
+      "var SUF = " + JSON.stringify(spec.suffix) + ";" +
+      "function readVars(){var v={};IDS.forEach(function(id){var el=document.getElementById('in_'+id);" +
+      "var raw=el?el.value:'';v[id]=(el&&el.type==='number')?parseFloat(raw||'0'):raw;});return v;}" +
+      "function fmt(n){if(FMT==='money')return n.toFixed(2)+' '+SUF;" +
+      "var r=Math.round(n*10000)/10000;return String(r)+(SUF?(' '+SUF):'');}" +
+      "function calc(){var n=evalExpr(EXPR,readVars());document.getElementById('res').textContent=fmt(n);return n;}" +
+      "IDS.forEach(function(id){var el=document.getElementById('in_'+id);if(el)el.addEventListener('input',calc);});" +
+      "document.getElementById('calc').addEventListener('click',calc);" +
+      "document.getElementById('reset').addEventListener('click',function(){" +
+      "IDS.forEach(function(id){var el=document.getElementById('in_'+id);if(el)el.value=el.type==='number'?'0':'';});calc();});" +
+      "calc();";
+
+    return shell(spec.title, css, body.join(""), js);
+  }
+
+  /* مسار «برنامج مش من القوالب»: وصف بنيوي ← تجميع ← نشر */
+  async function buildFromSpec(state, subject) {
+    pushAgent(state, "بجهّز وصف البرنامج…");
+    writeState(state);
+    notify();
+    var out = await askText(specPrompt(subject),
+      "انت محلل طلبات. ردّك JSON واحد بس بنفس الشكل المطلوب، من غير أي كلام.");
+    var spec = out.ok ? cleanSpec(jsonOf(out.text)) : null;
+    state = readState();
+    if (!spec) {
+      pushArt(state, "مقدرتش أطلّع وصف واضح للبرنامج ده. اكتب الطلب في سطر فيه: إيه اللي تدخّله، وإيه اللي تطلع نتيجته.");
+      state.status = "paused";
+      return state;
+    }
+    if (spec.pattern === "unsupported") {
+      pushArt(state, "البرنامج ده مش من ضمن الأنماط اللي بتشتغل ١٠٠٪ (دلوقتي: إدخال ← حساب ← نتيجة، وقوالب جاهزة). " +
+        "أقدر أعمله بس محتاج يراجَع — قول لي لو تحب أكمّل كده.");
+      state.status = "paused";
+      return state;
+    }
+    var html = computeHtml(spec);
+    state.artifact = html;
+    writeState(state);
+    notify();
+    var pub = await publishHtml(slugFor("app", { id: "custom" }), html);
+    state = readState();
+    if (pub.ok) {
+      pushArt(state, "البرنامج جاهز ومنشور (نمط: إدخال ← حساب ← نتيجة):\n" + pub.url +
+        "\n\nبيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
+      state.link = pub.url;
+      state.status = "finished";
+    } else {
+      pushArt(state, "بنيت الملف بس النشر رفض: " + pub.reason + "\nالملف في «افتح المعاينة» تحت.");
+      state.status = "paused";
+    }
+    return state;
+  }
+
   function templateFor(subject) {
     var t = String(subject || "");
     for (var i = 0; i < APP_TEMPLATES.length; i += 1) {
@@ -1104,6 +1272,8 @@
       }
       return state;
     }
+    /* مش من القوالب → وصف بنيوي ومُجمِّع، مش سكربت من الموديل */
+    if (kind === "app") return await buildFromSpec(state, subject);
     var out = await askText(buildPromptFor(kind, subject), system);
     var html = out.ok ? htmlOf(out.text) : "";
     /* فحص المخرج: برنامج من غير أزرار/سكربت = مش برنامج — محاولة تانية بشرط أوضح */
