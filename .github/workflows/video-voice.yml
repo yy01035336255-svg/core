@@ -58,14 +58,24 @@ jobs:
           mkdir -p video/render
           python3 video/render_voice.py
           ls -l "video/render/${SLUG}.mp4"
+      - name: حفظ الملف كأرتيفاكت (احتياطي)
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-voice
+          path: video/render/*.mp4
       - name: نشر الملف في المستودع
         env:
           SLUG: ${{ inputs.slug }}
           TITLE: ${{ inputs.title }}
         run: |
-          set -e
           git config user.name "core-video-bot"
           git config user.email "actions@users.noreply.github.com"
           git add "video/render/$SLUG.mp4"
           git commit -m "video-voice: $SLUG — $TITLE" || echo "مفيش تغيير"
-          git push
+          for try in 1 2 3; do
+            git pull --rebase --autostash origin main || true
+            if git push origin HEAD:main; then echo "اتنشر"; exit 0; fi
+            sleep 5
+          done
+          echo "النشر فشل — الملف محفوظ في الأرتيفاكت"
+          exit 1
