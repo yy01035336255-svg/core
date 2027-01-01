@@ -1,0 +1,50 @@
+{
+  "note": "صفحات اختبار حيّة لكل نمط في محرّك البرامج (agent/agent.js). كل واحدة اتبنت من وصف بنيوي واتفحصت بالضغط على اللايف.",
+  "updated": "2027-01-01",
+  "patterns": [
+    {
+      "id": "compute",
+      "label": "إدخال ← حساب ← نتيجة",
+      "url": "https://yy01035336255-svg.github.io/core/files/published/site-app-custom/",
+      "spec": {"pattern": "compute", "fields": ["buy", "sell", "qty"], "expr": "(sell - buy) * qty"},
+      "checks": [
+        {"set": {"buy": "60", "sell": "100", "qty": "7"}, "expect": "280.00"},
+        {"set": {"buy": "60", "sell": "50", "qty": "7"}, "expect": "-70.00"},
+        {"click": "reset", "expect": "0.00"}
+      ]
+    },
+    {
+      "id": "list",
+      "label": "قائمة إضافة/حذف",
+      "url": "https://yy01035336255-svg.github.io/core/files/published/site-app-custom-1i2j927/",
+      "spec": {"pattern": "list", "fields": ["name", "amount"], "amount": "amount"},
+      "checks": [
+        {"add": ["أحمد", "100"], "expect": "100.00"},
+        {"add": ["منى", "250.5"], "expect": "350.50"},
+        {"deleteFirst": true, "expect": "250.50"},
+        {"click": "clr", "expect": "0.00"}
+      ]
+    },
+    {
+      "id": "filter",
+      "label": "بحث/فلترة",
+      "url": "https://yy01035336255-svg.github.io/core/files/published/site-app-custom-19x0bw6/",
+      "spec": {"pattern": "list", "search": true, "fields": ["name", "amount"], "amount": "amount"},
+      "checks": [
+        {"search": "أحمد", "expectCount": 2},
+        {"search": "", "expectCount": 4}
+      ]
+    },
+    {
+      "id": "timer",
+      "label": "عدّاد/مؤقت",
+      "url": "https://yy01035336255-svg.github.io/core/files/published/site-app-custom-16ptk2/",
+      "spec": {"pattern": "timer", "mode": "countdown", "preset": 180},
+      "checks": [
+        {"click": "go", "after": "3s", "expectState": "بيعد"},
+        {"click": "stop", "expectState": "متوقف"},
+        {"click": "reset", "expectDisplay": "03:00.0"}
+      ]
+    }
+  ]
+}
