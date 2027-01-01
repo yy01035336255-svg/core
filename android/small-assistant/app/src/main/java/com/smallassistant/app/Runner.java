@@ -172,7 +172,8 @@ public class Runner {
         if (svc == null) {
             return "";
         }
-        if (!ctx.getPackageName().equals(svc.foregroundPackage())) {
+        String fg = svc.foregroundPackage();
+        if (!fg.isEmpty() && !ctx.getPackageName().equals(fg)) {
             return "";
         }
         String last = svc.lastOtherPackage();

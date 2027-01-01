@@ -53,7 +53,7 @@ public class CommandEngine {
      * name like "واتساب" is never cut in half.
      */
     private static final String CONJUNCTION =
-            "(?:\\s+ثم\\s+|\\s+و(?=(?:ال|افتح|اضغط|دوس|اكتب|ارجع|انزل|اطلع|اقرا|اختار|شغل|روح|خش|ادخل|حط|صور|اقفل|سيب))"
+            "(?:\\s+ثم\\s+|\\s+و(?=(?:افتح|اضغط|دوس|اكتب|ارجع|انزل|اطلع|اقرا|اختار|شغل|روح|خش|ادخل|حط|صور|اقفل|سيب))"
             + "|\\s+وبعدين\\s+|\\s*،\\s*|\\s*,\\s*|\\n+)";
 
     private final Context context;
@@ -107,6 +107,16 @@ public class CommandEngine {
             if (p.isEmpty()) {
                 continue;
             }
+            String[] pair = splitAfterOpen(p);
+            if (pair != null) {
+                Step first = parseOne(pair[0]);
+                if (first != null) {
+                    steps.add(first);
+                }
+                Step second = parseOne(pair[1]);
+                steps.add(second != null ? second : new Step("click", pair[1]));
+                continue;
+            }
             Step step = parseOne(p);
             if (step == null) {
                 // No verb at all: the words themselves are what to tap on the screen.
@@ -137,6 +147,28 @@ public class CommandEngine {
         String first = part.substring(0, idx).trim();
         String second = "ال" + part.substring(idx + 4).trim();
         if (second.trim().length() < 3) {
+            return null;
+        }
+        return new String[]{first, second};
+    }
+
+    /**
+     * "افتح الإعدادات والبطارية" -> open the settings, then tap the battery.
+     * Only splits when what comes before " وال" is a real open instruction, so a
+     * name like "الشبكة والإنترنت" stays in one piece.
+     */
+    private String[] splitAfterOpen(String part) {
+        int idx = part.indexOf(" وال");
+        if (idx <= 0) {
+            return null;
+        }
+        String first = part.substring(0, idx).trim();
+        String second = "ال" + part.substring(idx + 4).trim();
+        if (second.trim().length() < 4) {
+            return null;
+        }
+        Step head = parseOne(first);
+        if (head == null || !"open".equals(head.action)) {
             return null;
         }
         return new String[]{first, second};

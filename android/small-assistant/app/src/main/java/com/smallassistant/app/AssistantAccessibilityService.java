@@ -11,6 +11,7 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.DisplayMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -58,6 +59,9 @@ public class AssistantAccessibilityService extends AccessibilityService {
         if (pkg.startsWith("com.android.systemui") || pkg.contains("launcher")
                 || pkg.startsWith("com.android.permissioncontroller")) {
             return;
+        }
+        if (!pkg.equals(lastOtherPackage)) {
+            Log.i("SmallAssistant", "SEE app=" + pkg);
         }
         lastOtherPackage = pkg;
     }
