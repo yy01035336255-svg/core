@@ -621,12 +621,12 @@
     return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
       "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
       "<title>" + title + "</title><style>" +
-      "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:var(--ink, #1c1c1c)}" +
+      "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:#111}" +
       ".app{width:100%;max-width:390px;padding:16px}.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(17,17,17,.10)}" +
       "h1{font-size:15px;margin:0 0 10px;font-weight:800;color:#6b7280;text-align:center}" +
       "#result{min-height:74px;display:flex;align-items:center;justify-content:flex-start;font-size:34px;font-weight:800;padding:10px 14px;border-radius:16px;background:#f8f9fb;overflow:hidden;direction:ltr}" +
       ".keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}" +
-      "button{font:inherit;font-size:19px;font-weight:700;min-height:52px;border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);border-radius:14px;cursor:pointer}" +
+      "button{font:inherit;font-size:19px;font-weight:700;min-height:52px;border:1px solid #e8eaef;background:#fff;color:#111;border-radius:14px;cursor:pointer}" +
       "button:active{transform:scale(.97)}.op{background:#eef4ff;color:#1d4ed8;border-color:#dbe6ff}" +
       ".eq{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.fn{background:#fff5f5;color:#b91c1c;border-color:#fde2e2}" +
       ".wide{grid-column:span 2}" +
@@ -656,12 +656,12 @@
 
   /* قوالب برامج مجرَّبة — كل واحد اتجرّب على اللايف بالضغط على أزراره */
   var TPL_CSS = "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;" +
-    "background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:var(--ink, #1c1c1c)}" +
+    "background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:#111}" +
     ".app{width:100%;max-width:390px;padding:16px}" +
     ".card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(17,17,17,.10)}" +
     "h1{font-size:15px;margin:0 0 10px;font-weight:800;color:#6b7280;text-align:center}" +
     "button{font:inherit;font-size:16px;font-weight:700;min-height:48px;border:1px solid #e8eaef;" +
-    "background:#fff;color:var(--ink, #1c1c1c);border-radius:14px;cursor:pointer}" +
+    "background:#fff;color:#111;border-radius:14px;cursor:pointer}" +
     "button:active{transform:scale(.98)}" +
     ".primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}" +
     ".ghost{background:#f6f7f9}";
@@ -739,7 +739,7 @@
     var title = String(subject || "محول وحدات").slice(0, 40);
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "select,input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c)}" +
+      "border:1px solid #e8eaef;background:#fff;color:#111}" +
       ".grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
       ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
       ".out b{display:block;font-size:30px;direction:ltr;margin-top:6px}" +
@@ -792,7 +792,7 @@
       "border:1px solid #e8eaef;width:100%}" +
       ".totals{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:14px}" +
       ".totals div{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:#374151}" +
-      ".totals .grand{font-size:20px;font-weight:800;color:var(--ink, #1c1c1c);border-top:1px solid #e5e7eb;margin-top:6px;padding-top:8px}" +
+      ".totals .grand{font-size:20px;font-weight:800;color:#111;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:8px}" +
       ".add{width:100%;margin-top:6px;background:#eef4ff;color:#1d4ed8;border-color:#dbe6ff}" +
       ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
     var body = "<h1>" + title + "</h1>" +
@@ -843,7 +843,7 @@
     var css = ".row{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:8px}" +
       ".row2{display:grid;grid-template-columns:1fr 96px;gap:8px}" +
       "input,select{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c)}" +
+      "border:1px solid #e8eaef;background:#fff;color:#111}" +
       ".totals{margin-top:12px;background:#f8f9fb;border-radius:18px;padding:14px;display:flex;justify-content:space-between;font-size:14px}" +
       ".totals b{font-size:18px;display:block;margin-top:4px}" +
       ".item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;" +
@@ -908,9 +908,9 @@
     var title = String(subject || "قائمة مهام").slice(0, 40);
     var css = ".row{display:grid;grid-template-columns:1fr 96px;gap:8px}" +
       "input[type=text]{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c)}" +
+      "border:1px solid #e8eaef;background:#fff;color:#111}" +
       ".count{margin:12px 0;font-size:13px;color:#6b7280;text-align:center}" +
-      ".count b{color:var(--ink, #1c1c1c)}" +
+      ".count b{color:#111}" +
       ".item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #eef0f3;border-radius:14px;margin-bottom:8px}" +
       ".item.done .t{text-decoration:line-through;color:#9ca3af}" +
       ".chk{width:44px;height:44px;min-height:44px;border:0;background:transparent;display:grid;place-items:center;padding:0;flex:0 0 auto}" +
@@ -1114,7 +1114,7 @@
   function computeHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
       ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
       ".out span{font-size:13px;color:#6b7280}" +
       ".out b{display:block;font-size:32px;margin-top:6px;direction:ltr}" +
@@ -1173,7 +1173,7 @@
   function datesHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
       ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
       ".out span{font-size:13px;color:#6b7280}" +
       ".out b{display:block;font-size:30px;margin-top:6px}" +
@@ -1235,7 +1235,7 @@
   function timerAppHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
       ".clock{margin-top:6px;background:#f8f9fb;border-radius:20px;padding:22px 14px;text-align:center}" +
       ".clock b{display:block;font-size:44px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}" +
       ".clock span{font-size:13px;color:#6b7280}" +
@@ -1295,7 +1295,7 @@
   function listHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
       ".add{margin-top:12px;width:100%}" +
       ".items{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}" +
       ".it{display:flex;align-items:center;gap:10px;background:#f8f9fb;border-radius:14px;padding:10px 12px}" +
@@ -1501,25 +1501,64 @@
 
   var CHAIN_MODEL = "gemini-flash-lite-latest";
   var CHAIN_MAX_ROUNDS = 3;
+  /* ترتيب المزوّدين المجانيين: لو واحد وقع أو خلص حده، بنلف على اللي بعده
+     لوحدنا من غير ما نقف. المفاتيح على السيرفر (خزنة التوكنات) مش في الصفحة. */
+  var CHAIN_PROVIDERS = [
+    { id: "gemini", label: "Gemini", model: "gemini-flash-lite-latest" },
+    { id: "groq", label: "Groq", model: "" },
+    { id: "openrouter", label: "OpenRouter", model: "" }
+  ];
 
-  /* نداء موديل للسلسلة: مخرج أطول من نداءات الشات العادية */
-  async function chainAsk(prompt, system, maxTokens) {
+  /* نداء موديل للسلسلة: مخرج أطول من نداءات الشات العادية + لف على المزوّدين */
+  function chainOrder(prefer) {
+    var order = [];
+    var start = -1;
+    for (var i = 0; i < CHAIN_PROVIDERS.length; i += 1) {
+      if (CHAIN_PROVIDERS[i].id === prefer) start = i;
+    }
+    for (var j = 0; j < CHAIN_PROVIDERS.length; j += 1) {
+      order.push(CHAIN_PROVIDERS[(start >= 0 ? start + j : j) % CHAIN_PROVIDERS.length]);
+    }
+    return order;
+  }
+
+  async function chainAsk(prompt, system, maxTokens, prefer) {
     var token = sessionToken();
     if (!token || !root.fetch) return { ok: false, reason: "محتاج تسجيل دخول عشان أستخدم موديل السيرفر." };
-    try {
-      var r = await root.fetch(WORKER_API + "/api/model/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ model: CHAIN_MODEL, prompt: prompt, system: system || "", maxTokens: maxTokens || 2048 })
-      });
-      var t = await r.text();
-      var d = null;
-      try { d = t ? JSON.parse(t) : null; } catch (e) { d = null; }
-      if (!r.ok || !d || !String(d.text || "").trim()) {
-        return { ok: false, reason: String((d && (d.message || d.hint || d.error)) || ("HTTP " + r.status)).slice(0, 140) };
+    var lastReason = "";
+    var tried = [];
+    var order = chainOrder(prefer);
+    for (var i = 0; i < order.length; i += 1) {
+      var p = order[i];
+      try {
+        var body = { provider: p.id, prompt: prompt, system: system || "", maxTokens: maxTokens || 2048 };
+        if (p.model) body.model = p.model;
+        var r = await root.fetch(WORKER_API + "/api/model/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify(body)
+        });
+        var t = await r.text();
+        var d = null;
+        try { d = t ? JSON.parse(t) : null; } catch (e) { d = null; }
+        if (r.ok && d && String(d.text || "").trim()) {
+          return {
+            ok: true,
+            text: String(d.text).trim(),
+            provider: String(d.provider || p.id),
+            label: p.label,
+            model: String(d.model || p.model || p.id),
+            tried: tried.concat([p.label + ": تمام"])
+          };
+        }
+        lastReason = String((d && (d.message || d.hint || d.error)) || ("HTTP " + r.status)).slice(0, 90);
+        tried.push(p.label + ": " + lastReason);
+      } catch (e) {
+        lastReason = "الشبكة قطعت الاتصال";
+        tried.push(p.label + ": " + lastReason);
       }
-      return { ok: true, text: String(d.text).trim(), model: String(d.model || CHAIN_MODEL) };
-    } catch (e) { return { ok: false, reason: "الشبكة قطعت الاتصال بالسيرفر." }; }
+    }
+    return { ok: false, reason: lastReason || "كل النماذج المجانية رفضت.", tried: tried };
   }
 
   /* ١) أفكار + خطة + تجربة — نداء واحد */
@@ -1547,7 +1586,7 @@
       "١) ملف HTML واحد كامل من <!doctype html> لـ </html>. مفيش أي مكتبة خارجية ولا صور من النت ولا CDN.\n" +
       "٢) عربي وRTL: <html lang=\"ar\" dir=\"rtl\">، ومعاه <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">.\n" +
       "٣) كل عنصر بيتلمس أو بيتقرأ له id ثابت، وكل زرار متوصّل بـaddEventListener جوه <script> (ممنوع onclick).\n" +
-      "٤) التصميم: خلفية #faf7f0، بطاقة بيضاء بحواف 18px وظل خفيف، أزرار سوداء بحواف 12px وارتفاع 44px على الأقل، بدون أي لمسة أصفر — الأكسنت أزرق #1d4ed8، خط system-ui/Tahoma. شكل نهائي مرتب للموبايل ٣٩٠ بكسل.\n" +
+      "٤) التصميم: خلفية #faf7f0، بطاقة بيضاء بحواف 18px وظل خفيف، أزرار سوداء بحواف 12px وارتفاع 44px على الأقل، لمسة أصفر #f5c518، خط system-ui/Tahoma. شكل نهائي مرتب للموبايل ٣٩٠ بكسل.\n" +
       "٥) الأرقام لاتينية (0-9)، والمبالغ بمنزلتين وبـ«ج.م».\n" +
       "٦) ممنوع alert/prompt/confirm. النتائج والأخطاء تظهر في عنصر على الصفحة.\n" +
       "٧) البرنامج لازم يشتغل من أول تحميل: مفيش أخطاء في الكونسول، والنتيجة الافتراضية معروضة.\n" +
@@ -1697,7 +1736,7 @@
 
     /* ١) فكرة + خطة */
     say("١) بختار أفضل فكرة لـ«" + subject + "» وأكتب الخطة…");
-    var planOut = await chainAsk(chainPlanPrompt(subject), "انت مهندس منتجات. ردّك JSON صحيح بس من غير أي كلام.", 1800);
+    var planOut = await chainAsk(chainPlanPrompt(subject), "انت مهندس منتجات. ردّك JSON صحيح بس من غير أي كلام.", 1800, "gemini");
     var plan = planOut.ok ? jsonOf(planOut.text) : null;
     if (!plan || !plan.title) {
       plan = { title: String(subject).slice(0, 40), features: ["الوظيفة الأساسية اللي في الطلب"], test: null, ideas: [] };
@@ -1718,12 +1757,15 @@
 
     /* ٢) كود */
     say("٣) بكتب الكود…");
-    var codeOut = await chainAsk(chainCodePrompt(subject, plan), "انت مبرمج واجهات دقيق. بتكتب ملف واحد كامل. ردّك كود HTML بس.", 8000);
+    var codeOut = await chainAsk(chainCodePrompt(subject, plan), "انت مبرمج واجهات دقيق. بتكتب ملف واحد كامل. ردّك كود HTML بس.", 8000, "groq");
     var html = codeOut.ok ? htmlOf(codeOut.text) : "";
-    var model = (codeOut && codeOut.model) || CHAIN_MODEL;
+    var model = codeOut && codeOut.ok ? (codeOut.label + " · " + codeOut.model) : CHAIN_MODEL;
+    var planBy = planOut && planOut.ok ? planOut.label : "محلي";
     if (!html) {
       var s0 = readState();
-      pushArt(s0, "وقفت عند كتابة الكود: " + ((codeOut && codeOut.reason) || "الموديل مارجّعش كود.") + "\nمش هقول إن البرنامج اتعمل.");
+      pushArt(s0, "وقفت عند كتابة الكود: " + ((codeOut && codeOut.reason) || "الموديل مارجّعش كود.") +
+        ((codeOut && codeOut.tried && codeOut.tried.length) ? "\nاللي جرّبته: " + codeOut.tried.join(" · ") : "") +
+        "\nمش هقول إن البرنامج اتعمل.");
       s0.status = "paused";
       writeState(s0);
       notify();
@@ -1748,7 +1790,7 @@
       round += 1;
       if (round >= CHAIN_MAX_ROUNDS) break;
       say("٤) جرّبته بنفسي: " + lastWhy + "\n   بصلّح (محاولة " + round + " من " + (CHAIN_MAX_ROUNDS - 1) + ")…");
-      var fixOut = await chainAsk(chainFixPrompt(subject, html, lastWhy, plan), "انت مبرمج بصلّح كود. ردّك الكود الكامل بس.", 8000);
+      var fixOut = await chainAsk(chainFixPrompt(subject, html, lastWhy, plan), "انت مبرمج بصلّح كود. ردّك الكود الكامل بس.", 8000, "gemini");
       var fixed = fixOut.ok ? htmlOf(fixOut.text) : "";
       if (!fixed) { lastWhy = "محاولة الإصلاح مارجّعتش كود"; break; }
       html = fixed;
@@ -1757,6 +1799,8 @@
     var st = readState();
     st.artifact = html;
     st.builtBy = "chain:" + model;
+    /* نص التجربة بيتعرض في سطر واحد نضيف بدل ما يطلع جدول ملزوق في الشات */
+    testNote = String(testNote || "").replace(/\s+/g, " ").trim().slice(0, 80);
     writeState(st);
     notify();
 
@@ -1785,8 +1829,8 @@
       var secs = Math.round((Date.now() - started) / 1000);
       pushArt(st, "البرنامج جاهز ومنشور — جملة واحدة بقت برنامج شغّال في " + secs + " ثانية:\n" + pub.url +
         "\n\nالخطة: " + feats.slice(0, 3).join(" · ") +
-        "\nالتجربة اللي عدّاها: " + String(testNote).slice(0, 90) +
-        "\nالمسار: " + model + (round ? " · بعد " + round + " إصلاح" : " · من أول مرة") +
+        "\nالتجربة اللي عدّاها: " + testNote +
+        "\nالمسار: الخطة على " + planBy + " والكود على " + model + (round ? " · بعد " + round + " إصلاح" : " · من أول مرة") +
         "\n\nاللينك بيظهر في خلال دقيقة لـ٣ (على حسب طابور النشر). ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
       st.link = pub.url;
       recordProg(String(plan.title || "برنامج").slice(0, 40), pub.url, "سلسلة");
@@ -2551,13 +2595,13 @@
     var content = escapeHtml(answers.content || "—");
     return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
       "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
-      "<title>" + name + "</title><style>body{font-family:Tahoma,sans-serif;background:#f7f7f5;color:var(--ink, #1c1c1c);margin:0;padding:24px;line-height:1.8}" +
-      "h1{color:var(--ink, #1c1c1c);font-size:1.5rem}.box{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:16px;margin:14px 0}" +
-      "b{color:var(--ink, #1c1c1c)}</style></head><body><h1>" + name + "</h1>" +
+      "<title>" + name + "</title><style>body{font-family:Tahoma,sans-serif;background:#f7f7f5;color:#16211d;margin:0;padding:24px;line-height:1.8}" +
+      "h1{color:#111111;font-size:1.5rem}.box{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:16px;margin:14px 0}" +
+      "b{color:#111111}</style></head><body><h1>" + name + "</h1>" +
       "<div class='box'><b>لمين:</b> " + who + "</div>" +
       "<div class='box'><b>أهم وظيفة:</b> " + must + "</div>" +
       "<div class='box'><b>المحتوى:</b> " + content + "</div>" +
-      "<p style='color:var(--muted, #5a5850);font-size:.8rem'>بريف المشروع — من إجاباتك. مش برنامج شغّال.</p></body></html>";
+      "<p style='color:#6b7772;font-size:.8rem'>بريف المشروع — من إجاباتك. مش برنامج شغّال.</p></body></html>";
   }
 
   function checkArtifact(html) {
