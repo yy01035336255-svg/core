@@ -1757,6 +1757,7 @@
     notify();
 
     if (!passed) {
+      st.chainOutcome = "failed";
       pushArt(st, "جرّبت البرنامج " + CHAIN_MAX_ROUNDS + " مرات ولسه فيه عيب: " + lastWhy + "\n" +
         "مش هنشر حاجة مش شغالة. اللي عندي دلوقتي في «افتح المعاينة»، وأقدر أكمل عليها.");
       st.status = "paused";
@@ -1765,9 +1766,16 @@
       return st;
     }
 
-    /* ٤) نشر */
-    say("٥) عدّى التجربة (" + String(testNote).slice(0, 90) + ") — بنشر…");
+    /* ٤) نشر — بندوس تاني لو السيرفر رفض لحظيًا بدل ما نرمي برنامج عدّى التجربة */
+    say("٤) عدّى التجربة (" + String(testNote).slice(0, 90) + ") — بنشر…");
     var pub = await publishHtml(slugFor("app"), html);
+    var tries = 1;
+    while (!pub.ok && tries < 3) {
+      await new Promise(function (r) { setTimeout(r, 4000); });
+      tries += 1;
+      say("   النشر رفض (" + String(pub.reason).slice(0, 70) + ") — بحاول تاني (" + tries + " من 3)…");
+      pub = await publishHtml(slugFor("app"), html);
+    }
     st = readState();
     if (pub.ok) {
       var secs = Math.round((Date.now() - started) / 1000);
@@ -1775,7 +1783,7 @@
         "\n\nالخطة: " + feats.slice(0, 3).join(" · ") +
         "\nالتجربة اللي عدّاها: " + String(testNote).slice(0, 90) +
         "\nالمسار: " + model + (round ? " · بعد " + round + " إصلاح" : " · من أول مرة") +
-        "\n\nاللينك بيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
+        "\n\nاللينك بيظهر في خلال دقيقة لـ٣ (على حسب طابور النشر). ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
       st.link = pub.url;
       recordProg(String(plan.title || "برنامج").slice(0, 40), pub.url, "سلسلة");
       st.status = "finished";
@@ -1783,7 +1791,9 @@
       notify();
       return st;
     }
-    pushArt(st, "بنيت البرنامج وعدّى التجربة، بس النشر رفض: " + pub.reason + "\nالملف في «افتح المعاينة» تحت.");
+    st.chainOutcome = "passed";
+    pushArt(st, "بنيت البرنامج وعدّى التجربة، بس النشر رفض بعد 3 محاولات: " + pub.reason +
+      "\nمش هبدّله ببرنامج تاني — الشغّال موجود في «افتح المعاينة» تحت، وأقدر أعيد النشر بعد شوية.");
     st.status = "paused";
     writeState(st);
     notify();
@@ -1896,7 +1906,7 @@
     /* مش من القوالب → السلسلة الكاملة: فكرة ← خطة ← كود ← تجربة ← إصلاح ← نشر */
     if (kind === "app") {
       var chained = await chainBuild(state, subject);
-      if (chained && chained.status === "finished") return chained;
+      if (chained && (chained.status === "finished" || chained.chainOutcome === "passed")) return chained;
       /* السلسلة ماعملتش برنامج شغّال → القوالب البنيوية المجرَّبة كخطة تانية */
       var specState = readState();
       var fallback = await buildFromSpec(specState, subject, true);
@@ -2793,3 +2803,5 @@
   setTimeout(syncComposeH, 400);
   render();
 })();
+
+/* chain v1.0.9: publish retry */
