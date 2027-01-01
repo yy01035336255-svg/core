@@ -51,7 +51,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .notice{
   display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;
   margin:10px 12px 0; padding:9px 11px; border-radius:var(--r-sm);
-  background:var(--sunken); border:1px solid #eee0b8; color:#1c1c1c; font-size:.76rem; line-height:1.65;
+  background:var(--sunken); border:1px solid #d8d4c8; color:#1c1c1c; font-size:.76rem; line-height:1.65;
 }
 .notice b{color:#1c1c1c}
 .notice button{margin-inline-start:auto; font-size:1.1rem; line-height:1; color:#5a5850; padding:0 4px}
@@ -105,7 +105,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 /* ---------- شريط الطابور ---------- */
 .queuebar{
   display:none; align-items:center; gap:8px; padding:6px 10px;
-  background:var(--accent-soft); border-top:1px solid #f0d98a;
+  background:var(--accent-soft); border-top:1px solid #d8d4c8;
   font-size:.76rem; color:#1c1c1c; font-weight:700;
 }
 .queuebar.is-on{display:flex}
@@ -132,13 +132,13 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
   font-size:.75rem; font-weight:700; padding:8px 13px; border-radius:999px;
   border:1px solid var(--line); background:var(--surface); color:#1c1c1c; min-height:36px;
 }
-.tools button:first-child{background:var(--accent); border-color:#d9a300; color:var(--accent-ink)}
+.tools button:first-child{background:var(--accent); border-color:#d8d4c8; color:var(--accent-ink)}
 .tools button:active{background:var(--sunken)}
 
 /* ---------- بطاقة السيرفر ---------- */
 .card{
   direction:rtl; text-align:right;
-  border:1px solid #eee0b8; border-radius:var(--r-sm); background:var(--surface-2);
+  border:1px solid #d8d4c8; border-radius:var(--r-sm); background:var(--surface-2);
   padding:10px 12px; margin:8px 0; font-family:var(--ui); font-size:.78rem; line-height:1.7;
 }
 .card.is-done{opacity:.75}
