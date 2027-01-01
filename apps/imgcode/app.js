@@ -357,15 +357,27 @@
     }
   }
 
-  function boot() {
-    wire();
-    if (!token()) { showLogin(); return; }
+  function start() {
     /* فيه جلسة: كارت الدخول يتشال لو كان ظاهر من محاولة قديمة */
     var card = $("login-card");
     if (card) card.hidden = true;
     var work = $("work-card");
     if (work) work.hidden = false;
     loadLimit();
+  }
+
+  function boot() {
+    wire();
+    if (token()) { start(); return; }
+    /* الجلسة بتتحمّل بعد الصفحة بشوية (shared/auth.js)، فلو سألنا مرة واحدة
+       على طول بنطلع «محتاج تسجيل دخول» للمستخدم المسجّل. بنستنى لحد ثانيتين
+       قبل ما نستسلم. */
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries += 1;
+      if (token()) { clearInterval(timer); start(); return; }
+      if (tries >= 20) { clearInterval(timer); showLogin(); }
+    }, 100);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
