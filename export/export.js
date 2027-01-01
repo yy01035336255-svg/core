@@ -143,7 +143,7 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("الرسم على canvas مش متاح في المتصفح ده");
 
-    ctx.fillStyle = "#fffdf7";
+    ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, PAGE.w, PAGE.h);
     ctx.direction = "rtl";
     ctx.textAlign = "right";
@@ -170,7 +170,7 @@
     // راس الجدول
     var y = 260;
     var tableW = PAGE.w - MARGIN * 2;
-    ctx.fillStyle = "#fffaeb";
+    ctx.fillStyle = "#fff";
     ctx.fillRect(left, y - 34, tableW, 64);
 
     var x = right;
@@ -187,7 +187,7 @@
     ctx.font = "30px Tahoma, 'Segoe UI', sans-serif";
     rows.forEach(function (row, index) {
       if (index % 2 === 1) {
-        ctx.fillStyle = "#fffaeb";
+        ctx.fillStyle = "#fff";
         ctx.fillRect(left, y - 30, tableW, 62);
       }
       ctx.fillStyle = "#2b2617";

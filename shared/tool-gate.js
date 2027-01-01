@@ -51,7 +51,7 @@
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
     wrap.style.cssText = "position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;" +
-      "justify-content:center;padding:20px;background:#fffdf7;font-family:inherit;visibility:visible";
+      "justify-content:center;padding:20px;background:#fff;font-family:inherit;visibility:visible";
     var card = doc.createElement("div");
     card.style.cssText = "width:100%;max-width:420px;background:#fffaee;border:1px solid #eee0b8;" +
       "border-radius:14px;padding:20px;color:#2b2617;text-align:start";
@@ -65,7 +65,7 @@
     var a = doc.createElement("a");
     a.href = base() + "index.html";
     a.textContent = "افتح اللوحة";
-    a.style.cssText = "display:inline-block;background:#111111;color:#fffdf7;border-radius:10px;" +
+    a.style.cssText = "display:inline-block;background:#111111;color:#fff;border-radius:10px;" +
       "padding:10px 18px;text-decoration:none;font-weight:800;font-size:14px";
     card.appendChild(h); card.appendChild(p); card.appendChild(a);
     wrap.appendChild(card);

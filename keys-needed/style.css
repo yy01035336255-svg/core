@@ -1,7 +1,7 @@
-:root{--line:#eee0b8;--ink:#2b2617;--muted:#7a7156;--gold:#111;--bg:#fffdf7}
+:root{--line:#e6e2d6;--ink:#1c1c1c;--muted:#5a5850;--gold:#1c1c1c;--bg:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,sans-serif}
-.top{position:sticky;top:0;background:#fffdf7ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+.top{position:sticky;top:0;background:#fffee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
 .top-in{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
 .brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800}
 .mark{width:28px;height:28px;border-radius:9px;background:#111;color:var(--gold);display:grid;place-items:center;font-weight:900}
@@ -10,7 +10,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 .hero h1{font-size:1.5rem;margin:6px 0 8px}
 .hero p{margin:0 0 12px;color:var(--muted);line-height:1.8}
 .kpis{display:flex;gap:8px;flex-wrap:wrap}
-.kpis span{background:#fffaeb;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:.76rem;font-weight:800}
+.kpis span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:.76rem;font-weight:800}
 .sec{margin-top:26px}
 .sec h2{font-size:1.1rem;margin:0 0 6px}
 .note{margin:0 0 12px;color:var(--muted);font-size:.82rem;line-height:1.7}
@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma
 .card h3{margin:0 0 4px;font-size:.98rem}
 .card p{margin:0;font-size:.8rem;color:var(--muted);line-height:1.7}
 .tag{display:inline-block;margin-top:8px;font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px}
-.tag.key{background:#fff7d6;border:1px solid var(--line);color:#6b5a12}
-.tag.later{background:#f4f1ea;border:1px solid #e4dcc8;color:#6b6350}
+.tag.key{background:#fff;border:1px solid var(--line);color:#6b5a12}
+.tag.later{background:#f4f1ea;border:1px solid #e4dcc8;color:#5a5850}
 .hint{margin-top:26px;font-size:.82rem;color:var(--muted);line-height:1.8}
 .hint a{color:var(--ink)}

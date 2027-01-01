@@ -1,15 +1,15 @@
 /* كتالوج الأدوات — ورقة أنماط واحدة. عربي RTL، أرقام لاتينية، أسود وأبيض. */
 :root {
   --bg: #f6f5f2;
-  --card: #ffffff;
-  --ink: #111111;
-  --muted: #6b6b6b;
-  --line: #e3e1dc;
-  --soft: #f0eeea;
-  --black: #111111;
+  --card: #fff;
+  --ink: #1c1c1c;
+  --muted: #5a5850;
+  --line: #e6e2d6;
+  --soft: #e6e2d6;
+  --black: #1c1c1c;
   --warn: #b45309;
-  --bad: #b91c1c;
-  --ok: #1f1f1f;
+  --bad: #b3261e;
+  --ok: #1c1c1c;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }

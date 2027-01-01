@@ -1,8 +1,8 @@
 /* صفحة الصلاحيات — نفس هوية اللوحة: ورق كريمي، حبر غامق، حدود رقيقة. */
 :root{
-  --bg:#fffdf7; --card:#fffaeb; --ink:#1c1c1e; --muted:#6b6b70;
-  --line:#e6e3dd; --accent:#111111; --ok:#1c6b3c; --ok-soft:#eaf5ee;
-  --warn:#8a4b00; --warn-soft:#fdf3e3; --err:#a3271f; --err-soft:#fdeceb;
+  --bg:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --ok:#1c6b3c; --ok-soft:#eaf5ee;
+  --warn:#8a4b00; --warn-soft:#fdf3e3; --err:#b3261e; --err-soft:#fdeceb;
   --radius:14px;
 }
 *{box-sizing:border-box}
@@ -38,7 +38,7 @@ main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .chip.ghost{background:transparent;border:1px solid var(--line)}
 
 .services{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-.service{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffdf7}
+.service{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
 .service-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .service-name{font-weight:700;font-size:16px}
 .service-what{margin:4px 0 0;font-size:14px;color:var(--ink)}

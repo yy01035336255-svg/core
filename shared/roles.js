@@ -101,7 +101,7 @@
     var role = current();
     var box = d.createElement("div");
     box.setAttribute("dir", "rtl");
-    box.style.cssText = "max-width:520px;margin:12vh auto;padding:24px;text-align:center;font-family:inherit;background:#fffdf7;border:1px solid #efe6cf;border-radius:16px";
+    box.style.cssText = "max-width:520px;margin:12vh auto;padding:24px;text-align:center;font-family:inherit;background:#fff;border:1px solid #efe6cf;border-radius:16px";
     box.innerHTML = '<div style="font-size:2rem">🔒</div>' +
       '<h1 style="font-size:1.1rem;margin:10px 0 6px">الشاشة دي مش من دورك</h1>' +
       '<p style="font-size:.9rem;line-height:1.9;margin:0 0 14px;color:#6b6350">دورك الحالي: <b>' + label(role) + '</b>. الشاشة «' + String(screen || "") + '» محتاجة دور أعلى. لو محتاجها، اطلب من الأدمن يغيّر دورك.</p>' +

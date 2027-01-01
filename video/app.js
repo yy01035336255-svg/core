@@ -468,8 +468,8 @@
             grad.addColorStop(1, "rgba(0,0,0,.72)");
             ctx.fillStyle = grad;
             ctx.fillRect(0, H - 460, W, 460);
-            ctx.fillStyle = "#fffdf7";
-            E.textBlock(ctx, caption, { y: H - 170, size: 58, maxLines: 2, maxWidth: W - 180, weight: 700, color: "#fffdf7" });
+            ctx.fillStyle = "#fff";
+            E.textBlock(ctx, caption, { y: H - 170, size: 58, maxLines: 2, maxWidth: W - 180, weight: 700, color: "#fff" });
           }
         }
       });

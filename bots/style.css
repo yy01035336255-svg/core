@@ -1,6 +1,6 @@
 :root{
-  --bg:#fffdf7; --surface:#fffaeb; --card:#ffffff; --ink:#111111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#111; --ok:#0f7a3d; --bad:#b42318;
+  --bg:#fff; --surface:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --ok:#0f7a3d; --bad:#b3261e;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -78,10 +78,10 @@ input[dir=ltr]{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Cons
 .faq .item input{font-family:inherit;font-size:.82rem;direction:rtl;text-align:right}
 .faq .del{min-height:44px;padding:8px 12px;border-radius:11px;border:1px solid #fecdca;background:#fef3f2;
   color:var(--bad);font-weight:800;font-size:.76rem;cursor:pointer}
-.log{margin-top:10px;background:#0f172a;color:#e6edf7;border-radius:12px;padding:10px 12px;
+.log{margin-top:10px;background:#0f172a;color:#e6e2d6;border-radius:12px;padding:10px 12px;
   font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74rem;line-height:1.7;direction:rtl;
   max-height:220px;overflow:auto;min-height:56px}
-.log .t{color:#93a4bd;font-size:.68rem}
+.log .t{color:#5a5850;font-size:.68rem}
 .out{margin-top:10px;display:grid;gap:8px}
 .res{background:#faf8f1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.8rem}
 .res .k{font-size:.7rem;font-weight:800;color:var(--muted);display:block;margin-bottom:2px}

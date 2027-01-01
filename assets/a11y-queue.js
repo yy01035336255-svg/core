@@ -203,7 +203,7 @@
 
     /* ---------- لوحة الخطة والتنفيذ ---------- */
     var planBox = el("div");
-    planBox.style.cssText = "background:#FFFDF7;border:1px solid #EEE0B8;border-radius:12px;padding:12px;margin-bottom:12px;min-width:0;max-width:100%;box-sizing:border-box";
+    planBox.style.cssText = "background:#fff;border:1px solid #EEE0B8;border-radius:12px;padding:12px;margin-bottom:12px;min-width:0;max-width:100%;box-sizing:border-box";
     var planTitle = el("div", null, "خطّط أمرك بجملة واحدة");
     planTitle.style.cssText = "font-size:13.5px;font-weight:700;color:#2B2617;margin-bottom:6px";
     planBox.appendChild(planTitle);
@@ -211,7 +211,7 @@
     var sent = el("textarea");
     sent.rows = 2;
     sent.placeholder = "مثال: ابعت رسالة لمحمد على الواتس «الاجتماع الساعة 5»";
-    sent.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid #EEE0B8;background:#FFFAEB;color:#2B2617;font-size:13px;resize:vertical";
+    sent.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid #EEE0B8;background:#fff;color:#2B2617;font-size:13px;resize:vertical";
     planBox.appendChild(sent);
 
     var prow = el("div");
@@ -252,7 +252,7 @@
       stepsBox.innerHTML = "";
       run.steps.forEach(function (st, i) {
         var li = el("li");
-        li.style.cssText = "display:flex;align-items:center;gap:8px;justify-content:space-between;background:#FFFAEB;border:1px solid #EEE0B8;border-radius:10px;padding:7px 10px";
+        li.style.cssText = "display:flex;align-items:center;gap:8px;justify-content:space-between;background:#fff;border:1px solid #EEE0B8;border-radius:10px;padding:7px 10px";
         var left = el("div");
         left.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0";
         var num = el("span", null, String(i + 1));
@@ -365,7 +365,7 @@
 
     var sel = el("select");
     sel.setAttribute("aria-label", "نوع الأمر");
-    sel.style.cssText = "flex:1 1 140px;padding:9px 10px;border-radius:10px;background:#FFFAEB;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px";
+    sel.style.cssText = "flex:1 1 140px;padding:9px 10px;border-radius:10px;background:#fff;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px";
     ACTIONS.forEach(function (a) {
       var o = el("option", null, a.label);
       o.value = a.id;
@@ -386,13 +386,13 @@
     var input = el("textarea");
     input.rows = 2;
     input.placeholder = "تفاصيل الأمر: نص للكتابة، أو اسم الحزمة، أو وصف العنصر المطلوب ضغطه";
-    input.style.cssText = "width:100%;padding:10px;border-radius:10px;background:#FFFAEB;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;resize:vertical";
+    input.style.cssText = "width:100%;padding:10px;border-radius:10px;background:#fff;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;resize:vertical";
     form.appendChild(input);
 
     var appIn = el("input");
     appIn.type = "text";
     appIn.placeholder = "اسم الحزمة (اختياري) — مثال: com.whatsapp";
-    appIn.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;background:#FFFAEB;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;direction:ltr;text-align:left";
+    appIn.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;background:#fff;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;direction:ltr;text-align:left";
     form.appendChild(appIn);
 
     var row2 = el("div");
@@ -413,7 +413,7 @@
     form.appendChild(row2);
 
     var adv = el("details");
-    adv.style.cssText = "border:1px solid #EEE0B8;border-radius:12px;background:#FFFAEB;padding:0;margin-bottom:12px";
+    adv.style.cssText = "border:1px solid #EEE0B8;border-radius:12px;background:#fff;padding:0;margin-bottom:12px";
     var advSum = el("summary", null, "متقدم: أمر يدوي");
     advSum.style.cssText = "cursor:pointer;padding:10px 12px;font-size:12.5px;font-weight:700;color:#2B2617;list-style:none";
     adv.appendChild(advSum);
@@ -459,7 +459,7 @@
         var id = d.device_id || d.id || d._id || "";
         var card = el("div");
         /* min-width:0 عشان الكارت مايمدّش الصفحة لما اسم الجهاز يبقى طويل (٣١/١٢/٢٠٢٦) */
-        card.style.cssText = "background:#FFFDF7;border:1px solid #F0E6CC;border-radius:12px;padding:10px 12px;min-width:0;max-width:100%;box-sizing:border-box";
+        card.style.cssText = "background:#fff;border:1px solid #F0E6CC;border-radius:12px;padding:10px 12px;min-width:0;max-width:100%;box-sizing:border-box";
         var top = el("div");
         top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap";
         var nm = el("div");
@@ -523,7 +523,7 @@
       }
       state.rows.slice(0, 12).forEach(function (r) {
         var line = el("div");
-        line.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;background:#FFFAEB;border:1px solid #F0E6CC;border-radius:10px;padding:8px 10px";
+        line.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #F0E6CC;border-radius:10px;padding:8px 10px";
         var left = el("div");
         left.style.cssText = "display:flex;flex-direction:column;gap:2px;min-width:0";
         var t = el("span", null, actionLabel(r.action) + (r.payload && (r.payload.text || r.payload.app || r.payload.target) ? " · " + (r.payload.text || r.payload.app || r.payload.target) : ""));
@@ -628,7 +628,7 @@
 
   function cardShell() {
     var wrap = el("div", "ac-a11y-card");
-    wrap.style.cssText = "background:#FFFAEB;border:1px solid #F0E6CC;border-right:5px solid #111;border-radius:14px;padding:16px;margin:16px auto;max-width:760px;text-align:right;direction:rtl";
+    wrap.style.cssText = "background:#fff;border:1px solid #F0E6CC;border-right:5px solid #111;border-radius:14px;padding:16px;margin:16px auto;max-width:760px;text-align:right;direction:rtl";
     var head = el("div");
     head.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:6px";
     var h = el("h3", null, "قناة أوامر الوصولية");

@@ -2,7 +2,7 @@
 a{position:relative}
 a::after{content:"";position:absolute;inset:-5px -4px}
 
-  :root{--line:#eee0b8;--ink:#2b2617;--mut:#6b7280;--ok:#2563eb}
+  :root{--line:#e6e2d6;--ink:#1c1c1c;--mut:#5a5850;--ok:#2563eb}
   *{box-sizing:border-box}
   body{margin:0;background:var(--c-bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
   header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--c-surface);border-bottom:1px solid var(--line)}
@@ -39,6 +39,6 @@ a::after{content:"";position:absolute;inset:-5px -4px}
   font-size:.8rem;color:var(--c-muted,#6b6b6b)}
 .autotgl{font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;padding:7px 12px;border-radius:9px;
   border:1px solid var(--c-line,#f0e9d8);background:var(--c-surface-2,#fff);color:var(--c-ink,#111);min-height:36px}
-.autotgl:hover{background:var(--c-surface,#fffaeb)}
+.autotgl:hover{background:var(--c-surface,#fff)}
 /* وسم «رقم غلط» للنسخة اللي رقمها اتكتب من بناء محلي (٣١/١٢/٢٠٢٦) */
 .tag--warn{background:var(--c-warning,#a86a00);color:#fff;cursor:help}

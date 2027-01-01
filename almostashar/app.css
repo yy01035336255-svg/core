@@ -4,15 +4,15 @@
    صفر إيموجي: كل الرموز SVG خطية.
    ============================================================ */
 :root{
-  --bg:#fffdf7;
-  --surface:#fffaeb;
-  --card:#ffffff;
-  --ink:#141414;
-  --muted:#6b6659;
-  --faint:#8c8779;
-  --line:#f0e9d8;
-  --line-2:#e6dcc4;
-  --yellow:#111;
+  --bg:#fff;
+  --surface:#fff;
+  --card:#fff;
+  --ink:#1c1c1c;
+  --muted:#5a5850;
+  --faint:#5a5850;
+  --line:#e6e2d6;
+  --line-2:#e6e2d6;
+  --yellow:#1c1c1c;
   --yellow-2:#ffd426;
   --yellow-soft:#fff6d2;
   --yellow-line:#f0de9e;
@@ -121,7 +121,7 @@ button{font-family:inherit}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .section-head h2{font-size:1.05rem;font-weight:800}
 .note{
-  font-size:.82rem;color:#4a453a;background:var(--yellow-soft);border:1px solid var(--yellow-line);
+  font-size:.82rem;color:#1c1c1c;background:var(--yellow-soft);border:1px solid var(--yellow-line);
   border-radius:12px;padding:10px 12px;line-height:1.75;
 }
 
@@ -199,7 +199,7 @@ button{font-family:inherit}
   font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap;
   border:1px solid var(--line-2);background:var(--bg);color:var(--muted);
 }
-.pill--new{background:var(--yellow);border-color:#e9be0c;color:#3a3208}
+.pill--new{background:var(--yellow);border-color:#e9be0c;color:#1c1c1c}
 .pill--changed{background:var(--ink);border-color:var(--ink);color:#fff}
 .pill--stable{background:var(--yellow-soft);border-color:var(--yellow-line);color:#5a4500}
 .pill--off{background:var(--bg);color:var(--faint)}

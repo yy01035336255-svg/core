@@ -42,7 +42,7 @@
       if (document.querySelector(".my-gate__net")) return;
       var host = document.createElement("div");
       host.className = "my-gate my-gate--net";
-      host.style.cssText = "position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;background:#fffdf7;visibility:visible;direction:rtl";
+      host.style.cssText = "position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;background:#fff;visibility:visible;direction:rtl";
       var box = document.createElement("div");
       box.className = "my-gate__box";
       box.style.cssText = "width:100%;max-width:380px;box-sizing:border-box;background:#fff;border:1px solid #e2e6e3;border-radius:16px;padding:22px 18px;text-align:center;direction:rtl;font-family:inherit;line-height:1.9";

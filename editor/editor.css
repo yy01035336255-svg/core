@@ -4,11 +4,11 @@
    بيورّث الهيدر والأزرار من shared/brand.css ويستبدل الألوان هنا.
    ============================================================ */
 :root{
-  --my-bg:#fffdf7; --my-surface:#fffaeb; --my-ink:#1b1a17; --my-muted:#6f6a5f;
-  --my-line:#ece7dc; --my-accent:#111; --my-accent-2:#111; --my-accent-ink:#6b5200;
-  --my-soft:#fffaeb; --my-danger:#b3261e; --my-warn:#8a5a00; --my-ok:#1f4fd8;
+  --my-bg:#fff; --my-surface:#fff; --my-ink:#1c1c1c; --my-muted:#5a5850;
+  --my-line:#e6e2d6; --my-accent:#1c1c1c; --my-accent-2:#1c1c1c; --my-accent-ink:#fff;
+  --my-soft:#fff; --my-danger:#b3261e; --my-warn:#8a5a00; --my-ok:#1f4fd8;
   --my-shadow:0 1px 2px rgba(60,48,10,.06),0 8px 24px rgba(60,48,10,.07);
-  --ed-code-bg:#fffdf7;
+  --ed-code-bg:#fff;
 }
 html,body{height:100%}
 [hidden]{display:none!important}
@@ -80,7 +80,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-statusline{display:flex;justify-content:space-between;gap:8px;padding:4px 10px;border-top:1px solid var(--my-line);font-size:.68rem;color:var(--my-muted);direction:ltr}
 
 /* ألوان التلوين */
-.t-cm{color:#8a8578;font-style:italic}
+.t-cm{color:#5a5850;font-style:italic}
 .t-st{color:#0b5cd5}
 .t-kw{color:#8b2fa8;font-weight:700}
 .t-nm{color:#b45309}
@@ -94,7 +94,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-cm .monaco-editor{background:var(--ed-code-bg)}
 .ed-cm .monaco-editor .margin{background:#fff6d6}
 .ed-cm .monaco-editor .line-numbers{color:var(--muted, #5a5850)}
-.ed-cm .monaco-editor .current-line{border:0;background:#fffaeb}
+.ed-cm .monaco-editor .current-line{border:0;background:#fff}
 .ed-cm .monaco-editor .selected-text{background:#fff3c4}
 .ed-cm .monaco-editor .monaco-scrollable-element>.scrollbar>.slider{background:#e6ddc4}
 .ed-cm .monaco-editor .suggest-widget,.ed-cm .monaco-editor .parameter-hints-widget{z-index:20}
@@ -114,7 +114,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-errorbar__x{background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 4px;font-weight:800}
 
 /* ---------- السجل ---------- */
-.ed-console{flex:0 0 auto;max-height:170px;overflow-y:auto;overflow-x:hidden;border-top:1px solid var(--my-line);background:#fffdf7;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;padding:6px 10px;min-height:44px}
+.ed-console{flex:0 0 auto;max-height:170px;overflow-y:auto;overflow-x:hidden;border-top:1px solid var(--my-line);background:#fff;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;padding:6px 10px;min-height:44px}
 .ed-log{white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #f3eee1;padding:2px 0}
 .ed-log--error{color:var(--my-danger)}
 .ed-log--warn{color:var(--my-warn)}
@@ -155,7 +155,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-field input:focus{outline:none;border-color:var(--my-accent);box-shadow:0 0 0 3px #fff3c4}
 .ed-modal__row{display:flex;gap:8px;flex-wrap:wrap}
 .ed-modal .ed-hint{border-top:0;padding:0}
-.ed-share-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;background:#fdfbf4;color:var(--my-ink);border:1px solid var(--my-line);border-radius:10px;padding:9px;resize:vertical;word-break:break-all}
+.ed-share-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;background:#fff;color:var(--my-ink);border:1px solid var(--my-line);border-radius:10px;padding:9px;resize:vertical;word-break:break-all}
 
 /* ---------- الهيدر على الموبايل ---------- */
 @media (max-width:620px){

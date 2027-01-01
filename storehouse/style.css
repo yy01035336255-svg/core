@@ -5,17 +5,17 @@
    ============================================================ */
 
 :root {
-  --bg: #FFFCF5;
-  --paper: #FFFAEB;
-  --paper-2: #FFF6D6;
-  --paper-3: #FFFDF7;
-  --ink: #141414;
-  --ink-2: #5C5A54;
-  --ink-3: #8A877E;
-  --line: #F0E7D3;
-  --line-2: #E7DCBE;
-  --yellow: #111;
-  --yellow-soft: #FFF6D6;
+  --bg: #fff;
+  --paper: #fff;
+  --paper-2: #fff;
+  --paper-3: #fff;
+  --ink: #1c1c1c;
+  --ink-2: #5a5850;
+  --ink-3: #5a5850;
+  --line: #e6e2d6;
+  --line-2: #e6e2d6;
+  --yellow: #1c1c1c;
+  --yellow-soft: #fff;
   --yellow-line: #EBD9A4;
   --radius: 14px;
   --tap: 48px;
@@ -359,7 +359,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* الحركة الأساسية: أسود */
 .btn--primary {
   background: var(--ink);
-  color: #FFFFFF;
+  color: #fff;
   border-color: var(--ink);
 }
 

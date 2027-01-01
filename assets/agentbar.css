@@ -21,13 +21,13 @@
 :root {
   --ph-ab-top: 0px;          /* ارتفاع الهيدر — بيتقاس وقت التشغيل */
   --ph-ab-h: 50px;           /* ارتفاع الشريط (وضع الشريط بس) */
-  --ph-ab-bg: #fffaeb;
-  --ph-ab-card: #fffdf7;
-  --ph-ab-ink: #1c1c1e;
-  --ph-ab-muted: #6b6b70;
-  --ph-ab-line: #e6e3dd;
-  --ph-ab-y: #facc15;
-  --ph-ab-bad: #a3271f;
+  --ph-ab-bg: #fff;
+  --ph-ab-card: #fff;
+  --ph-ab-ink: #1c1c1c;
+  --ph-ab-muted: #5a5850;
+  --ph-ab-line: #e6e2d6;
+  --ph-ab-y: #1c1c1c;
+  --ph-ab-bad: #b3261e;
 }
 
 /* ============================================================
@@ -50,7 +50,7 @@
   height: 52px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid #fffdf7;
+  border: 2px solid #fff;
   background: #111111;
   color: #fff;
   display: flex;
@@ -77,12 +77,12 @@
   width: 13px; height: 13px;
   border-radius: 50%;
   background: var(--ph-ab-y);
-  border: 2px solid #fffdf7;
+  border: 2px solid #fff;
   pointer-events: none;
 }
 #ph-orb[data-on="0"] {
   background: #b8b3a8;
-  color: #fffdf7;
+  color: #fff;
   filter: grayscale(1);
   opacity: .6;
 }
@@ -100,8 +100,8 @@
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid #111111;
-  background: #fffdf7;
-  color: #111111;
+  background: #fff;
+  color: var(--ink, #1c1c1c);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -119,9 +119,9 @@
 #ph-orb-x[hidden] { display: none !important; }
 #ph-orb[data-run="1"] { animation: ph-orb-ring 1.4s ease-out infinite; }
 @keyframes ph-orb-ring {
-  0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, .6), 0 8px 22px rgba(16, 33, 29, .28); }
-  70% { box-shadow: 0 0 0 13px rgba(250, 204, 21, 0), 0 8px 22px rgba(16, 33, 29, .28); }
-  100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0), 0 8px 22px rgba(16, 33, 29, .28); }
+  0% { box-shadow: 0 0 0 0 rgba(17, 17, 17, .6), 0 8px 22px rgba(16, 33, 29, .28); }
+  70% { box-shadow: 0 0 0 13px rgba(17, 17, 17, 0), 0 8px 22px rgba(16, 33, 29, .28); }
+  100% { box-shadow: 0 0 0 0 rgba(17, 17, 17, 0), 0 8px 22px rgba(16, 33, 29, .28); }
 }
 
 /* فقاعة «الإيجنت متوقف» */
@@ -147,7 +147,7 @@
   flex: 0 0 auto;
   border: 1px solid var(--ph-ab-y);
   background: var(--ph-ab-y);
-  color: #111;
+  color: var(--ink, #1c1c1c);
   border-radius: 999px;
   height: 26px;
   padding: 0 10px;
@@ -230,7 +230,7 @@
 .ph-ab__input:focus {
   outline: none;
   border-color: var(--ph-ab-ink);
-  box-shadow: 0 0 0 3px rgba(250, 204, 21, .35);
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, .35);
 }
 @media (min-width: 640px) { .ph-ab__input { font-size: 14px; } }
 
@@ -339,7 +339,7 @@
   background: var(--ph-ab-bg);
   white-space: nowrap;
 }
-.ph-ab-chip[data-s="run"] { color: var(--ph-ab-ink); border-color: var(--ph-ab-y); background: rgba(250, 204, 21, .18); }
+.ph-ab-chip[data-s="run"] { color: var(--ph-ab-ink); border-color: var(--ph-ab-y); background: rgba(17, 17, 17, .18); }
 .ph-ab-chip[data-s="done"] { color: #fff; background: var(--ph-ab-ink); border-color: var(--ph-ab-ink); }
 .ph-ab-chip[data-s="fail"] { color: var(--ph-ab-bad); border-color: #f3cfcc; background: #fdeceb; }
 .ph-ab-chip[data-s="stopped"] { color: var(--ph-ab-muted); border-color: var(--ph-ab-line); }
@@ -356,7 +356,7 @@
   border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--ph-ab-ink);
-  color: #fffdf7;
+  color: #fff;
 }
 .ph-ab-avatar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ph-ab-id__txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
@@ -368,7 +368,7 @@
 .ph-ab-ai {
   font-size: 9px; font-weight: 800; letter-spacing: .04em;
   padding: 1px 5px; border-radius: 999px;
-  background: var(--ph-ab-ink); color: #fffdf7;
+  background: var(--ph-ab-ink); color: #fff;
 }
 .ph-ab-id__state {
   font-size: 11px; color: var(--ph-ab-muted);
@@ -380,7 +380,7 @@
 .ph-ab-id[data-s="think"] .ph-ab-id__state { color: var(--ph-ab-ink); font-weight: 700; }
 .ph-ab-id[data-s="warn"] .ph-ab-id__state { color: var(--ph-ab-bad); font-weight: 700; }
 .ph-ab-id[data-s="warn"] .ph-ab-avatar { background: var(--ph-ab-bad); }
-.ph-ab-id[data-s="listen"] .ph-ab-avatar { box-shadow: 0 0 0 3px rgba(250, 204, 21, .55); }
+.ph-ab-id[data-s="listen"] .ph-ab-avatar { box-shadow: 0 0 0 3px rgba(17, 17, 17, .55); }
 .ph-ab-id[data-s="speak"] .ph-ab-avatar { box-shadow: 0 0 0 3px rgba(29, 78, 216, .35); }
 
 /* المؤشر: أعمدة بتتحرك مع مستوى الصوت الحقيقي */
@@ -414,7 +414,7 @@
   50% { transform: scaleY(1); opacity: 1; }
 }
 .ph-ab-mic[data-level="1"] {
-  box-shadow: 0 0 0 4px rgba(250, 204, 21, .5);
+  box-shadow: 0 0 0 4px rgba(17, 17, 17, .5);
 }
 .ph-ab-panel__spacer { flex: 1 1 auto; }
 .ph-ab-left {
@@ -479,7 +479,7 @@
 .ph-ab-step[data-s="run"] .ph-ab-step__dot {
   border-color: var(--ph-ab-y);
   background: #fff;
-  box-shadow: 0 0 0 0 rgba(250, 204, 21, .55);
+  box-shadow: 0 0 0 0 rgba(17, 17, 17, .55);
   animation: ph-ab-ring 1.2s ease-out infinite;
 }
 .ph-ab-step[data-s="done"] .ph-ab-step__dot { border-color: var(--ph-ab-ink); background: var(--ph-ab-ink); color: #fff; }
@@ -487,9 +487,9 @@
 .ph-ab-step__text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .ph-ab-step__note { display: block; font-size: 12px; color: var(--ph-ab-muted); }
 @keyframes ph-ab-ring {
-  0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, .55); }
-  70% { box-shadow: 0 0 0 6px rgba(250, 204, 21, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(17, 17, 17, .55); }
+  70% { box-shadow: 0 0 0 6px rgba(17, 17, 17, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(17, 17, 17, 0); }
 }
 
 .ph-ab-out {
@@ -551,7 +551,7 @@
   padding: 0 12px;
 }
 .ph-ab-compose input::placeholder { color: var(--ph-ab-muted); }
-.ph-ab-compose input:focus { outline: none; border-color: var(--ph-ab-ink); box-shadow: 0 0 0 3px rgba(250, 204, 21, .35); }
+.ph-ab-compose input:focus { outline: none; border-color: var(--ph-ab-ink); box-shadow: 0 0 0 3px rgba(17, 17, 17, .35); }
 @media (min-width: 640px) { .ph-ab-compose input { font-size: 14px; } }
 
 

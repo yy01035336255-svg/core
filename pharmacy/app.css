@@ -1,13 +1,13 @@
 /* الهوية من shared/brand.css — نفس لوحة باقي المنصة (٣٠/١٢/٢٠٢٦).
    القيم الافتراضية مكتوبة كاحتياط لو الملف مالوش تحميل. */
 :root{
-  --bg:var(--c-bg,#fffdf7); --panel:var(--c-surface-2,#ffffff); --ink:var(--c-ink,#111111);
+  --bg:var(--c-bg,#fff); --panel:var(--c-surface-2,#ffffff); --ink:var(--c-ink,#111111);
   --muted:var(--c-muted,#6b6b6b);
   --line:var(--c-line,#f0e9d8); --yellow:var(--c-accent,#111); --yellow-2:#e0b013;
   --yellow-soft:#fdf3cf;
   --warn:var(--c-warning,#a86a00); --warn-soft:#fdf3cf;
   --danger:var(--c-danger,#b3261e); --danger-soft:#fdeceb;
-  --ok:var(--c-success,#0f7b46); --ok-soft:#e6f3ea;
+  --ok:var(--c-success,#0f7b46); --ok-soft:#e6e2d6;
   --shadow:var(--my-shadow,0 1px 2px rgba(20,20,20,.05),0 10px 24px rgba(20,20,20,.05));
   --r:var(--my-radius,14px); --sidebar:224px;
 }
@@ -175,7 +175,7 @@ tbody tr:hover{background:#fcfcf9}
   #itemsTable tbody td:nth-child(7),
   #itemsTable tbody td:nth-child(8){order:6;font-size:.72rem;color:var(--muted);line-height:1.9}
   #itemsTable tbody td:nth-child(6)::before,
-  #itemsTable tbody td:nth-child(8)::before{content:"·";margin-inline-end:6px;color:#c9c6ba}
+  #itemsTable tbody td:nth-child(8)::before{content:"·";margin-inline-end:6px;color:#e6e2d6}
   #itemsTable tbody td:nth-child(9){position:absolute;inset-inline-end:10px;top:10px;order:0}
   #itemsTable tbody td:nth-child(9) .row-actions{display:flex;flex-direction:column;gap:6px}
   #menuBtn{display:inline-flex}

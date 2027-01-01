@@ -1,8 +1,8 @@
 :root{
-    --white:var(--c-bg,#fffdf7); --paper:#FFFDF6; --yellow:#FFD426; --yellow-2:#F7C61C;
+    --white:var(--c-bg,#fff); --paper:#fff; --yellow:#FFD426; --yellow-2:#F7C61C;
     --yellow-soft:#FFF6D2; --yellow-line:#F0DE9E;
-    --ink:#16181D; --muted:#5F5B51; --faint:#6B665A;
-    --line:#EDE4CB; --ok:#16181D; --ok-bg:#FFF6D2; --bad:var(--c-danger,#b3261e);
+    --ink:#1c1c1c; --muted:#5a5850; --faint:#5a5850;
+    --line:#e6e2d6; --ok:#1c1c1c; --ok-bg:#FFF6D2; --bad:var(--c-danger,#b3261e);
     --blue:#1B62C9; --blue-bg:#EAF1FE;
   }
   *{box-sizing:border-box}
@@ -17,7 +17,7 @@
   .band .wrap{padding-top:34px;padding-bottom:30px}
   .kicker{font-size:13px;color:#5A4500;letter-spacing:.4px;margin-bottom:8px}
   h1{font-size:36px;margin:0 0 10px;line-height:1.25;letter-spacing:-.3px}
-  .sub{font-size:16.5px;max-width:660px;margin:0 0 22px;color:#2B2617}
+  .sub{font-size:16.5px;max-width:660px;margin:0 0 22px;color:#1c1c1c}
   .cta{
     display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--c-surface-2,#ffffff);
     text-decoration:none;font-weight:700;padding:15px 28px;border-radius:14px;font-size:17px;
@@ -27,7 +27,7 @@
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .chip{
     background:var(--c-surface-2,#ffffff);border:1px solid #E9BE0C;border-radius:999px;
-    padding:5px 13px;font-size:12.5px;color:#3A3208;
+    padding:5px 13px;font-size:12.5px;color:#1c1c1c;
   }
   h2{font-size:22px;margin:48px 0 6px}
   h2 .n{color:#8a6a00;margin-inline-end:8px;font-variant-numeric:tabular-nums}
@@ -55,7 +55,7 @@
   ol,ul{padding-inline-start:20px;margin:0 0 12px}
   li{margin-bottom:9px}
   .ok{color:var(--ok);font-weight:700}
-  .note{background:var(--yellow-soft);border:1px solid var(--yellow-line);border-radius:14px;padding:16px 18px;font-size:14.5px;color:#3A3208}
+  .note{background:var(--yellow-soft);border:1px solid var(--yellow-line);border-radius:14px;padding:16px 18px;font-size:14.5px;color:#1c1c1c}
   .note b{color:var(--ink, #1c1c1c)}
   .warnbox{background:var(--c-surface-2,#ffffff);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14.5px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}

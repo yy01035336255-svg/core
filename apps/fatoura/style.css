@@ -1,8 +1,8 @@
 /* فواتيري — ورقة أنيقة بالعربي، من غير أي مكتبة خارجية */
 :root{
-  --bg:#fffdf7; --surface:#fffaeb; --card:#fff; --ink:#111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#111; --accent-d:#111; --r:16px;
-  --ok:#0f7b3f; --warn:#b45309; --bad:#b91c1c;
+  --bg:#fff; --surface:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --accent-d:#1c1c1c; --r:16px;
+  --ok:#0f7b3f; --warn:#b45309; --bad:#b3261e;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -80,7 +80,7 @@ textarea{resize:vertical}
   font-weight:800;color:var(--muted);margin-bottom:4px}
 
 /* الإجمالي */
-.totals{background:linear-gradient(180deg,#fff,#fffaeb);border:1px solid var(--line);
+.totals{background:linear-gradient(180deg,#fff,#fff);border:1px solid var(--line);
   border-radius:var(--r);padding:12px;margin-bottom:12px}
 .totals>div{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0}
 .totals .grand{border-top:1px dashed var(--line);margin-top:6px;padding-top:8px;font-size:1rem;font-weight:800}

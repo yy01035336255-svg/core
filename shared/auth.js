@@ -421,7 +421,7 @@
     box.style.cssText = [
       "position:fixed", "inset:0", "z-index:2147483000", "display:flex",
       "align-items:center", "justify-content:center", "padding:22px",
-      "background:#fffdf7",
+      "background:#fff",
       "font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif", "color:var(--ink, #1c1c1c)"
     ].join(";");
 
@@ -442,7 +442,7 @@
       + '<img src="' + ASSET_BASE + 'shared/logo.svg" alt="" style="width:76px;height:76px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))">'
       + '<h1 style="margin:0;font-size:27px;font-weight:800;letter-spacing:.2px">مستر يوسف</h1>'
       + '<p style="margin:6px 0 26px;font-size:15px;color:var(--muted, #5a5850)">لوحة التحكم — الدخول مطلوب</p>'
-      + '<div style="background:#fffaeb;border:1px solid #f0e9d8;border-top:3px solid #111;border-radius:20px;padding:18px 16px">'
+      + '<div style="background:#fff;border:1px solid #f0e9d8;border-top:3px solid #111;border-radius:20px;padding:18px 16px">'
       + buttons
       + '<style>#core-wall-email::placeholder,#core-wall-pass::placeholder{color:#6f6a5c;opacity:1}</style>'
       + '<div style="margin-top:16px;text-align:right">'

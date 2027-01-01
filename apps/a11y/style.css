@@ -1,6 +1,6 @@
 :root{
-    --yellow:#111; --yellow-deep:#C79A00; --yellow-soft:#FFFAEB; --yellow-soft2:#FFF6D6; --yellow-line:#F2E4B8;
-    --ink:#15171A; --muted:#5C6470; --line:#F0E6CC; --bg:#FFFDF7;
+    --yellow:#1c1c1c; --yellow-deep:#C79A00; --yellow-soft:#fff; --yellow-soft2:#fff; --yellow-line:#F2E4B8;
+    --ink:#1c1c1c; --muted:#5a5850; --line:#e6e2d6; --bg:#fff;
     --radius:16px;
     --font: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
   }

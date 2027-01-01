@@ -1,7 +1,7 @@
 /* مخطط المشروع */
 :root{
-  --bg:#fffdf7; --surface:#fffaeb; --card:#fff; --ink:#111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#111; --r:16px; --ok:#0f7b3f; --bad:#b91c1c;
+  --bg:#fff; --surface:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --r:16px; --ok:#0f7b3f; --bad:#b3261e;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -93,11 +93,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink, #1c1c1c);box-sha
 .g-track{position:relative;height:36px;border-inline-start:1px solid var(--line)}
 .g-week{position:absolute;top:0;height:100%;font-size:.56rem;padding:2px 3px;
   border-inline-end:1px solid #f4f0e4;color:var(--muted, #5a5850);overflow:hidden;white-space:nowrap}
-.g-head .g-week{color:#ddd;border-color:var(--ink, #1c1c1c)}
+.g-head .g-week{color:#e6e2d6;border-color:var(--ink, #1c1c1c)}
 .g-bar{position:absolute;top:9px;height:18px;background:#111;border-radius:6px;overflow:hidden;min-width:4px}
 .g-bar i{display:block;height:100%;background:var(--accent)}
 .g-today{position:absolute;top:0;height:100%;width:2px;background:#b91c1c;opacity:.8}
-.g-row:nth-child(odd){background:#fffdf7}
+.g-row:nth-child(odd){background:#fff}
 .tag{font-size:.64rem;font-weight:800;background:#f6f2e6;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--ink, #1c1c1c)}
 input[type="range"]{width:100%;accent-color:var(--ink, #1c1c1c);padding:0;border:none;box-shadow:none}
 @media print{

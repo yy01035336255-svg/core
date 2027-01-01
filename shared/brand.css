@@ -4,17 +4,17 @@
    عشان تغيّر الشعار: استبدل shared/logo.svg وبس (نفس المقاس ٦٤×٦٤).
    ============================================================ */
 :root{
-  --my-bg:#fffdf7; --my-surface:#fffaeb; --my-ink:#111111; --my-muted:#6b6b6b;
-  --my-line:#f0e9d8; --my-accent:#111111; --my-accent-2:#111;
-  --my-danger:#b3261e; --my-warn:#a86a00; --my-ok:#111111;
+  --my-bg:#fff; --my-surface:#fff; --my-ink:#1c1c1c; --my-muted:#5a5850;
+  --my-line:#e6e2d6; --my-accent:#1c1c1c; --my-accent-2:#1c1c1c;
+  --my-danger:#b3261e; --my-warn:#a86a00; --my-ok:#1c1c1c;
   --my-radius:14px; --my-radius-sm:10px;
   --my-shadow:0 1px 2px rgba(16,33,29,.06),0 8px 24px rgba(16,33,29,.06);
   --my-font:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
 }
 @media (prefers-color-scheme: dark){
   /* نفس الهوية الفاتحة في كل الأوضاع: أبيض دافي + أصفر فاتح، ومفيش أخضر */
-  :root{ --my-bg:#fffdf7; --my-surface:#fffaeb; --my-ink:#111111; --my-muted:#6b6b6b;
-         --my-line:#f0e9d8; --my-accent:#111111; --my-accent-2:#111; }
+  :root{ --my-bg:#fff; --my-surface:#fff; --my-ink:#1c1c1c; --my-muted:#5a5850;
+         --my-line:#e6e2d6; --my-accent:#1c1c1c; --my-accent-2:#1c1c1c; }
 }
 *{box-sizing:border-box}
 /* البوابة القديمة كانت كلاس (.my-gate)، والجديدة id (#core-wall) — لازم نخفي
@@ -202,15 +202,15 @@ body{
    نفس قيم الهوية الحالية بالظبط، بس بأسماء واضحة تستخدمها كل الصفحات.
    أي صفحة جديدة بتاخد من هنا بدل ما تكتب كود لون بنفسها. */
 :root{
-  --c-primary:#111111;        /* اللون الأساسي: الأزرار والعناوين */
-  --c-primary-ink:#fffdf7;    /* النص فوق الأساسي */
-  --c-accent:#111;         /* الإبراز (أصفر الهوية) */
-  --c-bg:#fffdf7;             /* خلفية الصفحة */
-  --c-surface:#fffaeb;        /* خلفية الكروت */
-  --c-surface-2:#ffffff;      /* كارت فوق كارت */
-  --c-ink:#111111;            /* النص */
-  --c-muted:#6b6b6b;          /* نص ثانوي */
-  --c-line:#f0e9d8;           /* الحدود */
+  --c-primary:#1c1c1c;        /* اللون الأساسي: الأزرار والعناوين */
+  --c-primary-ink:#fff;    /* النص فوق الأساسي */
+  --c-accent:#1c1c1c;         /* الإبراز (أصفر الهوية) */
+  --c-bg:#fff;             /* خلفية الصفحة */
+  --c-surface:#fff;        /* خلفية الكروت */
+  --c-surface-2:#fff;      /* كارت فوق كارت */
+  --c-ink:#1c1c1c;            /* النص */
+  --c-muted:#5a5850;          /* نص ثانوي */
+  --c-line:#e6e2d6;           /* الحدود */
   --c-success:#0f7b46;        /* نجاح */
   --c-warning:#a86a00;        /* تحذير */
   --c-danger:#b3261e;         /* خطأ */

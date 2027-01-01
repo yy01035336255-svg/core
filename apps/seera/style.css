@@ -1,7 +1,7 @@
 /* سيرتي — الواجهة + ورقة A4 */
 :root{
-  --bg:#fffdf7; --surface:#fffaeb; --card:#fff; --ink:#111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#111; --r:16px; --bad:#b91c1c;
+  --bg:#fff; --surface:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --r:16px; --bad:#b3261e;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -57,7 +57,7 @@ textarea{resize:vertical}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .hint{font-size:.72rem;color:var(--muted);margin:8px 0 0}
 
-.entry{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:9px;background:#fffdf7}
+.entry{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:9px;background:#fff}
 .entry .e-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .entry .e-h b{font-size:.76rem;font-weight:800}
 .entry .e-h .rm{margin-inline-start:auto;width:30px;height:30px;border-radius:9px;border:1px solid #f3d3d3;

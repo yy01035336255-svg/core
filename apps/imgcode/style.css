@@ -5,8 +5,8 @@
    موبايل أولاً (360 بكسل)، وكل زرار مساحته 44px على الأقل.
    ============================================================ */
 :root{
-  --bg:#fffdf7; --card:#fffaeb; --ink:#141414; --muted:#6b6b70;
-  --line:#efe6d2; --accent:#111; --err:#a3271f; --err-soft:#fdeceb;
+  --bg:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --err:#b3261e; --err-soft:#fdeceb;
   --ok:#14532d; --radius:14px;
 }
 *{box-sizing:border-box}
@@ -46,11 +46,11 @@ main{max-width:760px; margin:0 auto; padding:14px 14px 8px; display:grid; gap:12
 }
 .limit-num{
   flex:0 0 auto; min-width:44px; height:44px; border-radius:12px;
-  background:var(--ink); color:#fffdf7; font-weight:800; font-size:1.05rem;
+  background:var(--ink); color:#fff; font-weight:800; font-size:1.05rem;
   display:flex; align-items:center; justify-content:center;
 }
 .limit-num.empty{background:var(--err)}
-.limit-txt{font-size:.84rem; color:#4a432f}
+.limit-txt{font-size:.84rem; color:#1c1c1c}
 .limit-txt b{font-weight:800; color:var(--ink)}
 
 /* ---------- تنبيه ---------- */
@@ -70,7 +70,7 @@ main{max-width:760px; margin:0 auto; padding:14px 14px 8px; display:grid; gap:12
 /* ---------- منطقة الصورة ---------- */
 .drop{
   position:relative; border:2px dashed #e4d7b4; border-radius:var(--radius);
-  background:#fffdf7; min-height:190px; display:flex; align-items:center; justify-content:center;
+  background:#fff; min-height:190px; display:flex; align-items:center; justify-content:center;
   padding:16px; cursor:pointer; overflow:hidden;
 }
 .drop.over{border-color:var(--ink); background:#fff8e2}
@@ -93,7 +93,7 @@ main{max-width:760px; margin:0 auto; padding:14px 14px 8px; display:grid; gap:12
   text-decoration:none;
 }
 .btn:active{transform:scale(.98)}
-.btn.primary{background:var(--ink); color:#fffdf7; border-color:var(--ink)}
+.btn.primary{background:var(--ink); color:#fff; border-color:var(--ink)}
 .btn.ghost{background:transparent}
 .btn.wide{width:100%}
 .btn[disabled]{opacity:.45; cursor:not-allowed}
@@ -116,7 +116,7 @@ main{max-width:760px; margin:0 auto; padding:14px 14px 8px; display:grid; gap:12
 /* ---------- النتيجة ---------- */
 .out-head{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .chip{
-  font-size:.74rem; font-weight:700; color:#4a432f; background:#fffbe8;
+  font-size:.74rem; font-weight:700; color:#1c1c1c; background:#fffbe8;
   border:1px solid #f3e3a8; border-radius:999px; padding:3px 10px;
 }
 .tabs{display:flex; gap:6px; border-bottom:1px solid var(--line); padding-bottom:6px}

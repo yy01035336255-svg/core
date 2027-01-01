@@ -1,8 +1,8 @@
 /* صفحة النشر اليومي — نفس هوية اللوحة: ورق كريمي، حبر غامق، حدود رقيقة. */
 :root{
-  --bg:#fffdf7; --card:#fffaeb; --ink:#1c1c1e; --muted:#6b6b70;
-  --line:#e6e3dd; --accent:#111111; --ok:#1c6b3c; --ok-soft:#eaf5ee;
-  --warn:#8a4b00; --warn-soft:#fdf3e3; --err:#a3271f; --err-soft:#fdeceb;
+  --bg:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --ok:#1c6b3c; --ok-soft:#eaf5ee;
+  --warn:#8a4b00; --warn-soft:#fdf3e3; --err:#b3261e; --err-soft:#fdeceb;
   --radius:14px;
 }
 *{box-sizing:border-box}
@@ -30,7 +30,7 @@ main{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .chip.off{background:var(--err-soft);color:var(--err)}
 .chip.wait{background:var(--warn-soft);color:var(--warn)}
 
-.plat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fffdf7;margin-top:10px}
+.plat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;margin-top:10px}
 .plat-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .plat-name{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -63,7 +63,7 @@ pre.ar{direction:rtl;text-align:right;font-family:inherit;font-size:13.5px}
 .switch input{width:16px;height:16px}
 
 .runs{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.run{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fffdf7;font-size:13px}
+.run{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;font-size:13px}
 .run-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
 
 .banner{max-width:820px;margin:6px auto 0;padding:10px 14px;border-radius:12px;font-size:14px}

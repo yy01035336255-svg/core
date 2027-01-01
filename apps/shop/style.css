@@ -4,17 +4,17 @@
    ============================================================ */
 
 :root {
-  --bg: var(--c-bg,#fffdf7);
-  --paper: #FFFFFF;
-  --ink: #171614;
-  --ink-2: #5C5A54;
-  --ink-3: #6B6862;  /* كان ٣.٥٩:١ على أبيض — بقى ٤.٩:١ (٣١/١٢/٢٠٢٦) */
-  --line: #EBE4D2;
-  --line-2: #DDD3B8;
+  --bg: var(--c-bg,#fff);
+  --paper: #fff;
+  --ink: #1c1c1c;
+  --ink-2: #5a5850;
+  --ink-3: #5a5850;  /* كان ٣.٥٩:١ على أبيض — بقى ٤.٩:١ (٣١/١٢/٢٠٢٦) */
+  --line: #e6e2d6;
+  --line-2: #e6e2d6;
   --yellow: #FFC400;
   --yellow-deep: #D9A400;
-  --yellow-soft: #FFF6D6;
-  --danger: #B3261E;
+  --yellow-soft: #fff;
+  --danger: #b3261e;
   --danger-soft: #FDECEA;
   --radius: 16px;
   --shadow: 0 1px 2px rgba(23, 22, 20, .05), 0 8px 20px rgba(23, 22, 20, .05);
@@ -170,7 +170,7 @@ textarea {
   font-size: 17px;
   font-weight: 600;
   color: var(--ink);
-  background: #FFFDF7;
+  background: #fff;
   border: 1.5px solid var(--line-2);
   border-radius: 12px;
   padding: 12px 14px;
@@ -188,7 +188,7 @@ textarea {
 }
 
 input::placeholder,
-textarea::placeholder { color: #A9A497; font-weight: 500; }
+textarea::placeholder { color: #5a5850; font-weight: 500; }
 
 input:focus,
 textarea:focus {
@@ -244,7 +244,7 @@ textarea[aria-invalid="true"]:focus {
   border: 1.5px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
-  background: #FFFDF7;
+  background: #fff;
 }
 
 .result .row {

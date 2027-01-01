@@ -1,6 +1,6 @@
 /* هرم الوكلاء — نفس هوية المنصة: خلفية فاتحة، أسود وأبيض، مفيش أخضر */
 .py-page{
-  margin:0;background:var(--my-bg,#fffdf7);color:var(--my-ink,#111);
+  margin:0;background:var(--my-bg,#fff);color:var(--my-ink,#111);
   font-family:var(--my-font,"Segoe UI",Tahoma,system-ui,sans-serif);
   direction:rtl;min-height:100dvh;max-width:100vw;overflow-x:hidden;
 }
@@ -9,14 +9,14 @@
 /* ---------- راس الصفحة ---------- */
 .py-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:900px;margin:0 auto;padding:12px 12px 0}
 .py-back{font-size:.8rem;font-weight:800;text-decoration:none;color:var(--my-ink,#111);
-  border:1px solid var(--my-line,#f0e9d8);background:var(--my-surface,#fffaeb);border-radius:999px;padding:6px 12px;white-space:nowrap}
+  border:1px solid var(--my-line,#f0e9d8);background:var(--my-surface,#fff);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .py-head__t{flex:1 1 220px;min-width:0}
 .py-head h1{margin:0;font-size:1.15rem;font-weight:900;letter-spacing:-.2px}
 .py-head p{margin:3px 0 0;font-size:.76rem;color:var(--my-muted,#6b6b6b);line-height:1.6}
 .py-chip{font-size:.7rem;font-weight:800;background:var(--my-ink,#111);color:#fff;border-radius:999px;padding:4px 10px;white-space:nowrap}
 
 /* ---------- الكروت ---------- */
-.py-card{background:var(--my-surface,#fffaeb);border:1px solid var(--my-line,#f0e9d8);border-radius:14px;padding:12px;min-width:0}
+.py-card{background:var(--my-surface,#fff);border:1px solid var(--my-line,#f0e9d8);border-radius:14px;padding:12px;min-width:0}
 .py-card__head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .py-card__head h2{margin:0;font-size:.98rem;font-weight:900}
 .py-hint{margin:0;font-size:.72rem;color:var(--my-muted,#6b6b6b);font-weight:700}
@@ -36,7 +36,7 @@
 .py-step__sub{font-size:.68rem;color:var(--my-muted,#6b6b6b);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .py-step__n{font-size:.7rem;font-weight:900;color:var(--my-muted,#6b6b6b);border:1px solid var(--my-line,#f0e9d8);border-radius:999px;padding:1px 7px}
 .py-step--on{background:var(--my-ink,#111);color:#fff;border-color:transparent}
-.py-step--on .py-step__sub,.py-step--on .py-step__n{color:#f4efe1;border-color:rgba(255,255,255,.35)}
+.py-step--on .py-step__sub,.py-step--on .py-step__n{color:#e6e2d6;border-color:rgba(255,255,255,.35)}
 .py-step--owner{background:#fff;border:1px dashed var(--my-ink,#111)}
 .py-step--owner.py-step--on{background:var(--my-ink,#111);border-style:solid}
 
@@ -74,7 +74,7 @@
 .py-item__note{margin:0;font-size:.74rem;color:var(--my-muted,#6b6b6b);line-height:1.7}
 
 /* مراجعة */
-.py-review{background:var(--my-bg,#fffdf7);border:1px dashed var(--my-line,#f0e9d8);border-radius:10px;padding:9px 10px;display:grid;gap:7px}
+.py-review{background:var(--my-bg,#fff);border:1px dashed var(--my-line,#f0e9d8);border-radius:10px;padding:9px 10px;display:grid;gap:7px}
 .py-review__h{font-size:.76rem;font-weight:900}
 .py-checks{display:grid;gap:5px}
 .py-check{display:flex;align-items:flex-start;gap:7px;font-size:.75rem;line-height:1.6;cursor:pointer}
@@ -91,7 +91,7 @@
 .py-logwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--my-line,#f0e9d8);border-radius:10px;background:#fff}
 .py-log{width:100%;border-collapse:collapse;font-size:.74rem;min-width:560px}
 .py-log th,.py-log td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--my-line,#f0e9d8);vertical-align:top}
-.py-log th{background:var(--my-bg,#fffdf7);font-weight:900;font-size:.7rem;color:var(--my-muted,#6b6b6b);white-space:nowrap}
+.py-log th{background:var(--my-bg,#fff);font-weight:900;font-size:.7rem;color:var(--my-muted,#6b6b6b);white-space:nowrap}
 .py-log td.n{color:var(--my-muted,#6b6b6b);font-weight:800;white-space:nowrap}
 .py-log td.t{white-space:nowrap;font-weight:800}
 .py-log td.reason{line-height:1.7;min-width:180px}

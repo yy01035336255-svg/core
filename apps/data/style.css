@@ -1,7 +1,7 @@
 /* محلل البيانات */
 :root{
-  --bg:#fffdf7; --surface:#fffaeb; --card:#fff; --ink:#111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#111; --r:16px; --ok:#0f7b3f; --bad:#b91c1c;
+  --bg:#fff; --surface:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
+  --line:#e6e2d6; --accent:#1c1c1c; --r:16px; --ok:#0f7b3f; --bad:#b3261e;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -80,7 +80,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink, #1c1c1c);box-sha
 .toast[hidden]{display:none !important}
 @media(max-width:400px){.row2{grid-template-columns:1fr}}
 
-.drop{border:2px dashed #e6dcc0;border-radius:16px;background:linear-gradient(180deg,#fff,#fffaeb);
+.drop{border:2px dashed #e6dcc0;border-radius:16px;background:linear-gradient(180deg,#fff,#fff);
   padding:16px 12px;text-align:center;margin-bottom:10px}
 .drop b{display:block;font-size:.9rem;font-weight:800}
 .drop small{display:block;font-size:.7rem;color:var(--muted);margin:2px 0 10px}

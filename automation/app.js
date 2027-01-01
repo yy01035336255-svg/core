@@ -314,7 +314,7 @@
       ".au-jump:hover,.au-jump:focus-visible{border-color:var(--my-primary,#111111);color:var(--my-primary,#111111)}",
       ".au-jump__n{font-size:.66rem;opacity:.6;font-weight:700}",
       "@media(min-width:900px){.au-sec .au-palette{grid-template-columns:1fr}}",
-      ".au-pal__tools{display:flex;gap:8px;margin:0 0 10px;position:sticky;top:0;background:var(--au-bg,#fffdf7);padding:8px 0;z-index:3}",
+      ".au-pal__tools{display:flex;gap:8px;margin:0 0 10px;position:sticky;top:0;background:var(--au-bg,#fff);padding:8px 0;z-index:3}",
       ".au-search{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--au-line,#e5e0d3);font:inherit;background:#fff}",
       ".au-filter{padding:10px 12px;border-radius:12px;border:1px solid var(--au-line,#e5e0d3);font:inherit;background:#fff;max-width:45%}"
     ].join("");
