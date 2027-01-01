@@ -319,8 +319,9 @@
     $("sort").addEventListener("change", function (e) { state.sort = e.target.value; render(); });
     $("run-close").addEventListener("click", function () { $("panel").hidden = true; });
     $("open-all").addEventListener("click", function () {
-      var anyClosed = GROUP_ORDER.some(function (c) { return open[c] === false; });
-      GROUP_ORDER.forEach(function (c) { open[c] = !anyClosed; });
+      /* لو فيه أي قسم مفتوح → اقفل الكل، ولو كله مقفول → افتح الكل */
+      var anyOpen = GROUP_ORDER.some(function (c) { return open[c] !== false; });
+      GROUP_ORDER.forEach(function (c) { open[c] = !anyOpen; });
       save(OPEN_KEY, open);
       render();
     });
