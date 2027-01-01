@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2027-01-01T10:31:34.051Z",
+ "generated": "2027-01-01T18:37:27.415Z",
  "sources": [
   {
    "id": "public-apis",
@@ -39,10 +39,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 69,
+    "ms": 97,
     "bytes": 324,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:36.754Z"
+    "at": "2027-01-01T18:37:31.272Z"
    }
   },
   {
@@ -56,10 +56,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 17,
+    "ms": 91,
     "bytes": 2716,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:36.771Z"
+    "at": "2027-01-01T18:37:31.363Z"
    }
   },
   {
@@ -73,10 +73,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 81,
+    "ms": 235,
     "bytes": 71,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:36.852Z"
+    "at": "2027-01-01T18:37:31.598Z"
    }
   },
   {
@@ -90,10 +90,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 111,
+    "ms": 131,
     "bytes": 338,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:36.963Z"
+    "at": "2027-01-01T18:37:31.730Z"
    }
   },
   {
@@ -107,10 +107,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 30,
+    "ms": 76,
     "bytes": 22,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:36.993Z"
+    "at": "2027-01-01T18:37:31.806Z"
    }
   },
   {
@@ -124,10 +124,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 382,
-    "bytes": 93,
+    "ms": 444,
+    "bytes": 96,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:37.375Z"
+    "at": "2027-01-01T18:37:32.250Z"
    }
   },
   {
@@ -141,10 +141,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 67,
-    "bytes": 88,
+    "ms": 108,
+    "bytes": 135,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:37.442Z"
+    "at": "2027-01-01T18:37:32.358Z"
    }
   },
   {
@@ -158,10 +158,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 611,
-    "bytes": 518,
+    "ms": 602,
+    "bytes": 295,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:38.053Z"
+    "at": "2027-01-01T18:37:32.960Z"
    }
   },
   {
@@ -175,10 +175,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 455,
+    "ms": 1818,
     "bytes": 894,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:38.508Z"
+    "at": "2027-01-01T18:37:34.778Z"
    }
   },
   {
@@ -192,10 +192,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 67,
+    "ms": 95,
     "bytes": 34,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:38.575Z"
+    "at": "2027-01-01T18:37:34.873Z"
    }
   },
   {
@@ -209,10 +209,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 75,
-    "bytes": 31,
+    "ms": 98,
+    "bytes": 19,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:38.650Z"
+    "at": "2027-01-01T18:37:34.971Z"
    }
   },
   {
@@ -226,10 +226,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 216,
+    "ms": 148,
     "bytes": 2682,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:38.866Z"
+    "at": "2027-01-01T18:37:35.119Z"
    }
   },
   {
@@ -243,10 +243,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 101,
+    "ms": 161,
     "bytes": 51147,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:38.967Z"
+    "at": "2027-01-01T18:37:35.280Z"
    }
   },
   {
@@ -260,10 +260,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 265,
+    "ms": 204,
     "bytes": 68,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:39.232Z"
+    "at": "2027-01-01T18:37:35.484Z"
    }
   },
   {
@@ -277,10 +277,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 199,
-    "bytes": 402,
+    "ms": 338,
+    "bytes": 376,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:39.431Z"
+    "at": "2027-01-01T18:37:35.822Z"
    }
   },
   {
@@ -294,10 +294,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 308,
+    "ms": 282,
     "bytes": 2954,
     "bodyFlag": "",
-    "at": "2027-01-01T10:31:39.739Z"
+    "at": "2027-01-01T18:37:36.104Z"
    }
   }
  ],
@@ -51198,6 +51198,19 @@
    "free": true
   },
   {
+   "id": "npm:@usetally/client",
+   "name": "@usetally/client",
+   "desc": "Browser-safe Tally public API client",
+   "cat": "مكتبات npm",
+   "url": "https://www.npmjs.com/package/@usetally/client",
+   "auth": "—",
+   "https": true,
+   "cors": "—",
+   "source": "npm",
+   "kind": "library",
+   "free": true
+  },
+  {
    "id": "npm:@xemahq/llm-registry-api-client",
    "name": "@xemahq/llm-registry-api-client",
    "desc": "Generated public API client for the Xema llm-registry-api service.",
@@ -51216,19 +51229,6 @@
    "desc": "Generated public API client for the Xema agent-session-api service.",
    "cat": "مكتبات npm",
    "url": "https://www.npmjs.com/package/@xemahq/agent-session-api-client",
-   "auth": "—",
-   "https": true,
-   "cors": "—",
-   "source": "npm",
-   "kind": "library",
-   "free": true
-  },
-  {
-   "id": "npm:@u-net/client",
-   "name": "@u-net/client",
-   "desc": "Framework-neutral U-net public API client.",
-   "cat": "مكتبات npm",
-   "url": "https://www.npmjs.com/package/@u-net/client",
    "auth": "—",
    "https": true,
    "cors": "—",
@@ -51445,11 +51445,11 @@
    "free": true
   },
   {
-   "id": "npm:shapeshift.io",
-   "name": "shapeshift.io",
-   "desc": "A component for shapeshift.io crypto currency API.",
+   "id": "npm:frankfurter-js",
+   "name": "frankfurter-js",
+   "desc": "A lightweight TypeScript SDK for the Frankfurter currency API.",
    "cat": "مكتبات npm",
-   "url": "https://www.npmjs.com/package/shapeshift.io",
+   "url": "https://www.npmjs.com/package/frankfurter-js",
    "auth": "—",
    "https": true,
    "cors": "—",
@@ -51458,11 +51458,11 @@
    "free": true
   },
   {
-   "id": "npm:frankfurter-js",
-   "name": "frankfurter-js",
-   "desc": "A lightweight TypeScript SDK for the Frankfurter currency API.",
+   "id": "npm:shapeshift.io",
+   "name": "shapeshift.io",
+   "desc": "A component for shapeshift.io crypto currency API.",
    "cat": "مكتبات npm",
-   "url": "https://www.npmjs.com/package/frankfurter-js",
+   "url": "https://www.npmjs.com/package/shapeshift.io",
    "auth": "—",
    "https": true,
    "cors": "—",
