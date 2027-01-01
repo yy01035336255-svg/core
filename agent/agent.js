@@ -1115,7 +1115,12 @@
     state.artifact = html;
     writeState(state);
     notify();
-    var pub = await publishHtml(slugFor("app", { id: "custom" }), html);
+    /* لكل برنامج مخصص سلَغ خاص بيه، ومشتق من وصفه: نفس الطلب = نفس اللينك،
+       وطلب مختلف = لينك مختلف (مش بيمسح اللي قبله). */
+    var sig = [spec.title, spec.expr, spec.resultLabel, (spec.fields || []).map(function (f) { return f.id; }).join(",")].join("|");
+    var hsh = 5381;
+    for (var hi = 0; hi < sig.length; hi += 1) hsh = ((hsh * 33) ^ sig.charCodeAt(hi)) >>> 0;
+    var pub = await publishHtml(slugFor("app", { id: "custom-" + hsh.toString(36) }), html);
     state = readState();
     if (pub.ok) {
       pushArt(state, "البرنامج جاهز ومنشور (نمط: إدخال ← حساب ← نتيجة):\n" + pub.url +
