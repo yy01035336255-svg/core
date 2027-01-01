@@ -153,7 +153,19 @@
   /* ---------- 4) Base64 / URL ---------- */
   function runB64(fn) {
     err("b64Err", "");
-    var r = D[fn]($("b64In").value);
+    var input = $("b64In").value;
+    var r = D[fn](input);
+    /* «فك» والنص اللي في الخانة مش Base64 (زي ما المستخدم ساب النص الأصلي):
+       بنفكّ الناتج اللي فوق بدل ما نقوله «مش صالح». */
+    if (!r.ok && fn === "b64Decode" && $("b64Out").value) {
+      var fromOut = D.b64Decode($("b64Out").value);
+      if (fromOut.ok) {
+        $("b64In").value = $("b64Out").value;
+        $("b64Out").value = fromOut.out;
+        say("فكّيت الناتج");
+        return fromOut;
+      }
+    }
     $("b64Out").value = r.ok ? r.out : "";
     if (!r.ok) err("b64Err", r.error);
     return r;
