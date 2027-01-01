@@ -38,6 +38,7 @@ export function preflight(): Response {
 export const SENSITIVE_PATHS = [
   "/api/settings",
   "/api/permissions",
+  "/api/roles",
   "/api/tokens",
   "/api/model",
   "/api/vision",
