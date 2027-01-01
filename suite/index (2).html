@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>البرامج — المنصة</title>
+<link rel="stylesheet" href="suite.css">
+</head>
+<body class="suite-body">
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>البرامج العشرة</h1>
+      <p>كل برنامج على مساره في المنصة، بخطة واضحة، وكل واحد لوحته الكاملة.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" href="../">لوحة التحكم</a>
+    </div>
+  </div>
+
+  <div class="grid" id="cards"></div>
+
+  <div id="details" style="margin-top:34px;display:grid;gap:18px"></div>
+
+  <p class="note" style="margin-top:26px">
+    كل برنامج بيشتغل في المتصفح، وبياناته بتتحفظ على جهازك انت بس، وفيه نسخة احتياطية واستعادة من داخل البرنامج.
+  </p>
+</div>
+
+<script src="registry.js"></script>
+<script>
+(function () {
+  var list = window.SUITE || [];
+  var cards = document.getElementById("cards");
+  var details = document.getElementById("details");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  list.forEach(function (p) {
+    /* كارت سريع */
+    var card = el("div", "card");
+    card.style.setProperty("--accent", p.accent);
+    card.appendChild(el("div", "top"));
+    var body = el("div", "body");
+    var h = el("h3");
+    h.appendChild(el("span", "dot"));
+    h.appendChild(document.createTextNode(p.name));
+    body.appendChild(h);
+    body.appendChild(el("div", "ar", p.ar));
+    body.appendChild(el("p", null, p.tagline));
+    var price = el("div", "price");
+    price.appendChild(el("b", null, p.plan.price + " ج.م"));
+    price.appendChild(el("span", null, "/ " + p.plan.period + " · " + p.plan.trial));
+    body.appendChild(price);
+    card.appendChild(body);
+    var row = el("div", "row");
+    var open = el("a", "btn dark sm", "افتح البرنامج");
+    open.href = p.slug + "/";
+    var more = el("a", "btn sm", "التعريف والخطة");
+    more.href = "#" + p.slug;
+    row.appendChild(open); row.appendChild(more);
+    card.appendChild(row);
+    cards.appendChild(card);
+
+    /* قسم التعريف + الخطة + الـAPI */
+    var sec = el("section", "plan");
+    sec.id = p.slug;
+    sec.style.setProperty("--accent", p.accent);
+    sec.style.borderTop = "4px solid " + p.accent;
+    var tier = el("div", "tier");
+    var t1 = el("div");
+    var nm = el("b", null, p.name + " — " + p.ar);
+    t1.appendChild(nm);
+    t1.appendChild(el("div", "note", p.tagline));
+    tier.appendChild(t1);
+    var t2 = el("div");
+    t2.style.textAlign = "left";
+    t2.appendChild(el("b", null, p.plan.price + " ج.م"));
+    t2.appendChild(el("div", "note", p.plan.name + " · شهريًا · " + p.plan.trial));
+    tier.appendChild(t2);
+    sec.appendChild(tier);
+
+    var ul = el("ul");
+    p.plan.includes.forEach(function (f) { ul.appendChild(el("li", null, f)); });
+    sec.appendChild(ul);
+
+    var row2 = el("div");
+    row2.style.display = "flex";
+    row2.style.gap = "8px";
+    row2.style.flexWrap = "wrap";
+    var b1 = el("a", "btn dark sm", "افتح البرنامج");
+    b1.href = p.slug + "/";
+    row2.appendChild(b1);
+    sec.appendChild(row2);
+
+
+    details.appendChild(sec);
+  });
+
+  var dotStyle = document.createElement("style");
+  dotStyle.textContent = ".card h3 .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}";
+  document.head.appendChild(dotStyle);
+
+  if (location.hash) {
+    var t = document.getElementById(location.hash.slice(1));
+    if (t) t.scrollIntoView();
+  }
+})();
+</script>
+</body>
+</html>

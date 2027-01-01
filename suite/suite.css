@@ -1,0 +1,94 @@
+/* ============================================================
+   المنصة — طبقة البرامج العشرة (سجل مشترك)
+   خلفية بيضا · نص أسود · حدود رمادية · لون مميز واحد لكل برنامج
+   أصفر: صفر. إيموجي: صفر. كل عنصر هنا ليه وظيفة.
+   ============================================================ */
+:root{
+  --ink:#111111; --ink-2:#374151; --muted:#6b7280; --line:#e5e7eb; --line-2:#d1d5db;
+  --paper:#ffffff; --paper-2:#f8fafc; --accent:#111111; --accent-soft:#f1f5f9;
+  --bar:44px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body.suite-body{
+  background:var(--paper); color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,-apple-system,sans-serif;
+  font-size:15px; line-height:1.65; -webkit-font-smoothing:antialiased;
+}
+.suite-body a{color:var(--accent);text-decoration:none}
+.suite-body a:hover{text-decoration:underline}
+
+/* ---------- الشريط العلوي اللي بيتحط فوق أي برنامج ---------- */
+.suite-bar{
+  position:fixed; inset:0 0 auto 0; height:var(--bar); z-index:9999;
+  display:flex; align-items:center; gap:14px; padding:0 14px;
+  background:#fff; border-bottom:1px solid var(--line);
+}
+.suite-bar .sb-home{font-weight:700;color:#111;font-size:14px;white-space:nowrap}
+.suite-bar .sb-sep{width:1px;height:20px;background:var(--line)}
+.suite-bar .sb-prog{display:flex;align-items:center;gap:8px;min-width:0}
+.suite-bar .sb-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.suite-bar .sb-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suite-bar .sb-plan{font-size:12px;color:var(--muted);white-space:nowrap}
+.suite-bar .sb-grow{flex:1 1 auto}
+.suite-bar .sb-link{
+  font-size:13px;font-weight:600;color:#111;border:1px solid var(--line-2);
+  border-radius:8px;padding:5px 10px;background:#fff;white-space:nowrap;
+}
+.suite-bar .sb-link:hover{background:#f3f4f6;text-decoration:none}
+.suite-bar .sb-link.dark{background:#111;color:#fff;border-color:#111}
+.suite-bar .sb-link.dark:hover{background:#000}
+.suite-host{padding-top:var(--bar)}
+
+/* ---------- صفحات المنصة ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:26px 18px 60px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+.head h1{margin:0;font-size:26px;letter-spacing:-.2px}
+.head p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.head .acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:700;border:1px solid var(--line-2);background:#fff;color:#111;cursor:pointer;font-family:inherit}
+.btn:hover{background:#f3f4f6;text-decoration:none}
+.btn.dark{background:#111;color:#fff;border-color:#111}
+.btn.dark:hover{background:#000}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ---------- كروت البرامج ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card .top{height:4px;background:var(--accent)}
+.card .body{padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.card .ar{font-size:12px;color:var(--muted);font-weight:600}
+.card p{margin:0;color:var(--ink-2);font-size:14px;min-height:44px}
+.card .price{display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:auto}
+.card .price b{font-size:20px;color:#111}
+.card .row{display:flex;gap:8px;padding:0 16px 16px}
+
+/* ---------- بطاقة الخطة ---------- */
+.plan{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.plan .tier{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.plan .tier b{font-size:20px}
+.plan .tier span{color:var(--muted);font-size:13px}
+.plan ul{margin:0;padding-inline-start:18px;color:var(--ink-2);font-size:14px;display:grid;gap:6px}
+
+/* ---------- لوحة الـAPI ---------- */
+.api-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
+.code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;direction:ltr;text-align:left;overflow:auto;white-space:pre}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;direction:ltr;text-align:left}
+.out{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;direction:ltr;text-align:left;background:#f8fafc;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto}
+.badge{display:inline-block;border:1px solid var(--line-2);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--ink-2)}
+.badge.ok{border-color:#15803d;color:#15803d}
+.badge.bad{border-color:#b91c1c;color:#b91c1c}
+.note{font-size:13px;color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;display:inline-block}
+
+@media (max-width:560px){
+  .suite-bar{gap:8px;padding:0 10px}
+  .suite-bar .sb-plan{display:none}
+  .wrap{padding:18px 12px 48px}
+  .head h1{font-size:22px}
+  .grid{grid-template-columns:1fr}
+}
