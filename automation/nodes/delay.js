@@ -8,7 +8,7 @@ var node = {
   group: 'تحكم في المسار',
   name: 'تأخير',
   icon: '⏳',
-  color: '#eab308',
+  color: '#fff',
   description: 'يستنى مدة قبل ما يكمّل، أو لحد وقت محدد في اليوم.',
   inputs: 1,
   outputs: [{ id: 'main', label: 'بعد الانتظار' }],
