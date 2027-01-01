@@ -2,7 +2,7 @@
 :root{
   --bg:#fff; --card:#fff; --ink:#1c1c1c; --muted:#5a5850;
   --line:#e6e2d6; --accent:#1c1c1c; --ok:#1c6b3c; --ok-soft:#eaf5ee;
-  --warn:#8a4b00; --warn-soft:#fdf3e3; --err:#b3261e; --err-soft:#fdeceb;
+  --warn:#8a4b00; --warn-soft:#fff; --err:#b3261e; --err-soft:#fdeceb;
   --radius:14px;
 }
 *{box-sizing:border-box}
