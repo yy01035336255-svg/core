@@ -193,31 +193,44 @@ export async function runDailyJobs(env: any, event?: any): Promise<{ ran: string
   const p = cairoParts(at);
   const nowMin = minutesOfDay(p.h, p.mi);
   const day = p.y + "-" + pad(p.mo) + "-" + pad(p.d);
+
+  /* الجوبات دي يومية على ساعة محددة — كل ٥ دقايق كفاية (أقصى تأخير ٥ دقايق). */
+  if (p.mi % 5 !== 0) return { ran: [], day };
+
+  /* مفيش جوب مستحق دلوقتي؟ مفيش أي قراءة فايربيس خالص. */
+  const dueJobs = DAILY_JOBS.filter((job) => !!dueMinute(job, nowMin));
+  if (!dueJobs.length) return { ran: [], day };
+
+  /* قراءة واحدة لمستند اليوم المشترك — بدل مستند لكل جوب في كل دورة.
+     الشكل: { report:"ok", backup:"failed", report_at:"…", … }
+     الحالة هنا مشتركة بين كل النسخ، فمفيش الاعتماد على ذاكرة الـisolate. */
+  const stateId = "day-" + day;
+  let state: Record<string, any> = {};
+  let readOk = true;
+  try { state = (await getDoc(env, "daily_jobs", stateId)) || {}; } catch { state = {}; readOk = false; }
+
+  /* أول مرة النهاردة (أو القراءة المشتركة فشلت): بنقرا مستندات الجوبات مرة واحدة
+     عشان منعيدش تنفيذ جوب خلص قبل النشر ده. ٤ قراءات في اليوم كله. */
+  if (!readOk || Object.keys(state).length === 0) {
+    for (const job of DAILY_JOBS) {
+      try {
+        const doc = await getDoc(env, "daily_jobs", job.key + "-" + day);
+        if (doc && String(doc.status || "") === "ok") state[job.key] = "ok";
+      } catch { /* المستند مش موجود = لسه ما اتنفذش */ }
+    }
+  }
+
   const ran: string[] = [];
-  for (const job of DAILY_JOBS) {
-    const slot = dueMinute(job, nowMin);
-    if (!slot) continue;
-    const id = job.key + "-" + day;
-    /* ١) اللي نجح خلاص في النسخة دي مش بنقراه تاني */
-    if (doneToday.has(id)) continue;
-    /* ٢) التعويض: محاولة واحدة بس لكل نسخة — والقرار قبل أي قراءة فايربيس.
-       قبل كده كان بيقرا كل دقيقة طول ١٢ ساعة وبعدين يقرر إنه مش هيعمل حاجة. */
-    if (slot === "catchup") {
-      if (attempted.has(id)) continue;
-      attempted.add(id);
-    }
-    /* ٣) نافذة الـ45 دقيقة: محاولة كل 5 دقايق بدل كل دقيقة */
-    if (slot === "window") {
-      const last = lastTry.get(id) || -999;
-      if (nowMin - last < 5) continue;
-      lastTry.set(id, nowMin);
-    }
-    let existing: Record<string, any> | null = null;
-    try { existing = await getDoc(env, "daily_jobs", id); } catch { existing = null; }
-    if (existing && String(existing.status || "") === "ok") { doneToday.add(id); continue; }
+  let changed = false;
+  for (const job of dueJobs) {
+    if (String(state[job.key] || "") === "ok") continue;
     const result = await runOne(env, job, day);
+    state[job.key] = result.ok ? "ok" : "failed";
+    state[job.key + "_at"] = nowISO();
+    state[job.key + "_note"] = String(result.note || "").slice(0, 120);
+    changed = true;
     try {
-      await putDoc(env, "daily_jobs", id, {
+      await putDoc(env, "daily_jobs", job.key + "-" + day, {
         key: job.key,
         day: day,
         at: job.time,
@@ -227,8 +240,12 @@ export async function runDailyJobs(env: any, event?: any): Promise<{ ran: string
         created_at: nowISO(),
       });
     } catch { /* لو فايربيس وقع، مش بنمنع التنفيذ */ }
-    if (result.ok) { ran.push(job.key); doneToday.add(id); }
+    if (result.ok) ran.push(job.key);
     else console.error("[daily] " + job.key + " failed: " + result.note + " · " + result.detail);
+  }
+  /* كتابة واحدة لمستند اليوم بعد أي تغيير */
+  if (changed) {
+    try { await putDoc(env, "daily_jobs", stateId, { ...state, day: day, updated_at: nowISO() }); } catch { /* مش حرج */ }
   }
   return { ran: ran, day: day };
 }
