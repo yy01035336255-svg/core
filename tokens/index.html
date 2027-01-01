@@ -198,5 +198,20 @@
   </main>
 
   <div class="toast" id="toast" hidden></div>
-  <script src="app.js?v=1.0.0"></script></body>
+  <script src="../shared/auth.js?v=4.20270101.3721"></script>
+<script>
+/* بوابة الدخول الموحّدة: نفس شاشة الجذر */
+(function () {
+  function boot() {
+    try {
+      if (!window.CoreAuth) return;
+      if (window.CoreAuth.isSignedIn && window.CoreAuth.isSignedIn()) return;
+      window.CoreAuth.wall({}).catch(function () {});
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+<script src="app.js?v=1.0.0"></script></body>
 </html>
