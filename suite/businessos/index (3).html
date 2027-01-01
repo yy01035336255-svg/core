@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1015">
+<title>BusinessOS — نظام تشغيل الأعمال</title>
+<link rel="stylesheet" href="../suite.css">
+<link rel="stylesheet" href="styles.css?v=r7">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">B</div>
+      <div>
+        <div class="bname">BusinessOS</div>
+        <div class="bsub">نظام تشغيل الأعمال</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nitem active" data-view="dash">لوحة التحكم</button>
+      <button class="nitem" data-view="sales">المبيعات</button>
+      <button class="nitem" data-view="purchases">المشتريات</button>
+      <button class="nitem" data-view="products">المنتجات والمخزون</button>
+      <button class="nitem" data-view="parties">العملاء والموردون</button>
+      <button class="nitem" data-view="expenses">المصروفات</button>
+      <button class="nitem" data-view="reports">التقارير</button>
+    </nav>
+    <div class="sidefoot">
+      <button class="ghost" id="btnBackup">نسخة احتياطية</button>
+      <button class="ghost" id="btnRestore">استعادة</button>
+      <input type="file" id="fileRestore" accept="application/json" hidden>
+      <div class="tiny">البيانات محفوظة على جهازك فقط</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <button class="menu" id="btnMenu" aria-label="القائمة">القائمة</button>
+      <h1 id="pageTitle">لوحة التحكم</h1>
+      <div class="topactions">
+        <button class="btn primary" id="btnQuick">+ عملية بيع</button>
+      </div>
+    </header>
+    <div id="view" class="view"></div>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet">
+    <div class="sheethead">
+      <h2 id="modalTitle">—</h2>
+      <button class="x" id="modalClose" aria-label="إغلاق">×</button>
+    </div>
+    <form id="modalForm" class="sheetbody"></form>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="app.js?v=r2"></script>
+<script src="../registry.js"></script>
+<script src="../chrome.js"></script>
+</body>
+</html>
