@@ -325,6 +325,14 @@ function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
   }
 
   /* الأرقام من السيرفر بتحكم الكروت التلاتة. لو مش مقروءة بنكتب «مش مقروء» مش صفر. */
+  /* مفيش استخدام لسه = حالة تالتة غير «مش مقروء» */
+  function emptyTiles(why){
+    window.__srvTiles = true;
+    ["t-today","t-month","t-all"].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent="مفيش استخدام"; });
+    var sub=document.getElementById("t-today-sub"); if(sub) sub.textContent=why || "مفيش استخدام لسه النهاردة";
+    var sub2=document.getElementById("t-month-sub"); if(sub2) sub2.textContent=why || "مفيش استخدام لسه الشهر ده";
+    var sub3=document.getElementById("t-all-sub"); if(sub3) sub3.textContent="لسه مفيش أي استخدام مسجّل";
+  }
   function unreadable(why){
     window.__srvTiles = true;
     ["t-today","t-month","t-all"].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent="مش مقروء"; });
@@ -356,15 +364,27 @@ function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
       if (res.status === 403) { fshow('<div class="empty">الأرقام دي للمالك بس.</div>', ""); unreadable("الأرقام دي للمالك بس"); return; }
       if (res.status === 404) { fshow('<div class="empty">العدّاد لسه مش مرفوع على السيرفر.</div>', ""); return; }
       if (!res.ok) { fshow('<div class="empty">السيرفر رجّع ' + res.status + '.</div>', ""); return; }
-      frender(await res.json());
+      var readsData = await res.json();
+      var daily = (readsData && readsData.daily) || null;
+      if (daily && daily.source === "empty") {
+        fshow('<div class="empty">مفيش استخدام لسه النهاردة — عدّاد فايربيس فاضي.</div>', "مفيش استخدام لسه");
+      } else if (daily && daily.source === "error") {
+        fshow('<div class="empty">مش مقروء — ' + fesc(daily.reason || "قراءة فايربيس فشلت") + '</div>', "مش مقروء");
+      } else {
+        frender(readsData);
+      }
       var tok = await ftokens();
-      if (tok && tok.today && tok.source !== "unreadable") {
-        setTiles(tok.today);
+      if (tok && tok.source === "firestore") {
+        if (tok.today) setTiles(tok.today); else emptyTiles("مفيش استخدام لسه النهاردة");
         if (tok.month_sum) { var m=document.getElementById("t-month"); if(m) m.textContent=fmt((Number(tok.month_sum.tin)||0)+(Number(tok.month_sum.tout)||0)); var ms=document.getElementById("t-month-sub"); if(ms) ms.textContent="توكن · "+fmt(tok.month_sum.req)+" طلب"; }
         if (tok.all) { var a=document.getElementById("t-all"); if(a) a.textContent=fmt((Number(tok.all.tin)||0)+(Number(tok.all.tout)||0)); var as=document.getElementById("t-all-sub"); if(as) as.textContent="توكن من إجمالي "+fmt(budgetValue()); }
-        if (note) note.textContent = "عدّاد التوكنز: " + (tok.source === "firestore" ? "من فايربيس" : "قراءة ناقصة");
+        if (note) note.textContent = "عدّاد التوكنز: من فايربيس";
+      } else if (tok && tok.source === "empty") {
+        emptyTiles("مفيش استخدام لسه النهاردة");
+        if (note) note.textContent = "مفيش استخدام مسجّل لسه";
       } else {
-        unreadable("عدّاد التوكنز مش مقروء من السيرفر");
+        unreadable("مش مقروء — " + ((tok && tok.reason) || "السيرفر مرجّعش أرقام"));
+        if (note) note.textContent = "مش مقروء — " + ((tok && tok.reason) || "قراءة فاشلة");
       }
     } catch (e) {
       fshow('<div class="empty">مش قادر أوصل للسيرفر — اتأكد من الإنترنت وجرّب تاني.</div>', "");
