@@ -415,10 +415,14 @@
     var n = norm(raw);
     if (!n) return null;
     if (OPEN_VERB.test(raw)) return { id: "open", subject: raw.replace(OPEN_VERB, "").trim() };
-    if (IMAGE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "image", subject: subjectOf(raw) };
-    if (/^(ارسم|ارسمي|ارسملي)/.test(n)) return { id: "image", subject: subjectOf(raw) };
-    if (SITE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "site", subject: subjectOf(raw) };
+    /* «اعمل صورة/لوجو …» = صورة فعلًا. لكن «برنامج يضيف صورة المنتج» = برنامج،
+       مش طلب توليد صورة (ده كان بيضيّع الطلب على أداة الصور). */
+    var imageObject = /(اعمل|اعملي|اعمللي|صمم|صممي|صمملي|ارسم|ارسمي|ارسملي|ولد|ولّد|هات)\s+(لي|لى|ليا)?\s*(صوره|صورة|لوجو|شعار|ايقونه|أيقونة|بوستر|تصميم|image|logo|poster)/.test(n);
+    if (imageObject) return { id: "image", subject: subjectOf(raw) };
     if (APP_WORD.test(n) && BUILD_VERB.test(n)) return { id: "app", subject: subjectOf(raw) };
+    if (SITE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "site", subject: subjectOf(raw) };
+    if (/^(ارسم|ارسمي|ارسملي)/.test(n)) return { id: "image", subject: subjectOf(raw) };
+    if (IMAGE_WORD.test(n) && BUILD_VERB.test(n)) return { id: "image", subject: subjectOf(raw) };
     return null;
   }
 
@@ -1753,10 +1757,13 @@
     var st = readState();
     st.artifact = html;
     st.builtBy = "chain:" + model;
+    /* نص التجربة بيتعرض في سطر واحد نضيف بدل ما يطلع جدول ملزوق في الشات */
+    testNote = String(testNote || "").replace(/\s+/g, " ").trim().slice(0, 80);
     writeState(st);
     notify();
 
     if (!passed) {
+      st.chainOutcome = "failed";
       pushArt(st, "جرّبت البرنامج " + CHAIN_MAX_ROUNDS + " مرات ولسه فيه عيب: " + lastWhy + "\n" +
         "مش هنشر حاجة مش شغالة. اللي عندي دلوقتي في «افتح المعاينة»، وأقدر أكمل عليها.");
       st.status = "paused";
@@ -1765,15 +1772,22 @@
       return st;
     }
 
-    /* ٤) نشر */
+    /* ٤) نشر — بندوس تاني لو السيرفر رفض لحظيًا بدل ما نرمي برنامج عدّى التجربة */
     say("٤) عدّى التجربة (" + String(testNote).slice(0, 90) + ") — بنشر…");
     var pub = await publishHtml(slugFor("app"), html);
+    var tries = 1;
+    while (!pub.ok && tries < 3) {
+      await new Promise(function (r) { setTimeout(r, 4000); });
+      tries += 1;
+      say("   النشر رفض (" + String(pub.reason).slice(0, 70) + ") — بحاول تاني (" + tries + " من 3)…");
+      pub = await publishHtml(slugFor("app"), html);
+    }
     st = readState();
     if (pub.ok) {
       var secs = Math.round((Date.now() - started) / 1000);
       pushArt(st, "البرنامج جاهز ومنشور — جملة واحدة بقت برنامج شغّال في " + secs + " ثانية:\n" + pub.url +
         "\n\nالخطة: " + feats.slice(0, 3).join(" · ") +
-        "\nالتجربة اللي عدّاها: " + String(testNote).slice(0, 90) +
+        "\nالتجربة اللي عدّاها: " + testNote +
         "\nالمسار: " + model + (round ? " · بعد " + round + " إصلاح" : " · من أول مرة") +
         "\n\nاللينك بيظهر في خلال دقيقة لـ٣ (على حسب طابور النشر). ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
       st.link = pub.url;
@@ -1783,7 +1797,9 @@
       notify();
       return st;
     }
-    pushArt(st, "بنيت البرنامج وعدّى التجربة، بس النشر رفض: " + pub.reason + "\nالملف في «افتح المعاينة» تحت.");
+    st.chainOutcome = "passed";
+    pushArt(st, "بنيت البرنامج وعدّى التجربة، بس النشر رفض بعد 3 محاولات: " + pub.reason +
+      "\nمش هبدّله ببرنامج تاني — الشغّال موجود في «افتح المعاينة» تحت، وأقدر أعيد النشر بعد شوية.");
     st.status = "paused";
     writeState(st);
     notify();
@@ -1896,7 +1912,7 @@
     /* مش من القوالب → السلسلة الكاملة: فكرة ← خطة ← كود ← تجربة ← إصلاح ← نشر */
     if (kind === "app") {
       var chained = await chainBuild(state, subject);
-      if (chained && chained.status === "finished") return chained;
+      if (chained && (chained.status === "finished" || chained.chainOutcome === "passed")) return chained;
       /* السلسلة ماعملتش برنامج شغّال → القوالب البنيوية المجرَّبة كخطة تانية */
       var specState = readState();
       var fallback = await buildFromSpec(specState, subject, true);
@@ -2793,3 +2809,5 @@
   setTimeout(syncComposeH, 400);
   render();
 })();
+
+/* chain v1.0.9: publish retry */
