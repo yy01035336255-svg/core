@@ -13,6 +13,9 @@
   var accent = prog ? prog.accent : "#111111";
   var planName = prog ? prog.plan.name : "";
 
+  var fit = document.createElement("style");
+  fit.textContent = "@media (max-width:560px){.sb-wide-only{display:none!important}.suite-bar .sb-name{max-width:96px;overflow:hidden;text-overflow:ellipsis}.suite-bar .sb-link{padding:4px 8px;font-size:12px}}";
+  document.head.appendChild(fit);
   document.documentElement.style.setProperty("--accent", accent);
   document.documentElement.style.setProperty("--accent-soft", accent + "14");
 
@@ -39,7 +42,9 @@
   bar.appendChild(p);
 
   var grow = document.createElement("span"); grow.className = "sb-grow"; bar.appendChild(grow);
-  bar.appendChild(a(base, "كل البرامج"));
+  var allLink = a(base, "كل البرامج");
+  allLink.className += " sb-wide-only";
+  bar.appendChild(allLink);
   bar.appendChild(a(base + "api/#" + slug, "الـAPI"));
   bar.appendChild(a(base + "../", "اللوحة", "sb-link dark"));
 
@@ -89,7 +94,9 @@
     b.className = "sb-link";
     b.style.cssText = "border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer";
     var s = authGet();
-    b.textContent = s && s.email ? s.email.split("@")[0] : "دخول";
+    var nm = s && s.email ? s.email.split("@")[0] : "";
+    if (nm && window.innerWidth < 560 && nm.length > 10) nm = nm.slice(0, 10) + "…";
+    b.textContent = nm || "دخول";
     b.onclick = function () { panel(); };
     return b;
   }
