@@ -1012,7 +1012,7 @@
       "١) pattern لازم يكون \"compute\" أو \"list\" أو \"unsupported\" لو الطلب مش من النوعين دول.\n" +
       "٢) compute: كل الحقول type=number ومعاها default رقمي، وexpr بمتغيرات الحقول وعمليات + - * / % وأقواس بس.\n" +
       "٣) list: أول حقل text (اسم العنصر)، ولو فيه مبلغ/سعر خليه number وحط \"amount\" بنفس الـid؛ لو مفيش مبالغ خلي amount فاضي \"\".\n" +
-      "٤) format: \"money\" (رقم بمنزلتين) أو \"number\". store: true لو المستخدم عايز البيانات تتحفظ.\n" +
+      "٤) format: \"money\" (رقم بمنزلتين) أو \"number\". store: true لو المستخدم عايز البيانات تتحفظ، وsearch: true لو طلب بحث/فلترة جوه القائمة.\n" +
       "٥) من ١ لـ٤ حقول. عربي في كل النصوص.";
   }
 
@@ -1061,6 +1061,7 @@
         format: fmt,
         suffix: suffix,
         store: spec.store !== false,
+        search: spec.search === true,
         note: note
       };
     }
@@ -1144,7 +1145,9 @@
       ".tot b{display:block;font-size:30px;margin-top:6px;direction:ltr}" +
       ".empty{text-align:center;color:#9ca3af;font-size:13px;margin:16px 0 0}" +
       ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}" +
-      ".clr{margin-top:10px;width:100%}";
+      ".clr{margin-top:10px;width:100%}" +
+      ".srch{margin-top:14px}" +
+      ".cnt{font-size:12px;color:#6b7280;text-align:center;margin:8px 0 0}";
 
     var body = ["<h1>" + spec.title + "</h1>"];
     spec.fields.forEach(function (f) {
@@ -1153,6 +1156,10 @@
         (f.type === "number" ? " inputmode='decimal'" : "") + " value=''>");
     });
     body.push("<button class='primary add' id='add'>إضافة</button>");
+    if (spec.search) {
+      body.push("<input class='srch' id='q' type='search' placeholder='ابحث…' aria-label='بحث'>");
+      body.push("<p class='cnt' id='cnt'></p>");
+    }
     body.push("<ul class='items' id='items'></ul>");
     body.push("<p class='empty' id='empty'>مفيش عناصر لسه</p>");
     if (spec.amount) body.push("<div class='tot'><span>" + spec.sumLabel + "</span><b id='tot'>—</b></div>");
@@ -1170,8 +1177,15 @@
       "function save(){ try { if (STORE) localStorage.setItem(KEY, JSON.stringify(rows)); } catch (e) {} }" +
       "function money(n){ if (FMT === 'money') return n.toFixed(2) + (SUF ? ' ' + SUF : '');" +
       "var r = Math.round(n * 10000) / 10000; return String(r) + (SUF ? ' ' + SUF : ''); }" +
+      "var Q = " + JSON.stringify(!!spec.search) + ";" +
+      "function vis(){ if (!Q) return rows.map(function (r, i) { return i; });" +
+      "var q = String((document.getElementById('q') || {}).value || '').trim();" +
+      "if (!q) return rows.map(function (r, i) { return i; });" +
+      "return rows.map(function (r, i) { return i; }).filter(function (i) {" +
+      "return IDS.some(function (id) { return String(rows[i].v[id] || '').indexOf(q) >= 0; }); }); }" +
       "function render(){ var ul = document.getElementById('items'); ul.innerHTML = '';" +
-      "rows.forEach(function (r, idx) { var li = document.createElement('li'); li.className = 'it';" +
+      "var shown = vis();" +
+      "shown.forEach(function (idx) { var r = rows[idx]; var li = document.createElement('li'); li.className = 'it';" +
       "var nm = document.createElement('span'); nm.className = 'nm';" +
       "nm.textContent = String(r.v[IDS[0]] || '—'); li.appendChild(nm);" +
       "if (AM) { var am = document.createElement('span'); am.className = 'am';" +
@@ -1180,8 +1194,10 @@
       "d.setAttribute('aria-label', 'حذف'); d.textContent = '×';" +
       "d.addEventListener('click', function () { rows.splice(idx, 1); save(); render(); });" +
       "li.appendChild(d); ul.appendChild(li); });" +
-      "document.getElementById('empty').style.display = rows.length ? 'none' : 'block';" +
-      "if (AM) { var t = 0; rows.forEach(function (r) { t += parseFloat(r.v[AM]) || 0; });" +
+      "document.getElementById('empty').style.display = shown.length ? 'none' : 'block';" +
+      "var cnt = document.getElementById('cnt');" +
+      "if (cnt) cnt.textContent = rows.length ? ('ظاهر ' + shown.length + ' من ' + rows.length) : '';" +
+      "if (AM) { var t = 0; shown.forEach(function (i) { t += parseFloat(rows[i].v[AM]) || 0; });" +
       "document.getElementById('tot').textContent = money(t); } }" +
       "function add(){ var v = {}, ok = false;" +
       "IDS.forEach(function (id) { var el = document.getElementById('in_' + id);" +
@@ -1191,6 +1207,7 @@
       "rows.push({ v: v, t: Date.now() }); save(); render();" +
       "IDS.forEach(function (id) { var el = document.getElementById('in_' + id); if (el) el.value = ''; }); }" +
       "document.getElementById('add').addEventListener('click', add);" +
+      "var qEl = document.getElementById('q'); if (qEl) qEl.addEventListener('input', render);" +
       "IDS.forEach(function (id) { var el = document.getElementById('in_' + id); if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } }); });" +
       "document.getElementById('clr').addEventListener('click', function () { if (!rows.length) return; rows = []; save(); render(); });" +
       "render();";
