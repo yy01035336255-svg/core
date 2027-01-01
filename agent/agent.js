@@ -1008,12 +1008,16 @@
       "{\"pattern\":\"list\",\"title\":\"عنوان قصير\",\"fields\":[" +
       "{\"id\":\"name\",\"label\":\"الاسم\",\"type\":\"text\"},{\"id\":\"amount\",\"label\":\"المبلغ\",\"type\":\"number\"}]," +
       "\"amount\":\"amount\",\"sumLabel\":\"الإجمالي\",\"format\":\"money\",\"suffix\":\"ج.م\",\"store\":true,\"note\":\"سطر توضيحي\"}\n\n" +
+      "ج) نمط عدّاد/مؤقت:\n" +
+      "{\"pattern\":\"timer\",\"mode\":\"countdown\",\"preset\":300,\"title\":\"عنوان قصير\",\"note\":\"سطر توضيحي\"}\n" +
+      "(mode: \"countdown\" لو بيعد تنازلي من وقت، \"stopwatch\" لو بيعد تصاعدي)\n\n" +
       "قواعد:\n" +
-      "١) pattern لازم يكون \"compute\" أو \"list\" أو \"unsupported\" لو الطلب مش من النوعين دول.\n" +
+      "١) pattern لازم يكون \"compute\" أو \"list\" أو \"timer\" أو \"unsupported\" لو الطلب مش من الأنواع دي.\n" +
       "٢) compute: كل الحقول type=number ومعاها default رقمي، وexpr بمتغيرات الحقول وعمليات + - * / % وأقواس بس.\n" +
       "٣) list: أول حقل text (اسم العنصر)، ولو فيه مبلغ/سعر خليه number وحط \"amount\" بنفس الـid؛ لو مفيش مبالغ خلي amount فاضي \"\".\n" +
       "٤) format: \"money\" (رقم بمنزلتين) أو \"number\". store: true لو المستخدم عايز البيانات تتحفظ، وsearch: true لو طلب بحث/فلترة جوه القائمة.\n" +
-      "٥) من ١ لـ٤ حقول. عربي في كل النصوص.";
+      "٥) من ١ لـ٤ حقول. عربي في كل النصوص.\n" +
+      "٦) timer: preset بالثواني (رقم صحيح 1..86400)، ومفيش fields.";
   }
 
   function jsonOf(text) {
@@ -1026,7 +1030,7 @@
   function cleanSpec(spec) {
     if (!spec || typeof spec !== "object") return null;
     var pat = String(spec.pattern || "");
-    if (pat !== "compute" && pat !== "list") {
+    if (pat !== "compute" && pat !== "list" && pat !== "timer") {
       return { pattern: "unsupported", reason: String(spec.reason || "الطلب مش من الأنماط المدعومة") };
     }
     var fields = Array.isArray(spec.fields) ? spec.fields.slice(0, 4) : [];
@@ -1043,11 +1047,22 @@
         def: String(f.default == null ? (type === "number" ? "0" : "") : f.default).slice(0, 30)
       });
     });
-    if (!clean.length) return null;
     var title = String(spec.title || "برنامج").slice(0, 40);
     var fmt = String(spec.format || "number") === "money" ? "money" : "number";
     var suffix = String(spec.suffix || "").slice(0, 12);
     var note = String(spec.note || "").slice(0, 120);
+    if (pat === "timer") {
+      var preset0 = parseInt(spec.preset, 10);
+      if (!isFinite(preset0) || preset0 <= 0 || preset0 > 86400) preset0 = 300;
+      return {
+        pattern: "timer",
+        title: title,
+        mode: String(spec.mode || "") === "stopwatch" ? "stopwatch" : "countdown",
+        preset: preset0,
+        note: note
+      };
+    }
+    if (!clean.length) return null;
     if (pat === "list") {
       var amount = String(spec.amount || "").replace(/[^A-Za-z0-9_]/g, "");
       var hasAmount = false;
@@ -1126,6 +1141,75 @@
     var h = 5381;
     for (var i = 0; i < sig.length; i += 1) h = ((h * 33) ^ sig.charCodeAt(i)) >>> 0;
     return h.toString(36);
+  }
+
+  /* تنسيق وقت للعرض الابتدائي (وقت البناء) */
+  function fmtClock(ms) {
+    if (ms < 0) ms = 0;
+    var d = Math.floor(ms / 100) / 10;
+    var m = Math.floor(d / 60);
+    var s = d - m * 60;
+    return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+  }
+
+  /* نمط عدّاد/مؤقت: البناء والسلوك من هنا، الموديل بيوصف النوع والمدة بس */
+  function timerAppHtml(spec) {
+    var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
+      "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
+      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      ".clock{margin-top:6px;background:#f8f9fb;border-radius:20px;padding:22px 14px;text-align:center}" +
+      ".clock b{display:block;font-size:44px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}" +
+      ".clock span{font-size:13px;color:#6b7280}" +
+      ".row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}" +
+      ".row2{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}" +
+      ".done{color:#b42318;font-weight:800}" +
+      ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
+
+    var isDown = spec.mode === "countdown";
+    var body = ["<h1>" + spec.title + "</h1>"];
+    if (isDown) {
+      body.push("<label for='in_min'>المدة (دقايق)</label><input id='in_min' type='number' inputmode='numeric' value='" +
+        Math.round(spec.preset / 60) + "'>");
+    }
+    body.push("<div class='clock'><b id='disp'>" + (isDown ? fmtClock(spec.preset * 1000) : "00:00.0") + "</b>" +
+      "<span id='st'>" + (isDown ? "جاهز" : "جاهز") + "</span></div>");
+    body.push("<div class='row'><button class='primary' id='go'>" + (isDown ? "ابدأ" : "ابدأ") + "</button>" +
+      "<button class='ghost' id='stop'>إيقاف</button></div>");
+    body.push("<div class='row2'><button class='ghost' id='reset'>تصفير</button></div>");
+    if (spec.note) body.push("<p class='note'>" + spec.note + "</p>");
+
+    var js = "var DOWN = " + JSON.stringify(isDown) + ";" +
+      "var PRESET = " + spec.preset + ";" +
+      "var t0 = 0, acc = 0, tick = null, running = false;" +
+      "function fmtClock(ms){ if (ms < 0) ms = 0; var d = Math.floor(ms / 100) / 10;" +
+      "var m = Math.floor(d / 60); var s = d - m * 60;" +
+      "return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }" +
+      "function totalMs(){ return acc + (running ? (Date.now() - t0) : 0); }" +
+      "function shown(){ if (DOWN) return Math.max(0, targetMs() - totalMs()); return totalMs(); }" +
+      "function targetMs(){ var el = document.getElementById('in_min');" +
+      "var mins = el ? parseFloat(el.value) : PRESET / 60; if (!isFinite(mins) || mins <= 0) mins = PRESET / 60;" +
+      "return Math.round(mins * 60000); }" +
+      "function paint(){ document.getElementById('disp').textContent = fmtClock(shown());" +
+      "if (DOWN && shown() <= 0) { document.getElementById('st').textContent = 'خلص الوقت';" +
+      "document.getElementById('st').className = 'done'; } }" +
+      "function stop(){ if (!running) return; acc += Date.now() - t0; running = false;" +
+      "if (tick) { clearInterval(tick); tick = null; }" +
+      "var fin = DOWN && shown() <= 0;" +
+      "document.getElementById('st').textContent = fin ? 'خلص الوقت' : 'متوقف';" +
+      "document.getElementById('st').className = fin ? 'done' : ''; }" +
+      "function start(){ if (running) return; if (DOWN && shown() <= 0) acc = 0;" +
+      "running = true; t0 = Date.now();" +
+      "document.getElementById('st').textContent = DOWN ? 'بيعد' : 'شغال'; document.getElementById('st').className = '';" +
+      "tick = setInterval(function () { paint(); if (DOWN && shown() <= 0) stop(); }, 100); paint(); }" +
+      "function reset(){ stop(); acc = 0; running = false;" +
+      "document.getElementById('st').textContent = 'جاهز'; document.getElementById('st').className = ''; paint(); }" +
+      "document.getElementById('go').addEventListener('click', start);" +
+      "document.getElementById('stop').addEventListener('click', stop);" +
+      "document.getElementById('reset').addEventListener('click', reset);" +
+      "var mi = document.getElementById('in_min'); if (mi) mi.addEventListener('input', function () { if (!running) { acc = 0; paint(); } });" +
+      "paint();";
+
+    return shell(spec.title, css, body.join(""), js);
   }
 
   /* نمط قائمة إضافة/حذف: الموديل بيوصف الحقول بس، والبناء والسلوك من هنا */
@@ -1235,7 +1319,8 @@
       state.status = "paused";
       return state;
     }
-    var html = spec.pattern === "list" ? listHtml(spec) : computeHtml(spec);
+    var html = spec.pattern === "list" ? listHtml(spec) :
+      (spec.pattern === "timer" ? timerAppHtml(spec) : computeHtml(spec));
     state.artifact = html;
     writeState(state);
     notify();
@@ -1247,7 +1332,8 @@
     var pub = await publishHtml(slugFor("app", { id: "custom-" + hsh.toString(36) }), html);
     state = readState();
     if (pub.ok) {
-      pushArt(state, "البرنامج جاهز ومنشور (نمط: " + (spec.pattern === "list" ? "قائمة إضافة/حذف" : "إدخال ← حساب ← نتيجة") + "):\n" + pub.url +
+      pushArt(state, "البرنامج جاهز ومنشور (نمط: " + (spec.pattern === "list" ? "قائمة إضافة/حذف" :
+        (spec.pattern === "timer" ? "عدّاد/مؤقت" : "إدخال ← حساب ← نتيجة")) + "):\n" + pub.url +
         "\n\nبيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
       state.link = pub.url;
       state.status = "finished";
