@@ -203,7 +203,7 @@
 
     /* ---------- لوحة الخطة والتنفيذ ---------- */
     var planBox = el("div");
-    planBox.style.cssText = "background:#fff;border:1px solid #EEE0B8;border-radius:12px;padding:12px;margin-bottom:12px;min-width:0;max-width:100%;box-sizing:border-box";
+    planBox.style.cssText = "background:#fff;border:1px solid #d8d4c8;border-radius:12px;padding:12px;margin-bottom:12px;min-width:0;max-width:100%;box-sizing:border-box";
     var planTitle = el("div", null, "خطّط أمرك بجملة واحدة");
     planTitle.style.cssText = "font-size:13.5px;font-weight:700;color:#2B2617;margin-bottom:6px";
     planBox.appendChild(planTitle);
@@ -211,7 +211,7 @@
     var sent = el("textarea");
     sent.rows = 2;
     sent.placeholder = "مثال: ابعت رسالة لمحمد على الواتس «الاجتماع الساعة 5»";
-    sent.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid #EEE0B8;background:#fff;color:#2B2617;font-size:13px;resize:vertical";
+    sent.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;border:1px solid #d8d4c8;background:#fff;color:#2B2617;font-size:13px;resize:vertical";
     planBox.appendChild(sent);
 
     var prow = el("div");
@@ -222,7 +222,7 @@
     var bStop = el("button", null, "وقف");
     bPlan.type = bRun.type = bEdit.type = bStop.type = "button";
     bPlan.style.cssText = bRun.style.cssText = "padding:8px 14px;border-radius:10px;background:#2B2617;color:#fff;border:0;font-size:12.5px;font-weight:700;cursor:pointer";
-    bEdit.style.cssText = bStop.style.cssText = "padding:8px 14px;border-radius:10px;background:#FFF6D6;color:#2B2617;border:1px solid #EEE0B8;font-size:12.5px;font-weight:700;cursor:pointer";
+    bEdit.style.cssText = bStop.style.cssText = "padding:8px 14px;border-radius:10px;background:#fff;color:#2B2617;border:1px solid #d8d4c8;font-size:12.5px;font-weight:700;cursor:pointer";
     bRun.style.display = "none";
     bEdit.style.display = "none";
     bStop.style.display = "none";
@@ -252,7 +252,7 @@
       stepsBox.innerHTML = "";
       run.steps.forEach(function (st, i) {
         var li = el("li");
-        li.style.cssText = "display:flex;align-items:center;gap:8px;justify-content:space-between;background:#fff;border:1px solid #EEE0B8;border-radius:10px;padding:7px 10px";
+        li.style.cssText = "display:flex;align-items:center;gap:8px;justify-content:space-between;background:#fff;border:1px solid #d8d4c8;border-radius:10px;padding:7px 10px";
         var left = el("div");
         left.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0";
         var num = el("span", null, String(i + 1));
@@ -404,7 +404,7 @@
 
     var refresh = el("button", null, "تحديث");
     refresh.type = "button";
-    refresh.style.cssText = "padding:10px 14px;border-radius:10px;background:#FFF6D6;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;cursor:pointer";
+    refresh.style.cssText = "padding:10px 14px;border-radius:10px;background:#fff;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;cursor:pointer";
     row2.appendChild(refresh);
 
     var msg = el("span", null, "");
@@ -413,7 +413,7 @@
     form.appendChild(row2);
 
     var adv = el("details");
-    adv.style.cssText = "border:1px solid #EEE0B8;border-radius:12px;background:#fff;padding:0;margin-bottom:12px";
+    adv.style.cssText = "border:1px solid #d8d4c8;border-radius:12px;background:#fff;padding:0;margin-bottom:12px";
     var advSum = el("summary", null, "متقدم: أمر يدوي");
     advSum.style.cssText = "cursor:pointer;padding:10px 12px;font-size:12.5px;font-weight:700;color:#2B2617;list-style:none";
     adv.appendChild(advSum);
@@ -475,7 +475,7 @@
         var sw = el("input");
         sw.type = "checkbox";
         sw.checked = d.confirm === true;
-        sw.style.cssText = "appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:999px;border:1px solid #EEE0B8;background:" + (sw.checked ? "#111" : "#E7E0CE") + ";cursor:pointer;transition:background .15s";
+        sw.style.cssText = "appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:999px;border:1px solid #d8d4c8;background:" + (sw.checked ? "#111" : "#E7E0CE") + ";cursor:pointer;transition:background .15s";
         sw.addEventListener("change", function () { sw.style.background = sw.checked ? "#111" : "#E7E0CE"; });
         var swTxt = el("span", null, "اسمح بالتنفيذ");
         swWrap.appendChild(sw); swWrap.appendChild(swTxt);
@@ -539,7 +539,7 @@
         if (r.status === "pending") {
           var x = el("button", null, "إلغاء");
           x.type = "button";
-          x.style.cssText = "padding:4px 8px;font-size:11px;background:#FFF6D6;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;border-radius:8px;cursor:pointer";
+          x.style.cssText = "padding:4px 8px;font-size:11px;background:#fff;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;border-radius:8px;cursor:pointer";
           x.addEventListener("click", function () {
             cancel(r.id).then(function () { return reload(); }, function () {});
           });
