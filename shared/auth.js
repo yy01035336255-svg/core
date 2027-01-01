@@ -390,12 +390,12 @@
       var bar = d.createElement("div");
       bar.id = "core-demo-bar";
       bar.setAttribute("dir", "rtl");
-      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#111;color:#fff;font:700 13px system-ui,Tahoma,sans-serif;padding:8px 12px;box-sizing:border-box";
-      bar.innerHTML = '<span>وضع تجربة — الدخول متوقف مؤقتًا</span>'
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between;background:#111;color:#fff;font:700 12px system-ui,Tahoma,sans-serif;padding:6px 10px;box-sizing:border-box";
+      bar.innerHTML = '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">وضع تجربة — الدخول متوقف مؤقتًا</span>'
         + '<span id="core-demo-left" hidden style="padding:2px 8px;border-radius:8px;background:#fff;color:#111;font-weight:800"></span>'
-        + '<button type="button" id="core-demo-tools" style="min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #fff;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer">الأدوات</button>'
-        + '<span id="core-demo-msg" hidden style="flex:1;text-align:center;color:#ffd7d2;font-weight:700"></span>'
-        + '<button type="button" id="core-demo-exit" style="min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #fff;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer">رجّع الدخول</button>';
+        + '<button type="button" id="core-demo-tools" style="flex:0 0 auto;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid #fff;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap">الأدوات</button>'
+        + '<span id="core-demo-msg" hidden style="flex:1 0 100%;order:9;text-align:center;color:#ffd7d2;font-weight:700;line-height:1.35"></span>'
+        + '<button type="button" id="core-demo-exit" style="flex:0 0 auto;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid #fff;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap">رجّع الدخول</button>';
       d.body.appendChild(bar);
       d.body.style.paddingTop = (parseInt(getComputedStyle(d.body).paddingTop, 10) || 0) + 40 + "px";
       d.getElementById("core-demo-exit").addEventListener("click", function () { endDemo(); });
