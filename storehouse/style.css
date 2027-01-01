@@ -16,7 +16,7 @@
   --line-2: #e6e2d6;
   --yellow: #1c1c1c;
   --yellow-soft: #fff;
-  --yellow-line: #EBD9A4;
+  --yellow-line: #fff;
   --radius: 14px;
   --tap: 48px;
 }
@@ -374,7 +374,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 .btn--confirm:active,
-.btn--go:active { background: #FFF3D0; }
+.btn--go:active { background: #fff; }
 
 /* إلغاء وتراجع: أبيض */
 .btn--ghost {
