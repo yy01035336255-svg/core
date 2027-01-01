@@ -563,7 +563,7 @@
   /* ---------------- حفظ كصورة ---------------- */
 
   var FONT = '"Segoe UI",Tahoma,"Noto Kufi Arabic","Cairo",sans-serif';
-  var INK = '#171614', INK2 = '#5C5A54', LINE = '#EBE4D2', YELLOW = '#FFC400', YELLOW_SOFT = '#FFF6D6';
+  var INK = '#171614', INK2 = '#5C5A54', LINE = '#EBE4D2', YELLOW = '#fff', YELLOW_SOFT = '#fff';
 
   function font(size, weight) { return (weight || 600) + ' ' + size + 'px ' + FONT; }
 
