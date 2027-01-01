@@ -57,6 +57,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
     private volatile boolean cancelled = false;
     private Thread channelThread;
     private boolean channelRegistered = false;
+    private int pollCount = 0;
 
     public static AssistantAccessibilityService get() {
         return instance;
@@ -606,9 +607,9 @@ public class AssistantAccessibilityService extends AccessibilityService {
         }
         stopChip = new TextView(this);
         stopChip.setText("إيقاف");
-        stopChip.setTextSize(13);
+        stopChip.setTextSize(16);
         stopChip.setTextColor(0xFFFFFFFF);
-        stopChip.setPadding(dp(12), dp(6), dp(12), dp(6));
+        stopChip.setPadding(dp(22), dp(10), dp(22), dp(10));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFFB71C1C);
         bg.setCornerRadius(dp(18));
@@ -622,11 +623,13 @@ public class AssistantAccessibilityService extends AccessibilityService {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         stopParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        stopParams.y = dp(60);
+        stopParams.y = dp(48);
         try {
             windowManager.addView(stopChip, stopParams);
+            Log.i(TAG, "POINTER stop chip shown y=" + stopParams.y);
         } catch (Exception e) {
             stopChip = null;
+            Log.i(TAG, "POINTER stop chip failed " + e.getClass().getSimpleName());
         }
     }
 
@@ -724,7 +727,8 @@ public class AssistantAccessibilityService extends AccessibilityService {
                         channelRegistered = AgentChannel.register(this);
                     }
                     if (channelRegistered) {
-                        org.json.JSONObject command = AgentChannel.poll(this);
+                        pollCount++;
+                        org.json.JSONObject command = AgentChannel.poll(this, pollCount % 12 == 1);
                         if (command != null) {
                             runRemote(command);
                         }

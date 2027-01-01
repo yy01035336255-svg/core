@@ -118,7 +118,7 @@ shot 3-read
 open_app_screen
 tap_id chipA
 sleep 2
-adb shell input tap 540 200 >/dev/null 2>&1
+adb shell input tap 540 180 >/dev/null 2>&1
 echo "pressed the stop chip while the command was running"
 sleep 8
 shot 9-stop-button

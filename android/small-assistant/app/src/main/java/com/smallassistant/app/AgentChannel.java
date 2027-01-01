@@ -114,11 +114,13 @@ public final class AgentChannel {
     }
 
     /** One command or null. */
-    public static JSONObject poll(Context c) {
+    public static JSONObject poll(Context c, boolean loud) {
         try {
             JSONObject body = new JSONObject();
             JSONObject reply = call(c, "/a11y/poll", body);
-            Log.i(TAG, "CHANNEL poll ok");
+            if (loud) {
+                Log.i(TAG, "CHANNEL poll ok");
+            }
             return reply.optJSONObject("command");
         } catch (Exception e) {
             Log.i(TAG, "CHANNEL poll failed " + e.getMessage());
