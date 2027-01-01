@@ -4,4 +4,23 @@
 <nav id="side"></nav><main id="main">جار التحقق من الصلاحية…</main><dialog id="dlg"></dialog><div id="msg" role="status"></div>
 <script src="cloud.js?v=4"></script>
 <script src="backend.js?v=4"></script>
-<script src="adapter.js?v=4"></script><script src="admin.js?v=4"></script><script src="cert.js?v=4"></script><script src="admin-more.js?v=4"></script></body></html>
+<script src="adapter.js?v=4"></script><script src="admin.js?v=4"></script><script src="cert.js?v=4"></script><script src="admin-more.js?v=4"></script><script>
+/* رسائل تحقق عربية بدل رسائل المتصفح الإنجليزية */
+(function(){
+  function msg(el){
+    var t=(el.type||'').toLowerCase();
+    if(el.validity && el.validity.valueMissing) return 'الخانة دي مطلوبة.';
+    if(t==='email') return 'اكتب إيميل صحيح.';
+    if(t==='password') return 'الباسورد قصير — ٦ حروف على الأقل.';
+    if(el.validity && el.validity.tooShort) return 'البيانات قصيرة — زوّد شوية.';
+    return 'البيانات دي مش مظبوطة.';
+  }
+  document.addEventListener('invalid', function(e){
+    var el=e.target; if(!el||!el.setCustomValidity) return;
+    el.setCustomValidity(msg(el));
+  }, true);
+  document.addEventListener('input', function(e){ if(e.target&&e.target.setCustomValidity) e.target.setCustomValidity(''); }, true);
+  document.addEventListener('change', function(e){ if(e.target&&e.target.setCustomValidity) e.target.setCustomValidity(''); }, true);
+})();
+</script>
+</body></html>
