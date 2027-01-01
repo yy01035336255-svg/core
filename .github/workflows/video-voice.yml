@@ -1,0 +1,71 @@
+name: video-voice
+# فيديو MP4 بصوت مصري — من غير أي مفتاح.
+#   شرائح HTML → صور PNG (Chrome) → صوت لكل شريحة (edge-tts، أصوات ar-EG)
+#   → ffmpeg بيركّب MP4 بصوت AAC → بينشر على video/render/<slug>.mp4
+# الأصوات: ar-EG-ShakirNeural (راجل) · ar-EG-SalmaNeural (ست)
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "عنوان الفيديو"
+        required: true
+      slides:
+        description: 'الشرائح كـJSON: [{"title":"...","sub":"..."}]'
+        required: true
+      slug:
+        description: "اسم الملف (حروف إنجليزي وأرقام)"
+        required: true
+      voice:
+        description: "الصوت (افتراضي ar-EG-ShakirNeural)"
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: video-render
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: أدوات
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-ui-core
+          pip install --quiet edge-tts
+          npm i --no-audit --no-fund puppeteer@23
+      - name: الشرائح من الـJSON
+        env:
+          SLIDES: ${{ inputs.slides }}
+          TITLE: ${{ inputs.title }}
+        run: node client-kit/video/make-slides.mjs
+      - name: صوت + MP4
+        env:
+          SLIDES: ${{ inputs.slides }}
+          TITLE: ${{ inputs.title }}
+          VOICE: ${{ inputs.voice || 'ar-EG-ShakirNeural' }}
+          SLUG: ${{ inputs.slug }}
+          OUT: video/render/${{ inputs.slug }}.mp4
+        run: |
+          set -e
+          mkdir -p video/render
+          python3 video/render_voice.py
+          ls -l "video/render/${SLUG}.mp4"
+      - name: نشر الملف في المستودع
+        env:
+          SLUG: ${{ inputs.slug }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          set -e
+          git config user.name "core-video-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add "video/render/$SLUG.mp4"
+          git commit -m "video-voice: $SLUG — $TITLE" || echo "مفيش تغيير"
+          git push
