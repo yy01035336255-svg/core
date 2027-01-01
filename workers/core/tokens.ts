@@ -17,6 +17,7 @@
    • الإلغاء فوري: أي توكن أو إذن ملغي بيترفض في النداء اللي بعده.
    ============================================================ */
 
+import { addTokenUsage } from "../_shared/usage-tokens.ts";
 import { fsJson, docToRow } from "../_shared/firebase.ts";
 import { putDoc, queryEq, nowISO, docIdOf, patchFields } from "../_shared/db.ts";
 import { json, preflight, readJson } from "../_shared/http.ts";
@@ -859,6 +860,8 @@ export async function recordUsage(
   } catch {
     /* تسجيل الاستهلاك مش حرج للنداء نفسه */
   }
+  /* عدّاد التوكنز اليومي: بيتجمّع في الذاكرة والـcron بيكتبه في فايربيس */
+  addTokenUsage(pick.provider, info.charsIn, info.charsOut, info.ok);
 
   if (pick.kind === "platform") return;
   try {
