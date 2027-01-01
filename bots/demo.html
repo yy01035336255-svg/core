@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<title>صفحة تجريبية — البوت شغّال فيها</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#fffdf7;--line:#f0e9d8;--accent:#facc15;--ink:#111}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.8;
+  font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
+header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header b{font-size:1rem}
+header a{margin-inline-start:auto;font-size:.76rem;font-weight:800;text-decoration:none;
+  border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px}
+main{max-width:720px;margin:0 auto;padding:18px 16px 90px}
+h1{font-size:1.3rem;margin:0 0 6px}
+p.sub{color:#555;font-size:.86rem;margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.card b{display:block;font-size:.92rem}
+.card span{font-size:.8rem;color:#555}
+.tag{display:inline-block;font-size:.68rem;font-weight:800;background:#ecfdf3;color:#0f7a3d;
+  border:1px solid #bbf7d0;border-radius:999px;padding:3px 10px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <b>حلواني النخلة</b>
+  <a href="index.html">رجوع لأدوات البوت</a>
+</header>
+<main>
+  <span class="tag">صفحة تجريبية — زي أي موقع عميل</span>
+  <h1>حلواني النخلة</h1>
+  <p class="sub">دي صفحة تجريبية بس، عشان تشوف البوت وهو شغّال على موقع من برّه المنصة. دوس على زرار المحادثة تحت على الشمال واسأل: «بكام الكيلو؟» أو «التوصيل بياخد قد إيه؟».</p>
+  <div class="card"><b>بقلاوة بالكيلو</b><span>١٤٠ جنيه — تحضير طازة كل يوم</span></div>
+  <div class="card"><b>علبة مشكل صغيرة</b><span>٤٥ جنيه — مناسبة للزيارة</span></div>
+  <div class="card"><b>توصيل</b><span>من ساعة لتلاتة · مجانًا فوق ٣٠٠ جنيه</span></div>
+</main>
+
+<script>
+  /* معاينة من صفحة الأدوات: الإعدادات بتيجي في الرابط (#الكود) */
+  try {
+    var code = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (code) {
+      var s = code.replace(/-/g, "+").replace(/_/g, "/");
+      var pad = s.length % 4 === 0 ? "" : "=".repeat(4 - (s.length % 4));
+      var bin = atob(s + pad);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      window.BOT_DEMO_CONFIG = JSON.parse(new TextDecoder().decode(bytes));
+    }
+  } catch (e) {}
+</script>
+<script src="widget.js?v=1" data-bot="eyJ2IjoxLCJuYW1lIjoi2KjZiNiqINit2YTZiNin2YbZiiDYp9mE2YbYrtmE2KkiLCJncmVldGluZyI6Itij2YfZhNin2Ysg2KjZitmDINmB2Yog2K3ZhNmI2KfZhtmKINin2YTZhtiu2YTYqSEg2KfYs9ij2YQg2LnZhiDYp9mE2KPYs9i52KfYsSDYo9mIINin2YTYqtmI2LXZitmELiIsImZhbGxiYWNrIjoi2YXYtCDYudmG2K_ZiiDYpdis2KfYqNipINmE2YTYs9ik2KfZhCDYr9mHIOKAlCDZg9mE2ZHZhdmG2Kcg2LnZhNmJIDAxMDAwMDAwMDAwLiIsImVudHJpZXMiOlt7InEiOiLYpdiy2KfZiiDYo9i52YXZhCDYo9mI2LHYr9ix2J8iLCJhIjoi2YXZhiDYtdmB2K3YqSDYp9mE2YXZhtiq2KzYp9iqOiDYp9iu2KrYp9ixINin2YTZhNmKINi52KfZitiy2YfYjCDYttmK2YHZhyDZhNmE2LPZhNip2Iwg2YjYp9io2LnYqiDYp9mE2KPZiNix2K_YsS4g2KfZhNiq2YjYtdmK2YQg2aLZoCDYrNmG2YrZhy4iLCJrZXlzIjpbItin2YjYsdiv2LEiLCLYt9mE2KgiLCLYp9i02KrYsdmKIl19LHsicSI6Itin2YTYs9i52LEg2YPYp9mF2J8iLCJhIjoi2KfZhNmD2YrZhNmIINmF2YYg2aHZpNmgINis2YbZitmH2Iwg2YjYp9mE2LnZhNio2Kkg2KfZhNi12LrZitix2Kkg2aTZpSDYrNmG2YrZhy4iLCJrZXlzIjpbItiz2LnYsSIsItio2YPYp9mFIiwi2KfYs9i52KfYsSIsItmD2YrZhNmIIl19LHsicSI6Itin2YTYqtmI2LXZitmEINio2YrYp9iu2K8g2YLYryDYpdmK2YfYnyIsImEiOiLZhdmGINiz2KfYudipINmE2KrZhNin2KrYqSDYrdiz2Kgg2KfZhNmF2YbYt9mC2KnYjCDZiNmF2KzYp9mG2YvYpyDZgdmI2YIg2aPZoNmgINis2YbZitmHLiIsImtleXMiOlsi2KrZiNi12YrZhCIsIti02K3ZhiIsItmF2K_YqSJdfV19"></script>
+</body>
+</html>
