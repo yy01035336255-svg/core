@@ -233,7 +233,7 @@
       healthEl.innerHTML = "";
       var signedIn = !!session();
       healthEl.appendChild(healthRow("الحساب", signedIn ? "داخل" : "مش داخل", signedIn ? "ok" : "warn", signedIn ? "" : "سجّل من الإعدادات"));
-      healthEl.appendChild(healthRow("سوبابيز", report.db, report.db === "متصل" ? "ok" : "bad"));
+      healthEl.appendChild(healthRow("قاعدة البيانات (فايربيز)", signedIn ? report.db : "محتاج تسجيل دخول", !signedIn ? "warn" : (report.db === "متصل" ? "ok" : "bad")));
       if (report.health) {
         if (report.health.source === "build") {
           /* الملف بيتولّد مع كل بناء: النسخة اللي فيه هي المنشورة وقت البناء،
