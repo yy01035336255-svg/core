@@ -955,7 +955,7 @@
   var APP_TEMPLATES = [
     { id: "expenses", re: /(مصاريف|مصروف|مصروفات|expense|spending|بصرف)/i, build: expensesHtml, label: "سجل مصاريف" },
     { id: "todos", re: /(مهام|مهمه|مهمة|قائمة مهام|todo|to-do|task)/i, build: todosHtml, label: "قائمة مهام" },
-    { id: "invoice", re: /(فاتورة|فاتوره|فاتور|خصم|ضريبة|ضريبه|نسبة|invoice|vat)/i, build: invoiceHtml, label: "حاسبة فاتورة" },
+    { id: "invoice", re: /(فاتورة|فاتوره|فاتور|invoice|vat)/i, build: invoiceHtml, label: "حاسبة فاتورة" },
     { id: "timer", re: /(مؤقت|موقت|عداد|stopwatch|timer|ساعة إيقاف|ساعه ايقاف|عدّاد)/i, build: timerHtml, label: "مؤقت وعداد" },
     { id: "converter", re: /(محول|تحويل|وحدات|converter|unit)/i, build: converterHtml, label: "محول وحدات" },
     { id: "calculator", re: /(حاسب|حاسبة|calculator|آلة حاسبة)/i, build: calculatorHtml, label: "حاسبة" }
@@ -1346,10 +1346,13 @@
 
   function templateFor(subject) {
     var t = String(subject || "");
+    var hit = null;
     for (var i = 0; i < APP_TEMPLATES.length; i += 1) {
-      if (APP_TEMPLATES[i].re.test(t)) return APP_TEMPLATES[i];
+      if (APP_TEMPLATES[i].re.test(t)) { hit = APP_TEMPLATES[i]; break; }
     }
-    return null;
+    /* طلب نسبة/بالمية مش آلة حاسبة عادية: يروح للمحرّك يبني حاسبة نسبة بجد */
+    if (hit && hit.id === "calculator" && /(نسب|بالمية|بالميه|percent|%)/i.test(t)) return null;
+    return hit;
   }
 
   /* اختبار تشغيل حقيقي: بنحمّل الصفحة في إطار معزول، بندوس ٧ + ٨ =، وبنسأل النتيجة.
