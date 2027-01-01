@@ -626,7 +626,12 @@ public class AssistantAccessibilityService extends AccessibilityService {
         stopParams.y = dp(48);
         try {
             windowManager.addView(stopChip, stopParams);
-            Log.i(TAG, "POINTER stop chip shown y=" + stopParams.y);
+            stopChip.post(() -> {
+                int[] at = new int[2];
+                stopChip.getLocationOnScreen(at);
+                Log.i(TAG, "POINTER stop chip at x=" + at[0] + ",y=" + at[1]
+                        + ",w=" + stopChip.getWidth() + ",h=" + stopChip.getHeight());
+            });
         } catch (Exception e) {
             stopChip = null;
             Log.i(TAG, "POINTER stop chip failed " + e.getClass().getSimpleName());
@@ -725,6 +730,10 @@ public class AssistantAccessibilityService extends AccessibilityService {
                 try {
                     if (!channelRegistered) {
                         channelRegistered = AgentChannel.register(this);
+                        if (!channelRegistered) {
+                            Thread.sleep(600000);
+                            continue;
+                        }
                     }
                     if (channelRegistered) {
                         pollCount++;

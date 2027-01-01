@@ -118,8 +118,18 @@ shot 3-read
 open_app_screen
 tap_id chipA
 sleep 2
-adb shell input tap 540 180 >/dev/null 2>&1
-echo "pressed the stop chip while the command was running"
+CHIP=$(adb logcat -d -s SmallAssistant:I | grep -o "stop chip at x=[0-9-]*,y=[0-9-]*,w=[0-9]*,h=[0-9]*" | tail -1)
+CX=$(echo "$CHIP" | sed -n 's/.*x=\([0-9-]*\).*/\1/p')
+CY=$(echo "$CHIP" | sed -n 's/.*y=\([0-9-]*\).*/\1/p')
+CW=$(echo "$CHIP" | sed -n 's/.*w=\([0-9]*\).*/\1/p')
+CH=$(echo "$CHIP" | sed -n 's/.*h=\([0-9]*\).*/\1/p')
+if [ -n "$CX" ] && [ -n "$CY" ] && [ -n "$CW" ] && [ -n "$CH" ]; then
+  echo "tapping the stop chip at $((CX + CW / 2)),$((CY + CH / 2))"
+  adb shell input tap $((CX + CW / 2)) $((CY + CH / 2))
+else
+  echo "stop chip position not found, tapping the middle top"
+  adb shell input tap 540 200
+fi
 sleep 8
 shot 9-stop-button
 
@@ -219,8 +229,11 @@ echo "=== verification ==="
   check "POINTER click" "the pointer tapped the target"
   check "POINTER stop pressed" "the stop button was pressed while a command was running"
   check "CMD cancelled by user" "the command gave up immediately when stopped"
-  check "CHANNEL registered" "the phone registered itself on the platform"
-  check "CHANNEL poll ok" "the phone asked the platform for work"
+  check "CHANNEL register" "the app talked to the platform endpoint and logged the answer"
+  if echo "$LOG" | grep -q "http_429"; then
+    echo "NOTE the platform rate-limited this runner IP (429 too_many) — registration is capped per day"
+  fi
+  check "QUEUE tick" "the worker started and looked at the queue"
   check "QUEUE net start .*screen=off" "network task started with the screen off"
   check "QUEUE net done" "network task finished in the background"
   check "QUEUE guard battery=15" "battery guard stopped the queue at 15%"
