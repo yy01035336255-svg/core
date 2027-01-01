@@ -282,9 +282,20 @@ public class CommandEngine {
         log.append("البرنامج اللي قدامي: ").append(runner.currentApp()).append('\n');
         reply(callback, log.toString().trim());
         Log.i(TAG, "CMD start: " + command);
+        AssistantAccessibilityService active = AssistantAccessibilityService.get();
+        if (active != null) {
+            active.beginSession();
+        }
 
         for (int i = 0; i < steps.size(); i++) {
             Step step = steps.get(i);
+            if (active != null && active.isCancelled()) {
+                log.append("وقفت بأمرك.").append('\n');
+                reply(callback, log.toString().trim());
+                active.endSession();
+                Log.i(TAG, "CMD cancelled by user");
+                return;
+            }
             if (LockState.isLocked(context)) {
                 log.append(LockState.lockedMessage());
                 reply(callback, log.toString().trim());
@@ -346,6 +357,9 @@ public class CommandEngine {
                 return;
             }
             sleepQuiet(400);
+        }
+        if (active != null) {
+            active.endSession();
         }
         Log.i(TAG, "CMD done: " + steps.size() + " steps");
     }

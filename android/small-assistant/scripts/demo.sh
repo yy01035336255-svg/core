@@ -114,6 +114,15 @@ tap_id chipC
 sleep 8
 shot 3-read
 
+# ------------------------------------------- 3b) the stop button cuts it off
+open_app_screen
+tap_id chipA
+sleep 2
+adb shell input tap 540 200 >/dev/null 2>&1
+echo "pressed the stop chip while the command was running"
+sleep 8
+shot 9-stop-button
+
 # ------------------------------------- 4) queue: net task with the screen off
 open_app_screen
 tap_id btnAddNet
@@ -206,6 +215,12 @@ echo "=== verification ==="
     echo "FAIL the app tapped its own text box instead of the other app"
     FAILED=1
   fi
+  check "POINTER move to=" "the pointer moved towards the target before tapping"
+  check "POINTER click" "the pointer tapped the target"
+  check "POINTER stop pressed" "the stop button was pressed while a command was running"
+  check "CMD cancelled by user" "the command gave up immediately when stopped"
+  check "CHANNEL registered" "the phone registered itself on the platform"
+  check "CHANNEL poll ok" "the phone asked the platform for work"
   check "QUEUE net start .*screen=off" "network task started with the screen off"
   check "QUEUE net done" "network task finished in the background"
   check "QUEUE guard battery=15" "battery guard stopped the queue at 15%"

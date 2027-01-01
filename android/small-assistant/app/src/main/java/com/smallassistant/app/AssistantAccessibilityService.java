@@ -1,6 +1,9 @@
 package com.smallassistant.app;
 
 import android.accessibilityservice.AccessibilityService;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.accessibilityservice.GestureDescription;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -8,12 +11,23 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.TextView;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.ArrayDeque;
@@ -21,6 +35,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The real muscle: it reads what is on screen (package, title, every label),
@@ -29,7 +45,18 @@ import java.util.Set;
  */
 public class AssistantAccessibilityService extends AccessibilityService {
 
+    private static final String TAG = "SmallAssistant";
     private static volatile AssistantAccessibilityService instance;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private WindowManager windowManager;
+    private CursorView cursor;
+    private WindowManager.LayoutParams cursorParams;
+    private TextView stopChip;
+    private WindowManager.LayoutParams stopParams;
+    private volatile boolean cancelled = false;
+    private Thread channelThread;
+    private boolean channelRegistered = false;
 
     public static AssistantAccessibilityService get() {
         return instance;
@@ -43,6 +70,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         instance = this;
+        startChannel();
     }
 
     private volatile String lastOtherPackage = "";
@@ -60,7 +88,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
             return;
         }
         if (!pkg.equals(lastOtherPackage)) {
-            Log.i("SmallAssistant", "SEE app=" + pkg);
+            Log.i(TAG, "SEE app=" + pkg);
         }
         lastOtherPackage = pkg;
     }
@@ -277,13 +305,13 @@ public class AssistantAccessibilityService extends AccessibilityService {
         if (best == null || bestScore < 40) {
             return null;
         }
-        AccessibilityNodeInfo clickable = clickableSelfOrAncestor(best);
-        if (clickable != null && clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-            return TextUtil.shorten(bestLabel, 40);
-        }
         Rect rect = new Rect();
         best.getBoundsInScreen(rect);
-        if (rect.width() > 0 && rect.height() > 0 && tap(rect.centerX(), rect.centerY())) {
+        if (rect.width() > 0 && rect.height() > 0 && pointAndClick(rect.centerX(), rect.centerY())) {
+            return TextUtil.shorten(bestLabel, 40);
+        }
+        AccessibilityNodeInfo clickable = clickableSelfOrAncestor(best);
+        if (clickable != null && clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
             return TextUtil.shorten(bestLabel, 40);
         }
         return null;
@@ -523,6 +551,246 @@ public class AssistantAccessibilityService extends AccessibilityService {
         String desc = node.getContentDescription() == null ? "" : node.getContentDescription().toString();
         String hint = node.getHintText() == null ? "" : node.getHintText().toString();
         return TextUtil.join(text, desc, hint);
+    }
+
+    // ------------------------------------------------------------- the pointer
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void ensureWindowManager() {
+        if (windowManager == null) {
+            windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        }
+    }
+
+    private void ensureCursor() {
+        ensureWindowManager();
+        if (cursor != null || windowManager == null) {
+            return;
+        }
+        int size = dp(34);
+        cursor = new CursorView(this);
+        cursorParams = new WindowManager.LayoutParams(size, size,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        cursorParams.gravity = Gravity.TOP | Gravity.START;
+        cursorParams.x = Math.round(getResources().getDisplayMetrics().widthPixels / 2f);
+        cursorParams.y = Math.round(getResources().getDisplayMetrics().heightPixels / 2f);
+        try {
+            windowManager.addView(cursor, cursorParams);
+        } catch (Exception e) {
+            cursor = null;
+        }
+    }
+
+    private void hideCursor() {
+        if (cursor != null && windowManager != null) {
+            try {
+                windowManager.removeView(cursor);
+            } catch (Exception ignored) {
+            }
+        }
+        cursor = null;
+    }
+
+    /** The stop chip: one tap and the running command gives up. */
+    private void showStopChip() {
+        ensureWindowManager();
+        if (stopChip != null || windowManager == null) {
+            return;
+        }
+        stopChip = new TextView(this);
+        stopChip.setText("إيقاف");
+        stopChip.setTextSize(13);
+        stopChip.setTextColor(0xFFFFFFFF);
+        stopChip.setPadding(dp(12), dp(6), dp(12), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFFB71C1C);
+        bg.setCornerRadius(dp(18));
+        stopChip.setBackground(bg);
+        stopChip.setOnClickListener(v -> cancelNow());
+        stopParams = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        stopParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        stopParams.y = dp(60);
+        try {
+            windowManager.addView(stopChip, stopParams);
+        } catch (Exception e) {
+            stopChip = null;
+        }
+    }
+
+    private void hideStopChip() {
+        if (stopChip != null && windowManager != null) {
+            try {
+                windowManager.removeView(stopChip);
+            } catch (Exception ignored) {
+            }
+        }
+        stopChip = null;
+    }
+
+    public void beginSession() {
+        cancelled = false;
+        mainHandler.post(this::showStopChip);
+    }
+
+    public void endSession() {
+        mainHandler.post(() -> {
+            hideStopChip();
+            hideCursor();
+        });
+    }
+
+    public void cancelNow() {
+        cancelled = true;
+        Log.i(TAG, "POINTER stop pressed");
+    }
+
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    /** Moves the pointer to the point, then taps it — the user sees it happen. */
+    public boolean pointAndClick(final float x, final float y) {
+        if (cancelled) {
+            return false;
+        }
+        final CountDownLatch moved = new CountDownLatch(1);
+        mainHandler.post(() -> {
+            ensureCursor();
+            if (cursor == null || cursorParams == null) {
+                moved.countDown();
+                return;
+            }
+            final float fromX = cursorParams.x;
+            final float fromY = cursorParams.y;
+            final float toX = x - cursor.getWidth() / 2f;
+            final float toY = y - cursor.getHeight() / 2f;
+            ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(420);
+            animator.setInterpolator(new DecelerateInterpolator());
+            animator.addUpdateListener(animation -> {
+                float f = (float) animation.getAnimatedValue();
+                cursorParams.x = Math.round(fromX + (toX - fromX) * f);
+                cursorParams.y = Math.round(fromY + (toY - fromY) * f);
+                try {
+                    windowManager.updateViewLayout(cursor, cursorParams);
+                } catch (Exception ignored) {
+                }
+            });
+            animator.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    moved.countDown();
+                }
+            });
+            animator.start();
+            Log.i(TAG, "POINTER move to=" + (int) x + "," + (int) y);
+        });
+        try {
+            moved.await(1500, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+        }
+        if (cancelled) {
+            Log.i(TAG, "POINTER cancelled before click");
+            return false;
+        }
+        boolean ok = tap(x, y);
+        Log.i(TAG, "POINTER click x=" + (int) x + " y=" + (int) y + " ok=" + ok);
+        return ok;
+    }
+
+    // ------------------------------------------------------- the platform line
+
+    private void startChannel() {
+        if (channelThread != null) {
+            return;
+        }
+        channelThread = new Thread(() -> {
+            while (true) {
+                try {
+                    if (!channelRegistered) {
+                        channelRegistered = AgentChannel.register(this);
+                    }
+                    if (channelRegistered) {
+                        org.json.JSONObject command = AgentChannel.poll(this);
+                        if (command != null) {
+                            runRemote(command);
+                        }
+                        Thread.sleep(5000);
+                    } else {
+                        Thread.sleep(15000);
+                    }
+                } catch (Throwable t) {
+                    Log.i(TAG, "CHANNEL loop " + t.getClass().getSimpleName());
+                    try {
+                        Thread.sleep(15000);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        });
+        channelThread.setDaemon(true);
+        channelThread.start();
+    }
+
+    /** A command that came from the panel: run it here and report the result back. */
+    private void runRemote(org.json.JSONObject command) {
+        String id = command.optString("id");
+        String action = command.optString("action");
+        org.json.JSONObject payload = command.optJSONObject("payload");
+        String arg = "";
+        if (payload != null) {
+            arg = payload.optString("text", payload.optString("app", payload.optString("command", "")));
+        }
+        Log.i(TAG, "CHANNEL cmd action=" + action + " arg=" + arg);
+        Runner runner = new Runner(this);
+        beginSession();
+        String text;
+        switch (action) {
+            case "open_app":
+                text = runner.openApp(arg);
+                break;
+            case "tap":
+                text = runner.tap(arg);
+                break;
+            case "type":
+                text = runner.type(arg);
+                break;
+            case "read_screen":
+                text = runner.read();
+                break;
+            case "back":
+                text = runner.back();
+                break;
+            case "scroll":
+                text = runner.scroll(true);
+                break;
+            case "swipe":
+                text = runner.scroll(true);
+                break;
+            case "screenshot":
+                text = "القراءة بس متاحة: " + runner.read();
+                break;
+            default:
+                text = "أمر مش معروف: " + action;
+                break;
+        }
+        endSession();
+        boolean ok = text != null && text.contains("✅");
+        Log.i(TAG, "CHANNEL result ok=" + ok + " " + TextUtil.shorten(text == null ? "" : text.replace('\n', ' '), 120));
+        AgentChannel.report(this, id, ok, text);
     }
 
     private static void sleepQuiet(long ms) {

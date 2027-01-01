@@ -208,6 +208,10 @@ public class Runner {
         String appBefore = svc.foregroundLabel();
         String before = svc.screenSignature();
         for (int attempt = 0; attempt < 3; attempt++) {
+            if (svc.isCancelled()) {
+                Log.i(TAG, "STEP tap cancelled");
+                return "وقفت بأمرك قبل ما أدوس على «" + phrase + "».";
+            }
             if (attempt == 2) {
                 svc.pressBack();
                 sleep(900);
