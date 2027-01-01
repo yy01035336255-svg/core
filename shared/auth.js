@@ -397,7 +397,7 @@
         + '<span id="core-demo-msg" hidden style="flex:1 0 100%;order:9;text-align:center;color:#ffd7d2;font-weight:700;line-height:1.35"></span>'
         + '<button type="button" id="core-demo-exit" style="flex:0 0 auto;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid #fff;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap">رجّع الدخول</button>';
       d.body.appendChild(bar);
-      d.body.style.paddingTop = (parseInt(getComputedStyle(d.body).paddingTop, 10) || 0) + 40 + "px";
+      d.body.style.paddingTop = (parseInt(getComputedStyle(d.body).paddingTop, 10) || 0) + (bar.offsetHeight || 40) + 8 + "px";
       d.getElementById("core-demo-exit").addEventListener("click", function () { endDemo(); });
       var meta = demoMeta();
       if (demoToken() && meta) setDemoLeft(meta.quota ? meta.quota.session : 20, 20);
