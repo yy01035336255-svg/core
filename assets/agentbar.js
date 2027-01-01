@@ -200,9 +200,15 @@
     };
   }
 
+  /* الأورب بيلزق في أقرب حرف (يمين/شمال) — ما يقفش في نص الشاشة (١/١/٢٠٢٧) */
+  function snapX(x) {
+    var v = vp();
+    return (x + ORB / 2) < (v.w / 2) ? EDGE : Math.max(EDGE, v.w - ORB - EDGE);
+  }
+
   function moveOrb(x, y, save) {
     if (!orbWrap) return;
-    var p = clampPos(x, y);
+    var p = clampPos(save ? snapX(x) : x, y);
     orbWrap.style.left = Math.round(p.x) + "px";
     orbWrap.style.top = Math.round(p.y) + "px";
     if (save) set(K_POS, JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y) }));
@@ -218,7 +224,7 @@
     if (!orbWrap) return null;
     var r = orbWrap.getBoundingClientRect();
     if (!r.width) return null;
-    var els = doc.querySelectorAll("button, a, input, select, textarea, [role=button]");
+    var els = doc.querySelectorAll("button, a, input, select, textarea, [role=button], p, h1, h2, h3, h4, li, small, b, em, label, td, th");
     for (var i = 0; i < els.length; i++) {
       var e = els[i];
       if (orbWrap.contains(e)) continue;
@@ -237,17 +243,22 @@
     try {
       var v = vp();
       var base = savedPos();
-      if (!base) base = { x: 16, y: v.h - ORB - 96 };
-      var p = clampPos(base.x, base.y);
-      var tries = 0;
-      while (tries < 8) {
-        orbWrap.style.left = Math.round(p.x) + "px";
-        orbWrap.style.top = Math.round(p.y) + "px";
-        if (!orbHits()) break;
-        var next = clampPos(p.x, p.y - (ORB + 20));
-        if (next.y === p.y) break;
-        p = next;
-        tries++;
+      if (!base) base = { x: EDGE, y: v.h - ORB - 96 };
+      var p = clampPos(snapX(base.x), base.y);
+      /* المكان المحفوظ لو واقع على محتوى → نبدأ من مكان افتراضي نضيف */
+      orbWrap.style.left = Math.round(p.x) + "px";
+      orbWrap.style.top = Math.round(p.y) + "px";
+      if (orbHits()) p = clampPos(snapX(base.x), v.h - ORB - 96);
+      var sides = [p.x, snapX(p.x < v.w / 2 ? v.w : 0)];
+      var found = false;
+      for (var si = 0; si < sides.length && !found; si++) {
+        for (var step = 0; step < 12; step++) {
+          var ty = clampPos(sides[si], p.y - step * (ORB + 16)).y;
+          orbWrap.style.left = Math.round(sides[si]) + "px";
+          orbWrap.style.top = Math.round(ty) + "px";
+          if (!orbHits()) { p = { x: sides[si], y: ty }; found = true; break; }
+          if (step > 0 && ty <= EDGE) break;
+        }
       }
       if (orbHits()) {
         orbWrap.style.left = Math.round(p.x) + "px";
@@ -265,9 +276,10 @@
     var p = savedPos();
     if (!p) {
       // الافتراضي تحت على الشمال — بعيد عن سايدبار البرامج اللي على اليمين
-      p = { x: 16, y: v.h - ORB - 96 };
+      p = { x: EDGE, y: v.h - ORB - 96 };
     }
-    moveOrb(p.x, p.y, false);
+    moveOrb(snapX(p.x), p.y, false);
+    avoidOrb();
     avoidOrb();
   }
 
