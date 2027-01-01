@@ -776,9 +776,9 @@
       var checkVersion = function () {
         var tag = root.document.querySelector('script[src*="?v="]') || root.document.querySelector('link[href*="?v="]');
         var mine = tag ? String(tag.src || tag.href || "") : "";
-        var mm = mine.match(/[?&]v=([0-9.]+)/);
+        var mm = mine.match(/[?&]v=(\d\.\d{8}\.\d+)/);
         var myv = mm ? mm[1] : "";
-        if (!myv) return;
+        if (!myv) return; /* مش إصدار بناء (ممكن يكون timestamp) — منقارنش */
         root.fetch(String(ASSET_BASE || "/") + "version.json?t=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.json(); })
           .then(function (j) {
