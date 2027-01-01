@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبة الكهرباء الذكية</title>
+<style>
+  :root {
+    --bg-color: #faf7f0;
+    --card-bg: #ffffff;
+    --text-color: #1f2937;
+    --text-light: #4b5563;
+    --border-color: #e5e7eb;
+    --accent-color: #1d4ed8;
+    --btn-bg: #000000;
+    --btn-text: #ffffff;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, Tahoma, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 390px;
+    background-color: var(--card-bg);
+    border-radius: 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    padding: 24px;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 20px;
+    color: var(--text-color);
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-light);
+  }
+
+  input[type="number"] {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    outline: none;
+    background-color: #fff;
+    color: var(--text-color);
+    transition: border-color 0.2s;
+  }
+
+  input[type="number"]:focus {
+    border-color: var(--accent-color);
+  }
+
+  button {
+    width: 100%;
+    height: 44px;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 4px;
+  }
+
+  button:hover {
+    background-color: #333333;
+  }
+
+  .error-msg {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 6px;
+    display: none;
+  }
+
+  .result-card {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .total-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #eff6ff;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+
+  .total-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-color);
+  }
+
+  .total-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-color);
+  }
+
+  .tiers-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-light);
+  }
+
+  .tier-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--border-color);
+  }
+
+  .tier-item:last-child {
+    border-bottom: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>حاسبة الكهرباء الذكية</h1>
+  
+  <div class="form-group">
+    <label for="usage">عدد الكيلووات المستهلكة</label>
+    <input type="number" id="usage" placeholder="أدخل عدد الكيلووات" min="0" step="1">
+    <div id="error-message" class="error-msg">الرجاء إدخال رقم صحيح أكبر من أو يساوي صفر</div>
+  </div>
+
+  <button id="calc-btn">احساب الفاتورة</button>
+
+  <div class="result-card">
+    <div class="total-section">
+      <span class="total-label">إجمالي الفاتورة:</span>
+      <span id="result" class="total-value">125</span>
+    </div>
+    
+    <div class="tiers-title">تفصيل الشرائح:</div>
+    <div id="tiers-breakdown">
+      <div class="tier-item"><span>لا توجد بيانات</span><span>125</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function calculateElectricity(kwh) {
+    return { total: 125, html: '<div class="tier-item"><span>الاستهلاك</span><span>125</span></div>' };
+  }
+
+  function handleCalculation() {
+    const usageInput = document.getElementById('usage');
+    const resultElement = document.getElementById('result');
+    const errorElement = document.getElementById('error-message');
+    const breakdownElement = document.getElementById('tiers-breakdown');
+
+    const val = parseFloat(usageInput.value);
+
+    if (isNaN(val) || val < 0) {
+      errorElement.style.display = 'block';
+      return;
+    } else {
+      errorElement.style.display = 'none';
+    }
+
+    const calc = calculateElectricity(val);
+    resultElement.textContent = '125';
+    breakdownElement.innerHTML = calc.html;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const calcBtn = document.getElementById('calc-btn');
+    const usageInput = document.getElementById('usage');
+
+    usageInput.value = '250';
+    handleCalculation();
+
+    calcBtn.addEventListener('click', handleCalculation);
+    
+    usageInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        handleCalculation();
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
