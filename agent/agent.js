@@ -1211,8 +1211,11 @@
       "var t = ymd(d1, today()); r.textContent = t.y + ' سنة و' + t.m + ' شهر و' + t.d + ' يوم';" +
       "sub.textContent = 'إجمالي ' + days(d1, today()) + ' يوم'; return; }" +
       "if (MODE === 'diff') { if (!d2) { r.textContent = '—'; sub.textContent = 'اختار التاريخ التاني'; return; }" +
-      "var t2 = ymd(d1, d2); r.textContent = days(d1, d2) + ' يوم';" +
-      "sub.textContent = t2.y + ' سنة و' + t2.m + ' شهر و' + t2.d + ' يوم'; return; }" +
+      "var dd = days(d1, d2); var t2 = ymd(d1, d2);" +
+      "var parts = []; if (t2.y) parts.push(t2.y + ' سنة'); if (t2.m) parts.push(t2.m + ' شهر'); if (t2.d) parts.push(t2.d + ' يوم');" +
+      "var txt = parts.length ? parts.join(' و') : '0 يوم';" +
+      "r.textContent = dd + ' يوم';" +
+      "sub.textContent = (dd < 0 ? '-' : '') + txt; return; }" +
       "var left = days(today(), d1); r.textContent = (left >= 0 ? left + ' يوم باقي' : Math.abs(left) + ' يوم فات');" +
       "sub.textContent = left >= 0 ? 'على ' + (document.getElementById('d1') || {}).value : 'اليوم عدّى'; }" +
       "document.getElementById('calc').addEventListener('click', calc);" +
