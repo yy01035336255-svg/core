@@ -2,7 +2,7 @@
   button{position:relative}
   button::after{content:"";position:absolute;inset:-7px -3px}
 
-  :root{--bg:var(--c-bg,#fffdf7);--ink:#15171A;--muted:#5C6470;--yellow:#FFD400;--line:#F0E6CC}
+  :root{--bg:var(--c-bg,#fffdf7);--ink:#15171A;--muted:#5C6470;--yellow:#111;--line:#F0E6CC}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
   main{max-width:520px;margin:0 auto;padding:40px 18px}

@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'medium', group: 'سوشيال ميديا', name: 'Medium — حسابي', icon: '●', color: '#111111',
+  id: 'medium', group: 'سوشيال ميديا', name: 'Medium — حسابي', icon: '●', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا بيانات حساب Medium والمقالات المنشورة.',
   inputs: 1, outputs: [{ id: 'main', label: 'الحساب' }], requiresKey: true,
   fields: [

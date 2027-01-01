@@ -5,7 +5,7 @@
    ============================================================ */
 :root{
   --my-bg:#fffdf7; --my-surface:#fffaeb; --my-ink:#111111; --my-muted:#6b6b6b;
-  --my-line:#f0e9d8; --my-accent:#111111; --my-accent-2:#facc15;
+  --my-line:#f0e9d8; --my-accent:#111111; --my-accent-2:#111;
   --my-danger:#b3261e; --my-warn:#a86a00; --my-ok:#111111;
   --my-radius:14px; --my-radius-sm:10px;
   --my-shadow:0 1px 2px rgba(16,33,29,.06),0 8px 24px rgba(16,33,29,.06);
@@ -14,7 +14,7 @@
 @media (prefers-color-scheme: dark){
   /* نفس الهوية الفاتحة في كل الأوضاع: أبيض دافي + أصفر فاتح، ومفيش أخضر */
   :root{ --my-bg:#fffdf7; --my-surface:#fffaeb; --my-ink:#111111; --my-muted:#6b6b6b;
-         --my-line:#f0e9d8; --my-accent:#111111; --my-accent-2:#facc15; }
+         --my-line:#f0e9d8; --my-accent:#111111; --my-accent-2:#111; }
 }
 *{box-sizing:border-box}
 /* البوابة القديمة كانت كلاس (.my-gate)، والجديدة id (#core-wall) — لازم نخفي
@@ -67,7 +67,7 @@ html.my-pending #core-wall{ visibility:visible !important; }
 .my-gate__msg{font-size:.8rem;margin:10px 0 0;min-height:1.2em;color:var(--my-muted)}
 .my-gate__msg--bad{color:var(--my-danger);font-weight:700}
 .my-gate__msg--ok{color:var(--my-ok);font-weight:700}
-.my-gate__hint{font-size:.74rem;color:#4b4b4b;margin:10px 0 0;line-height:1.6}  /* تباين ٣.٦:١ كان تحت الحد — بقى ٨.٤:١ (٣٠/١٢/٢٠٢٦) */
+.my-gate__hint{font-size:.74rem;color:var(--muted, #5a5850);margin:10px 0 0;line-height:1.6}  /* تباين ٣.٦:١ كان تحت الحد — بقى ٨.٤:١ (٣٠/١٢/٢٠٢٦) */
 
 .my-gate__social{display:grid;gap:8px;margin-top:10px}
 .my-gate__social .my-gate__btn{margin-top:0}
@@ -204,7 +204,7 @@ body{
 :root{
   --c-primary:#111111;        /* اللون الأساسي: الأزرار والعناوين */
   --c-primary-ink:#fffdf7;    /* النص فوق الأساسي */
-  --c-accent:#facc15;         /* الإبراز (أصفر الهوية) */
+  --c-accent:#111;         /* الإبراز (أصفر الهوية) */
   --c-bg:#fffdf7;             /* خلفية الصفحة */
   --c-surface:#fffaeb;        /* خلفية الكروت */
   --c-surface-2:#ffffff;      /* كارت فوق كارت */

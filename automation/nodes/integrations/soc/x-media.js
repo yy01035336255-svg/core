@@ -27,7 +27,7 @@ var node = {
  group: 'سوشيال ميديا',
  name: 'X — صورة/فيديو',
  icon: '🖼️',
- color: '#0f1419',
+ color: 'var(--ink, #1c1c1c)',
  description: 'ينشر تغريدة على X مع صورة أو فيديو (الوسيط بـ base64).',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

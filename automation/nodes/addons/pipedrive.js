@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'pipedrive', group: 'إنتاجية', name: 'Pipedrive — الديلز', icon: '○', color: '#1a1a1a',
+  id: 'pipedrive', group: 'إنتاجية', name: 'Pipedrive — الديلز', icon: '○', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا الديلز أو الأشخاص من Pipedrive.',
   inputs: 1, outputs: [{ id: 'main', label: 'السجلات' }], requiresKey: true,
   fields: [

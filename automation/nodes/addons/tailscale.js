@@ -5,7 +5,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'tailscale', group: 'سيرفرات', name: 'Tailscale — الأجهزة', icon: '⬢', color: '#242424',
+  id: 'tailscale', group: 'سيرفرات', name: 'Tailscale — الأجهزة', icon: '⬢', color: 'var(--ink, #1c1c1c)',
   description: 'بيجيب أجهزة الـtailnet وحالتها من Tailscale API.',
   inputs: 1, outputs: [{ id: 'main', label: 'الأجهزة' }], requiresKey: true,
   fields: [

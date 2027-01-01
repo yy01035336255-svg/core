@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'github-models', group: 'ذكاء اصطناعي', name: 'GitHub Models', icon: '🐙', color: '#24292F',
+  id: 'github-models', group: 'ذكاء اصطناعي', name: 'GitHub Models', icon: '🐙', color: 'var(--ink, #1c1c1c)',
   description: 'محادثة عبر GitHub Models.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'calcom', group: 'أتمتة', name: 'Cal.com', icon: '📅', color: '#292929',
+  id: 'calcom', group: 'أتمتة', name: 'Cal.com', icon: '📅', color: 'var(--ink, #1c1c1c)',
   description: 'يقرأ أنواع الحجز أو ينشئ حجزًا في Cal.com.', inputs: 1,
   outputs: [{ id: 'main', label: 'الناتج' }], requiresKey: true,
   fields: [

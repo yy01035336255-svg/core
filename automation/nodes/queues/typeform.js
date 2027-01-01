@@ -4,7 +4,7 @@
 import { ok, fail, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'typeform', group: 'أتمتة', name: 'Typeform', icon: '📝', color: '#262627',
+  id: 'typeform', group: 'أتمتة', name: 'Typeform', icon: '📝', color: 'var(--ink, #1c1c1c)',
   description: 'يقرأ ردود Typeform.', inputs: 1,
   outputs: [{ id: 'main', label: 'الردود' }], requiresKey: true,
   fields: [

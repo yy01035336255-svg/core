@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'drone', group: 'برمجة', name: 'Drone CI', icon: '◆', color: '#212121',
+  id: 'drone', group: 'برمجة', name: 'Drone CI', icon: '◆', color: 'var(--ink, #1c1c1c)',
   description: 'يسرد مستودعات Drone.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

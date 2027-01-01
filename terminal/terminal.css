@@ -32,7 +32,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .mark{
   width:38px; height:38px; border-radius:11px; flex:0 0 auto;
   display:grid; place-items:center; background:var(--accent); color:var(--accent-ink);
-  font-family:var(--mono); font-size:17px; font-weight:700; border:1px solid #facc15;
+  font-family:var(--mono); font-size:17px; font-weight:700; border:1px solid var(--accent, #111);
 }
 .brand__txt{min-width:0}
 .brand h1{margin:0; font-size:1rem; font-weight:800; letter-spacing:-.2px}
@@ -98,7 +98,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .send{
   flex:0 0 auto; width:36px; height:36px; border-radius:9px; display:grid; place-items:center;
   background:var(--accent); color:var(--accent-ink); font-size:1rem; font-weight:800;
-  border:1px solid #facc15;
+  border:1px solid var(--accent, #111);
 }
 .send:active{transform:scale(.96)}
 
@@ -112,7 +112,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .queuebar__txt{flex:1 1 auto}
 .queuebar button{
   padding:5px 12px; border-radius:999px; background:var(--surface);
-  border:1px solid #facc15; font-weight:800; font-size:.74rem;
+  border:1px solid var(--accent, #111); font-weight:800; font-size:.74rem;
 }
 
 /* ---------- أزرار سريعة ---------- */
@@ -146,7 +146,7 @@ button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
 .card ol{margin:4px 18px 8px; padding:0}
 .card a.go{
   display:inline-block; text-decoration:none; background:var(--accent); color:var(--accent-ink);
-  font-weight:800; padding:9px 15px; border-radius:9px; margin-top:2px; border:1px solid #facc15;
+  font-weight:800; padding:9px 15px; border-radius:9px; margin-top:2px; border:1px solid var(--accent, #111);
 }
 .card .meta{color:var(--muted); font-size:.72rem; margin-top:6px}
 .card .spin{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--accent-deep); margin-inline-end:6px}

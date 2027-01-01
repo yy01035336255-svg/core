@@ -3,7 +3,7 @@
   var LIMIT = "مجاني بلا حد · محلي";
 
   function page(title, body, color) {
-    return "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>" + title + "</title>\n<style>body{font-family:system-ui;margin:0;background:#f7f7f5;color:#16211d}header{background:" + (color || "#111111") + ";color:#fff;padding:16px}main{max-width:720px;margin:auto;padding:16px}</style>\n</head>\n<body>\n<header><h1>" + title + "</h1></header>\n<main>\n" + body + "\n</main>\n</body>\n</html>";
+    return "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>" + title + "</title>\n<style>body{font-family:system-ui;margin:0;background:#f7f7f5;color:var(--ink, #1c1c1c)}header{background:" + (color || "#111111") + ";color:#fff;padding:16px}main{max-width:720px;margin:auto;padding:16px}</style>\n</head>\n<body>\n<header><h1>" + title + "</h1></header>\n<main>\n" + body + "\n</main>\n</body>\n</html>";
   }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 

@@ -6,7 +6,7 @@ a::after{content:"";position:absolute;inset:-10px -4px}
 a.dl{position:relative}
 a.dl::after{content:"";position:absolute;inset:-6px -4px}
 
-  :root { --bg:var(--c-bg,#fffdf7); --card:var(--c-surface,#fffaeb); --card2:#ffffff; --line:var(--c-line,#f0e9d8); --txt:var(--c-primary,#111111); --muted:var(--c-muted,#6b6b6b); --ok:var(--c-primary,#111111); --accent:var(--c-accent,#facc15); }
+  :root { --bg:var(--c-bg,#fffdf7); --card:var(--c-surface,#fffaeb); --card2:#ffffff; --line:var(--c-line,#f0e9d8); --txt:var(--c-primary,#111111); --muted:var(--c-muted,#6b6b6b); --ok:var(--c-primary,#111111); --accent:var(--c-accent,#111); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; background:linear-gradient(180deg,var(--c-bg,#fffdf7),var(--c-bg,#fffdf7) 40%); color:var(--txt);
          font-family: "Noto Kufi Arabic", system-ui, Tahoma, sans-serif; line-height:1.8; }

@@ -11,7 +11,7 @@
   var SITES = [
     {
       id: "stock", dir: "stock", ar: "المخزون والبيع", en: "Inventory & Sales Mr Youssef",
-      role: "بضاعتك وأسعارها وموردينك وهامش ربحك.", color: "#111111", glyph: "box", live: true
+      role: "بضاعتك وأسعارها وموردينك وهامش ربحك.", color: "var(--ink, #1c1c1c)", glyph: "box", live: true
     },
     {
       id: "books", dir: "books", ar: "الحسابات", en: "Accounting Mr Youssef",
@@ -35,7 +35,7 @@
     },
     {
       id: "automation", dir: "automation", ar: "الأتمتة", en: "Automation Mr Youssef",
-      role: "حاجات بتشتغل لوحدها وأنت نايم.", color: "#111111", glyph: "gear", live: true
+      role: "حاجات بتشتغل لوحدها وأنت نايم.", color: "var(--ink, #1c1c1c)", glyph: "gear", live: true
     },
     {
       id: "files", dir: "files", ar: "الملفات", en: "Files & Docs Mr Youssef",

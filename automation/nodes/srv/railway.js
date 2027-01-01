@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'railway', group: 'سيرفرات', name: 'Railway', icon: '▦', color: '#0B0D0E',
+  id: 'railway', group: 'سيرفرات', name: 'Railway', icon: '▦', color: 'var(--ink, #1c1c1c)',
   description: 'ينفّذ استعلام GraphQL على Railway.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

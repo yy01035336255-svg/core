@@ -223,7 +223,7 @@
       var h = (d.val - (min < 0 ? min : 0)) / span * (H - padT - padB);
       var x = padL + i * bw + bw * 0.15;
       var y = H - padB - h;
-      ctx.fillStyle = i === 0 ? "#facc15" : "#111";
+      ctx.fillStyle = i === 0 ? "#111" : "#111";
       ctx.fillRect(x, y, bw * 0.7, Math.max(1, h));
       ctx.fillStyle = "#111";
       ctx.font = "700 11px 'Noto Kufi Arabic',Tahoma";

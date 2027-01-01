@@ -1,4 +1,4 @@
-:root{--line:#eee0b8;--ink:#2b2617;--muted:#7a7156;--gold:#facc15;--bg:#fffdf7}
+:root{--line:#eee0b8;--ink:#2b2617;--muted:#7a7156;--gold:#111;--bg:#fffdf7}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,sans-serif}
 .top{position:sticky;top:0;background:#fffdf7ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}

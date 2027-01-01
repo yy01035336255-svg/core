@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'tines', group: 'أتمتة', name: 'Tines (ويب هوك)', icon: '🦉', color: '#3D3D3D',
+  id: 'tines', group: 'أتمتة', name: 'Tines (ويب هوك)', icon: '🦉', color: 'var(--ink, #1c1c1c)',
   description: 'يشغّل story على Tines عبر Webhook.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

@@ -106,11 +106,11 @@
       "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View>" +
       "<w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->" +
       "<style>@page{size:A4;margin:18mm 16mm}" +
-      "body{font-family:'" + escapeHtml(font) + "',Tahoma,Arial;font-size:" + Number(size) + "pt;direction:" + dir + ";line-height:1.7;color:#111}" +
+      "body{font-family:'" + escapeHtml(font) + "',Tahoma,Arial;font-size:" + Number(size) + "pt;direction:" + dir + ";line-height:1.7;color:var(--ink, #1c1c1c)}" +
       "h1{font-size:22pt}h2{font-size:17pt}h3{font-size:14pt}" +
       "table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px 8px}" +
       "blockquote{border-" + (dir === "rtl" ? "right" : "left") + ":3px solid #ccc;margin:8px 0;padding-" +
-      (dir === "rtl" ? "right" : "left") + ":10px;color:#444}" +
+      (dir === "rtl" ? "right" : "left") + ":10px;color:var(--ink, #1c1c1c)}" +
       "</style></head><body dir='" + dir + "'>" + String(bodyHtml || "") + "</body></html>";
   }
 

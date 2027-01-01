@@ -25,7 +25,7 @@ var node = {
  group: 'بيانات',
  name: 'BigCommerce — متجر',
  icon: '🏬',
- color: '#121118',
+ color: 'var(--ink, #1c1c1c)',
  description: 'يقرأ ويضيف منتجات، ويقرأ الطلبات والعملاء من متجر BigCommerce.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

@@ -105,7 +105,7 @@
     box.innerHTML = '<div style="font-size:2rem">🔒</div>' +
       '<h1 style="font-size:1.1rem;margin:10px 0 6px">الشاشة دي مش من دورك</h1>' +
       '<p style="font-size:.9rem;line-height:1.9;margin:0 0 14px;color:#6b6350">دورك الحالي: <b>' + label(role) + '</b>. الشاشة «' + String(screen || "") + '» محتاجة دور أعلى. لو محتاجها، اطلب من الأدمن يغيّر دورك.</p>' +
-      '<a href="../hub/" style="display:inline-block;font-weight:800;text-decoration:none;color:#111;border:1px solid #111;border-radius:10px;padding:10px 16px">رجوع للمركز</a>';
+      '<a href="../hub/" style="display:inline-block;font-weight:800;text-decoration:none;color:var(--ink, #1c1c1c);border:1px solid #111;border-radius:10px;padding:10px 16px">رجوع للمركز</a>';
     (host || d.body).innerHTML = "";
     (host || d.body).appendChild(box);
   }

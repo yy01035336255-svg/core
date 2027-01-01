@@ -5,7 +5,7 @@
    ============================================================ */
 :root{
   --my-bg:#fffdf7; --my-surface:#fffaeb; --my-ink:#1b1a17; --my-muted:#6f6a5f;
-  --my-line:#ece7dc; --my-accent:#facc15; --my-accent-2:#ffd400; --my-accent-ink:#6b5200;
+  --my-line:#ece7dc; --my-accent:#111; --my-accent-2:#111; --my-accent-ink:#6b5200;
   --my-soft:#fffaeb; --my-danger:#b3261e; --my-warn:#8a5a00; --my-ok:#1f4fd8;
   --my-shadow:0 1px 2px rgba(60,48,10,.06),0 8px 24px rgba(60,48,10,.07);
   --ed-code-bg:#fffdf7;
@@ -23,7 +23,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-btn:active{transform:translateY(1px)}
 .ed-btn:disabled{opacity:.55;cursor:default}
 .ed-btn--ghost{background:transparent;color:var(--my-ink);border-color:#e6ddc4}
-.ed-btn--accent{background:#1b1a17;border-color:#1b1a17;border-inline-start:4px solid var(--my-accent);color:#fff}
+.ed-btn--accent{background:#1b1a17;border-color:var(--ink, #1c1c1c);border-inline-start:4px solid var(--my-accent);color:#fff}
 .ed-btn--ghost:hover{background:var(--my-soft);filter:none}
 .ed-btn--danger{background:transparent;color:var(--my-danger);border-color:#f3cfcc}
 .ed-btn--danger:hover{background:#fdeceb}
@@ -71,7 +71,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-cm{flex:1;min-height:0;background:var(--ed-code-bg);overflow:hidden;direction:ltr;text-align:left;position:relative}
 .ed-loading{display:grid;place-items:center;height:100%;color:var(--my-muted);font-size:.8rem;direction:rtl}
 .ed-cm.ed-plain{display:flex;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:13px;line-height:1.62}
-.ed-gutter{flex:0 0 auto;padding:10px 8px;text-align:right;color:#6b6862;background:#fff6d6;user-select:none;overflow:hidden;white-space:pre;font:inherit;border-left:1px solid var(--my-line);min-width:34px}
+.ed-gutter{flex:0 0 auto;padding:10px 8px;text-align:right;color:var(--muted, #5a5850);background:#fff6d6;user-select:none;overflow:hidden;white-space:pre;font:inherit;border-left:1px solid var(--my-line);min-width:34px}
 .ed-code-wrap{position:relative;flex:1;min-width:0;overflow:hidden;direction:ltr}
 .ed-hl,.ed-code{position:absolute;inset:0;margin:0;padding:10px 12px;font:inherit;line-height:inherit;white-space:pre;border:0;tab-size:2;-moz-tab-size:2}
 .ed-hl{pointer-events:none;color:var(--my-ink);overflow:hidden}
@@ -93,7 +93,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 /* ---------- Monaco ---------- */
 .ed-cm .monaco-editor{background:var(--ed-code-bg)}
 .ed-cm .monaco-editor .margin{background:#fff6d6}
-.ed-cm .monaco-editor .line-numbers{color:#6b6862}
+.ed-cm .monaco-editor .line-numbers{color:var(--muted, #5a5850)}
 .ed-cm .monaco-editor .current-line{border:0;background:#fffaeb}
 .ed-cm .monaco-editor .selected-text{background:#fff3c4}
 .ed-cm .monaco-editor .monaco-scrollable-element>.scrollbar>.slider{background:#e6ddc4}
@@ -119,7 +119,7 @@ body{margin:0;background:var(--my-bg);color:var(--my-ink);font-family:var(--my-f
 .ed-log--error{color:var(--my-danger)}
 .ed-log--warn{color:var(--my-warn)}
 .ed-log--ok{color:var(--my-ok)}
-.ed-log__t{color:#6b6862;margin-inline-end:6px}
+.ed-log__t{color:var(--muted, #5a5850);margin-inline-end:6px}
 
 /* ---------- شريط الحالة ---------- */
 .ed-statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 12px;font-size:.7rem;color:var(--my-muted);border-top:1px solid var(--my-line);background:var(--my-surface)}

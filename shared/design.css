@@ -1,0 +1,42 @@
+/* ═══ قاعدة التصميم الموحّدة للمنصة ═══
+   خلفية بيضاء · أزرار أبيض وأسود · لون نص واحد · لون مميز واحد لكل قسم.
+   مفيش أصفر (#facc15) في أي صفحة. */
+
+:root{
+  --ink:#1c1c1c;
+  --muted:#5a5850;
+  --line:#e6e2d6;
+  --surface:#fff;
+  --btn-bg:#111;
+  --btn-fg:#fff;
+  --accent:#1d4ed8;
+}
+
+html,body{background:#fff}
+body{color:var(--ink)}
+
+/* لون مميز واحد لكل قسم، حسب دوره */
+body[data-area="apps"]{--accent:#16a34a}
+body[data-area="agent"]{--accent:#6d28d9}
+body[data-area="files"]{--accent:#2563eb}
+body[data-area="usage"]{--accent:#0891b2}
+body[data-area="tools"]{--accent:#c2410c}
+body[data-area="devtools"]{--accent:#475569}
+body[data-area="hub"]{--accent:#0f766e}
+body[data-area="rules"]{--accent:#b91c1c}
+body[data-area="video"]{--accent:#be185d}
+body[data-area="health"]{--accent:#047857}
+body[data-area="home"]{--accent:#1d4ed8}
+
+/* شبكة أمان: أي أصفر متبقي في ستايل داخلي */
+[style*="facc15" i],[style*="250, 204, 21"],[style*="250,204,21"]{
+  background:#111 !important;color:#fff !important;border-color:var(--ink, #1c1c1c) !important}
+
+/* الأزرار: أبيض وأسود بس (الأساسي أسود، والثانوي أبيض بحد أسود) */
+.btn{background:#fff !important;color:var(--ink) !important;border:1px solid var(--ink) !important}
+.btn.primary,.btn.btn-apk,.btn-dark,.btn-primary{background:#111 !important;color:#fff !important;border-color:#111 !important}
+.btn.primary em,.btn.btn-apk em{color:#fff !important}
+.btn.ghost,.btn.btn-ghost{background:#fff !important;color:var(--ink) !important;border:1px solid var(--line) !important}
+
+/* اللينكات العادية بلون القسم المميز */
+a:not([class]){color:var(--accent)}

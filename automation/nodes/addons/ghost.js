@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, base, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'ghost', group: 'سوشيال ميديا', name: 'Ghost — المقالات', icon: '●', color: '#15171a',
+  id: 'ghost', group: 'سوشيال ميديا', name: 'Ghost — المقالات', icon: '●', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا مقالات Ghost من الـContent API.',
   inputs: 1, outputs: [{ id: 'main', label: 'المقالات' }], requiresKey: true,
   fields: [

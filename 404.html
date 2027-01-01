@@ -21,10 +21,11 @@
   .nf-btn--main{background:var(--my-accent,#111);color:#fff;border-color:var(--my-accent,#111)}
   .nf-links{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:.86rem}
   .nf-links a{color:var(--my-ink,#111);text-decoration:none;border-bottom:1px solid var(--my-line,#f0e9d8);padding-bottom:2px}
-  .nf-links a:hover{border-bottom-color:var(--my-accent-2,#facc15)}
+  .nf-links a:hover{border-bottom-color:var(--my-accent-2,var(--accent, #111))}
 </style>
+<link rel="stylesheet" href="shared/design.css">
 </head>
-<body>
+<body data-area="home">
 <main class="nf">
   <img class="nf-logo" src="/core/shared/logo.svg" alt="مستر يوسف" onerror="this.style.display='none'">
   <p class="nf-code">٤٠٤</p>

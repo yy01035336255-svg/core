@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'circleci', group: 'برمجة', name: 'CircleCI', icon: '◈', color: '#343434',
+  id: 'circleci', group: 'برمجة', name: 'CircleCI', icon: '◈', color: 'var(--ink, #1c1c1c)',
   description: 'يجيب حساب CircleCI.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

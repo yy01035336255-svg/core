@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'klaviyo', group: 'إنتاجية', name: 'Klaviyo — القوايم', icon: '○', color: '#1b1b1b',
+  id: 'klaviyo', group: 'إنتاجية', name: 'Klaviyo — القوايم', icon: '○', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا قوايم Klaviyo من الـAPI.',
   inputs: 1, outputs: [{ id: 'main', label: 'القوايم' }], requiresKey: true,
   fields: [

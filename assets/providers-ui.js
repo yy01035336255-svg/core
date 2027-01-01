@@ -415,7 +415,7 @@
     ".pv-mrow{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:12px;align-items:center}",
     ".pv-mrow code{font-size:11.5px;background:#f6f4ee;border-radius:6px;padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".pv-note-i{font-size:10.5px;color:var(--muted,#7b7669);display:block}",
-    ".pv-price{font-variant-numeric:tabular-nums;font-size:11.5px;color:#33302a;white-space:nowrap;direction:ltr;unicode-bidi:isolate}",
+    ".pv-price{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--ink, #1c1c1c);white-space:nowrap;direction:ltr;unicode-bidi:isolate}",
     ".pv-row{display:flex;gap:6px}",
     ".pv-row input{flex:1;min-width:0}",
     ".pv-links{display:flex;gap:10px;font-size:11.5px}",

@@ -7,7 +7,7 @@
 <title>صفحة تجريبية — البوت شغّال فيها</title>
 <link rel="icon" href="../icon-192.png">
 <style>
-:root{--bg:#fffdf7;--line:#f0e9d8;--accent:#facc15;--ink:#111}
+:root{--bg:#fffdf7;--line:#f0e9d8;--accent:#111;--ink:#111}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);line-height:1.8;
   font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
@@ -17,15 +17,16 @@ header a{margin-inline-start:auto;font-size:.76rem;font-weight:800;text-decorati
   border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px}
 main{max-width:720px;margin:0 auto;padding:18px 16px 90px}
 h1{font-size:1.3rem;margin:0 0 6px}
-p.sub{color:#555;font-size:.86rem;margin:0 0 16px}
+p.sub{color:var(--muted, #5a5850);font-size:.86rem;margin:0 0 16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .card b{display:block;font-size:.92rem}
-.card span{font-size:.8rem;color:#555}
+.card span{font-size:.8rem;color:var(--muted, #5a5850)}
 .tag{display:inline-block;font-size:.68rem;font-weight:800;background:#ecfdf3;color:#0f7a3d;
   border:1px solid #bbf7d0;border-radius:999px;padding:3px 10px;margin-bottom:10px}
 </style>
+<link rel="stylesheet" href="../shared/design.css">
 </head>
-<body>
+<body data-area="home">
 <header>
   <b>حلواني النخلة</b>
   <a href="index.html">رجوع لأدوات البوت</a>

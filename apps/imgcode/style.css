@@ -6,7 +6,7 @@
    ============================================================ */
 :root{
   --bg:#fffdf7; --card:#fffaeb; --ink:#141414; --muted:#6b6b70;
-  --line:#efe6d2; --accent:#facc15; --err:#a3271f; --err-soft:#fdeceb;
+  --line:#efe6d2; --accent:#111; --err:#a3271f; --err-soft:#fdeceb;
   --ok:#14532d; --radius:14px;
 }
 *{box-sizing:border-box}

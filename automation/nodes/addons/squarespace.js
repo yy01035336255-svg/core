@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'squarespace', group: 'سوشيال ميديا', name: 'Squarespace — المنتجات', icon: '●', color: '#111111',
+  id: 'squarespace', group: 'سوشيال ميديا', name: 'Squarespace — المنتجات', icon: '●', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا منتجات متجر Squarespace من الـCommerce API.',
   inputs: 1, outputs: [{ id: 'main', label: 'المنتجات' }], requiresKey: true,
   fields: [

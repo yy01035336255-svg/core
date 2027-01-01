@@ -422,7 +422,7 @@
       "position:fixed", "inset:0", "z-index:2147483000", "display:flex",
       "align-items:center", "justify-content:center", "padding:22px",
       "background:#fffdf7",
-      "font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif", "color:#2b2a26"
+      "font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif", "color:var(--ink, #1c1c1c)"
     ].join(";");
 
     var providers = (cfg.providers || []).filter(function (p) { return p === "google" || p === "github"; });
@@ -441,13 +441,13 @@
     box.innerHTML = '<div style="width:100%;max-width:420px;text-align:center">'
       + '<img src="' + ASSET_BASE + 'shared/logo.svg" alt="" style="width:76px;height:76px;margin-bottom:14px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))">'
       + '<h1 style="margin:0;font-size:27px;font-weight:800;letter-spacing:.2px">مستر يوسف</h1>'
-      + '<p style="margin:6px 0 26px;font-size:15px;color:#6b6b6b">لوحة التحكم — الدخول مطلوب</p>'
-      + '<div style="background:#fffaeb;border:1px solid #f0e9d8;border-top:3px solid #facc15;border-radius:20px;padding:18px 16px">'
+      + '<p style="margin:6px 0 26px;font-size:15px;color:var(--muted, #5a5850)">لوحة التحكم — الدخول مطلوب</p>'
+      + '<div style="background:#fffaeb;border:1px solid #f0e9d8;border-top:3px solid #111;border-radius:20px;padding:18px 16px">'
       + buttons
       + '<style>#core-wall-email::placeholder,#core-wall-pass::placeholder{color:#6f6a5c;opacity:1}</style>'
       + '<div style="margin-top:16px;text-align:right">'
-      + '<input id="core-wall-email" type="email" autocomplete="username" placeholder="الإيميل" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:#2b2a26;font:inherit;caret-color:#2b2a26">'
-      + '<input id="core-wall-pass" type="password" autocomplete="current-password" placeholder="الباسورد" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:#2b2a26;font:inherit;caret-color:#2b2a26">'
+      + '<input id="core-wall-email" type="email" autocomplete="username" placeholder="الإيميل" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
+      + '<input id="core-wall-pass" type="password" autocomplete="current-password" placeholder="الباسورد" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
       + '<button id="core-wall-go" type="button" style="width:100%;margin-top:10px;padding:14px 18px;border-radius:14px;border:0;background:#111111;color:#fff;font:inherit;font-weight:700;cursor:pointer">دخول بالإيميل</button>'
       + '</div>'
       + '<p id="core-wall-msg" style="margin:14px 0 0;font-size:13px;color:#a3271f;min-height:18px"></p>'

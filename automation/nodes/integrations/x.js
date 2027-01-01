@@ -18,7 +18,7 @@ var node = {
  group: 'سوشيال ميديا',
  name: 'X (تويتر)',
  icon: '🐦',
- color: '#0f1419',
+ color: 'var(--ink, #1c1c1c)',
  description: 'ينشر تغريدة على X، أو رد على تغريدة.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

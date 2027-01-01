@@ -18,7 +18,7 @@
   var STATUS = {
     pending: { text: "في الانتظار", color: "#A16207" },
     taken: { text: "وصل للجهاز", color: "#1D4ED8" },
-    done: { text: "خلص", color: "#15171A" },
+    done: { text: "خلص", color: "var(--ink, #1c1c1c)" },
     error: { text: "فشل", color: "#B91C1C" },
     canceled: { text: "ملغي", color: "#64748B" }
   };
@@ -365,7 +365,7 @@
 
     var sel = el("select");
     sel.setAttribute("aria-label", "نوع الأمر");
-    sel.style.cssText = "flex:1 1 140px;padding:9px 10px;border-radius:10px;background:#FFFAEB;color:#15171A;border:1px solid #F0E6CC;font-size:13px";
+    sel.style.cssText = "flex:1 1 140px;padding:9px 10px;border-radius:10px;background:#FFFAEB;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px";
     ACTIONS.forEach(function (a) {
       var o = el("option", null, a.label);
       o.value = a.id;
@@ -386,13 +386,13 @@
     var input = el("textarea");
     input.rows = 2;
     input.placeholder = "تفاصيل الأمر: نص للكتابة، أو اسم الحزمة، أو وصف العنصر المطلوب ضغطه";
-    input.style.cssText = "width:100%;padding:10px;border-radius:10px;background:#FFFAEB;color:#15171A;border:1px solid #F0E6CC;font-size:13px;resize:vertical";
+    input.style.cssText = "width:100%;padding:10px;border-radius:10px;background:#FFFAEB;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;resize:vertical";
     form.appendChild(input);
 
     var appIn = el("input");
     appIn.type = "text";
     appIn.placeholder = "اسم الحزمة (اختياري) — مثال: com.whatsapp";
-    appIn.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;background:#FFFAEB;color:#15171A;border:1px solid #F0E6CC;font-size:13px;direction:ltr;text-align:left";
+    appIn.style.cssText = "width:100%;padding:9px 10px;border-radius:10px;background:#FFFAEB;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;direction:ltr;text-align:left";
     form.appendChild(appIn);
 
     var row2 = el("div");
@@ -404,7 +404,7 @@
 
     var refresh = el("button", null, "تحديث");
     refresh.type = "button";
-    refresh.style.cssText = "padding:10px 14px;border-radius:10px;background:#FFF6D6;color:#15171A;border:1px solid #F0E6CC;font-size:13px;cursor:pointer";
+    refresh.style.cssText = "padding:10px 14px;border-radius:10px;background:#FFF6D6;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;font-size:13px;cursor:pointer";
     row2.appendChild(refresh);
 
     var msg = el("span", null, "");
@@ -431,7 +431,7 @@
     var devHead = el("div");
     devHead.style.cssText = "display:flex;align-items:center;gap:8px;margin:16px 0 6px";
     var devTitle = el("div", null, "الأجهزة والصلاحيات");
-    devTitle.style.cssText = "font-size:13.5px;font-weight:700;color:#15171A";
+    devTitle.style.cssText = "font-size:13.5px;font-weight:700;color:var(--ink, #1c1c1c)";
     devHead.appendChild(devTitle);
     host.appendChild(devHead);
 
@@ -465,18 +465,18 @@
         var nm = el("div");
         nm.style.cssText = "min-width:0;flex:1 1 auto";
         var t1 = el("div", null, d.name || d.label || id || "جهاز");
-        t1.style.cssText = "font-size:13px;font-weight:700;color:#15171A";
+        t1.style.cssText = "font-size:13px;font-weight:700;color:var(--ink, #1c1c1c)";
         var t2 = el("div", null, (id || "") + (d.last_seen ? " · " + clock(d.last_seen) : ""));
         t2.style.cssText = "font-size:11px;color:#5C6470;direction:ltr;text-align:right;overflow-wrap:anywhere;word-break:break-all";
         nm.appendChild(t1); nm.appendChild(t2);
         top.appendChild(nm);
         var swWrap = el("label");
-        swWrap.style.cssText = "display:flex;align-items:center;gap:8px;font-size:12px;color:#15171A;white-space:nowrap";
+        swWrap.style.cssText = "display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink, #1c1c1c);white-space:nowrap";
         var sw = el("input");
         sw.type = "checkbox";
         sw.checked = d.confirm === true;
-        sw.style.cssText = "appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:999px;border:1px solid #EEE0B8;background:" + (sw.checked ? "#FACC15" : "#E7E0CE") + ";cursor:pointer;transition:background .15s";
-        sw.addEventListener("change", function () { sw.style.background = sw.checked ? "#FACC15" : "#E7E0CE"; });
+        sw.style.cssText = "appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:999px;border:1px solid #EEE0B8;background:" + (sw.checked ? "#111" : "#E7E0CE") + ";cursor:pointer;transition:background .15s";
+        sw.addEventListener("change", function () { sw.style.background = sw.checked ? "#111" : "#E7E0CE"; });
         var swTxt = el("span", null, "اسمح بالتنفيذ");
         swWrap.appendChild(sw); swWrap.appendChild(swTxt);
         top.appendChild(swWrap);
@@ -486,7 +486,7 @@
         allow.type = "text";
         allow.value = Array.isArray(d.allowlist) ? d.allowlist.join(", ") : String(d.allowlist || "");
         allow.placeholder = "com.whatsapp, com.instagram.android";
-        allow.style.cssText = "width:100%;margin-top:8px;padding:7px 9px;border-radius:9px;border:1px solid #F0E6CC;background:#FFFAEF;color:#15171A;font-size:12px;direction:ltr;text-align:left";
+        allow.style.cssText = "width:100%;margin-top:8px;padding:7px 9px;border-radius:9px;border:1px solid #F0E6CC;background:#FFFAEF;color:var(--ink, #1c1c1c);font-size:12px;direction:ltr;text-align:left";
         card.appendChild(allow);
 
         var row = el("div");
@@ -527,7 +527,7 @@
         var left = el("div");
         left.style.cssText = "display:flex;flex-direction:column;gap:2px;min-width:0";
         var t = el("span", null, actionLabel(r.action) + (r.payload && (r.payload.text || r.payload.app || r.payload.target) ? " · " + (r.payload.text || r.payload.app || r.payload.target) : ""));
-        t.style.cssText = "font-size:12.5px;color:#15171A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+        t.style.cssText = "font-size:12.5px;color:var(--ink, #1c1c1c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
         var sub = el("span", null, clock(r.created_at) + (r.status === "done" && r.result && r.result.text ? " · " + String(r.result.text).slice(0, 60) : ""));
         sub.style.cssText = "font-size:11px;color:#5C6470;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
         left.appendChild(t);
@@ -539,7 +539,7 @@
         if (r.status === "pending") {
           var x = el("button", null, "إلغاء");
           x.type = "button";
-          x.style.cssText = "padding:4px 8px;font-size:11px;background:#FFF6D6;color:#15171A;border:1px solid #F0E6CC;border-radius:8px;cursor:pointer";
+          x.style.cssText = "padding:4px 8px;font-size:11px;background:#FFF6D6;color:var(--ink, #1c1c1c);border:1px solid #F0E6CC;border-radius:8px;cursor:pointer";
           x.addEventListener("click", function () {
             cancel(r.id).then(function () { return reload(); }, function () {});
           });
@@ -628,11 +628,11 @@
 
   function cardShell() {
     var wrap = el("div", "ac-a11y-card");
-    wrap.style.cssText = "background:#FFFAEB;border:1px solid #F0E6CC;border-right:5px solid #FACC15;border-radius:14px;padding:16px;margin:16px auto;max-width:760px;text-align:right;direction:rtl";
+    wrap.style.cssText = "background:#FFFAEB;border:1px solid #F0E6CC;border-right:5px solid #111;border-radius:14px;padding:16px;margin:16px auto;max-width:760px;text-align:right;direction:rtl";
     var head = el("div");
     head.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:6px";
     var h = el("h3", null, "قناة أوامر الوصولية");
-    h.style.cssText = "margin:0;font-size:17px;color:#15171A";
+    h.style.cssText = "margin:0;font-size:17px;color:var(--ink, #1c1c1c)";
     head.appendChild(h);
     wrap.appendChild(head);
     var note = el("p", null, "أوامر بتروح للتابلت على Firestore — بسر الجهاز، والمتصفح عمره ما بيشوف السر.");

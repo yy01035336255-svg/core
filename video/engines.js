@@ -16,8 +16,8 @@
 
   /* ألوان الهوية: أبيض دافي وأسود وأصفر — مفيش أخضر */
   var THEMES = [
-    { bg: "#111111", ink: "#fffdf7", soft: "#facc15", accent: "#facc15" },
-    { bg: "#fffdf7", ink: "#111111", soft: "#facc15", accent: "#111111" },
+    { bg: "#111111", ink: "#fffdf7", soft: "#111", accent: "#111" },
+    { bg: "#fffdf7", ink: "#111111", soft: "#111", accent: "#111111" },
     { bg: "#14213d", ink: "#ffffff", soft: "#fca311", accent: "#fca311" },
     { bg: "#2b2d42", ink: "#edf2f4", soft: "#ef233c", accent: "#8d99ae" },
     { bg: "#f4f1de", ink: "#3d405b", soft: "#e07a5f", accent: "#3d405b" }

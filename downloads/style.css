@@ -1,6 +1,6 @@
 :root{
     --bg:var(--c-bg,#fffdf7); --surface:var(--c-surface,#fffaeb); --ink:var(--c-primary,#111111); --muted:var(--c-muted,#6b6b6b);
-    --line:var(--c-line,#f0e9d8); --line2:#e3d9bf; --yellow:var(--c-accent,#facc15); --ysoft:#fff6d6;
+    --line:var(--c-line,#f0e9d8); --line2:#e3d9bf; --yellow:var(--c-accent,#111); --ysoft:#fff6d6;
     --font:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -54,10 +54,10 @@
   .app__meta span{font-size:.68rem;font-weight:700;color:#4a4436;background:#fff;border:1px solid var(--line);
     border-radius:999px;padding:2px 8px;white-space:nowrap}
   .btn{display:block;width:100%;margin:10px 0 0;text-align:center;text-decoration:none;
-    background:var(--yellow);color:#111;font-weight:900;font-size:.88rem;
+    background:var(--yellow);color:var(--ink, #1c1c1c);font-weight:900;font-size:.88rem;
     border-radius:11px;padding:11px 10px;border:1px solid #e6b800}
   .btn:active{transform:scale(.99)}
-  .btn.ghost{background:#fff;border-color:var(--line2);color:#111}
+  .btn.ghost{background:#fff;border-color:var(--line2);color:var(--ink, #1c1c1c)}
   .btn.off{background:#f4f1e8;border-color:var(--line2);color:#7a7466;font-weight:800}
 
   /* ---------- دقيقة فحص ---------- */
@@ -86,7 +86,7 @@
   .open b{font-weight:900}
 
   footer{max-width:760px;margin:0 auto;padding:6px 14px 34px;text-align:center;color:var(--muted);font-size:.74rem}
-  footer a{color:#111;font-weight:700}
+  footer a{color:var(--ink, #1c1c1c);font-weight:700}
   @media (max-width:400px){
     body{font-size:14.5px}
     .head h1{font-size:1.12rem}

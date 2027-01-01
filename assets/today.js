@@ -103,7 +103,7 @@
 
     line("مبيعات: " + money(s.sales) + " ج.م في " + money(s.salesCount) + " فاتورة" + (s.deferred ? " (كاش " + money(s.cash) + " · آجل " + money(s.deferred) + ")" : ""));
     line("مصاريف: " + money(s.spend) + " ج.م");
-    line("الصافي: " + money(s.net) + " ج.م", s.net < 0 ? "var(--my-danger,#dc2626)" : "var(--my-accent,#facc15)");
+    line("الصافي: " + money(s.net) + " ج.م", s.net < 0 ? "var(--my-danger,#dc2626)" : "var(--my-accent,#111)");
     if (s.lowCount) line("قرب يخلص:"+ s.lowNames.join("،") + (s.lowCount > s.lowNames.length ?"وكمان"+ money(s.lowCount - s.lowNames.length) :""),"var(--my-danger,#dc2626)");
     if (s.tasksCount) line("مهام النهاردة:"+ s.tasks.join("،"));
     if (!s.salesCount && !s.spend && !s.lowCount && !s.tasksCount) line("لسه مفيش حركة النهاردة — أول فاتورة أو مصروف هيظهروا هنا.");

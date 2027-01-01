@@ -1875,7 +1875,7 @@
           var h = m.hist && m.hist[u] ? m.hist[u] : { ok: 0, all: 0, last: null, ms: 0, state: "" };
           var chip = h.state === "up" ? "وصل" : (h.state === "down" ? "مش راد" : "لسه");
           return '<tr><td><b dir="ltr" style="font-size:.72rem">' + esc(u.replace(/^https?:\/\//, "")) + '</b></td>' +
-            '<td><span class="dv-chip" style="background:' + (h.state === "up" ? "color-mix(in srgb,#111111 16%,transparent);color:#111111" : (h.state === "down" ? "color-mix(in srgb,#b91c1c 16%,transparent);color:#b91c1c" : "")) + '">' + chip + '</span></td>' +
+            '<td><span class="dv-chip" style="background:' + (h.state === "up" ? "color-mix(in srgb,#111111 16%,transparent);color:var(--ink, #1c1c1c)" : (h.state === "down" ? "color-mix(in srgb,#b91c1c 16%,transparent);color:#b91c1c" : "")) + '">' + chip + '</span></td>' +
             '<td>' + (h.ms ? money(h.ms) + " مللي" : "—") + '</td><td>' + fmtTime(h.last) + '</td><td>' + money(h.ok) + "/" + money(h.all) + '</td></tr>';
         }).join("") + '</tbody></table></div>';
     }

@@ -3,7 +3,7 @@
 :root{
   --bg:var(--c-bg,#fffdf7); --panel:var(--c-surface-2,#ffffff); --ink:var(--c-ink,#111111);
   --muted:var(--c-muted,#6b6b6b);
-  --line:var(--c-line,#f0e9d8); --yellow:var(--c-accent,#facc15); --yellow-2:#e0b013;
+  --line:var(--c-line,#f0e9d8); --yellow:var(--c-accent,#111); --yellow-2:#e0b013;
   --yellow-soft:#fdf3cf;
   --warn:var(--c-warning,#a86a00); --warn-soft:#fdf3cf;
   --danger:var(--c-danger,#b3261e); --danger-soft:#fdeceb;

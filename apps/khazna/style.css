@@ -1,7 +1,7 @@
 /* الخزنة */
 :root{
   --bg:#fffdf7; --surface:#fffaeb; --card:#fff; --ink:#111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#facc15; --r:16px; --ok:#0f7b3f; --bad:#b91c1c;
+  --line:#f0e9d8; --accent:#111; --r:16px; --ok:#0f7b3f; --bad:#b91c1c;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -32,15 +32,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .inline{display:flex;gap:8px;margin-bottom:10px}
 .inline input{flex:1}
 input{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:.85rem;outline:none}
-input:focus{border-color:#111;box-shadow:0 0 0 3px rgba(250,204,21,.35)}
+input:focus{border-color:var(--ink, #1c1c1c);box-shadow:0 0 0 3px rgba(17, 17, 17, .35)}
 .fld{display:block;margin:0 0 10px}
-.fld>span{display:block;font-size:.7rem;font-weight:800;color:#3a3a3a;margin-bottom:4px}
+.fld>span{display:block;font-size:.7rem;font-weight:800;color:var(--ink, #1c1c1c);margin-bottom:4px}
 .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .card-h h3{font-size:.9rem;font-weight:800}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 13px;
   border-radius:12px;border:1px solid var(--line);background:#fff;font-size:.8rem;font-weight:800;cursor:pointer}
-.btn-primary{background:#111;color:#fff;border-color:#111}
+.btn-primary{background:#111;color:#fff;border-color:var(--ink, #1c1c1c)}
 .btn-ghost{background:#fff}
 .btn-sm{min-height:32px;padding:4px 10px;font-size:.72rem}
 .btn-danger{color:var(--bad);border-color:#f3d3d3}

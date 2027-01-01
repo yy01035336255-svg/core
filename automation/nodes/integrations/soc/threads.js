@@ -21,7 +21,7 @@ var node = {
  group: 'سوشيال ميديا',
  name: 'ثريدز (Threads)',
  icon: '🧶',
- color: '#101010',
+ color: 'var(--ink, #1c1c1c)',
  description: 'ينشر بوست على Threads — نص أو صورة أو فيديو.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

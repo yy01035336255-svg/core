@@ -70,10 +70,10 @@ body.ag-page{margin:0;background:var(--my-bg,#f7f7f5);color:var(--my-ink,#16211d
 /* ---------- «برامجي»: سجل البرامج اللي المستخدم عملها (جوه المحادثة، باين على الموبايل) ---------- */
 .ag-progs{position:sticky;bottom:var(--ag-compose-h,0px);z-index:7;background:var(--my-surface,#fff);padding:8px 12px 0}
 .ag-progs__toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;font:inherit;font-size:.9rem;font-weight:800;border:1px solid var(--my-line,#e2e6e3);border-radius:12px;background:var(--my-surface,#fff);color:inherit;cursor:pointer}
-.ag-progs__toggle[aria-expanded="true"]{border-color:#facc15;background:#fffaeb}
+.ag-progs__toggle[aria-expanded="true"]{border-color:var(--accent, #111);background:#fffaeb}
 .ag-progs__n{min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:999px;background:#111;color:#fff;font-size:.75rem;font-weight:800;padding:0 6px}
 .ag-progs__panel{margin-top:8px;border:1px solid var(--my-line,#e2e6e3);border-radius:12px;background:var(--my-surface,#fff);padding:8px;max-height:46vh;overflow:auto}
-.ag-progs__q{width:100%;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--my-line,#e2e6e3);background:#fff;color:#111}
+.ag-progs__q{width:100%;min-height:44px;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--my-line,#e2e6e3);background:#fff;color:var(--ink, #1c1c1c)}
 .ag-progs__list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .ag-progs__item{margin:0}
 .ag-progs__link{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--my-line,#e2e6e3);text-decoration:none;color:inherit}

@@ -1,6 +1,6 @@
 :root{
     --bg:var(--c-bg,#fffdf7);--paper:var(--c-surface,#fffaeb);--ink:#181510;--ink2:#3a3427;--muted:#6f6858;
-    --line:#efe7d2;--line2:#ddd3b8;--yellow:var(--c-accent,#facc15);--yellow2:#e6b800;--ysoft:#fff6d6;
+    --line:#efe7d2;--line2:#ddd3b8;--yellow:var(--c-accent,#111);--yellow2:#e6b800;--ysoft:#fff6d6;
     --crit:#a51c1c;--high:#b4440b;--med:#8a6200;--low:#6f6858;--info:#5c5a52;
   }
   *{box-sizing:border-box}
@@ -51,7 +51,7 @@
   .cov{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
   .chip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
     border:1px solid var(--line2);background:var(--paper);white-space:nowrap}
-  .chip.ok{background:var(--bg);border-color:#181510;color:#181510}
+  .chip.ok{background:var(--bg);border-color:var(--ink, #1c1c1c);color:var(--ink, #1c1c1c)}
   .chip.warn{background:var(--ysoft);border-color:#f0d49a;color:#7a5600}
   .chip.fail{background:#fdeeee;border-color:#f0c2c2;color:#8f1d1d}
   .chip.skip{background:#f4f2ec;border-color:var(--line2);color:var(--muted)}

@@ -5,7 +5,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, base, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'kafka', group: 'أتمتة', name: 'Kafka — المواضيع', icon: '◈', color: '#231f20',
+  id: 'kafka', group: 'أتمتة', name: 'Kafka — المواضيع', icon: '◈', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا مواضيع Kafka والـbrokers من الـREST Proxy.',
   inputs: 1, outputs: [{ id: 'main', label: 'المواضيع' }], requiresKey: false,
   fields: [

@@ -4,7 +4,7 @@
    ============================================================ */
 :root{
   --bg:#fffdf7; --surface:#fffaeb; --ink:#111111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#facc15; --danger:#b3261e;
+  --line:#f0e9d8; --accent:#111; --danger:#b3261e;
   --radius:16px; --radius-sm:12px;
   --shadow:0 1px 2px rgba(16,33,29,.06), 0 8px 24px rgba(16,33,29,.06);
   --font:"Noto Kufi Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
@@ -45,7 +45,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
 .mcard b{font-size:1.02rem;font-weight:800}
 .mtag{
   display:inline-block;padding:2px 10px;border-radius:999px;
-  background:var(--accent);color:#111;font-size:.7rem;font-weight:800
+  background:var(--accent);color:var(--ink, #1c1c1c);font-size:.7rem;font-weight:800
 }
 .mdesc{font-size:.84rem;color:var(--muted);line-height:1.55}
 .mlimit{font-size:.78rem;font-weight:800;margin-top:2px}
@@ -99,7 +99,7 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
 }
 .pick{font-size:.76rem;color:var(--muted);margin:0;word-break:break-word}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:.86rem;font-weight:700}
-.check input{width:22px;height:22px;accent-color:#111}
+.check input{width:22px;height:22px;accent-color:var(--ink, #1c1c1c)}
 
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .btn{
@@ -108,13 +108,13 @@ main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
   font-family:inherit;font-size:.9rem;font-weight:800;text-decoration:none;
   border:1px solid var(--line);background:#fff;color:var(--ink)
 }
-.btn.primary{background:#111;color:#fffdf7;border-color:#111}
+.btn.primary{background:#111;color:#fffdf7;border-color:var(--ink, #1c1c1c)}
 .btn.primary:disabled{background:#d8d3c6;border-color:#d8d3c6;color:#7a7568;cursor:not-allowed}
 .btn.ghost{background:#fff}
 .btn:active{transform:translateY(1px)}
 
 .status{min-height:22px;margin:12px 0 0;font-size:.84rem;font-weight:700;color:var(--muted)}
-.status.ok{color:#111}
+.status.ok{color:var(--ink, #1c1c1c)}
 .status.bad{color:var(--danger)}
 
 .out{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}

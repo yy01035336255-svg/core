@@ -279,7 +279,7 @@
         var body = /\.html?$/.test(name) ? text : markdownToHtml(text);
         var page = "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>" +
           escapeHtml((current.name || "ملف").replace(/\.[^.]+$/, "")) +
-          "</title><style>body{font-family:system-ui,Tahoma,sans-serif;line-height:1.9;max-width:720px;margin:0 auto;padding:24px 18px;color:#26251f}code{background:#f0eee8;padding:2px 6px;border-radius:6px}a{color:#1f6f5f}</style></head><body>\n" +
+          "</title><style>body{font-family:system-ui,Tahoma,sans-serif;line-height:1.9;max-width:720px;margin:0 auto;padding:24px 18px;color:var(--ink, #1c1c1c)}code{background:#f0eee8;padding:2px 6px;border-radius:6px}a{color:#1f6f5f}</style></head><body>\n" +
           body + "\n</body></html>";
         showText(page, "html");
       } else if (target === "text") {

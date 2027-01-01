@@ -12,7 +12,7 @@
   --faint:#8c8779;
   --line:#f0e9d8;
   --line-2:#e6dcc4;
-  --yellow:#facc15;
+  --yellow:#111;
   --yellow-2:#ffd426;
   --yellow-soft:#fff6d2;
   --yellow-line:#f0de9e;
@@ -56,7 +56,7 @@ button{font-family:inherit}
   font:inherit;color:inherit;background:var(--card);border:1px solid var(--line-2);
   border-radius:var(--radius-sm);padding:10px 12px;width:100%;min-height:44px;
 }
-.field input:focus,.field select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(250,204,21,.35)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(17, 17, 17, .35)}
 .iconbtn{
   display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;
   border-radius:11px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);
@@ -74,8 +74,8 @@ button{font-family:inherit}
 .gate{
   position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;
   padding:18px;background:
-    radial-gradient(900px 320px at 100% -10%, rgba(250,204,21,.20), transparent 62%),
-    radial-gradient(700px 280px at -10% 0%, rgba(250,204,21,.12), transparent 60%),
+    radial-gradient(900px 320px at 100% -10%, rgba(17, 17, 17, .20), transparent 62%),
+    radial-gradient(700px 280px at -10% 0%, rgba(17, 17, 17, .12), transparent 60%),
     var(--bg);
 }
 .gate__card{
@@ -156,7 +156,7 @@ button{font-family:inherit}
   flex:1;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line-2);
   border-radius:14px;padding:11px 13px;resize:none;max-height:120px;min-height:46px;line-height:1.6;
 }
-.composer textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(250,204,21,.3)}
+.composer textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(17, 17, 17, .3)}
 .send{
   width:46px;height:46px;border-radius:14px;border:1px solid transparent;background:var(--yellow-2);
   color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;
@@ -175,7 +175,7 @@ button{font-family:inherit}
 .keycard__form input{
   flex:1;font:inherit;border:1px solid var(--line-2);border-radius:10px;padding:9px 11px;min-height:40px;background:var(--bg);
 }
-.keycard__form input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(250,204,21,.3)}
+.keycard__form input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(17, 17, 17, .3)}
 .keycard__alt{font-size:.75rem;color:var(--faint);margin-top:8px}
 
 /* ---------- إضافة بند ---------- */
@@ -193,7 +193,7 @@ button{font-family:inherit}
 .card__title{font-size:.95rem;font-weight:800;line-height:1.6}
 .card__sub{font-size:.75rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .card__sub span{display:inline-flex;align-items:center;gap:4px}
-.card__body{font-size:.88rem;color:#2f2c25;line-height:1.85;margin-top:8px;white-space:pre-wrap}
+.card__body{font-size:.88rem;color:var(--ink, #1c1c1c);line-height:1.85;margin-top:8px;white-space:pre-wrap}
 .card__actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .pill{
   font-size:.72rem;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap;

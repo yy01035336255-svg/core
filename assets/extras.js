@@ -52,7 +52,7 @@
       h.textContent = "مفيش اتصال";
       var p1 = document.createElement("p");
       p1.className = "my-gate__msg my-gate__msg--bad my-gate__net";
-      p1.style.cssText = "margin:0 0 14px;font-size:.9rem;color:#6b6b6b;text-align:center";
+      p1.style.cssText = "margin:0 0 14px;font-size:.9rem;color:var(--muted, #5a5850);text-align:center";
       p1.textContent = "مفيش اتصال بالنت — مقدرناش نتأكد من جلستك، وجلستك زي ما هي. اتأكد من الشبكة وجرّب تاني.";
       var btn = document.createElement("button");
       btn.type = "button";

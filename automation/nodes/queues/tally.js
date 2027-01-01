@@ -4,7 +4,7 @@
 import { ok, fail, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'tally', group: 'أتمتة', name: 'Tally', icon: '📋', color: '#111111',
+  id: 'tally', group: 'أتمتة', name: 'Tally', icon: '📋', color: 'var(--ink, #1c1c1c)',
   description: 'يقرأ ردود فورم Tally.', inputs: 1,
   outputs: [{ id: 'main', label: 'الردود' }], requiresKey: true,
   fields: [

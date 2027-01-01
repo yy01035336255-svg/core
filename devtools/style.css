@@ -1,6 +1,6 @@
 :root{
   --bg:#fffdf7; --surface:#fffaeb; --card:#ffffff; --ink:#111111; --muted:#6b6b6b;
-  --line:#f0e9d8; --accent:#facc15; --ok:#0f7a3d; --bad:#b42318; --r:16px;
+  --line:#f0e9d8; --accent:#111; --ok:#0f7a3d; --bad:#b42318; --r:16px;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -21,10 +21,10 @@ button{font-family:inherit}
 .wrap{max-width:900px;margin:0 auto;padding:0 14px 60px}
 .hero{padding:18px 0 6px}
 .hero h1{margin:0;font-size:1.4rem;font-weight:800;letter-spacing:-.2px}
-.hero p{margin:6px 0 0;color:#4b4b4b;font-size:.85rem}
+.hero p{margin:6px 0 0;color:var(--muted, #5a5850);font-size:.85rem}
 .kpis{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .kpis span{font-size:.72rem;font-weight:700;background:#fff;border:1px solid var(--line);
-  border-radius:999px;padding:5px 11px;color:#3a3a3a}
+  border-radius:999px;padding:5px 11px;color:var(--ink, #1c1c1c)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:11px;margin-top:14px}
 .card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;
   background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;
@@ -34,7 +34,7 @@ button{font-family:inherit}
 .card .ico{width:40px;height:40px;border-radius:12px;background:#111;color:var(--accent);
   display:grid;place-items:center;font-weight:900;font-size:.8rem;letter-spacing:.5px;margin-bottom:6px}
 .card b{font-size:.95rem;font-weight:800}
-.card small{font-size:.78rem;color:#555;line-height:1.55}
+.card small{font-size:.78rem;color:var(--muted, #5a5850);line-height:1.55}
 .card em{margin-top:auto;font-style:normal;font-size:.68rem;font-weight:800;color:#0f7a3d;
   background:#ecfdf3;border:1px solid #bbf7d0;border-radius:999px;padding:2px 9px}
 .note{font-size:.78rem;color:var(--muted);margin-top:16px}
@@ -46,7 +46,7 @@ button{font-family:inherit}
   background:#fff;font-weight:800;font-size:.8rem;cursor:pointer}
 .lim{margin-inline-start:auto;font-size:.68rem;font-weight:800;color:#0f7a3d;
   background:#ecfdf3;border:1px solid #bbf7d0;border-radius:999px;padding:3px 10px}
-.lbl{display:block;font-size:.78rem;font-weight:800;color:#3a3a3a;margin:10px 0 5px}
+.lbl{display:block;font-size:.78rem;font-weight:800;color:var(--ink, #1c1c1c);margin:10px 0 5px}
 textarea,input{width:100%;font:inherit;font-size:.86rem;padding:11px 12px;border:1px solid var(--line);
   border-radius:12px;background:#fff;color:var(--ink);min-height:44px}
 textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;
@@ -58,8 +58,8 @@ input[dir=ltr]{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Cons
 .row .end{display:flex;align-items:flex-end}
 .btn{min-height:44px;padding:9px 14px;border-radius:11px;border:1px solid var(--line);background:#fff;
   font-weight:800;font-size:.8rem;cursor:pointer;color:var(--ink)}
-.btn.primary{background:#111;color:#fff;border-color:#111}
-.btn.ghost{background:#fff;color:#555}
+.btn.primary{background:#111;color:#fff;border-color:var(--ink, #1c1c1c)}
+.btn.ghost{background:#fff;color:var(--muted, #5a5850)}
 .btn:active{transform:translateY(1px)}
 .check{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;margin-top:10px}
 .check input{width:20px;height:20px;min-height:0}
@@ -68,7 +68,7 @@ input[dir=ltr]{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Cons
 .res{background:#faf8f1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.8rem}
 .res .k{font-size:.7rem;font-weight:800;color:var(--muted);display:block;margin-bottom:2px}
 .res .v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.76rem;direction:ltr;text-align:left;
-  word-break:break-all;display:block;color:#111}
+  word-break:break-all;display:block;color:var(--ink, #1c1c1c)}
 .res .v.rtl{direction:rtl;text-align:right;font-family:inherit}
 .badge{display:inline-block;font-size:.7rem;font-weight:800;border-radius:999px;padding:2px 9px;margin-inline-start:6px}
 .badge.ok{background:#ecfdf3;color:#0f7a3d;border:1px solid #bbf7d0}

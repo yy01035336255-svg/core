@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'retool', group: 'إنتاجية', name: 'Retool — التنظيمات', icon: '○', color: '#3d3d3d',
+  id: 'retool', group: 'إنتاجية', name: 'Retool — التنظيمات', icon: '○', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا تنظيمات Retool من الـAPI بتوكن.',
   inputs: 1, outputs: [{ id: 'main', label: 'التنظيمات' }], requiresKey: true,
   fields: [

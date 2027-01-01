@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'botpress', group: 'أتمتة', name: 'Botpress', icon: '🤖', color: '#1B1B1B',
+  id: 'botpress', group: 'أتمتة', name: 'Botpress', icon: '🤖', color: 'var(--ink, #1c1c1c)',
   description: 'يبعت رسالة لمستخدم على Botpress Cloud.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

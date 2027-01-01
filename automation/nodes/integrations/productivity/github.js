@@ -10,7 +10,7 @@ var node = {
  group: 'إنتاجية',
  name: 'GitHub',
  icon: '🐙',
- color: '#24292f',
+ color: 'var(--ink, #1c1c1c)',
  description: 'يعمل issue، يعلّق، يفتح Pull Request، أو يقرأ issues.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

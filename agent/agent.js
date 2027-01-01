@@ -621,12 +621,12 @@
     return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
       "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
       "<title>" + title + "</title><style>" +
-      "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:#111}" +
+      "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:var(--ink, #1c1c1c)}" +
       ".app{width:100%;max-width:390px;padding:16px}.card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(17,17,17,.10)}" +
       "h1{font-size:15px;margin:0 0 10px;font-weight:800;color:#6b7280;text-align:center}" +
       "#result{min-height:74px;display:flex;align-items:center;justify-content:flex-start;font-size:34px;font-weight:800;padding:10px 14px;border-radius:16px;background:#f8f9fb;overflow:hidden;direction:ltr}" +
       ".keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}" +
-      "button{font:inherit;font-size:19px;font-weight:700;min-height:52px;border:1px solid #e8eaef;background:#fff;color:#111;border-radius:14px;cursor:pointer}" +
+      "button{font:inherit;font-size:19px;font-weight:700;min-height:52px;border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);border-radius:14px;cursor:pointer}" +
       "button:active{transform:scale(.97)}.op{background:#eef4ff;color:#1d4ed8;border-color:#dbe6ff}" +
       ".eq{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.fn{background:#fff5f5;color:#b91c1c;border-color:#fde2e2}" +
       ".wide{grid-column:span 2}" +
@@ -656,12 +656,12 @@
 
   /* قوالب برامج مجرَّبة — كل واحد اتجرّب على اللايف بالضغط على أزراره */
   var TPL_CSS = "*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;" +
-    "background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:#111}" +
+    "background:#f4f5f7;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:var(--ink, #1c1c1c)}" +
     ".app{width:100%;max-width:390px;padding:16px}" +
     ".card{background:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 30px rgba(17,17,17,.10)}" +
     "h1{font-size:15px;margin:0 0 10px;font-weight:800;color:#6b7280;text-align:center}" +
     "button{font:inherit;font-size:16px;font-weight:700;min-height:48px;border:1px solid #e8eaef;" +
-    "background:#fff;color:#111;border-radius:14px;cursor:pointer}" +
+    "background:#fff;color:var(--ink, #1c1c1c);border-radius:14px;cursor:pointer}" +
     "button:active{transform:scale(.98)}" +
     ".primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}" +
     ".ghost{background:#f6f7f9}";
@@ -739,7 +739,7 @@
     var title = String(subject || "محول وحدات").slice(0, 40);
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "select,input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:#111}" +
+      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c)}" +
       ".grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
       ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
       ".out b{display:block;font-size:30px;direction:ltr;margin-top:6px}" +
@@ -792,7 +792,7 @@
       "border:1px solid #e8eaef;width:100%}" +
       ".totals{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:14px}" +
       ".totals div{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:#374151}" +
-      ".totals .grand{font-size:20px;font-weight:800;color:#111;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:8px}" +
+      ".totals .grand{font-size:20px;font-weight:800;color:var(--ink, #1c1c1c);border-top:1px solid #e5e7eb;margin-top:6px;padding-top:8px}" +
       ".add{width:100%;margin-top:6px;background:#eef4ff;color:#1d4ed8;border-color:#dbe6ff}" +
       ".note{font-size:12px;color:#6b7280;text-align:center;margin:10px 0 0}";
     var body = "<h1>" + title + "</h1>" +
@@ -843,7 +843,7 @@
     var css = ".row{display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:8px}" +
       ".row2{display:grid;grid-template-columns:1fr 96px;gap:8px}" +
       "input,select{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:#111}" +
+      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c)}" +
       ".totals{margin-top:12px;background:#f8f9fb;border-radius:18px;padding:14px;display:flex;justify-content:space-between;font-size:14px}" +
       ".totals b{font-size:18px;display:block;margin-top:4px}" +
       ".item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;" +
@@ -908,9 +908,9 @@
     var title = String(subject || "قائمة مهام").slice(0, 40);
     var css = ".row{display:grid;grid-template-columns:1fr 96px;gap:8px}" +
       "input[type=text]{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:#111}" +
+      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c)}" +
       ".count{margin:12px 0;font-size:13px;color:#6b7280;text-align:center}" +
-      ".count b{color:#111}" +
+      ".count b{color:var(--ink, #1c1c1c)}" +
       ".item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #eef0f3;border-radius:14px;margin-bottom:8px}" +
       ".item.done .t{text-decoration:line-through;color:#9ca3af}" +
       ".chk{width:44px;height:44px;min-height:44px;border:0;background:transparent;display:grid;place-items:center;padding:0;flex:0 0 auto}" +
@@ -1114,7 +1114,7 @@
   function computeHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
       ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
       ".out span{font-size:13px;color:#6b7280}" +
       ".out b{display:block;font-size:32px;margin-top:6px;direction:ltr}" +
@@ -1173,7 +1173,7 @@
   function datesHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
       ".out{margin-top:14px;background:#f8f9fb;border-radius:18px;padding:16px;text-align:center}" +
       ".out span{font-size:13px;color:#6b7280}" +
       ".out b{display:block;font-size:30px;margin-top:6px}" +
@@ -1235,7 +1235,7 @@
   function timerAppHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
       ".clock{margin-top:6px;background:#f8f9fb;border-radius:20px;padding:22px 14px;text-align:center}" +
       ".clock b{display:block;font-size:44px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums}" +
       ".clock span{font-size:13px;color:#6b7280}" +
@@ -1295,7 +1295,7 @@
   function listHtml(spec) {
     var css = "label{display:block;font-size:12.5px;color:#6b7280;margin:10px 0 6px;font-weight:700}" +
       "input{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border-radius:14px;" +
-      "border:1px solid #e8eaef;background:#fff;color:#111;box-sizing:border-box}" +
+      "border:1px solid #e8eaef;background:#fff;color:var(--ink, #1c1c1c);box-sizing:border-box}" +
       ".add{margin-top:12px;width:100%}" +
       ".items{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}" +
       ".it{display:flex;align-items:center;gap:10px;background:#f8f9fb;border-radius:14px;padding:10px 12px}" +
@@ -2551,13 +2551,13 @@
     var content = escapeHtml(answers.content || "—");
     return "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>" +
       "<meta name='viewport' content='width=device-width,initial-scale=1'>" +
-      "<title>" + name + "</title><style>body{font-family:Tahoma,sans-serif;background:#f7f7f5;color:#16211d;margin:0;padding:24px;line-height:1.8}" +
-      "h1{color:#111111;font-size:1.5rem}.box{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:16px;margin:14px 0}" +
-      "b{color:#111111}</style></head><body><h1>" + name + "</h1>" +
+      "<title>" + name + "</title><style>body{font-family:Tahoma,sans-serif;background:#f7f7f5;color:var(--ink, #1c1c1c);margin:0;padding:24px;line-height:1.8}" +
+      "h1{color:var(--ink, #1c1c1c);font-size:1.5rem}.box{background:#fff;border:1px solid #e2e6e3;border-radius:14px;padding:16px;margin:14px 0}" +
+      "b{color:var(--ink, #1c1c1c)}</style></head><body><h1>" + name + "</h1>" +
       "<div class='box'><b>لمين:</b> " + who + "</div>" +
       "<div class='box'><b>أهم وظيفة:</b> " + must + "</div>" +
       "<div class='box'><b>المحتوى:</b> " + content + "</div>" +
-      "<p style='color:#6b7772;font-size:.8rem'>بريف المشروع — من إجاباتك. مش برنامج شغّال.</p></body></html>";
+      "<p style='color:var(--muted, #5a5850);font-size:.8rem'>بريف المشروع — من إجاباتك. مش برنامج شغّال.</p></body></html>";
   }
 
   function checkArtifact(html) {

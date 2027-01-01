@@ -5,7 +5,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, base, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'temporal', group: 'أتمتة', name: 'Temporal — الوركفلوات', icon: '◈', color: '#141414',
+  id: 'temporal', group: 'أتمتة', name: 'Temporal — الوركفلوات', icon: '◈', color: 'var(--ink, #1c1c1c)',
   description: 'بيقرا الـnamespaces وآخر الوركفلوات من Temporal HTTP API.',
   inputs: 1, outputs: [{ id: 'main', label: 'الوركفلوات' }], requiresKey: false,
   fields: [

@@ -36,7 +36,7 @@
     dark: {
       label: "داكن",
       hint: "أسود وفيروزي — شكله حديث",
-      bg: "#0f1419", ink: "#f2f5f7", muted: "#9fb0b8", accent: "#facc15",
+      bg: "#0f1419", ink: "#f2f5f7", muted: "#9fb0b8", accent: "#111",
       accent2: "#16232a", card: "#172029", line: "#233039"
     },
     warm: {
@@ -177,7 +177,7 @@
       ".h2{font-size:20px;margin:0 0 12px}\n" +
       ".order{display:grid;gap:10px;background:" + style.card + ";border:1px solid " + style.line + ";border-radius:14px;padding:16px}\n" +
       ".order label{display:grid;gap:6px;font-size:13px;color:" + style.muted + "}\n" +
-      ".order input,.order textarea{width:100%;padding:12px;border:1px solid " + style.line + ";border-radius:10px;font:inherit;background:#fff;color:#111}\n" +
+      ".order input,.order textarea{width:100%;padding:12px;border:1px solid " + style.line + ";border-radius:10px;font:inherit;background:#fff;color:var(--ink, #1c1c1c)}\n" +
       ".order button{padding:13px;border:0;border-radius:12px;background:" + style.accent + ";color:#fff;font:inherit;font-weight:700}\n" +
       ".small{font-size:12px}\n" +
       "</style>\n</head>\n<body>\n" +

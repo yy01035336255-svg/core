@@ -31,7 +31,7 @@ var node = {
  group: 'ذكاء اصطناعي',
  name: 'ElevenLabs — تحويل نص لصوت',
  icon: '🔊',
- color: '#0f0f0f',
+ color: 'var(--ink, #1c1c1c)',
  description: 'يحوّل نص لصوت طبيعي بصوت من ElevenLabs ويرجّع الصوت base64، أو يعرض الأصوات المتاحة.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'الصوت' }],

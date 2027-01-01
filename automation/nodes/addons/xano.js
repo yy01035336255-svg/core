@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, base, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'xano', group: 'إنتاجية', name: 'Xano — نداء endpoint', icon: '○', color: '#1a1a1a',
+  id: 'xano', group: 'إنتاجية', name: 'Xano — نداء endpoint', icon: '○', color: 'var(--ink, #1c1c1c)',
   description: 'بينادي أي endpoint في Xano (GET) ويرجّع الرد.',
   inputs: 1, outputs: [{ id: 'main', label: 'الرد' }], requiresKey: false,
   fields: [

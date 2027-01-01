@@ -6,7 +6,7 @@
   --my-muted: #6f6a5e;
   --my-line: #f0e9d8;
   --my-accent: #111111;    /* أزرار الفعل الأساسي: أسود */
-  --my-accent-2: #facc15;  /* أصفر قوي: خطوط رفيعة وأيقونات بس */
+  --my-accent-2: #111;  /* أصفر قوي: خطوط رفيعة وأيقونات بس */
   --my-ok: #1d4ed8;
   --my-danger: #b3261e;
   --my-warn: #a86a00;
@@ -132,7 +132,7 @@
 }
 
 /* ألوان أنواع العُقد */
-.au-node--trigger .au-node__icon { background: color-mix(in srgb, #f5c518 30%, transparent); color: #111111; }
+.au-node--trigger .au-node__icon { background: color-mix(in srgb, #f5c518 30%, transparent); color: var(--ink, #1c1c1c); }
 .au-node--http .au-node__icon { background: color-mix(in srgb, #1d4ed8 14%, transparent); color: #1d4ed8; }
 .au-node--ai .au-node__icon { background: color-mix(in srgb, #7c3aed 14%, transparent); color: #7c3aed; }
 .au-node--condition .au-node__icon { background: color-mix(in srgb, #a86a00 16%, transparent); color: #a86a00; }

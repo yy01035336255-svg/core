@@ -52,11 +52,11 @@
       wrap.setAttribute('role', 'dialog');
       wrap.setAttribute('aria-modal', 'true');
       wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
-      wrap.innerHTML = '<div style="background:#fff;color:#16211d;border-radius:16px;max-width:380px;width:100%;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:inherit">' +
+      wrap.innerHTML = '<div style="background:#fff;color:var(--ink, #1c1c1c);border-radius:16px;max-width:380px;width:100%;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:inherit">' +
         '<h3 style="margin:0 0 8px;font-size:1rem">تأكيد</h3>' +
-        '<p style="margin:0 0 14px;font-size:.86rem;line-height:1.7;color:#3a4742"></p>' +
+        '<p style="margin:0 0 14px;font-size:.86rem;line-height:1.7;color:var(--ink, #1c1c1c)"></p>' +
         '<div style="display:flex;gap:8px"><button type="button" data-yes style="background:#111;color:#fff;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer"></button>' +
-        '<button type="button" data-no style="background:#fff;color:#16211d;border:1px solid #d8dcd9;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer">إلغاء</button></div></div>';
+        '<button type="button" data-no style="background:#fff;color:var(--ink, #1c1c1c);border:1px solid #d8dcd9;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer">إلغاء</button></div></div>';
       wrap.querySelector('p').textContent = message;
       var yes = wrap.querySelector('[data-yes]');
       yes.textContent = okLabel || 'تأكيد';
@@ -215,7 +215,7 @@
     return '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الباركود</th><th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>الحد الأدنى</th><th>الانتهاء</th><th>المورد</th><th></th></tr></thead><tbody>' +
       list.map(function (it) {
         return '<tr data-id="' + esc(it.id) + '">' +
-          '<td><strong>' + esc(it.name) + '</strong>' + (it.unit ? '<div style="font-size:.75rem;color:#6b6b66">' + esc(it.unit) + '</div>' : '') + '</td>' +
+          '<td><strong>' + esc(it.name) + '</strong>' + (it.unit ? '<div style="font-size:.75rem;color:var(--muted, #5a5850)">' + esc(it.unit) + '</div>' : '') + '</td>' +
           '<td class="mono">' + (it.barcode ? esc(it.barcode) : '—') + '</td>' +
           '<td class="num">' + money(it.buyPrice) + '</td>' +
           '<td class="num"><strong>' + money(it.sellPrice) + '</strong></td>' +

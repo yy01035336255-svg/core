@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'unsplash', group: 'سوشيال ميديا', name: 'Unsplash — صور', icon: '●', color: '#111111',
+  id: 'unsplash', group: 'سوشيال ميديا', name: 'Unsplash — صور', icon: '●', color: 'var(--ink, #1c1c1c)',
   description: 'بيدوّر على صور مجانية في Unsplash ويرجّع روابطها.',
   inputs: 1, outputs: [{ id: 'main', label: 'الصور' }], requiresKey: true,
   fields: [

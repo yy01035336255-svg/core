@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'ngrok', group: 'أتمتة', name: 'ngrok (نفق)', icon: '🌐', color: '#1F1E24',
+  id: 'ngrok', group: 'أتمتة', name: 'ngrok (نفق)', icon: '🌐', color: 'var(--ink, #1c1c1c)',
   description: 'يدير أنفاق ngrok (قراءة أو إنشاء).', inputs: 1,
   outputs: [{ id: 'main', label: 'الناتج' }], requiresKey: true,
   fields: [

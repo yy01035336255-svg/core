@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'stackstorm', group: 'أتمتة', name: 'StackStorm', icon: '⚡', color: '#5A5A5A',
+  id: 'stackstorm', group: 'أتمتة', name: 'StackStorm', icon: '⚡', color: 'var(--muted, #5a5850)',
   description: 'ينفّذ action على StackStorm.', inputs: 1,
   outputs: [{ id: 'main', label: 'التنفيذ' }], requiresKey: true,
   fields: [

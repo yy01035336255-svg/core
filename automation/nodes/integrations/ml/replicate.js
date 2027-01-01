@@ -27,7 +27,7 @@ var node = {
  group: 'ذكاء اصطناعي',
  name: 'Replicate — تشغيل موديل',
  icon: '🧪',
- color: '#000000',
+ color: 'var(--ink, #1c1c1c)',
  description: 'يشغّل أي موديل على Replicate (صور، صوت، فيديو) ويرجّع الناتج بعد ما يخلص.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'الناتج' }],

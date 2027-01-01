@@ -56,11 +56,11 @@
   li{margin-bottom:9px}
   .ok{color:var(--ok);font-weight:700}
   .note{background:var(--yellow-soft);border:1px solid var(--yellow-line);border-radius:14px;padding:16px 18px;font-size:14.5px;color:#3A3208}
-  .note b{color:#16181D}
+  .note b{color:var(--ink, #1c1c1c)}
   .warnbox{background:var(--c-surface-2,#ffffff);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14.5px}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .box{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
-  .box h3{color:#16181D}
+  .box h3{color:var(--ink, #1c1c1c)}
   .box ul{margin-bottom:0}
   .box li{font-size:14px;color:var(--muted)}
   footer{margin-top:52px;border-top:1px solid var(--line);padding-top:18px;color:var(--faint);font-size:13px}

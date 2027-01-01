@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'vercel', group: 'سيرفرات', name: 'Vercel', icon: '▦', color: '#000000',
+  id: 'vercel', group: 'سيرفرات', name: 'Vercel', icon: '▦', color: 'var(--ink, #1c1c1c)',
   description: 'يسرد مشاريع Vercel.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [
