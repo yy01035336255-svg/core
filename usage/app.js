@@ -64,11 +64,11 @@ function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
       s.usedPct = s.budget ? Math.min(100, Math.round(s.all.total*100/s.budget)) : 0;
     }
 
-    document.getElementById("t-today").textContent = fmt(s.today.total);
-    document.getElementById("t-today-sub").textContent = "توكن · " + fmt(s.today.req) + " طلب" + (s.today.est ? (" · " + fmt(s.today.est) + " تقديري") : "");
-    document.getElementById("t-month").textContent = fmt(s.month.total);
-    document.getElementById("t-month-sub").textContent = "توكن · " + fmt(s.month.req) + " طلب";
-    document.getElementById("t-all").textContent = fmt(s.all.total);
+    if (!window.__srvTiles) document.getElementById("t-today").textContent = fmt(s.today.total);
+    if (!window.__srvTiles) document.getElementById("t-today-sub").textContent = "توكن · " + fmt(s.today.req) + " طلب" + (s.today.est ? (" · " + fmt(s.today.est) + " تقديري") : "");
+    if (!window.__srvTiles) document.getElementById("t-month").textContent = fmt(s.month.total);
+    if (!window.__srvTiles) document.getElementById("t-month-sub").textContent = "توكن · " + fmt(s.month.req) + " طلب";
+    if (!window.__srvTiles) document.getElementById("t-all").textContent = fmt(s.all.total);
     var nowD = new Date();
     var todayKey = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0");
     var monthKey = todayKey.slice(0, 7);
@@ -324,16 +324,48 @@ function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
       "الساعة بدأت " + (started || "—") + " · لكل نسخة تشغيل على حدة، فالمجموع ممكن يطلع أقل من الحقيقة." + dailyNote);
   }
 
+  /* الأرقام من السيرفر بتحكم الكروت التلاتة. لو مش مقروءة بنكتب «مش مقروء» مش صفر. */
+  function unreadable(why){
+    window.__srvTiles = true;
+    ["t-today","t-month","t-all"].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent="مش مقروء"; });
+    var sub=document.getElementById("t-today-sub"); if(sub) sub.textContent=why;
+    var sub2=document.getElementById("t-month-sub"); if(sub2) sub2.textContent=why;
+    var sub3=document.getElementById("t-all-sub"); if(sub3) sub3.textContent="سجّل دخول عشان الأرقام تتحسب من السيرفر";
+  }
+  function setTiles(t){
+    if(!t) return false;
+    window.__srvTiles = true;
+    var total=(Number(t.tin)||0)+(Number(t.tout)||0);
+    var el=document.getElementById("t-today"); if(el) el.textContent=fmt(total);
+    var sub=document.getElementById("t-today-sub"); if(sub) sub.textContent="توكن · "+fmt(t.req)+" طلب";
+    return true;
+  }
+  async function ftokens(){
+    try{
+      var res = await fetch(WORKER_API + "/api/usage/tokens", { headers: { "Authorization": "Bearer " + ftoken() }, cache: "no-store" });
+      if(!res.ok) return null;
+      return await res.json();
+    }catch(e){ return null; }
+  }
   async function fload(){
     if (note) note.textContent = "بيتحمّل…";
-    if (!ftoken()) { fshow('<div class="empty">محتاج تسجيل دخول عشان تشوف الأرقام.</div>', ""); return; }
+    if (!ftoken()) { fshow('<div class="empty">محتاج تسجيل دخول عشان تشوف الأرقام.</div>', ""); unreadable("سجّل دخول عشان تشوف الأرقام"); return; }
     try {
       var res = await fetch(WORKER_API + "/api/usage/reads", { headers: { "Authorization": "Bearer " + ftoken() }, cache: "no-store" });
-      if (res.status === 401) { fshow('<div class="empty">الجلسة انتهت — سجّل دخول تاني.</div>', ""); return; }
-      if (res.status === 403) { fshow('<div class="empty">الأرقام دي للمالك بس.</div>', ""); return; }
+      if (res.status === 401) { fshow('<div class="empty">الجلسة انتهت — سجّل دخول تاني.</div>', ""); unreadable("الجلسة انتهت — سجّل دخول تاني"); return; }
+      if (res.status === 403) { fshow('<div class="empty">الأرقام دي للمالك بس.</div>', ""); unreadable("الأرقام دي للمالك بس"); return; }
       if (res.status === 404) { fshow('<div class="empty">العدّاد لسه مش مرفوع على السيرفر.</div>', ""); return; }
       if (!res.ok) { fshow('<div class="empty">السيرفر رجّع ' + res.status + '.</div>', ""); return; }
       frender(await res.json());
+      var tok = await ftokens();
+      if (tok && tok.today && tok.source !== "unreadable") {
+        setTiles(tok.today);
+        if (tok.month_sum) { var m=document.getElementById("t-month"); if(m) m.textContent=fmt((Number(tok.month_sum.tin)||0)+(Number(tok.month_sum.tout)||0)); var ms=document.getElementById("t-month-sub"); if(ms) ms.textContent="توكن · "+fmt(tok.month_sum.req)+" طلب"; }
+        if (tok.all) { var a=document.getElementById("t-all"); if(a) a.textContent=fmt((Number(tok.all.tin)||0)+(Number(tok.all.tout)||0)); var as=document.getElementById("t-all-sub"); if(as) as.textContent="توكن من إجمالي "+fmt(budgetValue()); }
+        if (note) note.textContent = "عدّاد التوكنز: " + (tok.source === "firestore" ? "من فايربيس" : "قراءة ناقصة");
+      } else {
+        unreadable("عدّاد التوكنز مش مقروء من السيرفر");
+      }
     } catch (e) {
       fshow('<div class="empty">مش قادر أوصل للسيرفر — اتأكد من الإنترنت وجرّب تاني.</div>', "");
     }
