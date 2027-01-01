@@ -792,7 +792,7 @@
       "#sec-agentcontrol .ac-sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}",
       "#sec-agentcontrol .ac-pill{background:var(--ag-soft);border:1px solid var(--ag-line);border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--ag)}",
       "#sec-agentcontrol .ac-pill.off{background:#fdeceb;border-color:#f6cfcc;color:#991b1b}",
-      "#sec-agentcontrol .ac-pill.wait{background:#fff7ed;border-color:#fed7aa;color:#9a3412}",
+      "#sec-agentcontrol .ac-pill.wait{background:#fff7ed;border-color:#d8d4c8;color:#9a3412}",
       "#sec-agentcontrol .ac-note{font-size:12.5px;color:#7c5a5a;margin:0 0 10px}",
       "#sec-agentcontrol .ac-group{border:1px solid var(--ag-line);border-radius:16px;background:#fff;margin:0 0 14px;overflow:hidden}",
       "#sec-agentcontrol .ac-group-head{padding:10px 14px;background:var(--ag-soft);border-bottom:1px solid var(--ag-line)}",
@@ -803,7 +803,7 @@
       "#sec-agentcontrol .ac-info{flex:1;min-width:0}",
       "#sec-agentcontrol .ac-label{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ag-ink)}",
       "#sec-agentcontrol .ac-desc{font-size:12.5px;color:#8a6161;line-height:1.6}",
-      "#sec-agentcontrol .ac-tag{font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid #fed7aa;background:#fff7ed;color:#9a3412;font-weight:400}",
+      "#sec-agentcontrol .ac-tag{font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid #d8d4c8;background:#fff7ed;color:#9a3412;font-weight:400}",
       "#sec-agentcontrol .ac-sw{flex:0 0 auto;width:52px;height:30px;border-radius:999px;border:1px solid #e2d3d3;background:#efe6e6;position:relative;padding:0;transition:background .15s ease,border-color .15s ease}",
       "#sec-agentcontrol .ac-sw .ac-knob{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:right .15s ease}",
       "#sec-agentcontrol .ac-sw[aria-checked=true]{background:var(--ag);border-color:var(--ag)}",
@@ -814,7 +814,7 @@
       "#sec-agentcontrol .ac-need-info b{font-size:14px;color:var(--ag-ink)}",
       "#sec-agentcontrol .ac-need-info span{display:block;font-size:12px;color:#8a6161;line-height:1.6}",
       "#sec-agentcontrol .ac-state{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid #fff;background:#ecfdf5;color:var(--ink, #1c1c1c);white-space:nowrap}",
-      "#sec-agentcontrol .ac-state.bad{background:#fff7ed;border-color:#fed7aa;color:#9a3412}",
+      "#sec-agentcontrol .ac-state.bad{background:#fff7ed;border-color:#d8d4c8;color:#9a3412}",
       "#sec-agentcontrol .ac-key{flex:1 1 100%;display:flex;gap:6px;align-items:center}",
       "#sec-agentcontrol .ac-key input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--ag-line);border-radius:10px;font:inherit;font-size:13px;background:#fff}",
       "#sec-agentcontrol .ac-key button{padding:8px 12px;font-size:13px;background:var(--ag);border-color:var(--ag)}",
@@ -858,7 +858,7 @@
       "#sec-agentcontrol .ac-qtext{flex:1;min-width:0;color:var(--ag-ink)}",
       "#sec-agentcontrol .ac-qnote{display:block;font-size:11.5px;color:#a98a8a;margin-top:2px}",
       "#sec-agentcontrol .ac-st{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid #e7d6d6;background:#fbf5f5;color:#7c5a5a;white-space:nowrap}",
-      "#sec-agentcontrol .ac-st.run{background:#fff7ed;border-color:#fed7aa;color:#9a3412}",
+      "#sec-agentcontrol .ac-st.run{background:#fff7ed;border-color:#d8d4c8;color:#9a3412}",
       "#sec-agentcontrol .ac-st.done{background:#ecfdf5;border-color:#fff;color:var(--ink, #1c1c1c)}",
       "#sec-agentcontrol .ac-st.bad{background:#fef2f2;border-color:#fecaca;color:#b91c1c}",
       "#sec-agentcontrol .ac-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 0 2px}",
@@ -1388,7 +1388,7 @@
 
     if (!support.arabic) {
       var note = el("div", "ac-note");
-      note.style.cssText = "background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:9px 12px;line-height:1.8";
+      note.style.cssText = "background:#fff7ed;border:1px solid #d8d4c8;color:#9a3412;border-radius:12px;padding:9px 12px;line-height:1.8";
       note.textContent = "مفيش صوت عربي متثبّت على الجهاز. آيفون: الإعدادات ← إمكانية الوصول ← المحتوى المنطوق ← الأصوات ← العربية. أندرويد: الإعدادات ← النظام ← اللغات والإدخال ← تحويل النص إلى كلام ← تثبيت بيانات الصوت ← العربية. بعد التثبيت ارجع للصفحة وجرّب تاني.";
       host.appendChild(note);
     }
