@@ -73,10 +73,10 @@ console.log("\n[4] خطط النشر (dry)");
   const fbText = await providerOf("facebook", "page_token").plan(ctx({ page_id: "123", page_access_token: "tok" }, {}, { ...post, video_url: "" }));
   ok(fbText.steps[0].url.indexOf("/123/feed") !== -1, "فيسبوك من غير فيديو: بوست على /feed");
 
-  const wa = await providerOf("whatsapp", "meta_cloud").plan(ctx({ phone_number_id: "555", access_token: "t" }, { to: "201122826438", mode: "text" }, { title: "", caption: "تقرير" }));
+  const wa = await providerOf("whatsapp", "meta_cloud").plan(ctx({ phone_number_id: "555", access_token: "t" }, { to: "201000000000", mode: "text" }, { title: "", caption: "تقرير" }));
   ok(wa.steps[0].url.indexOf("/555/messages") !== -1, "واتساب: بيروح على /messages");
-  ok(wa.steps[0].body.to === "201122826438" && wa.steps[0].body.type === "text", "واتساب: نص للرقم الصح");
-  const waTpl = await providerOf("whatsapp", "meta_cloud").plan(ctx({ phone_number_id: "555", access_token: "t" }, { to: "201122826438", mode: "template", template_name: "daily_report", template_lang: "ar" }, { title: "", caption: "تقرير" }));
+  ok(wa.steps[0].body.to === "201000000000" && wa.steps[0].body.type === "text", "واتساب: نص للرقم الصح");
+  const waTpl = await providerOf("whatsapp", "meta_cloud").plan(ctx({ phone_number_id: "555", access_token: "t" }, { to: "201000000000", mode: "template", template_name: "daily_report", template_lang: "ar" }, { title: "", caption: "تقرير" }));
   ok(waTpl.steps[0].body.type === "template" && waTpl.steps[0].body.template.name === "daily_report", "واتساب: وضع القالب");
   const waNoTo = await providerOf("whatsapp", "meta_cloud").plan(ctx({ phone_number_id: "555", access_token: "t" }, {}, { title: "", caption: "x" }));
   ok(!!waNoTo.error, "واتساب من غير رقم: بيقول السبب");
