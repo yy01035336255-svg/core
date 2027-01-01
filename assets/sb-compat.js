@@ -262,7 +262,7 @@
      بنجيب توكن من جوجل نفسها (نافذة مخصّصة مش بتعتمد على تخزين بين النطاقين)
      وبعدين بندخّل بيه Firebase. مفيش تحويل ولا signInWithPopup. */
   window.YC.googleClientId = function () {
-    var c = window.CORE_CONFIG || {};
+    var c = window.CORE_CONFIG || window.YC_CONFIG || {};
     var v = c.googleClientId || c.google_client_id || c.googleOAuthClientId || '';
     if (!v) {
       try {
