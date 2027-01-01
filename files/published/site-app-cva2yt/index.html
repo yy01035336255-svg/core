@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبة استهلاك الكهرباء</title>
+<style>
+:root {
+  --bg-color: #faf7f0;
+  --card-bg: #ffffff;
+  --primary-color: #000000;
+  --accent-color: #f5c518;
+  --text-color: #222222;
+  --gray-color: #666666;
+  --border-color: #e0e0e0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, Tahoma, sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.container {
+  width: 100%;
+  max-width: 390px;
+  background-color: var(--card-bg);
+  border-radius: 18px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  padding: 24px;
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 20px;
+  color: var(--primary-color);
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--primary-color);
+}
+
+input[type="number"] {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
+  font-family: system-ui, Tahoma, sans-serif;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background-color: #fff;
+  color: var(--text-color);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+input[type="number"]:focus {
+  border-color: var(--accent-color);
+}
+
+button {
+  width: 100%;
+  height: 44px;
+  background-color: var(--primary-color);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: system-ui, Tahoma, sans-serif;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  margin-top: 4px;
+}
+
+button:hover {
+  background-color: #333333;
+}
+
+.error-message {
+  color: #d32f2f;
+  font-size: 13px;
+  margin-top: 6px;
+  display: none;
+}
+
+.results-section {
+  margin-top: 24px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 16px;
+}
+
+.results-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.tier-breakdown {
+  font-size: 13px;
+  color: var(--gray-color);
+  margin-bottom: 12px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.tier-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.total-container {
+  background-color: var(--bg-color);
+  padding: 12px;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 16px;
+  border: 2px solid var(--accent-color);
+}
+
+#total-result {
+  color: var(--primary-color);
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>حاسبة استهلاك الكهرباء</h1>
+  
+  <div class="form-group">
+    <label for="consumption">الاستهلاك (كيلووات/ساعة)</label>
+    <input type="number" id="consumption" min="0" value="150" placeholder="أدخل عدد الكيلووات">
+    <div id="error-box" class="error-message">يرجى إدخال قيمة صحيحة للاستهلاك</div>
+  </div>
+
+  <button id="calc-btn">حساب الاستهلاك</button>
+
+  <div class="results-section">
+    <div class="results-title">تفاصيل الشرائح:</div>
+    <div id="tiers-details" class="tier-breakdown">
+      <!-- تفاصيل الشرائح تظهر هنا -->
+    </div>
+    
+    <div class="total-container">
+      <span>إجمالي المبلغ:</span>
+      <span id="total-result">45</span>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const consumptionInput = document.getElementById('consumption');
+  const calcBtn = document.getElementById('calc-btn');
+  const errorBox = document.getElementById('error-box');
+  const tiersDetails = document.getElementById('tiers-details');
+  const totalResult = document.getElementById('total-result');
+
+  function calculateElectricity(kwh) {
+    let remaining = kwh;
+    let totalCost = 0;
+    let breakdown = [];
+
+    if (remaining > 0) {
+      const units = Math.min(remaining, 50);
+      const cost = units * 0.20;
+      totalCost += cost;
+      remaining -= units;
+      breakdown.push(`الشريحة الأولى (${units} كج.س): ${cost.toFixed(2)} ج.م`);
+    }
+
+    if (remaining > 0) {
+      const units = Math.min(remaining, 50);
+      const cost = units * 0.30;
+      totalCost += cost;
+      remaining -= units;
+      breakdown.push(`الشريحة الثانية (${units} كج.س): ${cost.toFixed(2)} ج.م`);
+    }
+
+    if (remaining > 0) {
+      const units = remaining;
+      const cost = units * 0.40;
+      totalCost += cost;
+      remaining = 0;
+      breakdown.push(`الشريحة الثالثة (${units} كج.س): ${cost.toFixed(2)} ج.م`);
+    }
+
+    if (kwh === 0) {
+      breakdown.push('لا يوجد استهلاك');
+    }
+
+    return {
+      total: totalCost,
+      breakdown: breakdown
+    };
+  }
+
+  function handleCalculation() {
+    const val = parseFloat(consumptionInput.value);
+
+    if (isNaN(val) || val < 0) {
+      errorBox.style.display = 'block';
+      return;
+    }
+
+    errorBox.style.display = 'none';
+    const result = calculateElectricity(val);
+
+    tiersDetails.innerHTML = '';
+    result.breakdown.forEach(text => {
+      const row = document.createElement('div');
+      row.className = 'tier-row';
+      row.textContent = text;
+      tiersDetails.appendChild(row);
+    });
+
+    totalResult.textContent = result.total;
+  }
+
+  calcBtn.addEventListener('click', handleCalculation);
+  
+  handleCalculation();
+});
+</script>
+
+</body>
+</html>
