@@ -136,8 +136,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void runQuick(String command) {
         commandInput.setText(command);
-        commandResult.setText("…");
-        engine.execute(command, this::showResult);
+        start(command);
     }
 
     private void runTypedCommand() {
@@ -145,8 +144,19 @@ public class MainActivity extends AppCompatActivity {
         if (text.isEmpty()) {
             return;
         }
+        start(text);
+    }
+
+    /**
+     * Steps out of the way first: the sentence is about the app the user was in,
+     * so our own screen goes to the back and that app comes forward before the
+     * first tap. Nobody is asked which app they meant.
+     */
+    private void start(String command) {
         commandResult.setText("…");
-        engine.execute(text, this::showResult);
+        moveTaskToBack(true);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                () -> engine.execute(command, this::showResult), 900);
     }
 
     private void showResult(String result) {

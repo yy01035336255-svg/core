@@ -173,21 +173,24 @@ public class Runner {
             return "";
         }
         String fg = svc.foregroundPackage();
+        String last = svc.lastOtherPackage();
         if (!fg.isEmpty() && !ctx.getPackageName().equals(fg)) {
             return "";
         }
-        String last = svc.lastOtherPackage();
         if (last == null || last.isEmpty()) {
+            Log.i(TAG, "STEP return-to none (fg=" + fg + ")");
             return "";
         }
         Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(last);
         if (launch == null) {
+            Log.i(TAG, "STEP return-to no-launch " + last);
             return "";
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             ctx.startActivity(launch);
         } catch (Exception e) {
+            Log.i(TAG, "STEP return-to blocked " + last + " " + e.getClass().getSimpleName());
             return "";
         }
         boolean ok = waitForPackage(last, 6000);
