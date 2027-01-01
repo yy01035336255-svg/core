@@ -43,9 +43,39 @@
   bar.appendChild(a(base + "api/#" + slug, "الـAPI"));
   bar.appendChild(a(base + "../", "اللوحة", "sb-link dark"));
 
+
+  /* لافتة «ابدأ فاضي» — بتظهر بس لما البرنامج ميكونش فيه أي سجل،
+     وبتختفي نهائي أول ما المستخدم يدخل أول بيانات. */
+  function dataIsEmpty() {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i) || "";
+      if (!/\.v1$/.test(k)) continue;
+      try {
+        var v = JSON.parse(localStorage.getItem(k)) || {};
+        for (var p in v) if (Array.isArray(v[p]) && v[p].length) return false;
+      } catch (e) {}
+    }
+    return true;
+  }
+  function emptyHint() {
+    if (!dataIsEmpty()) return;
+    var b = document.createElement("div");
+    b.id = "emptyHint";
+    b.style.cssText = "position:fixed;bottom:16px;right:50%;transform:translateX(50%);background:#fff;color:#111;border:1px solid #d1d5db;border-radius:12px;padding:10px 14px;font-size:13px;z-index:9998;box-shadow:0 6px 18px rgba(0,0,0,.08);display:flex;gap:10px;align-items:center;max-width:92vw";
+    var t = document.createElement("span");
+    t.textContent = "البرنامج فاضي — ابدأ فاضي: ضيف أول سجل من زرار الإضافة فوق.";
+    var x = document.createElement("button");
+    x.textContent = "تمام";
+    x.style.cssText = "border:1px solid #d1d5db;background:#111;color:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer";
+    x.onclick = function () { b.remove(); };
+    b.appendChild(t); b.appendChild(x);
+    document.body.appendChild(b);
+  }
+
   function mount() {
     document.body.insertBefore(bar, document.body.firstChild);
     document.body.classList.add("suite-host");
+    setTimeout(emptyHint, 400);
   }
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();
