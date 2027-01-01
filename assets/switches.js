@@ -263,7 +263,17 @@
     if (cnt) {
       var list = tools().filter(function (t) { return !ALWAYS[t.id]; });
       var live = list.filter(function (t) { return s.master && s.tools[t.id] !== false; }).length;
-      cnt.textContent = live + " من " + list.length + " أداة شغالة";
+      cnt.textContent = live + " من " + list.length + " أداة مفعّلة";
+      /* الرقم الحقيقي: مش من عدد المفاتيح، من فحص فعلي لكل شاشة (assets/tools-truth.json). */
+      try {
+        root.fetch("assets/tools-truth.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (t) {
+          if (!t || !cnt) return;
+          cnt.textContent = live + " من " + list.length + " أداة مفعّلة · " +
+            t.screens_verified + " من " + t.screens_total + " شاشة مجرّبة بنتيجة · " +
+            t.api_with_endpoint + " من " + t.api_total + " أداة API موصولة";
+          cnt.title = (t.method || "") + " — آخر فحص " + (t.checked_at || "");
+        }).catch(function () {});
+      } catch (error) {}
     }
     setSync(syncState);
   }
