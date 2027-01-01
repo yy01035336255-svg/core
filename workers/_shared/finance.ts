@@ -17,9 +17,10 @@ export interface Expense {
   category: string;
   amount_usd: number;
   currency?: Currency;
-  /* سعر الصرف اللي اتحوّل بيه وقت التسجيل — بيتحفظ مع المصروف نفسه.
-     مفيش تحويل حقيقي = مفيش مبلغ بالدولار، وممنوع نخلط عملات في مجموع واحد. */
-  fx_rate?: number;
+  /* كام دولار للوحدة الواحدة من العملة الأصلية (اتجاه واحد واضح: usd_per_unit).
+     بيتحفظ مع المصروف نفسه؛ مفيش تحويل حقيقي = مفيش مبلغ بالدولار،
+     وممنوع نخلط عملات في مجموع واحد. */
+  usd_per_unit?: number;
   amount_original?: number;
   at: string; // ISO
 }
@@ -70,8 +71,12 @@ export function validateExpense(input: Partial<Expense>): Expense {
   let fxRate: number | undefined;
   let original: number | undefined;
   if (currency !== "USD") {
-    const rate = Number(input.fx_rate);
-    if (!Number.isFinite(rate) || rate <= 0) throw new FinanceError("fx_rate_required");
+    const raw = (input as any).usd_per_unit ?? (input as any).fx_rate;
+    const rate = Number(raw);
+    if (!Number.isFinite(rate) || rate <= 0) throw new FinanceError("usd_per_unit_required");
+    /* حد منطقي: من 0.0001 لحد 1000 دولار للوحدة. 500 جنيه بسعر 50
+       (يعني 25000 دولار) كان بيعدّي قبل كده — دلوقتي مرفوض. */
+    if (rate < 0.0001 || rate > 1000) throw new FinanceError("usd_per_unit_out_of_range");
     fxRate = Math.round(rate * 1e6) / 1e6;
     original = amount;
     amountUsd = money(amount * fxRate);
@@ -79,7 +84,7 @@ export function validateExpense(input: Partial<Expense>): Expense {
   }
   const at = String(input.at || new Date().toISOString());
   if (!Number.isFinite(Date.parse(at))) throw new FinanceError("date_invalid");
-  return { id: input.id, title, category, amount_usd: amountUsd, currency, fx_rate: fxRate, amount_original: original, at };
+  return { id: input.id, title, category, amount_usd: amountUsd, currency, usd_per_unit: fxRate, amount_original: original, at };
 }
 
 /* الشهر بيتحسب بتوقيت القاهرة، مش UTC: مصروف ١ فبراير ١٢:٣٠ ص القاهرة

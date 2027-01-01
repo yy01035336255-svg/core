@@ -7,6 +7,8 @@
 // ٤) 429 معناها «المفتاح شغال بس مشغول» — مش فشل مفتاح.
 // ٥) التدوير بيرفض المفتاح اللي زي القديم بالظبط، وكل تدوير بيسجل kid ووقت.
 
+import { keyHint } from "./vault.ts";
+
 export type ProviderName = "gemini" | "groq" | "openrouter" | "github" | "cloudflare" | "deepseek" | "openai";
 
 export interface ProviderSpec {
@@ -38,11 +40,10 @@ export class ProviderKeyError extends Error {
   }
 }
 
-/** آخر ٤ حروف بس — وأقل من ١٦ حرف مفيش تلميح خالص. */
+/* التلميح واحد في المنصة كلها: نفس دالة الخزنة (keyHint) — آخر ١٢ حرف
+   للمفتاح الطويل، وآخر ٤ للمفتاح القصير. مفيش نسختين مختلفتين. */
 export function hintOf(secret: string): string {
-  const s = String(secret || "");
-  if (s.length < 16) return "";
-  return s.slice(-4);
+  return keyHint(secret);
 }
 
 export function providerSpec(name: string): ProviderSpec {
@@ -79,9 +80,9 @@ export function classifyProvider(status: number): { ok: boolean; state: "ok" | "
 export function rotationRefused(prev: { provider: string; hint: string; fingerprint: string } | null, next: { provider: string; secret: string; fingerprint: string }): { refused: boolean; code: string } {
   if (!prev) return { refused: false, code: "" };
   if (String(prev.provider || "") !== String(next.provider || "")) return { refused: false, code: "" };
+  /* البصمة بس: مفتاح جديد سليم ممكن يصادف نفس آخر ٤ حروف بالصدفة،
+     ورفضه غلط. الشرط الوحيد إنه مش نفس المفتاح فعلاً. */
   if (String(prev.fingerprint || "") && prev.fingerprint === next.fingerprint) return { refused: true, code: "rotation_same_key" };
-  const h = hintOf(next.secret);
-  if (h && prev.hint && h === prev.hint) return { refused: true, code: "rotation_same_hint" };
   return { refused: false, code: "" };
 }
 

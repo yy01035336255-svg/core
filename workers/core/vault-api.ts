@@ -33,10 +33,23 @@ const PROBE_ALLOW_FIXED = [
 ];
 const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
 const DYNAMIC_DNS = /(nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me|traefik\.me|ngrok\.io|localhost)$/i;
+/* (٢) لوايح عامة: الهوست اللي آخر مقطعين فيه لاحقة عامة (co.uk · com.au · pages.dev …)
+   بيترفض — يعني evil.co.uk مايعديش حتى لو شكله نطاق. */
+const PUBLIC_SUFFIXES = [
+  "co.uk", "org.uk", "me.uk", "ac.uk", "com.au", "net.au", "org.au", "co.nz", "co.jp",
+  "co.in", "com.br", "com.mx", "com.tr", "com.sa", "com.eg", "co.za",
+  "pages.dev", "workers.dev", "github.io", "gitlab.io", "vercel.app", "netlify.app",
+  "herokuapp.com", "onrender.com", "fly.dev", "appspot.com",
+];
+function publicSuffixOf(host: string): boolean {
+  const parts = host.split(".");
+  if (parts.length < 3) return false;
+  return PUBLIC_SUFFIXES.indexOf(parts.slice(-2).join(".")) !== -1;
+}
 export function probeAllowlist(env: VaultApiEnv): string[] {
   const extra = String((env as any).PROBE_ALLOW_HOSTS || "")
     .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean)
-    .filter((h) => HOST_RE.test(h) && !DYNAMIC_DNS.test(h) && !/^\d+\.\d+\.\d+\.\d+$/.test(h));
+    .filter((h) => HOST_RE.test(h) && !DYNAMIC_DNS.test(h) && !publicSuffixOf(h) && !/^\d+\.\d+\.\d+\.\d+$/.test(h));
   return Array.from(new Set(PROBE_ALLOW_FIXED.concat(extra)));
 }
 
@@ -51,16 +64,19 @@ function err(e: unknown): Response {
   return routerJson({ ok: false, error: code }, status);
 }
 
+/* (٥) سطر attempt قبل العملية وسطر result بعدها، والاتنين مايفشلوش الطلب */
 async function audit(env: VaultApiEnv, user: FirebaseUser, action: string, target: string, detail: string): Promise<void> {
   const id = "a_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
-  await putDoc(env as any, AUDIT, id, {
-    uid: user.uid,
-    email: user.email || "",
-    action,
-    target,
-    detail,
-    at: nowISO(),
-  });
+  try {
+    await putDoc(env as any, AUDIT, id, {
+      uid: user.uid,
+      email: user.email || "",
+      action,
+      target,
+      detail,
+      at: nowISO(),
+    });
+  } catch { /* التسجيل مايوقفش العملية */ }
 }
 
 function slug(name: string): string {

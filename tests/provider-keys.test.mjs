@@ -17,8 +17,8 @@ ok("سبعة مزوّدين معروفين", () => assert.equal(Object.keys(PROV
 ok("مزوّد غير معروف → خطأ", () => assert.throws(() => providerSpec("nope"), (e) => e instanceof ProviderKeyError && e.code === "provider_unknown"));
 
 console.log("التلميح");
-ok("آخر ٤ حروف بس", () => assert.equal(hintOf("sk-abcdef1234567890wxyz"), "wxyz"));
-ok("أقل من ١٦ حرف → مفيش تلميح", () => assert.equal(hintOf("short1234"), ""));
+ok("التلميح موحّد مع الخزنة (12 للطويل)", () => assert.equal(hintOf("sk-abcdef1234567890wxyz"), "…34567890wxyz"));
+ok("مفتاح قصير → آخر ٤", () => assert.equal(hintOf("short1234"), "…1234"));
 
 console.log("طلب الفحص");
 ok("كل الهوستات https", () => {
@@ -42,7 +42,7 @@ ok("0 مفيش رد", () => assert.equal(classifyProvider(0).state, "unreachable
 console.log("التدوير");
 ok("أول مفتاح مرفوضش", () => assert.equal(rotationRefused(null, { provider: "groq", secret: "x".repeat(20), fingerprint: "f1" }).refused, false));
 ok("نفس البصمة → مرفوض", () => assert.equal(rotationRefused({ provider: "groq", hint: "wxyz", fingerprint: "f1" }, { provider: "groq", secret: "x".repeat(20), fingerprint: "f1" }).code, "rotation_same_key"));
-ok("نفس آخر ٤ حروف → مرفوض", () => assert.equal(rotationRefused({ provider: "groq", hint: "wxyz", fingerprint: "f1" }, { provider: "groq", secret: "newsecretvaluewxyz", fingerprint: "f2" }).code, "rotation_same_hint"));
+ok("نفس آخر حروف بس ببصمة مختلفة → مقبول (مش بنرفض مفتاح سليم)", () => assert.equal(rotationRefused({ provider: "groq", hint: "wxyz", fingerprint: "f1" }, { provider: "groq", secret: "newsecretvaluewxyz", fingerprint: "f2" }).refused, false));
 ok("مفتاح جديد فعلاً → مقبول", () => assert.equal(rotationRefused({ provider: "groq", hint: "wxyz", fingerprint: "f1" }, { provider: "groq", secret: "newsecretvalue1234", fingerprint: "f2" }).refused, false));
 ok("مزوّد مختلف مبيتقارنش", () => assert.equal(rotationRefused({ provider: "groq", hint: "wxyz", fingerprint: "f1" }, { provider: "gemini", secret: "newsecretvaluewxyz", fingerprint: "f1" }).refused, false));
 

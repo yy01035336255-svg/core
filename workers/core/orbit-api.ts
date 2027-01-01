@@ -105,9 +105,10 @@ export async function orbitRoute(
         return bad(String((e && e.code) || "expense_invalid"));
       }
       const id = "e_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+      await auditWrite(env, user, "finance_expense_attempt", id, "title=" + row.title + " amount=" + row.amount_usd + " " + (row.currency || "USD"));
       await putDoc(env as any, EXP, id, { ...row, uid, source_type: "manual" });
       await auditWrite(env, user, "finance_expense", id,
-        "usd=" + row.amount_usd + " cur=" + (row.currency || "USD") + " fx=" + (row.fx_rate ?? "-"));
+        "usd=" + row.amount_usd + " cur=" + (row.currency || "USD") + " usd_per_unit=" + (row.usd_per_unit ?? "-"));
       const existing: Alert[] = [];
       const fresh = evaluateBudgets(budgets, expenses.concat([row]), existing, nowISO());
       for (const a of fresh) {
@@ -131,6 +132,7 @@ export async function orbitRoute(
         is_active: body && body.is_active !== false,
         updated_at: nowISO(),
       };
+      await auditWrite(env, user, "finance_budget_attempt", scope, "limit_usd=" + row.monthly_limit_usd);
       await putDoc(env as any, BUD, uid + "_" + scope, row);
       await auditWrite(env, user, "finance_budget", scope, "limit_usd=" + row.monthly_limit_usd);
       return routerJson({ ok: true, budget: row });
