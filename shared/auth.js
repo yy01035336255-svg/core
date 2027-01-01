@@ -345,6 +345,43 @@
     }
   } catch (e) {}
 
+  /* لوحة أدوات وضع التجربة: المتاح شغّال، والمحتاج تسجيل دخول ظاهر معطّل برسالة */
+  var DEMO_CAT = null;
+  function demoToolsPanel() {
+    try {
+      var d = root.document;
+      var old = d.getElementById("core-demo-panel");
+      if (old) { old.remove(); return; }
+      var panel = d.createElement("div");
+      panel.id = "core-demo-panel";
+      panel.setAttribute("dir", "rtl");
+      panel.style.cssText = "position:fixed;top:46px;left:8px;right:8px;z-index:2147483001;max-height:70vh;overflow:auto;background:#fff;color:#111;border:1px solid #ddd;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:12px;font:600 13px system-ui,Tahoma,sans-serif";
+      panel.innerHTML = '<p style="margin:0 0 10px;font-weight:800">أدوات وضع التجربة</p><p id="core-demo-catline" style="margin:0 0 10px;color:#555">بحمّل القايمة…</p><div id="core-demo-list"></div>';
+      d.body.appendChild(panel);
+      function render(cat) {
+        DEMO_CAT = cat;
+        var line = d.getElementById("core-demo-catline");
+        if (line) line.textContent = cat.available + " أداة شغالة من " + cat.total + " — الباقي محتاج تسجيل دخول كامل";
+        var list = d.getElementById("core-demo-list");
+        if (!list) return;
+        list.innerHTML = (cat.tools || []).map(function (t) {
+          var on = !!t.on;
+          return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;margin-bottom:6px;border-radius:10px;border:1px solid ' + (on ? '#e6e2d6' : '#eee') + ';background:' + (on ? '#fff' : '#f7f7f7') + ';' + (on ? '' : 'opacity:.75;') + '">'
+            + '<span style="font-weight:700' + (on ? '' : ';color:#666') + '">' + (t.name || '') + '</span>'
+            + '<span style="font-size:12px;' + (on ? 'color:#0a7a3d;font-weight:800' : 'color:#8a8578') + '">' + (on ? 'شغالة' : (t.why || 'محتاج تسجيل دخول كامل')) + '</span>'
+            + '</div>';
+        }).join("");
+      }
+      fetch(DEMO_WORKER + "/api/demo-tools", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(render)
+        .catch(function () {
+          var line = d.getElementById("core-demo-catline");
+          if (line) line.textContent = "قايمة الأدوات محتاجة نشر الـworker — جرّب تاني بعد شوية.";
+        });
+    } catch (e) {}
+  }
+
   /* شريط وضع التجربة فوق كل الصفحات */
   function demoBar() {
     try {
@@ -356,6 +393,7 @@
       bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#111;color:#fff;font:700 13px system-ui,Tahoma,sans-serif;padding:8px 12px;box-sizing:border-box";
       bar.innerHTML = '<span>وضع تجربة — الدخول متوقف مؤقتًا</span>'
         + '<span id="core-demo-left" hidden style="padding:2px 8px;border-radius:8px;background:#fff;color:#111;font-weight:800"></span>'
+        + '<button type="button" id="core-demo-tools" style="min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #fff;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer">الأدوات</button>'
         + '<span id="core-demo-msg" hidden style="flex:1;text-align:center;color:#ffd7d2;font-weight:700"></span>'
         + '<button type="button" id="core-demo-exit" style="min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #fff;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer">رجّع الدخول</button>';
       d.body.appendChild(bar);
@@ -364,6 +402,8 @@
       var meta = demoMeta();
       if (demoToken() && meta) setDemoLeft(meta.quota ? meta.quota.session : 20, 20);
       else { try { demoSession(); } catch (e) {} }
+      var toolsBtn = d.getElementById("core-demo-tools");
+      if (toolsBtn) toolsBtn.addEventListener("click", function () { demoToolsPanel(); });
     } catch (e) {}
   }
 
