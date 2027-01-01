@@ -1,6 +1,6 @@
 :root{
     --bg:var(--c-bg,#fff);--paper:var(--c-surface,#fff);--ink:#1c1c1c;--ink2:#1c1c1c;--muted:#5a5850;
-    --line:#e6e2d6;--line2:#e6e2d6;--yellow:var(--c-accent,#111);--yellow2:#e6b800;--ysoft:#fff;
+    --line:#e6e2d6;--line2:#e6e2d6;--yellow:var(--c-accent,#111);--yellow2:#fff;--ysoft:#fff;
     --crit:#b3261e;--high:#b3261e;--med:#8a6200;--low:#5a5850;--info:#5a5850;
   }
   *{box-sizing:border-box}
@@ -52,7 +52,7 @@
   .chip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
     border:1px solid var(--line2);background:var(--paper);white-space:nowrap}
   .chip.ok{background:var(--bg);border-color:var(--ink, #1c1c1c);color:var(--ink, #1c1c1c)}
-  .chip.warn{background:var(--ysoft);border-color:#f0d49a;color:#7a5600}
+  .chip.warn{background:var(--ysoft);border-color:#d8d4c8;color:#7a5600}
   .chip.fail{background:#fdeeee;border-color:#f0c2c2;color:#b3261e}
   .chip.skip{background:#f4f2ec;border-color:var(--line2);color:var(--muted)}
   .finding{border:1px solid var(--line);border-inline-start:4px solid var(--line2);
