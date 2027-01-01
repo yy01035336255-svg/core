@@ -46,5 +46,20 @@
 
 <script src="engines.js?v=1"></script>
 <script src="app.js?v=1"></script>
+<script src="../shared/auth.js?v=4.20270101.3697"></script>
+<script>
+/* بوابة الدخول الموحّدة: نفس شاشة الجذر، ومفيش محتوى قبل الدخول */
+(function () {
+  function boot() {
+    try {
+      if (!window.CoreAuth) return;
+      if (window.CoreAuth.isSignedIn && window.CoreAuth.isSignedIn()) return;
+      window.CoreAuth.wall({}).catch(function () {});
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 </body>
 </html>
