@@ -135,11 +135,69 @@
     if (!exp) return false;
     return (Math.floor(Date.now() / 1000) + (skew || 0)) >= exp;
   }
+  /* ===== تجديد الجلسة من فايربيس =====
+     التوكن المخزّن في core.auth.session هو Firebase ID token وعمره ساعة.
+     التجديد كان بيحاول على مسار سوبابيز اللي اتشال خالص، فكان بيفشل ويطرد
+     المستخدم لشاشة الدخول كل ساعة — والحفظ والجدولة على السيرفر يقفوا.
+     هنا بنجيب توكن جديد من مستخدم فايربيس المسجّل دخوله أصلاً. */
+  var FB_SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
+  var fbAuthPromise = null;
+  function firebaseAuth() {
+    if (fbAuthPromise) return fbAuthPromise;
+    fbAuthPromise = (async function () {
+      try {
+        var cfg = firebaseConfig();
+        if (!cfg || !cfg.apiKey) return null;
+        var got = await Promise.all([
+          import(FB_SDK + "firebase-app.js"),
+          import(FB_SDK + "firebase-auth.js")
+        ]);
+        var apps = got[0].getApps();
+        var app = apps.length ? apps[0] : got[0].initializeApp(cfg);
+        var auth = got[1].getAuth(app);
+        if (auth.authStateReady) { try { await auth.authStateReady(); } catch (e) {} }
+        return auth;
+      } catch (e) { return null; }
+    })();
+    return fbAuthPromise;
+  }
+  /* نفس شرط قواعد فايرستور: الإيميل لازم يكون متأكَّد */
+  async function mintFromFirebase(force) {
+    try {
+      var auth = await firebaseAuth();
+      var u = auth && auth.currentUser;
+      if (!u || !u.emailVerified) return null;
+      var token = await u.getIdToken(!!force);
+      if (!token) return null;
+      var rec = {
+        mode: "supabase",
+        email: u.email || "",
+        uid: u.uid || "",
+        token: token,
+        refresh: "firebase",
+        at: new Date().toISOString()
+      };
+      writeJson(SESSION_KEY, rec);
+      notify();
+      return rec;
+    } catch (e) { return null; }
+  }
+  /* استرجاع: لو الجلسة اتشالت/خلصت والمستخدم لسه مسجّل في فايربيس، نرجّعها
+     من غير ما نطلب منه يدخل تاني. */
+  async function restore() {
+    var s = session();
+    if (s && s.token && !tokenExpired(s.token, 0)) return s;
+    var rec = await mintFromFirebase(false);
+    return rec || session();
+  }
+
   async function refreshSession() {
     var s = session();
     if (!s || !s.refresh) return false;
     var cfg = config();
-    if (!cfg.url || !cfg.key) return false;
+    if (s.refresh === "firebase" || !cfg.url || !cfg.key) {
+      return !!(await mintFromFirebase(true));
+    }
     try {
       var r = await root.fetch(cfg.url + "/auth/v1/token?grant_type=refresh_token", {
         method: "POST",
@@ -162,7 +220,7 @@
   }
   async function ensureFresh() {
     var s = session();
-    if (!s || !s.token) return false;
+    if (!s || !s.token) return !!(await mintFromFirebase(false));
     if (!tokenExpired(s.token, 60)) return true;
     if (s.refresh && await refreshSession()) return true;
     signOut();
@@ -688,6 +746,15 @@
     tokenExpiry: tokenExpiry,
     tokenExpired: tokenExpired,
     refreshSession: refreshSession,
-    ensureFresh: ensureFresh
+    ensureFresh: ensureFresh,
+    restore: restore
   };
+  /* استرجاع هادئ أول ما الصفحة تفتح: مفيش نافذة دخول لو المستخدم لسه مسجّل في فايربيس */
+  try {
+    if (root.document) {
+      var kick = function () { restore().catch(function () {}); };
+      if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", kick);
+      else kick();
+    }
+  } catch (e) {}
 })(typeof window !== "undefined" ? window : globalThis);

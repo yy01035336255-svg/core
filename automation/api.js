@@ -41,6 +41,10 @@
   }
 
   async function call(action, payload, options) {
+    if (!signedIn()) {
+      /* الجلسة بتخلص بعد ساعة؛ بنحاول نرجّعها من فايربيس قبل ما نرفض */
+      try { if (root.CoreAuth && root.CoreAuth.restore) await root.CoreAuth.restore(); } catch (e) {}
+    }
     if (!signedIn()) throw ApiError("sign_in_required", "محتاج تسجيل دخول عشان السيرفر ينفّذ.");
     var init = {
       method: "POST",
