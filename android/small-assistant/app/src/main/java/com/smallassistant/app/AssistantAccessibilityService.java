@@ -56,14 +56,28 @@ public class AssistantAccessibilityService extends AccessibilityService {
         if (pkg.isEmpty() || pkg.equals(getPackageName())) {
             return;
         }
-        if (pkg.startsWith("com.android.systemui") || pkg.contains("launcher")
-                || pkg.startsWith("com.android.permissioncontroller")) {
+        if (isChrome(pkg)) {
             return;
         }
         if (!pkg.equals(lastOtherPackage)) {
             Log.i("SmallAssistant", "SEE app=" + pkg);
         }
         lastOtherPackage = pkg;
+    }
+
+    /** System furniture that is never the app the user means: launcher, keyboard, status bar. */
+    private static boolean isChrome(String pkg) {
+        if (pkg.equals("android") || pkg.equals("com.android.settings.intelligence")) {
+            return true;
+        }
+        String[] skip = {"com.android.systemui", "launcher", "inputmethod", "keyboard", "gboard",
+                "latin", "permissioncontroller", "com.google.android.apps.wellbeing"};
+        for (String part : skip) {
+            if (pkg.contains(part)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The last real app the user was in, before coming back to our own screen. */
