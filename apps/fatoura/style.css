@@ -102,7 +102,7 @@ textarea{resize:vertical}
 .row-item .ri-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font-size:.64rem;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
 .chip.paid{background:#e9f7ee;color:var(--ok);border-color:#c8ead4}
-.chip.sent{background:#fff6e5;color:var(--warn);border-color:#f5e0b5}
+.chip.sent{background:#fff;color:var(--warn);border-color:#d8d4c8}
 .chip.draft{background:#f4f4f4;color:var(--muted, #5a5850)}
 .empty{text-align:center;color:var(--muted);font-size:.8rem;padding:22px 10px}
 
