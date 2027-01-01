@@ -2472,5 +2472,14 @@
     if (!panel.hidden) render();
   });
   q.addEventListener("input", render);
+  function syncComposeH() {
+    var c = document.querySelector(".ag-compose");
+    if (!c) return;
+    var h = c.getBoundingClientRect().height;
+    document.documentElement.style.setProperty("--ag-compose-h", Math.round(h) + "px");
+  }
+  syncComposeH();
+  window.addEventListener("resize", syncComposeH);
+  setTimeout(syncComposeH, 400);
   render();
 })();
