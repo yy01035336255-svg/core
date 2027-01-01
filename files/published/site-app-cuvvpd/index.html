@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>مُستعلم أرقام العملاء</title>
+    <style>
+        :root {
+            --bg-color: #faf7f0;
+            --card-bg: #ffffff;
+            --text-color: #222222;
+            --text-muted: #666666;
+            --primary-color: #000000;
+            --accent-color: #f5c518;
+            --border-color: #e2dcd0;
+            --radius-card: 18px;
+            --radius-btn: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, Tahoma, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 390px;
+            background-color: var(--card-bg);
+            border-radius: var(--radius-card);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            border: 1px solid var(--border-color);
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--primary-color);
+        }
+
+        .search-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            font-size: 16px;
+            outline: none;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            width: 100%;
+            height: 44px;
+            background-color: var(--primary-color);
+            color: #ffffff;
+            border: none;
+            border-radius: var(--radius-btn);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .result-card {
+            background-color: var(--bg-color);
+            border-radius: var(--radius-btn);
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .customer-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .customer-name {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .phone-display {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-color);
+            direction: ltr;
+            text-align: right;
+        }
+
+        .btn-copy {
+            background-color: var(--accent-color);
+            color: var(--primary-color);
+        }
+
+        .status-msg {
+            font-size: 12px;
+            text-align: center;
+            color: var(--text-muted);
+            height: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>مُستعلم أرقام العملاء</h1>
+        
+        <div class="search-group">
+            <input type="text" id="searchBox" placeholder="اكتب اسم العميل...">
+            <button id="searchBtn">بحث</button>
+        </div>
+
+        <div class="result-card">
+            <div class="customer-info">
+                <span id="resultName" class="customer-name">العميل: -</span>
+                <span id="resultPhone" class="phone-display">0501234567</span>
+            </div>
+            <button id="copyBtn" class="btn-copy">نسخ الرقم</button>
+            <div id="statusMsg" class="status-msg"></div>
+        </div>
+    </div>
+
+    <script>
+        const clients = [
+            { name: "محمد أحمد", phone: "0501234567" },
+            { name: "محمود علي", phone: "0559876543" },
+            { name: "فاطمة خالد", phone: "0541122334" },
+            { name: "سارة إبراهيم", phone: "0563344556" }
+        ];
+
+        const searchBox = document.getElementById('searchBox');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultName = document.getElementById('resultName');
+        const resultPhone = document.getElementById('resultPhone');
+        const copyBtn = document.getElementById('copyBtn');
+        const statusMsg = document.getElementById('statusMsg');
+
+        function performSearch() {
+            const query = searchBox.value.trim().toLowerCase();
+            statusMsg.textContent = '';
+            
+            if (query === '') {
+                resultName.textContent = `العميل: ${clients[0].name}`;
+                resultPhone.textContent = clients[0].phone;
+                return;
+            }
+
+            const found = clients.find(c => c.name.toLowerCase().includes(query));
+
+            if (found) {
+                resultName.textContent = `العميل: ${found.name}`;
+                resultPhone.textContent = found.phone;
+            } else {
+                resultName.textContent = "العميل: غير موجود";
+                resultPhone.textContent = "---------";
+                statusMsg.textContent = "لم يتم العثور على نتائج مطابقة";
+            }
+        }
+
+        function copyPhone() {
+            const phoneText = resultPhone.textContent;
+            if (phoneText && phoneText !== "---------") {
+                navigator.clipboard.writeText(phoneText).then(() => {
+                    statusMsg.textContent = "تم نسخ الرقم بنجاح";
+                    setTimeout(() => {
+                        statusMsg.textContent = "";
+                    }, 2000);
+                }).catch(() => {
+                    statusMsg.textContent = "فشل النسخ";
+                });
+            }
+        }
+
+        searchBtn.addEventListener('click', performSearch);
+        searchBox.addEventListener('input', performSearch);
+        copyBtn.addEventListener('click', copyPhone);
+
+        // تعيين النتيجة الافتراضية عند التحميل
+        resultName.textContent = `العميل: ${clients[0].name}`;
+        resultPhone.textContent = clients[0].phone;
+    </script>
+
+</body>
+</html>
