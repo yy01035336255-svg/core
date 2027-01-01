@@ -228,9 +228,74 @@
     return false;
   }
 
+  /* ===== وضع التجربة =====
+     جلسة محلية (localStorage) بدون إيميل وبدون أي توكن.
+     بتفتح الأدوات والشاشات، ومقفول فيها: المفاتيح والمزودين والدفع والنشر والكتابة على بيانات حقيقية. */
+  function isDemo() { var s = session(); return !!(s && s.mode === "demo"); }
+  function startDemo() {
+    writeJson(SESSION_KEY, { mode: "demo", email: "", at: new Date().toISOString() });
+    try { root.document.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
+    return true;
+  }
+  function endDemo() {
+    if (isDemo()) { try { root.localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+    try { root.location.reload(); } catch (e) {}
+  }
+  var DEMO_BLOCK_MSG = "محتاج تسجيل دخول كامل — وضع التجربة مابيوصلش للمفاتيح ولا للدفع ولا للنشر.";
+  function demoBlocked(url, method) {
+    if (!isDemo()) return false;
+    var u = String(url || "");
+    var m = String(method || "GET").toUpperCase();
+    if (/\/api\/(keys|secrets?|vault|oauth|payments?|billing|checkout|publish|deploy|admin|tokens?|permissions?|push|email|social)/i.test(u)) return true;
+    if (m !== "GET" && m !== "HEAD" && /\/api\//i.test(u)) return true;
+    return false;
+  }
+  /* شبكة أمان: أي طلب محظور في وضع التجربة بيترفض محليًا برسالة عربية */
+  try {
+    if (root.fetch && !root.__coreDemoGuard) {
+      root.__coreDemoGuard = true;
+      var realFetch = root.fetch.bind(root);
+      root.fetch = function (input, init) {
+        try {
+          var url = typeof input === "string" ? input : (input && input.url) || "";
+          var method = (init && init.method) || (input && input.method) || "GET";
+          if (demoBlocked(url, method)) {
+            try {
+              var bar = root.document.getElementById("core-demo-msg");
+              if (bar) { bar.textContent = DEMO_BLOCK_MSG; bar.hidden = false; setTimeout(function () { bar.hidden = true; }, 5000); }
+              else if (root.alert) root.alert(DEMO_BLOCK_MSG);
+            } catch (e) {}
+            return Promise.resolve(new Response(JSON.stringify({ error: "demo_mode", message: DEMO_BLOCK_MSG }), { status: 403, headers: { "content-type": "application/json" } }));
+          }
+        } catch (e) {}
+        return realFetch(input, init);
+      };
+    }
+  } catch (e) {}
+
+  /* شريط وضع التجربة فوق كل الصفحات */
+  function demoBar() {
+    try {
+      var d = root.document;
+      if (!d || !isDemo() || d.getElementById("core-demo-bar")) return;
+      var bar = d.createElement("div");
+      bar.id = "core-demo-bar";
+      bar.setAttribute("dir", "rtl");
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#111;color:#fff;font:700 13px system-ui,Tahoma,sans-serif;padding:8px 12px;box-sizing:border-box";
+      bar.innerHTML = '<span>وضع تجربة — الدخول متوقف مؤقتًا</span>'
+        + '<span id="core-demo-msg" hidden style="flex:1;text-align:center;color:#ffd7d2;font-weight:700"></span>'
+        + '<button type="button" id="core-demo-exit" style="min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #fff;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer">رجّع الدخول</button>';
+      d.body.appendChild(bar);
+      d.body.style.paddingTop = (parseInt(getComputedStyle(d.body).paddingTop, 10) || 0) + 40 + "px";
+      d.getElementById("core-demo-exit").addEventListener("click", function () { endDemo(); });
+    } catch (e) {}
+  }
+
   var refreshing = null;
   function isSignedIn() {
     var s = session();
+    /* وضع التجربة: جلسة محلية بدون توكن — بتفتح الأدوات بس */
+    if (s && s.mode === "demo") return true;
     if (!s || !s.at || !s.token) return false;
     if (tokenExpired(s.token, 0)) {
       /* التوكن خلص: لو فيه refresh_token بنجدده في الخلفية من غير ما نطرد
@@ -517,6 +582,7 @@
       + '<div style="margin-top:16px;text-align:right">'
       + '<input id="core-wall-email" type="email" autocomplete="username" placeholder="الإيميل" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
       + '<input id="core-wall-pass" type="password" autocomplete="current-password" placeholder="الباسورد" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
+      + '<button id="core-wall-demo" type="button" style="width:100%;margin-top:12px;padding:14px 18px;border-radius:14px;border:1px dashed #111;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer">دخول تجريبي</button>'
       + '<button id="core-wall-go" type="button" style="width:100%;margin-top:10px;padding:14px 18px;border-radius:14px;border:0;background:#111111;color:#fff;font:inherit;font-weight:700;cursor:pointer">دخول بالإيميل</button>'
       + '</div>'
       + '<p id="core-wall-msg" style="margin:14px 0 0;font-size:13px;color:#a3271f;min-height:18px"></p>'
@@ -555,6 +621,16 @@
           if (msg) msg.textContent = String((e && e.message) || "مش قادر أفتح صفحة الدخول.");
         });
       });
+    });
+
+    var demoBtn = box.querySelector("#core-wall-demo");
+    if (demoBtn) demoBtn.addEventListener("click", function () {
+      startDemo();
+      try { box.remove(); } catch (e) {}
+      try { var st = doc.getElementById("core-wall-hide"); if (st) st.remove(); } catch (e) {}
+      try { doc.body.style.overflow = ""; } catch (e) {}
+      demoBar();
+      try { doc.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
     });
 
     var goBtn = box.querySelector("#core-wall-go");
@@ -757,6 +833,9 @@
     signOut: signOut,
     gate: gate,
     wall: wall,
+    isDemo: isDemo,
+    startDemo: startDemo,
+    endDemo: endDemo,
     autoDevice: autoDevice,
     startOAuth: startOAuth,
     absorbRedirect: absorbRedirect,
@@ -799,7 +878,7 @@
   /* استرجاع هادئ أول ما الصفحة تفتح: مفيش نافذة دخول لو المستخدم لسه مسجّل في فايربيس */
   try {
     if (root.document) {
-      var kick = function () { restore().catch(function () {}); };
+      var kick = function () { restore().catch(function () {}); demoBar(); };
       if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", kick);
       else kick();
     }
