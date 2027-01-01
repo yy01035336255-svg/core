@@ -318,7 +318,7 @@
           if (isDemo()) {
             var tk = demoToken();
             var uu = typeof input === "string" ? input : (input && input.url) || "";
-            if (tk && uu.indexOf(DEMO_WORKER) === 0) {
+            if (tk && uu.indexOf(DEMO_WORKER) === 0 && uu.indexOf("/api/demo-tools") === -1) {
               init = init || {};
               var hdrs = new root.Headers((init && init.headers) || (input && input.headers) || {});
               if (!hdrs.get("authorization")) hdrs.set("authorization", "Bearer " + tk);
