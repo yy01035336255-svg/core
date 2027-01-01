@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#111111">
 <title>إيجنت مستر يوسف</title>
 <link rel="stylesheet" href="../shared/brand.css?v=1.1.0">
-<link rel="stylesheet" href="agent.css?v=1.0.5">
+<link rel="stylesheet" href="agent.css?v=1.0.6">
 <link rel="stylesheet" href="style.css?v=1.0.0">
 </head>
 <body class="ag-page">
@@ -25,6 +25,16 @@
 
   <div class="ag-chat">
     <div class="ag-msgs" id="ag-msgs" aria-live="polite"></div>
+    <div class="ag-progs" id="ag-progs">
+      <button class="ag-progs__toggle" type="button" id="ag-progs-toggle" aria-expanded="false" aria-controls="ag-progs-panel">
+        <span aria-hidden="true">🧩</span> برامجي <span class="ag-progs__n" id="ag-progs-n">0</span>
+      </button>
+      <div class="ag-progs__panel" id="ag-progs-panel" hidden>
+        <input class="ag-progs__q" id="ag-progs-q" type="search" placeholder="ابحث في برامجك…" aria-label="بحث في البرامج">
+        <ul class="ag-progs__list" id="ag-progs-list"></ul>
+        <p class="ag-progs__empty" id="ag-progs-empty">لسه مفيش برامج، اطلب واحد</p>
+      </div>
+    </div>
     <form class="ag-compose" id="ag-form">
       <button class="ag-mic" type="button" id="ag-mic" title="اتكلم">🎙</button>
       <button class="ag-stop-btn" id="ag-stop" type="button" hidden>وقّف</button>
@@ -111,7 +121,7 @@
 <script src="../shared/quota.js?v=1.0.4"></script>
 <script src="../shared/keydetect.js?v=1.0.5"></script>
 <script src="../assets/a11y-queue.js?v=1"></script>
-<script src="agent.js?v=1.0.6"></script>
+<script src="agent.js?v=1.0.7"></script>
 <script src="browser/plan.js?v=1.0.0"></script>
 <script src="browser/plan.js?v=1.0.0"></script>
 <script src="orchestrator.js?v=1.0.0"></script>
