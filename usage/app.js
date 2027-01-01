@@ -88,10 +88,10 @@ function fmt(n){ return (Number(n)||0).toLocaleString("en-US"); }
     var estNote = estTokens ? ("منها " + fmt(estTokens) + " توكن من نداءات من غير عدّاد (مش محسوبة في الأعمدة)") : "";
     // الأرقام الكبيرة فوق: حقيقية بس
     var tToday = document.getElementById("t-today"), tMonth = document.getElementById("t-month"), tAll = document.getElementById("t-all");
-    if (tToday) tToday.textContent = fmt(realToday);
-    if (tMonth) tMonth.textContent = fmt(realMonth);
-    if (tAll) tAll.textContent = fmt(realMonth);
-    document.getElementById("t-all-sub").textContent = "من " + fmt(s.budget) + " · الباقي " + fmt(s.remaining) + (estNote ? " · " + estNote : "");
+    if (!window.__srvTiles && tToday) tToday.textContent = fmt(realToday);
+    if (!window.__srvTiles && tMonth) tMonth.textContent = fmt(realMonth);
+    if (!window.__srvTiles && tAll) tAll.textContent = fmt(realMonth);
+    if (!window.__srvTiles) document.getElementById("t-all-sub").textContent = "من " + fmt(s.budget) + " · الباقي " + fmt(s.remaining) + (estNote ? " · " + estNote : "");
     document.getElementById("bar").style.width = (s.usedPct||0) + "%";
     document.getElementById("budget").value = s.budget || 800000;
 
