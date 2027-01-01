@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="../shared/tool-gate.js?v=1.0.0" data-tool="devtools" data-name="أدوات المطوّر"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="أدوات المطوّر: JSON، Regex، هاش، Base64، JWT، UUID، وقت، SQL، Cron. كلها بتشتغل على جهازك من غير مفتاح ومن غير حد.">
+<title>أدوات المطوّر — مستر يوسف</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../"><span class="mark">Y</span><b>مستر يوسف</b></a>
+    <a class="back" href="../apps/">المتجر</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" id="home">
+    <h1>أدوات المطوّر</h1>
+    <p>٩ أدوات بتشتغل جوّه المتصفح — من غير مفتاح، من غير سيرفر، ومن غير حد أقصى. الكود كله على جهازك.</p>
+    <div class="kpis">
+      <span id="kpiCount">٩ أدوات</span>
+      <span>بلا مفتاح</span>
+      <span>بلا حد يومي</span>
+    </div>
+  </section>
+
+  <div class="grid" id="grid">
+    <button class="card" type="button" data-open="json">
+      <span class="ico" aria-hidden="true">{ }</span>
+      <b>مُنسّق JSON</b>
+      <small>تنسيق وتصغير وترتيب مفاتيح، وغلط بمكانه.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="regex">
+      <span class="ico" aria-hidden="true">.*</span>
+      <b>اختبار Regex</b>
+      <small>الباترن على النص: المطابقات والمجموعات والتظليل.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="hash">
+      <span class="ico" aria-hidden="true">#</span>
+      <b>بصمة (Hash)</b>
+      <small>SHA-256 وSHA-1 وSHA-512 لأي نص، عربي أو إنجليزي.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="b64">
+      <span class="ico" aria-hidden="true">64</span>
+      <b>Base64 و URL</b>
+      <small>تشفير وفك للنص العربي، وروابط مشفّرة.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="jwt">
+      <span class="ico" aria-hidden="true">JWT</span>
+      <b>فك توكن JWT</b>
+      <small>الخوارزمية والصلاحيات وميعاد الانتهاء.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="ids">
+      <span class="ico" aria-hidden="true">ID</span>
+      <b>UUID وكلمة سر</b>
+      <small>معرّفات فريدة وكلمات سر قوية بمولّد آمن.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="time">
+      <span class="ico" aria-hidden="true">⏱</span>
+      <b>محوّل الوقت</b>
+      <small>Unix والمللي ثانية والتاريخ بتوقيت القاهرة.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="sql">
+      <span class="ico" aria-hidden="true">SQL</span>
+      <b>تنسيق SQL</b>
+      <small>الاستعلام يتقسّم سطور والكلمات بتتكبّر.</small>
+      <em>بلا حد</em>
+    </button>
+    <button class="card" type="button" data-open="cron">
+      <span class="ico" aria-hidden="true">⏰</span>
+      <b>شرح Cron</b>
+      <small>«*/15 * * * *» معناها إيه بالعربي.</small>
+      <em>بلا حد</em>
+    </button>
+  </div>
+
+  <p class="note" id="note">مفيش أداة هنا محتاجة مفتاح أو تسجيل دخول. اللي بيحتاج مفتاح موجود في <a href="../keys-needed/">المفاتيح الناقصة</a>.</p>
+
+  <!-- ================= JSON ================= -->
+  <section class="tool" id="tool-json" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>مُنسّق JSON</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <label class="lbl" for="jsonIn">الصق الـJSON</label>
+    <textarea id="jsonIn" spellcheck="false" dir="ltr" placeholder='{"name":"يوسف","tools":9}'>{"name":"يوسف","tools":9,"ok":true,"list":[1,2,3]}</textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="jsonPretty">تنسيق</button>
+      <button class="btn" type="button" id="jsonMin">تصغير</button>
+      <button class="btn" type="button" id="jsonSort">ترتيب المفاتيح</button>
+      <button class="btn ghost" type="button" data-clear="jsonIn">مسح</button>
+    </div>
+    <p class="err" id="jsonErr" role="alert"></p>
+    <label class="lbl" for="jsonOut">الناتج</label>
+    <textarea id="jsonOut" spellcheck="false" dir="ltr" readonly></textarea>
+    <div class="row">
+      <button class="btn" type="button" data-copy="jsonOut">انسخ الناتج</button>
+      <span class="meta" id="jsonMeta"></span>
+    </div>
+  </section>
+
+  <!-- ================= Regex ================= -->
+  <section class="tool" id="tool-regex" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>اختبار Regex</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <div class="row">
+      <div class="grow">
+        <label class="lbl" for="rePattern">الباترن</label>
+        <input id="rePattern" dir="ltr" spellcheck="false" placeholder="\d{3}" value="\d{3}">
+      </div>
+      <div class="sm">
+        <label class="lbl" for="reFlags">الأعلام</label>
+        <input id="reFlags" dir="ltr" spellcheck="false" placeholder="g" value="g">
+      </div>
+    </div>
+    <label class="lbl" for="reText">النص</label>
+    <textarea id="reText" spellcheck="false" placeholder="اكتب أو الصق النص هنا…">فاتورة 123 والتانية 456</textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="reRun">جرّب</button>
+      <button class="btn ghost" type="button" data-clear="reText">مسح النص</button>
+    </div>
+    <p class="err" id="reErr" role="alert"></p>
+    <div class="out" id="reOut" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= Hash ================= -->
+  <section class="tool" id="tool-hash" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>بصمة (Hash)</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <label class="lbl" for="hashIn">النص</label>
+    <textarea id="hashIn" spellcheck="false" placeholder="اكتب أي نص…">abc</textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="hashRun">احسب</button>
+      <button class="btn ghost" type="button" data-clear="hashIn">مسح</button>
+    </div>
+    <p class="err" id="hashErr" role="alert"></p>
+    <div class="out" id="hashOut" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= Base64 / URL ================= -->
+  <section class="tool" id="tool-b64" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>Base64 و URL</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <label class="lbl" for="b64In">النص</label>
+    <textarea id="b64In" spellcheck="false" placeholder="مرحبا يا يوسف"></textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="b64Enc">Base64 تشفير</button>
+      <button class="btn" type="button" id="b64Dec">Base64 فك</button>
+      <button class="btn" type="button" id="urlEnc">URL تشفير</button>
+      <button class="btn" type="button" id="urlDec">URL فك</button>
+      <button class="btn ghost" type="button" data-clear="b64In">مسح</button>
+    </div>
+    <p class="err" id="b64Err" role="alert"></p>
+    <label class="lbl" for="b64Out">الناتج</label>
+    <textarea id="b64Out" spellcheck="false" dir="ltr" readonly></textarea>
+    <div class="row"><button class="btn" type="button" data-copy="b64Out">انسخ الناتج</button></div>
+  </section>
+
+  <!-- ================= JWT ================= -->
+  <section class="tool" id="tool-jwt" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>فك توكن JWT</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <label class="lbl" for="jwtIn">التوكن</label>
+    <textarea id="jwtIn" spellcheck="false" dir="ltr" placeholder="eyJhbGciOi…"></textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="jwtRun">افك التوكن</button>
+      <button class="btn ghost" type="button" data-clear="jwtIn">مسح</button>
+    </div>
+    <p class="err" id="jwtErr" role="alert"></p>
+    <div class="out" id="jwtOut" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= UUID / password ================= -->
+  <section class="tool" id="tool-ids" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>UUID وكلمة سر</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <div class="row">
+      <div class="sm">
+        <label class="lbl" for="uuidCount">كام واحد</label>
+        <input id="uuidCount" type="number" min="1" max="20" value="3" dir="ltr">
+      </div>
+      <div class="grow end">
+        <button class="btn primary" type="button" id="uuidRun">اعمل UUID</button>
+      </div>
+    </div>
+    <div class="out" id="uuidOut" aria-live="polite"></div>
+    <hr>
+    <div class="row">
+      <div class="sm">
+        <label class="lbl" for="pwLen">طول كلمة السر</label>
+        <input id="pwLen" type="number" min="8" max="128" value="16" dir="ltr">
+      </div>
+      <div class="grow end">
+        <button class="btn primary" type="button" id="pwRun">اعمل كلمة سر</button>
+      </div>
+    </div>
+    <label class="check"><input id="pwSymbols" type="checkbox" checked> فيها رموز (@ # $ …)</label>
+    <div class="out" id="pwOut" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= Time ================= -->
+  <section class="tool" id="tool-time" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>محوّل الوقت</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <label class="lbl" for="timeIn">رقم Unix (ثواني أو مللي) أو تاريخ</label>
+    <input id="timeIn" dir="ltr" spellcheck="false" placeholder="1767225600 أو 2027-01-01 18:30">
+    <div class="row">
+      <button class="btn primary" type="button" id="timeRun">حوّل</button>
+      <button class="btn" type="button" id="timeNow">دلوقتي</button>
+      <button class="btn ghost" type="button" data-clear="timeIn">مسح</button>
+    </div>
+    <p class="err" id="timeErr" role="alert"></p>
+    <div class="out" id="timeOut" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= SQL ================= -->
+  <section class="tool" id="tool-sql" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>تنسيق SQL</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <label class="lbl" for="sqlIn">الاستعلام</label>
+    <textarea id="sqlIn" spellcheck="false" dir="ltr" placeholder="select id,name from users where age > 18">select id,name from users where age > 18 and city='Cairo' order by name</textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="sqlRun">نسّق</button>
+      <button class="btn ghost" type="button" data-clear="sqlIn">مسح</button>
+    </div>
+    <p class="err" id="sqlErr" role="alert"></p>
+    <label class="lbl" for="sqlOut">الناتج</label>
+    <textarea id="sqlOut" spellcheck="false" dir="ltr" readonly></textarea>
+    <div class="row">
+      <button class="btn" type="button" data-copy="sqlOut">انسخ الناتج</button>
+      <span class="meta" id="sqlMeta"></span>
+    </div>
+  </section>
+
+  <!-- ================= Cron ================= -->
+  <section class="tool" id="tool-cron" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>شرح Cron</h2>
+      <span class="lim">بلا حد · على جهازك</span>
+    </div>
+    <label class="lbl" for="cronIn">التعبير (٥ حقول)</label>
+    <input id="cronIn" dir="ltr" spellcheck="false" value="0 9 * * *">
+    <div class="row">
+      <button class="btn primary" type="button" id="cronRun">اشرح</button>
+      <button class="btn ghost" type="button" data-clear="cronIn">مسح</button>
+    </div>
+    <p class="err" id="cronErr" role="alert"></p>
+    <div class="out" id="cronOut" aria-live="polite"></div>
+  </section>
+
+</main>
+
+<script src="tools.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
