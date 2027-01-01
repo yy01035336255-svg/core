@@ -7,6 +7,7 @@ export const STAGES = [
   { stage: 1, id: "vault", name: "خزنة المفاتيح", file: "tests/vault.test.mjs" },
   { stage: 2, id: "evaluation", name: "محرك التقييم", file: "tests/evaluation.test.mjs" },
   { stage: 3, id: "finance", name: "المالية", file: "tests/finance.test.mjs" },
+  { stage: 4, id: "discovery", name: "مزامنة المصادر", file: "tests/discovery.test.mjs" },
 ];
 
 const only = process.argv.slice(2).map(Number).filter((n) => Number.isFinite(n));
