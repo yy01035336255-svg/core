@@ -1412,6 +1412,7 @@
         (spec.pattern === "timer" ? "عدّاد/مؤقت" : (spec.pattern === "dates" ? "تواريخ" : "إدخال ← حساب ← نتيجة"))) + "):\n" + pub.url +
         "\n\nبيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.", { link: pub.url });
       state.link = pub.url;
+      recordProg(spec.title, pub.url, spec.pattern === "list" ? "قائمة" : (spec.pattern === "timer" ? "مؤقت" : (spec.pattern === "dates" ? "تواريخ" : "حساب")));
       state.status = "finished";
     } else {
       pushArt(state, "بنيت الملف بس النشر رفض: " + pub.reason + "\nالملف في «افتح المعاينة» تحت.");
@@ -1495,6 +1496,23 @@
     if (end > -1) html = html.slice(0, end + 7);
     return html.trim();
   }
+  /* سجل البرامج اللي اتعملت — بيتخزن على جهاز المستخدم، وبيفضل بعد ما يقفل الصفحة */
+  var PROG_KEY = "agent.programs.v1";
+  function readProgs() {
+    try { var v = JSON.parse(root.localStorage.getItem(PROG_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function saveProgs(list) {
+    try { root.localStorage.setItem(PROG_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {}
+  }
+  function recordProg(title, url, kind) {
+    if (!url) return;
+    var list = readProgs().filter(function (p) { return p && p.u !== url; });
+    list.unshift({ t: String(title || "برنامج").slice(0, 40), u: String(url), k: String(kind || ""), ts: Date.now() });
+    saveProgs(list);
+    try { if (root.__agProgsRender) root.__agProgsRender(); } catch (e) {}
+  }
+
   function slugFor(kind, tpl) {
     /* القوالب ليها اسم ثابت: تحديث القالب بينشر على نفس اللينك */
     if (tpl && tpl.id) return "site-" + (kind === "site" ? "web" : "app") + "-" + String(tpl.id).replace(/[^a-z0-9-]/g, "");
@@ -1629,6 +1647,7 @@
         "\n\nاللينك بيطلع في خلال دقيقة. ولو عايز تشوفه هنا على طول اضغط «افتح المعاينة» تحت.",
         { link: pub.url });
       state.link = pub.url;
+      recordProg(kind === "site" ? "موقع" : (state.tplLabel || "برنامج"), pub.url, kind === "site" ? "موقع" : "قالب");
       state.status = "finished";
     } else {
       pushArt(state,
@@ -2396,3 +2415,62 @@
     setPaid: setPaid
   };
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* ---------- «برامجي»: قايمة البرامج من نفس سجل السلَغ (agent.programs.v1) ---------- */
+(function () {
+  "use strict";
+  var KEY = "agent.programs.v1";
+  var wrap = document.getElementById("ag-progs");
+  if (!wrap) return;
+  var btn = document.getElementById("ag-progs-toggle");
+  var panel = document.getElementById("ag-progs-panel");
+  var list = document.getElementById("ag-progs-list");
+  var q = document.getElementById("ag-progs-q");
+  var empty = document.getElementById("ag-progs-empty");
+  var n = document.getElementById("ag-progs-n");
+  if (!btn || !panel || !list || !q || !empty || !n) return;
+  function read() {
+    try { var v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function fmt(ts) {
+    try { return new Date(ts).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }); }
+    catch (e) { return ""; }
+  }
+  function render() {
+    var items = read();
+    var term = String(q.value || "").trim();
+    var shown = term ? items.filter(function (it) {
+      return String(it.t || "").indexOf(term) >= 0 || String(it.k || "").indexOf(term) >= 0 || String(it.u || "").indexOf(term) >= 0;
+    }) : items;
+    n.textContent = String(items.length);
+    list.textContent = "";
+    shown.forEach(function (it) {
+      var li = document.createElement("li");
+      li.className = "ag-progs__item";
+      var a = document.createElement("a");
+      a.className = "ag-progs__link";
+      a.href = it.u;
+      a.target = "_blank";
+      a.rel = "noopener";
+      var b = document.createElement("b");
+      b.textContent = it.t || "برنامج";
+      var sp = document.createElement("span");
+      sp.textContent = (it.k ? it.k + " · " : "") + fmt(it.ts);
+      a.appendChild(b);
+      a.appendChild(sp);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    empty.hidden = shown.length > 0;
+    if (!shown.length) empty.textContent = items.length ? "مفيش نتيجة للبحث ده" : "لسه مفيش برامج، اطلب واحد";
+  }
+  window.__agProgsRender = render;
+  btn.addEventListener("click", function () {
+    panel.hidden = !panel.hidden;
+    btn.setAttribute("aria-expanded", String(!panel.hidden));
+    if (!panel.hidden) render();
+  });
+  q.addEventListener("input", render);
+  render();
+})();
