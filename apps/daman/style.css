@@ -1,8 +1,8 @@
 :root{
-    --white:var(--c-bg,#fff); --paper:#fff; --yellow:#FFD426; --yellow-2:#F7C61C;
-    --yellow-soft:#FFF6D2; --yellow-line:#F0DE9E;
+    --white:var(--c-bg,#fff); --paper:#fff; --yellow:#fff; --yellow-2:#fff;
+    --yellow-soft:#fff; --yellow-line:#fff;
     --ink:#1c1c1c; --muted:#5a5850; --faint:#5a5850;
-    --line:#e6e2d6; --ok:#1c1c1c; --ok-bg:#FFF6D2; --bad:var(--c-danger,#b3261e);
+    --line:#e6e2d6; --ok:#1c1c1c; --ok-bg:#fff; --bad:var(--c-danger,#b3261e);
     --blue:#1B62C9; --blue-bg:#EAF1FE;
   }
   *{box-sizing:border-box}
@@ -13,7 +13,7 @@
   }
   .wrap{max-width:980px;margin:0 auto;padding:0 20px 70px}
   a{color:#8A6200}
-  .band{background:var(--yellow);border-bottom:1px solid #E9BE0C}
+  .band{background:var(--yellow);border-bottom:1px solid #d8d4c8}
   .band .wrap{padding-top:34px;padding-bottom:30px}
   .kicker{font-size:13px;color:#5A4500;letter-spacing:.4px;margin-bottom:8px}
   h1{font-size:36px;margin:0 0 10px;line-height:1.25;letter-spacing:-.3px}
@@ -26,7 +26,7 @@
   .cta-note{font-size:12.5px;color:#5A4500;margin-top:10px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .chip{
-    background:var(--c-surface-2,#ffffff);border:1px solid #E9BE0C;border-radius:999px;
+    background:var(--c-surface-2,#ffffff);border:1px solid #d8d4c8;border-radius:999px;
     padding:5px 13px;font-size:12.5px;color:#1c1c1c;
   }
   h2{font-size:22px;margin:48px 0 6px}
