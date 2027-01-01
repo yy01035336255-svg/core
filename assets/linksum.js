@@ -25,9 +25,33 @@
     } catch (error) { return null; }
   }
 
-  async function readLink(url) {
-    var current = session();
-    if (!current) throw new Error("سجّل دخولك من الإعدادات الأول عشان أقدر أجيب الصفحة.");
+  /* قارئ صفحات مجاني بدون مفتاح وبدون تسجيل دخول (r.jina.ai).
+     بيرجّع نص الصفحة في صيغة ماركداون، وبيشتغل من المتصفح عادي. */
+  var READER = "https://r.jina.ai/";
+
+  async function readViaReader(url) {
+    var response = await fetch(READER + url, { headers: { "Accept": "text/plain" } });
+    if (!response.ok) throw new Error("قارئ الصفحات المجاني رفض الطلب (HTTP " + response.status + ") — جرّب تاني بعد شوية.");
+    var raw = await response.text();
+    if (!raw || raw.trim().length < 40) throw new Error("الصفحة رجعت فاضية — يمكن محتاجة تسجيل دخول.");
+    var title = "";
+    var titleMatch = raw.match(/^Title:\s*(.+)$/m);
+    if (titleMatch) title = titleMatch[1].trim();
+    var body = raw;
+    var cut = raw.indexOf("Markdown Content:");
+    if (cut > -1) body = raw.slice(cut + "Markdown Content:".length);
+    body = body
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/^\s*[*_`>#-]+\s*/gm, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ \t]+/g, " ")
+      .trim();
+    if (body.length < 60) throw new Error("الصفحة مفيهاش نص كفاية ألخّصه.");
+    return { title: title, url: url, text: body, via: "reader" };
+  }
+
+  async function readFromServer(url, current) {
     var response = await fetch(SITE_HOST + "/functions/v1/readlink", {
       method: "POST",
       headers: { "Authorization": "Bearer " + current.access_token, "Content-Type": "application/json" },
@@ -36,11 +60,30 @@
     var data = await response.json().catch(function () { return null; });
     if (!response.ok) {
       var reason = data && data.error ? data.error : "HTTP " + response.status;
-      if (reason ==="sign_in_required") throw new Error("الجلسة انتهت — سجّل دخولك من الإعدادات تاني.");
-      if (reason === "not_text") throw new Error("اللينك ده مش صفحة نص — مش قادر ألخّصه.");
-      throw new Error("مش قادر أجيب الصفحة (" + reason + ")");
+      throw new Error(reason);
     }
     return data || {};
+  }
+
+  async function readLink(url) {
+    var current = session();
+    var serverError = null;
+    if (current) {
+      try {
+        var data = await readFromServer(url, current);
+        if (data && data.text && String(data.text).length >= 60) return data;
+        serverError = "not_text";
+      } catch (error) {
+        serverError = (error && error.message) || "server";
+      }
+    }
+    try {
+      return await readViaReader(url);
+    } catch (error) {
+      if (serverError === "not_text") throw new Error("اللينك ده مش صفحة نص — مش قادر ألخّصه.");
+      if (!current) throw new Error((error && error.message) || "مش قادر أجيب الصفحة — جرّب لينك تاني.");
+      throw new Error("مش قادر أجيب الصفحة (" + serverError + ") — و" + ((error && error.message) || "القارئ المجاني مش راد."));
+    }
   }
 
   function splitSentences(text) {
@@ -48,16 +91,36 @@
       .replace(/\n+/g, " ")
       .split(/(?<=[.!؟?])\s+/)
       .map(function (part) { return part.trim(); })
-      .filter(function (part) { return part.length > 30; });
+      .filter(function (part) { return part.length > 30; })
+      // الجمل اللي مش منتهية بنقطة غالبًا عناوين أو تعليقات صور — مش كلام مفيد
+      .filter(function (part) { return /[.!؟?]$/.test(part); });
   }
 
   var STOP = "في من على عن إلى الى مع هذا هذه ذلك التي الذي اللي كان كانت يكون تكون هو هي هم احنا انا ما لا لم لن قد كل بعض غير بين بعد قبل عند لكن أو او ثم كما حتى إذا اذا the and for that with this from have has are was were will would can could not but you your they their".split(" ");
 
+  var NAV_WORDS = ["القائمة", "المحتويات", "بحث", "تبرع", "دخول", "إنشاء حساب", "تعديل", "مصدر", "اقرأ", "تصفح", "انتقل إلى المحتوى", "الرئيسة", "تبديل", "أخف", "ثبِّت", "المزيد", "اقرأ أيضاً", "وصلات خارجية"];
+
+  var JUNK = ["تعدى إلى الأعلى", "طالع", "(توضيح)", "لمعلومات عن", "آخر تعديل", "جميع الحقوق", "سياسة الخصوصية", "ويكيبيديا", "تصنيف:", "استشهاد"];
+
+  function looksLikeNav(sentence) {
+    var hits = 0;
+    NAV_WORDS.forEach(function (word) { if (sentence.indexOf(word) > -1) hits += 1; });
+    if (hits >= 2 || /\|/.test(sentence)) return true;
+    for (var i = 0; i < JUNK.length; i++) if (sentence.indexOf(JUNK[i]) > -1) return true;
+    return false;
+  }
+
   function localSummary(text) {
-    var sentences = splitSentences(text);
+    var sentences = splitSentences(text).filter(function (sentence) { return !looksLikeNav(sentence); });
+    var solid = sentences.filter(function (sentence) { return sentence.length >= 70; });
+    if (solid.length >= 2) sentences = solid;
     if (!sentences.length) {
-      var fallback = String(text || "").slice(0, 400).trim();
-      return { lead: fallback, points: [] };
+      // مفيش جمل منتهية بنقطة (صفحة عناوين أو تعليقات صور): ناخد أطول مقطع نصي
+      var parts = String(text || "").split(/\n+/).map(function (line) { return line.trim(); })
+        .filter(function (line) { return line.length > 60; })
+        .sort(function (a, b) { return b.length - a.length; });
+      var best = (parts[0] || String(text || "").trim()).slice(0, 280);
+      return { lead: best, points: [] };
     }
     var counts = {};
     sentences.forEach(function (sentence) {
@@ -107,7 +170,7 @@
 
     out.appendChild(el("p", "hint", mode === "ai"
       ? "ملخص بالذكاء الاصطناعي من نص الصفحة."
-      :"ملخص سريع بالكلمات المتكررة — حط مفتاح موديل في الإعدادات وهو يلخّص بالـAI."));
+      : "ملخص سريع بالكلمات المتكررة، شغال من غير تسجيل دخول ومن غير مفتاح. حط مفتاح موديل في الإعدادات وهو يلخّص بالـAI."));
   }
 
   function initLinkSumPanel() {

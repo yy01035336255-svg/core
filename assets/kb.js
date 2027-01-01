@@ -27,6 +27,54 @@
   var CHUNK_CHARS = 700;
   var CHUNK_OVERLAP = 100;
 
+  /* ---------- مكتبة محلية (من غير تسجيل دخول) ----------
+     لو مفيش جلسة، الحفظ بيتخزن على الجهاز نفسه بدل ما الأداة تقول
+     «سجّل دخولك». البحث بالكلمات شغال على المحلي برضه، والإجابة
+     بالـAI بتفضل محتاجة مفتاح — وبنقولها بصراحة. */
+  var LOCAL_KEY = "core.kb.local.docs";
+
+  function localDocs() {
+    try {
+      var list = JSON.parse(store.get(LOCAL_KEY, "[]"));
+      return Array.isArray(list) ? list : [];
+    } catch (error) { return []; }
+  }
+
+  function localDocsSet(list) {
+    try { store.set(LOCAL_KEY, JSON.stringify(list.slice(0, 300))); } catch (error) {}
+  }
+
+  function localSaveDoc(title, body, source) {
+    var list = localDocs();
+    var doc = {
+      id: "local-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+      title: title,
+      body: body,
+      source: source || "paste",
+      created_at: new Date().toISOString(),
+      local: true
+    };
+    list.unshift(doc);
+    localDocsSet(list);
+    return doc;
+  }
+
+  function localSearch(query, limit) {
+    var words = String(query || "").toLowerCase().split(/[\s،,.؛;:!؟?]+/).filter(function (w) { return w.length > 2; });
+    if (!words.length) return [];
+    var rows = [];
+    localDocs().forEach(function (doc) {
+      String(doc.body || "").split(/\n{2,}/).forEach(function (part) {
+        var lower = part.toLowerCase();
+        var score = 0;
+        words.forEach(function (w) { if (lower.indexOf(w) > -1) score += 1; });
+        if (score) rows.push({ text: part.slice(0, 700), doc_id: doc.id, title: doc.title, score: score / words.length });
+      });
+    });
+    return rows.sort(function (a, b) { return b.score - a.score; }).slice(0, limit || 5);
+  }
+
+
   // ---------------------------------------------------------------- سوبابيز
   function sbConfig() {
     return {
@@ -267,7 +315,10 @@
   // ---------------------------------------------------------------- الحفظ
   async function saveDoc(title, body, source) {
     var user = sbUser();
-    if (!user) throw new Error("سجّل دخولك من الإعدادات الأول.");
+    if (!user) {
+      var localDoc = localSaveDoc(title, body, source);
+      return { doc: localDoc, chunks: splitText(body).length, local: true };
+    }
     var docs = await sbRest("/rest/v1/kb_docs", {
       method: "POST",
       headers: { "Prefer": "return=representation" },
@@ -291,16 +342,26 @@
   }
 
   async function listDocs() {
-    var docs = await sbRest("/rest/v1/kb_docs?select=id,title,source,created_at&order=created_at.desc&limit=50");
-    return Array.isArray(docs) ? docs : [];
+    var local = localDocs().map(function (doc) {
+      return { id: doc.id, title: doc.title, source: doc.source || "local", created_at: doc.created_at, local: true };
+    });
+    if (!sbUser()) return local;
+    try {
+      var docs = await sbRest("/rest/v1/kb_docs?select=id,title,source,created_at&order=created_at.desc&limit=50");
+      return local.concat(Array.isArray(docs) ? docs : []);
+    } catch (error) {
+      return local;
+    }
   }
 
   async function countPending() {
+    if (!sbUser()) return 0;
     var rows = await sbRest("/rest/v1/kb_chunks?select=id&embedding=is.null&limit=1000");
     return Array.isArray(rows) ? rows.length : 0;
   }
 
   async function indexPending() {
+    if (!sbUser()) return 0;
     var rows = await sbRest("/rest/v1/kb_chunks?select=id,text&embedding=is.null&limit=40");
     if (!Array.isArray(rows) || !rows.length) return 0;
     var vectors = await embed(rows.map(function (row) { return row.text; }));
@@ -315,6 +376,11 @@
   }
 
   async function searchByWords(query, limit) {
+    if (!sbUser()) {
+      return localSearch(query, limit).map(function (row) {
+        return { text: row.text, doc_id: row.doc_id };
+      });
+    }
     var like = "%" + String(query).replace(/[%_]/g, " ") + "%";
     var rows = await sbRest("/rest/v1/kb_chunks?select=text,doc_id&text=ilike." + encodeURIComponent(like) + "&limit=" + (limit || 5));
     return Array.isArray(rows) ? rows : [];
@@ -340,8 +406,28 @@
   async function renderDocs() {
     if (!docsEl) return;
     if (!sbUser()) {
+      var mine = localDocs();
       docsEl.innerHTML = "";
-      docsEl.appendChild(el("p","muted","سجّل دخولك من الإعدادات عشان مكتبتك تتخزن في حسابك."));
+      var localCount = $("kb-count");
+      if (localCount) localCount.textContent = mine.length ? mine.length + " مستند على الجهاز" : "";
+      if (!mine.length) {
+        docsEl.appendChild(el("p","muted","المكتبة فاضية. الصق نص فوق واضغط «حفظ» — بيتحفظ على جهازك على طول."));
+        return;
+      }
+      docsEl.appendChild(el("p","status", mine.length + " مستند محفوظ على الجهاز (من غير حساب) — البحث بالكلمات شغال، والإجابة بالـAI محتاجة مفتاح."));
+      mine.forEach(function (doc) {
+        var row = el("div", "kb-row");
+        row.appendChild(el("span", "kb-title", doc.title));
+        row.appendChild(el("span", "kb-meta", shortDate(doc.created_at)));
+        var del = el("button", "mini", "امسح");
+        del.type = "button";
+        del.addEventListener("click", function () {
+          localDocsSet(localDocs().filter(function (item) { return item.id !== doc.id; }));
+          renderDocs();
+        });
+        row.appendChild(del);
+        docsEl.appendChild(row);
+      });
       return;
     }
     try {
@@ -462,7 +548,9 @@
         var result = await saveDoc(title, body, "paste");
         bodyEl.value = "";
         if (titleEl) titleEl.value = "";
-        setStatus("اتحفظ —"+ result.chunks +"قطعة. اضغط «افهرس الجديد» عشان تبقى قابلة للبحث بالمعنى.","ok");
+        setStatus(result.local
+          ? "اتحفظ على جهازك — " + result.chunks + " قطعة، والبحث بالكلمات شغال. (الحساب بيفهرس بالمعنى لما تدخل.)"
+          : "اتحفظ — " + result.chunks + " قطعة. اضغط «افهرس الجديد» عشان تبقى قابلة للبحث بالمعنى.", "ok");
         renderDocs();
       } catch (error) {
         setStatus(error.message, "bad");
