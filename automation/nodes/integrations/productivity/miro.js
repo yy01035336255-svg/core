@@ -10,7 +10,7 @@ var node = {
  group: 'إنتاجية',
  name: 'Miro',
  icon: '🧠',
- color: '#ffd02f',
+ color: '#111111',
  description: 'يضيف ستيكي نوت، يعمل بورد، أو يقرأ عناصر البورد.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

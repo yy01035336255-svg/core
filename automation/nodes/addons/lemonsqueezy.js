@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'lemonsqueezy', group: 'إنتاجية', name: 'Lemon Squeezy — المنتجات', icon: '○', color: '#ffc233',
+  id: 'lemonsqueezy', group: 'إنتاجية', name: 'Lemon Squeezy — المنتجات', icon: '○', color: '#111111',
   description: 'بيقرا منتجات Lemon Squeezy من الـAPI.',
   inputs: 1, outputs: [{ id: 'main', label: 'المنتجات' }], requiresKey: true,
   fields: [

@@ -5,7 +5,7 @@ import { tpl, secret, call, refuse, netHint } from './_common.js';
 import { signAwsV4 } from './_sigv4.js';
 
 export default {
-  id: 'aws-s3', group: 'سيرفرات', name: 'AWS S3 — الملفات', icon: '⬢', color: '#ff9900',
+  id: 'aws-s3', group: 'سيرفرات', name: 'AWS S3 — الملفات', icon: '⬢', color: '#111111',
   description: 'بيسرد ملفات bucket على AWS S3 بتوقيع SigV4 (من غير أي مكتبة).',
   inputs: 1, outputs: [{ id: 'main', label: 'الملفات' }], requiresKey: true,
   fields: [

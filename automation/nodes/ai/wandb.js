@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'wandb', group: 'ذكاء اصطناعي', name: 'Weights & Biases', icon: '📊', color: '#FFBE00',
+  id: 'wandb', group: 'ذكاء اصطناعي', name: 'Weights & Biases', icon: '📊', color: '#111111',
   description: 'يسجّل قياس (metric) في W&B.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

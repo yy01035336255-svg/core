@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'clickhouse', group: 'قواعد بيانات', name: 'ClickHouse', icon: '○', color: '#FFCC01',
+  id: 'clickhouse', group: 'قواعد بيانات', name: 'ClickHouse', icon: '○', color: '#111111',
   description: 'ينفّذ SQL على ClickHouse.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'ga4', group: 'بيانات', name: 'Google Analytics 4 — تقرير', icon: '◇', color: '#f9ab00',
+  id: 'ga4', group: 'بيانات', name: 'Google Analytics 4 — تقرير', icon: '◇', color: '#111111',
   description: 'بيجيب تقرير من GA4 (زوار، مشاهدات، مصادر) بتوكن وصول.',
   inputs: 1, outputs: [{ id: 'main', label: 'الصفوف' }], requiresKey: true,
   fields: [

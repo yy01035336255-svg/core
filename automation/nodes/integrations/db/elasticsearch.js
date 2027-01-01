@@ -38,7 +38,7 @@ var node = {
  group: 'بيانات',
  name: 'Elasticsearch — بحث',
  icon: '🔎',
- color: '#fec514',
+ color: '#111111',
  description: 'يفهرس مستندات ويبحث فيها ويقرأها ويحذفها من Elasticsearch.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

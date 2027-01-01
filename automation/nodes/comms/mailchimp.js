@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'mailchimp', group: 'تواصل', name: 'Mailchimp', icon: '🐵', color: '#FFE01B',
+  id: 'mailchimp', group: 'تواصل', name: 'Mailchimp', icon: '🐵', color: '#111111',
   description: 'يضيف مشترك أو يبعت حملة في Mailchimp.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'miro', group: 'إنتاجية', name: 'Miro — البوردات', icon: '○', color: '#ffd02f',
+  id: 'miro', group: 'إنتاجية', name: 'Miro — البوردات', icon: '○', color: '#111111',
   description: 'بيقرا بوردات Miro من الـAPI.',
   inputs: 1, outputs: [{ id: 'main', label: 'البوردات' }], requiresKey: true,
   fields: [

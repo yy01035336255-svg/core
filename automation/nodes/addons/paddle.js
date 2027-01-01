@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'paddle', group: 'إنتاجية', name: 'Paddle — المنتجات', icon: '○', color: '#fdd835',
+  id: 'paddle', group: 'إنتاجية', name: 'Paddle — المنتجات', icon: '○', color: '#111111',
   description: 'بيقرا منتجات وأسعار Paddle من الـAPI.',
   inputs: 1, outputs: [{ id: 'main', label: 'المنتجات' }], requiresKey: true,
   fields: [

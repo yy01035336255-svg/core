@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'fcm', group: 'تواصل', name: 'Firebase Cloud Messaging', icon: '🔥', color: '#FFA000',
+  id: 'fcm', group: 'تواصل', name: 'Firebase Cloud Messaging', icon: '🔥', color: '#111111',
   description: 'يبعت إشعار بوش عبر Firebase Cloud Messaging.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

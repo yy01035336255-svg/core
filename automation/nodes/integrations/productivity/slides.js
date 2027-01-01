@@ -10,7 +10,7 @@ var node = {
  group: 'إنتاجية',
  name: 'Google Slides',
  icon: '📽️',
- color: '#f4b400',
+ color: '#111111',
  description: 'ينشئ عرض Google Slides أو يضيف سلايد بعنوان ونص.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

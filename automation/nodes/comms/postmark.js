@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'postmark', group: 'تواصل', name: 'Postmark', icon: '📮', color: '#FFCD00',
+  id: 'postmark', group: 'تواصل', name: 'Postmark', icon: '📮', color: '#111111',
   description: 'يبعت إيميل عبر Postmark.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

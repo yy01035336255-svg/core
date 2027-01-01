@@ -49,7 +49,7 @@ var node = {
  group: 'بيانات',
  name: 'فوري — دفع مصري',
  icon: '🏧',
- color: '#f9a11b',
+ color: '#111111',
  description: 'ينشئ عملية دفع فوري (كاش/كارت) ويستعلم عن حالتها برقم المرجع.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

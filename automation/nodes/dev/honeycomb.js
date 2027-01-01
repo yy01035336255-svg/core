@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'honeycomb', group: 'برمجة', name: 'Honeycomb', icon: '△', color: '#F5A623',
+  id: 'honeycomb', group: 'برمجة', name: 'Honeycomb', icon: '△', color: '#111111',
   description: 'يبعت حدث لـHoneycomb.', inputs: 1,
   outputs: [{ id: 'main', label: 'تم' }], requiresKey: true,
   fields: [

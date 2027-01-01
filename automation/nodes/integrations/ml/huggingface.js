@@ -28,7 +28,7 @@ var node = {
  group: 'ذكاء اصطناعي',
  name: 'HuggingFace — موديلات',
  icon: '🤗',
- color: '#ffd21e',
+ color: '#111111',
  description: 'يشغّل موديل من HuggingFace Inference: توليد نص، تصنيف، أو استخراج متجهات.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'النتيجة' }],

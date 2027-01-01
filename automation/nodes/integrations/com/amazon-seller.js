@@ -48,7 +48,7 @@ var node = {
  group: 'بيانات',
  name: 'Amazon Seller — طلبات ومخزون',
  icon: '📦',
- color: '#ff9900',
+ color: '#111111',
  description: 'يقرأ الطلبات والمخزون وبيانات الصنف من حساب Amazon Seller عبر SP-API.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

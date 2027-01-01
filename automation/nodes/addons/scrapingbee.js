@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'scrapingbee', group: 'بيانات', name: 'ScrapingBee — سحب صفحة', icon: '◇', color: '#f9c74f',
+  id: 'scrapingbee', group: 'بيانات', name: 'ScrapingBee — سحب صفحة', icon: '◇', color: '#111111',
   description: 'بيجيب HTML أي صفحة عن طريق ScrapingBee (بيعدّي الحماية والجيو).',
   inputs: 1, outputs: [{ id: 'main', label: 'HTML' }], requiresKey: true,
   fields: [

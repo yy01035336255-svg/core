@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'awslambda', group: 'أتمتة', name: 'AWS Lambda', icon: 'λ', color: '#FF9900',
+  id: 'awslambda', group: 'أتمتة', name: 'AWS Lambda', icon: 'λ', color: '#111111',
   description: 'بينادي AWS Lambda عن طريق Function URL (مفيش توقيع SigV4).', inputs: 1,
   outputs: [{ id: 'main', label: 'الناتج' }], requiresKey: false,
   fields: [

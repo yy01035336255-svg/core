@@ -22,7 +22,7 @@ var node = {
  group: 'سوشيال ميديا',
  name: 'سناب شات (Snapchat)',
  icon: '👻',
- color: '#fffc00',
+ color: '#111111',
  description: 'بيرفع صورة أو فيديو كوسيط إعلاني على Snapchat، واختياريًا يعمل Creative.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],
