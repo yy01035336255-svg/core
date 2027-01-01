@@ -24,11 +24,12 @@ img,svg{display:block}
 .top{position:sticky;top:0;z-index:20;background:rgba(255,253,247,.94);
   backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:10px;padding:9px 14px}
-.brand{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none;min-height:44px;padding:4px 2px}
 .brand svg{width:30px;height:30px;border-radius:8px;flex:0 0 auto}
 .brand b{font-size:.92rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .back{margin-inline-start:auto;font-size:.76rem;font-weight:800;text-decoration:none;
-  border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;white-space:nowrap}
+.top .back{margin-inline-start:auto;font-size:.8rem;font-weight:800;text-decoration:none;
+  border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;white-space:nowrap;
+  display:inline-flex;align-items:center;min-height:44px}
 
 /* ---------- العنوان ---------- */
 .hero{padding:18px 0 4px}
@@ -123,7 +124,7 @@ img,svg{display:block}
   <div class="hero">
     <h1>متجر التطبيقات</h1>
     <p>كل أداة لوحدها: افتحها كموقع، أو نزّل الـAPK وثبّتها على التليفون.</p>
-    <div class="kpis"><span>49 أداة</span><span>11 ملف APK</span><span>كل واحدة لوحدها</span></div>
+    <div class="kpis"><span>49 أداة</span><span>12 ملف APK</span><span>كل واحدة لوحدها</span></div>
   </div>
 
   <div class="top3">
@@ -133,7 +134,7 @@ img,svg{display:block}
     <h3>الإيجنت</h3>
   </div>
   <p>اكتب أمرك بالعربي، وهو يفتح ويدوس ويكتب على الشاشة — مش بيشرح بس.</p>
-  <div class="acts"><a class="btn btn-site" href="../agent/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح الإيجنت</span></a><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-web.apk" download="app-web.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>المنصة · 3.6 ميجا</em></a></div>
+  <div class="acts"><a class="btn btn-site" href="../agent/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح الإيجنت</span></a><a class="btn btn-apk" href="https://github.com/yy01035336255-svg/core/releases/download/apps-2026-12-31/app-agent.apk" download="app-agent.apk"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.2v10"/><path d="M8.2 10.8L12 14.6l3.8-3.8"/><path d="M4.4 19.4h15.2"/></svg><span>نزّل APK</span><em>3.6 ميجا</em></a></div>
 </article>
 <article class="big">
   <div class="big-head">
@@ -455,29 +456,6 @@ img,svg{display:block}
     <p class="ds">٢٢ أداة مجانية: تحقق وتحويل وتوليد، من غير مفتاح.</p>
     <div class="acts"><a class="btn btn-site" href="../castom/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
     
-  </div>
-</article>
-  </div>
-</section>
-
-<section class="sec" id="devtools">
-  <h2><span class="sec-t">أدوات برمجية</span> <span class="count">2</span></h2>
-  <p class="sec-note">بتشتغل جوّه المتصفح: مفيش مفتاح، مفيش سيرفر، ومفيش حد يومي.</p>
-  <div class="grid">
-<article class="card">
-  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 8.2L5.2 12 9 15.8M15 8.2L18.8 12 15 15.8"/></svg></div>
-  <div class="txt">
-    <h3>أدوات المطوّر</h3>
-    <p class="ds">٩ أدوات: JSON وRegex وهاش وBase64 وJWT وUUID ووقت وSQL وCron — كلها على جهازك.</p>
-    <div class="acts"><a class="btn btn-site" href="../devtools/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a></div>
-  </div>
-</article>
-<article class="card">
-  <div class="ico"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.6" y="7.2" width="16.8" height="12" rx="3.2"/><path d="M12 3.2v4"/><circle cx="8.6" cy="13" r="1.2"/><circle cx="15.4" cy="13" r="1.2"/><path d="M9.4 16.4h5.2"/></svg></div>
-  <div class="txt">
-    <h3>أدوات البوت</h3>
-    <p class="ds">بوت ويب لموقعك (شغال بلا مفتاح)، بوت تيليجرام وديسكورد، ومولّد كود بوت متجرّب.</p>
-    <div class="acts"><a class="btn btn-site" href="../bots/"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2l-7.6 7.6"/><path d="M17.2 13.6v4.4a1.8 1.8 0 01-1.8 1.8H6.2a1.8 1.8 0 01-1.8-1.8V8.8a1.8 1.8 0 011.8-1.8h4.4"/></svg><span>افتح كموقع</span></a><a class="btn btn-ghost" href="../bots/demo.html">صفحة تجريبية</a></div>
   </div>
 </article>
   </div>
