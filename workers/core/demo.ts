@@ -220,6 +220,17 @@ export async function demoRoute(req: Request, env: any, ip: string, url: URL): P
 
   /* ---------- كتالوج الأدوات (متاح/معطّل) — قبل التوكن، عشان الشريط يعرضه ---------- */
   if (isCatalog) {
+    if (req.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET,OPTIONS",
+          "access-control-allow-headers": "content-type,authorization",
+          "access-control-max-age": "86400",
+        },
+      });
+    }
     return json(catalog(), 200);
   }
 
