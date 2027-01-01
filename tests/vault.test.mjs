@@ -56,10 +56,12 @@ ok("publicView مفيهوش ct/iv", () => {
   const v = publicView(sealed);
   assert.ok(!("ct" in v) && !("iv" in v));
   assert.equal(v.last4, "3456");
-  assert.equal(v.key_hint, "…3456");
-  assert.ok(!v.key_hint.includes("sk-l"));
+  /* التلميح بقى آخر ١٢ حرف للمفتاح الطويل (مش ٤) */
+  assert.equal(v.key_hint, "…abcdef123456");
+  assert.ok(!v.key_hint.includes("sk-live"));
+  assert.ok(v.key_hint.length <= 13);
 });
-ok("publicView مفيهوش نص السر", () => assert.ok(!JSON.stringify(publicView(sealed)).includes("abcdef")));
+ok("publicView مفيهوش نص السر كامل", () => assert.ok(!JSON.stringify(publicView(sealed)).includes("sk-live-abcdef123456")));
 
 console.log("٥) أدمن من السيرفر + audit");
 ok("مالك → مسموح", () => assert.equal(isVaultAdmin(ENV, { email: "YY01035336255@gmail.com", emailVerified: true }), true));
@@ -116,7 +118,8 @@ await okAsync("أي اسم في البيئة بيتفحص (مش قايمة أس�
   const b64 = b64u(raw);
   await assert.rejects(() => vaultKey({ VAULT_KEY: b64, TOTALLY_NEW_SECRET_NAME: b64 }), (e) => e.code === "vault_key_reused_token");
 });
-ok("key_hint = آخر 4 بس", () => assert.equal(keyHint("sk-live-abcdef123456"), "…3456"));
+ok("key_hint = آخر 12 للمفتاح الطويل", () => assert.equal(keyHint("sk-live-abcdef123456"), "…abcdef123456"));
+ok("key_hint = آخر 4 للمفتاح القصير", () => assert.equal(keyHint("short-1234"), "…1234"));
 ok("سر قصير < 16 → مفيش last4", async () => {});
 await okAsync("سر قصير: last4 فاضي", async () => {
   const s2 = await sealSecret(ENV, "abc12345");

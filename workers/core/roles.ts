@@ -45,6 +45,10 @@ export const POLICY: Record<string, Role> = {
   "mini-api": "supervisor",
   "site": "supervisor",
   "oauth": "supervisor",
+  "api/vault": "admin",
+  "api/sources": "admin",
+  "api/evaluation": "supervisor",
+  "api/finance": "supervisor",
   "api/vision": "supervisor",
   "api/model": "supervisor",
   /* صريح مش افتراضي: بيصرف من مفاتيح مدفوعة على السيرفر، فلازم يبان في الخريطة */

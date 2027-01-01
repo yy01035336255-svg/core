@@ -2,6 +2,18 @@
 import { json as routerJson } from "../_shared/http.ts";
 import type { FirebaseUser } from "../_shared/auth.ts";
 import { queryEq, putDoc, nowISO } from "../_shared/db.ts";
+import { periodOf as cairoPeriod } from "../_shared/finance.ts";
+
+/* (٨) أي مفتاح نطاق بيتنضف قبل ما يدخل مسار Firestore — نفس قاعدة الخزنة */
+function slugScope(v: unknown): string {
+  return String(v || "").trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
+
+/* (٧) كل كتابة في audit_logs */
+async function auditWrite(env: any, user: FirebaseUser, action: string, target: string, detail: string): Promise<void> {
+  const id = "a_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  await putDoc(env, "audit_logs", id, { uid: user.uid, email: user.email || "", action, target, detail, at: nowISO() }).catch(() => {});
+}
 import type { FirebaseEnv } from "../_shared/firebase.ts";
 import { appUserId } from "../_shared/owner.ts";
 import { evaluate, weightsFor, compare, rank } from "../_shared/evaluation.ts";
@@ -43,7 +55,8 @@ export async function orbitRoute(
       const body = await readJson(req);
       if (!body || typeof body !== "object") return bad("body_required");
       const result = evaluate({ scores: body.scores || {}, evidence: body.evidence || [], now: nowISO() }, body.profile || {});
-      return routerJson({ ok: true, result });
+      /* الدرجات جاية من الطلب نفسه — المحرك بيرفض دليل غائب، وده بيتسجل في الرد */
+      return routerJson({ ok: true, result, scores_source: "request", evidence_source: "request" });
     }
     if (req.method === "POST" && action === "compare") {
       const body = await readJson(req);
@@ -73,13 +86,13 @@ export async function orbitRoute(
     }
 
     if (req.method === "GET" && (!action || action === "summary")) {
-      const period = nowISO().slice(0, 7);
+      const period = cairoPeriod(nowISO());
       const statuses = budgets.map((b) => ({ scope_key: b.scope_key, ...budgetStatus(b, expenses, period) }));
       return routerJson({ ok: true, period, total_usd: report(expenses, period).total_usd, budgets: statuses });
     }
 
     if (req.method === "GET" && action === "report") {
-      const period = (new URL(req.url).searchParams.get("period") || nowISO().slice(0, 7)).slice(0, 7);
+      const period = (new URL(req.url).searchParams.get("period") || cairoPeriod(nowISO())).slice(0, 7);
       return routerJson({ ok: true, report: report(expenses, period) });
     }
 
@@ -93,6 +106,8 @@ export async function orbitRoute(
       }
       const id = "e_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
       await putDoc(env as any, EXP, id, { ...row, uid, source_type: "manual" });
+      await auditWrite(env, user, "finance_expense", id,
+        "usd=" + row.amount_usd + " cur=" + (row.currency || "USD") + " fx=" + (row.fx_rate ?? "-"));
       const existing: Alert[] = [];
       const fresh = evaluateBudgets(budgets, expenses.concat([row]), existing, nowISO());
       for (const a of fresh) {
@@ -104,7 +119,7 @@ export async function orbitRoute(
 
     if (req.method === "PUT" || (req.method === "POST" && action === "budget")) {
       const body = await readJson(req);
-      const scope = String((body && body.scope_key) || "").trim();
+      const scope = slugScope(body && body.scope_key);
       const limit = Number(body && body.monthly_limit_usd);
       if (!scope) return bad("scope_required");
       if (!Number.isFinite(limit) || limit <= 0) return bad("limit_invalid");
@@ -117,6 +132,7 @@ export async function orbitRoute(
         updated_at: nowISO(),
       };
       await putDoc(env as any, BUD, uid + "_" + scope, row);
+      await auditWrite(env, user, "finance_budget", scope, "limit_usd=" + row.monthly_limit_usd);
       return routerJson({ ok: true, budget: row });
     }
 

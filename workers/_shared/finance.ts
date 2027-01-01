@@ -7,6 +7,8 @@
 // ٤) التوفير = فرق السعر × عدد الوحدات، شهري وسنوي.
 // ٥) التقرير بيجمع بالمصدر والفئة، ومجموعه لازم يساوي مجموع المصاريف.
 
+import { cairoParts } from "./cairo.ts";
+
 export type Currency = "USD" | "EGP" | "EUR";
 
 export interface Expense {
@@ -15,6 +17,10 @@ export interface Expense {
   category: string;
   amount_usd: number;
   currency?: Currency;
+  /* سعر الصرف اللي اتحوّل بيه وقت التسجيل — بيتحفظ مع المصروف نفسه.
+     مفيش تحويل حقيقي = مفيش مبلغ بالدولار، وممنوع نخلط عملات في مجموع واحد. */
+  fx_rate?: number;
+  amount_original?: number;
   at: string; // ISO
 }
 
@@ -58,15 +64,31 @@ export function validateExpense(input: Partial<Expense>): Expense {
   if (!category) throw new FinanceError("category_required");
   const currency = String(input.currency || "USD").toUpperCase() as Currency;
   if (["USD", "EGP", "EUR"].indexOf(currency) === -1) throw new FinanceError("currency_unsupported");
+  /* مفيش خلط عملات: أي عملة غير الدولار لازم معاها سعر الصرف اللي اتحوّلت بيه،
+     والمبلغ الأصلي بيتحفظ زي ما هو. من غير سعر صرف → رفض، مش تحويل صامت. */
+  let amountUsd = amount;
+  let fxRate: number | undefined;
+  let original: number | undefined;
+  if (currency !== "USD") {
+    const rate = Number(input.fx_rate);
+    if (!Number.isFinite(rate) || rate <= 0) throw new FinanceError("fx_rate_required");
+    fxRate = Math.round(rate * 1e6) / 1e6;
+    original = amount;
+    amountUsd = money(amount * fxRate);
+    if (amountUsd <= 0) throw new FinanceError("amount_must_be_positive");
+  }
   const at = String(input.at || new Date().toISOString());
   if (!Number.isFinite(Date.parse(at))) throw new FinanceError("date_invalid");
-  return { id: input.id, title, category, amount_usd: amount, currency, at };
+  return { id: input.id, title, category, amount_usd: amountUsd, currency, fx_rate: fxRate, amount_original: original, at };
 }
 
+/* الشهر بيتحسب بتوقيت القاهرة، مش UTC: مصروف ١ فبراير ١٢:٣٠ ص القاهرة
+   كان بيتحسب يناير لأن UTC لسه ٣١ يناير ٢٢:٣٠. */
 export function periodOf(iso: string): string {
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) throw new FinanceError("date_invalid");
-  return d.toISOString().slice(0, 7);
+  const parts = cairoParts(d);
+  return parts.y + "-" + String(parts.mo).padStart(2, "0");
 }
 
 export function sumExpenses(expenses: Expense[]): number {

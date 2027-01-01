@@ -7,7 +7,7 @@
 <style>
   :root{
     --ink:#0b0b0c; --muted:#6b7280; --line:#e6e7eb; --bg:#ffffff; --soft:#f6f7f9;
-    --blue:#2563eb; --green:#0f9d58; --amber:#d97706; --red:#dc2626;
+    --green:#0f9d58; --amber:#d97706; --red:#dc2626;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
@@ -40,7 +40,8 @@
   .ok{color:var(--green);border-color:var(--line);background:#fff}
   .warn{color:var(--amber);border-color:var(--line);background:#fff}
   .bad{color:var(--red);border-color:var(--line);background:#fff}
-  .new{color:var(--blue);border-color:var(--line);background:#fff}
+  /* بادج التغيّر رمادي محايد: الأزرق في المنصة للينكات بس، واللون للحالة بس */
+  .new{color:var(--ink);border-color:var(--line);background:var(--soft)}
   .empty{border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
   .note{font-size:11px;color:var(--muted);line-height:1.7}
   .num{font-size:22px;font-weight:700;letter-spacing:-.5px}

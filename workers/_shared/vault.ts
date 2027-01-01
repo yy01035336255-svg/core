@@ -129,11 +129,15 @@ export async function vaultKey(env: VaultEnv, which: "current" | "old" = "curren
   return crypto.subtle.importKey("raw", bytes, { name: VAULT_ALG }, false, ["encrypt", "decrypt"]);
 }
 
+/* التلميح بيتولد على السيرفر بس — العميل مابيبعتش تلميح.
+   المفتاح الطويل بيبان منه آخر ١٢ حرف (مش ٤) عشان المستر يعرف أي مفتاح ده،
+   وأي مفتاح أقصر من ١٦ حرف بيبان منه ٤ بس. */
 export function keyHint(value: string): string {
   const raw = String(value || "");
   if (!raw) return "";
   if (raw.length <= 4) return "…";
-  return "…" + raw.slice(-4);
+  const n = raw.length >= 16 ? 12 : 4;
+  return "…" + raw.slice(-Math.min(n, raw.length - 1));
 }
 
 /** معرّف المفتاح (kid): أول 8 هيكس من SHA-256 للمفتاح — بيتخزن مع كل سجل للتدوير. */
@@ -167,11 +171,21 @@ export async function sealSecret(env: VaultEnv, plaintext: string, meta: SecretM
 }
 
 /** فك التشفير — للسيرفر بس. ممنوع أي مسار API يرجّع الناتج. */
-export async function openSecret(env: VaultEnv, sealed: SealedSecret, which: "current" | "old" = "current"): Promise<string> {
+export async function openSecret(env: VaultEnv, sealed: SealedSecret, which?: "current" | "old"): Promise<string> {
   if (!sealed || Number(sealed.v) !== VAULT_VERSION || String(sealed.alg) !== VAULT_ALG) {
     throw new VaultError("vault_record_invalid");
   }
-  const key = await vaultKey(env, which);
+  /* اختيار المفتاح بالـkid بتاع السجل: السجل اللي اتشفر بمفتاح قديم بيتفك
+     بالقديم، والباقي بالحالي. من غير كده التدوير بيقفل السجلات القديمة. */
+  let use: "current" | "old" = which || "current";
+  if (!which) {
+    const cur = await keyId(env).catch(() => "");
+    if (cur && sealed.kid && String(sealed.kid) !== cur) {
+      if (!env.VAULT_KEY_OLD) throw new VaultError("vault_key_old_missing");
+      use = "old";
+    }
+  }
+  const key = await vaultKey(env, use);
   try {
     const plain = await crypto.subtle.decrypt(
       { name: VAULT_ALG, iv: b64uDecode(sealed.iv) },

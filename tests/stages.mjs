@@ -8,6 +8,8 @@ export const STAGES = [
   { stage: 2, id: "evaluation", name: "محرك التقييم", file: "tests/evaluation.test.mjs" },
   { stage: 3, id: "finance", name: "المالية", file: "tests/finance.test.mjs" },
   { stage: 4, id: "discovery", name: "مزامنة المصادر", file: "tests/discovery.test.mjs" },
+  { stage: 5, id: "provider-keys", name: "مفاتيح المزوّدين", file: "tests/provider-keys.test.mjs" },
+  { stage: 6, id: "review-fixes", name: "موانع الدمج", file: "tests/review-fixes.test.mjs" },
 ];
 
 const only = process.argv.slice(2).map(Number).filter((n) => Number.isFinite(n));
