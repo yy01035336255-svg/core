@@ -1,0 +1,17 @@
+{
+ "checked_at": "2027-01-01",
+ "method": "كل شاشة اتفتحت في متصفح 390، الحقول اتملت، الزر الأساسي اتضغط، والنتيجة اتقرت من الشاشة",
+ "screens_total": 61,
+ "screens_verified": 47,
+ "screens_need_key_or_login": 6,
+ "screens_need_file": 4,
+ "screens_launcher": 3,
+ "screens_read_only": 1,
+ "pages_total": 35,
+ "pages_ok": 35,
+ "api_total": 42,
+ "api_with_endpoint": 9,
+ "api_gated_sign_in": 8,
+ "api_switched_off": 1,
+ "worker_routes": 17
+}
