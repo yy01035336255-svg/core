@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>واجهة البرامج — المنصة</title>
+<link rel="stylesheet" href="../suite.css">
+</head>
+<body class="suite-body">
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>واجهة البرامج</h1>
+      <p>كل برنامج له مسار على واجهة المنصة، ونداء حقيقي من هنا. الدخول بمفتاح المنصة.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" href="../">كل البرامج</a>
+      <a class="btn" href="../../tokens/">مفاتيح المنصة</a>
+    </div>
+  </div>
+
+  <div class="api-box" style="margin-bottom:18px">
+    <div class="kv">
+      <dt>الأصل</dt><dd>https://core.yy01035336255.workers.dev</dd>
+      <dt>الدخول</dt><dd>Authorization: Bearer &lt;pk_… أو dt_…&gt;</dd>
+      <dt>الشكل</dt><dd>POST /api/suite/&lt;البرنامج&gt;/&lt;العملية&gt; · JSON</dd>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="key" type="password" placeholder="الصق مفتاح المنصة هنا (pk_… أو dt_…)" style="flex:1 1 320px;padding:9px 11px;border:1px solid var(--line-2);border-radius:9px;font:inherit">
+      <button class="btn dark" id="save">احفظ المفتاح في هذا التاب</button>
+      <button class="btn" id="clear">امسح</button>
+    </div>
+    <div class="note">المفتاح بيتحفظ في التاب ده بس (sessionStorage) ومش بيتبعت لأي مكان غير واجهة المنصة.</div>
+  </div>
+
+  <div id="list" style="display:grid;gap:14px"></div>
+
+  <p class="note" style="margin-top:22px">
+    النداءات الحسابية بس: مفيش بيانات مخزّنة على السيرفر، والحساب بيرجع في نفس الرد. حد النداء 300 في الساعة لكل مفتاح.
+  </p>
+</div>
+
+<script>
+(function () {
+  var ORIGIN = "https://core.yy01035336255.workers.dev";
+  var EPS = [
+    { slug: "businessos", name: "BusinessOS", accent: "#0E7490", action: "invoice", title: "فاتورة بيع",
+      body: { lines: [{ qty: 2, price: 100, cost: 60 }, { qty: 1, price: 50, cost: 20 }], taxRate: 14 } },
+    { slug: "buildflow", name: "BuildFlow", accent: "#B45309", action: "margin", title: "هامش مشروع",
+      body: { contract: 100000, materials: 40000, labor: 30000, other: 5000 } },
+    { slug: "clientsphere", name: "ClientSphere", accent: "#1D4ED8", action: "aging", title: "أعمار الديون",
+      body: { asOf: "2027-01-01", invoices: [{ amount: 1000, dueDate: "2026-12-20" }, { amount: 500, dueDate: "2026-10-01" }] } },
+    { slug: "stockpilot", name: "StockPilot", accent: "#4D7C0F", action: "valuation", title: "تقييم مخزون",
+      body: { items: [{ sku: "A", qty: 10, cost: 50, min: 20 }, { sku: "B", qty: 5, cost: 100, min: 5 }] } },
+    { slug: "propertyflow", name: "PropertyFlow", accent: "#9A3412", action: "arrears", title: "متأخرات إيجار",
+      body: { rent: 5000, paid: [5000, 3000, 0] } },
+    { slug: "fintrack", name: "FinTrack Pro", accent: "#1E293B", action: "forecast", title: "توقع تدفق",
+      body: { opening: 10000, weeklyIn: 4000, weeklyOut: 6000 } },
+    { slug: "peopledesk", name: "PeopleDesk", accent: "#6D28D9", action: "payroll", title: "راتب من الحضور",
+      body: { salary: 6000, presentDays: 20, workDays: 22, deductions: 100 } },
+    { slug: "commercepilot", name: "CommercePilot", accent: "#9F1239", action: "profit", title: "ربحية طلبات",
+      body: { orders: [{ name: "طلب 1", price: 200, cost: 120, qty: 2, shipping: 20, fees: 10 }] } },
+    { slug: "secureops", name: "SecureOps", accent: "#0F766E", action: "risk", title: "درجة خطر",
+      body: { assets: [{ name: "سيرفر 1", criticality: 2, vulns: [{ severity: "high" }, { severity: "low" }] }] } },
+    { slug: "docuvault", name: "DocuVault", accent: "#475569", action: "expiring", title: "اللي بينتهي",
+      body: { today: "2027-01-01", days: 30, docs: [{ name: "عقد", expiry: "2027-01-10" }, { name: "رخصة", expiry: "2026-12-01" }] } }
+  ];
+
+  var keyInput = document.getElementById("key");
+  keyInput.value = sessionStorage.getItem("suite.key") || "";
+  document.getElementById("save").onclick = function () {
+    sessionStorage.setItem("suite.key", keyInput.value.trim());
+    note("اتحفظ المفتاح في التاب ده.");
+  };
+  document.getElementById("clear").onclick = function () {
+    sessionStorage.removeItem("suite.key"); keyInput.value = "";
+    note("اتمسح المفتاح.");
+  };
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  var toast = null;
+  function note(msg) {
+    if (toast) toast.remove();
+    toast = el("div", "note", msg);
+    toast.style.cssText = "position:fixed;bottom:18px;right:18px;background:#111;color:#fff;padding:10px 14px;border-radius:10px;z-index:9999";
+    document.body.appendChild(toast);
+    setTimeout(function () { if (toast) toast.remove(); }, 2500);
+  }
+
+  var list = document.getElementById("list");
+  EPS.forEach(function (e) {
+    var box = el("div", "api-box");
+    box.style.borderTop = "4px solid " + e.accent;
+    box.id = e.slug;
+    var head = el("div");
+    head.style.cssText = "display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline";
+    var h = el("b", null, e.name + " — " + e.title);
+    var path = el("span", "mono", "/api/suite/" + e.slug + "/" + e.action);
+    path.style.color = "#6b7280";
+    head.appendChild(h); head.appendChild(path);
+    box.appendChild(head);
+
+    var out = el("div", "out", "لسه مفيش نداء.");
+    var row = el("div");
+    row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center";
+    var btn = el("button", "btn dark sm", "جرّب نداء حقيقي");
+    var stat = el("span", "badge", "جاهز");
+    var seen = el("button", "btn sm", "شوف المدخلات");
+    var bodyBox = el("div", "code", JSON.stringify(e.body, null, 2));
+    bodyBox.style.display = "none";
+    seen.onclick = function () { bodyBox.style.display = bodyBox.style.display === "none" ? "block" : "none"; };
+    btn.onclick = function () {
+      var key = (sessionStorage.getItem("suite.key") || "").trim();
+      stat.textContent = "بيجري…"; stat.className = "badge";
+      var t0 = performance.now();
+      fetch(ORIGIN + "/api/suite/" + e.slug + "/" + e.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+        body: JSON.stringify(e.body)
+      }).then(function (r) {
+        return r.text().then(function (txt) {
+          var ms = Math.round(performance.now() - t0);
+          stat.textContent = "HTTP " + r.status + " · " + ms + "ms";
+          stat.className = "badge " + (r.ok ? "ok" : "bad");
+          var pretty = txt;
+          try { pretty = JSON.stringify(JSON.parse(txt), null, 2); } catch (err) {}
+          out.textContent = pretty;
+        });
+      }).catch(function (err) {
+        stat.textContent = "فشل النداء"; stat.className = "badge bad";
+        out.textContent = String(err);
+      });
+    };
+    row.appendChild(btn); row.appendChild(seen); row.appendChild(stat);
+    box.appendChild(row);
+    box.appendChild(bodyBox);
+    box.appendChild(out);
+    list.appendChild(box);
+  });
+
+  if (location.hash) {
+    var t = document.getElementById(location.hash.slice(1));
+    if (t) t.scrollIntoView();
+  }
+})();
+</script>
+</body>
+</html>
