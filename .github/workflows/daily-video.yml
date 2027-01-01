@@ -96,7 +96,7 @@ jobs:
       - name: حفظ في المستودع
         run: |
           git config user.name "daily-video"
-          git config user.email "yy01035336255@gmail.com"
+          git config user.email "yy01035336255-svg@users.noreply.github.com"
           git add social/media/latest.mp4 social/media/daily-*.mp4 social/media/index.json
           if git diff --cached --quiet; then
             echo "مفيش تغيير — الفيديو موجود بالفعل."
