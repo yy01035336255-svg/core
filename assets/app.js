@@ -1815,6 +1815,133 @@
 
   var CONTENT_SYSTEM = "انت كاتب محتوى مصري شغال مع مستر يوسف. اكتب بالمصري البسيط اللي الناس بتتكلم بيه، جمل قصيرة، من غير مبالغة ولا كلام تسويقي فاضي. ابعت النص النهائي بس من غير أي مقدمة ولا شرح ولا عناوين زيادة. لو الطلب إنجليزي اكتب إنجليزي طبيعي. الإيموجي بس لما تضيف معنى، ٢-٣ كحد أقصى.";
 
+  /* ---------- كاتب محتوى محلي (من غير مفتاح) ----------
+     لما مفيش مفتاح موديل، الأداة لازم تطلّع نتيجة حقيقية برضه.
+     ده كاتب قوالب عربي مصري: بياخد الموضوع ويبني منه بوست/كابشن،
+     أو يحسّن النص. مفيش أي نداء شبكة، ومكتوب في الاستاتوس إنه محلي
+     عشان محدش يفتكره شغل موديل. */
+  window.__contentLocal = false;
+
+  var LOCAL_STOP = "عن في من على الى إلى مع هذا هذه ذلك التي الذي اللي كان كانت يكون تكون هو هي هم احنا انا أنا بوست كابشن اكتب اكتبلي عايز عاوز".split(" ");
+
+  function localTopicPhrase(topic) {
+    var t = String(topic || "").replace(/\s+/g, " ").trim();
+    t = t.replace(/^(اكتب|اكتبلي|اعمل|اعملي|بوست|كابشن|بوست عن|كابشن عن|عن)\s+/i, "");
+    t = t.replace(/^(بوست|كابشن)\s+/i, "");
+    t = t.replace(/^(إني|اني|أني|انى|ان|إن)\s+/i, "");
+    return t.replace(/[.。]+$/, "").trim();
+  }
+
+  function localHas(text, words) {
+    for (var i = 0; i < words.length; i++) if (String(text).indexOf(words[i]) > -1) return true;
+    return false;
+  }
+
+  var LOCAL_VERBS = ["خلصت", "خلّصت", "بدأت", "جربت", "عملت", "وصلت", "فتحت", "طلعت", "بقى", "بقت", "كنت", "بقيت", "لسه"];
+
+  function localTags(topic, lang) {
+    var all = String(topic || "").split(/[\s،,.؛;:!؟?()"'\/\\-]+/).filter(function (w) {
+      return w.length > 3 && LOCAL_STOP.indexOf(w) === -1 && /^[\u0600-\u06FFA-Za-z0-9]+$/.test(w);
+    });
+    var nouns = all.filter(function (w) { return LOCAL_VERBS.indexOf(w) === -1 && !/^(إني|اني|أني)$/.test(w); });
+    var words = nouns.length ? nouns : all;
+    var uniq = [];
+    words.forEach(function (w) { if (uniq.indexOf(w) === -1) uniq.push(w); });
+    var tags = uniq.slice(0, 3).map(function (w) { return "#" + w.replace(/\s+/g, "_"); });
+    if (!tags.length) tags = lang === "en" ? ["#update", "#work"] : ["#كلام_مفيد", "#تجربة"];
+    return tags;
+  }
+
+  function localContent(kind, topic, lang, extra) {
+    var T = localTopicPhrase(topic);
+    var tags = localTags(topic, lang);
+    var personal = localHas(T, ["خلصت", "خلّصت", "بدأت", "جربت", "عملت", "وصلت", "فتحت", "طلعت", "أول", "اول", "بقى", "بقت"]);
+    var offer = localHas(T, ["سعر", "عرض", "خصم", "خدمة", "منتج", "متاح", "للبيع", "باقة", "اشتراك"]);
+    var family = offer ? "offer" : (personal ? "news" : "topic");
+    var lines = [];
+
+    if (lang === "en") {
+      if (kind === "caption") {
+        lines.push("Small step today: " + T + ".");
+        lines.push("Still learning, still building.");
+      } else {
+        lines.push("A small update: " + T + ".");
+        lines.push("");
+        lines.push("What I learned: starting is the hard part, the rest is just showing up.");
+        lines.push("If you have something similar on hold, start with the smallest version.");
+        lines.push("");
+        lines.push("Happy to share more if you ask.");
+      }
+      lines.push("");
+      lines.push(tags.join(" "));
+      window.__contentLocal = true;
+      return lines.join("\n");
+    }
+
+    if (kind === "rewrite") {
+      var clean = String(topic || "").replace(/\s+/g, " ").trim();
+      clean = clean.replace(/([!؟?])\1+/g, "$1").replace(/\s+([،.!؟?])/g, "$1");
+      clean = clean.replace(/^(بوست|كابشن)\s+(عن\s+)?/i, "");
+      var sentences = clean.split(/(?<=[.!؟?،])\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var out = [];
+      sentences.forEach(function (sentence) {
+        if (sentence.length > 95) {
+          sentence.split(/\s+(?=و\s|لكن\s|بس\s|عشان\s|لأن\s)/).forEach(function (part) {
+            var p2 = part.trim();
+            if (p2) out.push(p2);
+          });
+        } else out.push(sentence);
+      });
+      out = out.map(function (line) { return /[.!؟?]$/.test(line) ? line : line + "."; });
+      window.__contentLocal = true;
+      return out.join("\n");
+    }
+
+    if (kind === "caption") {
+      var capHooks = family === "offer"
+        ? ["{T} — متاح النهاردة.", "لو بتدور على {T}، خليها في بالك.", "{T} جاهز ومستني."]
+        : family === "news"
+          ? ["{T}.", "خطوة صغيرة النهاردة: {T}.", "{T} — وأخيرًا."]
+          : ["{T}.", "كلام مختصر عن {T}.", "{T} — رأيي بصراحة."];
+      var capPick = capHooks[Math.abs(T.length) % capHooks.length].replace("{T}", T);
+      lines.push(capPick);
+      lines.push(family === "offer" ? "التفاصيل في رسالة." : "الباقي بعدين، خطوة خطوة.");
+      lines.push("");
+      lines.push(tags.join(" "));
+      window.__contentLocal = true;
+      return lines.join("\n");
+    }
+
+    var hooks = {
+      news: ["حاجة صغيرة النهاردة: {T}.", "كنت شايلها في دماغي فترة، وأهو {T}.", "{T} — ودي أول مرة أكتب عنها."],
+      offer: ["{T} — متاح من النهاردة.", "لو بتدور على {T}، خليني أقولك حاجة.", "اللي طلبه {T} بقى جاهز."],
+      topic: ["{T} — موضوع يستاهل وقفة.", "خليني أتكلم بصراحة عن {T}.", "الناس بتتكلم كتير عن {T}، ودي وجهة نظري."]
+    }[family];
+    var body = {
+      news: ["اللي اتعلمته: البداية دايمًا أصعب من الشغل نفسه.", "لو عندك حاجة مؤجلة زي دي، ابدأ بأصغر نسخة منها وخلاص."],
+      offer: ["من غير مبالغة: اللي بتاخده مكتوب، والسعر واضح.", "أي سؤال قبل ما تبدأ، اسألني وأنا أجاوب."],
+      topic: ["أهم حاجة عندي: الوضوح والبساطة، من غير مبالغة.", "التجربة علمتني إن القليل اللي بيشتغل أحسن من الكثير اللي واقف."]
+    }[family];
+    var cta = {
+      news: "تحب أقولك التفاصيل؟ اكتبلي في الكومنتات.",
+      offer: "للدخول في التفاصيل، ابعتلي رسالة.",
+      topic: "إيه رأيك انت؟ اكتبلي في الكومنتات."
+    }[family];
+
+    var hook = hooks[Math.abs(T.length) % hooks.length].replace("{T}", T);
+    lines.push(hook);
+    lines.push("");
+    lines.push(body[0]);
+    lines.push(body[1]);
+    if (extra) lines.push(String(extra).replace(/\s+/g, " ").trim());
+    lines.push("");
+    lines.push(cta);
+    lines.push("");
+    lines.push(tags.join(" "));
+    window.__contentLocal = true;
+    return lines.join("\n");
+  }
+
   function contentPrompt(kind, topic, lang, extra) {
     var label = (CONTENT_KINDS[kind] || CONTENT_KINDS.post).label;
     var lines = [];
@@ -1830,7 +1957,15 @@
   }
 
   async function generateContent(kind, topic, lang, extra) {
-    return await askTask("write", contentPrompt(kind, topic, lang, extra), CONTENT_SYSTEM);
+    window.__contentLocal = false;
+    try {
+      var written = await askTask("write", contentPrompt(kind, topic, lang, extra), CONTENT_SYSTEM);
+      if (written && String(written).trim().length > 10) return String(written).trim();
+    } catch (error) {
+      window.__contentLocalReason = (error && error.message) || "";
+    }
+    // مفيش مفتاح أو الموديل رفض: بنكتب محليًا بدل ما نقول للمستخدم «محتاج مفتاح»
+    return localContent(kind, topic, lang, extra);
   }
 
   async function saveToLibrary(title, text, kind) {
@@ -4273,7 +4408,8 @@
         if (!text) throw new Error("مفيش نص رجع — جرب تاني.");
         render(text, kind, topic);
         var saved = await saveToLibrary(topic.slice(0, 50), text);
-        setStatus(saved ? "تم واتحفظ في مكتبتك" : "تم (مش قادر أحفظ في المكتبة — سجّل دخولك من ⚙️)", saved ? "ok" : "bad");
+        var note = window.__contentLocal ? " — اتحسب محليًا من غير موديل (حط مفتاح في ⚙️ وهو يكتب بالـAI)" : "";
+        setStatus((saved ? "تم واتحفظ في مكتبتك" : "تم (اتحفظ محليًا)") + note, "ok");
       } catch (error) {
         setStatus(error && error.message ? error.message : "حصلت مشكلة، جرب تاني.", "bad");
       } finally {
