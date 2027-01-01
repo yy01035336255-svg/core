@@ -108,6 +108,17 @@ select,input{accent-color:#111827}
 </style>
 </head>
 <body>
+<style>
+.demo-bar{position:sticky;top:0;z-index:99;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  background:#fff;border:1px solid #d8d4c8;border-radius:12px;padding:9px 12px;margin:10px 0;font-size:13px;font-weight:800;color:#1c1c1c}
+.demo-bar b{font-weight:800}
+.demo-bar button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #111;background:#111;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.demo-bar[hidden]{display:none}
+</style>
+<div class="demo-bar" id="demoBar" hidden>
+  <b>بيانات تجريبية — امسحها قبل الاستخدام</b>
+  <button type="button" id="demoClear">ابدأ فاضي</button>
+</div>
 <header class="bar">
   <div class="brand"><span>BuildFlow<small>إدارة مشاريع المقاولات</small></span></div>
   <div class="baractions">
@@ -143,6 +154,12 @@ let tab = 'stages';
 
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw); if (p && p.projects) return p; } } catch (e) {}
+  if (localStorage.getItem(KEY + '.blank') === '1') {
+    const b = seed();
+    Object.keys(b).forEach(k => { if (Array.isArray(b[k])) b[k] = []; });
+    return b;
+  }
+  window.__DEMO = true;
   return seed();
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
@@ -545,5 +562,24 @@ route();
 </script>
 <script src="../registry.js"></script>
 <script src="../chrome.js"></script>
+<script>
+(function(){
+  var bar=document.getElementById('demoBar'), btn=document.getElementById('demoClear');
+  if(!bar||!btn) return;
+  var KEY='buildflow.v1';
+  if(window.__DEMO) bar.hidden=false;
+  if(localStorage.getItem(KEY+'.blank')==='1'){
+    var n=document.createElement('p');
+    n.textContent='بدأت فاضي — مفيش بيانات. أضف أول سجل من الأزرار فوق.';
+    n.style.cssText='margin:10px 0;padding:10px 12px;border:1px dashed #d8d4c8;border-radius:10px;font-size:13px;color:#1c1c1c';
+    bar.parentNode.insertBefore(n,bar.nextSibling);
+  }
+  btn.addEventListener('click',function(){
+    localStorage.setItem(KEY+'.blank','1');
+    localStorage.removeItem(KEY);
+    location.reload();
+  });
+})();
+</script>
 </body>
 </html>
