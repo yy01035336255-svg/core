@@ -258,28 +258,66 @@
 
   /* زر الدخول بجوجل — بيتنده من شاشة الحساب */
   window.YC = window.YC || {};
-  window.YC.signInGoogle = async function () {
-    var ctx = await ready();
-    var provider = new ctx.m.auth.GoogleAuthProvider();
-    try {
-      var cred = await ctx.m.auth.signInWithPopup(ctx.auth, provider);
-      readyPromise = null;
-      return sessionBody(cred.user, await cred.user.getIdToken());
-    } catch (e) {
+  /* الدخول بجوجل عبر Google Identity Services:
+     بنجيب توكن من جوجل نفسها (نافذة مخصّصة مش بتعتمد على تخزين بين النطاقين)
+     وبعدين بندخّل بيه Firebase. مفيش تحويل ولا signInWithPopup. */
+  window.YC.googleClientId = function () {
+    var c = window.CORE_CONFIG || {};
+    var v = c.googleClientId || c.google_client_id || c.googleOAuthClientId || '';
+    if (!v) {
       try {
-        await ctx.m.auth.signInWithRedirect(ctx.auth, provider);
-        return null;
-      } catch (e2) {
-        throw new Error(String((e && e.message) || e));
-      }
+        var m = document.querySelector('meta[name="google-client-id"]');
+        if (m) v = m.getAttribute('content') || '';
+      } catch (e) {}
     }
+    return String(v || '').trim();
   };
-  window.YC.signInGithub = async function () {
-    var ctx = await ready();
-    var provider = new ctx.m.auth.GithubAuthProvider();
-    /* تحويل مباشر: النافذة المنبثقة بتفضل فاضية في بعض المتصفحات، والتحويل بيشتغل في كل مكان */
-    await ctx.m.auth.signInWithRedirect(ctx.auth, provider);
-    return null;
+  window.YC.signInGoogle = function () {
+    return new Promise(function (resolve, reject) {
+      var clientId = window.YC.googleClientId();
+      if (!clientId) {
+        reject(new Error('الدخول بجوجل محتاج Google Client ID مضبوط في إعدادات المنصة — استخدم الإيميل والباسورد دلوقتي.'));
+        return;
+      }
+      function run() {
+        try {
+          var client = google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: 'openid email profile',
+            callback: async function (resp) {
+              if (!resp || !resp.access_token) { reject(new Error('جوجل مرجّعش صلاحية دخول.')); return; }
+              try {
+                var ctx = await ready();
+                var cred = ctx.m.auth.GoogleAuthProvider.credential(null, resp.access_token);
+                var res = await ctx.m.auth.signInWithCredential(ctx.auth, cred);
+                readyPromise = null;
+                resolve(sessionBody(res.user, await res.user.getIdToken()));
+              } catch (e) {
+                reject(new Error('مش قادر أدخّلك بجوجل: ' + ((e && e.message) || e)));
+              }
+            },
+            error_callback: function (err) {
+              reject(new Error('اتلغى الدخول بجوجل' + (err && err.message ? ': ' + err.message : '.')));
+            }
+          });
+          client.requestAccessToken();
+        } catch (e) {
+          reject(new Error('مش قادر أفتح نافذة جوجل: ' + ((e && e.message) || e)));
+        }
+      }
+      if (window.google && google.accounts && google.accounts.oauth2) { run(); return; }
+      var sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true; sc.defer = true;
+      sc.onload = run;
+      sc.onerror = function () { reject(new Error('مش قادر أحمّل سكربت جوجل — اتأكد من النت وجرّب تاني.')); };
+      document.head.appendChild(sc);
+    });
+  };
+  window.YC.signInGithub = function () {
+    /* التحويل لجيت هاب مش شغّال على النطاق بتاعنا (تخزين بين النطاقين مقفول في كروم)،
+       فبنقولها صريحة بدل ما الزرار يفضل «بفتح…» للأبد. */
+    return Promise.reject(new Error('الدخول بجيت هاب غير متاح دلوقتي — استخدم الإيميل والباسورد.'));
   };
   window.YC.signOut = async function () {
     var ctx = await ready();
