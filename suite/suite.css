@@ -77,9 +77,9 @@ body.suite-body{
 /* ---------- لوحة الـAPI ---------- */
 .api-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
 .code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;direction:ltr;text-align:left;overflow:auto;white-space:pre}
-.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;font-size:14px;max-width:100%}
 .kv dt{color:var(--muted)}
-.kv dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;direction:ltr;text-align:left}
+.kv dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;direction:ltr;text-align:left;min-width:0;overflow-wrap:anywhere;word-break:break-word}
 .out{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;direction:ltr;text-align:left;background:#f8fafc;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto}
 .badge{display:inline-block;border:1px solid var(--line-2);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--ink-2)}
 .badge.ok{border-color:#15803d;color:#15803d}
