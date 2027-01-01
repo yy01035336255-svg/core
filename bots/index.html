@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="../shared/tool-gate.js?v=1.0.0" data-tool="bots" data-name="أدوات البوت"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="description" content="أدوات البوت: بوت ويب لموقعك، بوت تيليجرام، بوت ديسكورد، ومولّد كود بوت جاهز. بلا سيرفر وبأبسط مسار مجاني.">
+<title>أدوات البوت — مستر يوسف</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../"><span class="mark">Y</span><b>مستر يوسف</b></a>
+    <a class="back" href="../apps/">المتجر</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" id="home">
+    <h1>أدوات البوت</h1>
+    <p>بوتات جاهزة تشغّلها من غير سيرفر ومن غير فلوس. بوت الويب ومولّد الكود شغالين دلوقتي؛ بوت تيليجرام وديسكورد محتاجين توكن منك.</p>
+    <div class="kpis">
+      <span>٤ أدوات</span>
+      <span>٢ شغالين بلا مفتاح</span>
+      <span>٢ محتاجين توكن</span>
+    </div>
+  </section>
+
+  <div class="grid" id="grid">
+    <button class="card" type="button" data-open="widget">
+      <span class="ico" aria-hidden="true">💬</span>
+      <b>بوت ويب لموقعك</b>
+      <small>تحط سطر واحد في أي موقع، والبوت يجاوب زوارك من قايمة أسئلتك.</small>
+      <em class="ok">شغال — بلا مفتاح</em>
+    </button>
+    <button class="card" type="button" data-open="tg">
+      <span class="ico" aria-hidden="true">✈️</span>
+      <b>بوت تيليجرام</b>
+      <small>بوت بيرد على رسايل تيليجرام من المتصفح — من غير سيرفر.</small>
+      <em class="need">محتاج توكن BotFather</em>
+    </button>
+    <button class="card" type="button" data-open="dc">
+      <span class="ico" aria-hidden="true">🎮</span>
+      <b>بوت ديسكورد</b>
+      <small>بيراقب قناة ويرد على الرسايل الجديدة.</small>
+      <em class="need">محتاج توكن بوت</em>
+    </button>
+    <button class="card" type="button" data-open="gen">
+      <span class="ico" aria-hidden="true">&lt;/&gt;</span>
+      <b>مولّد كود بوت</b>
+      <small>يطلّعلك كود بوت كامل تشغّله في أي مكان — متجرّب فعلًا.</small>
+      <em class="ok">شغال — بلا مفتاح</em>
+    </button>
+  </div>
+
+  <p class="note" id="note">الأسئلة والأجوبة اللي بتكتبها في «بوت ويب» هي نفسها اللي بتشتغل في بوت تيليجرام وديسكورد ومولّد الكود. اكتبها مرة واحدة.</p>
+
+  <!-- ================= 1) بوت الويب ================= -->
+  <section class="tool" id="tool-widget" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>بوت ويب لموقعك</h2>
+      <span class="lim ok">بلا مفتاح · بلا حد</span>
+    </div>
+
+    <div class="row">
+      <div class="grow">
+        <label class="lbl" for="wName">اسم البوت</label>
+        <input id="wName" value="بوت المساعدة">
+      </div>
+      <div class="grow">
+        <label class="lbl" for="wGreet">رسالة الترحيب</label>
+        <input id="wGreet" value="أهلاً بيك! اسأل عن الأسعار أو التوصيل وأنا أجاوب.">
+      </div>
+    </div>
+    <label class="lbl" for="wFallback">لما ميعرفش الإجابة</label>
+    <input id="wFallback" value="مش عندي إجابة للسؤال ده. كلّمنا على 01000000000.">
+
+    <h3 class="sub">الأسئلة والأجوبة</h3>
+    <div class="faq" id="faqList"></div>
+    <div class="row">
+      <button class="btn" type="button" id="faqAdd">+ ضيف سؤال</button>
+      <button class="btn ghost" type="button" id="faqReset">رجّع المثال</button>
+    </div>
+
+    <div class="row">
+      <button class="btn primary" type="button" id="wBuild">اعمل البوت</button>
+      <button class="btn" type="button" id="wCopy" disabled>انسخ الكود</button>
+      <button class="btn" type="button" id="wDemo" disabled>افتح معاينة حقيقية</button>
+    </div>
+    <p class="err" id="wErr" role="alert"></p>
+    <label class="lbl" for="wCode">السطر اللي بيتحط في موقعك</label>
+    <textarea id="wCode" dir="ltr" readonly placeholder="اضغط «اعمل البوت» وهو يطلع هنا"></textarea>
+    <p class="meta" id="wMeta"></p>
+    <p class="hint">بيشتغل على أي موقع (حتى لو مش منشور على المنصة). مفيش طلبات برّه جهاز الزائر: كل الردود من القايمة اللي كتبتها.</p>
+  </section>
+
+  <!-- ================= 2) تيليجرام ================= -->
+  <section class="tool" id="tool-tg" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>بوت تيليجرام</h2>
+      <span class="lim need">محتاج توكن منك</span>
+    </div>
+
+    <ol class="steps">
+      <li>افتح تيليجرام وكلّم <b>@BotFather</b>.</li>
+      <li>ابعت <code>/newbot</code>، واختار اسم ويوزر نيم للبوت.</li>
+      <li>هياخد منك سطر زي <code dir="ltr">123456789:AAH…</code> — ده التوكن. الصقه هنا.</li>
+    </ol>
+
+    <label class="lbl" for="tgToken">توكن البوت</label>
+    <input id="tgToken" type="password" dir="ltr" autocomplete="off" placeholder="123456789:AAH…">
+    <label class="check"><input id="tgSave" type="checkbox"> احفظ التوكن على الجهاز (لو مش محدد، بيتنسى أول ما تقفل الصفحة)</label>
+    <div class="row">
+      <button class="btn primary" type="button" id="tgTest">اختبر التوكن</button>
+      <button class="btn" type="button" id="tgStart">شغّل الردود</button>
+      <button class="btn ghost" type="button" id="tgStop" disabled>وقّف</button>
+      <button class="btn ghost" type="button" id="tgForget">امسح التوكن</button>
+    </div>
+    <p class="err" id="tgErr" role="alert"></p>
+    <p class="meta" id="tgState">لازم تختبر التوكن الأول.</p>
+    <div class="log" id="tgLog" aria-live="polite"></div>
+    <p class="hint">البوت بيرد طول ما الصفحة مفتوحة (تقدر تسيبها في تاب). الردود من نفس قايمة الأسئلة اللي في «بوت ويب». عايزه ٢٤ ساعة؟ استخدم «مولّد كود بوت» وشغّل الكود على أي سيرفر مجاني.</p>
+  </section>
+
+  <!-- ================= 3) ديسكورد ================= -->
+  <section class="tool" id="tool-dc" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>بوت ديسكورد</h2>
+      <span class="lim need">محتاج توكن منك</span>
+    </div>
+
+    <ol class="steps">
+      <li>افتح <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">صفحة مطوّري ديسكورد</a> واعمل Application جديد.</li>
+      <li>من تبويب <b>Bot</b> اضغط <b>Reset Token</b> وانسخ التوكن.</li>
+      <li>من <b>OAuth2 → URL Generator</b> علّم <code>bot</code> + صلاحية <code>Send Messages</code>، وادخل البوت للسيرفر.</li>
+      <li>فعّل <b>Message Content Intent</b> من تبويب Bot، وخد ايدي القناة (كليك يمين على القناة → Copy Channel ID).</li>
+    </ol>
+
+    <div class="row">
+      <div class="grow">
+        <label class="lbl" for="dcToken">توكن البوت</label>
+        <input id="dcToken" type="password" dir="ltr" autocomplete="off" placeholder="MTIz…">
+      </div>
+      <div class="grow">
+        <label class="lbl" for="dcChannel">ايدي القناة</label>
+        <input id="dcChannel" dir="ltr" placeholder="123456789012345678">
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn primary" type="button" id="dcTest">اختبر التوكن</button>
+      <button class="btn" type="button" id="dcStart">شغّل الردود</button>
+      <button class="btn ghost" type="button" id="dcStop" disabled>وقّف</button>
+      <button class="btn ghost" type="button" id="dcForget">امسح</button>
+    </div>
+    <p class="err" id="dcErr" role="alert"></p>
+    <p class="meta" id="dcState">محتاج توكن وايدي قناة.</p>
+    <div class="log" id="dcLog" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= 4) مولّد الكود ================= -->
+  <section class="tool" id="tool-gen" hidden>
+    <div class="thead">
+      <button class="backbtn" type="button" data-close>→ رجوع</button>
+      <h2>مولّد كود بوت</h2>
+      <span class="lim ok">بلا مفتاح · بلا حد</span>
+    </div>
+    <p class="hint">بيولّد ملف واحد جاهز (Node 18 أو أحدث، من غير أي مكتبة) فيه نفس الأسئلة والأجوبة. التوكن بيتقرا من متغيّر بيئة — مش مكتوب في الكود.</p>
+    <div class="row">
+      <div class="sm">
+        <label class="lbl" for="genKind">المنصة</label>
+        <select id="genKind">
+          <option value="tg">تيليجرام</option>
+          <option value="dc">ديسكورد</option>
+        </select>
+      </div>
+      <div class="grow end">
+        <button class="btn primary" type="button" id="genRun">ولّد الكود</button>
+        <button class="btn" type="button" id="genCopy" disabled>انسخ</button>
+        <button class="btn" type="button" id="genDl" disabled>نزّل الملف</button>
+      </div>
+    </div>
+    <p class="meta" id="genMeta"></p>
+    <textarea id="genCode" dir="ltr" readonly placeholder="اضغط «ولّد الكود»"></textarea>
+    <div class="out" id="genHow"></div>
+  </section>
+
+</main>
+
+<script src="bot-core.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
