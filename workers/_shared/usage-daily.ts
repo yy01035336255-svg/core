@@ -53,10 +53,13 @@ export async function readUsageDaily(env: any, day?: string): Promise<{
   rows: Array<{ route: string; reads: number; writes: number }>;
   totals: { reads: number; writes: number };
   source: string;
+  reason?: string;
 }> {
   const key = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : dayKey();
   const rows: Array<{ route: string; reads: number; writes: number }> = [];
+  /* firestore = أرقام حقيقية · empty = مفيش مستند لليوم ده لسه · error = قراءة فشلت */
   let source = "firestore";
+  let reason = "";
   try {
     const doc = await fsJson(env, "/" + COLL + "/" + key, {});
     const fields = (doc && doc.fields) || {};
@@ -72,8 +75,10 @@ export async function readUsageDaily(env: any, day?: string): Promise<{
       else bucket.writes += value;
     }
     for (const route of Object.keys(map)) rows.push({ route, reads: map[route].reads, writes: map[route].writes });
-  } catch (error) {
-    source = "memory_only";
+  } catch (error: any) {
+    const status = Number((error && error.status) || 0);
+    if (status === 404) source = "empty";
+    else { source = "error"; reason = String((error && (error.code || error.message)) || "firestore_error"); }
   }
   /* اللي لسه مااتفلش في الـisolate الحالي بيتضاف فوق */
   const pend = pendingSnapshot();
@@ -88,5 +93,5 @@ export async function readUsageDaily(env: any, day?: string): Promise<{
   }
   rows.sort((a, b) => (b.reads - a.reads) || (b.writes - a.writes));
   const totals = rows.reduce((acc, r) => ({ reads: acc.reads + r.reads, writes: acc.writes + r.writes }), { reads: 0, writes: 0 });
-  return { day: key, rows, totals, source };
+  return { day: key, rows, totals, source, reason };
 }
