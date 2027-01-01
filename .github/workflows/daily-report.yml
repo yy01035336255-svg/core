@@ -15,6 +15,10 @@ on:
         description: "تجربة: اطبع التقرير من غير حفظ ولا دفع"
         type: boolean
         default: false
+  # الـworker بيطلقها على الساعة بالظبط (١٢:٠٠ القاهرة). الـschedule فوق
+  # بقى شبكة أمان بس، لأن جيت هاب بيتأخر في تنفيذ المواعيد المجدولة.
+  repository_dispatch:
+    types: [daily-report]
 
 permissions:
   contents: write

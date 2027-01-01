@@ -1,0 +1,62 @@
+name: backup
+
+# نسخة احتياطية يومية: بيتبني ZIP للمستودع كله، بيتحفظ كـRelease بتاريخ اليوم،
+# واللي أقدم من ٣٠ يوم بيتنضف. مفيش أي سر — GITHUB_TOKEN من جيت هاب نفسه.
+# الميعاد بيتطلق من الـworker على الساعة بالظبط (٢١:١٥ بتوقيت القاهرة)،
+# وممكن تتنفّذ يدويًا من تبويب Actions.
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [backup]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: ابنِ الـZIP
+        run: |
+          set -euo pipefail
+          DAY=$(TZ=Africa/Cairo date +%Y-%m-%d)
+          echo "DAY=$DAY" >> "$GITHUB_ENV"
+          mkdir -p /tmp/out
+          zip -qr "/tmp/out/core-backup-$DAY.zip" . \
+            -x "*.git/*" "*/node_modules/*" "workers/dist/*" "dist/*"
+          ls -l /tmp/out
+
+      - name: ارفعه كـRelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="backup-$DAY"
+          FILE="/tmp/out/core-backup-$DAY.zip"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" --title "نسخة احتياطية $DAY" --notes "نسخة يومية آلية من المستودع."
+          fi
+
+      - name: نضّف اللي أقدم من ٣٠ يوم
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          CUT=$(TZ=Africa/Cairo date -d '30 days ago' +%Y-%m-%d)
+          gh release list --limit 200 --json tagName --jq '.[].tagName' | grep '^backup-' | while read -r tag; do
+            d="${tag#backup-}"
+            if [[ "$d" < "$CUT" ]]; then gh release delete "$tag" --yes --cleanup-tag; fi
+          done

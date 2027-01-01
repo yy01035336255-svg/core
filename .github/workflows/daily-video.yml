@@ -14,6 +14,10 @@ on:
   schedule:
     # ٠٤:٠٠ UTC = ٠٦:٠٠ بتوقيت القاهرة
     - cron: "0 4 * * *"
+  # الـworker بيطلقها على الساعة بالظبط (٠٦:٠٠ القاهرة). الـschedule فوق
+  # بقى شبكة أمان بس، لأن جيت هاب بيتأخر في تنفيذ المواعيد المجدولة.
+  repository_dispatch:
+    types: [daily-video]
 
 permissions:
   contents: write
