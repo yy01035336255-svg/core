@@ -27,6 +27,7 @@ import { suiteRoute } from "./suite-api.ts";
 import { tokensRoute, resolveCaller, resolveCallerDetailed, pickToken, recordUsage, projectForUse, modelAccess, beginDeviceCall, endDeviceCall, PLATFORM_TOKEN } from "./tokens.ts";
 import { callMedia, MEDIA_PROVIDERS } from "./media.ts";
 import { isAccessTokenShape, isDeviceTokenShape, TOOLS, denyMessage, usesPartnerKey } from "./token-core.ts";
+import { demoRoute } from "./demo.ts";
 import ask from "./ask.ts";
 import { visionRoute } from "./vision.ts";
 import { routeRun } from "./route.ts";
@@ -510,6 +511,12 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
 
     const limiterEnv = env as any;
     const ip = clientIpOf(req);
+
+    /* ---------- وضع التجربة ----------
+       قبل أي بوابة جلسة: توكن dm_ بيدخل هنا بس، ومبيوصلش لأي مسار تاني.
+       مفتاح الإيقاف env.DEMO_MODE = off بيرجّع 503 من غير نشر كود. */
+    const demoRes = await demoRoute(req, env, ip, url);
+    if (demoRes) return demoRes;
 
     /* ---------- قناة التليفون: تحقق السر + حدود ---------- */
     if (route === "a11y") {
