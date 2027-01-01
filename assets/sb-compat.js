@@ -272,48 +272,32 @@
     }
     return String(v || '').trim();
   };
+  /* الدخول بجوجل عبر Firebase نفسه — نفس الطريقة اللي ORBIT X شغال بيها:
+     Firebase بيستخدم عميل OAuth بتاع المشروع، من غير أي client id في الكود
+     ومن غير redirect URI مسجّل عندنا. */
   window.YC.signInGoogle = function () {
     return new Promise(function (resolve, reject) {
-      var clientId = window.YC.googleClientId();
-      if (!clientId) {
-        reject(new Error('الدخول بجوجل محتاج Google Client ID مضبوط في إعدادات المنصة — استخدم الإيميل والباسورد دلوقتي.'));
-        return;
-      }
-      function run() {
+      (async function () {
         try {
-          var client = google.accounts.oauth2.initTokenClient({
-            client_id: clientId,
-            scope: 'openid email profile',
-            callback: async function (resp) {
-              if (!resp || !resp.access_token) { reject(new Error('جوجل مرجّعش صلاحية دخول.')); return; }
-              try {
-                var ctx = await ready();
-                var cred = ctx.m.auth.GoogleAuthProvider.credential(null, resp.access_token);
-                var res = await ctx.m.auth.signInWithCredential(ctx.auth, cred);
-                readyPromise = null;
-                resolve(sessionBody(res.user, await res.user.getIdToken()));
-              } catch (e) {
-                reject(new Error('مش قادر أدخّلك بجوجل: ' + ((e && e.message) || e)));
-              }
-            },
-            error_callback: function (err) {
-              reject(new Error('اتلغى الدخول بجوجل' + (err && err.message ? ': ' + err.message : '.')));
-            }
-          });
-          client.requestAccessToken();
+          var ctx = await ready();
+          var provider = new ctx.m.auth.GoogleAuthProvider();
+          try { provider.setCustomParameters({ prompt: 'select_account' }); } catch (e) {}
+          var res = await ctx.m.auth.signInWithPopup(ctx.auth, provider);
+          readyPromise = null;
+          resolve(sessionBody(res.user, await res.user.getIdToken()));
         } catch (e) {
-          reject(new Error('مش قادر أفتح نافذة جوجل: ' + ((e && e.message) || e)));
+          var code = (e && (e.code || e.message)) || '';
+          var text = String(code);
+          if (/popup|blocked|cancelled|closed/i.test(text)) {
+            reject(new Error('المتصفح قفل نافذة جوجل. افتح النوافذ المنبثقة للموقع وجرب تاني، أو ادخل بالإيميل.'));
+          } else {
+            reject(new Error('مش قادر أدخّلك بجوجل: ' + text));
+          }
         }
-      }
-      if (window.google && google.accounts && google.accounts.oauth2) { run(); return; }
-      var sc = document.createElement('script');
-      sc.src = 'https://accounts.google.com/gsi/client';
-      sc.async = true; sc.defer = true;
-      sc.onload = run;
-      sc.onerror = function () { reject(new Error('مش قادر أحمّل سكربت جوجل — اتأكد من النت وجرّب تاني.')); };
-      document.head.appendChild(sc);
+      })();
     });
   };
+
   window.YC.signInGithub = function () {
     /* التحويل لجيت هاب مش شغّال على النطاق بتاعنا (تخزين بين النطاقين مقفول في كروم)،
        فبنقولها صريحة بدل ما الزرار يفضل «بفتح…» للأبد. */
