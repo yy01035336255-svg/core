@@ -11,8 +11,8 @@
   --ink-3: #5a5850;  /* كان ٣.٥٩:١ على أبيض — بقى ٤.٩:١ (٣١/١٢/٢٠٢٦) */
   --line: #e6e2d6;
   --line-2: #e6e2d6;
-  --yellow: #FFC400;
-  --yellow-deep: #D9A400;
+  --yellow: #fff;
+  --yellow-deep: #fff;
   --yellow-soft: #fff;
   --danger: #b3261e;
   --danger-soft: #FDECEA;
@@ -290,7 +290,7 @@ textarea[aria-invalid="true"]:focus {
   line-height: 1.55;
   background: var(--yellow-soft);
   color: var(--ink);
-  border: 1.5px solid #F2DE9B;
+  border: 1.5px solid #d8d4c8;
   border-right: 5px solid var(--yellow);
 }
 
@@ -453,7 +453,7 @@ textarea[aria-invalid="true"]:focus {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--yellow-soft);
-  border: 1.5px solid #F2DE9B;
+  border: 1.5px solid #d8d4c8;
 }
 
 .r-total .k { font-size: 15px; font-weight: 800; }
