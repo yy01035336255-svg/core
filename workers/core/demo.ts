@@ -352,8 +352,16 @@ export async function demoRoute(req: Request, env: any, ip: string, url: URL): P
     if (!q) return json({ error: "bad_input", message: "اكتب كلمة البحث" }, 400, headers);
     const api = "https://ar.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(q) + "?redirect=true";
     try {
-      const r = await fetch(api, { headers: { "accept": "application/json" } });
-      if (!r.ok) return json({ error: "not_found", message: "مالقيتش صفحة بالاسم ده على ويكيبيديا." }, 404, headers);
+      /* ويكيبيديا بترفض أي طلب من غير User-Agent بـ403، والـworker بيبعت من غير UA
+       افتراضيًا — فبنبعت UA واضح، وبنفرّق 404 (مفيش صفحة) عن 403 (رفض من عندهم). */
+    const r = await fetch(api, {
+      headers: {
+        "accept": "application/json",
+        "user-agent": "youssef-core-demo/1.0 (+https://core.yy01035336255.workers.dev)",
+      },
+    });
+      if (r.status === 404) return json({ error: "not_found", message: "مالقيتش صفحة بالاسم ده على ويكيبيديا." }, 404, headers);
+      if (!r.ok) return json({ error: "upstream", message: "ويكيبيديا رفضت الطلب (HTTP " + r.status + "). جرّب تاني بعد شوية." }, 502, headers);
       const d: any = await r.json();
       return json({
         ok: true, tool: "wiki",
