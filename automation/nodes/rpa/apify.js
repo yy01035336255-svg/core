@@ -4,7 +4,7 @@
 import { ok, fail, template, httpCall, parseJson, scrub, maskSecret } from '../_util.js';
 
 var node = {
-  id: 'apify', group: 'أتمتة', name: 'Apify (Actor)', icon: '🕷️', color: '#FF9012',
+  id: 'apify', group: 'أتمتة', name: 'Apify (Actor)', icon: '🕷️', color: '#fff',
   description: 'يشغّل Actor على Apify (سكرابينج/أتمتة متصفح).', inputs: 1,
   outputs: [{ id: 'main', label: 'التشغيل' }], requiresKey: true,
   fields: [
