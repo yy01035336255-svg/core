@@ -878,8 +878,11 @@
       "var del=document.createElement('button');del.className='del';del.textContent='×';" +
       "del.addEventListener('click',function(){var real=items.length-1-idx;items.splice(real,1);save();render();});" +
       "right.appendChild(a);right.appendChild(del);row.appendChild(left);row.appendChild(right);listEl.appendChild(row);});" +
-      "var tSum=0,mSum=0,aSum=0;var tk=todayKey(),mk=monthKey();" +
-      "items.forEach(function(it){var v=Number(it.a)||0;aSum+=v;if(it.k===tk)tSum+=v;if(String(it.k).indexOf(mk)===0)mSum+=v;});" +
+      "var tSum=0,mSum=0,aSum=0;var tk=todayKey();var nowD=new Date();var nowY=nowD.getFullYear(),nowM=nowD.getMonth()+1;" +
+      "items.forEach(function(it){var v=Number(it.a)||0;aSum+=v;var parts=String(it.k||'').split('-');" +
+      "var y=parseInt(parts[0],10),m=parseInt(parts[1],10);" +
+      "if(it.k===tk)tSum+=v;" +
+      "if(y===nowY&&m===nowM)mSum+=v;});" +
       "document.getElementById('today').textContent=money(tSum);" +
       "document.getElementById('month').textContent=money(mSum);" +
       "document.getElementById('all').textContent=money(aSum);}" +
@@ -906,8 +909,9 @@
       ".count b{color:#111}" +
       ".item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #eef0f3;border-radius:14px;margin-bottom:8px}" +
       ".item.done .t{text-decoration:line-through;color:#9ca3af}" +
-      ".chk{width:26px;height:26px;min-height:26px;border-radius:8px;border:1px solid #d1d5db;background:#fff;flex:0 0 auto}" +
-      ".item.done .chk{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
+      ".chk{width:44px;height:44px;min-height:44px;border:0;background:transparent;display:grid;place-items:center;padding:0;flex:0 0 auto}" +
+      ".chk .box{width:26px;height:26px;border-radius:8px;border:1px solid #d1d5db;background:#fff;display:grid;place-items:center;font-size:15px;color:transparent}" +
+      ".item.done .chk .box{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
       ".t{flex:1;font-size:15px;min-width:0;overflow-wrap:anywhere}" +
       ".del{min-height:44px;min-width:44px;background:#fff5f5;color:#b91c1c;border-color:#fde2e2;font-size:18px;padding:0}" +
       ".empty{text-align:center;color:#9ca3af;font-size:13px;padding:14px 0}" +
@@ -926,7 +930,8 @@
       "function render(){listEl.innerHTML='';" +
       "if(!items.length){var p=document.createElement('div');p.className='empty';p.textContent='مفيش مهام لسه';listEl.appendChild(p);}" +
       "items.forEach(function(it,idx){var row=document.createElement('div');row.className='item'+(it.done?' done':'');" +
-      "var chk=document.createElement('button');chk.className='chk';chk.textContent=it.done?'✓':'';" +
+      "var chk=document.createElement('button');chk.className='chk';" +
+      "var box=document.createElement('span');box.className='box';box.textContent='✓';chk.appendChild(box);" +
       "chk.setAttribute('aria-label','خلصت');" +
       "chk.addEventListener('click',function(){it.done=!it.done;save();render();});" +
       "var t=document.createElement('div');t.className='t';t.textContent=it.x;" +
@@ -1022,7 +1027,9 @@
     if (end > -1) html = html.slice(0, end + 7);
     return html.trim();
   }
-  function slugFor(kind) {
+  function slugFor(kind, tpl) {
+    /* القوالب ليها اسم ثابت: تحديث القالب بينشر على نفس اللينك */
+    if (tpl && tpl.id) return "site-" + (kind === "site" ? "web" : "app") + "-" + String(tpl.id).replace(/[^a-z0-9-]/g, "");
     return "site-" + (kind === "site" ? "web" : "app") + "-" + Date.now().toString(36).slice(-6);
   }
   async function publishHtml(name, html) {
@@ -1084,7 +1091,7 @@
       state.artifact = calcHtml;
       writeState(state);
       notify();
-      var calcPub = await publishHtml(slugFor(kind), calcHtml);
+      var calcPub = await publishHtml(slugFor(kind, tpl), calcHtml);
       state = readState();
       if (calcPub.ok) {
         pushArt(state, "البرنامج جاهز ومنشور (" + tpl.label + " شغالة ومجرَّبة):\n" + calcPub.url +
