@@ -654,12 +654,18 @@
       + '<p style="margin:6px 0 26px;font-size:15px;color:var(--muted, #5a5850)">لوحة التحكم — الدخول مطلوب</p>'
       + '<div style="background:#fff;border:1px solid #f0e9d8;border-top:3px solid #111;border-radius:20px;padding:18px 16px">'
       + buttons
-      + '<style>#core-wall-email::placeholder,#core-wall-pass::placeholder{color:#6f6a5c;opacity:1}</style>'
+      + '<button id="core-wall-demo" type="button" style="width:100%;margin-top:12px;padding:14px 18px;border-radius:14px;border:1px dashed #111;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer">دخول تجريبي</button>'
+      + '<style>#core-wall-email::placeholder,#core-wall-pass::placeholder,#core-wall-dev::placeholder{color:#6f6a5c;opacity:1}</style>'
       + '<div style="margin-top:16px;text-align:right">'
       + '<input id="core-wall-email" type="email" autocomplete="username" placeholder="الإيميل" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
       + '<input id="core-wall-pass" type="password" autocomplete="current-password" placeholder="الباسورد" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
-      + '<button id="core-wall-demo" type="button" style="width:100%;margin-top:12px;padding:14px 18px;border-radius:14px;border:1px dashed #111;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer">دخول تجريبي</button>'
       + '<button id="core-wall-go" type="button" style="width:100%;margin-top:10px;padding:14px 18px;border-radius:14px;border:0;background:#111111;color:#fff;font:inherit;font-weight:700;cursor:pointer">دخول بالإيميل</button>'
+      + '</div>'
+      + '<button id="core-wall-device" type="button" style="width:100%;margin-top:10px;padding:12px 16px;border-radius:12px;border:1px solid #e6e2d6;background:#fff;color:#1c1c1c;font:inherit;font-weight:700;cursor:pointer">الدخول برمز الجهاز</button>'
+      + '<div id="core-wall-devbox" hidden style="margin-top:10px;text-align:right">'
+      + '<input id="core-wall-dev" type="password" autocomplete="off" placeholder="رمز الجهاز" style="width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
+      + '<input id="core-wall-dev2" type="password" autocomplete="off" placeholder="اكتبه تاني" style="width:100%;box-sizing:border-box;margin-top:8px;padding:13px 14px;border-radius:12px;border:1px solid #e6e2d6;background:#ffffff;color:var(--ink, #1c1c1c);font:inherit;caret-color:var(--ink, #1c1c1c)">'
+      + '<button id="core-wall-devgo" type="button" style="width:100%;margin-top:8px;padding:13px 16px;border-radius:12px;border:0;background:#111;color:#fff;font:inherit;font-weight:800;cursor:pointer">اعمل الرمز وادخل</button>'
       + '</div>'
       + '<p id="core-wall-msg" style="margin:14px 0 0;font-size:13px;color:#a3271f;min-height:18px"></p>'
       + '</div>'
@@ -709,6 +715,51 @@
       try { doc.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
     });
 
+    /* رمز الجهاز: خطوة جوه نفس الشاشة — مفيش شاشة تانية */
+    (function () {
+      var devBtn = box.querySelector("#core-wall-device");
+      var devBox = box.querySelector("#core-wall-devbox");
+      var dev1 = box.querySelector("#core-wall-dev");
+      var dev2 = box.querySelector("#core-wall-dev2");
+      var devGo = box.querySelector("#core-wall-devgo");
+      if (!devBtn || !devBox || !devGo) return;
+      var savedPass = readJson(PASS_KEY);
+      if (savedPass) { dev2.style.display = "none"; devGo.textContent = "دخول"; }
+      devBtn.addEventListener("click", function () {
+        var open = devBox.hidden;
+        devBox.hidden = !open;
+        devBtn.textContent = open ? "إخفاء رمز الجهاز" : "الدخول برمز الجهاز";
+        if (open && dev1 && dev1.focus) dev1.focus();
+      });
+      function finishDevice() {
+        try { box.remove(); } catch (e) {}
+        try { var st = doc.getElementById("core-wall-hide"); if (st) st.remove(); } catch (e) {}
+        try { doc.body.style.overflow = ""; } catch (e) {}
+        demoBar && demoBar();
+        try { doc.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
+      }
+      devGo.addEventListener("click", async function () {
+        var value = String((dev1 && dev1.value) || "");
+        if (!value) { if (msg) msg.textContent = "اكتب الرمز."; return; }
+        try {
+          if (!savedPass) {
+            var again = String((dev2 && dev2.value) || "");
+            if (value.length < 6) { if (msg) msg.textContent = "الرمز لازم ٦ حروف أو أرقام على الأقل."; return; }
+            if (value !== again) { if (msg) msg.textContent = "الرمزين مش زي بعض."; return; }
+            var hash = await digest(value);
+            writeJson(PASS_KEY, { hash: hash, at: new Date().toISOString() });
+          } else {
+            var candidate = await digest(value);
+            if (candidate !== savedPass.hash) { if (msg) msg.textContent = "الرمز غلط."; return; }
+          }
+          writeJson(SESSION_KEY, { mode: "device", email: "", at: new Date().toISOString() });
+          finishDevice();
+        } catch (e) {
+          if (msg) msg.textContent = String((e && e.message) || "مش قادر أدخّلك بالرمز.");
+        }
+      });
+    })();
+
     var goBtn = box.querySelector("#core-wall-go");
     if (goBtn) goBtn.addEventListener("click", function () {
       var email = String((box.querySelector("#core-wall-email") || {}).value || "").trim();
@@ -738,7 +789,13 @@
 
   var gatePromise = null;
 
+  /* شاشة دخول واحدة لكل الصفحات: الجذر وagent وstudio وtokens */
   function gate(options) {
+    return wall(options);
+  }
+
+  /* الشاشة القديمة — مش مستخدمة، سايبينها كمرجع لحد ما تتشال */
+  function gateLegacy(options) {
     options = options || {};
     if (gatePromise) return gatePromise;
     var appName = options.appName || "مستر يوسف";
