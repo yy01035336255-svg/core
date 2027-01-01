@@ -85,7 +85,7 @@
   /* كتالوج احتياطي — الكتالوج الحقيقي من automation/nodes/index.js.
      ده بيشتغل بس لو الملف ما اتحمّلش، عشان الصفحة تفضل مفتوحة. */
   var TYPES = [
-    { id: "trigger", name: "المُشغِّل", icon: "⚡", color: "#f59e0b", description: "يبدأ المسار: يدوي أو بجدولة.", inputs: 0, outputs: [{ id: "main", label: "بداية" }], fields: [] },
+    { id: "trigger", name: "المُشغِّل", icon: "⚡", color: "#111111", description: "يبدأ المسار: يدوي أو بجدولة.", inputs: 0, outputs: [{ id: "main", label: "بداية" }], fields: [] },
     { id: "http", name: "طلب HTTP", icon: "🌐", color: "#3b82f6", description: "يطلب رابط ويرجّع الرد.", inputs: 1, outputs: [{ id: "main", label: "الرد" }], fields: [] },
     { id: "condition", name: "شرط (If)", icon: "🔀", color: "#8b5cf6", description: "يقارن ويقسّم لفرعين.", inputs: 1, outputs: [{ id: "true", label: "صح", color: "var(--accent, #111)" }, { id: "false", label: "خطأ", color: "#ef4444" }], fields: [] },
     { id: "code", name: "كود JS", icon: "🧩", color: "#0ea5e9", description: "كود قصير في بيئة معزولة.", inputs: 1, outputs: [{ id: "main", label: "الناتج" }], fields: [] },

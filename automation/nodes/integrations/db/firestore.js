@@ -57,7 +57,7 @@ var node = {
  group: 'بيانات',
  name: 'Firestore — مستندات',
  icon: '🔥',
- color: '#ffca28',
+ color: '#111111',
  description: 'يقرأ ويضيف ويحدّث ويحذف مستندات Firestore، ويستعلم في مجموعة.',
  inputs: 1,
  outputs: [{ id: 'main', label: 'تم' }],

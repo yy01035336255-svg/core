@@ -386,7 +386,7 @@
     '.topbar .bar-inner{display:flex;align-items:center;gap:10px;justify-content:flex-start}' +
     '.topbar .brand{order:-1;margin:0;display:flex;align-items:center;gap:8px}' +
     '.topbar .bar-inner .menu-btn{flex:0 0 auto}' +
-    '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid #f59e0b;font-weight:700}' +
+    '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#111111 12%,transparent);border:1px solid #111111;font-weight:700}' +
     '.pside__warn button{margin-top:8px;border:0;border-radius:9px;padding:6px 12px;font:inherit;font-weight:800;background:#111;color:#fff;cursor:pointer}' +
     '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:none}' +
     '.pside__close{display:block}.pside__fab{display:block}body.has-menu .pside__fab{display:none}body.pside-on{padding-right:0}}' +

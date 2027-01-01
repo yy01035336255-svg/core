@@ -32,7 +32,7 @@
     'body.pside-on{padding-inline-end:248px}' +
     '.pside__fab{display:none;position:fixed;top:10px;inset-inline-end:10px;z-index:75;border:1px solid var(--my-line,#e5e7eb);' +
     'background:var(--my-surface,#fff);border-radius:999px;padding:7px 12px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}' +
-    '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid #f59e0b;font-weight:700}' +
+    '.pside__warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#111111 12%,transparent);border:1px solid #111111;font-weight:700}' +
     '.pside__warn button{margin-top:8px;border:0;border-radius:9px;padding:6px 12px;font:inherit;font-weight:800;background:#111111;color:#fff;cursor:pointer}' +
     '@media (max-width:900px){.pside{transform:translateX(100%);width:min(82vw,270px);padding-top:56px}.pside.open{transform:translateX(0)}' +
     '.pside__close{display:block}.pside__fab{display:block}body.pside-on{padding-inline-end:0}}';

@@ -1,12 +1,12 @@
 /* القاعدة النهائية: مفيش أخضر خالص — الخلفيات أبيض وأصفر، والأزرار بلون وظيفتها */
 .au-body {
-  --my-bg: #fffdf7;        /* أبيض دافي — مش ناصع */
-  --my-surface: #fffaeb;   /* كروت وأقسام: أصفر فاتح جدًا */
+  --my-bg: #ffffff;        /* أبيض دافي — مش ناصع */
+  --my-surface: #ffffff;   /* كروت وأقسام: أصفر فاتح جدًا */
   --my-ink: #111111;
   --my-muted: #6f6a5e;
   --my-line: #f0e9d8;
   --my-accent: #111111;    /* أزرار الفعل الأساسي: أسود */
-  --my-accent-2: #facc15;  /* أصفر قوي: خطوط رفيعة وأيقونات بس */
+  --my-accent-2: #111111;  /* أصفر قوي: خطوط رفيعة وأيقونات بس */
   --my-ok: #1d4ed8;
   --my-danger: #b3261e;
   --my-warn: #a86a00;
@@ -292,7 +292,7 @@
 }
 
 /* ---------- القوالب الجاهزة ---------- */
-.au-tpl { border:1px solid var(--my-line, #e5e0d4); border-radius:14px; padding:12px 14px; margin-bottom:10px; background:var(--my-card, #fffaeb); }
+.au-tpl { border:1px solid var(--my-line, #e5e0d4); border-radius:14px; padding:12px 14px; margin-bottom:10px; background:var(--my-card, #ffffff); }
 .au-tpl__head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .au-tpl__head strong { font-size:.95rem; color:var(--my-ink, #111111); }
 .au-tpl__desc { margin:6px 0 10px; font-size:.8rem; line-height:1.6; color:var(--my-muted, #6b6b6b); }

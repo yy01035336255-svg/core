@@ -4,7 +4,7 @@ import { ok, fail } from '../_util.js';
 import { tpl, secret, call, refuse, netHint } from './_common.js';
 
 export default {
-  id: 'opusclip', group: 'ذكاء اصطناعي', name: 'OpusClip — قص فيديو', icon: '◆', color: '#f59e0b',
+  id: 'opusclip', group: 'ذكاء اصطناعي', name: 'OpusClip — قص فيديو', icon: '◆', color: '#111111',
   description: 'بيبعت رابط فيديو لـOpusClip ويقص منه مقاطع قصيرة.',
   inputs: 1, outputs: [{ id: 'main', label: 'المشروع' }], requiresKey: true,
   fields: [

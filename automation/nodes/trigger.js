@@ -14,7 +14,7 @@ var node = {
   group: 'أساسي',
   name: 'المُشغِّل',
   icon: '⚡',
-  color: '#f59e0b',
+  color: '#111111',
   description: 'يبدأ تشغيل المسار: يدويًا، بجدولة زمنية، أو عن طريق ويب هوك.',
   inputs: 0,
   outputs: [{ id: 'main', label: 'بداية' }],
