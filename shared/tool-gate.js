@@ -53,7 +53,7 @@
     wrap.style.cssText = "position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;" +
       "justify-content:center;padding:20px;background:#fff;font-family:inherit;visibility:visible";
     var card = doc.createElement("div");
-    card.style.cssText = "width:100%;max-width:420px;background:#fffaee;border:1px solid #eee0b8;" +
+    card.style.cssText = "width:100%;max-width:420px;background:#fffaee;border:1px solid #d8d4c8;" +
       "border-radius:14px;padding:20px;color:#2b2617;text-align:start";
     var h = doc.createElement("h1");
     h.textContent = "الأداة موقوفة";
