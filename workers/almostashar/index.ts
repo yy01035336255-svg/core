@@ -11,7 +11,7 @@
 // مفيش أي لمس لـ watch_reports أو push_subs.
 
 import { listDocs, createDoc, patchDoc, getDoc } from "../_shared/fsquery.ts";
-import { queryArrayContains } from "../_shared/db.ts";
+import { queryArrayContains, queryFieldGte } from "../_shared/db.ts";
 import { nowISO } from "../_shared/db.ts";
 import { sendOne } from "../push/index.ts";
 import { safeFetch, stripHtml } from "../_shared/net.ts";
@@ -191,14 +191,21 @@ export async function runAlmostasharChecks(env: any, max = MAX_PER_RUN): Promise
 /** بيبعت إشعار لكل تنبيه جديد لسه ما اتبعتش، من مجموعة اشتراك المستشار. */
 export async function sendAlmostasharPushes(env: any): Promise<{ sent: number; failed: number; subs: number }> {
   if (!env.VAPID_PRIVATE_JWK || !env.VAPID_PUBLIC_KEY) return { sent: 0, failed: 0, subs: 0 };
-  const subs = await listDocs(env, "almostashar_push", { max: 200 });
-  if (!subs.length) return { sent: 0, failed: 0, subs: 0 };
+  /* بوابة رخيصة الأول: فيه تنبيهات جديدة في آخر ٢٤ ساعة أصلًا؟
+     قبل كده كنا بنقرا كل الاشتراكات (٢٠٠) وكل التنبيهات (٢٠٠) كل ٥ دقايق
+     = لحد ٤٠٠ قراءة × ٢٨٨ دورة في اليوم، حتى لو مفيش أي تنبيه جديد. */
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const alerts = (await listDocs(env, "almostashar_alerts", { max: 200 }))
-    .filter((row) => String(row.created_at || "") >= since && !row.pushed)
+  let fresh: Record<string, any>[] = [];
+  try { fresh = await queryFieldGte(env, "almostashar_alerts", "created_at", since, { limit: 5 }); }
+  catch { fresh = [{ __fallback: true }]; }
+  if (!fresh.length) return { sent: 0, failed: 0, subs: 0 };
+  const alerts = fresh
+    .filter((row) => !row.pushed)
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
     .slice(0, 5);
-  if (!alerts.length) return { sent: 0, failed: 0, subs: subs.length };
+  if (!alerts.length) return { sent: 0, failed: 0, subs: 0 };
+  const subs = await listDocs(env, "almostashar_push", { max: 200 });
+  if (!subs.length) return { sent: 0, failed: 0, subs: 0 };
 
   let sent = 0;
   let failed = 0;
