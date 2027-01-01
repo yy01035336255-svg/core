@@ -202,7 +202,7 @@
     });
 
     // خط تحت الجدول
-    ctx.strokeStyle = "#eee0b8";
+    ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(left, y - 20);
