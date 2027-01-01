@@ -69,6 +69,8 @@
     { "id": "messages", "g": "auto", "name": "رسايل وإيميلات", "emoji": "✉️", "color": "#0ea5e9", "desc": "إيميل أو رسالة قصيرة بصياغة محترمة." },
     { "id": "serverjobs", "g": "auto", "name": "مهام السيرفر", "emoji": "🛰", "color": "#2563eb", "desc": "مهام بتكمّل والتطبيق مقفول، والنتيجة مستنياك.", "login": true },
     { "id": "backuprestore", "g": "auto", "name": "نسخة احتياطية", "emoji": "💾", "color": "#111111", "desc": "ملف واحد فيه كل شغلك، ترجّعه وقت ما تحب." },
-    { "id": "voiceassistant", "g": "auto", "name": "المساعد الصوتي", "emoji": "🎙", "color": "#ec4899", "desc": "المساعد في كل شاشة بزرار واحد." }
+    { "id": "voiceassistant", "g": "auto", "name": "المساعد الصوتي", "emoji": "🎙", "color": "#ec4899", "desc": "المساعد في كل شاشة بزرار واحد." },
+    { "id": "devtools", "g": "code", "name": "أدوات المطوّر", "emoji": "🧰", "color": "#0f766e", "desc": "JSON وRegex وهاش وJWT وSQL وCron — كلها على جهازك.", "url": "../devtools/" },
+    { "id": "bots", "g": "auto", "name": "أدوات البوت", "emoji": "🤖", "color": "#111111", "desc": "بوت ويب لموقعك، وبوت تيليجرام وديسكورد، ومولّد كود.", "url": "../bots/" }
   ]
 }
