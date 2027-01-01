@@ -58,7 +58,7 @@ export async function readUsageDaily(env: any, day?: string): Promise<{
   const rows: Array<{ route: string; reads: number; writes: number }> = [];
   let source = "firestore";
   try {
-    const doc = await fsJson(env, COLL + "/" + key, {});
+    const doc = await fsJson(env, "/" + COLL + "/" + key, {});
     const fields = (doc && doc.fields) || {};
     const map: Record<string, { reads: number; writes: number }> = {};
     for (const name of Object.keys(fields)) {
