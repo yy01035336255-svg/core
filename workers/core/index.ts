@@ -18,6 +18,7 @@ import site from "../site/index.ts";
 import push, { sendPushes } from "../push/index.ts";
 import cfPublish from "../cf_publish/index.ts";
 import automationEngine, { runDueAutomations } from "./automation-engine.ts";
+import { runDailyJobs } from "./daily-jobs.ts";
 import { SERVICE_UIDS } from "./service-uids.ts";
 import { runAlmostasharChecks, sendAlmostasharPushes } from "../almostashar/index.ts";
 import { serveStatic } from "./static.ts";
@@ -1010,6 +1011,9 @@ async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
       await step("runDueAutomations", () => runDueAutomations(env));
       await step("socialTick", () => socialTick(env));
       await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
+      /* مهام اليوم على الساعة بتوقيت القاهرة (تقرير، فيديو، فحص أمني، نسخة احتياطية).
+         الـcron بييجي كل دقيقة، والدالة دي بتقرر الميعاد وبتمنع التكرار. */
+      await step("runDailyJobs", () => runDailyJobs(env, event));
       const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
       // جسر التقرير اليومي: كل ١٠ دقايق بيحاول، والكتابة نفسها مرة واحدة في اليوم.
       if (minute % 10 === 0) {
