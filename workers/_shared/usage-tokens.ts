@@ -119,38 +119,66 @@ function summarize(fields: any): Summary {
   return out;
 }
 
-async function readDocFields(env: any, coll: string, id: string): Promise<any | null> {
+/* قراءة مستند واحد مع تفريق واضح بين تلات حالات:
+   موجود · مش موجود لسه (404) · قراءة فشلت (خطأ حقيقي) */
+type DocRead = { fields: any | null; missing: boolean; error: string | null };
+
+async function readDocState(env: any, coll: string, id: string): Promise<DocRead> {
   try {
     const doc = await fsJson(env, "/" + coll + "/" + id, {});
-    return (doc && doc.fields) || {};
-  } catch (e) {
-    return null;
+    return { fields: (doc && doc.fields) || {}, missing: false, error: null };
+  } catch (e: any) {
+    const status = Number((e && e.status) || 0);
+    if (status === 404) return { fields: null, missing: true, error: null };
+    return { fields: null, missing: false, error: String((e && (e.code || e.message)) || "firestore_error") };
   }
 }
 
-/* قراءة الملخص: ٣ قراءات بس (اليوم، الشهر، الإجمالي). */
+/* قراءة الملخص: ٣ قراءات بس (اليوم، الشهر، الإجمالي).
+   source: firestore = أرقام حقيقية · empty = مفيش مستندات لسه (يعني مفيش استخدام) · error = قراءة فشلت */
 export async function readUsageTokens(env: any, day?: string): Promise<{
   day: string;
   month: string;
   today: Summary | null;
   month_sum: Summary | null;
   all: Summary | null;
-  source: string;
+  source: "firestore" | "empty" | "error";
+  reason?: string;
+  missing?: string[];
 }> {
   const d = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : dayKey();
   const m = d.slice(0, 7);
-  const [todayFields, monthFields, allFields] = await Promise.all([
-    readDocFields(env, DAILY, d),
-    readDocFields(env, MONTHLY, m),
-    readDocFields(env, TOTAL, "all"),
+  const [dayRead, monthRead, allRead] = await Promise.all([
+    readDocState(env, DAILY, d),
+    readDocState(env, MONTHLY, m),
+    readDocState(env, TOTAL, "all"),
   ]);
-  const read = [todayFields, monthFields, allFields].filter((x) => x !== null).length;
+  const reads = [dayRead, monthRead, allRead];
+  const errors = reads.filter((r) => r.error).map((r) => r.error);
+  if (errors.length) {
+    return {
+      day: d, month: m,
+      today: dayRead.fields ? summarize(dayRead.fields) : null,
+      month_sum: monthRead.fields ? summarize(monthRead.fields) : null,
+      all: allRead.fields ? summarize(allRead.fields) : null,
+      source: "error",
+      reason: errors[0] || "firestore_error",
+    };
+  }
+  const missing = [
+    dayRead.missing ? "day" : "",
+    monthRead.missing ? "month" : "",
+    allRead.missing ? "all" : "",
+  ].filter(Boolean);
+  if (missing.length === 3) {
+    return { day: d, month: m, today: null, month_sum: null, all: null, source: "empty", missing };
+  }
   return {
-    day: d,
-    month: m,
-    today: todayFields ? summarize(todayFields) : null,
-    month_sum: monthFields ? summarize(monthFields) : null,
-    all: allFields ? summarize(allFields) : null,
-    source: read === 3 ? "firestore" : read === 0 ? "unreadable" : "partial",
+    day: d, month: m,
+    today: dayRead.missing ? null : summarize(dayRead.fields),
+    month_sum: monthRead.missing ? null : summarize(monthRead.fields),
+    all: allRead.missing ? null : summarize(allRead.fields),
+    source: "firestore",
+    missing,
   };
 }
