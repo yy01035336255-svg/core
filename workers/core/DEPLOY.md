@@ -37,7 +37,7 @@ curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scri
 ```
 PUT /accounts/$ACCOUNT/workers/scripts/core/secrets
 {"name":"FIREBASE_PROJECT_ID","text":"youssef-core","type":"secret_text"}
-{"name":"OWNER_EMAIL","text":"yy01035336255@gmail.com","type":"secret_text"}
+{"name":"OWNER_EMAIL","text":"<OWNER_EMAIL>","type":"secret_text"}
 {"name":"OWNER_APP_UID","text":"<uid سوبابيز القديم للمالك>","type":"secret_text"}
 {"name":"WORKER_UID","text":"<uid حساب الخدمة>","type":"secret_text"}
 {"name":"WORKER_EMAIL","text":"<إيميل حساب الخدمة>","type":"secret_text"}
