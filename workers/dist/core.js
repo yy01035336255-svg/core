@@ -51406,7 +51406,7 @@ var whatsappCloud = {
     "\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A: whatsapp_business_messaging + whatsapp_business_management."
   ],
   metaFields: [
-    { key: "to", label: "\u0631\u0642\u0645 \u0627\u0644\u0645\u0633\u062A\u0644\u0645", hint: "\u0628\u0635\u064A\u063A\u0629 \u062F\u0648\u0644\u064A\u0629 \u0628\u062F\u0648\u0646 +\u060C \u0645\u062B\u0627\u0644 201122826438" },
+    { key: "to", label: "\u0631\u0642\u0645 \u0627\u0644\u0645\u0633\u062A\u0644\u0645", hint: "\u0628\u0635\u064A\u063A\u0629 \u062F\u0648\u0644\u064A\u0629 \u0628\u062F\u0648\u0646 +\u060C \u0645\u062B\u0627\u0644 201012345678" },
     { key: "mode", label: "\u0646\u0648\u0639 \u0627\u0644\u0631\u0633\u0627\u0644\u0629", hint: "auto | text | template" },
     { key: "template_name", label: "\u0627\u0633\u0645 \u0627\u0644\u0642\u0627\u0644\u0628", hint: "\u0645\u062B\u0627\u0644 daily_report" },
     { key: "template_lang", label: "\u0644\u063A\u0629 \u0627\u0644\u0642\u0627\u0644\u0628", hint: "ar \u0623\u0648 ar_EG \u0623\u0648 en_US" }

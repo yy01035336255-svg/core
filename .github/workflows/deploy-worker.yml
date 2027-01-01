@@ -57,12 +57,13 @@ jobs:
           ACC: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
         run: |
           set -euo pipefail
-          # السر مش موجود في أسرار الريبو عن قصد (الريبو عام، والتوكن مش هيتحط فيه).
-          # الرفع بيحصل يدوي، فالـworkflow بيعدّي بهدوء وبيقول كده بدل ما يطلع أحمر.
+          # الريبو عام، فالتوكن مش هيتحط في الملف — لازم يكون في أسرار الريبو.
+          # لو السر مش موجود، الـworkflow بيفشل بصوت عالي بدل ما يعدّي أخضر وهو مش رافع حاجة.
           if [ -z "${CF_TOKEN:-}" ]; then
-            echo "::notice::الرفع يدوي عن قصد — سر CLOUDFLARE_API_TOKEN مش في أسرار الريبو."
+            echo "::error::سر CLOUDFLARE_API_TOKEN مش موجود في أسرار الريبو — الرفع مش هيحصل والـWorker هيفضل على آخر نسخة منشورة."
+            echo "::error::ضيف السر من Settings → Secrets and variables → Actions (اسمه CLOUDFLARE_API_TOKEN) أو ارفع يدوي، وبعدها شغّل الـworkflow تاني."
             echo "skip=1" >> "$GITHUB_OUTPUT"
-            exit 0
+            exit 1
           fi
           # الرفع بيمسح الـcron، فخطوة إعادة الربط بعده لازم تشتغل.
           # بنكتب skip=0 صريح بدل ما نسيبها على قيمة فاضية.
