@@ -232,13 +232,59 @@
      جلسة محلية (localStorage) بدون إيميل وبدون أي توكن.
      بتفتح الأدوات والشاشات، ومقفول فيها: المفاتيح والمزودين والدفع والنشر والكتابة على بيانات حقيقية. */
   function isDemo() { var s = session(); return !!(s && s.mode === "demo"); }
+
+  /* ===== توكن وضع التجربة =====
+     الـworker بيدّي جلسة تجربة ٢٤ ساعة (dm_…) بأدوات مجانية بس وسقف يومي.
+     التوكن موقّع على السيرفر — المتصفح بيشيله وبيبعته، ومفيش أي مفتاح هنا. */
+  var DEMO_TOKEN_KEY = "core.demo.token";
+  var DEMO_META_KEY = "core.demo.meta";
+  var DEMO_WORKER = "https://core.yy01035336255.workers.dev";
+  function demoToken() { try { return root.sessionStorage.getItem(DEMO_TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  function demoMeta() { try { return JSON.parse(root.sessionStorage.getItem(DEMO_META_KEY) || "null"); } catch (e) { return null; } }
+  function setDemoLeft(left, limit) {
+    try {
+      var d = root.document; var el = d && d.getElementById("core-demo-left");
+      if (el && typeof left === "number" && left >= 0) {
+        el.textContent = "متبقي " + left + " من " + (limit || 20);
+        el.hidden = false;
+      }
+    } catch (e) {}
+  }
+  function demoSession() {
+    /* جلسة تجربة من السيرفر — لو الـworker مش منشور، الوضع المحلي بيفضل شغال */
+    return fetch(DEMO_WORKER + "/api/demo-session", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+      .then(function (res) {
+        if (res.status === 200 && res.body && res.body.token) {
+          try {
+            root.sessionStorage.setItem(DEMO_TOKEN_KEY, res.body.token);
+            root.sessionStorage.setItem(DEMO_META_KEY, JSON.stringify({ exp: res.body.expires_at, quota: res.body.quota }));
+          } catch (e) {}
+          setDemoLeft((res.body.quota && res.body.quota.session) || 20, (res.body.quota && res.body.quota.session) || 20);
+          return true;
+        }
+        demoMsg((res.body && res.body.message) || "أدوات السيرفر مش متاحة في وضع التجربة دلوقتي.", 8000);
+        return false;
+      })
+      .catch(function () { demoMsg("أدوات السيرفر مش متاحة دلوقتي — الأدوات المحلية شغالة.", 6000); return false; });
+  }
+  function demoMsg(text, ms) {
+    try {
+      var bar = root.document.getElementById("core-demo-msg");
+      if (bar) { bar.textContent = text; bar.hidden = false; setTimeout(function () { bar.hidden = true; }, ms || 5000); return; }
+    } catch (e) {}
+    try { if (root.alert) root.alert(text); } catch (e) {}
+  }
+
   function startDemo() {
     writeJson(SESSION_KEY, { mode: "demo", email: "", at: new Date().toISOString() });
     try { root.document.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
+    try { demoSession(); } catch (e) {}
     return true;
   }
   function endDemo() {
     if (isDemo()) { try { root.localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+    try { root.sessionStorage.removeItem(DEMO_TOKEN_KEY); root.sessionStorage.removeItem(DEMO_META_KEY); } catch (e) {}
     try { root.location.reload(); } catch (e) {}
   }
   var DEMO_BLOCK_MSG = "محتاج تسجيل دخول كامل — وضع التجربة مابيوصلش للمفاتيح ولا للدفع ولا للنشر.";
@@ -267,7 +313,34 @@
             return Promise.resolve(new Response(JSON.stringify({ error: "demo_mode", message: DEMO_BLOCK_MSG }), { status: 403, headers: { "content-type": "application/json" } }));
           }
         } catch (e) {}
-        return realFetch(input, init);
+        /* وضع التجربة: بنحمّل توكن الجلسة على طلبات السيرفر، وبنقرا عدّاد الطلبات */
+        try {
+          if (isDemo()) {
+            var tk = demoToken();
+            var uu = typeof input === "string" ? input : (input && input.url) || "";
+            if (tk && uu.indexOf(DEMO_WORKER) === 0) {
+              init = init || {};
+              var hdrs = new root.Headers((init && init.headers) || (input && input.headers) || {});
+              if (!hdrs.get("authorization")) hdrs.set("authorization", "Bearer " + tk);
+              init = { method: init.method, headers: hdrs, body: init.body, mode: init.mode, credentials: init.credentials, cache: init.cache };
+            }
+          }
+        } catch (e) {}
+        return realFetch(input, init).then(function (res) {
+          try {
+            if (isDemo()) {
+              var left = res.headers.get("X-Demo-Left");
+              var lim = res.headers.get("X-Demo-Limit");
+              if (left !== null) setDemoLeft(parseInt(left, 10), parseInt(lim, 10) || 20);
+              if (res.status === 429 || res.status === 403 || res.status === 401) {
+                res.clone().json().then(function (j) {
+                  if (j && j.message) demoMsg(j.message, 7000);
+                }).catch(function () {});
+              }
+            }
+          } catch (e) {}
+          return res;
+        });
       };
     }
   } catch (e) {}
@@ -282,11 +355,15 @@
       bar.setAttribute("dir", "rtl");
       bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#111;color:#fff;font:700 13px system-ui,Tahoma,sans-serif;padding:8px 12px;box-sizing:border-box";
       bar.innerHTML = '<span>وضع تجربة — الدخول متوقف مؤقتًا</span>'
+        + '<span id="core-demo-left" hidden style="padding:2px 8px;border-radius:8px;background:#fff;color:#111;font-weight:800"></span>'
         + '<span id="core-demo-msg" hidden style="flex:1;text-align:center;color:#ffd7d2;font-weight:700"></span>'
         + '<button type="button" id="core-demo-exit" style="min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #fff;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer">رجّع الدخول</button>';
       d.body.appendChild(bar);
       d.body.style.paddingTop = (parseInt(getComputedStyle(d.body).paddingTop, 10) || 0) + 40 + "px";
       d.getElementById("core-demo-exit").addEventListener("click", function () { endDemo(); });
+      var meta = demoMeta();
+      if (demoToken() && meta) setDemoLeft(meta.quota ? meta.quota.session : 20, 20);
+      else { try { demoSession(); } catch (e) {} }
     } catch (e) {}
   }
 
@@ -835,6 +912,7 @@
     isDemo: isDemo,
     startDemo: startDemo,
     endDemo: endDemo,
+    demoSession: demoSession,
     autoDevice: autoDevice,
     startOAuth: startOAuth,
     absorbRedirect: absorbRedirect,
