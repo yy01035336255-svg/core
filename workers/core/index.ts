@@ -496,7 +496,7 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
     setUsageRoute(route + (sub ? "/" + sub : ""));
     if (!route) {
       /* الجذر بيخدم اللوحة نفسها؛ الـJSON بيفضل لطلبات غير GET ولأي مسار مالوش ملف */
-      const rootStatic = await serveStatic(req, exec);
+      const rootStatic = await serveStatic(req, exec, env);
       if (rootStatic) return rootStatic;
       return routerJson({ ok: true, worker: "core", routes: ROUTES });
     }
@@ -510,7 +510,7 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
        صفحة اللوحة وصفحة الأتمتة، من غير جلسة ولا حدود إرسال (ملفات ثابتة).
        أصل منفصل عن GitHub Pages، فتوكن الجلسة معزول.
        POST /automation بيرجع null ويروح لمحرّك الأتمتة زي ما هو. */
-    const staticRes = await serveStatic(req, exec);
+    const staticRes = await serveStatic(req, exec, env);
     if (staticRes) return staticRes;
 
     const limiterEnv = env as any;

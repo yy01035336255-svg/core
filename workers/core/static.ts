@@ -239,7 +239,7 @@ function redirectTo(location: string): Response {
 }
 
 /* بيجيب الملف من GitHub Pages (مع كاش) ويرجّعه بهيدرزنا */
-async function deliver(path: string, req: Request, ctx?: any): Promise<Response> {
+async function deliver(path: string, req: Request, ctx?: any, rawBranch: string = ""): Promise<Response> {
   const ext = extOf(path);
   const type = TYPES[ext] || (isPagePath(path) ? TYPES.html : "application/octet-stream");
 
@@ -259,6 +259,16 @@ async function deliver(path: string, req: Request, ctx?: any): Promise<Response>
       } as any);
     } catch {
       return textResponse("upstream_unreachable", 502);
+    }
+    /* معاينة فرع: لو الصفحة لسه مش منشورة على GitHub Pages، بنجيبها من
+       الفرع نفسه على raw.githubusercontent. الشرط بيجي من متغير بيئة
+       (PAGES_RAW_BRANCH) اللي بيتحط على سكربت المعاينة بس — اللايف مابيشوفهوش. */
+    if (!upstream.ok && upstream.status === 404 && rawBranch) {
+      try {
+        const raw = await fetch("https://raw.githubusercontent.com/yy01035336255-svg/core/" +
+          encodeURIComponent(rawBranch) + "/" + path, { cf: { cacheTtl: 60 } } as any);
+        if (raw.ok) upstream = raw;
+      } catch { /* نكمل بالـ404 الأصلي */ }
     }
     if (!upstream.ok) {
       /* 404 من المصدر = الملف مش موجود. أي حاجة تانية = مشكلة مؤقتة. */
@@ -298,7 +308,10 @@ async function deliver(path: string, req: Request, ctx?: any): Promise<Response>
    نقطة الدخول: بترجع Response لو المسار بتاعنا، أو null
    (null معناها: كمّل على مسارات الـWorker العادية)
    ============================================================ */
-export async function serveStatic(req: Request, ctx?: any): Promise<Response | null> {
+export async function serveStatic(req: Request, ctx?: any, env?: any): Promise<Response | null> {
+  /* فرع المعاينة (لو متظبط في البيئة) — بيستخدم كاحتياطي لو الصفحة
+     لسه مش منشورة على GitHub Pages. اللايف مابيحطش المتغير ده. */
+  const rawBranch = String((env && env.PAGES_RAW_BRANCH) || "").trim();
   const url = new URL(req.url);
   const pathname = url.pathname;
 
@@ -353,7 +366,7 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
   const norm = normalizePath(decoded);
   if (norm === null) return textResponse("bad_path", 400);
 
-  if (isPage) return await deliver(norm === seg0 ? seg0 + "/index.html" : norm, req, ctx);
+  if (isPage) return await deliver(norm === seg0 ? seg0 + "/index.html" : norm, req, ctx, rawBranch);
 
   let mount: Mount;
   let rel: string;
@@ -373,7 +386,7 @@ export async function serveStatic(req: Request, ctx?: any): Promise<Response | n
 
   /* الملف بيتجاب من مساره في المستودع */
   const source = isApp ? rel : isCanvas ? "automation/" + rel : rel;
-  const served = await deliver(source, req, ctx);
+  const served = await deliver(source, req, ctx, rawBranch);
   /* المسار اللي كان بشرطة وطلع مش موجود: نرجّعه للراوتر (404 بتاعه)
      بدل ما نرد 404 نصي من هنا. */
   if (oneSegmentSlash && served.status === 404) return null;
