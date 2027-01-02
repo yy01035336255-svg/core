@@ -19,8 +19,14 @@
 
   async function load() {
     if (mods) return mods;
-    /* فتحة اختبار: تقدر تحقن نسخة SDK مزيّفة (اختبارات وحدة بدون شبكة) */
-    if (window.YC_FB_MODS) { mods = window.YC_FB_MODS; return mods; }
+    /* فتحة اختبار: حقن SDK مزيّف — مقفولة إلا على localhost ومع __YC_TEST__ */
+    try {
+      if (window.__YC_TEST__ === true && window.YC_FB_MODS &&
+          /^(localhost|127\.0\.0\.1)$/.test(String(location.hostname || ""))) {
+        mods = window.YC_FB_MODS;
+        return mods;
+      }
+    } catch (e) {}
     var got = await Promise.all([
       import(BASE + "firebase-app.js"),
       import(BASE + "firebase-auth.js"),
@@ -189,22 +195,20 @@
     ref = applyFilters(ref, fs, filters);
     /* الحد والترتيب على السيرفر لما النتيجة تفضل هي هي:
        - limit يتدفع بس لو كل الفلاتر اتنفذت في الاستعلام (like/ilike/cs بتتفلتر بعد الجلب)
-         ومفيش offset (offset معناه إننا عايزين صفوف بعد الأول).
-       - orderBy يتدفع بس لو الترتيب على حقل واحد، عشان الترتيب المركب مش مدعوم في استعلام واحد،
-         ولأن orderBy بيستبعد أي مستند مالوش الحقل — فبنسيب الترتيب المركب في الذاكرة.
-       الفلترة والترتيب والقص في الذاكرة بيفضلوا زي ما هما، فالنتيجة النهائية متطابقة. */
+         ومفيش offset، لأن offset معناه إننا عايزين صفوف بعد الأول.
+       - orderBy يتدفع بس لو الترتيب على حقل واحد ومفيش أي فلتر في الاستعلام: فلتر + ترتيب
+         على حقل تاني محتاج فهرس مركب في فايرستور، ومش عايزين نعطّل الصفحة لو الفهرس ناقص.
+       - الترتيب المركب أو الفلترة في الذاكرة معناهم نسيب القص والترتيب في الذاكرة زي الأصل. */
     var memFilters = filters.some(function (f) { return f.op === "like" || f.op === "ilike" || f.op === "cs"; });
     var order = parseOrder(params.order);
-    var lim = params.limit ? Number(params.limit) : 0;
-    /* ممنوع نضغط limit لو الترتيب مركب أو مش مدعوم: الاستعلام هيرجّع أول n بالترتيب الافتراضي
-       وبعدين نرتّبهم في الذاكرة، فالنتيجة تتغيّر. في الحالة دي بنسيب القص في الذاكرة. */
+    var lim = params.limit ? Math.floor(Number(params.limit)) : 0;
+    if (!isFinite(lim) || lim < 0) lim = 0;
     var singleOrder = order.length === 1 && !!fs.orderBy;
+    var pushOrder = singleOrder && filters.length === 0;
     var pushLimit = !memFilters && !params.offset && lim > 0 && lim <= 5000 &&
-      (order.length === 0 || singleOrder) && !!fs.limit;
+      (order.length === 0 || pushOrder) && !!fs.limit;
     if (pushLimit) {
-      if (singleOrder) {
-        ref = fs.query(ref, fs.orderBy(order[0].col, order[0].desc ? "desc" : "asc"));
-      }
+      if (pushOrder) ref = fs.query(ref, fs.orderBy(order[0].col, order[0].desc ? "desc" : "asc"));
       ref = fs.query(ref, fs.limit(lim));
     }
     /* الكاش أولًا. قبل كده كنا بنستخدم getDocsFromServer، يعني كل نداء قراءة
@@ -218,15 +222,29 @@
       ? await fs.getDocsFromServer(ref)
       : await fs.getDocs(ref);
     var rows = [];
-    snap.forEach(function (d) {
-      var data = d.data() || {};
-      if (data.id == null) data.id = d.id;
-      rows.push(data);
-    });
+    function collect(snapshot) {
+      rows = [];
+      snapshot.forEach(function (d) {
+        var data = d.data() || {};
+        if (data.id == null) data.id = d.id;
+        rows.push(data);
+      });
+    }
+    collect(snap);
+    /* FB_PUSH_FALLBACK_BEGIN
+       orderBy في فايرستور بيستبعد أي مستند مالوش حقل الترتيب. لو رجع أقل من المطلوب،
+       فيه احتمال إن صفوف اختفت — بنعيد القراءة بدون ترتيب وبدون قص ونكمّل في الذاكرة،
+       فالنتيجة تبقى مطابقة للأصل ١٠٠٪. */
+    if (pushOrder && rows.length < lim) {
+      var plain = applyFilters(fs.collection(c.db, table), fs, filters);
+      var snap2 = (force && fs.getDocsFromServer) ? await fs.getDocsFromServer(plain) : await fs.getDocs(plain);
+      collect(snap2);
+    }
+    /* FB_PUSH_FALLBACK_END */
     rows = postFilter(rows, filters);
     rows = sortRows(rows, params.order);
-    if (params.offset) rows = rows.slice(Number(params.offset));
-    if (params.limit) rows = rows.slice(0, Number(params.limit));
+    if (params.offset) rows = rows.slice(Math.floor(Number(params.offset)) || 0);
+    if (lim > 0) rows = rows.slice(0, lim);
     return rows.map(function (r) { return pick(r, params.select); });
   }
 
