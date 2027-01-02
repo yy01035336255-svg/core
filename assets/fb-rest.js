@@ -19,6 +19,14 @@
 
   async function load() {
     if (mods) return mods;
+    /* فتحة اختبار: حقن SDK مزيّف — مقفولة إلا على localhost ومع __YC_TEST__ */
+    try {
+      if (window.__YC_TEST__ === true && window.YC_FB_MODS &&
+          /^(localhost|127\.0\.0\.1)$/.test(String(location.hostname || ""))) {
+        mods = window.YC_FB_MODS;
+        return mods;
+      }
+    } catch (e) {}
     var got = await Promise.all([
       import(BASE + "firebase-app.js"),
       import(BASE + "firebase-auth.js"),
@@ -155,13 +163,20 @@
     return out;
   }
 
+  function parseOrder(order) {
+    if (!order) return [];
+    return order.split(",").map(function (s) { return s.trim(); }).filter(Boolean).map(function (p) {
+      var bits = p.split(".");
+      return { col: bits[0], desc: (bits[1] || "asc").toLowerCase() === "desc" };
+    });
+  }
+
   function sortRows(rows, order) {
-    if (!order) return rows;
-    var parts = order.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    var parts = parseOrder(order);
+    if (!parts.length) return rows;
     return rows.slice().sort(function (a, b) {
       for (var i = 0; i < parts.length; i++) {
-        var p = parts[i].split(".");
-        var col = p[0], desc = (p[1] || "asc").toLowerCase() === "desc";
+        var col = parts[i].col, desc = parts[i].desc;
         var av = a[col], bv = b[col];
         if (av === bv) continue;
         if (av == null) return desc ? 1 : -1;
@@ -178,6 +193,26 @@
     var filters = filtersOf(params);
     var ref = fs.collection(c.db, table);
     ref = applyFilters(ref, fs, filters);
+    /* الحد والترتيب على السيرفر لما النتيجة تفضل هي هي:
+       - limit يتدفع بس لو كل الفلاتر اتنفذت في الاستعلام (like/ilike/cs بتتفلتر بعد الجلب)
+         ومفيش offset، لأن offset معناه إننا عايزين صفوف بعد الأول.
+       - orderBy يتدفع بس لو الترتيب على حقل واحد ومفيش أي فلتر في الاستعلام: فلتر + ترتيب
+         على حقل تاني محتاج فهرس مركب في فايرستور، ومش عايزين نعطّل الصفحة لو الفهرس ناقص.
+       - الترتيب المركب أو الفلترة في الذاكرة معناهم نسيب القص والترتيب في الذاكرة زي الأصل. */
+    var memFilters = filters.some(function (f) { return f.op === "like" || f.op === "ilike" || f.op === "cs"; });
+    var order = parseOrder(params.order);
+    var lim = params.limit ? Math.floor(Number(params.limit)) : 0;
+    if (!isFinite(lim) || lim < 0) lim = 0;
+    var singleOrder = order.length === 1 && !!fs.orderBy;
+    /* ترتيب تصاعدي بس هو اللي بيستبعد الصفوف اللي مالهاش الحقل من الأول (الفاضي بيتحسب أصغر)،
+       فبنسيبه في الذاكرة. التنازلي الفاضي فيه آخر واحد، والقَص بيشيله أصلاً. */
+    var pushOrder = singleOrder && filters.length === 0 && order[0].desc;
+    var pushLimit = !memFilters && !params.offset && lim > 0 && lim <= 5000 &&
+      (order.length === 0 || pushOrder) && !!fs.limit;
+    if (pushLimit) {
+      if (pushOrder) ref = fs.query(ref, fs.orderBy(order[0].col, order[0].desc ? "desc" : "asc"));
+      ref = fs.query(ref, fs.limit(lim));
+    }
     /* الكاش أولًا. قبل كده كنا بنستخدم getDocsFromServer، يعني كل نداء قراءة
        من السيرفر مهما تكرر — وده اللي وصّل قراءات Firestore لـ163 ألف في يوم
        (الحد المجاني 50 ألف). دلوقتي getDocs بيستعمل كاش المكتبة، والسيرفر
@@ -189,15 +224,29 @@
       ? await fs.getDocsFromServer(ref)
       : await fs.getDocs(ref);
     var rows = [];
-    snap.forEach(function (d) {
-      var data = d.data() || {};
-      if (data.id == null) data.id = d.id;
-      rows.push(data);
-    });
+    function collect(snapshot) {
+      rows = [];
+      snapshot.forEach(function (d) {
+        var data = d.data() || {};
+        if (data.id == null) data.id = d.id;
+        rows.push(data);
+      });
+    }
+    collect(snap);
+    /* FB_PUSH_FALLBACK_BEGIN
+       orderBy في فايرستور بيستبعد أي مستند مالوش حقل الترتيب. لو رجع أقل من المطلوب،
+       فيه احتمال إن صفوف اختفت — بنعيد القراءة بدون ترتيب وبدون قص ونكمّل في الذاكرة،
+       فالنتيجة تبقى مطابقة للأصل ١٠٠٪. */
+    if (pushOrder && rows.length < lim) {
+      var plain = applyFilters(fs.collection(c.db, table), fs, filters);
+      var snap2 = (force && fs.getDocsFromServer) ? await fs.getDocsFromServer(plain) : await fs.getDocs(plain);
+      collect(snap2);
+    }
+    /* FB_PUSH_FALLBACK_END */
     rows = postFilter(rows, filters);
     rows = sortRows(rows, params.order);
-    if (params.offset) rows = rows.slice(Number(params.offset));
-    if (params.limit) rows = rows.slice(0, Number(params.limit));
+    if (params.offset) rows = rows.slice(Math.floor(Number(params.offset)) || 0);
+    if (params.limit) rows = rows.slice(0, lim);
     return rows.map(function (r) { return pick(r, params.select); });
   }
 
