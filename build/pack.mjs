@@ -263,7 +263,9 @@ console.log("الشريط العائم محقون في " + barPages + " صفحة
    فبناء كلاودفلير بيفضل من غير أي تحويل. الشرط على الـhostname بيمنع أي حلقة
    لو الصفحة اتفتحت من mr-youssef.pages.dev نفسها. */
 const GITHUB_REDIRECT = process.env.GITHUB_REDIRECT === "1";
-const redirectTag = '<script>if(location.hostname.endsWith("github.io"))location.replace("https://mr-youssef.pages.dev"+location.pathname+location.search+location.hash);</script>\n';
+/* جيت هاب بيخدم الريبو تحت /core، وكلاودفلير بيخدم من الجذر — فبنشيل
+   مقدمة /core قبل التحويل، وإلا الصفحة بتوصل 404 على الدومين الجديد. */
+const redirectTag = '<script>if(location.hostname.endsWith("github.io")){var p=location.pathname.replace(/^\\/core(?=\\/|$)/,"")||"/";location.replace("https://mr-youssef.pages.dev"+p+location.search+location.hash);}</script>\n';
 let iconPages = 0;
 let redirectPages = 0;
 for (const file of htmlFiles) {
