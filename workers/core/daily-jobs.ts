@@ -104,6 +104,20 @@ async function commitJson(env: any, path: string, data: unknown, message: string
   return { ok: res.ok, note: res.ok ? path : "GitHub " + res.status + " " + res.text.slice(0, 120) };
 }
 
+/* يوم التقرير اللي مرفوع فعلاً على جيت هاب — عشان نتأكد إن الملف اتحفظ
+   مش بس إن الدالة رجعت. بيرجع "" لو الملف مش موجود أو مش مقروء. */
+async function reportDay(env: any, path: string): Promise<string> {
+  const res = await gh(env, "/repos/" + REPO + "/contents/" + path);
+  if (!res.ok) return "";
+  try {
+    const j = JSON.parse(res.text);
+    const raw = String(j.content || "").replace(/\s/g, "");
+    if (!raw) return "";
+    const txt = atob(raw);
+    return String(JSON.parse(txt).day || "");
+  } catch { return ""; }
+}
+
 async function dispatchWorkflow(env: any, job: DailyJob): Promise<{ ok: boolean; note: string; detail: string }> {
   const file = String(job.workflow || "");
   const first = await gh(env, "/repos/" + REPO + "/actions/workflows/" + file + "/dispatches", {
@@ -164,14 +178,24 @@ async function securityScan(env: any, day: string): Promise<{ ok: boolean; note:
       created_at: nowISO(),
     });
   } catch { /* الإشعار مش حرج */ }
+  /* ok هنا معناه "المهمة اتنفذت": الفحص دار والتقرير اتحفظ فعلاً على جيت هاب.
+     لو الحفظ فشل، المهمة تفشل وتتعاد — قبل كده كانت بتتعلّم ok والملف مش موجود. */
   return {
-    ok: ok,
-    note: ok ? "مفيش ملاحظات" : findings.length + " ملاحظة",
+    ok: commit.ok,
+    note: (ok ? "مفيش ملاحظات" : findings.length + " ملاحظة") + (commit.ok ? "" : " · التقرير مش اتحفظ"),
     detail: commit.ok ? commit.note : "التقرير مش اتحفظ: " + commit.note,
   };
 }
 
 async function runOne(env: any, job: DailyJob, day: string): Promise<{ ok: boolean; note: string; detail: string }> {
+  try {
+    return await runOneInner(env, job, day);
+  } catch (error) {
+    return { ok: false, note: "استثناء", detail: String((error && (error as any).message) || error).slice(0, 160) };
+  }
+}
+
+async function runOneInner(env: any, job: DailyJob, day: string): Promise<{ ok: boolean; note: string; detail: string }> {
   if (job.kind === "security") return await securityScan(env, day);
   const result = await dispatchWorkflow(env, job);
   if (result.ok && job.key === "backup") {
@@ -225,9 +249,20 @@ export async function runDailyJobs(env: any, event?: any): Promise<{ ran: string
   const ran: string[] = [];
   let changed = false;
   for (const job of dueJobs) {
-    if (String(state[job.key] || "") === "ok") continue;
+    if (String(state[job.key] || "") === "ok") {
+      /* مهمة الفحص الأمني: الحالة "ok" لوحدها مش دليل إن الملف اتحفظ
+         (ده اللي ضيّع فحص ٢/١). بنتأكد من يوم الملف المرفوع مرة واحدة،
+         وبعدها بنحط علامة عشان مانعملش الطلب ده كل ٥ دقايق. */
+      if (job.kind !== "security") continue;
+      if (String(state[job.key + "_file"] || "") === day) continue;
+      const filed = await reportDay(env, "reports/security/latest.json");
+      if (filed === day) { state[job.key + "_file"] = day; changed = true; continue; }
+      state[job.key] = "stale";
+      changed = true;
+    }
     const result = await runOne(env, job, day);
     state[job.key] = result.ok ? "ok" : "failed";
+    if (result.ok && job.kind === "security") state[job.key + "_file"] = day;
     state[job.key + "_at"] = nowISO();
     state[job.key + "_note"] = String(result.note || "").slice(0, 120);
     changed = true;
