@@ -5,6 +5,7 @@ import { hit, peek, tooMany } from "../_shared/ratelimit.ts";
 import { appUserId } from "../_shared/owner.ts";
 import { setUsageRoute, usageSnapshot } from "../_shared/usage.ts";
 import { flushUsageDaily, readUsageDaily } from "../_shared/usage-daily.ts";
+import { flushUsageTokens, readUsageTokens } from "../_shared/usage-tokens.ts";
 import { clientIp, json as sharedJson, preflight, tightenCors } from "../_shared/http.ts";
 import readlink from "../readlink/index.ts";
 import * as a11y from "../a11y/index.ts";
@@ -979,6 +980,18 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
       return routerJson({ ...usageSnapshot(), daily });
     }
 
+    /* ---------- /api/usage/tokens: عدّاد التوكنز من فايربيس (المالك بس) ----------
+       ٣ قراءات بس: مستند اليوم، مستند الشهر، ومستند الإجمالي. */
+    if (route === "api" && sub === "usage" && parts[2] === "tokens") {
+      if (!user) return routerJson({ error: "sign_in_required" }, 401);
+      const ownerUidT = String(env.OWNER_APP_UID || "");
+      if (!ownerUidT || appUserId(env, user) !== ownerUidT) return routerJson({ error: "not_owner" }, 403);
+      const dayT = url.searchParams.get("day") || "";
+      let tokens: any = null;
+      try { tokens = await readUsageTokens(env, dayT); } catch { tokens = null; }
+      return routerJson({ ...(tokens || { source: "error", reason: "read_failed" }) });
+    }
+
     if (route === "api" && sub === "permissions") {
       if (!user) return routerJson({ error: "sign_in_required" }, 401);
       return await permissionsRoute(req, env, ctx);
@@ -1055,6 +1068,7 @@ async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
       }
       /* عدّاد القراءات اليومي: كتابة واحدة كل دورة بفرق القراءات المتراكم */
       await step("flushUsage", () => flushUsageDaily(env));
+      await step("flushTokens", () => flushUsageTokens(env));
     };
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
     else await run();
