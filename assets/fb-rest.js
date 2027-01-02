@@ -19,6 +19,8 @@
 
   async function load() {
     if (mods) return mods;
+    /* فتحة اختبار: تقدر تحقن نسخة SDK مزيّفة (اختبارات وحدة بدون شبكة) */
+    if (window.YC_FB_MODS) { mods = window.YC_FB_MODS; return mods; }
     var got = await Promise.all([
       import(BASE + "firebase-app.js"),
       import(BASE + "firebase-auth.js"),
@@ -155,13 +157,20 @@
     return out;
   }
 
+  function parseOrder(order) {
+    if (!order) return [];
+    return order.split(",").map(function (s) { return s.trim(); }).filter(Boolean).map(function (p) {
+      var bits = p.split(".");
+      return { col: bits[0], desc: (bits[1] || "asc").toLowerCase() === "desc" };
+    });
+  }
+
   function sortRows(rows, order) {
-    if (!order) return rows;
-    var parts = order.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    var parts = parseOrder(order);
+    if (!parts.length) return rows;
     return rows.slice().sort(function (a, b) {
       for (var i = 0; i < parts.length; i++) {
-        var p = parts[i].split(".");
-        var col = p[0], desc = (p[1] || "asc").toLowerCase() === "desc";
+        var col = parts[i].col, desc = parts[i].desc;
         var av = a[col], bv = b[col];
         if (av === bv) continue;
         if (av == null) return desc ? 1 : -1;
@@ -178,6 +187,26 @@
     var filters = filtersOf(params);
     var ref = fs.collection(c.db, table);
     ref = applyFilters(ref, fs, filters);
+    /* الحد والترتيب على السيرفر لما النتيجة تفضل هي هي:
+       - limit يتدفع بس لو كل الفلاتر اتنفذت في الاستعلام (like/ilike/cs بتتفلتر بعد الجلب)
+         ومفيش offset (offset معناه إننا عايزين صفوف بعد الأول).
+       - orderBy يتدفع بس لو الترتيب على حقل واحد، عشان الترتيب المركب مش مدعوم في استعلام واحد،
+         ولأن orderBy بيستبعد أي مستند مالوش الحقل — فبنسيب الترتيب المركب في الذاكرة.
+       الفلترة والترتيب والقص في الذاكرة بيفضلوا زي ما هما، فالنتيجة النهائية متطابقة. */
+    var memFilters = filters.some(function (f) { return f.op === "like" || f.op === "ilike" || f.op === "cs"; });
+    var order = parseOrder(params.order);
+    var lim = params.limit ? Number(params.limit) : 0;
+    /* ممنوع نضغط limit لو الترتيب مركب أو مش مدعوم: الاستعلام هيرجّع أول n بالترتيب الافتراضي
+       وبعدين نرتّبهم في الذاكرة، فالنتيجة تتغيّر. في الحالة دي بنسيب القص في الذاكرة. */
+    var singleOrder = order.length === 1 && !!fs.orderBy;
+    var pushLimit = !memFilters && !params.offset && lim > 0 && lim <= 5000 &&
+      (order.length === 0 || singleOrder) && !!fs.limit;
+    if (pushLimit) {
+      if (singleOrder) {
+        ref = fs.query(ref, fs.orderBy(order[0].col, order[0].desc ? "desc" : "asc"));
+      }
+      ref = fs.query(ref, fs.limit(lim));
+    }
     /* الكاش أولًا. قبل كده كنا بنستخدم getDocsFromServer، يعني كل نداء قراءة
        من السيرفر مهما تكرر — وده اللي وصّل قراءات Firestore لـ163 ألف في يوم
        (الحد المجاني 50 ألف). دلوقتي getDocs بيستعمل كاش المكتبة، والسيرفر
