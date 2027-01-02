@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2027-01-02T06:51:44.490Z",
+ "generated": "2027-01-02T14:08:58.917Z",
  "sources": [
   {
    "id": "public-apis",
@@ -39,10 +39,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 81,
-    "bytes": 324,
+    "ms": 34,
+    "bytes": 323,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:47.916Z"
+    "at": "2027-01-02T14:09:00.863Z"
    }
   },
   {
@@ -56,10 +56,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 49,
+    "ms": 72,
     "bytes": 2716,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:47.965Z"
+    "at": "2027-01-02T14:09:00.935Z"
    }
   },
   {
@@ -73,10 +73,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 108,
+    "ms": 234,
     "bytes": 71,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:48.073Z"
+    "at": "2027-01-02T14:09:01.169Z"
    }
   },
   {
@@ -90,10 +90,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 131,
+    "ms": 257,
     "bytes": 338,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:48.204Z"
+    "at": "2027-01-02T14:09:01.426Z"
    }
   },
   {
@@ -107,10 +107,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 33,
-    "bytes": 20,
+    "ms": 110,
+    "bytes": 21,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:48.237Z"
+    "at": "2027-01-02T14:09:01.536Z"
    }
   },
   {
@@ -124,10 +124,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 124,
+    "ms": 389,
     "bytes": 89,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:48.361Z"
+    "at": "2027-01-02T14:09:01.925Z"
    }
   },
   {
@@ -141,10 +141,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 80,
-    "bytes": 153,
+    "ms": 211,
+    "bytes": 70,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:48.441Z"
+    "at": "2027-01-02T14:09:02.136Z"
    }
   },
   {
@@ -158,10 +158,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 517,
-    "bytes": 307,
+    "ms": 573,
+    "bytes": 343,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:48.958Z"
+    "at": "2027-01-02T14:09:02.709Z"
    }
   },
   {
@@ -175,10 +175,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 477,
+    "ms": 307,
     "bytes": 894,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:49.435Z"
+    "at": "2027-01-02T14:09:03.016Z"
    }
   },
   {
@@ -192,10 +192,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 98,
+    "ms": 107,
     "bytes": 34,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:49.533Z"
+    "at": "2027-01-02T14:09:03.123Z"
    }
   },
   {
@@ -209,10 +209,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 69,
-    "bytes": 26,
+    "ms": 122,
+    "bytes": 35,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:49.602Z"
+    "at": "2027-01-02T14:09:03.245Z"
    }
   },
   {
@@ -226,10 +226,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 130,
+    "ms": 86,
     "bytes": 2682,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:49.732Z"
+    "at": "2027-01-02T14:09:03.331Z"
    }
   },
   {
@@ -243,10 +243,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 96,
+    "ms": 356,
     "bytes": 51147,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:49.828Z"
+    "at": "2027-01-02T14:09:03.687Z"
    }
   },
   {
@@ -260,10 +260,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 201,
+    "ms": 675,
     "bytes": 68,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:50.029Z"
+    "at": "2027-01-02T14:09:04.362Z"
    }
   },
   {
@@ -277,10 +277,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 150,
-    "bytes": 412,
+    "ms": 282,
+    "bytes": 378,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:50.179Z"
+    "at": "2027-01-02T14:09:04.644Z"
    }
   },
   {
@@ -294,10 +294,10 @@
    "check": {
     "ok": true,
     "code": 200,
-    "ms": 257,
+    "ms": 504,
     "bytes": 2951,
     "bodyFlag": "",
-    "at": "2027-01-02T06:51:50.436Z"
+    "at": "2027-01-02T14:09:05.148Z"
    }
   }
  ],
@@ -50145,6 +50145,19 @@
    "free": true
   },
   {
+   "id": "awesome-sysadmin:open-computer-orchestration-oco",
+   "name": "Open Computer Orchestration (OCO)",
+   "desc": "Endpoint management solution with client/server inventory, configuration/policy management and software deployment for Linux, macOS and Win…",
+   "cat": "IT Asset Management",
+   "url": "https://oco.sieber.systems/",
+   "auth": "—",
+   "https": true,
+   "cors": "—",
+   "source": "awesome-sysadmin",
+   "kind": "tool",
+   "free": true
+  },
+  {
    "id": "awesome-sysadmin:opendcim",
    "name": "openDCIM",
    "desc": "GPL v3 Data Center Inventory Management (DCIM). ([Demo](https://opendcim.org/demo.html), [Source Code](https://github.com/opendcim/openDCIM…",
@@ -50553,6 +50566,19 @@
    "desc": "Seamless, real-time monitoring of full-stack systems, applications, and infrastructure. ([Source Code](https://github.com/operacle/checkcle…",
    "cat": "Monitoring & Status Pages",
    "url": "https://docs.checkcle.io",
+   "auth": "—",
+   "https": true,
+   "cors": "—",
+   "source": "awesome-sysadmin",
+   "kind": "tool",
+   "free": true
+  },
+  {
+   "id": "awesome-sysadmin:checkmate",
+   "name": "Checkmate",
+   "desc": "Uptime and infrastructure monitoring with status pages, incident tracking and alerting. ([Demo](https://checkmate.so/demo), [Source Code](h…",
+   "cat": "Monitoring & Status Pages",
+   "url": "https://checkmate.so",
    "auth": "—",
    "https": true,
    "cors": "—",
@@ -51424,32 +51450,6 @@
    "desc": "Consul is a tool for service discovery, monitoring and configuration. ([Source Code](https://github.com/hashicorp/consul)) `MPL-2.0` `Go`",
    "cat": "Service Discovery",
    "url": "https://www.consul.io/",
-   "auth": "—",
-   "https": true,
-   "cors": "—",
-   "source": "awesome-sysadmin",
-   "kind": "tool",
-   "free": true
-  },
-  {
-   "id": "awesome-sysadmin:etcd",
-   "name": "etcd",
-   "desc": "Distributed K/V-Store, authenticating via SSL PKI and a REST HTTP Api for shared configuration and service discovery. ([Source Code](https:…",
-   "cat": "Service Discovery",
-   "url": "https://etcd.io/",
-   "auth": "—",
-   "https": true,
-   "cors": "—",
-   "source": "awesome-sysadmin",
-   "kind": "tool",
-   "free": true
-  },
-  {
-   "id": "awesome-sysadmin:zookeeper",
-   "name": "ZooKeeper",
-   "desc": "ZooKeeper is a centralized service for maintaining configuration information, naming, providing distributed synchronization, and providing …",
-   "cat": "Service Discovery",
-   "url": "https://zookeeper.apache.org/",
    "auth": "—",
    "https": true,
    "cors": "—",

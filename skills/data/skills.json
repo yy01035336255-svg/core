@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2027-01-02T06:51:50.567Z",
+ "generated": "2027-01-02T14:09:05.243Z",
  "note": "ملف مولّد — متعدّلش بإيدك. المصدر: node skills/build.mjs",
  "sources": [
   {
@@ -29,7 +29,7 @@
   }
  ],
  "harvest": {
-  "generated": "2027-01-02T06:51:44.490Z",
+  "generated": "2027-01-02T14:08:58.917Z",
   "log": [
    "public-apis: 3014 مدخل",
    "awesome-selfhosted: 500 مدخل",
@@ -667,7 +667,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (108 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (234 ms).",
    "href": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EGP,EUR",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -697,7 +697,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (257 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (504 ms).",
    "href": "https://open.er-api.com/v6/latest/USD",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -783,7 +783,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (130 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (86 ms).",
    "href": "https://date.nager.at/api/v3/PublicHolidays/2026/EG",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1079,7 +1079,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (81 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (34 ms).",
    "href": "https://api.open-meteo.com/v1/forecast?latitude=30.06&longitude=31.25&current=temperature_2m",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1473,7 +1473,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (477 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (307 ms).",
    "href": "https://openlibrary.org/search.json?q=python&limit=1",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1559,7 +1559,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (131 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (257 ms).",
    "href": "https://api.first.org/data/v1/countries?limit=5",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1575,7 +1575,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (96 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (356 ms).",
    "href": "https://api.alquran.cloud/v1/meta",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1703,7 +1703,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (201 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (675 ms).",
    "href": "https://api.genderize.io?name=youssef",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1901,7 +1901,7 @@
    "prio": 1,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (69 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (122 ms).",
    "href": "https://api.github.com/zen",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2015,7 +2015,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (98 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (107 ms).",
    "href": "https://api.coingecko.com/api/v3/ping",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2185,7 +2185,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (124 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (389 ms).",
    "href": "https://dog.ceo/api/breeds/image/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2299,7 +2299,7 @@
    "prio": 4,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (33 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (110 ms).",
    "href": "https://api.ipify.org?format=json",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2791,7 +2791,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (80 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (211 ms).",
    "href": "https://catfact.ninja/fact",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2807,7 +2807,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (517 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (573 ms).",
    "href": "https://uselessfacts.jsph.pl/api/v2/facts/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2879,7 +2879,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (49 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (72 ms).",
    "href": "https://en.wikipedia.org/api/rest_v1/page/summary/Cairo",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -3035,7 +3035,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (150 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (282 ms).",
    "href": "https://v2.jokeapi.dev/joke/Any?type=single",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -9629,6 +9629,19 @@
    "href": "https://checkleaked.cc/developers",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "awesome-sysadmin:checkmate",
+   "name": "Checkmate",
+   "desc": "Uptime and infrastructure monitoring with status pages, incident tracking and alerting. (…",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://checkmate.so",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "awesome-sysadmin:checkmk",
@@ -16795,19 +16808,6 @@
    "href": "https://estimatetax.net/api/",
    "run": null,
    "auth": "No"
-  },
-  {
-   "id": "awesome-sysadmin:etcd",
-   "name": "etcd",
-   "desc": "Distributed K/V-Store, authenticating via SSL PKI and a REST HTTP Api for shared configur…",
-   "cat": "البرمجة",
-   "prio": 1,
-   "layer": "كتالوج",
-   "status": "متجمّعة",
-   "why": "",
-   "href": "https://etcd.io/",
-   "run": null,
-   "auth": "—"
   },
   {
    "id": "pa:etfiq",
@@ -33924,6 +33924,19 @@
    "href": "https://docs.opencollective.com/help/developers/api",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "awesome-sysadmin:open-computer-orchestration-oco",
+   "name": "Open Computer Orchestration (OCO)",
+   "desc": "Endpoint management solution with client/server inventory, configuration/policy managemen…",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://oco.sieber.systems/",
+   "run": null,
+   "auth": "—"
   },
   {
    "id": "pa:open-data-minneapolis",
@@ -54813,19 +54826,6 @@
    "href": "https://www.zoho.com/books/api/v3/",
    "run": null,
    "auth": "OAuth"
-  },
-  {
-   "id": "awesome-sysadmin:zookeeper",
-   "name": "ZooKeeper",
-   "desc": "ZooKeeper is a centralized service for maintaining configuration information, naming, pro…",
-   "cat": "أخرى",
-   "prio": 7,
-   "layer": "كتالوج",
-   "status": "متجمّعة",
-   "why": "",
-   "href": "https://zookeeper.apache.org/",
-   "run": null,
-   "auth": "—"
   },
   {
    "id": "pa:zornade",
