@@ -802,7 +802,9 @@
       var pass = String((box.querySelector("#core-wall-pass") || {}).value || "");
       if (!email || pass.length < 6) { if (msg) msg.textContent = "اكتب الإيميل والباسورد."; return; }
       if (msg) msg.textContent = "بدخل…";
-      signInSupabase(config(), email, pass).then(function (record) {
+      /* كان بينادي المسار القديم (سوبابيز) اللي اتشال — الزرار كان بيسيب «بدخل…» للأبد.
+         signInWithBest بيفضّل Firebase لو مفتاحه متظبط، ويرجع لسوبابيز لو مش متظبط. */
+      signInWithBest(config(), email, pass).then(function (record) {
         writeJson(SESSION_KEY, record);
         try { root.document.dispatchEvent(new root.CustomEvent("core:auth-changed")); } catch (e) {}
       }).catch(function (e) { if (msg) msg.textContent = String((e && e.message) || e); });
