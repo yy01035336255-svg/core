@@ -9,3 +9,8 @@ dist/
 workers/core/.static.bundle.mjs
 workers/core/.worker.bundle.mjs
 workers/core/.ask.bundle.mjs
+
+# مخرجات نسخة المعاينة (بتتبني بـ build/academy-preview.mjs)
+dist-preview/
+dist-real/
+workers/core/.academy-roles.bundle.mjs

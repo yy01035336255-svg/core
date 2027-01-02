@@ -124,76 +124,70 @@
     return window.__gisPromise;
   }
 
-  /* id_token من جوجل → توكن Firebase */
-  function firebaseFromGoogle(idToken) {
-    var url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=" + encodeURIComponent(C.key());
-    var body = {
-      postBody: "id_token=" + encodeURIComponent(idToken) + "&providerId=google.com",
-      requestUri: location.origin,
-      returnIdToken: true,
-      returnSecureToken: true
-    };
-    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (d) {
-          if (!r.ok || !d.idToken) {
-            var code = (d && d.error && d.error.message) || "google_signin_failed";
-            throw new Error(String(code).split(" ")[0]);
-          }
-          return d;
-        });
-      });
+  /* ============================================================
+     الدخول بجوجل — من غير Firebase SDK ومن غير أي مفتاح
+     ------------------------------------------------------------
+     جوجل بترجّع id_token (credential)، والـWorker هو اللي بيحوّله لجلسة
+     Firebase. مفيش apiKey ولا SDK بيتحمّل في الصفحة.
+     ============================================================ */
+  var googleBusy = false;
+
+  function afterGoogle() {
+    try { location.hash = ""; } catch (e) {}
+    location.reload();
+    return true;
   }
 
-  function fbSdk() {
-    if (window.__fbP) return window.__fbP;
-    window.__fbP = Promise.all([
-      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
-    ]).then(function (m) {
-      var appMod = m[0], authMod = m[1];
-      var app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp({
-        apiKey: C.key(), authDomain: "youssef-core.firebaseapp.com", projectId: "youssef-core"
-      });
-      return { auth: authMod.getAuth(app), mod: authMod };
+  function onCredential(resp) {
+    if (!resp || !resp.credential || googleBusy) return;
+    googleBusy = true;
+    C.google(resp.credential, location.origin).then(afterGoogle, function () {
+      googleBusy = false;
+      var t = document.getElementById("gmsg");
+      if (t) t.textContent = "تعذر الدخول بجوجل — جرّب بالإيميل وكلمة السر.";
     });
-    return window.__fbP;
   }
 
-  function saveFromFbUser(u) {
-    return u.getIdToken().then(function (idToken) {
-      writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
-      try { location.hash = ""; } catch (e) {}
-      location.reload();
+  /* زرار جوجل الرسمي — هو اللي بيرجّع الـid_token، مش أي كود من عندنا */
+  function renderGoogle(box) {
+    if (!box || !box.parentElement) return Promise.resolve(false);
+    /* حارس متزامن: النداء بيتكرر من المؤقتات، فلازم نمنع أي نسخة تانية
+       قبل ما الـawait يرجّع (من غير الحارس بطلع ٣ أزرار فوق بعض). */
+    if (window.__gBusy || document.getElementById("gbox")) return Promise.resolve(false);
+    window.__gBusy = true;
+    return loadGis().then(function () {
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) return false;
+      window.google.accounts.id.initialize({
+        client_id: GIS_CLIENT,
+        callback: onCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        ux_mode: "popup",
+        locale: "ar"
+      });
+      var form = box.closest("form") || box.parentElement;
+      var holder = document.createElement("div");
+      holder.id = "gbox";
+      holder.style.margin = "0 0 8px";
+      form.insertBefore(holder, form.firstChild);
+      window.google.accounts.id.renderButton(holder, {
+        theme: "outline", size: "large", text: "continue_with", shape: "pill", locale: "ar", width: 300
+      });
+      var note = document.createElement("p");
+      note.id = "gmsg";
+      note.className = "muted";
+      note.style.margin = "0 0 10px";
+      form.insertBefore(note, holder.nextSibling);
       return true;
-    });
+    }).catch(function () { window.__gBusy = false; return false; });
   }
 
-  /* popup على الديسكتوب، وredirect لو البوب أب اتمنع (زي الموبايل) */
   function loginWithGoogle() {
-    return fbSdk().then(function (x) {
-      var provider = new x.mod.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      return x.mod.signInWithPopup(x.auth, provider).then(function (res) {
-        return saveFromFbUser(res.user);
-      }, function (err) {
-        var code = String((err && err.code) || "");
-        if (/popup-blocked|popup-closed-by-user|cancelled-popup-request|operation-not-supported/i.test(code)) {
-          return x.mod.signInWithRedirect(x.auth, provider);
-        }
-        throw err;
-      });
-    });
-  }
-
-  /* رجوع من redirect جوجل */
-  function completeGoogleRedirect() {
-    return fbSdk().then(function (x) {
-      return x.mod.getRedirectResult(x.auth).then(function (res) {
-        if (!res || !res.user) return false;
-        return saveFromFbUser(res.user);
-      });
-    }).catch(function () { return false; });
+    var email = document.querySelector("#a-email");
+    if (!email) return Promise.resolve(false);
+    var box = email.closest("label") || email.parentElement;
+    if (document.getElementById("gbox")) return Promise.resolve(true);
+    return renderGoogle(box);
   }
 
   window.AcademyBackend = {
@@ -225,6 +219,13 @@
       }, function (e) { throw norm(e); });
     },
     stats: function () { return call("stats"); },
+    /* شاشات الأدوار — النداء للـWorker، والفحص النهائي هناك */
+    students: function () { return C.students(); },
+    setRole: function (uid, role) { return C.setRole(uid, role); },
+    assign: function (studentUid, teacherUid) { return C.assign(studentUid, teacherUid || ""); },
+    resetProgress: function (uid) { return C.resetProgress(uid); },
+    bootstrapOwner: function (code) { return call("bootstrap-owner", { method: "POST", body: { code: String(code || "") } }); },
+    bootstrapStatus: function () { return call("bootstrap-status"); },
     users: function (opts) {
       opts = opts || {};
       return call("users", { query: { q: opts.q, role: opts.role, page: opts.page, size: opts.size } });
@@ -259,24 +260,8 @@
       return C.signUp(email, password, name).then(function () { return C.me().then(toUser); });
     },
     loginWithGoogle: function () { return loginWithGoogle(); },
-    forgot: function (email) {
-      var url = "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" + encodeURIComponent(C.key());
-      return fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestType: "PASSWORD_RESET", email: String(email || "").trim() })
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (d) {
-          if (!r.ok) {
-            var code = (d && d.error && d.error.message) || "reset_failed";
-            var e = new Error(code === "EMAIL_NOT_FOUND" ? "مفيش حساب بالإيميل ده" : code);
-            e.status = r.status === 400 ? 0 : r.status;
-            throw e;
-          }
-          return { ok: true };
-        });
-      });
-    },
+    /* الاستعادة من الـWorker — مفيش مفتاح هنا */
+    forgot: function (email) { return C.forgot(email); },
     saveState: function (s) {
       if (!C.session()) return Promise.reject(norm("sign_in_required"));
       var done = (s && s.done) ? Object.keys(s.done).length : 0;
@@ -303,35 +288,21 @@
     setTimeout(trackHash, 1500);
   }
 
-  /* زرار «الدخول بجوجل» فوق حقول الإيميل — عنصر واحد بنفس كلاسات الأزرار الموجودة */
+  /* زرار جوجل الرسمي فوق حقول الإيميل — مرة واحدة لكل صفحة */
   function paintGoogle() {
     try {
+      /* المعاينة مالهاش دخول حقيقي، فمفيش زرار جوجل */
+      if (window.PREVIEW_DEMO) return;
       var email = document.querySelector("#a-email");
-      if (!email || document.getElementById("gbtn")) return;
+      if (!email || document.getElementById("gbox")) return;
       var box = email.closest("label") || email.parentElement;
-      if (!box || !box.parentElement) return;
-      var b = document.createElement("button");
-      b.type = "button";
-      b.id = "gbtn";
-      b.className = "btn";
-      b.style.marginBottom = "10px";
-      b.textContent = "الدخول بجوجل";
-      b.addEventListener("click", function () {
-        b.disabled = true;
-        b.textContent = "بيتم الدخول…";
-        loginWithGoogle().catch(function () {
-          b.disabled = false;
-          b.textContent = "الدخول بجوجل";
-        });
-      });
-      box.parentElement.insertBefore(b, box);
+      renderGoogle(box);
     } catch (e) {}
   }
   if (typeof window.addEventListener === "function") {
     window.addEventListener("hashchange", function () { setTimeout(paintGoogle, 300); });
     document.addEventListener("DOMContentLoaded", function () { setTimeout(paintGoogle, 600); });
     setTimeout(paintGoogle, 800);
-    setTimeout(function () { completeGoogleRedirect(); }, 500);
     setInterval(paintGoogle, 1200);
   }
 })();

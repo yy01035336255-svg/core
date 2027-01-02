@@ -36,12 +36,14 @@ const card = (t, body) => `<section class="card"><h2>${t}</h2>${body}</section>`
 const empty = t => `<div class="card empty">${t}</div>`;
 const info = (k, v) => v ? `<div class="info"><b>${k}</b><span>${esc(v)}</span></div>` : '';
 const level = () => user.level ? esc(user.level) : 'لم يحدد المستوى بعد';
+const ROLE_TXT = { student: 'طالب في الأكاديمية', teacher: 'مدرس في الأكاديمية', owner: 'صاحب المنصة' };
+const roleTxt = () => ROLE_TXT[user && user.role] || ROLE_TXT.student;
 const nameForm = () => `<form class="card" data-form="name"><label for="n">الاسم</label><input id="n" name="v" maxlength="40" value="${esc(user.name)}"><button class="btn gold">حفظ الاسم</button></form>`;
 const sw = (k, t) => `<label class="sw">${t}<input type="checkbox" data-pref="${k}" ${user.prefs?.[k] === false ? '' : 'checked'}></label>`;
 const TYPES = { lesson: 'دروس جديدة', quiz: 'اختبارات', homework: 'واجبات', update: 'تحديثات الأكاديمية' };
 const shown = () => notes.filter(n => user.prefs?.[n.type] !== false);
 const PAGES = {
-  account: ['حسابي', () => `<section class="card profile"><button class="av" data-act="photo" aria-label="تغيير الصورة">${pic(user.avatar)}</button><div>${svg(I.crown)} <b>${esc(user.name)}</b><p>طالب في الأكاديمية</p><span class="badge">★ ${level()}</span></div></section>
+  account: ['حسابي', () => `<section class="card profile"><button class="av" data-act="photo" aria-label="تغيير الصورة">${pic(user.avatar)}</button><div>${svg(I.crown)} <b>${esc(user.name)}</b><p>${roleTxt()}</p><span class="badge">★ ${level()}</span></div></section>
     ${row('profile', 'user', 'ملفي الشخصي')}${row('settings', 'gear', 'إعدادات الحساب')}${row('notifications', 'bell', 'إشعاراتي' + (shown().some(n => !n.read) ? ` <span class="badge">${shown().filter(n => !n.read).length}</span>` : ''))}${row('assistant', 'bot', 'مساعد الأكاديمية')}${row('help', 'help', 'المساعدة والدعم')}${row('about', 'info', 'عن الأكاديمية')}${row('logout', 'out', 'تسجيل الخروج / تغيير الحساب', 'out')}
     <div class="banner"><svg viewBox="0 0 80 80" aria-hidden="true"><rect x="12" y="62" width="56" height="10" rx="3" fill="#2dd4bf"/><rect x="18" y="52" width="46" height="10" rx="3" fill="#818cf8"/><path d="M26 10h28v14a14 14 0 0 1-28 0zM36 36h8v10h8v6H28v-6h8z" fill="#fbbf24"/><path d="M26 15H16c0 12 7 14 12 14m26-14h10c0 12-7 14-12 14" fill="none" stroke="#fbbf24" stroke-width="4"/><path d="m40 15 3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z" fill="#fff"/></svg><p>معاً نحو<br>مستقبل أفضل</p></div>`],
   profile: ['ملفي الشخصي', () => `<div class="card" style="text-align:center"><button class="av" data-act="photo" aria-label="تغيير الصورة">${pic(user.avatar)}</button>${info('الاسم', user.name)}${info('اسم المستخدم', user.username)}${info('البريد', user.email)}${info('المستوى', user.level || 'لم يحدد بعد')}${info('تاريخ الانضمام', user.joinedAt)}<p class="muted">المستوى تحدده إدارة الأكاديمية فقط.</p></div>${nameForm()}`],

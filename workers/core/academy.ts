@@ -39,6 +39,7 @@ export const ACADEMY_ACTIONS = [
   "students", "users", "set-role", "assign", "reset-progress", "delete-user",
   "site", "save-site", "save-image", "img", "avatar",
   "stats", "notifications", "activity", "uploads", "grading", "library-open",
+  "auth", "bootstrap-owner", "bootstrap-status",
 ];
 
 /* حدود الحجم — مستند Firestore أقصى حاجة فيه ١ ميجا.
@@ -56,8 +57,44 @@ const MAX_STATE = 300000;
 
 type Role = "student" | "teacher" | "owner";
 
-function ownerEmail(env: any): string {
-  return String((env && env.OWNER_EMAIL) || "").toLowerCase();
+/* ============================================================
+   سياسة الأدوار — جدول واحد صريح لكل فعل.
+   • الترتيب: طالب < مدرس < صاحب.
+   • الفعل اللي مش في الجدول = مقفول (403) بدل ما يتفتح بالغلط.
+   • الجدول ده بيتفحص في الاختبارات، فأي فعل جديد لازم يتسجل هنا.
+   ============================================================ */
+const RANK: Record<Role, number> = { student: 1, teacher: 2, owner: 3 };
+
+export const ACTION_MIN: Record<string, Role> = {
+  /* الطالب */
+  me: "student",
+  save: "student",
+  progress: "student",
+  join: "student",
+  leave: "student",
+  avatar: "student",
+  "library-open": "student",
+  grading: "student",
+  "bootstrap-owner": "student",
+  "bootstrap-status": "student",
+  /* المدرس */
+  students: "teacher",
+  "reset-progress": "teacher",
+  notifications: "teacher",
+  /* الصاحب */
+  users: "owner",
+  "set-role": "owner",
+  assign: "owner",
+  "delete-user": "owner",
+  stats: "owner",
+  activity: "owner",
+  uploads: "owner",
+  "save-site": "owner",
+  "save-image": "owner",
+};
+
+export function allowsRole(have: string, need: Role): boolean {
+  return (RANK[have as Role] || 0) >= RANK[need];
 }
 
 function nameFromEmail(email: string): string {
@@ -233,14 +270,15 @@ async function getUser(env: any, uid: string): Promise<Record<string, any> | nul
 /* بيضمن إن المستخدم له ملف على السيرفر، وبيرجّع الدور الحقيقي */
 async function ensureUser(env: any, user: FirebaseUser, name?: string): Promise<Record<string, any>> {
   const now = nowISO();
-  const isOwner = !!ownerEmail(env) && user.email === ownerEmail(env);
+  /* مفيش إيميل صاحب في الكود ولا في الـenv: الملكية بتتقرا من المستند نفسه
+     (role=owner)، وبتتحوّل مرة واحدة بس من bootstrap-owner. */
   let row = await getUser(env, user.uid);
   if (!row) {
     const fresh: Record<string, any> = {
       uid: user.uid,
       email: user.email,
       name: (name && String(name).trim().slice(0, 60)) || nameFromEmail(user.email),
-      role: isOwner ? "owner" : "student",
+      role: "student",
       teacherUid: "",
       code: "",
       stats: cleanStats(null),
@@ -255,9 +293,8 @@ async function ensureUser(env: any, user: FirebaseUser, name?: string): Promise<
   const fix: Record<string, any> = {};
   if (!row.email && user.email) fix.email = user.email;
   if (name && String(name).trim() && String(name).trim() !== row.name) fix.name = String(name).trim().slice(0, 60);
-  /* صاحب المنصة بيفضل owner مهما حصل */
-  if (isOwner && row.role !== "owner") fix.role = "owner";
-  if (!isOwner && row.role === "owner") fix.role = "student";
+  /* الدور مابيتغيّرش هنا خالص: owner بيفضل owner، والترقية بتبقى من bootstrap-owner
+     أو من set-role (صاحب بس). */
   fix.lastSeenAt = now;
   await patchFields(env, USERS, user.uid, fix);
   return { ...row, ...fix };
@@ -406,6 +443,126 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     return publicImage(b64Bytes(String(doc.b64)), String(doc.mime || "image/jpeg"), 300);
   }
 
+  /* ============================================================
+     الدخول والتسجيل — من الـWorker، مش من المتصفح
+     ------------------------------------------------------------
+     المتصفح مايشوفش أي مفتاح Firebase: كل نداء لـIdentity Toolkit بيطلع
+     من هنا بالمفتاح اللي في الـenv، والرد بيرجّع التوكن بس.
+     mode: signin · signup · reset · refresh · google · delete
+     ============================================================ */
+  if (action === "auth") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const rl = await hit(env, { scope: "academy_auth", id: ip, windowSec: 300, max: 40 });
+    if (!rl.allowed) return tooMany(rl.retryAfter);
+    const key = String(env.FIREBASE_API_KEY || "");
+    if (!key) return json({ error: "auth_unavailable" }, 503);
+    const ab = await readJson(req);
+    const mode = String(ab.mode || "signin").toLowerCase();
+    const email = String(ab.email || "").trim().toLowerCase();
+    const password = String(ab.password || "");
+    /* مفتاح المشروع متقيّد بالـreferrer، والنداء بيطلع من السيرفر فبيتبعت صريح */
+    const REFERER = "https://yy01035336255-svg.github.io/";
+    const call = async (path: string, payload: Record<string, unknown>, host = "https://identitytoolkit.googleapis.com") => {
+      const res = await fetch(host + "/v1/" + path + "?key=" + encodeURIComponent(key), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Referer": REFERER },
+        body: JSON.stringify(payload),
+      });
+      const text = await res.text();
+      let data: any = {};
+      try { data = JSON.parse(text || "{}"); } catch { data = {}; }
+      return { ok: res.ok, status: res.status, data };
+    };
+    const fail = (r: { data: any; status: number }) => {
+      const code = String((r.data && r.data.error && r.data.error.message) || "auth_failed").split(" ")[0];
+      return json({ error: code }, r.status === 429 ? 429 : 400);
+    };
+    const session = (d: any) => ({
+      ok: true,
+      uid: String(d.localId || d.userId || d.uid || ""),
+      email: String(d.email || email || ""),
+      name: String(d.displayName || ""),
+      idToken: String(d.idToken || d.id_token || ""),
+      refreshToken: String(d.refreshToken || d.refresh_token || ""),
+      expiresIn: Number(d.expiresIn || d.expires_in || 3600),
+    });
+
+    if (mode === "signin" || mode === "signup") {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "INVALID_EMAIL" }, 400);
+      if (password.length < 6) return json({ error: "WEAK_PASSWORD" }, 400);
+      if (mode === "signup") {
+        const r = await call("accounts:signUp", { email, password, returnSecureToken: true });
+        if (!r.ok) return fail(r);
+        const name = String(ab.name || "").trim().replace(/\s+/g, " ").slice(0, 40);
+        if (name.length >= 3) {
+          await call("accounts:update", { idToken: r.data.idToken, displayName: name, returnSecureToken: false });
+        }
+        return json({ ...session(r.data), name: name || "" });
+      }
+      const r = await call("accounts:signInWithPassword", { email, password, returnSecureToken: true });
+      if (!r.ok) return fail(r);
+      return json(session(r.data));
+    }
+
+    if (mode === "refresh") {
+      const rt = String(ab.refreshToken || "");
+      if (!rt) return json({ error: "sign_in_required" }, 401);
+      const r = await call("token", { grant_type: "refresh_token", refresh_token: rt }, "https://securetoken.googleapis.com");
+      if (!r.ok) return json({ error: "sign_in_required" }, 401);
+      return json(session({ localId: r.data.user_id, idToken: r.data.id_token, refreshToken: r.data.refresh_token, expiresIn: r.data.expires_in }));
+    }
+
+    if (mode === "reset") {
+      if (!email) return json({ error: "INVALID_EMAIL" }, 400);
+      const r = await call("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email });
+      if (!r.ok) return fail(r);
+      return json({ ok: true, sent: true });
+    }
+
+    if (mode === "google") {
+      const gid = String(ab.idToken || "");
+      if (!gid) return json({ error: "google_token_required" }, 400);
+      const r = await call("accounts:signInWithIdp", {
+        postBody: "id_token=" + encodeURIComponent(gid) + "&providerId=google.com",
+        requestUri: String(ab.requestUri || REFERER),
+        returnIdToken: true,
+        returnSecureToken: true,
+      });
+      if (!r.ok) return fail(r);
+      return json(session(r.data));
+    }
+
+    if (mode === "password") {
+      /* تغيير كلمة السر — بالتوكن نفسه، من غير أي مفتاح في المتصفح */
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      if (!tok) return json({ error: "sign_in_required" }, 401);
+      const next = String(ab.password || "");
+      if (next.length < 6) return json({ error: "WEAK_PASSWORD" }, 400);
+      const r = await call("accounts:update", { idToken: tok, password: next, returnSecureToken: true });
+      if (!r.ok) return fail(r);
+      return json(session(r.data));
+    }
+
+    if (mode === "delete") {
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      if (!tok) return json({ error: "sign_in_required" }, 401);
+      const r = await call("accounts:delete", { idToken: tok });
+      if (!r.ok) return fail(r);
+      /* الحساب اتمسح من Firebase — نمسح ملفه وتقدّمه من الأكاديمية كمان،
+         عشان مايفضلش مستخدم معلّق في القوايم. */
+      try {
+        const who = await verifyFirebaseIdToken(tok, String(env.FIREBASE_PROJECT_ID || ""));
+        if (who && who.uid) {
+          await fsJson(env, "/" + USERS + "/" + encodeURIComponent(who.uid), { method: "DELETE" }).catch(() => {});
+          await fsJson(env, "/" + PROGRESS + "/" + encodeURIComponent(who.uid), { method: "DELETE" }).catch(() => {});
+        }
+      } catch { /* مش حرج: الحساب نفسه اتمسح */ }
+      return json({ ok: true });
+    }
+
+    return json({ error: "mode_invalid" }, 400);
+  }
+
   const user = await callerOf(req, env);
   if (!user) return json({ error: "sign_in_required" }, 401);
 
@@ -419,6 +576,11 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
   const me = await ensureUser(env, user);
   const role = String(me.role || "student") as Role;
   const body = req.method === "GET" ? {} : await readJson(req);
+
+  /* بوابة واحدة صريحة قبل أي فعل: كل فعل له أقل دور، واللي مش مسجّل مقفول. */
+  const need = ACTION_MIN[action];
+  if (!need) return json({ error: "forbidden", action, why: "not_in_policy" }, 403);
+  if (!allowsRole(role, need)) return json({ error: "forbidden", need, have: role }, 403);
 
   /* ---------- أنا ---------- */
   if (action === "me") {
@@ -531,6 +693,52 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     return json({ ok: true, totals, matched, page, size, pages, q, role: wantRole, users: rows.slice((page - 1) * size, page * size) });
   }
 
+  /* ---------- ترقية الصاحب — مرة واحدة في عمر المشروع ----------
+     القاعدة (من غير أي إيميل في الكود ولا كود سري في المحادثة):
+     ١) لو فيه owner في قاعدة البيانات، الطريق مقفول نهائيًا.
+     ٢) لو مفيش، أقدم حساب في academy_users (اللي أنشأ المنصة) هو اللي يقدر
+        يرقّي نفسه. أي حساب تاني بياخد 403.
+     يعني الطريق بيتقفل لوحده بعد أول مرة، ومحدش يقدر يرقّي نفسه بعدها. */
+  if (action === "bootstrap-owner" || action === "bootstrap-status") {
+    const owners = await queryEq(env, USERS, "role", "owner", { limit: 2 }).catch(() => []);
+    const ownerExists = owners.length > 0;
+    let oldestUid = "";
+    try {
+      const res = await fsJson(env, ":runQuery", {
+        method: "POST",
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: USERS }], orderBy: [{ field: { fieldPath: "createdAt" }, direction: "ASCENDING" }], limit: 1 } }),
+      });
+      const row = Array.isArray(res) && res[0] && res[0].document ? docToRow(res[0].document) : null;
+      oldestUid = row ? String(row.uid || "") : "";
+    } catch { oldestUid = ""; }
+    if (action === "bootstrap-status") {
+      /* كود الترقية (لو مضبوط في الـenv) بيسمح لأي حساب مسجّل يستخدمه مرة واحدة؛
+         من غيره القاعدة هي أقدم حساب. */
+      const codeMode = !!String(env.ACADEMY_OWNER_CODE || "");
+      const eligible = !ownerExists && (codeMode ? true : (!!oldestUid && oldestUid === user.uid));
+      return json({ ok: true, ownerExists, codeRequired: codeMode, eligible });
+    }
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    if (ownerExists) return json({ error: "already_setup" }, 403);
+    const rl = await hit(env, { scope: "owner_bootstrap", id: user.uid, windowSec: 3600, max: 6 });
+    if (!rl.allowed) return tooMany(rl.retryAfter);
+    const wantCode = String(env.ACADEMY_OWNER_CODE || "");
+    if (wantCode) {
+      /* كود الترقية: مرة واحدة، وبعد أول صاحب الطريق بيتقفل خالص */
+      const got = String(body.code || "").trim();
+      if (!got || got !== wantCode) {
+        await logActivity(env, me, "owner_bootstrap_denied", {});
+        return json({ error: "bad_code" }, 403);
+      }
+    } else {
+      if (!oldestUid) return json({ error: "bootstrap_unavailable" }, 503);
+      if (oldestUid !== user.uid) return json({ error: "not_first_account" }, 403);
+    }
+    await patchFields(env, USERS, user.uid, { role: "owner", updatedAt: nowISO() });
+    await logActivity(env, me, "owner_bootstrap", { uid: user.uid });
+    return json({ ok: true, role: "owner" });
+  }
+
   /* ---------- صاحب المنصة: حذف حساب ---------- */
   /* الحذف لصاحب المنصة بس، والفحص جوه الدالة من التوكن نفسه (مش من الواجهة).
      بيمسح مستند المستخدم وتقدّمه من Firestore. حذف حساب الـAuth نفسه محتاج
@@ -632,10 +840,12 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
   }
 
   if (action === "notifications") {
-    const no = ownerBlock();
-    if (no) return no;
+    /* الصاحب: كل الإشعارات. المدرس: اللي هو نشره بس. */
+    const isOwner = role === "owner";
     if (req.method === "GET") {
-      const rows = await queryEq(env, NOTES, "scope", String(url.searchParams.get("scope") || "all"), { limit: 200 });
+      const rows = isOwner
+        ? await queryEq(env, NOTES, "scope", String(url.searchParams.get("scope") || "all"), { limit: 200 })
+        : await queryEq(env, NOTES, "by", String(me.uid || ""), { limit: 200 });
       rows.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
       return json({ ok: true, count: rows.length, notifications: rows });
     }
@@ -643,14 +853,17 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
       const title = String(body.title || "").trim().slice(0, 120);
       const text = String(body.body || "").trim().slice(0, 1000);
       if (!title) return json({ error: "title_required" }, 400);
-      const scope = String(body.scope || "all").toLowerCase();
+      let scope = String(body.scope || "all").toLowerCase();
       if (["all", "students", "teachers"].indexOf(scope) === -1) return json({ error: "scope_invalid" }, 400);
+      /* المدرس ينشر لطلابه بس — مفيش إشعار عام من غير الصاحب */
+      if (!isOwner) scope = "students";
       const id = "note-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-      await putDoc(env, NOTES, id, { title, body: text, scope, by: String(me.uid || ""), at: nowISO(), read: false });
+      await putDoc(env, NOTES, id, { title, body: text, scope, by: String(me.uid || ""), byRole: role, at: nowISO(), read: false });
       await logActivity(env, me, "notification_create", { id, scope });
       return json({ ok: true, id });
     }
     if (req.method === "DELETE") {
+      if (!isOwner) return json({ error: "forbidden" }, 403);
       const id = String(url.searchParams.get("id") || "");
       if (!id) return json({ error: "id_required" }, 400);
       await fsJson(env, "/" + NOTES + "/" + encodeURIComponent(id), { method: "DELETE" });
@@ -695,6 +908,14 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     const quizId = String(body.quizId || "").trim();
     if (!quizId) return json({ error: "quiz_required" }, 400);
     const answers = Array.isArray(body.answers) ? body.answers.map((n: any) => Number(n)) : [];
+    /* المدرس يصحّح لطالبه، والصاحب لأي حد؛ والطالب لنفسه بس */
+    const gradeFor = String(body.uid || "").trim() || String(user.uid || "");
+    if (gradeFor !== user.uid) {
+      if (role !== "teacher" && role !== "owner") return json({ error: "forbidden" }, 403);
+      const target = await getUser(env, gradeFor);
+      if (!target) return json({ error: "user_not_found" }, 404);
+      if (role === "teacher" && String(target.teacherUid || "") !== user.uid) return json({ error: "forbidden" }, 403);
+    }
     const key = await readDoc(env, QUIZ_KEYS, docIdOf(quizId));
     if (!key || !Array.isArray(key.answers) || !key.answers.length) {
       return json({ error: "no_answer_key", quizId, hint: "لازم مفتاح إجابات على السيرفر قبل التصحيح" }, 409);
@@ -712,8 +933,8 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     const pct = total ? Math.round((score / total) * 100) : 0;
     const passed = pct >= 60;
     try {
-      await putDoc(env, QUIZ_TRIES, docIdOf(String(me.uid) + "-" + quizId + "-" + Date.now()), {
-        uid: String(me.uid || ""), quizId, score, total, pct, passed, at: nowISO(),
+      await putDoc(env, QUIZ_TRIES, docIdOf(gradeFor + "-" + quizId + "-" + Date.now()), {
+        uid: gradeFor, quizId, score, total, pct, passed, by: String(me.uid || ""), at: nowISO(),
       });
     } catch (e) { /* المحاولة مش حرجة */ }
     return json({ ok: true, quizId, score, total, pct, passed, review });
@@ -742,7 +963,7 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     if (next !== "student" && next !== "teacher") return json({ error: "role_invalid" }, 400);
     const target = body.uid ? await getUser(env, String(body.uid)) : null;
     if (!target) return json({ error: "user_not_found" }, 404);
-    if (String(target.email || "").toLowerCase() === ownerEmail(env)) return json({ error: "cannot_change_owner" }, 403);
+    if (String(target.role || "") === "owner") return json({ error: "cannot_change_owner" }, 403);
     const fix: Record<string, any> = { role: next, updatedAt: nowISO() };
     if (next === "teacher" && !target.code) fix.code = codeOf(String(target.uid));
     if (next === "student") fix.teacherUid = target.teacherUid || "";

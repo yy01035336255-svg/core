@@ -4,7 +4,8 @@ const KEY = 'academy_admin_draft', NEED = '<p class="need">محتاج ربط م�
 let D, base, ok = false, filter = { q: '', p: '' };
 const msg = t => { $('#msg').textContent = t; clearTimeout(msg.t); msg.t = setTimeout(() => $('#msg').textContent = '', 3500); };
 async function allowed() {
-  if (!API.local) return (await API.getUser())?.role === 'admin';
+  /* دور الأكاديمية في قاعدة البيانات: owner هو الصاحب (وadmin دور المنصة القديم) */
+  if (!API.local) { const r = (await API.getUser())?.role; return r === 'owner' || r === 'admin'; }
   return ['localhost', '127.0.0.1'].includes(location.hostname);
 }
 const TYPES = ['فيديوهات', 'كتب', 'PDF', 'أكواد ومشاريع', 'مصادر خارجية', 'أدلة وشروحات'], LV = ['مبتدئ', 'متوسط', 'متقدم', 'مبتدئ - متقدم'];

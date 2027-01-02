@@ -14,8 +14,8 @@
 (function (root) {
   "use strict";
 
-  var CFG = (root.YC_CONFIG && root.YC_CONFIG.firebase) || {};
-  var KEY = CFG.apiKey || "AIzaSyBJ4mcGtnn1SLZWrbsxbB4KkJ05vHYNR0c";
+  /* مفيش أي مفتاح Firebase في الواجهة: الدخول كله بيعدّي على الـWorker
+     (/api/academy/auth)، والـWorker هو اللي بيكلم Identity Toolkit بمفتاحه. */
   var BASE = "https://core.yy01035336255.workers.dev/api/academy";
   var SKEY = "academy.session.v1";
   var PKEY = "academy.server.progress.at";
@@ -97,26 +97,30 @@
   }
 
   function authError(data, status) {
-    var code = data && data.error && data.error.message ? String(data.error.message) : "";
+    /* الـWorker بيرجّع {error:"CODE"} — وبنقبل الشكل القديم كمان */
+    var raw = data && data.error;
+    var code = typeof raw === "string" ? raw : (raw && raw.message ? String(raw.message) : "");
     code = code.split(" ")[0];
     var e = new Error(msg(code, status === 403 ? MSG.OPERATION_NOT_ALLOWED : ""));
     e.code = code || "unknown";
     return e;
   }
 
-  function authCall(path, body) {
-    return post("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + KEY, body)
-      .then(function (res) {
-        if (!res.ok || !res.data.idToken) throw authError(res.data, res.status);
-        return res.data;
-      });
+  /* كل نداءات الدخول بتروح للـWorker — مفيش مفتاح هنا خالص */
+  function authCall(mode, body) {
+    var payload = { mode: mode };
+    if (body) Object.keys(body).forEach(function (k) { payload[k] = body[k]; });
+    return post(BASE + "/auth", payload).then(function (res) {
+      if (!res.ok || !res.data || !res.data.idToken) throw authError(res.data, res.status);
+      return res.data;
+    });
   }
 
   function absorb(data) {
     var prev = read() || {};
     var now = Date.now();
     var s = {
-      uid: data.localId || data.userId || prev.uid,
+      uid: data.localId || data.userId || data.uid || prev.uid,
       email: String(data.email || prev.email || "").toLowerCase(),
       name: prev.name || "",
       role: prev.role || "student",
@@ -131,7 +135,7 @@
 
   /* ---------- الدخول والخروج ---------- */
   function signUp(email, password, name) {
-    return authCall("signUp", { email: String(email || "").trim(), password: String(password || ""), returnSecureToken: true })
+    return authCall("signup", { email: String(email || "").trim(), password: String(password || ""), name: String(name || "").trim() })
       .then(function (data) {
         var s = absorb(data);
         s.name = String(name || "").trim().slice(0, 60);
@@ -141,7 +145,7 @@
   }
 
   function signIn(email, password) {
-    return authCall("signInWithPassword", { email: String(email || "").trim(), password: String(password || ""), returnSecureToken: true })
+    return authCall("signin", { email: String(email || "").trim(), password: String(password || "") })
       .then(function (data) {
         absorb(data);
         return me().then(function () { return read(); }).catch(function () { return read(); });
@@ -156,14 +160,14 @@
     if (!s) return Promise.reject(new Error("sign_in_required"));
     if (s.expiresAt && s.expiresAt - 60000 > Date.now()) return Promise.resolve(s.idToken);
     if (!s.refreshToken) { clear(); return Promise.reject(new Error("sign_in_required")); }
-    return post("https://securetoken.googleapis.com/v1/token?key=" + KEY, { grant_type: "refresh_token", refresh_token: s.refreshToken })
+    return post(BASE + "/auth", { mode: "refresh", refreshToken: s.refreshToken })
       .then(function (res) {
-        if (!res.ok || !res.data.id_token) { clear(); throw new Error("sign_in_required"); }
+        if (!res.ok || !res.data || !res.data.idToken) { clear(); throw new Error("sign_in_required"); }
         return absorb({
-          localId: res.data.user_id,
-          idToken: res.data.id_token,
-          refreshToken: res.data.refresh_token,
-          expiresIn: res.data.expires_in,
+          localId: res.data.uid,
+          idToken: res.data.idToken,
+          refreshToken: res.data.refreshToken || s.refreshToken,
+          expiresIn: res.data.expiresIn,
           email: s.email,
         }).idToken;
       });
@@ -198,6 +202,57 @@
         write(s);
       }
       return data;
+    });
+  }
+
+  /* استعادة كلمة المرور — برضه من الـWorker */
+  function forgot(email) {
+    return post(BASE + "/auth", { mode: "reset", email: String(email || "").trim() })
+      .then(function (res) {
+        if (!res.ok) throw authError(res.data, res.status);
+        return { ok: true };
+      });
+  }
+
+  /* دخول جوجل: id_token من Google Identity Services → الـWorker بيحوّله لجلسة */
+  function google(idToken, requestUri) {
+    return authCall("google", { idToken: String(idToken || ""), requestUri: requestUri || location.origin })
+      .then(function (data) {
+        var s = absorb({
+          localId: data.uid,
+          idToken: data.idToken,
+          refreshToken: data.refreshToken,
+          expiresIn: data.expiresIn,
+          email: data.email,
+        });
+        if (data.name) { s.name = data.name; write(s); }
+        return s;
+      });
+  }
+
+  /* تغيير كلمة المرور — بالتوكن، والـWorker هو اللي بيكلم جوجل */
+  function changePassword(next) {
+    return token().then(function (tok) {
+      return post(BASE + "/auth", { mode: "password", password: String(next || "") }, { Authorization: "Bearer " + tok });
+    }).then(function (res) {
+      if (!res.ok || !res.data || !res.data.idToken) throw authError(res.data, res.status);
+      var s = read() || {};
+      s.idToken = res.data.idToken;
+      s.refreshToken = res.data.refreshToken || s.refreshToken;
+      s.expiresAt = Date.now() + (Number(res.data.expiresIn || 3600) * 1000);
+      write(s);
+      return true;
+    });
+  }
+
+  /* حذف الحساب نفسه (بيستخدمه صاحبه) */
+  function removeSelf() {
+    return token().then(function (tok) {
+      return post(BASE + "/auth", { mode: "delete" }, { Authorization: "Bearer " + tok });
+    }).then(function (res) {
+      if (!res.ok) throw authError(res.data, res.status);
+      clear();
+      return { ok: true };
     });
   }
 
@@ -306,10 +361,14 @@
   root.AcademyCloud = {
     version: V,
     base: BASE,
-    key: function () { return KEY; },
+    key: function () { return ""; },
     session: read,
     signIn: signIn,
     signUp: signUp,
+    forgot: forgot,
+    google: google,
+    changePassword: changePassword,
+    removeSelf: removeSelf,
     signOut: signOut,
     token: token,
     api: api,

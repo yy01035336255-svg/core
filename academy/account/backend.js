@@ -94,19 +94,9 @@
     async changePassword(oldPass, newPass) {
       if (!session()) throw unauth();
       if (!newPass || String(newPass).length < 8) throw new Error("كلمة السر الجديدة ٨ حروف على الأقل");
-      var tok = await C.token();
-      var res = await root.fetch("https://identitytoolkit.googleapis.com/v1/accounts:update?key=" + C.key(), {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: tok, password: String(newPass), returnSecureToken: true })
-      });
-      var data = await res.json().catch(function () { return {}; });
-      if (!res.ok || !data.idToken) {
-        var code = (data && data.error && data.error.message) || "";
-        throw new Error(/WEAK_PASSWORD/.test(code) ? "كلمة السر ضعيفة — ٨ حروف على الأقل" : "مش قادرين نغيّر كلمة السر دلوقتي");
-      }
-      var s = session();
-      if (s) { s.idToken = data.idToken; s.refreshToken = data.refreshToken || s.refreshToken; s.expiresAt = Date.now() + Number(data.expiresIn || 3600) * 1000; root.localStorage.setItem("academy.session.v1", JSON.stringify(s)); }
-      return true;
+      /* من غير أي مفتاح في المتصفح: التغيير بيتم في الـWorker */
+      if (typeof C.changePassword === "function") return C.changePassword(String(newPass));
+      throw new Error("تغيير كلمة السر مش متاح دلوقتي");
     },
 
     async getNotifications() { return []; },

@@ -41,7 +41,7 @@ async function verifyFirebaseIdToken(token, projectId) {
   const keys = await getCerts();
   const jwk = keys[header.kid];
   if (!jwk) throw new Error("unknown_kid");
-  const key = await crypto.subtle.importKey(
+  const key2 = await crypto.subtle.importKey(
     "jwk",
     { kty: jwk.kty || "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
@@ -50,7 +50,7 @@ async function verifyFirebaseIdToken(token, projectId) {
   );
   const signed = new TextEncoder().encode(parts2[0] + "." + parts2[1]);
   const sig = b64urlToBytes(parts2[2]);
-  const ok2 = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sig, signed);
+  const ok2 = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key2, sig, signed);
   if (!ok2) throw new Error("bad_signature");
   const payload = JSON.parse(b64urlToText(parts2[1]));
   const now = Math.floor(Date.now() / 1e3);
@@ -101,17 +101,17 @@ function rollIfNeeded() {
   }
   if (now === hourIndex) return;
   hourIndex = now;
-  for (const key of Object.keys(counts)) delete counts[key];
+  for (const key2 of Object.keys(counts)) delete counts[key2];
 }
 function usageRecord(kind, n = 1) {
   try {
     rollIfNeeded();
-    const key = currentRoute || "unknown";
-    const bucket = counts[key] || (counts[key] = { reads: 0, writes: 0 });
+    const key2 = currentRoute || "unknown";
+    const bucket = counts[key2] || (counts[key2] = { reads: 0, writes: 0 });
     const amount = Number.isFinite(n) && n > 0 ? n : 1;
     if (kind === "read") bucket.reads += amount;
     else bucket.writes += amount;
-    const pend = pending[key] || (pending[key] = { reads: 0, writes: 0 });
+    const pend = pending[key2] || (pending[key2] = { reads: 0, writes: 0 });
     if (kind === "read") pend.reads += amount;
     else pend.writes += amount;
   } catch (error) {
@@ -120,15 +120,15 @@ function usageRecord(kind, n = 1) {
 var pending = {};
 function takePending() {
   const out = {};
-  for (const key of Object.keys(pending)) {
-    out[key] = { reads: pending[key].reads, writes: pending[key].writes };
-    delete pending[key];
+  for (const key2 of Object.keys(pending)) {
+    out[key2] = { reads: pending[key2].reads, writes: pending[key2].writes };
+    delete pending[key2];
   }
   return out;
 }
 function pendingSnapshot() {
   const out = {};
-  for (const key of Object.keys(pending)) out[key] = { reads: pending[key].reads, writes: pending[key].writes };
+  for (const key2 of Object.keys(pending)) out[key2] = { reads: pending[key2].reads, writes: pending[key2].writes };
   return out;
 }
 function usageSnapshot() {
@@ -354,15 +354,15 @@ function safeId(raw) {
 function bucketOf(windowSec) {
   return Math.floor(Date.now() / (windowSec * 1e3));
 }
-function docName(env, key) {
-  return "projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents/" + COLLECTION + "/" + key;
+function docName(env, key2) {
+  return "projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents/" + COLLECTION + "/" + key2;
 }
 async function hit(env, rule) {
   const bucket = bucketOf(rule.windowSec);
-  const key = safeId(rule.scope + ":" + rule.id + ":" + bucket);
+  const key2 = safeId(rule.scope + ":" + rule.id + ":" + bucket);
   const retryAfter = Math.max(1, Math.ceil(((bucket + 1) * rule.windowSec * 1e3 - Date.now()) / 1e3));
   const expiresAt = new Date((bucket + 1) * rule.windowSec * 1e3 + 12e4).toISOString();
-  const name = docName(env, key);
+  const name = docName(env, key2);
   const body = {
     writes: [
       {
@@ -390,11 +390,11 @@ async function hit(env, rule) {
     const data = await res.json();
     const results = data && data.writeResults || [];
     const tr = results[1] && results[1].transformResults || [];
-    const count = Number(tr[0] && tr[0].integerValue || 1);
-    return { allowed: count <= rule.max, count, retryAfter };
+    const count2 = Number(tr[0] && tr[0].integerValue || 1);
+    return { allowed: count2 <= rule.max, count: count2, retryAfter };
   } catch (e) {
     try {
-      await putDoc(env, COLLECTION, key, {
+      await putDoc(env, COLLECTION, key2, {
         scope: String(rule.scope),
         id: String(rule.id).slice(0, 120),
         count: 1,
@@ -408,15 +408,15 @@ async function hit(env, rule) {
 }
 async function peek(env, rule) {
   const bucket = bucketOf(rule.windowSec);
-  const key = safeId(rule.scope + ":" + rule.id + ":" + bucket);
+  const key2 = safeId(rule.scope + ":" + rule.id + ":" + bucket);
   const retryAfter = Math.max(1, Math.ceil(((bucket + 1) * rule.windowSec * 1e3 - Date.now()) / 1e3));
   try {
-    const res = await fsFetch(env, "/" + COLLECTION + "/" + key);
+    const res = await fsFetch(env, "/" + COLLECTION + "/" + key2);
     if (res.status === 404) return { allowed: true, count: 0, retryAfter };
     if (!res.ok) throw new Error("get_" + res.status);
     const data = await res.json();
-    const count = Number(data && data.fields && data.fields.count && data.fields.count.integerValue || 0);
-    return { allowed: count < rule.max, count, retryAfter };
+    const count2 = Number(data && data.fields && data.fields.count && data.fields.count.integerValue || 0);
+    return { allowed: count2 < rule.max, count: count2, retryAfter };
   } catch (e) {
     return { allowed: true, count: 0, retryAfter, degraded: true };
   }
@@ -452,17 +452,17 @@ function safeRoute(route) {
   return String(route || "unknown").replace(/[^A-Za-z0-9_]/g, "_").slice(0, 60) || "unknown";
 }
 async function flushUsageDaily(env) {
-  const pending2 = takePending();
-  const keys = Object.keys(pending2).filter((k) => pending2[k].reads || pending2[k].writes);
+  const pending3 = takePending();
+  const keys = Object.keys(pending3).filter((k) => pending3[k].reads || pending3[k].writes);
   if (!keys.length) return { routes: 0 };
   const fieldTransforms = [];
-  for (const key of keys) {
-    const route = safeRoute(key);
-    if (pending2[key].reads) {
-      fieldTransforms.push({ fieldPath: "r_" + route + "_reads", increment: { integerValue: String(pending2[key].reads) } });
+  for (const key2 of keys) {
+    const route = safeRoute(key2);
+    if (pending3[key2].reads) {
+      fieldTransforms.push({ fieldPath: "r_" + route + "_reads", increment: { integerValue: String(pending3[key2].reads) } });
     }
-    if (pending2[key].writes) {
-      fieldTransforms.push({ fieldPath: "r_" + route + "_writes", increment: { integerValue: String(pending2[key].writes) } });
+    if (pending3[key2].writes) {
+      fieldTransforms.push({ fieldPath: "r_" + route + "_writes", increment: { integerValue: String(pending3[key2].writes) } });
     }
   }
   fieldTransforms.push({ fieldPath: "updated_at", setToServerValue: "REQUEST_TIME" });
@@ -478,11 +478,12 @@ async function flushUsageDaily(env) {
   }
 }
 async function readUsageDaily(env, day) {
-  const key = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : dayKey();
+  const key2 = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : dayKey();
   const rows = [];
   let source = "firestore";
+  let reason = "";
   try {
-    const doc = await fsJson(env, "/" + COLL + "/" + key, {});
+    const doc = await fsJson(env, "/" + COLL + "/" + key2, {});
     const fields = doc && doc.fields || {};
     const map = {};
     for (const name of Object.keys(fields)) {
@@ -497,7 +498,12 @@ async function readUsageDaily(env, day) {
     }
     for (const route of Object.keys(map)) rows.push({ route, reads: map[route].reads, writes: map[route].writes });
   } catch (error) {
-    source = "memory_only";
+    const status = Number(error && error.status || 0);
+    if (status === 404) source = "empty";
+    else {
+      source = "error";
+      reason = String(error && (error.code || error.message) || "firestore_error");
+    }
   }
   const pend = pendingSnapshot();
   for (const route of Object.keys(pend)) {
@@ -511,7 +517,152 @@ async function readUsageDaily(env, day) {
   }
   rows.sort((a, b) => b.reads - a.reads || b.writes - a.writes);
   const totals = rows.reduce((acc, r) => ({ reads: acc.reads + r.reads, writes: acc.writes + r.writes }), { reads: 0, writes: 0 });
-  return { day: key, rows, totals, source };
+  return { day: key2, rows, totals, source, reason };
+}
+
+// workers/_shared/usage-tokens.ts
+var DAILY = "usage_tokens_daily";
+var MONTHLY = "usage_tokens_month";
+var TOTAL = "usage_tokens_total";
+var pending2 = {};
+function key(provider) {
+  return String(provider || "unknown").replace(/[^A-Za-z0-9_]/g, "_").slice(0, 40) || "unknown";
+}
+function addTokenUsage(provider, charsIn, charsOut, ok2) {
+  try {
+    const k = key(provider);
+    const b = pending2[k] || (pending2[k] = { req: 0, tin: 0, tout: 0 });
+    b.req += 1;
+    b.tin += Math.max(0, Math.round(Number(charsIn) || 0));
+    b.tout += Math.max(0, Math.round(Number(charsOut) || 0));
+    if (!ok2) {
+      const f = pending2["_fail"] || (pending2["_fail"] = { req: 0, tin: 0, tout: 0 });
+      f.req += 1;
+    }
+  } catch (e) {
+  }
+}
+function take() {
+  const out = {};
+  for (const k of Object.keys(pending2)) {
+    out[k] = { req: pending2[k].req, tin: pending2[k].tin, tout: pending2[k].tout };
+    delete pending2[k];
+  }
+  return out;
+}
+function dayKey2(at) {
+  return new Date(at || Date.now()).toISOString().slice(0, 10);
+}
+function monthKey(at) {
+  return new Date(at || Date.now()).toISOString().slice(0, 7);
+}
+function docPath(env, coll, id) {
+  return "projects/" + env.FIREBASE_PROJECT_ID + "/databases/(default)/documents/" + coll + "/" + id;
+}
+async function flushUsageTokens(env) {
+  const pend = take();
+  const keys = Object.keys(pend).filter((k) => k !== "_fail" && (pend[k].req || pend[k].tin || pend[k].tout));
+  if (!keys.length) return { providers: 0 };
+  const fail4 = pend["_fail"] ? pend["_fail"].req : 0;
+  const day = dayKey2();
+  const month = monthKey();
+  const targets = [[DAILY, day], [MONTHLY, month], [TOTAL, "all"]];
+  try {
+    const writes = [];
+    for (const [coll, id] of targets) {
+      const fieldTransforms = [];
+      for (const k of keys) {
+        const b = pend[k];
+        fieldTransforms.push({ fieldPath: "t_" + k + "_req", increment: { integerValue: String(b.req) } });
+        fieldTransforms.push({ fieldPath: "t_" + k + "_tin", increment: { integerValue: String(b.tin) } });
+        fieldTransforms.push({ fieldPath: "t_" + k + "_tout", increment: { integerValue: String(b.tout) } });
+      }
+      fieldTransforms.push({ fieldPath: "req", increment: { integerValue: String(keys.reduce((n, k) => n + pend[k].req, 0)) } });
+      fieldTransforms.push({ fieldPath: "tin", increment: { integerValue: String(keys.reduce((n, k) => n + pend[k].tin, 0)) } });
+      fieldTransforms.push({ fieldPath: "tout", increment: { integerValue: String(keys.reduce((n, k) => n + pend[k].tout, 0)) } });
+      if (fail4) fieldTransforms.push({ fieldPath: "fail", increment: { integerValue: String(fail4) } });
+      fieldTransforms.push({ fieldPath: "updated_at", setToServerValue: "REQUEST_TIME" });
+      writes.push({ transform: { document: docPath(env, coll, id), fieldTransforms } });
+    }
+    await fsJson(env, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
+    return { providers: keys.length };
+  } catch (error) {
+    return { providers: 0 };
+  }
+}
+function emptySummary() {
+  return { req: 0, tin: 0, tout: 0, fail: 0, providers: [] };
+}
+function summarize(fields) {
+  const out = emptySummary();
+  const map = {};
+  for (const name of Object.keys(fields || {})) {
+    const num12 = (v) => Number(v && (v.integerValue || v.doubleValue) || 0) || 0;
+    if (name === "req") out.req += num12(fields[name]);
+    else if (name === "tin") out.tin += num12(fields[name]);
+    else if (name === "tout") out.tout += num12(fields[name]);
+    else if (name === "fail") out.fail += num12(fields[name]);
+    else {
+      const m = name.match(/^t_(.+)_(req|tin|tout)$/);
+      if (!m) continue;
+      const b = map[m[1]] || (map[m[1]] = { req: 0, tin: 0, tout: 0 });
+      b[m[2]] += num12(fields[name]);
+    }
+  }
+  out.providers = Object.keys(map).map((p) => ({ provider: p, req: map[p].req, tin: map[p].tin, tout: map[p].tout })).sort((a, b) => b.req - a.req || b.tin + b.tout - (a.tin + a.tout));
+  if (!out.req) out.req = out.providers.reduce((n, p) => n + p.req, 0);
+  if (!out.tin) out.tin = out.providers.reduce((n, p) => n + p.tin, 0);
+  if (!out.tout) out.tout = out.providers.reduce((n, p) => n + p.tout, 0);
+  return out;
+}
+async function readDocState(env, coll, id) {
+  try {
+    const doc = await fsJson(env, "/" + coll + "/" + id, {});
+    return { fields: doc && doc.fields || {}, missing: false, error: null };
+  } catch (e) {
+    const status = Number(e && e.status || 0);
+    if (status === 404) return { fields: null, missing: true, error: null };
+    return { fields: null, missing: false, error: String(e && (e.code || e.message) || "firestore_error") };
+  }
+}
+async function readUsageTokens(env, day) {
+  const d = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : dayKey2();
+  const m = d.slice(0, 7);
+  const [dayRead, monthRead, allRead] = await Promise.all([
+    readDocState(env, DAILY, d),
+    readDocState(env, MONTHLY, m),
+    readDocState(env, TOTAL, "all")
+  ]);
+  const reads = [dayRead, monthRead, allRead];
+  const errors = reads.filter((r) => r.error).map((r) => r.error);
+  if (errors.length) {
+    return {
+      day: d,
+      month: m,
+      today: dayRead.fields ? summarize(dayRead.fields) : null,
+      month_sum: monthRead.fields ? summarize(monthRead.fields) : null,
+      all: allRead.fields ? summarize(allRead.fields) : null,
+      source: "error",
+      reason: errors[0] || "firestore_error"
+    };
+  }
+  const missing = [
+    dayRead.missing ? "day" : "",
+    monthRead.missing ? "month" : "",
+    allRead.missing ? "all" : ""
+  ].filter(Boolean);
+  if (missing.length === 3) {
+    return { day: d, month: m, today: null, month_sum: null, all: null, source: "empty", missing };
+  }
+  return {
+    day: d,
+    month: m,
+    today: dayRead.missing ? null : summarize(dayRead.fields),
+    month_sum: monthRead.missing ? null : summarize(monthRead.fields),
+    all: allRead.missing ? null : summarize(allRead.fields),
+    source: "firestore",
+    missing
+  };
 }
 
 // workers/_shared/http.ts
@@ -544,8 +695,8 @@ function preflight() {
 }
 var SENSITIVE_PATHS = [
   "/api/settings",
-  "/api/roles",
   "/api/permissions",
+  "/api/roles",
   "/api/tokens",
   "/api/model",
   "/api/vision",
@@ -1115,11 +1266,11 @@ async function queryDns(host, type, deadline) {
 async function resolvesPublic2(host, deadline) {
   const start = String(host || "").trim().toLowerCase().replace(/\.$/, "");
   if (!start || blockedHost2(start) || Date.now() >= deadline) return false;
-  const pending2 = [start];
+  const pending3 = [start];
   const seen = /* @__PURE__ */ new Set();
   let addressCount = 0;
-  while (pending2.length) {
-    const current = pending2.shift();
+  while (pending3.length) {
+    const current = pending3.shift();
     if (blockedHost2(current) || seen.has(current) || seen.size >= 16 || Date.now() >= deadline) return false;
     seen.add(current);
     const [a, aaaa] = await Promise.all([queryDns(current, "A", deadline), queryDns(current, "AAAA", deadline)]);
@@ -1130,7 +1281,7 @@ async function resolvesPublic2(host, deadline) {
     if (targets.size === 0 && a.addresses.length + aaaa.addresses.length === 0) return false;
     for (const target of targets) {
       if (seen.has(target)) return false;
-      pending2.push(target);
+      pending3.push(target);
     }
   }
   return addressCount > 0;
@@ -1744,8 +1895,8 @@ function cleanFields(raw) {
     const label = String(source.label || source.key || "").trim().slice(0, 60);
     if (!label) continue;
     const type = FIELD_TYPES.indexOf(String(source.type)) !== -1 ? String(source.type) : "text";
-    const key = String(source.key || label).replace(/\s+/g, "_").toLowerCase().slice(0, 40);
-    fields.push({ key, label, type, required: source.required === true });
+    const key2 = String(source.key || label).replace(/\s+/g, "_").toLowerCase().slice(0, 40);
+    fields.push({ key: key2, label, type, required: source.required === true });
   }
   return fields;
 }
@@ -1782,8 +1933,8 @@ async function forms(req, env, ctx) {
   if (contentType.indexOf("application/x-www-form-urlencoded") > -1 || contentType.indexOf("multipart/form-data") > -1) {
     try {
       const formData = await req.formData();
-      formData.forEach((value, key) => {
-        body[String(key).slice(0, 60)] = String(value).slice(0, 2e3);
+      formData.forEach((value, key2) => {
+        body[String(key2).slice(0, 60)] = String(value).slice(0, 2e3);
       });
     } catch {
       body = {};
@@ -1882,9 +2033,9 @@ function cleanColumns(raw) {
     const label = String(source.label || source.key || "").trim().slice(0, 60);
     if (!label) continue;
     const type = TYPES.indexOf(String(source.type)) !== -1 ? String(source.type) : "text";
-    const key = String(source.key || label).replace(/\s+/g, "_").toLowerCase().slice(0, 40);
-    if (columns.some((c) => c.key === key)) continue;
-    columns.push({ key, label, type });
+    const key2 = String(source.key || label).replace(/\s+/g, "_").toLowerCase().slice(0, 40);
+    if (columns.some((c) => c.key === key2)) continue;
+    columns.push({ key: key2, label, type });
   }
   return columns;
 }
@@ -1894,8 +2045,8 @@ function cleanRow(columns, raw) {
   for (const column of columns) {
     const value = source[column.key];
     if (column.type === "number") {
-      const num11 = Number(value);
-      data[column.key] = value === "" || value === null || value === void 0 || Number.isNaN(num11) ? null : num11;
+      const num12 = Number(value);
+      data[column.key] = value === "" || value === null || value === void 0 || Number.isNaN(num12) ? null : num12;
     } else if (column.type === "bool") {
       data[column.key] = value === true || value === "true" || value === "on" || value === 1;
     } else {
@@ -2085,14 +2236,14 @@ function fieldsOf(htmlText) {
     const attrs = m[2] || "";
     const nm = attrs.match(/name=["']([^"']+)["']/i);
     if (!nm) continue;
-    const key = String(nm[1]).replace(/[^a-z0-9_]/gi, "").slice(0, 40);
-    if (!key || key === "slug" || key === "action" || seen[key]) continue;
+    const key2 = String(nm[1]).replace(/[^a-z0-9_]/gi, "").slice(0, 40);
+    if (!key2 || key2 === "slug" || key2 === "action" || seen[key2]) continue;
     const typeAttr = (attrs.match(/type=["']([^"']+)["']/i) || [])[1] || (m[1].toLowerCase() === "textarea" ? "long" : "text");
     if (["submit", "button", "hidden", "reset", "checkbox", "radio", "file"].indexOf(String(typeAttr).toLowerCase()) > -1) continue;
-    seen[key] = true;
-    const lower = key.toLowerCase();
+    seen[key2] = true;
+    const lower = key2.toLowerCase();
     const type = lower.indexOf("email") > -1 ? "email" : lower.indexOf("phone") > -1 || lower === "mobile" || lower === "tel" ? "tel" : lower.indexOf("date") > -1 ? "date" : String(typeAttr).toLowerCase() === "number" ? "number" : m[1].toLowerCase() === "textarea" ? "long" : "text";
-    out.push({ key, label: FIELD_LABELS[lower] || key, type, required: /\brequired\b/i.test(attrs) });
+    out.push({ key: key2, label: FIELD_LABELS[lower] || key2, type, required: /\brequired\b/i.test(attrs) });
   }
   return out;
 }
@@ -2220,13 +2371,13 @@ async function vapidJwt(audience, privateJwk, subject) {
   const header = { typ: "JWT", alg: "ES256" };
   const payload = { aud: audience, exp: Math.floor(Date.now() / 1e3) + 12 * 3600, sub: subject };
   const input = b64uEncode(te.encode(JSON.stringify(header))) + "." + b64uEncode(te.encode(JSON.stringify(payload)));
-  const key = await crypto.subtle.importKey("jwk", privateJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te.encode(input));
+  const key2 = await crypto.subtle.importKey("jwk", privateJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key2, te.encode(input));
   return input + "." + b64uEncode(new Uint8Array(sig));
 }
 async function hkdf(ikm, salt, info, length) {
-  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, length * 8);
+  const key2 = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key2, length * 8);
   return new Uint8Array(bits);
 }
 async function encryptPayload(plaintext, p256dh, auth) {
@@ -2349,8 +2500,8 @@ async function push(req, env, ctx) {
   const body = await readJson(req);
   const action = String(body.action || "");
   if (action === "send") {
-    const key = String(req.headers.get("x-push-key") || "");
-    if (!env.PUSH_TRIGGER_KEY || key !== String(env.PUSH_TRIGGER_KEY)) return json({ error: "forbidden" }, 403);
+    const key2 = String(req.headers.get("x-push-key") || "");
+    if (!env.PUSH_TRIGGER_KEY || key2 !== String(env.PUSH_TRIGGER_KEY)) return json({ error: "forbidden" }, 403);
     const result = await sendPushes(env);
     return json({ ok: true, ...result });
   }
@@ -2651,11 +2802,11 @@ async function cfPublish(req, env, ctx) {
   if (!ctx.uid) return json({ error: "sign_in_required" }, 401);
   const ownerAppUid = String(env.OWNER_APP_UID || "").trim();
   if (!ownerAppUid) return json({ error: "owner_not_configured", hint: "OWNER_APP_UID \u0645\u0634 \u0645\u062A\u0638\u0628\u0637 \u0641\u064A \u0627\u0644\u0640worker" }, 503);
-  const ownerEmail3 = String(env.OWNER_EMAIL || "").toLowerCase().trim();
+  const ownerEmail2 = String(env.OWNER_EMAIL || "").toLowerCase().trim();
   const serviceUid = String(env.WORKER_UID || "").trim();
-  if (!ownerEmail3 && !serviceUid) return json({ error: "owner_not_configured", hint: "OWNER_EMAIL \u0648WORKER_UID \u0645\u0634 \u0645\u062A\u0638\u0628\u0637\u064A\u0646" }, 503);
+  if (!ownerEmail2 && !serviceUid) return json({ error: "owner_not_configured", hint: "OWNER_EMAIL \u0648WORKER_UID \u0645\u0634 \u0645\u062A\u0638\u0628\u0637\u064A\u0646" }, 503);
   const caller2 = ctx.user || null;
-  const isOwner = !!caller2 && !!ownerEmail3 && caller2.email === ownerEmail3 && caller2.emailVerified === true;
+  const isOwner = !!caller2 && !!ownerEmail2 && caller2.email === ownerEmail2 && caller2.emailVerified === true;
   const isService = !!caller2 && !!serviceUid && caller2.uid === serviceUid;
   if (!isOwner && !isService) return json({ error: "owner_only", hint: "\u0627\u0644\u0646\u0634\u0631 \u0644\u062D\u0633\u0627\u0628 \u0635\u0627\u062D\u0628 \u0627\u0644\u0645\u0646\u0635\u0629 \u0628\u0633" }, 403);
   const token = String(env.CF_PAGES_TOKEN || env.CLOUDFLARE_API_TOKEN || "").trim();
@@ -2823,8 +2974,8 @@ function redactValue(value, secrets = [], depth = 0) {
   if (Array.isArray(value)) return value.slice(0, 200).map((v) => redactValue(v, secrets, depth + 1));
   if (typeof value === "object") {
     const out = {};
-    for (const key of Object.keys(value).slice(0, 200)) {
-      out[key] = SECRET_KEY.test(key) ? "***" : redactValue(value[key], secrets, depth + 1);
+    for (const key2 of Object.keys(value).slice(0, 200)) {
+      out[key2] = SECRET_KEY.test(key2) ? "***" : redactValue(value[key2], secrets, depth + 1);
     }
     return out;
   }
@@ -2877,7 +3028,7 @@ function renderDeep(value, scope, depth = 0) {
   if (Array.isArray(value)) return value.map((v) => renderDeep(v, scope, depth + 1));
   if (value && typeof value === "object") {
     const out = {};
-    for (const key of Object.keys(value)) out[key] = renderDeep(value[key], scope, depth + 1);
+    for (const key2 of Object.keys(value)) out[key2] = renderDeep(value[key2], scope, depth + 1);
     return out;
   }
   return value;
@@ -2979,22 +3130,22 @@ function withTimeout(promise, ms, message, code) {
 }
 var sleep = (ms) => new Promise((resolve3) => setTimeout(resolve3, ms));
 function clampOutput(value, limit) {
-  let json4;
+  let json5;
   try {
-    json4 = JSON.stringify(value);
+    json5 = JSON.stringify(value);
   } catch {
-    json4 = JSON.stringify({ note: String(value) });
+    json5 = JSON.stringify({ note: String(value) });
   }
-  if (json4 == null) json4 = "null";
-  if (json4.length <= limit) return { value, chars: json4.length, truncated: false };
-  return { value: { truncated: true, preview: json4.slice(0, limit) + "\u2026" }, chars: limit, truncated: true };
+  if (json5 == null) json5 = "null";
+  if (json5.length <= limit) return { value, chars: json5.length, truncated: false };
+  return { value: { truncated: true, preview: json5.slice(0, limit) + "\u2026" }, chars: limit, truncated: true };
 }
 async function runWorkflow(workflow, options = {}) {
   const startedAt2 = Date.now();
   const limits = Object.assign({}, DEFAULT_LIMITS, options.limits || {});
   const registry = Object.assign({}, options.registry || {});
   const env = options.env && typeof options.env === "object" ? options.env : {};
-  const secrets = Object.keys(env).map((key) => env[key]).filter((v) => typeof v === "string");
+  const secrets = Object.keys(env).map((key2) => env[key2]).filter((v) => typeof v === "string");
   const rawFetch = options.fetchImpl || (typeof fetch === "function" ? fetch.bind(null) : null);
   const fetchImpl = rawFetch ? (url, init) => {
     checkUrl(String(url));
@@ -3137,7 +3288,7 @@ async function runWorkflow(workflow, options = {}) {
     const outputValue = outcome.output === void 0 ? payload : outcome.output;
     record.port = String(outcome.port || "out");
     if (outcome.vars && typeof outcome.vars === "object") {
-      for (const key of Object.keys(outcome.vars)) vars[key] = outcome.vars[key];
+      for (const key2 of Object.keys(outcome.vars)) vars[key2] = outcome.vars[key2];
     }
     const clamped = clampOutput(redactValue(outputValue, secrets), limits.maxOutputChars);
     record.output = clamped.value;
@@ -3272,7 +3423,7 @@ async function runWorkflow(workflow, options = {}) {
   run.finished_at = nowISO2();
   run.duration_ms = Date.now() - startedAt2;
   run.output = finalOutput;
-  run.summary = summarize(run);
+  run.summary = summarize2(run);
   return run;
 }
 function samePort(a, b) {
@@ -3281,7 +3432,7 @@ function samePort(a, b) {
   const single = ["out", "main"];
   return single.indexOf(left) > -1 && single.indexOf(right) > -1;
 }
-function summarize(run) {
+function summarize2(run) {
   const total = run.nodes.length;
   const ok2 = run.nodes.filter((node384) => node384.status === "success").length;
   const failed = run.nodes.filter((node384) => node384.status === "failed" || node384.status === "failed_continued").length;
@@ -3367,14 +3518,14 @@ async function httpRequest(ctx) {
   const query = ctx.params.query && typeof ctx.params.query === "object" ? ctx.params.query : null;
   if (query) {
     const u = new URL(url);
-    for (const key of Object.keys(query)) u.searchParams.set(key, String(query[key]));
+    for (const key2 of Object.keys(query)) u.searchParams.set(key2, String(query[key2]));
     url = u.toString();
   }
   const headers = { "Accept": "application/json, text/plain;q=0.9, */*;q=0.5" };
   const given = ctx.params.headers && typeof ctx.params.headers === "object" ? ctx.params.headers : {};
-  for (const key of Object.keys(given)) {
-    if (/^(host|content-length|connection)$/i.test(key)) continue;
-    headers[key] = String(given[key]);
+  for (const key2 of Object.keys(given)) {
+    if (/^(host|content-length|connection)$/i.test(key2)) continue;
+    headers[key2] = String(given[key2]);
   }
   let body;
   if (ctx.params.body != null && method !== "GET" && method !== "HEAD") {
@@ -3791,7 +3942,7 @@ var node = {
   group: "\u0623\u0633\u0627\u0633\u064A",
   name: "\u0627\u0644\u0645\u064F\u0634\u063A\u0650\u0651\u0644",
   icon: "\u26A1",
-  color: "#f59e0b",
+  color: "#111111",
   description: "\u064A\u0628\u062F\u0623 \u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0645\u0633\u0627\u0631: \u064A\u062F\u0648\u064A\u064B\u0627\u060C \u0628\u062C\u062F\u0648\u0644\u0629 \u0632\u0645\u0646\u064A\u0629\u060C \u0623\u0648 \u0639\u0646 \u0637\u0631\u064A\u0642 \u0648\u064A\u0628 \u0647\u0648\u0643.",
   inputs: 0,
   outputs: [{ id: "main", label: "\u0628\u062F\u0627\u064A\u0629" }],
@@ -4537,8 +4688,8 @@ var node6 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var provider = p.provider || "openrouter";
-    var key = readKey(ctx, p.keyName || "aiKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "aiKey") + ")");
+    var key2 = readKey(ctx, p.keyName || "aiKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "aiKey") + ")");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var prompt = template(p.prompt == null ? "{{input}}" : p.prompt, scope);
     var system = p.system ? template(p.system, scope) : "";
@@ -4549,7 +4700,7 @@ var node6 = {
       req = {
         url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key2 },
         body: JSON.stringify({
           systemInstruction: system ? { parts: [{ text: system }] } : void 0,
           contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -4567,7 +4718,7 @@ var node6 = {
       req = {
         url: endpoint,
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
         body: JSON.stringify({ model, messages, temperature: num2(p.temperature, 0.3), max_tokens: num2(p.maxTokens, 800) })
       };
     }
@@ -4588,7 +4739,7 @@ var node6 = {
       provider,
       model: body.model || model,
       usage: body.usage || body.usageMetadata || null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     };
     if (!data.text) return fail("\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644", data);
     return ok(data);
@@ -4618,7 +4769,7 @@ var node7 = {
   group: "\u062A\u062D\u0643\u0645 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u0631",
   name: "\u062A\u0623\u062E\u064A\u0631",
   icon: "\u23F3",
-  color: "#eab308",
+  color: "#fff",
   description: "\u064A\u0633\u062A\u0646\u0649 \u0645\u062F\u0629 \u0642\u0628\u0644 \u0645\u0627 \u064A\u0643\u0645\u0651\u0644\u060C \u0623\u0648 \u0644\u062D\u062F \u0648\u0642\u062A \u0645\u062D\u062F\u062F \u0641\u064A \u0627\u0644\u064A\u0648\u0645.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0628\u0639\u062F \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631" }],
@@ -4882,12 +5033,12 @@ var node9 = {
       return ok({ result: deep, count: Object.keys(deep).length, mode });
     }
     if (mode === "byKey") {
-      var key = p.key || "id";
+      var key2 = p.key || "id";
       var map = /* @__PURE__ */ new Map();
       values.forEach(function(v) {
         (Array.isArray(v) ? v : [v]).forEach(function(row) {
           if (!isObj(row)) return;
-          var k = row[key];
+          var k = row[key2];
           if (k === void 0 || k === null) return;
           var kk = String(k);
           if (!map.has(kk)) map.set(kk, row);
@@ -5064,11 +5215,11 @@ var node11 = {
     return ok({ sent: true, status: res.status, response: parseJson(res.text).value, signed: !!secret2, secretMasked: secret2 ? maskSecret(secret2) : null });
   }
 };
-async function hmac(text2, key) {
+async function hmac(text2, key2) {
   try {
     if (typeof crypto === "undefined" || !crypto.subtle) return "";
     var enc2 = new TextEncoder();
-    var k = await crypto.subtle.importKey("raw", enc2.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    var k = await crypto.subtle.importKey("raw", enc2.encode(key2), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     var sig = await crypto.subtle.sign("HMAC", k, enc2.encode(text2));
     return Array.from(new Uint8Array(sig)).map(function(b) {
       return b.toString(16).padStart(2, "0");
@@ -5586,8 +5737,8 @@ var node20 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "anthropicKey"] || secrets.anthropicKey || secrets.aiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Anthropic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: anthropicKey)");
+    var key2 = secrets[p.keyName || "anthropicKey"] || secrets.anthropicKey || secrets.aiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Anthropic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: anthropicKey)");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var body = {
       model: String(p.model || "claude-sonnet-4-20250514"),
@@ -5599,7 +5750,7 @@ var node20 = {
     if (p.system) body.system = template(p.system, scope);
     var res = await httpCall(ctx, { url: "https://api.anthropic.com/v1/messages", method: "POST", headers: {
       "Content-Type": "application/json",
-      "x-api-key": key,
+      "x-api-key": key2,
       "anthropic-version": "2023-06-01",
       "anthropic-dangerous-direct-browser-access": "true"
     }, body: JSON.stringify(body), timeoutMs: 6e4 });
@@ -5613,7 +5764,7 @@ var node20 = {
       return c.text || "";
     }).join("").trim();
     if (!text2) return fail("\u0631\u062F \u0641\u0627\u0636\u064A \u0645\u0646 \u0627\u0644\u0645\u0648\u062F\u064A\u0644");
-    return ok({ text: scrub(text2, secrets), model: out && out.model || body.model, usage: out && out.usage || null, keyMasked: maskSecret(key) });
+    return ok({ text: scrub(text2, secrets), model: out && out.model || body.model, usage: out && out.usage || null, keyMasked: maskSecret(key2) });
   }
 };
 var anthropic_default = node20;
@@ -5668,31 +5819,31 @@ var node21 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "openaiKey"] || secrets.openaiKey || secrets.aiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "openaiKey") + ")");
+    var key2 = secrets[p.keyName || "openaiKey"] || secrets.openaiKey || secrets.aiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "openaiKey") + ")");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var text2 = template(p.text, scope);
     if (!String(text2 || "").trim()) return fail("\u0627\u0644\u0646\u0635 \u0641\u0627\u0636\u064A");
-    var v1 = await embed(ctx, p, key, text2);
+    var v1 = await embed(ctx, p, key2, text2);
     if (v1.error) return fail(scrub(v1.error, secrets));
-    var data = { vector: v1.vector, dimensions: v1.vector.length, model: v1.model, keyMasked: maskSecret(key) };
+    var data = { vector: v1.vector, dimensions: v1.vector.length, model: v1.model, keyMasked: maskSecret(key2) };
     if (p.compareTo) {
       var other = template(p.compareTo, scope);
-      var v2 = await embed(ctx, p, key, other);
+      var v2 = await embed(ctx, p, key2, other);
       if (v2.error) return fail(scrub(v2.error, secrets));
       data.similarity = cosine(v1.vector, v2.vector);
     }
     return ok(data);
   }
 };
-async function embed(ctx, p, key, text2) {
+async function embed(ctx, p, key2, text2) {
   var provider = p.provider || "openai";
   var model = String(p.model || "text-embedding-3-small");
   var req;
   if (provider === "gemini") {
     req = {
       url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":embedContent",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key2 },
       body: JSON.stringify({ content: { parts: [{ text: String(text2) }] } })
     };
   } else {
@@ -5700,7 +5851,7 @@ async function embed(ctx, p, key, text2) {
     if (!endpoint) return { error: "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API \u0645\u0637\u0644\u0648\u0628 \u0644\u0644\u0645\u0632\u0648\u062F \u0627\u0644\u0645\u062E\u0635\u0635" };
     req = {
       url: endpoint,
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify({ model, input: String(text2) })
     };
   }
@@ -5772,8 +5923,8 @@ var node22 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "aiKey"] || secrets.aiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "aiKey") + ")");
+    var key2 = secrets[p.keyName || "aiKey"] || secrets.aiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + (p.keyName || "aiKey") + ")");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var task = template(p.task, scope);
     var endpoint = endpointOf(p);
@@ -5791,13 +5942,13 @@ var node22 = {
     var steps = [];
     var maxSteps = Math.max(1, Number(p.maxSteps) || 4);
     for (var i = 0; i < maxSteps; i++) {
-      var call3 = await chat(ctx, endpoint, key, p, messages);
+      var call3 = await chat(ctx, endpoint, key2, p, messages);
       if (call3.error) return fail(scrub(call3.error, secrets));
       var content = call3.text;
       var decision = readDecision(content);
       if (!decision || decision.action === "final") {
         steps.push({ step: i + 1, action: "final" });
-        return ok({ text: scrub(decision && decision.answer || content, secrets), steps, usedSteps: i + 1, model: call3.model, keyMasked: maskSecret(key) });
+        return ok({ text: scrub(decision && decision.answer || content, secrets), steps, usedSteps: i + 1, model: call3.model, keyMasked: maskSecret(key2) });
       }
       if (decision.action === "http" && p.allowHttp !== false) {
         var url = String(decision.url || "");
@@ -5834,12 +5985,12 @@ function endpointOf(p) {
   if (p.provider === "openai") return "https://api.openai.com/v1/chat/completions";
   return "https://openrouter.ai/api/v1/chat/completions";
 }
-async function chat(ctx, endpoint, key, p, messages) {
+async function chat(ctx, endpoint, key2, p, messages) {
   var body = { model: p.model || "openai/gpt-4o-mini", messages, temperature: 0.2, max_tokens: 800 };
   var res = await httpCall(ctx, {
     url: endpoint,
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
     body: JSON.stringify(body),
     timeoutMs: Number(p.timeoutMs) || 6e4
   });
@@ -6070,7 +6221,7 @@ var node23 = {
     var sheetTitle = String(p.sheetTitle || "Sheet1");
     var rowNumber = Number(p.rowNumber);
     if (!rowNumber || rowNumber < 1) return fail("\u0631\u0642\u0645 \u0627\u0644\u0635\u0641 \u0645\u0637\u0644\u0648\u0628 \u2014 \u0627\u0644\u0635\u0641 \u0627\u0644\u0623\u0648\u0644 = 1");
-    var count = Math.max(1, Number(p.rowsCount) || 1);
+    var count2 = Math.max(1, Number(p.rowsCount) || 1);
     var metaRes = await httpCall(ctx, {
       url: API2 + encodeURIComponent(id) + "?fields=sheets.properties",
       method: "GET",
@@ -6099,13 +6250,13 @@ var node23 = {
         sheetId: target.sheetId,
         dimension: "ROWS",
         startIndex: rowNumber - 1,
-        endIndex: rowNumber - 1 + count
+        endIndex: rowNumber - 1 + count2
       } } }] })
     });
     if (delRes.error) return fail(scrub(delRes.error, secrets));
     var delBody = parseJson(delRes.text).value;
     if (!delRes.ok) return sheetError(delRes, delBody, secrets);
-    return ok({ mode: "delete", deleted: count, sheet: target.title, startRow: rowNumber, keyMasked: maskSecret(token) });
+    return ok({ mode: "delete", deleted: count2, sheet: target.title, startRow: rowNumber, keyMasked: maskSecret(token) });
   }
 };
 var sheets_default = node23;
@@ -8835,7 +8986,7 @@ var node39 = {
   group: "\u0625\u0646\u062A\u0627\u062C\u064A\u0629",
   name: "Google Slides",
   icon: "\u{1F4FD}\uFE0F",
-  color: "#f4b400",
+  color: "#111111",
   description: "\u064A\u0646\u0634\u0626 \u0639\u0631\u0636 Google Slides \u0623\u0648 \u064A\u0636\u064A\u0641 \u0633\u0644\u0627\u064A\u062F \u0628\u0639\u0646\u0648\u0627\u0646 \u0648\u0646\u0635.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -9437,11 +9588,11 @@ var node44 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = pick(secrets, [p.keyName || "trelloKey", "trelloKey"]);
+    var key2 = pick(secrets, [p.keyName || "trelloKey", "trelloKey"]);
     var token = pick(secrets, [p.tokenName || "trelloToken", "trelloToken"]);
-    if (!key || !token) return fail("\u0645\u0641\u0627\u062A\u064A\u062D Trello \u0646\u0627\u0642\u0635\u0629 \u2014 \u0636\u064A\u0641 trelloKey \u0648trelloToken \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629");
+    if (!key2 || !token) return fail("\u0645\u0641\u0627\u062A\u064A\u062D Trello \u0646\u0627\u0642\u0635\u0629 \u2014 \u0636\u064A\u0641 trelloKey \u0648trelloToken \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
-    var authQs = "key=" + encodeURIComponent(key) + "&token=" + encodeURIComponent(token);
+    var authQs = "key=" + encodeURIComponent(key2) + "&token=" + encodeURIComponent(token);
     var mode = p.mode || "card";
     if (mode === "card") {
       var listId = template(p.listId, scope).trim();
@@ -9458,7 +9609,7 @@ var node44 = {
         id: body && body.id || null,
         name,
         url: body && body.shortUrl || body && body.url || null,
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     if (mode === "move") {
@@ -9473,7 +9624,7 @@ var node44 = {
       if (mres.error) return fail(netError(scrub(mres.error, secrets), "Trello"));
       var mbody = parseJson(mres.text).value;
       if (!mres.ok) return apiError2("Trello", mres, mbody, secrets, HINTS8);
-      return ok({ moved: true, id: cardId, to: target, name: mbody && mbody.name || "", keyMasked: maskSecret(key) });
+      return ok({ moved: true, id: cardId, to: target, name: mbody && mbody.name || "", keyMasked: maskSecret(key2) });
     }
     var lid = template(p.listId, scope).trim();
     if (!lid) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0645\u0637\u0644\u0648\u0628");
@@ -9779,11 +9930,11 @@ var node47 = {
     var headers = { Authorization: "Basic " + basic, "Content-Type": "application/json", Accept: "application/json" };
     var mode = p.mode || "create";
     if (mode === "create") {
-      var key = template(p.projectKey, scope).trim();
+      var key2 = template(p.projectKey, scope).trim();
       var summary = template(p.summary, scope).trim();
-      if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0645\u0637\u0644\u0648\u0628");
+      if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0645\u0637\u0644\u0648\u0628");
       if (!summary) return fail("\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0645\u0637\u0644\u0648\u0628");
-      var fields = { project: { key }, summary, issuetype: { name: template(p.issueType || "Task", scope).trim() || "Task" } };
+      var fields = { project: { key: key2 }, summary, issuetype: { name: template(p.issueType || "Task", scope).trim() || "Task" } };
       var desc = template(p.description || "", scope);
       if (String(desc).trim()) fields.description = adf(desc);
       var res = await httpCall(ctx, {
@@ -10968,28 +11119,28 @@ var node57 = {
     var token = pick(secrets, [keyName, "figmaToken"]);
     if (!token) return fail("\u062A\u0648\u0643\u0646 Figma \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
-    var key = template(p.fileKey, scope).trim();
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0644\u0641 \u0645\u0637\u0644\u0648\u0628");
+    var key2 = template(p.fileKey, scope).trim();
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0644\u0641 \u0645\u0637\u0644\u0648\u0628");
     var headers = { "X-Figma-Token": token, "Content-Type": "application/json" };
     var mode = p.mode || "file";
     if (mode === "file") {
-      var res = await httpCall(ctx, { url: API24 + "/files/" + encodeURIComponent(key) + "?depth=1", method: "GET", headers, timeoutMs: 3e4 });
+      var res = await httpCall(ctx, { url: API24 + "/files/" + encodeURIComponent(key2) + "?depth=1", method: "GET", headers, timeoutMs: 3e4 });
       if (res.error) return fail(netError(scrub(res.error, secrets), "Figma"));
       var body = parseJson(res.text).value;
       if (!res.ok) return apiError2("Figma", res, body, secrets, HINTS19);
       return ok({
-        fileKey: key,
+        fileKey: key2,
         name: body && body.name || "",
         lastModified: body && body.lastModified || "",
         version: body && body.version || "",
         pages: (body && body.document && body.document.children || []).map(function(c) {
           return { id: c.id, name: c.name };
         }),
-        url: "https://www.figma.com/file/" + key
+        url: "https://www.figma.com/file/" + key2
       });
     }
     if (mode === "comments") {
-      var cres = await httpCall(ctx, { url: API24 + "/files/" + encodeURIComponent(key) + "/comments", method: "GET", headers, timeoutMs: 3e4 });
+      var cres = await httpCall(ctx, { url: API24 + "/files/" + encodeURIComponent(key2) + "/comments", method: "GET", headers, timeoutMs: 3e4 });
       if (cres.error) return fail(netError(scrub(cres.error, secrets), "Figma"));
       var cbody = parseJson(cres.text).value;
       if (!cres.ok) return apiError2("Figma", cres, cbody, secrets, HINTS19);
@@ -11005,7 +11156,7 @@ var node57 = {
       var nodeId = template(p.nodeId || "", scope).trim();
       if (nodeId) payload.client_meta = { node_id: nodeId };
       var ares = await httpCall(ctx, {
-        url: API24 + "/files/" + encodeURIComponent(key) + "/comments",
+        url: API24 + "/files/" + encodeURIComponent(key2) + "/comments",
         method: "POST",
         headers,
         body: JSON.stringify(payload),
@@ -11014,12 +11165,12 @@ var node57 = {
       if (ares.error) return fail(netError(scrub(ares.error, secrets), "Figma"));
       var abody = parseJson(ares.text).value;
       if (!ares.ok) return apiError2("Figma", ares, abody, secrets, HINTS19);
-      return ok({ commented: true, id: abody && abody.id || null, url: "https://www.figma.com/file/" + key, keyMasked: maskSecret(token) });
+      return ok({ commented: true, id: abody && abody.id || null, url: "https://www.figma.com/file/" + key2, keyMasked: maskSecret(token) });
     }
     var ids = template(p.nodeId || "", scope).trim();
     if (!ids) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0639\u0646\u0635\u0631 \u0645\u0637\u0644\u0648\u0628 \u0644\u0644\u062A\u0635\u062F\u064A\u0631");
     var fmt = p.format || "png";
-    var eres = await httpCall(ctx, { url: API24 + "/images/" + encodeURIComponent(key) + "?ids=" + encodeURIComponent(ids) + "&format=" + encodeURIComponent(fmt) + "&scale=" + num3(p.scale, 2), method: "GET", headers, timeoutMs: 6e4 });
+    var eres = await httpCall(ctx, { url: API24 + "/images/" + encodeURIComponent(key2) + "?ids=" + encodeURIComponent(ids) + "&format=" + encodeURIComponent(fmt) + "&scale=" + num3(p.scale, 2), method: "GET", headers, timeoutMs: 6e4 });
     if (eres.error) return fail(netError(scrub(eres.error, secrets), "Figma"));
     var ebody = parseJson(eres.text).value;
     if (!eres.ok) return apiError2("Figma", eres, ebody, secrets, HINTS19);
@@ -11156,7 +11307,7 @@ var node59 = {
   group: "\u0625\u0646\u062A\u0627\u062C\u064A\u0629",
   name: "Miro",
   icon: "\u{1F9E0}",
-  color: "#ffd02f",
+  color: "#111111",
   description: "\u064A\u0636\u064A\u0641 \u0633\u062A\u064A\u0643\u064A \u0646\u0648\u062A\u060C \u064A\u0639\u0645\u0644 \u0628\u0648\u0631\u062F\u060C \u0623\u0648 \u064A\u0642\u0631\u0623 \u0639\u0646\u0627\u0635\u0631 \u0627\u0644\u0628\u0648\u0631\u062F.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -11554,23 +11705,23 @@ var MEM = {};
 function hasStore() {
   return typeof localStorage !== "undefined" && localStorage;
 }
-function readList(key) {
+function readList(key2) {
   try {
-    var raw = hasStore() ? localStorage.getItem(key) : MEM[key] || "";
+    var raw = hasStore() ? localStorage.getItem(key2) : MEM[key2] || "";
     var parsed = JSON.parse(raw || "[]");
     return Array.isArray(parsed) ? parsed : [];
   } catch (error) {
     return [];
   }
 }
-function writeList(key, list, max) {
+function writeList(key2, list, max) {
   var text2 = JSON.stringify(list.slice(0, max || 500));
   try {
     if (hasStore()) {
-      localStorage.setItem(key, text2);
+      localStorage.setItem(key2, text2);
       return true;
     }
-    MEM[key] = text2;
+    MEM[key2] = text2;
     return true;
   } catch (error) {
     return false;
@@ -12311,14 +12462,14 @@ tool(
   function(p) {
     var from = parseDate(p.from), to = parseDate(p.to) || /* @__PURE__ */ new Date();
     if (!from) return fail("\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0623\u0648\u0644 \u0645\u0634 \u0645\u0641\u0647\u0648\u0645");
-    var count = 0, cur = new Date(from.getTime());
+    var count2 = 0, cur = new Date(from.getTime());
     var step = to >= from ? 1 : -1;
     while (step > 0 && cur < to || step < 0 && cur > to) {
       var day = cur.getDay();
-      if (day !== 5 && day !== 6) count += 1;
+      if (day !== 5 && day !== 6) count2 += 1;
       cur.setDate(cur.getDate() + step);
     }
-    return ok({ days: count, text: count + " \u064A\u0648\u0645 \u0634\u063A\u0644" });
+    return ok({ days: count2, text: count2 + " \u064A\u0648\u0645 \u0634\u063A\u0644" });
   }
 );
 tool(
@@ -12605,9 +12756,9 @@ tool(
     if (!Array.isArray(rows)) return fail("\u0645\u062D\u062A\u0627\u062C \u0642\u0627\u064A\u0645\u0629 \u0643\u0627\u0626\u0646\u0627\u062A");
     var groups = {};
     rows.forEach(function(r) {
-      var key = toText2(get(r, String(p.field || ""), "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F"));
-      if (!groups[key]) groups[key] = [];
-      groups[key].push(r);
+      var key2 = toText2(get(r, String(p.field || ""), "\u063A\u064A\u0631 \u0645\u062D\u062F\u062F"));
+      if (!groups[key2]) groups[key2] = [];
+      groups[key2].push(r);
     });
     var summary = Object.keys(groups).map(function(k) {
       return k + " (" + groups[k].length + ")";
@@ -14589,8 +14740,8 @@ tool4(
     String(p.rows || "").split(/\n/).filter(Boolean).forEach(function(l) {
       var a = l.split(/[:،,]/);
       var amount = num7(a[1]), days = num7(a[2]);
-      var key = days <= 30 ? "\u0660-\u0663\u0660" : days <= 60 ? "\u0663\u0661-\u0666\u0660" : days <= 90 ? "\u0666\u0661-\u0669\u0660" : "\u0623\u0643\u062A\u0631 \u0645\u0646 \u0669\u0660";
-      buckets[key] += amount;
+      var key2 = days <= 30 ? "\u0660-\u0663\u0660" : days <= 60 ? "\u0663\u0661-\u0666\u0660" : days <= 90 ? "\u0666\u0661-\u0669\u0660" : "\u0623\u0643\u062A\u0631 \u0645\u0646 \u0669\u0660";
+      buckets[key2] += amount;
     });
     return ok({ buckets, text: Object.keys(buckets).map(function(k) {
       return k + ": " + money4(buckets[k]);
@@ -14847,9 +14998,9 @@ tool4(
       if (left <= 0) return;
       var a = l.split(/[:،,]/);
       var q = num7(a[0]), price = num7(a[1]);
-      var take = Math.min(q, left);
-      value += take * price;
-      left -= take;
+      var take2 = Math.min(q, left);
+      value += take2 * price;
+      left -= take2;
     });
     return ok({ value: r23(value), uncovered: r23(Math.max(0, left)), text: "\u0642\u064A\u0645\u0629 \u0627\u0644\u0645\u062E\u0632\u0648\u0646 " + money4(value) + (left > 0 ? " \xB7 " + money4(left) + " \u0648\u062D\u062F\u0629 \u0645\u0646 \u063A\u064A\u0631 \u062F\u0641\u0639\u0629" : "") });
   }
@@ -14962,12 +15113,12 @@ tool4(
     if (isNaN(base2.getTime())) base2 = /* @__PURE__ */ new Date();
     var y = base2.getFullYear(), m = base2.getMonth();
     var days = new Date(y, m + 1, 0).getDate();
-    var count = 0;
+    var count2 = 0;
     for (var d = 1; d <= days; d += 1) {
       var day = new Date(y, m, d).getDay();
-      if (day !== 5 && day !== 6) count += 1;
+      if (day !== 5 && day !== 6) count2 += 1;
     }
-    return ok({ days: count, text: count + " \u064A\u0648\u0645 \u0639\u0645\u0644" });
+    return ok({ days: count2, text: count2 + " \u064A\u0648\u0645 \u0639\u0645\u0644" });
   }
 );
 tool4(
@@ -15633,8 +15784,8 @@ tool5(
       var a = l.split(/[:،,]/);
       map[String(a[0] || "").trim()] = String(a[1] || "").trim();
     });
-    var key = String(p.value || "").trim();
-    return ok({ text: map[key] !== void 0 ? map[key] : key, matched: map[key] !== void 0 });
+    var key2 = String(p.value || "").trim();
+    return ok({ text: map[key2] !== void 0 ? map[key2] : key2, matched: map[key2] !== void 0 });
   }
 );
 tool5(
@@ -15678,9 +15829,9 @@ tool5(
   ],
   function(p) {
     var sides = Math.max(2, Math.round(num8(p.sides) || 6));
-    var count = Math.max(1, Math.min(20, Math.round(num8(p.count) || 1)));
+    var count2 = Math.max(1, Math.min(20, Math.round(num8(p.count) || 1)));
     var out = [];
-    for (var i = 0; i < count; i += 1) out.push(1 + Math.floor(Math.random() * sides));
+    for (var i = 0; i < count2; i += 1) out.push(1 + Math.floor(Math.random() * sides));
     return ok({ items: out, total: out.reduce(function(s, n) {
       return s + n;
     }, 0), text: out.join(" \xB7 ") });
@@ -16293,8 +16444,8 @@ tool6(
     help: "\u0623\u0631\u0642\u0627\u0645 \u0645\u0641\u0635\u0648\u0644\u0629 \u0628\u0641\u0627\u0635\u0644\u0629 \u0623\u0648 \u0633\u0637\u0631"
   }],
   function(p) {
-    var list = String(p.values || "").split(/[\s,;\n]+/).map(num9).filter(function(n, i, arr) {
-      return !isNaN(n) && String(p.values).length > 0 && arr.length > 0;
+    var list = String(p.values || "").split(/[\s,;\n]+/).map(num9).filter(function(n, i, arr2) {
+      return !isNaN(n) && String(p.values).length > 0 && arr2.length > 0;
     });
     list = String(p.values || "").split(/[\s,;\n]+/).map(function(v) {
       return v.trim();
@@ -16426,13 +16577,13 @@ function tafqeet(n) {
   var out = [];
   var rest = n;
   groups.forEach(function(g) {
-    var count = Math.floor(rest / g.div);
-    if (!count) return;
+    var count2 = Math.floor(rest / g.div);
+    if (!count2) return;
     rest = rest % g.div;
-    if (count === 1) out.push(g.one);
-    else if (count === 2) out.push(g.two);
-    else if (count <= 10) out.push(under1000(count) + " " + g.few);
-    else out.push(under1000(count) + " " + g.one);
+    if (count2 === 1) out.push(g.one);
+    else if (count2 === 2) out.push(g.two);
+    else if (count2 <= 10) out.push(under1000(count2) + " " + g.few);
+    else out.push(under1000(count2) + " " + g.one);
   });
   if (rest) out.push(under1000(rest));
   return out.join(" \u0648");
@@ -16977,9 +17128,9 @@ tool6(
   "\u0628\u064A\u0648\u0644\u0651\u062F \u0645\u0639\u0631\u0651\u0641 \u0641\u0631\u064A\u062F \u0623\u0648 \u0623\u0643\u062A\u0631.",
   [{ key: "count", label: "\u0627\u0644\u0639\u062F\u062F", type: "number", required: false, default: 1 }],
   function(p) {
-    var count = Math.max(1, Math.min(50, Math.round(num9(p.count) || 1)));
+    var count2 = Math.max(1, Math.min(50, Math.round(num9(p.count) || 1)));
     var ids = [];
-    for (var i = 0; i < count; i += 1) {
+    for (var i = 0; i < count2; i += 1) {
       ids.push("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(c) {
         var r = Math.random() * 16 | 0;
         return (c === "x" ? r : r & 3 | 8).toString(16);
@@ -17016,9 +17167,9 @@ tool6(
     var seen = {};
     var out = [];
     list.forEach(function(item) {
-      var key = toText2(item);
-      if (seen[key]) return;
-      seen[key] = true;
+      var key2 = toText2(item);
+      if (seen[key2]) return;
+      seen[key2] = true;
       out.push(item);
     });
     return ok({ items: out, removed: list.length - out.length, text: out.length + " \u0639\u0646\u0635\u0631 \u0628\u0639\u062F \u0634\u064A\u0644 " + (list.length - out.length) });
@@ -17142,8 +17293,8 @@ var node61 = {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
     var keyName = p.keyName || (p.mode === "graph" ? "msToken" : "teamsWebhook");
-    var key = secrets[keyName] || secrets.teamsWebhook || secrets.msToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Teams \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || secrets.teamsWebhook || secrets.msToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Teams \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var text2 = template(p.text, { input: ctx.input, vars: ctx.vars || {}, params: p });
     if (!String(text2 || "").trim()) return fail("\u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A\u0629");
     var req;
@@ -17151,17 +17302,17 @@ var node61 = {
       if (!p.teamId || !p.channelId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0641\u0631\u064A\u0642 \u0648\u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
       req = {
         url: "https://graph.microsoft.com/v1.0/teams/" + encodeURIComponent(p.teamId) + "/channels/" + encodeURIComponent(p.channelId) + "/messages",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
         body: JSON.stringify({ body: { contentType: "text", content: String(text2) } })
       };
     } else {
-      req = { url: key, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: String(text2) }) };
+      req = { url: key2, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: String(text2) }) };
     }
     var res = await httpCall(ctx, { url: req.url, method: "POST", headers: req.headers, body: req.body, timeoutMs: 2e4 });
     if (res.error) return fail(scrub(res.error, secrets));
     if (!res.ok) return fail(scrub("Teams \u0631\u0641\u0636 \u0627\u0644\u0631\u0633\u0627\u0644\u0629: " + String(res.text || res.status).slice(0, 180), secrets));
     var body = parseJson(res.text).value;
-    return ok({ sent: true, mode: p.mode || "webhook", id: body && body.id || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, mode: p.mode || "webhook", id: body && body.id || null, keyMasked: maskSecret(key2) });
   }
 };
 var teams_default = node61;
@@ -17467,8 +17618,8 @@ var node67 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "freshdeskKey"] || secrets.freshdeskKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Freshdesk \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (freshdeskKey)");
+    var key2 = secrets[p.keyName || "freshdeskKey"] || secrets.freshdeskKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Freshdesk \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (freshdeskKey)");
     if (!p.domain || !p.email) return fail("\u0627\u0644\u0646\u0637\u0627\u0642 \u0648\u0625\u064A\u0645\u064A\u0644 \u0635\u0627\u062D\u0628 \u0627\u0644\u0637\u0644\u0628 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var body = {
@@ -17478,7 +17629,7 @@ var node67 = {
       priority: Number(p.priority) || 2,
       status: 2
     };
-    var auth = "Basic " + b643(key + ":X");
+    var auth = "Basic " + b643(key2 + ":X");
     var res = await httpCall(ctx, {
       url: "https://" + p.domain + ".freshdesk.com/api/v2/tickets",
       method: "POST",
@@ -17489,7 +17640,7 @@ var node67 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Freshdesk \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.message || out.description) || "HTTP " + res.status), secrets));
-    return ok({ ticketId: out && out.id || null, status: out && out.status || null, keyMasked: maskSecret(key) });
+    return ok({ ticketId: out && out.id || null, status: out && out.status || null, keyMasked: maskSecret(key2) });
   }
 };
 function b643(s) {
@@ -17589,8 +17740,8 @@ var node69 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "sendgridKey"] || secrets.sendgridKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D SendGrid \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sendgridKey)");
+    var key2 = secrets[p.keyName || "sendgridKey"] || secrets.sendgridKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D SendGrid \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sendgridKey)");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     if (!p.from || !p.to) return fail("\u0627\u0644\u0645\u0631\u0633\u0644 \u0648\u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var content = template(p.body, scope);
@@ -17603,7 +17754,7 @@ var node69 = {
     var res = await httpCall(ctx, {
       url: "https://api.sendgrid.com/v3/mail/send",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 3e4
     });
@@ -17617,7 +17768,7 @@ var node69 = {
       }
       return fail(scrub("SendGrid \u0631\u0641\u0636 \u0627\u0644\u0625\u0631\u0633\u0627\u0644: " + String(msg || res.status).slice(0, 180), secrets));
     }
-    return ok({ sent: true, status: res.status, keyMasked: maskSecret(key) });
+    return ok({ sent: true, status: res.status, keyMasked: maskSecret(key2) });
   }
 };
 var sendgrid_default = node69;
@@ -17628,7 +17779,7 @@ var node70 = {
   group: "\u062A\u0648\u0627\u0635\u0644",
   name: "Postmark",
   icon: "\u{1F4EE}",
-  color: "#FFCD00",
+  color: "#111111",
   description: "\u064A\u0628\u0639\u062A \u0625\u064A\u0645\u064A\u0644 \u0639\u0628\u0631 Postmark.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -17648,8 +17799,8 @@ var node70 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "postmarkToken"] || secrets.postmarkToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Postmark \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (postmarkToken)");
+    var key2 = secrets[p.keyName || "postmarkToken"] || secrets.postmarkToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Postmark \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (postmarkToken)");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     if (!p.from || !p.to) return fail("\u0627\u0644\u0645\u0631\u0633\u0644 \u0648\u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var body = {
@@ -17663,14 +17814,14 @@ var node70 = {
     var res = await httpCall(ctx, {
       url: "https://api.postmarkapp.com/email",
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", "X-Postmark-Server-Token": key },
+      headers: { "Content-Type": "application/json", Accept: "application/json", "X-Postmark-Server-Token": key2 },
       body: JSON.stringify(body),
       timeoutMs: 3e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Postmark \u0631\u0641\u0636 \u0627\u0644\u0625\u0631\u0633\u0627\u0644: " + (out && out.Message || "HTTP " + res.status), secrets));
-    return ok({ sent: true, messageId: out && out.MessageID || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, messageId: out && out.MessageID || null, keyMasked: maskSecret(key2) });
   }
 };
 var postmark_default = node70;
@@ -17699,12 +17850,12 @@ var node71 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "vonageKey"] || secrets.vonageKey || "";
+    var key2 = secrets[p.keyName || "vonageKey"] || secrets.vonageKey || "";
     var secret2 = secrets[p.secretName || "vonageSecret"] || secrets.vonageSecret || "";
-    if (!key || !secret2) return fail("\u0645\u0641\u062A\u0627\u062D Vonage \u0648\u0633\u0631\u0647 \u0645\u0637\u0644\u0648\u0628\u064A\u0646 \u2014 \u0636\u064A\u0641\u0647\u0645 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vonageKey / vonageSecret)");
+    if (!key2 || !secret2) return fail("\u0645\u0641\u062A\u0627\u062D Vonage \u0648\u0633\u0631\u0647 \u0645\u0637\u0644\u0648\u0628\u064A\u0646 \u2014 \u0636\u064A\u0641\u0647\u0645 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vonageKey / vonageSecret)");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var body = new URLSearchParams({
-      api_key: key,
+      api_key: key2,
       api_secret: secret2,
       from: template(p.from, scope),
       to: template(p.to, scope),
@@ -17723,7 +17874,7 @@ var node71 = {
     if (!res.ok || msg && msg.status && String(msg.status) !== "0") {
       return fail(scrub("Vonage \u0631\u0641\u0636 \u0627\u0644\u0631\u0633\u0627\u0644\u0629: " + (msg && msg["error-text"] || "HTTP " + res.status), secrets));
     }
-    return ok({ sent: true, messageId: msg && msg["message-id"] || null, status: msg && msg.status || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, messageId: msg && msg["message-id"] || null, status: msg && msg.status || null, keyMasked: maskSecret(key2) });
   }
 };
 var vonage_default = node71;
@@ -17751,8 +17902,8 @@ var node72 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "messagebirdKey"] || secrets.messagebirdKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D MessageBird \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (messagebirdKey)");
+    var key2 = secrets[p.keyName || "messagebirdKey"] || secrets.messagebirdKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D MessageBird \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (messagebirdKey)");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var body = new URLSearchParams({
       originator: template(p.originator, scope),
@@ -17764,14 +17915,14 @@ var node72 = {
     var res = await httpCall(ctx, {
       url: "https://rest.messagebird.com/messages",
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "AccessKey " + key },
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "AccessKey " + key2 },
       body,
       timeoutMs: 25e3
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("MessageBird \u0631\u0641\u0636 \u0627\u0644\u0631\u0633\u0627\u0644\u0629: " + (out && out.errors && out.errors[0] && out.errors[0].description || "HTTP " + res.status), secrets));
-    return ok({ sent: true, id: out && out.id || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, id: out && out.id || null, keyMasked: maskSecret(key2) });
   }
 };
 var messagebird_default = node72;
@@ -17800,8 +17951,8 @@ var node73 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "infobipKey"] || secrets.infobipKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Infobip \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (infobipKey)");
+    var key2 = secrets[p.keyName || "infobipKey"] || secrets.infobipKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Infobip \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (infobipKey)");
     if (!p.baseUrl) return fail("\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0640 API \u0645\u0637\u0644\u0648\u0628 (xxxxx.api.infobip.com)");
     var base2 = String(p.baseUrl).replace(/^https?:\/\//, "").replace(/\/+$/, "");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
@@ -17815,7 +17966,7 @@ var node73 = {
     var res = await httpCall(ctx, {
       url: "https://" + base2 + "/sms/2/text/advanced",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "App " + key },
+      headers: { "Content-Type": "application/json", Authorization: "App " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 25e3
     });
@@ -17823,7 +17974,7 @@ var node73 = {
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Infobip \u0631\u0641\u0636 \u0627\u0644\u0631\u0633\u0627\u0644\u0629: " + (out && out.requestError && out.requestError.serviceException && out.requestError.serviceException.text || "HTTP " + res.status), secrets));
     var m = out && out.messages && out.messages[0];
-    return ok({ sent: true, messageId: m && m.messageId || null, status: m && m.status && m.status.name || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, messageId: m && m.messageId || null, status: m && m.status && m.status.name || null, keyMasked: maskSecret(key2) });
   }
 };
 var infobip_default = node73;
@@ -17881,7 +18032,7 @@ var node75 = {
   group: "\u062A\u0648\u0627\u0635\u0644",
   name: "Mailchimp",
   icon: "\u{1F435}",
-  color: "#FFE01B",
+  color: "#111111",
   description: "\u064A\u0636\u064A\u0641 \u0645\u0634\u062A\u0631\u0643 \u0623\u0648 \u064A\u0628\u0639\u062A \u062D\u0645\u0644\u0629 \u0641\u064A Mailchimp.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -17907,10 +18058,10 @@ var node75 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "mailchimpKey"] || secrets.mailchimpKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Mailchimp \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mailchimpKey)");
+    var key2 = secrets[p.keyName || "mailchimpKey"] || secrets.mailchimpKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Mailchimp \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mailchimpKey)");
     var base2 = "https://" + String(p.server || "us1").replace(/[^a-z0-9]/gi, "") + ".api.mailchimp.com/3.0";
-    var headers = { "Content-Type": "application/json", Authorization: "Basic " + b644("anystring:" + key) };
+    var headers = { "Content-Type": "application/json", Authorization: "Basic " + b644("anystring:" + key2) };
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var url, body;
     if (p.operation === "send") {
@@ -17926,7 +18077,7 @@ var node75 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Mailchimp \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.detail || out.title) || "HTTP " + res.status), secrets));
-    return ok({ operation: p.operation || "subscribe", id: out && (out.id || out.web_id) || null, keyMasked: maskSecret(key) });
+    return ok({ operation: p.operation || "subscribe", id: out && (out.id || out.web_id) || null, keyMasked: maskSecret(key2) });
   }
 };
 function b644(s) {
@@ -17960,8 +18111,8 @@ var node76 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "onesignalKey"] || secrets.onesignalKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OneSignal \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (onesignalKey)");
+    var key2 = secrets[p.keyName || "onesignalKey"] || secrets.onesignalKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OneSignal \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (onesignalKey)");
     if (!p.appId) return fail("App ID \u0645\u0637\u0644\u0648\u0628");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var body = {
@@ -17974,14 +18125,14 @@ var node76 = {
     var res = await httpCall(ctx, {
       url: "https://api.onesignal.com/notifications?c=push",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Key " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Key " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 25e3
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("OneSignal \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.errors && out.errors[0]) || out.error || "HTTP " + res.status), secrets));
-    return ok({ sent: true, id: out && out.id || null, recipients: out && out.recipients || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, id: out && out.id || null, recipients: out && out.recipients || null, keyMasked: maskSecret(key2) });
   }
 };
 var onesignal_default = node76;
@@ -17992,7 +18143,7 @@ var node77 = {
   group: "\u062A\u0648\u0627\u0635\u0644",
   name: "Firebase Cloud Messaging",
   icon: "\u{1F525}",
-  color: "#FFA000",
+  color: "#111111",
   description: "\u064A\u0628\u0639\u062A \u0625\u0634\u0639\u0627\u0631 \u0628\u0648\u0634 \u0639\u0628\u0631 Firebase Cloud Messaging.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -18064,22 +18215,22 @@ var node78 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "ablyKey"] || secrets.ablyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Ably \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ablyKey)");
+    var key2 = secrets[p.keyName || "ablyKey"] || secrets.ablyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Ably \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ablyKey)");
     if (!p.channel) return fail("\u0627\u0644\u0642\u0646\u0627\u0629 \u0645\u0637\u0644\u0648\u0628\u0629");
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var body = { name: p.event || "message", data: template(p.data, scope) };
     var res = await httpCall(ctx, {
       url: "https://rest.ably.io/channels/" + encodeURIComponent(p.channel) + "/messages",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + b645(key) },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + b645(key2) },
       body: JSON.stringify(body),
       timeoutMs: 2e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Ably \u0631\u0641\u0636 \u0627\u0644\u0646\u0634\u0631: " + (out && out.error && out.error.message || "HTTP " + res.status), secrets));
-    return ok({ sent: true, channel: p.channel, id: out && out.messageId || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, channel: p.channel, id: out && out.messageId || null, keyMasked: maskSecret(key2) });
   }
 };
 function b645(s) {
@@ -18167,9 +18318,9 @@ var node80 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "crispKey"] || secrets.crispKey || "";
+    var key2 = secrets[p.keyName || "crispKey"] || secrets.crispKey || "";
     var id = secrets.crispId || "";
-    if (!key || !id) return fail("\u0645\u0641\u0627\u062A\u064A\u062D Crisp \u0645\u0637\u0644\u0648\u0628\u0629 \u2014 \u0636\u064A\u0641\u0647\u0645 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (crispId / crispKey)");
+    if (!key2 || !id) return fail("\u0645\u0641\u0627\u062A\u064A\u062D Crisp \u0645\u0637\u0644\u0648\u0628\u0629 \u2014 \u0636\u064A\u0641\u0647\u0645 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (crispId / crispKey)");
     if (!p.websiteId || !p.sessionId) return fail("Website ID \u0648\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var body = {
       type: "text",
@@ -18181,14 +18332,14 @@ var node80 = {
     var res = await httpCall(ctx, {
       url,
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Crisp-Tier": "plugin", Authorization: "Basic " + b646(id + ":" + key) },
+      headers: { "Content-Type": "application/json", "X-Crisp-Tier": "plugin", Authorization: "Basic " + b646(id + ":" + key2) },
       body: JSON.stringify(body),
       timeoutMs: 25e3
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Crisp \u0631\u0641\u0636 \u0627\u0644\u0631\u0633\u0627\u0644\u0629: " + (out && (out.reason || out.message) || "HTTP " + res.status), secrets));
-    return ok({ sent: true, fingerprint: out && out.data && out.data.fingerprint || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, fingerprint: out && out.data && out.data.fingerprint || null, keyMasked: maskSecret(key2) });
   }
 };
 function b646(s) {
@@ -18259,8 +18410,8 @@ var node82 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "d360Key"] || secrets.d360Key || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D 360dialog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (d360Key)");
+    var key2 = secrets[p.keyName || "d360Key"] || secrets.d360Key || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D 360dialog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (d360Key)");
     if (!p.phone) return fail("\u0631\u0642\u0645 \u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0645\u0637\u0644\u0648\u0628");
     var body = {
       messaging_product: "whatsapp",
@@ -18272,7 +18423,7 @@ var node82 = {
     var res = await httpCall(ctx, {
       url: "https://waba-v2.360dialog.io/messages",
       method: "POST",
-      headers: { "Content-Type": "application/json", "D360-API-KEY": key },
+      headers: { "Content-Type": "application/json", "D360-API-KEY": key2 },
       body: JSON.stringify(body),
       timeoutMs: 25e3
     });
@@ -18280,7 +18431,7 @@ var node82 = {
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("360dialog \u0631\u0641\u0636 \u0627\u0644\u0631\u0633\u0627\u0644\u0629: " + (out && out.error && (out.error.message || out.error.title) || "HTTP " + res.status), secrets));
     var m = out && out.messages && out.messages[0];
-    return ok({ sent: true, messageId: m && m.id || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, messageId: m && m.id || null, keyMasked: maskSecret(key2) });
   }
 };
 var waba360_default = node82;
@@ -18327,13 +18478,13 @@ var node83 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "inngestKey"] || secrets.inngestKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Inngest \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (inngestKey)");
+    var key2 = secrets[p.keyName || "inngestKey"] || secrets.inngestKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Inngest \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (inngestKey)");
     if (!p.eventName) return fail("\u0627\u0633\u0645 \u0627\u0644\u062D\u062F\u062B \u0645\u0637\u0644\u0648\u0628");
     var raw = template(p.data, { input: ctx.input, vars: ctx.vars || {}, params: p });
     var payload = { name: p.eventName, data: safeParse(raw) };
     var res = await httpCall(ctx, {
-      url: "https://inn.gs/e/" + encodeURIComponent(key),
+      url: "https://inn.gs/e/" + encodeURIComponent(key2),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -18342,7 +18493,7 @@ var node83 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Inngest \u0631\u0641\u0636 \u0627\u0644\u062D\u062F\u062B: " + String(res.text || res.status).slice(0, 150), secrets));
-    return ok({ sent: true, ids: out && out.ids || null, keyMasked: maskSecret(key) });
+    return ok({ sent: true, ids: out && out.ids || null, keyMasked: maskSecret(key2) });
   }
 };
 function safeParse(s) {
@@ -18376,22 +18527,22 @@ var node84 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "triggerDevKey"] || secrets.triggerDevKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Trigger.dev \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (triggerDevKey)");
+    var key2 = secrets[p.keyName || "triggerDevKey"] || secrets.triggerDevKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Trigger.dev \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (triggerDevKey)");
     if (!p.taskId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u0647\u0645\u0629 \u0645\u0637\u0644\u0648\u0628");
     var raw = template(p.payload, { input: ctx.input, vars: ctx.vars || {}, params: p });
     var body = { payload: safeParse2(raw) };
     var res = await httpCall(ctx, {
       url: "https://api.trigger.dev/api/v1/tasks/" + encodeURIComponent(p.taskId) + "/trigger",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 25e3
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Trigger.dev \u0631\u0641\u0636 \u0627\u0644\u062A\u0634\u063A\u064A\u0644: " + (out && (out.error || out.message) || "HTTP " + res.status), secrets));
-    return ok({ runId: out && out.id || null, status: out && out.status || null, keyMasked: maskSecret(key) });
+    return ok({ runId: out && out.id || null, status: out && out.status || null, keyMasked: maskSecret(key2) });
   }
 };
 function safeParse2(s) {
@@ -18557,9 +18708,9 @@ var node87 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "calcomKey"] || secrets.calcomKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Cal.com \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (calcomKey)");
-    var headers = { "Content-Type": "application/json", Authorization: "Bearer " + key };
+    var key2 = secrets[p.keyName || "calcomKey"] || secrets.calcomKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Cal.com \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (calcomKey)");
+    var headers = { "Content-Type": "application/json", Authorization: "Bearer " + key2 };
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     if (p.operation === "bookings") {
       var r = await httpCall(ctx, { url: "https://api.cal.com/v2/bookings?take=20", method: "GET", headers, timeoutMs: 25e3 });
@@ -18567,7 +18718,7 @@ var node87 = {
       var o = parseJson(r.text).value;
       if (!r.ok) return fail(scrub("Cal.com \u0631\u0641\u0636 \u0627\u0644\u0642\u0631\u0627\u0621\u0629: HTTP " + r.status, secrets));
       var items = o && (o.data || o.bookings) || [];
-      return ok({ operation: "bookings", items, count: items.length, keyMasked: maskSecret(key) });
+      return ok({ operation: "bookings", items, count: items.length, keyMasked: maskSecret(key2) });
     }
     if (!p.eventTypeId || !p.start) return fail("\u0645\u0639\u0631\u0651\u0641 \u0646\u0648\u0639 \u0627\u0644\u062D\u062C\u0632 \u0648\u0648\u0642\u062A \u0627\u0644\u0628\u062F\u0627\u064A\u0629 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var body = {
@@ -18579,7 +18730,7 @@ var node87 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Cal.com \u0631\u0641\u0636 \u0627\u0644\u062D\u062C\u0632: " + (out && (out.error && out.error.message) || "HTTP " + res.status), secrets));
-    return ok({ operation: "book", booking: out && out.data || out, keyMasked: maskSecret(key) });
+    return ok({ operation: "book", booking: out && out.data || out, keyMasked: maskSecret(key2) });
   }
 };
 var calcom_default = node87;
@@ -18690,10 +18841,10 @@ var node90 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "jotformKey"] || secrets.jotformKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Jotform \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jotformKey)");
+    var key2 = secrets[p.keyName || "jotformKey"] || secrets.jotformKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Jotform \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jotformKey)");
     if (!p.formId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0641\u0648\u0631\u0645 \u0645\u0637\u0644\u0648\u0628");
-    var url = "https://api.jotform.com/form/" + encodeURIComponent(p.formId) + "/submissions?limit=" + (Number(p.limit) || 20) + "&apiKey=" + encodeURIComponent(key);
+    var url = "https://api.jotform.com/form/" + encodeURIComponent(p.formId) + "/submissions?limit=" + (Number(p.limit) || 20) + "&apiKey=" + encodeURIComponent(key2);
     var res = await httpCall(ctx, { url, method: "GET", timeoutMs: 25e3 });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
@@ -18701,7 +18852,7 @@ var node90 = {
       return fail(scrub("Jotform \u0631\u0641\u0636 \u0627\u0644\u0642\u0631\u0627\u0621\u0629: " + (out && out.message || "HTTP " + res.status), secrets));
     }
     var items = out && out.content || [];
-    return ok({ items, count: items.length, keyMasked: maskSecret(key) });
+    return ok({ items, count: items.length, keyMasked: maskSecret(key2) });
   }
 };
 var jotform_default = node90;
@@ -18712,7 +18863,7 @@ var node91 = {
   group: "\u0623\u062A\u0645\u062A\u0629",
   name: "AWS Lambda",
   icon: "\u03BB",
-  color: "#FF9900",
+  color: "#111111",
   description: "\u0628\u064A\u0646\u0627\u062F\u064A AWS Lambda \u0639\u0646 \u0637\u0631\u064A\u0642 Function URL (\u0645\u0641\u064A\u0634 \u062A\u0648\u0642\u064A\u0639 SigV4).",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0646\u0627\u062A\u062C" }],
@@ -18819,8 +18970,8 @@ var node93 = {
     var secrets = ctx.secrets || {};
     if (!p.url) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u062F\u0627\u0644\u0629 \u0645\u0637\u0644\u0648\u0628");
     var url = p.url;
-    var key = secrets[p.keyName || "azureFnKey"] || "";
-    if (key) url += (url.indexOf("?") === -1 ? "?" : "&") + "code=" + encodeURIComponent(key);
+    var key2 = secrets[p.keyName || "azureFnKey"] || "";
+    if (key2) url += (url.indexOf("?") === -1 ? "?" : "&") + "code=" + encodeURIComponent(key2);
     var raw = template(p.payload, { input: ctx.input, vars: ctx.vars || {}, params: p });
     var res = await httpCall(ctx, { url, method: "POST", headers: { "Content-Type": "application/json" }, body: raw || "{}", timeoutMs: 6e4 });
     if (res.error) return fail(scrub(res.error, secrets));
@@ -18856,12 +19007,12 @@ var node94 = {
     if (!p.url) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0640 Worker \u0645\u0637\u0644\u0648\u0628");
     var raw = template(p.payload, { input: ctx.input, vars: ctx.vars || {}, params: p });
     var headers = { "Content-Type": "application/json" };
-    var key = secrets[p.keyName || "workerToken"] || "";
-    if (key) headers[p.headerName || "Authorization"] = key;
+    var key2 = secrets[p.keyName || "workerToken"] || "";
+    if (key2) headers[p.headerName || "Authorization"] = key2;
     var res = await httpCall(ctx, { url: p.url, method: "POST", headers, body: raw || "{}", timeoutMs: 3e4 });
     if (res.error) return fail(scrub(res.error, secrets));
     if (!res.ok) return fail(scrub("Worker \u0631\u062C\u0651\u0639 \u062E\u0637\u0623: HTTP " + res.status, secrets));
-    return ok({ status: res.status, body: parseJson(res.text).value, keyMasked: key ? maskSecret(key) : null });
+    return ok({ status: res.status, body: parseJson(res.text).value, keyMasked: key2 ? maskSecret(key2) : null });
   }
 };
 var cfworker_default = node94;
@@ -18889,8 +19040,8 @@ var node95 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "supabaseAnonKey"] || secrets.supabaseAnonKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Supabase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (supabaseAnonKey)");
+    var key2 = secrets[p.keyName || "supabaseAnonKey"] || secrets.supabaseAnonKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Supabase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (supabaseAnonKey)");
     if (!p.projectUrl || !p.functionName) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0648\u0627\u0633\u0645 \u0627\u0644\u062F\u0627\u0644\u0629 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var base2 = String(p.projectUrl).replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(base2)) base2 = "https://" + base2;
@@ -18898,13 +19049,13 @@ var node95 = {
     var res = await httpCall(ctx, {
       url: base2 + "/functions/v1/" + encodeURIComponent(p.functionName),
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, apikey: key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2, apikey: key2 },
       body: raw || "{}",
       timeoutMs: 45e3
     });
     if (res.error) return fail(scrub(res.error, secrets));
     if (!res.ok) return fail(scrub("Edge Function \u0631\u062C\u0651\u0639\u062A \u062E\u0637\u0623: HTTP " + res.status, secrets));
-    return ok({ status: res.status, body: parseJson(res.text).value, keyMasked: maskSecret(key) });
+    return ok({ status: res.status, body: parseJson(res.text).value, keyMasked: maskSecret(key2) });
   }
 };
 var supabaseedge_default = node95;
@@ -18982,16 +19133,16 @@ var node97 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "tallyKey"] || secrets.tallyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Tally \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tallyKey)");
+    var key2 = secrets[p.keyName || "tallyKey"] || secrets.tallyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Tally \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tallyKey)");
     if (!p.formId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0641\u0648\u0631\u0645 \u0645\u0637\u0644\u0648\u0628");
     var url = "https://api.tally.so/forms/" + encodeURIComponent(p.formId) + "/submissions?limit=" + (Number(p.pageSize) || 25);
-    var res = await httpCall(ctx, { url, method: "GET", headers: { Authorization: "Bearer " + key }, timeoutMs: 25e3 });
+    var res = await httpCall(ctx, { url, method: "GET", headers: { Authorization: "Bearer " + key2 }, timeoutMs: 25e3 });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Tally \u0631\u0641\u0636 \u0627\u0644\u0642\u0631\u0627\u0621\u0629: " + (out && (out.message || out.error) || "HTTP " + res.status), secrets));
     var items = out && (out.submissions || out.data) || [];
-    return ok({ items, count: items.length, keyMasked: maskSecret(key) });
+    return ok({ items, count: items.length, keyMasked: maskSecret(key2) });
   }
 };
 var tally_default = node97;
@@ -19075,7 +19226,7 @@ var node99 = {
   group: "\u0623\u062A\u0645\u062A\u0629",
   name: "Apify (Actor)",
   icon: "\u{1F577}\uFE0F",
-  color: "#FF9012",
+  color: "#fff",
   description: "\u064A\u0634\u063A\u0651\u0644 Actor \u0639\u0644\u0649 Apify (\u0633\u0643\u0631\u0627\u0628\u064A\u0646\u062C/\u0623\u062A\u0645\u062A\u0629 \u0645\u062A\u0635\u0641\u062D).",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u062A\u0634\u063A\u064A\u0644" }],
@@ -19789,8 +19940,8 @@ var node113 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "difyKey"] || secrets.difyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Dify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (difyKey)");
+    var key2 = secrets[p.keyName || "difyKey"] || secrets.difyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Dify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (difyKey)");
     var base2 = String(p.baseUrl || "https://api.dify.ai").replace(/\/+$/, "");
     var raw = template(p.inputs, { input: ctx.input, vars: ctx.vars || {}, params: p });
     var inputs = {};
@@ -19802,7 +19953,7 @@ var node113 = {
     var res = await httpCall(ctx, {
       url: base2 + "/v1/workflows/run",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify({ inputs, response_mode: "blocking", user: p.user || "automation" }),
       timeoutMs: 6e4
     });
@@ -19810,7 +19961,7 @@ var node113 = {
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Dify \u0631\u0641\u0636 \u0627\u0644\u062A\u0634\u063A\u064A\u0644: " + (out && (out.message || out.code) || "HTTP " + res.status), secrets));
     var data = out && out.data || {};
-    return ok({ outputs: data.outputs || null, runId: data.id || out && out.workflow_run_id || null, status: data.status || null, keyMasked: maskSecret(key) });
+    return ok({ outputs: data.outputs || null, runId: data.id || out && out.workflow_run_id || null, status: data.status || null, keyMasked: maskSecret(key2) });
   }
 };
 var dify_default = node113;
@@ -19838,8 +19989,8 @@ var node114 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "flowiseKey"] || secrets.flowiseKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Flowise \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (flowiseKey)");
+    var key2 = secrets[p.keyName || "flowiseKey"] || secrets.flowiseKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Flowise \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (flowiseKey)");
     if (!p.baseUrl || !p.chatflowId) return fail("\u0631\u0627\u0628\u0637 Flowise \u0648\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0640 chatflow \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var base2 = String(p.baseUrl).replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(base2)) base2 = "https://" + base2;
@@ -19847,7 +19998,7 @@ var node114 = {
     var res = await httpCall(ctx, {
       url: base2 + "/api/v1/prediction/" + encodeURIComponent(p.chatflowId),
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify({ question: q }),
       timeoutMs: 6e4
     });
@@ -19855,7 +20006,7 @@ var node114 = {
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Flowise \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && out.message || "HTTP " + res.status), secrets));
     var text2 = out && (out.text || out.answer || out.json && JSON.stringify(out.json)) || "";
-    return ok({ text: scrub(String(text2), secrets), raw: out, keyMasked: maskSecret(key) });
+    return ok({ text: scrub(String(text2), secrets), raw: out, keyMasked: maskSecret(key2) });
   }
 };
 var flowise_default = node114;
@@ -19882,8 +20033,8 @@ var node115 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "manychatKey"] || secrets.manychatKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D ManyChat \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (manychatKey)");
+    var key2 = secrets[p.keyName || "manychatKey"] || secrets.manychatKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D ManyChat \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (manychatKey)");
     if (!p.subscriberId) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u0634\u062A\u0631\u0643 \u0645\u0637\u0644\u0648\u0628");
     var body = {
       subscriber_id: template(p.subscriberId, { params: p }),
@@ -19892,14 +20043,14 @@ var node115 = {
     var res = await httpCall(ctx, {
       url: "https://api.manychat.com/fb/sending/sendContent",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 25e3
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok || out && out.status === "error") return fail(scrub("ManyChat \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && out.message || "HTTP " + res.status), secrets));
-    return ok({ sent: true, status: out && out.status || "success", keyMasked: maskSecret(key) });
+    return ok({ sent: true, status: out && out.status || "success", keyMasked: maskSecret(key2) });
   }
 };
 var manychat_default = node115;
@@ -19975,22 +20126,22 @@ var node117 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "voiceflowKey"] || secrets.voiceflowKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Voiceflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (voiceflowKey)");
+    var key2 = secrets[p.keyName || "voiceflowKey"] || secrets.voiceflowKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Voiceflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (voiceflowKey)");
     var userID = template(p.userID || "automation", { params: p });
     var body = { action: { type: "text", payload: template(p.text, { input: ctx.input, vars: ctx.vars || {}, params: p }) } };
     var url = "https://general-runtime.voiceflow.com/state/user/" + encodeURIComponent(userID) + "/interact?versionID=" + encodeURIComponent(p.versionId || "production");
     var res = await httpCall(ctx, {
       url,
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: key },
+      headers: { "Content-Type": "application/json", Authorization: key2 },
       body: JSON.stringify(body),
       timeoutMs: 3e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Voiceflow \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: HTTP " + res.status, secrets));
-    return ok({ traces: out, keyMasked: maskSecret(key) });
+    return ok({ traces: out, keyMasked: maskSecret(key2) });
   }
 };
 var voiceflow_default = node117;
@@ -20018,8 +20169,8 @@ var node118 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "langflowKey"] || secrets.langflowKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Langflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (langflowKey)");
+    var key2 = secrets[p.keyName || "langflowKey"] || secrets.langflowKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Langflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (langflowKey)");
     if (!p.baseUrl || !p.flowId) return fail("\u0631\u0627\u0628\u0637 Langflow \u0648\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0640 flow \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
     var base2 = String(p.baseUrl).replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(base2)) base2 = "https://" + base2;
@@ -20028,14 +20179,14 @@ var node118 = {
     var res = await httpCall(ctx, {
       url: base2 + "/api/v1/run/" + encodeURIComponent(p.flowId),
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Langflow \u0631\u0641\u0636 \u0627\u0644\u062A\u0634\u063A\u064A\u0644: " + (out && (out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ outputs: out, sessionId: out && out.session_id || null, keyMasked: maskSecret(key) });
+    return ok({ outputs: out, sessionId: out && out.session_id || null, keyMasked: maskSecret(key2) });
   }
 };
 var langflow_default = node118;
@@ -20070,10 +20221,10 @@ var node119 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "landbotToken"] || secrets.landbotToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Landbot \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (landbotToken)");
+    var key2 = secrets[p.keyName || "landbotToken"] || secrets.landbotToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Landbot \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (landbotToken)");
     var base2 = "https://api.landbot.io/v1/";
-    var headers = { "Content-Type": "application/json", Authorization: "Token " + key };
+    var headers = { "Content-Type": "application/json", Authorization: "Token " + key2 };
     var req;
     if ((p.operation || "send_text") === "channels") {
       req = { url: base2 + "channels/", method: "GET", headers, timeoutMs: 25e3 };
@@ -20091,7 +20242,7 @@ var node119 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Landbot \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ sent: true, status: res.status, data: out, keyMasked: maskSecret(key) });
+    return ok({ sent: true, status: res.status, data: out, keyMasked: maskSecret(key2) });
   }
 };
 var landbot_default = node119;
@@ -20118,8 +20269,8 @@ var node120 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "chatfuelToken"] || secrets.chatfuelToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Chatfuel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (chatfuelToken)");
+    var key2 = secrets[p.keyName || "chatfuelToken"] || secrets.chatfuelToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Chatfuel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (chatfuelToken)");
     if (!p.query) return fail("\u0627\u0644\u0627\u0633\u062A\u0639\u0644\u0627\u0645 \u0645\u0637\u0644\u0648\u0628");
     var vars = {};
     try {
@@ -20130,7 +20281,7 @@ var node120 = {
     var res = await httpCall(ctx, {
       url: "https://panel.chatfuel.com/graphql",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify({ query: template(p.query, { input: ctx.input, vars: ctx.vars || {}, params: p }), variables: vars }),
       timeoutMs: 3e4
     });
@@ -20138,7 +20289,7 @@ var node120 = {
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Chatfuel \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: HTTP " + res.status, secrets));
     if (out && out.errors && out.errors.length) return fail(scrub("Chatfuel \u0631\u062C\u0651\u0639 \u0623\u062E\u0637\u0627\u0621: " + JSON.stringify(out.errors).slice(0, 400), secrets));
-    return ok({ status: res.status, data: out && out.data || null, keyMasked: maskSecret(key) });
+    return ok({ status: res.status, data: out && out.data || null, keyMasked: maskSecret(key2) });
   }
 };
 var chatfuel_default = node120;
@@ -20270,10 +20421,10 @@ var node123 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "robocorpKey"] || secrets.robocorpKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Robocorp \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (robocorpKey)");
+    var key2 = secrets[p.keyName || "robocorpKey"] || secrets.robocorpKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Robocorp \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (robocorpKey)");
     var base2 = "https://cloud.robocorp.com/api/v1/";
-    var headers = { "Content-Type": "application/json", Authorization: "RC-WSKEY " + key };
+    var headers = { "Content-Type": "application/json", Authorization: "RC-WSKEY " + key2 };
     var req;
     if ((p.operation || "start_run") === "workspaces") {
       req = { url: base2 + "workspaces", method: "GET", headers, timeoutMs: 25e3 };
@@ -20293,7 +20444,7 @@ var node123 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Robocorp \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ status: res.status, data: out, keyMasked: maskSecret(key) });
+    return ok({ status: res.status, data: out, keyMasked: maskSecret(key2) });
   }
 };
 var robocorp_default = node123;
@@ -20367,8 +20518,8 @@ var node124 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "ai21Key"] || secrets.ai21Key || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D AI21 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ai21Key)");
+    var key2 = secrets[p.keyName || "ai21Key"] || secrets.ai21Key || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D AI21 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ai21Key)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -20381,7 +20532,7 @@ var node124 = {
     var res = await httpCall(ctx, {
       url: "https://api.ai21.com/studio/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -20417,8 +20568,8 @@ var node125 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "alephKey"] || secrets.alephKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Aleph Alpha \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (alephKey)");
+    var key2 = secrets[p.keyName || "alephKey"] || secrets.alephKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Aleph Alpha \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (alephKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -20427,7 +20578,7 @@ var node125 = {
     var res = await httpCall(ctx, {
       url: "https://api.aleph-alpha.com/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -20463,8 +20614,8 @@ var node126 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "arizeKey"] || secrets.arizeKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Arize AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (arizeKey)");
+    var key2 = secrets[p.keyName || "arizeKey"] || secrets.arizeKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Arize AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (arizeKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20473,14 +20624,14 @@ var node126 = {
     var res = await httpCall(ctx, {
       url: "https://api.arize.com/v1/graphql",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Arize AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.data || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.data || out, keyMasked: maskSecret(key2) });
   }
 };
 var arize_default = node126;
@@ -20507,8 +20658,8 @@ var node127 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "assemblyaiKey"] || secrets.assemblyaiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D AssemblyAI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (assemblyaiKey)");
+    var key2 = secrets[p.keyName || "assemblyaiKey"] || secrets.assemblyaiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D AssemblyAI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (assemblyaiKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20516,14 +20667,14 @@ var node127 = {
     var res = await httpCall(ctx, {
       url: "https://api.assemblyai.com/v2/transcript",
       method: "POST",
-      headers: { "Content-Type": "application/json", authorization: key },
+      headers: { "Content-Type": "application/json", authorization: key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("AssemblyAI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var assemblyai_default = node127;
@@ -20552,8 +20703,8 @@ var node128 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "azureOpenaiKey"] || secrets.azureOpenaiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Azure OpenAI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (azureOpenaiKey)");
+    var key2 = secrets[p.keyName || "azureOpenaiKey"] || secrets.azureOpenaiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Azure OpenAI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (azureOpenaiKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20562,14 +20713,14 @@ var node128 = {
     var res = await httpCall(ctx, {
       url: t(p.endpoint).replace(/\/$/, "") + "/openai/deployments/" + encodeURIComponent(t(p.deployment)) + "/chat/completions?api-version=" + encodeURIComponent(t(p.apiVersion || "2024-10-21")),
       method: "POST",
-      headers: { "Content-Type": "application/json", "api-key": key },
+      headers: { "Content-Type": "application/json", "api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Azure OpenAI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key2) });
   }
 };
 var azure_openai_default = node128;
@@ -20597,8 +20748,8 @@ var node129 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "azureVisionKey"] || secrets.azureVisionKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Azure AI Vision \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (azureVisionKey)");
+    var key2 = secrets[p.keyName || "azureVisionKey"] || secrets.azureVisionKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Azure AI Vision \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (azureVisionKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20607,14 +20758,14 @@ var node129 = {
     var res = await httpCall(ctx, {
       url: t(p.endpoint).replace(/\/$/, "") + "/vision/v3.2/analyze?visualFeatures=" + encodeURIComponent(t(p.features || "caption,tags")),
       method: "POST",
-      headers: { "Content-Type": "application/json", "Ocp-Apim-Subscription-Key": key },
+      headers: { "Content-Type": "application/json", "Ocp-Apim-Subscription-Key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Azure AI Vision \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var azure_vision_default = node129;
@@ -20641,8 +20792,8 @@ var node130 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "bannerbearKey"] || secrets.bannerbearKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Bannerbear \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bannerbearKey)");
+    var key2 = secrets[p.keyName || "bannerbearKey"] || secrets.bannerbearKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Bannerbear \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bannerbearKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20657,14 +20808,14 @@ var node130 = {
     var res = await httpCall(ctx, {
       url: "https://api.bannerbear.com/v2/images",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Bannerbear \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var bannerbear_default = node130;
@@ -20691,8 +20842,8 @@ var node131 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "bflKey"] || secrets.bflKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Black Forest Labs \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bflKey)");
+    var key2 = secrets[p.keyName || "bflKey"] || secrets.bflKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Black Forest Labs \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bflKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20700,14 +20851,14 @@ var node131 = {
     var res = await httpCall(ctx, {
       url: "https://api.bfl.ml/v1/" + t(p.model || "flux-pro-1.1"),
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-key": key },
+      headers: { "Content-Type": "application/json", "x-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Black Forest Labs \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var bfl_default = node131;
@@ -20734,8 +20885,8 @@ var node132 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "braintrustKey"] || secrets.braintrustKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Braintrust \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (braintrustKey)");
+    var key2 = secrets[p.keyName || "braintrustKey"] || secrets.braintrustKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Braintrust \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (braintrustKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20750,14 +20901,14 @@ var node132 = {
     var res = await httpCall(ctx, {
       url: "https://api.braintrust.dev/v1/project_logs/" + encodeURIComponent(t(p.projectId)) + "/insert",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Braintrust \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var braintrust_default = node132;
@@ -20785,8 +20936,8 @@ var node133 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "cartesiaKey"] || secrets.cartesiaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Cartesia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cartesiaKey)");
+    var key2 = secrets[p.keyName || "cartesiaKey"] || secrets.cartesiaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Cartesia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cartesiaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20795,14 +20946,14 @@ var node133 = {
     var res = await httpCall(ctx, {
       url: "https://api.cartesia.ai/tts/bytes",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": key, "Cartesia-Version": "2024-06-10" },
+      headers: { "Content-Type": "application/json", "X-API-Key": key2, "Cartesia-Version": "2024-06-10" },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Cartesia \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key2) });
   }
 };
 var cartesia_default = node133;
@@ -20832,8 +20983,8 @@ var node134 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "cerebrasKey"] || secrets.cerebrasKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Cerebras \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cerebrasKey)");
+    var key2 = secrets[p.keyName || "cerebrasKey"] || secrets.cerebrasKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Cerebras \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cerebrasKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -20846,7 +20997,7 @@ var node134 = {
     var res = await httpCall(ctx, {
       url: "https://api.cerebras.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -20882,8 +21033,8 @@ var node135 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "cfAiToken"] || secrets.cfAiToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Cloudflare Workers AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cfAiToken)");
+    var key2 = secrets[p.keyName || "cfAiToken"] || secrets.cfAiToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Cloudflare Workers AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cfAiToken)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20892,14 +21043,14 @@ var node135 = {
     var res = await httpCall(ctx, {
       url: "https://api.cloudflare.com/client/v4/accounts/" + t(p.accountId) + "/ai/run/" + t(p.model || "@cf/black-forest-labs/flux-1-schnell"),
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Cloudflare Workers AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var cf_ai_default = node135;
@@ -20929,8 +21080,8 @@ var node136 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "cohereKey"] || secrets.cohereKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Cohere \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cohereKey)");
+    var key2 = secrets[p.keyName || "cohereKey"] || secrets.cohereKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Cohere \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cohereKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -20943,7 +21094,7 @@ var node136 = {
     var res = await httpCall(ctx, {
       url: "https://api.cohere.com/v2/chat",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -20978,8 +21129,8 @@ var node137 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "colossyanKey"] || secrets.colossyanKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Colossyan \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (colossyanKey)");
+    var key2 = secrets[p.keyName || "colossyanKey"] || secrets.colossyanKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Colossyan \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (colossyanKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -20987,14 +21138,14 @@ var node137 = {
     var res = await httpCall(ctx, {
       url: "https://api.colossyan.com/v1/videos",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Colossyan \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var colossyan_default = node137;
@@ -21021,8 +21172,8 @@ var node138 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "creatomateKey"] || secrets.creatomateKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Creatomate \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (creatomateKey)");
+    var key2 = secrets[p.keyName || "creatomateKey"] || secrets.creatomateKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Creatomate \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (creatomateKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21037,14 +21188,14 @@ var node138 = {
     var res = await httpCall(ctx, {
       url: "https://api.creatomate.com/v1/renders",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Creatomate \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var creatomate_default = node138;
@@ -21072,8 +21223,8 @@ var node139 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "didKey"] || secrets.didKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D D-ID \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (didKey)");
+    var key2 = secrets[p.keyName || "didKey"] || secrets.didKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D D-ID \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (didKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21081,14 +21232,14 @@ var node139 = {
     var res = await httpCall(ctx, {
       url: "https://api.d-id.com/talks",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("D-ID \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var d_id_default = node139;
@@ -21116,8 +21267,8 @@ var node140 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "deepgramKey"] || secrets.deepgramKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Deepgram \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deepgramKey)");
+    var key2 = secrets[p.keyName || "deepgramKey"] || secrets.deepgramKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Deepgram \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deepgramKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21125,14 +21276,14 @@ var node140 = {
     var res = await httpCall(ctx, {
       url: "https://api.deepgram.com/v1/listen?model=" + encodeURIComponent(t(p.model || "nova-3")) + "&language=" + encodeURIComponent(t(p.language || "ar")),
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Token " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Token " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Deepgram \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.results ? out.results : out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.results ? out.results : out, keyMasked: maskSecret(key2) });
   }
 };
 var deepgram_default = node140;
@@ -21160,8 +21311,8 @@ var node141 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "deepinfraKey"] || secrets.deepinfraKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D DeepInfra \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deepinfraKey)");
+    var key2 = secrets[p.keyName || "deepinfraKey"] || secrets.deepinfraKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D DeepInfra \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deepinfraKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -21170,7 +21321,7 @@ var node141 = {
     var res = await httpCall(ctx, {
       url: "https://api.deepinfra.com/v1/openai/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -21207,8 +21358,8 @@ var node142 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "deeplKey"] || secrets.deeplKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D DeepL \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deeplKey)");
+    var key2 = secrets[p.keyName || "deeplKey"] || secrets.deeplKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D DeepL \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deeplKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21218,14 +21369,14 @@ var node142 = {
     var res = await httpCall(ctx, {
       url: host + "/v2/translate",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "DeepL-Auth-Key " + key },
+      headers: { "Content-Type": "application/json", Authorization: "DeepL-Auth-Key " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("DeepL \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { translations: out && out.translations || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { translations: out && out.translations || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var deepl_default = node142;
@@ -21255,8 +21406,8 @@ var node143 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "deepseekKey"] || secrets.deepseekKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D DeepSeek \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deepseekKey)");
+    var key2 = secrets[p.keyName || "deepseekKey"] || secrets.deepseekKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D DeepSeek \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (deepseekKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -21269,7 +21420,7 @@ var node143 = {
     var res = await httpCall(ctx, {
       url: "https://api.deepseek.com/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -21304,8 +21455,8 @@ var node144 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "e2bKey"] || secrets.e2bKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D E2B \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (e2bKey)");
+    var key2 = secrets[p.keyName || "e2bKey"] || secrets.e2bKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D E2B \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (e2bKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21313,14 +21464,14 @@ var node144 = {
     var res = await httpCall(ctx, {
       url: "https://api.e2b.dev/sandboxes",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      headers: { "Content-Type": "application/json", "X-API-Key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("E2B \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var e2b_default = node144;
@@ -21347,8 +21498,8 @@ var node145 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "exaKey"] || secrets.exaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Exa \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (exaKey)");
+    var key2 = secrets[p.keyName || "exaKey"] || secrets.exaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Exa \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (exaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21356,14 +21507,14 @@ var node145 = {
     var res = await httpCall(ctx, {
       url: "https://api.exa.ai/search",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Exa \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { results: out && out.results || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { results: out && out.results || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var exa_default = node145;
@@ -21390,8 +21541,8 @@ var node146 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "falKey"] || secrets.falKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D fal.ai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (falKey)");
+    var key2 = secrets[p.keyName || "falKey"] || secrets.falKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D fal.ai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (falKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21399,14 +21550,14 @@ var node146 = {
     var res = await httpCall(ctx, {
       url: "https://queue.fal.run/" + t(p.model || "fal-ai/flux/dev"),
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Key " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Key " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("fal.ai \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var fal_default = node146;
@@ -21433,8 +21584,8 @@ var node147 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "firecrawlKey"] || secrets.firecrawlKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Firecrawl \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (firecrawlKey)");
+    var key2 = secrets[p.keyName || "firecrawlKey"] || secrets.firecrawlKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Firecrawl \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (firecrawlKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21442,14 +21593,14 @@ var node147 = {
     var res = await httpCall(ctx, {
       url: "https://api.firecrawl.dev/v1/scrape",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Firecrawl \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.data ? out.data : out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.data ? out.data : out, keyMasked: maskSecret(key2) });
   }
 };
 var firecrawl_default = node147;
@@ -21475,8 +21626,8 @@ var node148 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "firefliesKey"] || secrets.firefliesKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Fireflies.ai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (firefliesKey)");
+    var key2 = secrets[p.keyName || "firefliesKey"] || secrets.firefliesKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Fireflies.ai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (firefliesKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21484,14 +21635,14 @@ var node148 = {
     var res = await httpCall(ctx, {
       url: "https://api.fireflies.ai/graphql",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Fireflies.ai \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.data || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.data || out, keyMasked: maskSecret(key2) });
   }
 };
 var fireflies_default = node148;
@@ -21521,8 +21672,8 @@ var node149 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "fireworksKey"] || secrets.fireworksKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Fireworks AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (fireworksKey)");
+    var key2 = secrets[p.keyName || "fireworksKey"] || secrets.fireworksKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Fireworks AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (fireworksKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -21535,7 +21686,7 @@ var node149 = {
     var res = await httpCall(ctx, {
       url: "https://api.fireworks.ai/inference/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -21570,8 +21721,8 @@ var node150 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "fishaudioKey"] || secrets.fishaudioKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Fish Audio \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (fishaudioKey)");
+    var key2 = secrets[p.keyName || "fishaudioKey"] || secrets.fishaudioKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Fish Audio \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (fishaudioKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21580,14 +21731,14 @@ var node150 = {
     var res = await httpCall(ctx, {
       url: "https://api.fish.audio/v1/tts",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Fish Audio \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key2) });
   }
 };
 var fishaudio_default = node150;
@@ -21614,8 +21765,8 @@ var node151 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "freepikKey"] || secrets.freepikKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Freepik AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (freepikKey)");
+    var key2 = secrets[p.keyName || "freepikKey"] || secrets.freepikKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Freepik AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (freepikKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21623,14 +21774,14 @@ var node151 = {
     var res = await httpCall(ctx, {
       url: "https://api.freepik.com/v1/ai/text-to-image",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-freepik-api-key": key },
+      headers: { "Content-Type": "application/json", "x-freepik-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Freepik AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var freepik_default = node151;
@@ -21657,8 +21808,8 @@ var node152 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "getimgKey"] || secrets.getimgKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D GetImg \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (getimgKey)");
+    var key2 = secrets[p.keyName || "getimgKey"] || secrets.getimgKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D GetImg \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (getimgKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21666,14 +21817,14 @@ var node152 = {
     var res = await httpCall(ctx, {
       url: "https://api.getimg.ai/v1/stable-diffusion/text-to-image",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("GetImg \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var getimg_default = node152;
@@ -21701,8 +21852,8 @@ var node153 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "githubModelsToken"] || secrets.githubModelsToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D GitHub Models \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (githubModelsToken)");
+    var key2 = secrets[p.keyName || "githubModelsToken"] || secrets.githubModelsToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D GitHub Models \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (githubModelsToken)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -21711,7 +21862,7 @@ var node153 = {
     var res = await httpCall(ctx, {
       url: "https://models.inference.ai.azure.com/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -21745,8 +21896,8 @@ var node154 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "gladiaKey"] || secrets.gladiaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Gladia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (gladiaKey)");
+    var key2 = secrets[p.keyName || "gladiaKey"] || secrets.gladiaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Gladia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (gladiaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21754,14 +21905,14 @@ var node154 = {
     var res = await httpCall(ctx, {
       url: "https://api.gladia.io/v2/pre-recorded",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-gladia-key": key },
+      headers: { "Content-Type": "application/json", "x-gladia-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Gladia \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var gladia_default = node154;
@@ -21789,8 +21940,8 @@ var node155 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "heliconeKey"] || secrets.heliconeKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Helicone \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (heliconeKey)");
+    var key2 = secrets[p.keyName || "heliconeKey"] || secrets.heliconeKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Helicone \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (heliconeKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21800,14 +21951,14 @@ var node155 = {
     var res = await httpCall(ctx, {
       url: "https://oai.helicone.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + pk, "Helicone-Auth": "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + pk, "Helicone-Auth": "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Helicone \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key2) });
   }
 };
 var helicone_default = node155;
@@ -21835,8 +21986,8 @@ var node156 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "heygenKey"] || secrets.heygenKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D HeyGen \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (heygenKey)");
+    var key2 = secrets[p.keyName || "heygenKey"] || secrets.heygenKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D HeyGen \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (heygenKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21850,14 +22001,14 @@ var node156 = {
     var res = await httpCall(ctx, {
       url: "https://api.heygen.com/v2/video/generate",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": key },
+      headers: { "Content-Type": "application/json", "X-Api-Key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("HeyGen \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var heygen_default = node156;
@@ -21884,8 +22035,8 @@ var node157 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "humeKey"] || secrets.humeKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Hume AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (humeKey)");
+    var key2 = secrets[p.keyName || "humeKey"] || secrets.humeKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Hume AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (humeKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21893,14 +22044,14 @@ var node157 = {
     var res = await httpCall(ctx, {
       url: "https://api.hume.ai/v0/tts",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Hume-Api-Key": key },
+      headers: { "Content-Type": "application/json", "X-Hume-Api-Key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Hume AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { generations: out && out.generations || [], raw: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { generations: out && out.generations || [], raw: out }, keyMasked: maskSecret(key2) });
   }
 };
 var hume_default = node157;
@@ -21928,8 +22079,8 @@ var node158 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "hyperbolicKey"] || secrets.hyperbolicKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Hyperbolic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hyperbolicKey)");
+    var key2 = secrets[p.keyName || "hyperbolicKey"] || secrets.hyperbolicKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Hyperbolic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hyperbolicKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -21938,7 +22089,7 @@ var node158 = {
     var res = await httpCall(ctx, {
       url: "https://api.hyperbolic.xyz/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -21973,8 +22124,8 @@ var node159 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "ideogramKey"] || secrets.ideogramKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Ideogram \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ideogramKey)");
+    var key2 = secrets[p.keyName || "ideogramKey"] || secrets.ideogramKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Ideogram \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ideogramKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -21982,14 +22133,14 @@ var node159 = {
     var res = await httpCall(ctx, {
       url: "https://api.ideogram.ai/generate",
       method: "POST",
-      headers: { "Content-Type": "application/json", "Api-Key": key },
+      headers: { "Content-Type": "application/json", "Api-Key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Ideogram \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { images: out && out.data || [], created: out && out.created || null }, keyMasked: maskSecret(key) });
+    return ok({ data: { images: out && out.data || [], created: out && out.created || null }, keyMasked: maskSecret(key2) });
   }
 };
 var ideogram_default = node159;
@@ -22016,8 +22167,8 @@ var node160 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "jinaKey"] || secrets.jinaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Jina AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jinaKey)");
+    var key2 = secrets[p.keyName || "jinaKey"] || secrets.jinaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Jina AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jinaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22025,14 +22176,14 @@ var node160 = {
     var res = await httpCall(ctx, {
       url: "https://api.jina.ai/v1/embeddings",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Jina AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { vectors: out && out.data || [], model: out && out.model || p.model }, keyMasked: maskSecret(key) });
+    return ok({ data: { vectors: out && out.data || [], model: out && out.model || p.model }, keyMasked: maskSecret(key2) });
   }
 };
 var jina_default = node160;
@@ -22058,8 +22209,8 @@ var node161 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "json2videoKey"] || secrets.json2videoKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D JSON2Video \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (json2videoKey)");
+    var key2 = secrets[p.keyName || "json2videoKey"] || secrets.json2videoKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D JSON2Video \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (json2videoKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22073,14 +22224,14 @@ var node161 = {
     var res = await httpCall(ctx, {
       url: "https://api.json2video.com/v2/movies",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("JSON2Video \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var json2video_default = node161;
@@ -22108,14 +22259,14 @@ var node162 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "langfusePublicKey"] || secrets.langfusePublicKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Langfuse \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (langfusePublicKey)");
+    var key2 = secrets[p.keyName || "langfusePublicKey"] || secrets.langfusePublicKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Langfuse \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (langfusePublicKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
     var sk = secrets[p.secretKeyName || "langfuseSecretKey"] || "";
     if (!sk) return fail("\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0633\u0631\u064A \u0644\u0640 Langfuse \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 (langfuseSecretKey)");
-    var basic = "Basic " + btoa(key + ":" + sk);
+    var basic = "Basic " + btoa(key2 + ":" + sk);
     var body = { batch: [{
       id: "evt-" + Date.now(),
       type: "trace-create",
@@ -22132,7 +22283,7 @@ var node162 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Langfuse \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { success: out && out.successes || [], errors: out && out.errors || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { success: out && out.successes || [], errors: out && out.errors || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var langfuse_default = node162;
@@ -22159,8 +22310,8 @@ var node163 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "langsmithKey"] || secrets.langsmithKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D LangSmith \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (langsmithKey)");
+    var key2 = secrets[p.keyName || "langsmithKey"] || secrets.langsmithKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D LangSmith \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (langsmithKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22176,14 +22327,14 @@ var node163 = {
     var res = await httpCall(ctx, {
       url: "https://api.smith.langchain.com/runs",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("LangSmith \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var langsmith_default = node163;
@@ -22210,12 +22361,12 @@ var node164 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "languagetoolKey"] || secrets.languagetoolKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D LanguageTool \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (languagetoolKey)");
+    var key2 = secrets[p.keyName || "languagetoolKey"] || secrets.languagetoolKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D LanguageTool \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (languagetoolKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
-    var body = { text: t(p.text || "{{input}}"), language: t(p.language || "ar"), apiKey: key };
+    var body = { text: t(p.text || "{{input}}"), language: t(p.language || "ar"), apiKey: key2 };
     var res = await httpCall(ctx, {
       url: "https://api.languagetoolplus.com/v2/check",
       method: "POST",
@@ -22226,7 +22377,7 @@ var node164 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("LanguageTool \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { matches: out && out.matches || [], language: out && out.language || null }, keyMasked: maskSecret(key) });
+    return ok({ data: { matches: out && out.matches || [], language: out && out.language || null }, keyMasked: maskSecret(key2) });
   }
 };
 var languagetool_default = node164;
@@ -22253,8 +22404,8 @@ var node165 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "leonardoKey"] || secrets.leonardoKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Leonardo AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (leonardoKey)");
+    var key2 = secrets[p.keyName || "leonardoKey"] || secrets.leonardoKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Leonardo AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (leonardoKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22262,14 +22413,14 @@ var node165 = {
     var res = await httpCall(ctx, {
       url: "https://cloud.leonardo.ai/api/rest/v1/generations",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Leonardo AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var leonardo_default = node165;
@@ -22297,8 +22448,8 @@ var node166 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "llamaKey"] || secrets.llamaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Meta Llama API \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (llamaKey)");
+    var key2 = secrets[p.keyName || "llamaKey"] || secrets.llamaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Meta Llama API \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (llamaKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -22307,7 +22458,7 @@ var node166 = {
     var res = await httpCall(ctx, {
       url: "https://api.llama.com/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22342,8 +22493,8 @@ var node167 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "lmntKey"] || secrets.lmntKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D LMNT \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (lmntKey)");
+    var key2 = secrets[p.keyName || "lmntKey"] || secrets.lmntKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D LMNT \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (lmntKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22351,14 +22502,14 @@ var node167 = {
     var res = await httpCall(ctx, {
       url: "https://api.lmnt.com/v1/ai/speech",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      headers: { "Content-Type": "application/json", "X-API-Key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("LMNT \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key2) });
   }
 };
 var lmnt_default = node167;
@@ -22386,7 +22537,7 @@ var node168 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "lmstudioKey"] || secrets.lmstudioKey || "";
+    var key2 = secrets[p.keyName || "lmstudioKey"] || secrets.lmstudioKey || "";
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -22395,7 +22546,7 @@ var node168 = {
     var res = await httpCall(ctx, {
       url: "http://localhost:1234/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22431,7 +22582,7 @@ var node169 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "localaiKey"] || secrets.localaiKey || "";
+    var key2 = secrets[p.keyName || "localaiKey"] || secrets.localaiKey || "";
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -22440,7 +22591,7 @@ var node169 = {
     var res = await httpCall(ctx, {
       url: "http://localhost:8080/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22474,8 +22625,8 @@ var node170 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "lumaKey"] || secrets.lumaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Luma AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (lumaKey)");
+    var key2 = secrets[p.keyName || "lumaKey"] || secrets.lumaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Luma AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (lumaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22483,14 +22634,14 @@ var node170 = {
     var res = await httpCall(ctx, {
       url: "https://api.lumalabs.ai/dream-machine/v1/generations",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Luma AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var luma_default = node170;
@@ -22517,8 +22668,8 @@ var node171 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "mistralOcrKey"] || secrets.mistralOcrKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Mistral OCR \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mistralOcrKey)");
+    var key2 = secrets[p.keyName || "mistralOcrKey"] || secrets.mistralOcrKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Mistral OCR \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mistralOcrKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22526,14 +22677,14 @@ var node171 = {
     var res = await httpCall(ctx, {
       url: "https://api.mistral.ai/v1/ocr",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Mistral OCR \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { pages: out && out.pages || [], usage: out && out.usage_info || null }, keyMasked: maskSecret(key) });
+    return ok({ data: { pages: out && out.pages || [], usage: out && out.usage_info || null }, keyMasked: maskSecret(key2) });
   }
 };
 var mistral_ocr_default = node171;
@@ -22563,8 +22714,8 @@ var node172 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "mistralKey"] || secrets.mistralKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Mistral \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mistralKey)");
+    var key2 = secrets[p.keyName || "mistralKey"] || secrets.mistralKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Mistral \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mistralKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -22577,7 +22728,7 @@ var node172 = {
     var res = await httpCall(ctx, {
       url: "https://api.mistral.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22611,12 +22762,12 @@ var node173 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "modelslabKey"] || secrets.modelslabKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D ModelsLab \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (modelslabKey)");
+    var key2 = secrets[p.keyName || "modelslabKey"] || secrets.modelslabKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D ModelsLab \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (modelslabKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
-    var body = { key, prompt: t(p.prompt || "{{input}}"), width: "512", height: "512", samples: "1" };
+    var body = { key: key2, prompt: t(p.prompt || "{{input}}"), width: "512", height: "512", samples: "1" };
     var res = await httpCall(ctx, {
       url: "https://modelslab.com/api/v6/images/text2img",
       method: "POST",
@@ -22627,7 +22778,7 @@ var node173 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("ModelsLab \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var modelslab_default = node173;
@@ -22655,8 +22806,8 @@ var node174 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "moonshotKey"] || secrets.moonshotKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Moonshot Kimi \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (moonshotKey)");
+    var key2 = secrets[p.keyName || "moonshotKey"] || secrets.moonshotKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Moonshot Kimi \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (moonshotKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -22665,7 +22816,7 @@ var node174 = {
     var res = await httpCall(ctx, {
       url: "https://api.moonshot.cn/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22700,8 +22851,8 @@ var node175 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "murfKey"] || secrets.murfKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Murf AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (murfKey)");
+    var key2 = secrets[p.keyName || "murfKey"] || secrets.murfKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Murf AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (murfKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22710,14 +22861,14 @@ var node175 = {
     var res = await httpCall(ctx, {
       url: "https://api.murf.ai/v1/speech/generate",
       method: "POST",
-      headers: { "Content-Type": "application/json", "api-key": key },
+      headers: { "Content-Type": "application/json", "api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Murf AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var murf_default = node175;
@@ -22745,8 +22896,8 @@ var node176 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "nebiusKey"] || secrets.nebiusKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Nebius AI Studio \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (nebiusKey)");
+    var key2 = secrets[p.keyName || "nebiusKey"] || secrets.nebiusKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Nebius AI Studio \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (nebiusKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -22755,7 +22906,7 @@ var node176 = {
     var res = await httpCall(ctx, {
       url: "https://api.studio.nebius.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22793,8 +22944,8 @@ var node177 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "novitaKey"] || secrets.novitaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Novita AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (novitaKey)");
+    var key2 = secrets[p.keyName || "novitaKey"] || secrets.novitaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Novita AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (novitaKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -22807,7 +22958,7 @@ var node177 = {
     var res = await httpCall(ctx, {
       url: "https://api.novita.ai/v3/openai/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22845,8 +22996,8 @@ var node178 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "nvidiaKey"] || secrets.nvidiaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D NVIDIA NIM \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (nvidiaKey)");
+    var key2 = secrets[p.keyName || "nvidiaKey"] || secrets.nvidiaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D NVIDIA NIM \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (nvidiaKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -22859,7 +23010,7 @@ var node178 = {
     var res = await httpCall(ctx, {
       url: "https://integrate.api.nvidia.com/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -22897,7 +23048,7 @@ var node179 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "ollamaKey"] || "";
+    var key2 = secrets[p.keyName || "ollamaKey"] || "";
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -22947,8 +23098,8 @@ var node180 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "compatKey"] || secrets.compatKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI-compatible \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (compatKey)");
+    var key2 = secrets[p.keyName || "compatKey"] || secrets.compatKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI-compatible \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (compatKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -22957,14 +23108,14 @@ var node180 = {
     var res = await httpCall(ctx, {
       url: t(p.baseUrl).replace(/\/$/, "") + "/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("OpenAI-compatible \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key2) });
   }
 };
 var openai_compatible_default = node180;
@@ -22994,8 +23145,8 @@ var node181 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "openrouterKey"] || secrets.openrouterKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpenRouter \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (openrouterKey)");
+    var key2 = secrets[p.keyName || "openrouterKey"] || secrets.openrouterKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpenRouter \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (openrouterKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -23008,7 +23159,7 @@ var node181 = {
     var res = await httpCall(ctx, {
       url: "https://openrouter.ai/api/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -23046,8 +23197,8 @@ var node182 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "perplexityKey"] || secrets.perplexityKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Perplexity \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (perplexityKey)");
+    var key2 = secrets[p.keyName || "perplexityKey"] || secrets.perplexityKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Perplexity \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (perplexityKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -23060,7 +23211,7 @@ var node182 = {
     var res = await httpCall(ctx, {
       url: "https://api.perplexity.ai/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -23095,7 +23246,7 @@ var node183 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = "";
+    var key2 = "";
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23141,8 +23292,8 @@ var node184 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "placidKey"] || secrets.placidKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Placid \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (placidKey)");
+    var key2 = secrets[p.keyName || "placidKey"] || secrets.placidKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Placid \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (placidKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23157,14 +23308,14 @@ var node184 = {
     var res = await httpCall(ctx, {
       url: "https://api.placid.app/api/rest/images",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Placid \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var placid_default = node184;
@@ -23192,8 +23343,8 @@ var node185 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "playhtKey"] || secrets.playhtKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D PlayHT \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (playhtKey)");
+    var key2 = secrets[p.keyName || "playhtKey"] || secrets.playhtKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D PlayHT \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (playhtKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23203,14 +23354,14 @@ var node185 = {
     var res = await httpCall(ctx, {
       url: "https://api.play.ht/api/v2/tts/stream",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, "X-USER-ID": uid },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2, "X-USER-ID": uid },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("PlayHT \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, text: String(res.text || "").slice(0, 200) }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, text: String(res.text || "").slice(0, 200) }, keyMasked: maskSecret(key2) });
   }
 };
 var playht_default = node185;
@@ -23238,7 +23389,7 @@ var node186 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = "";
+    var key2 = "";
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -23247,7 +23398,7 @@ var node186 = {
     var res = await httpCall(ctx, {
       url: "https://text.pollinations.ai/openai",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -23283,8 +23434,8 @@ var node187 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "portkeyKey"] || secrets.portkeyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Portkey \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (portkeyKey)");
+    var key2 = secrets[p.keyName || "portkeyKey"] || secrets.portkeyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Portkey \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (portkeyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23292,14 +23443,14 @@ var node187 = {
     var res = await httpCall(ctx, {
       url: "https://api.portkey.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-portkey-api-key": key, "x-portkey-provider": t(p.provider || "@openai-prod") },
+      headers: { "Content-Type": "application/json", "x-portkey-api-key": key2, "x-portkey-provider": t(p.provider || "@openai-prod") },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Portkey \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content || out, keyMasked: maskSecret(key2) });
   }
 };
 var portkey_default = node187;
@@ -23326,13 +23477,13 @@ var node188 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "promptlayerKey"] || secrets.promptlayerKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D PromptLayer \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (promptlayerKey)");
+    var key2 = secrets[p.keyName || "promptlayerKey"] || secrets.promptlayerKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D PromptLayer \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (promptlayerKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
     var body = {
-      api_key: key,
+      api_key: key2,
       function_name: t(p.name || "automation"),
       kwargs: { input: t(p.input || "{{input}}") },
       request_response: { raw_response: { status: "ok" } },
@@ -23348,7 +23499,7 @@ var node188 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("PromptLayer \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var promptlayer_default = node188;
@@ -23376,8 +23527,8 @@ var node189 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "qwenKey"] || secrets.qwenKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Qwen / DashScope \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (qwenKey)");
+    var key2 = secrets[p.keyName || "qwenKey"] || secrets.qwenKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Qwen / DashScope \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (qwenKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -23386,7 +23537,7 @@ var node189 = {
     var res = await httpCall(ctx, {
       url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -23420,8 +23571,8 @@ var node190 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "readwiseToken"] || secrets.readwiseToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Readwise \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (readwiseToken)");
+    var key2 = secrets[p.keyName || "readwiseToken"] || secrets.readwiseToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Readwise \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (readwiseToken)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23429,14 +23580,14 @@ var node190 = {
     var res = await httpCall(ctx, {
       url: "https://readwise.io/api/v3/list/?page_size=" + encodeURIComponent(String(p.limit || 20)),
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Token " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Token " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Readwise \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { count: out && out.count || 0, results: out && out.results || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { count: out && out.count || 0, results: out && out.results || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var readwise_default = node190;
@@ -23463,8 +23614,8 @@ var node191 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "recraftKey"] || secrets.recraftKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Recraft \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (recraftKey)");
+    var key2 = secrets[p.keyName || "recraftKey"] || secrets.recraftKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Recraft \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (recraftKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23472,14 +23623,14 @@ var node191 = {
     var res = await httpCall(ctx, {
       url: "https://external.api.recraft.ai/v1/images/generations",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Recraft \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var recraft_default = node191;
@@ -23506,8 +23657,8 @@ var node192 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "reductoKey"] || secrets.reductoKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Reducto \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (reductoKey)");
+    var key2 = secrets[p.keyName || "reductoKey"] || secrets.reductoKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Reducto \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (reductoKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23521,14 +23672,14 @@ var node192 = {
     var res = await httpCall(ctx, {
       url: "https://platform.reducto.ai/parse",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Reducto \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var reducto_default = node192;
@@ -23556,8 +23707,8 @@ var node193 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "rekaKey"] || secrets.rekaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Reka AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rekaKey)");
+    var key2 = secrets[p.keyName || "rekaKey"] || secrets.rekaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Reka AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rekaKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -23566,7 +23717,7 @@ var node193 = {
     var res = await httpCall(ctx, {
       url: "https://api.reka.ai/v1/chat",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -23601,8 +23752,8 @@ var node194 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "resembleKey"] || secrets.resembleKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Resemble AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (resembleKey)");
+    var key2 = secrets[p.keyName || "resembleKey"] || secrets.resembleKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Resemble AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (resembleKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23611,14 +23762,14 @@ var node194 = {
     var res = await httpCall(ctx, {
       url: "https://f.cluster.resemble.ai/synthesize",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Resemble AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var resemble_default = node194;
@@ -23645,8 +23796,8 @@ var node195 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "revaiKey"] || secrets.revaiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Rev AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (revaiKey)");
+    var key2 = secrets[p.keyName || "revaiKey"] || secrets.revaiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Rev AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (revaiKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23654,14 +23805,14 @@ var node195 = {
     var res = await httpCall(ctx, {
       url: "https://api.rev.ai/speechtotext/v1/jobs",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Rev AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var revai_default = node195;
@@ -23688,8 +23839,8 @@ var node196 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "rimeKey"] || secrets.rimeKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Rime \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rimeKey)");
+    var key2 = secrets[p.keyName || "rimeKey"] || secrets.rimeKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Rime \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rimeKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23697,14 +23848,14 @@ var node196 = {
     var res = await httpCall(ctx, {
       url: "https://users.rime.ai/v1/rime-tts",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Rime \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key2) });
   }
 };
 var rime_default = node196;
@@ -23731,15 +23882,15 @@ var node197 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "roboflowKey"] || secrets.roboflowKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Roboflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (roboflowKey)");
+    var key2 = secrets[p.keyName || "roboflowKey"] || secrets.roboflowKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Roboflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (roboflowKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
     if (!p.model) return fail("\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0645\u0637\u0644\u0648\u0628");
     var body = { url: t(p.imageUrl) };
     var res = await httpCall(ctx, {
-      url: "https://detect.roboflow.com/" + t(p.model) + "?api_key=" + encodeURIComponent(key),
+      url: "https://detect.roboflow.com/" + t(p.model) + "?api_key=" + encodeURIComponent(key2),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: body == null ? void 0 : JSON.stringify(body),
@@ -23748,7 +23899,7 @@ var node197 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Roboflow \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var roboflow_default = node197;
@@ -23775,8 +23926,8 @@ var node198 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "runwareKey"] || secrets.runwareKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Runware \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (runwareKey)");
+    var key2 = secrets[p.keyName || "runwareKey"] || secrets.runwareKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Runware \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (runwareKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23792,14 +23943,14 @@ var node198 = {
     var res = await httpCall(ctx, {
       url: "https://api.runware.ai/v1",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Runware \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.data || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.data || out, keyMasked: maskSecret(key2) });
   }
 };
 var runware_default = node198;
@@ -23827,8 +23978,8 @@ var node199 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "runwayKey"] || secrets.runwayKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Runway \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (runwayKey)");
+    var key2 = secrets[p.keyName || "runwayKey"] || secrets.runwayKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Runway \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (runwayKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -23837,14 +23988,14 @@ var node199 = {
     var res = await httpCall(ctx, {
       url: "https://api.dev.runwayml.com/v1/image_to_video",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, "X-Runway-Version": "2024-11-06" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2, "X-Runway-Version": "2024-11-06" },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Runway \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var runway_default = node199;
@@ -23874,8 +24025,8 @@ var node200 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "sambanovaKey"] || secrets.sambanovaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D SambaNova \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sambanovaKey)");
+    var key2 = secrets[p.keyName || "sambanovaKey"] || secrets.sambanovaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D SambaNova \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sambanovaKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -23888,7 +24039,7 @@ var node200 = {
     var res = await httpCall(ctx, {
       url: "https://api.sambanova.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -23923,12 +24074,12 @@ var node201 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "saplingKey"] || secrets.saplingKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Sapling \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (saplingKey)");
+    var key2 = secrets[p.keyName || "saplingKey"] || secrets.saplingKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Sapling \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (saplingKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
-    var body = { key, text: t(p.text || "{{input}}"), session_id: "automation-" + Date.now() };
+    var body = { key: key2, text: t(p.text || "{{input}}"), session_id: "automation-" + Date.now() };
     var res = await httpCall(ctx, {
       url: "https://api.sapling.ai/api/v1/" + (p.op || "edits"),
       method: "POST",
@@ -23939,7 +24090,7 @@ var node201 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Sapling \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var sapling_default = node201;
@@ -23967,14 +24118,14 @@ var node202 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "scenarioKey"] || secrets.scenarioKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Scenario \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (scenarioKey)");
+    var key2 = secrets[p.keyName || "scenarioKey"] || secrets.scenarioKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Scenario \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (scenarioKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
     var sec = secrets[p.secretName || "scenarioSecret"] || "";
     if (!sec) return fail("\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0633\u0631\u064A \u0644\u0640 Scenario \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 (scenarioSecret)");
-    var auth = "Basic " + btoa(key + ":" + sec);
+    var auth = "Basic " + btoa(key2 + ":" + sec);
     var body = { prompt: t(p.prompt || "{{input}}"), numSamples: 1 };
     var res = await httpCall(ctx, {
       url: "https://api.cloud.scenario.com/v1/generate/simple-text-to-image/" + encodeURIComponent(t(p.modelId)),
@@ -23986,7 +24137,7 @@ var node202 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Scenario \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var scenario_default = node202;
@@ -24013,8 +24164,8 @@ var node203 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "segmindKey"] || secrets.segmindKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Segmind \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (segmindKey)");
+    var key2 = secrets[p.keyName || "segmindKey"] || secrets.segmindKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Segmind \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (segmindKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24022,14 +24173,14 @@ var node203 = {
     var res = await httpCall(ctx, {
       url: "https://api.segmind.com/v1/" + t(p.model || "sd1.5"),
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Segmind \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var segmind_default = node203;
@@ -24056,8 +24207,8 @@ var node204 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "serperKey"] || secrets.serperKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Serper \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (serperKey)");
+    var key2 = secrets[p.keyName || "serperKey"] || secrets.serperKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Serper \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (serperKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24065,14 +24216,14 @@ var node204 = {
     var res = await httpCall(ctx, {
       url: "https://google.serper.dev/search",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-KEY": key },
+      headers: { "Content-Type": "application/json", "X-API-KEY": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Serper \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { organic: out && out.organic || [], answerBox: out && out.answerBox || null }, keyMasked: maskSecret(key) });
+    return ok({ data: { organic: out && out.organic || [], answerBox: out && out.answerBox || null }, keyMasked: maskSecret(key2) });
   }
 };
 var serper_default = node204;
@@ -24099,8 +24250,8 @@ var node205 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "shotstackKey"] || secrets.shotstackKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Shotstack \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (shotstackKey)");
+    var key2 = secrets[p.keyName || "shotstackKey"] || secrets.shotstackKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Shotstack \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (shotstackKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24119,14 +24270,14 @@ var node205 = {
     var res = await httpCall(ctx, {
       url: "https://api.shotstack.io/edit/v1/render",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Shotstack \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var shotstack_default = node205;
@@ -24153,8 +24304,8 @@ var node206 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "sonioxKey"] || secrets.sonioxKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Soniox \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sonioxKey)");
+    var key2 = secrets[p.keyName || "sonioxKey"] || secrets.sonioxKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Soniox \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sonioxKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24162,14 +24313,14 @@ var node206 = {
     var res = await httpCall(ctx, {
       url: "https://api.soniox.com/v1/transcriptions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Soniox \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var soniox_default = node206;
@@ -24195,8 +24346,8 @@ var node207 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "sourcegraphToken"] || secrets.sourcegraphToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Sourcegraph \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sourcegraphToken)");
+    var key2 = secrets[p.keyName || "sourcegraphToken"] || secrets.sourcegraphToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Sourcegraph \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sourcegraphToken)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24204,14 +24355,14 @@ var node207 = {
     var res = await httpCall(ctx, {
       url: "https://sourcegraph.com/.api/graphql",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "token " + key },
+      headers: { "Content-Type": "application/json", Authorization: "token " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Sourcegraph \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var sourcegraph_default = node207;
@@ -24238,8 +24389,8 @@ var node208 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "speechifyKey"] || secrets.speechifyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Speechify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (speechifyKey)");
+    var key2 = secrets[p.keyName || "speechifyKey"] || secrets.speechifyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Speechify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (speechifyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24247,14 +24398,14 @@ var node208 = {
     var res = await httpCall(ctx, {
       url: "https://api.sws.speechify.com/v1/audio/stream",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Speechify \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key2) });
   }
 };
 var speechify_default = node208;
@@ -24281,8 +24432,8 @@ var node209 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "speechmaticsKey"] || secrets.speechmaticsKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Speechmatics \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (speechmaticsKey)");
+    var key2 = secrets[p.keyName || "speechmaticsKey"] || secrets.speechmaticsKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Speechmatics \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (speechmaticsKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24290,14 +24441,14 @@ var node209 = {
     var res = await httpCall(ctx, {
       url: "https://asr.api.speechmatics.com/v2/jobs/",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Speechmatics \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var speechmatics_default = node209;
@@ -24325,8 +24476,8 @@ var node210 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "stepfunKey"] || secrets.stepfunKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D StepFun \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (stepfunKey)");
+    var key2 = secrets[p.keyName || "stepfunKey"] || secrets.stepfunKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D StepFun \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (stepfunKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -24335,7 +24486,7 @@ var node210 = {
     var res = await httpCall(ctx, {
       url: "https://api.stepfun.com/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -24371,8 +24522,8 @@ var node211 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "synthesiaKey"] || secrets.synthesiaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Synthesia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (synthesiaKey)");
+    var key2 = secrets[p.keyName || "synthesiaKey"] || secrets.synthesiaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Synthesia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (synthesiaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24380,14 +24531,14 @@ var node211 = {
     var res = await httpCall(ctx, {
       url: "https://api.synthesia.io/v2/videos",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: key },
+      headers: { "Content-Type": "application/json", Authorization: key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Synthesia \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var synthesia_default = node211;
@@ -24414,12 +24565,12 @@ var node212 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "tavilyKey"] || secrets.tavilyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Tavily \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tavilyKey)");
+    var key2 = secrets[p.keyName || "tavilyKey"] || secrets.tavilyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Tavily \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tavilyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
-    var body = { api_key: key, query: t(p.query || "{{input}}"), search_depth: p.depth || "basic" };
+    var body = { api_key: key2, query: t(p.query || "{{input}}"), search_depth: p.depth || "basic" };
     var res = await httpCall(ctx, {
       url: "https://api.tavily.com/search",
       method: "POST",
@@ -24430,7 +24581,7 @@ var node212 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Tavily \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { answer: out && out.answer || "", results: out && out.results || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { answer: out && out.answer || "", results: out && out.results || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var tavily_default = node212;
@@ -24457,8 +24608,8 @@ var node213 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "tavusKey"] || secrets.tavusKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Tavus \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tavusKey)");
+    var key2 = secrets[p.keyName || "tavusKey"] || secrets.tavusKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Tavus \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tavusKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24466,14 +24617,14 @@ var node213 = {
     var res = await httpCall(ctx, {
       url: "https://tavusapi.com/v2/videos",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
+      headers: { "Content-Type": "application/json", "x-api-key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 9e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Tavus \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail || out.message) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var tavus_default = node213;
@@ -24500,8 +24651,8 @@ var node214 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "textrazorKey"] || secrets.textrazorKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D TextRazor \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (textrazorKey)");
+    var key2 = secrets[p.keyName || "textrazorKey"] || secrets.textrazorKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D TextRazor \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (textrazorKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24509,14 +24660,14 @@ var node214 = {
     var res = await httpCall(ctx, {
       url: "https://api.textrazor.com/",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-TextRazor-Key": key },
+      headers: { "Content-Type": "application/json", "X-TextRazor-Key": key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("TextRazor \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.response ? out.response : out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.response ? out.response : out, keyMasked: maskSecret(key2) });
   }
 };
 var textrazor_default = node214;
@@ -24546,8 +24697,8 @@ var node215 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "togetherKey"] || secrets.togetherKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Together AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (togetherKey)");
+    var key2 = secrets[p.keyName || "togetherKey"] || secrets.togetherKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Together AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (togetherKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -24560,7 +24711,7 @@ var node215 = {
     var res = await httpCall(ctx, {
       url: "https://api.together.xyz/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -24596,8 +24747,8 @@ var node216 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "typefullyKey"] || secrets.typefullyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Typefully \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (typefullyKey)");
+    var key2 = secrets[p.keyName || "typefullyKey"] || secrets.typefullyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Typefully \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (typefullyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24606,14 +24757,14 @@ var node216 = {
     var res = await httpCall(ctx, {
       url: "https://api.typefully.com/v1/drafts/",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Typefully \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var typefully_default = node216;
@@ -24640,8 +24791,8 @@ var node217 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "unrealKey"] || secrets.unrealKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Unreal Speech \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (unrealKey)");
+    var key2 = secrets[p.keyName || "unrealKey"] || secrets.unrealKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Unreal Speech \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (unrealKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24649,14 +24800,14 @@ var node217 = {
     var res = await httpCall(ctx, {
       url: "https://api.v7.unrealspeech.com/stream",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Unreal Speech \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, bytes: String(res.text || "").length }, keyMasked: maskSecret(key2) });
   }
 };
 var unreal_speech_default = node217;
@@ -24684,8 +24835,8 @@ var node218 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "upstageKey"] || secrets.upstageKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Upstage Solar \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (upstageKey)");
+    var key2 = secrets[p.keyName || "upstageKey"] || secrets.upstageKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Upstage Solar \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (upstageKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -24694,7 +24845,7 @@ var node218 = {
     var res = await httpCall(ctx, {
       url: "https://api.upstage.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -24729,8 +24880,8 @@ var node219 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "voyageKey"] || secrets.voyageKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Voyage AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (voyageKey)");
+    var key2 = secrets[p.keyName || "voyageKey"] || secrets.voyageKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Voyage AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (voyageKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24738,14 +24889,14 @@ var node219 = {
     var res = await httpCall(ctx, {
       url: "https://api.voyageai.com/v1/embeddings",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Voyage AI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { vectors: out && out.data || [], usage: out && out.usage || null }, keyMasked: maskSecret(key) });
+    return ok({ data: { vectors: out && out.data || [], usage: out && out.usage || null }, keyMasked: maskSecret(key2) });
   }
 };
 var voyage_default = node219;
@@ -24756,7 +24907,7 @@ var node220 = {
   group: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
   name: "Weights & Biases",
   icon: "\u{1F4CA}",
-  color: "#FFBE00",
+  color: "#111111",
   description: "\u064A\u0633\u062C\u0651\u0644 \u0642\u064A\u0627\u0633 (metric) \u0641\u064A W&B.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -24774,8 +24925,8 @@ var node220 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "wandbKey"] || secrets.wandbKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Weights & Biases \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (wandbKey)");
+    var key2 = secrets[p.keyName || "wandbKey"] || secrets.wandbKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Weights & Biases \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (wandbKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -24785,14 +24936,14 @@ var node220 = {
     var res = await httpCall(ctx, {
       url: "https://api.wandb.ai/graphql",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + btoa("api:" + key) },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + btoa("api:" + key2) },
       body: body == null ? void 0 : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Weights & Biases \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.data || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.data || out, keyMasked: maskSecret(key2) });
   }
 };
 var wandb_default = node220;
@@ -24822,8 +24973,8 @@ var node221 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "xaiKey"] || secrets.xaiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D xAI Grok \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (xaiKey)");
+    var key2 = secrets[p.keyName || "xaiKey"] || secrets.xaiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D xAI Grok \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (xaiKey)");
     var messages = [];
     if (p.system) messages.push({ role: "system", content: template(p.system, { input: ctx.input, vars: ctx.vars || {}, params: p }) });
     messages.push({ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) });
@@ -24836,7 +24987,7 @@ var node221 = {
     var res = await httpCall(ctx, {
       url: "https://api.x.ai/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -24872,8 +25023,8 @@ var node222 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "yiKey"] || secrets.yiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Yi / 01.AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (yiKey)");
+    var key2 = secrets[p.keyName || "yiKey"] || secrets.yiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Yi / 01.AI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (yiKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -24882,7 +25033,7 @@ var node222 = {
     var res = await httpCall(ctx, {
       url: "https://api.lingyiwanwu.com/v1/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -24918,8 +25069,8 @@ var node223 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "zhipuKey"] || secrets.zhipuKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Zhipu GLM \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (zhipuKey)");
+    var key2 = secrets[p.keyName || "zhipuKey"] || secrets.zhipuKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Zhipu GLM \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (zhipuKey)");
     var body = {
       model: template(p.model, { params: p }),
       messages: [{ role: "user", content: template(p.prompt || "{{input}}", { input: ctx.input, vars: ctx.vars || {}, params: p }) }],
@@ -24928,7 +25079,7 @@ var node223 = {
     var res = await httpCall(ctx, {
       url: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify(body),
       timeoutMs: 6e4
     });
@@ -25076,8 +25227,8 @@ var node224 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "algoliaKey"] || secrets.algoliaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Algolia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (algoliaKey)");
+    var key2 = secrets[p.keyName || "algoliaKey"] || secrets.algoliaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Algolia \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (algoliaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25087,14 +25238,14 @@ var node224 = {
     var res = await httpCall(ctx, {
       url: "https://" + appId + "-dsn.algolia.net/1/indexes/" + encodeURIComponent(t(p.index)) + "/query",
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Algolia-API-Key": key, "X-Algolia-Application-Id": appId },
+      headers: { "Content-Type": "application/json", "X-Algolia-API-Key": key2, "X-Algolia-Application-Id": appId },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Algolia \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { hits: out && out.hits || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { hits: out && out.hits || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var algolia_default = node224;
@@ -25123,8 +25274,8 @@ var node225 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "appwriteKey"] || secrets.appwriteKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Appwrite \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (appwriteKey)");
+    var key2 = secrets[p.keyName || "appwriteKey"] || secrets.appwriteKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Appwrite \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (appwriteKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25134,14 +25285,14 @@ var node225 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/databases/" + encodeURIComponent(t(p.databaseId)) + "/collections/" + encodeURIComponent(t(p.collectionId)) + "/documents",
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-Appwrite-Key": key, "X-Appwrite-Project": pid },
+      headers: { "Content-Type": "application/json", "X-Appwrite-Key": key2, "X-Appwrite-Project": pid },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Appwrite \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { documents: out && out.documents || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { documents: out && out.documents || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var appwrite_default = node225;
@@ -25168,8 +25319,8 @@ var node226 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "arangoKey"] || secrets.arangoKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D ArangoDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (arangoKey)");
+    var key2 = secrets[p.keyName || "arangoKey"] || secrets.arangoKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D ArangoDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (arangoKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25177,14 +25328,14 @@ var node226 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/_api/cursor",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("ArangoDB \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { results: out && out.result || [], count: out && out.count || 0 }, keyMasked: maskSecret(key) });
+    return ok({ data: { results: out && out.result || [], count: out && out.count || 0 }, keyMasked: maskSecret(key2) });
   }
 };
 var arangodb_default = node226;
@@ -25213,8 +25364,8 @@ var node227 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "chromaKey"] || secrets.chromaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Chroma \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (chromaKey)");
+    var key2 = secrets[p.keyName || "chromaKey"] || secrets.chromaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Chroma \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (chromaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25228,14 +25379,14 @@ var node227 = {
     var res = await httpCall(ctx, {
       url: "https://api.trychroma.com/api/v2/tenants/" + encodeURIComponent(t(p.tenant)) + "/databases/" + encodeURIComponent(t(p.database)) + "/collections/" + encodeURIComponent(t(p.collection)) + "/query",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Chroma \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var chroma_default = node227;
@@ -25246,7 +25397,7 @@ var node228 = {
   group: "\u0642\u0648\u0627\u0639\u062F \u0628\u064A\u0627\u0646\u0627\u062A",
   name: "ClickHouse",
   icon: "\u25CB",
-  color: "#FFCC01",
+  color: "#111111",
   description: "\u064A\u0646\u0641\u0651\u0630 SQL \u0639\u0644\u0649 ClickHouse.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -25264,8 +25415,8 @@ var node228 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "clickhouseKey"] || secrets.clickhouseKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D ClickHouse \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (clickhouseKey)");
+    var key2 = secrets[p.keyName || "clickhouseKey"] || secrets.clickhouseKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D ClickHouse \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (clickhouseKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25273,14 +25424,14 @@ var node228 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/?default_format=" + encodeURIComponent(t(p.format || "JSONEachRow")),
       method: "POST",
-      headers: { "Content-Type": "text/plain", "X-ClickHouse-User": t(p.user || "default"), "X-ClickHouse-Key": key },
+      headers: { "Content-Type": "text/plain", "X-ClickHouse-User": t(p.user || "default"), "X-ClickHouse-Key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("ClickHouse \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { rows: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { rows: out }, keyMasked: maskSecret(key2) });
   }
 };
 var clickhouse_default = node228;
@@ -25308,8 +25459,8 @@ var node229 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "contentfulKey"] || secrets.contentfulKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Contentful \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (contentfulKey)");
+    var key2 = secrets[p.keyName || "contentfulKey"] || secrets.contentfulKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Contentful \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (contentfulKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25317,14 +25468,14 @@ var node229 = {
     var res = await httpCall(ctx, {
       url: "https://cdn.contentful.com/spaces/" + encodeURIComponent(t(p.space)) + "/environments/" + encodeURIComponent(t(p.environment || "master")) + "/entries?limit=25" + (p.contentType ? "&content_type=" + encodeURIComponent(t(p.contentType)) : ""),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Contentful \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { items: out && out.items || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { items: out && out.items || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var contentful_default = node229;
@@ -25352,8 +25503,8 @@ var node230 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "convexKey"] || secrets.convexKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Convex \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (convexKey)");
+    var key2 = secrets[p.keyName || "convexKey"] || secrets.convexKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Convex \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (convexKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25367,14 +25518,14 @@ var node230 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/query",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Convex \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { value: (out && out.value) !== void 0 ? out.value : out }, keyMasked: maskSecret(key) });
+    return ok({ data: { value: (out && out.value) !== void 0 ? out.value : out }, keyMasked: maskSecret(key2) });
   }
 };
 var convex_default = node230;
@@ -25402,8 +25553,8 @@ var node231 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "couchKey"] || secrets.couchKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D CouchDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (couchKey)");
+    var key2 = secrets[p.keyName || "couchKey"] || secrets.couchKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D CouchDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (couchKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25417,14 +25568,14 @@ var node231 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/" + encodeURIComponent(t(p.database)) + "/_find",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("CouchDB \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { docs: out && out.docs || [], total: out && out.total_rows || 0 }, keyMasked: maskSecret(key) });
+    return ok({ data: { docs: out && out.docs || [], total: out && out.total_rows || 0 }, keyMasked: maskSecret(key2) });
   }
 };
 var couchdb_default = node231;
@@ -25452,8 +25603,8 @@ var node232 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "databricksKey"] || secrets.databricksKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Databricks \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (databricksKey)");
+    var key2 = secrets[p.keyName || "databricksKey"] || secrets.databricksKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Databricks \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (databricksKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25461,14 +25612,14 @@ var node232 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/2.0/sql/statements",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Databricks \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var databricks_default = node232;
@@ -25496,8 +25647,8 @@ var node233 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "directusKey"] || secrets.directusKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Directus \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (directusKey)");
+    var key2 = secrets[p.keyName || "directusKey"] || secrets.directusKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Directus \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (directusKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25505,14 +25656,14 @@ var node233 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/items/" + encodeURIComponent(t(p.collection)) + "?limit=" + encodeURIComponent(String(p.limit || 25)),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Directus \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { items: out && out.data || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { items: out && out.data || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var directus_default = node233;
@@ -25523,7 +25674,7 @@ var node234 = {
   group: "\u0642\u0648\u0627\u0639\u062F \u0628\u064A\u0627\u0646\u0627\u062A",
   name: "Firebase RTDB",
   icon: "\u25C7",
-  color: "#FFCA28",
+  color: "#111111",
   description: "\u064A\u0642\u0631\u0623 \u0645\u0633\u0627\u0631 \u0645\u0646 Firebase Realtime Database.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -25539,14 +25690,14 @@ var node234 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "firebaseDbToken"] || secrets.firebaseDbToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Firebase RTDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (firebaseDbToken)");
+    var key2 = secrets[p.keyName || "firebaseDbToken"] || secrets.firebaseDbToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Firebase RTDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (firebaseDbToken)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
     var body = null;
     var res = await httpCall(ctx, {
-      url: t(p.url).replace(/\/$/, "") + "/" + String(t(p.path) || "/").replace(/^\//, "") + ".json?auth=" + encodeURIComponent(key),
+      url: t(p.url).replace(/\/$/, "") + "/" + String(t(p.path) || "/").replace(/^\//, "") + ".json?auth=" + encodeURIComponent(key2),
       method: "GET",
       headers: { "Content-Type": "application/json" },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
@@ -25555,7 +25706,7 @@ var node234 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Firebase RTDB \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { value: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { value: out }, keyMasked: maskSecret(key2) });
   }
 };
 var firebase_rtdb_default = node234;
@@ -25584,8 +25735,8 @@ var node235 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "influxKey"] || secrets.influxKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D InfluxDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (influxKey)");
+    var key2 = secrets[p.keyName || "influxKey"] || secrets.influxKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D InfluxDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (influxKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25593,14 +25744,14 @@ var node235 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/v2/write?org=" + encodeURIComponent(t(p.org)) + "&bucket=" + encodeURIComponent(t(p.bucket)) + "&precision=ns",
       method: "POST",
-      headers: { "Content-Type": "text/plain", Authorization: "Token " + key },
+      headers: { "Content-Type": "text/plain", Authorization: "Token " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("InfluxDB \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status }, keyMasked: maskSecret(key2) });
   }
 };
 var influxdb_default = node235;
@@ -25628,8 +25779,8 @@ var node236 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "meiliKey"] || secrets.meiliKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Meilisearch \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (meiliKey)");
+    var key2 = secrets[p.keyName || "meiliKey"] || secrets.meiliKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Meilisearch \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (meiliKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25637,14 +25788,14 @@ var node236 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/indexes/" + encodeURIComponent(t(p.index)) + "/search",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Meilisearch \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { hits: out && out.hits || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { hits: out && out.hits || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var meilisearch_default = node236;
@@ -25672,8 +25823,8 @@ var node237 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "neo4jKey"] || secrets.neo4jKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Neo4j \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (neo4jKey)");
+    var key2 = secrets[p.keyName || "neo4jKey"] || secrets.neo4jKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Neo4j \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (neo4jKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25681,14 +25832,14 @@ var node237 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/db/" + encodeURIComponent(t(p.database || "neo4j")) + "/tx/commit",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Neo4j \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.results ? out.results : out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.results ? out.results : out, keyMasked: maskSecret(key2) });
   }
 };
 var neo4j_default = node237;
@@ -25714,8 +25865,8 @@ var node238 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "neonKey"] || secrets.neonKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Neon \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (neonKey)");
+    var key2 = secrets[p.keyName || "neonKey"] || secrets.neonKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Neon \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (neonKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25723,14 +25874,14 @@ var node238 = {
     var res = await httpCall(ctx, {
       url: p.projectId ? "https://console.neon.tech/api/v2/projects/" + encodeURIComponent(t(p.projectId)) : "https://console.neon.tech/api/v2/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Neon \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out && out.projects || out }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out && out.projects || out }, keyMasked: maskSecret(key2) });
   }
 };
 var neon_default = node238;
@@ -25758,8 +25909,8 @@ var node239 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "opensearchKey"] || secrets.opensearchKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpenSearch \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (opensearchKey)");
+    var key2 = secrets[p.keyName || "opensearchKey"] || secrets.opensearchKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpenSearch \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (opensearchKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25773,14 +25924,14 @@ var node239 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/" + encodeURIComponent(t(p.index)) + "/_search",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("OpenSearch \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { hits: out && out.hits && out.hits.hits || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { hits: out && out.hits && out.hits.hits || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var opensearch_default = node239;
@@ -25806,8 +25957,8 @@ var node240 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "planetscaleKey"] || secrets.planetscaleKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D PlanetScale \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (planetscaleKey)");
+    var key2 = secrets[p.keyName || "planetscaleKey"] || secrets.planetscaleKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D PlanetScale \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (planetscaleKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25815,14 +25966,14 @@ var node240 = {
     var res = await httpCall(ctx, {
       url: t(p.org) ? "https://api.planetscale.com/v1/organizations/" + encodeURIComponent(t(p.org)) + "/databases" : "https://api.planetscale.com/v1/organizations",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("PlanetScale \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { databases: out && out.data || out }, keyMasked: maskSecret(key) });
+    return ok({ data: { databases: out && out.data || out }, keyMasked: maskSecret(key2) });
   }
 };
 var planetscale_default = node240;
@@ -25850,8 +26001,8 @@ var node241 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "pocketbaseToken"] || secrets.pocketbaseToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D PocketBase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pocketbaseToken)");
+    var key2 = secrets[p.keyName || "pocketbaseToken"] || secrets.pocketbaseToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D PocketBase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pocketbaseToken)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25859,14 +26010,14 @@ var node241 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/collections/" + encodeURIComponent(t(p.collection)) + "/records?perPage=25" + (p.filter ? "&filter=" + encodeURIComponent(t(p.filter)) : ""),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: key },
+      headers: { "Content-Type": "application/json", Authorization: key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("PocketBase \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { items: out && out.items || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { items: out && out.items || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var pocketbase_default = node241;
@@ -25895,8 +26046,8 @@ var node242 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "qdrantKey"] || secrets.qdrantKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Qdrant \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (qdrantKey)");
+    var key2 = secrets[p.keyName || "qdrantKey"] || secrets.qdrantKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Qdrant \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (qdrantKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25910,14 +26061,14 @@ var node242 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/collections/" + encodeURIComponent(t(p.collection)) + "/points/search",
       method: "POST",
-      headers: { "Content-Type": "application/json", "api-key": key },
+      headers: { "Content-Type": "application/json", "api-key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Qdrant \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { results: out && out.result || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { results: out && out.result || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var qdrant_default = node242;
@@ -25944,8 +26095,8 @@ var node243 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "questdbKey"] || secrets.questdbKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D QuestDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (questdbKey)");
+    var key2 = secrets[p.keyName || "questdbKey"] || secrets.questdbKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D QuestDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (questdbKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25953,14 +26104,14 @@ var node243 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/exec?query=" + encodeURIComponent(t(p.query)),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("QuestDB \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var questdb_default = node243;
@@ -25988,8 +26139,8 @@ var node244 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "sanityKey"] || secrets.sanityKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Sanity \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sanityKey)");
+    var key2 = secrets[p.keyName || "sanityKey"] || secrets.sanityKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Sanity \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sanityKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -25997,14 +26148,14 @@ var node244 = {
     var res = await httpCall(ctx, {
       url: "https://" + t(p.projectId) + ".api.sanity.io/v2021-10-21/data/query/" + encodeURIComponent(t(p.dataset || "production")) + "?query=" + encodeURIComponent(t(p.query)),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Sanity \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { result: out && out.result || null }, keyMasked: maskSecret(key) });
+    return ok({ data: { result: out && out.result || null }, keyMasked: maskSecret(key2) });
   }
 };
 var sanity_default = node244;
@@ -26031,8 +26182,8 @@ var node245 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "strapiKey"] || secrets.strapiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Strapi \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (strapiKey)");
+    var key2 = secrets[p.keyName || "strapiKey"] || secrets.strapiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Strapi \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (strapiKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26040,14 +26191,14 @@ var node245 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/" + encodeURIComponent(t(p.collection)) + "?pagination[pageSize]=25",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Strapi \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { items: out && out.data || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { items: out && out.data || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var strapi_default = node245;
@@ -26073,8 +26224,8 @@ var node246 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "supabaseMgmtToken"] || secrets.supabaseMgmtToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Supabase Management \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (supabaseMgmtToken)");
+    var key2 = secrets[p.keyName || "supabaseMgmtToken"] || secrets.supabaseMgmtToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Supabase Management \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (supabaseMgmtToken)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26082,14 +26233,14 @@ var node246 = {
     var res = await httpCall(ctx, {
       url: p.projectRef ? "https://api.supabase.com/v1/projects/" + encodeURIComponent(t(p.projectRef)) : "https://api.supabase.com/v1/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Supabase Management \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out }, keyMasked: maskSecret(key2) });
   }
 };
 var supabase_mgmt_default = node246;
@@ -26116,8 +26267,8 @@ var node247 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "surrealKey"] || secrets.surrealKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D SurrealDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (surrealKey)");
+    var key2 = secrets[p.keyName || "surrealKey"] || secrets.surrealKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D SurrealDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (surrealKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26125,14 +26276,14 @@ var node247 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/sql",
       method: "POST",
-      headers: { "Content-Type": "text/plain", Accept: "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "text/plain", Accept: "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("SurrealDB \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { results: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { results: out }, keyMasked: maskSecret(key2) });
   }
 };
 var surrealdb_default = node247;
@@ -26160,8 +26311,8 @@ var node248 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "tursoKey"] || secrets.tursoKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Turso \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tursoKey)");
+    var key2 = secrets[p.keyName || "tursoKey"] || secrets.tursoKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Turso \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tursoKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26175,14 +26326,14 @@ var node248 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/v2/pipeline",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Turso \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var turso_default = node248;
@@ -26210,8 +26361,8 @@ var node249 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "typesenseKey"] || secrets.typesenseKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Typesense \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (typesenseKey)");
+    var key2 = secrets[p.keyName || "typesenseKey"] || secrets.typesenseKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Typesense \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (typesenseKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26219,14 +26370,14 @@ var node249 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/collections/" + encodeURIComponent(t(p.collection)) + "/documents/search?q=" + encodeURIComponent(t(p.query || "{{input}}")) + "&query_by=title",
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-TYPESENSE-API-KEY": key },
+      headers: { "Content-Type": "application/json", "X-TYPESENSE-API-KEY": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Typesense \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { hits: out && out.hits || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { hits: out && out.hits || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var typesense_default = node249;
@@ -26253,8 +26404,8 @@ var node250 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "upstashRedisKey"] || secrets.upstashRedisKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Upstash Redis \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (upstashRedisKey)");
+    var key2 = secrets[p.keyName || "upstashRedisKey"] || secrets.upstashRedisKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Upstash Redis \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (upstashRedisKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26268,14 +26419,14 @@ var node250 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, ""),
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Upstash Redis \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { result: (out && out.result) !== void 0 ? out.result : out }, keyMasked: maskSecret(key) });
+    return ok({ data: { result: (out && out.result) !== void 0 ? out.result : out }, keyMasked: maskSecret(key2) });
   }
 };
 var upstash_redis_default = node250;
@@ -26303,8 +26454,8 @@ var node251 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "upstashVectorKey"] || secrets.upstashVectorKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Upstash Vector \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (upstashVectorKey)");
+    var key2 = secrets[p.keyName || "upstashVectorKey"] || secrets.upstashVectorKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Upstash Vector \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (upstashVectorKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26318,14 +26469,14 @@ var node251 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/query-data",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Upstash Vector \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var upstash_vector_default = node251;
@@ -26353,8 +26504,8 @@ var node252 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "xataKey"] || secrets.xataKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Xata \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (xataKey)");
+    var key2 = secrets[p.keyName || "xataKey"] || secrets.xataKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Xata \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (xataKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26368,14 +26519,14 @@ var node252 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/tables/" + encodeURIComponent(t(p.table)) + "/query",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Xata \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { records: out && out.records || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { records: out && out.records || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var xata_default = node252;
@@ -26404,8 +26555,8 @@ var node253 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "zillizKey"] || secrets.zillizKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Zilliz / Milvus \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (zillizKey)");
+    var key2 = secrets[p.keyName || "zillizKey"] || secrets.zillizKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Zilliz / Milvus \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (zillizKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26419,14 +26570,14 @@ var node253 = {
     var res = await httpCall(ctx, {
       url: t(p.endpoint).replace(/\/$/, "") + "/v2/vectordb/entities/search",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Zilliz / Milvus \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var zilliz_default = node253;
@@ -26494,8 +26645,8 @@ var node254 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "b2Key"] || secrets.b2Key || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Backblaze B2 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (b2Key)");
+    var key2 = secrets[p.keyName || "b2Key"] || secrets.b2Key || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Backblaze B2 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (b2Key)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26505,14 +26656,14 @@ var node254 = {
     var res = await httpCall(ctx, {
       url: "https://api.backblazeb2.com/b2api/v2/b2_authorize_account",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + btoa(key + ":" + sec) },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + btoa(key2 + ":" + sec) },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Backblaze B2 \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { apiUrl: out && out.apiUrl || "", accountId: out && out.accountId || "" }, keyMasked: maskSecret(key) });
+    return ok({ data: { apiUrl: out && out.apiUrl || "", accountId: out && out.accountId || "" }, keyMasked: maskSecret(key2) });
   }
 };
 var backblaze_default = node254;
@@ -26537,8 +26688,8 @@ var node255 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "bunnyKey"] || secrets.bunnyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Bunny.net \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bunnyKey)");
+    var key2 = secrets[p.keyName || "bunnyKey"] || secrets.bunnyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Bunny.net \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bunnyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26546,14 +26697,14 @@ var node255 = {
     var res = await httpCall(ctx, {
       url: "https://api.bunny.net/pullzone",
       method: "GET",
-      headers: { "Content-Type": "application/json", AccessKey: key },
+      headers: { "Content-Type": "application/json", AccessKey: key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Bunny.net \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { zones: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { zones: out }, keyMasked: maskSecret(key2) });
   }
 };
 var bunny_default = node255;
@@ -26583,8 +26734,8 @@ var node256 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "cfDnsKey"] || secrets.cfDnsKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Cloudflare DNS \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cfDnsKey)");
+    var key2 = secrets[p.keyName || "cfDnsKey"] || secrets.cfDnsKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Cloudflare DNS \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cfDnsKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26593,14 +26744,14 @@ var node256 = {
     var res = await httpCall(ctx, {
       url: "https://api.cloudflare.com/client/v4/zones/" + encodeURIComponent(t(p.zoneId)) + "/dns_records",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Cloudflare DNS \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { record: out && out.result || null, success: out && out.success || false }, keyMasked: maskSecret(key) });
+    return ok({ data: { record: out && out.result || null, success: out && out.success || false }, keyMasked: maskSecret(key2) });
   }
 };
 var cf_dns_default = node256;
@@ -26626,8 +26777,8 @@ var node257 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "cfPagesKey"] || secrets.cfPagesKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Cloudflare Pages \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cfPagesKey)");
+    var key2 = secrets[p.keyName || "cfPagesKey"] || secrets.cfPagesKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Cloudflare Pages \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cfPagesKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26636,14 +26787,14 @@ var node257 = {
     var res = await httpCall(ctx, {
       url: "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(t(p.accountId)) + "/pages/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Cloudflare Pages \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out && out.result || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out && out.result || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var cf_pages_default = node257;
@@ -26669,8 +26820,8 @@ var node258 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "coolifyKey"] || secrets.coolifyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Coolify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (coolifyKey)");
+    var key2 = secrets[p.keyName || "coolifyKey"] || secrets.coolifyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Coolify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (coolifyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26678,14 +26829,14 @@ var node258 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/v1/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Coolify \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out }, keyMasked: maskSecret(key2) });
   }
 };
 var coolify_default = node258;
@@ -26710,8 +26861,8 @@ var node259 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "denoKey"] || secrets.denoKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Deno Deploy \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (denoKey)");
+    var key2 = secrets[p.keyName || "denoKey"] || secrets.denoKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Deno Deploy \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (denoKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26719,14 +26870,14 @@ var node259 = {
     var res = await httpCall(ctx, {
       url: "https://api.deno.com/v1/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Deno Deploy \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out }, keyMasked: maskSecret(key2) });
   }
 };
 var deno_deploy_default = node259;
@@ -26752,8 +26903,8 @@ var node260 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "doKey"] || secrets.doKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D DigitalOcean \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (doKey)");
+    var key2 = secrets[p.keyName || "doKey"] || secrets.doKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D DigitalOcean \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (doKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26761,14 +26912,14 @@ var node260 = {
     var res = await httpCall(ctx, {
       url: "https://api.digitalocean.com/v2/" + String(t(p.path || "droplets")).replace(/^\//, ""),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("DigitalOcean \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var digitalocean_default = node260;
@@ -26794,8 +26945,8 @@ var node261 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "dockerhubKey"] || secrets.dockerhubKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Docker Hub \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dockerhubKey)");
+    var key2 = secrets[p.keyName || "dockerhubKey"] || secrets.dockerhubKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Docker Hub \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dockerhubKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26803,14 +26954,14 @@ var node261 = {
     var res = await httpCall(ctx, {
       url: "https://hub.docker.com/v2/repositories/" + encodeURIComponent(t(p.namespace)) + "/?page_size=25",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Docker Hub \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { results: out && out.results || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { results: out && out.results || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var dockerhub_default = node261;
@@ -26835,8 +26986,8 @@ var node262 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "fastlyKey"] || secrets.fastlyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Fastly \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (fastlyKey)");
+    var key2 = secrets[p.keyName || "fastlyKey"] || secrets.fastlyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Fastly \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (fastlyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26844,14 +26995,14 @@ var node262 = {
     var res = await httpCall(ctx, {
       url: "https://api.fastly.com/service",
       method: "GET",
-      headers: { "Content-Type": "application/json", "Fastly-Key": key },
+      headers: { "Content-Type": "application/json", "Fastly-Key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Fastly \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { services: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { services: out }, keyMasked: maskSecret(key2) });
   }
 };
 var fastly_default = node262;
@@ -26877,8 +27028,8 @@ var node263 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "flyKey"] || secrets.flyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Fly.io \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (flyKey)");
+    var key2 = secrets[p.keyName || "flyKey"] || secrets.flyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Fly.io \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (flyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26886,14 +27037,14 @@ var node263 = {
     var res = await httpCall(ctx, {
       url: "https://api.fly.io/graphql",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Fly.io \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.data || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.data || out, keyMasked: maskSecret(key2) });
   }
 };
 var fly_default = node263;
@@ -26918,8 +27069,8 @@ var node264 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "herokuKey"] || secrets.herokuKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Heroku \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (herokuKey)");
+    var key2 = secrets[p.keyName || "herokuKey"] || secrets.herokuKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Heroku \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (herokuKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26927,14 +27078,14 @@ var node264 = {
     var res = await httpCall(ctx, {
       url: "https://api.heroku.com/apps",
       method: "GET",
-      headers: { "Content-Type": "application/json", Accept: "application/vnd.heroku+json; version=3", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Accept: "application/vnd.heroku+json; version=3", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Heroku \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { apps: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { apps: out }, keyMasked: maskSecret(key2) });
   }
 };
 var heroku_default = node264;
@@ -26959,8 +27110,8 @@ var node265 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "hetznerKey"] || secrets.hetznerKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Hetzner Cloud \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hetznerKey)");
+    var key2 = secrets[p.keyName || "hetznerKey"] || secrets.hetznerKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Hetzner Cloud \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hetznerKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -26968,14 +27119,14 @@ var node265 = {
     var res = await httpCall(ctx, {
       url: "https://api.hetzner.cloud/v1/servers",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Hetzner Cloud \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { servers: out && out.servers || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { servers: out && out.servers || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var hetzner_default = node265;
@@ -27000,8 +27151,8 @@ var node266 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "hostingerKey"] || secrets.hostingerKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Hostinger \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hostingerKey)");
+    var key2 = secrets[p.keyName || "hostingerKey"] || secrets.hostingerKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Hostinger \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hostingerKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27009,14 +27160,14 @@ var node266 = {
     var res = await httpCall(ctx, {
       url: "https://developers.hostinger.com/api/vps/v1/virtual-machines",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Hostinger \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { machines: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { machines: out }, keyMasked: maskSecret(key2) });
   }
 };
 var hostinger_default = node266;
@@ -27041,8 +27192,8 @@ var node267 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "koyebKey"] || secrets.koyebKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Koyeb \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (koyebKey)");
+    var key2 = secrets[p.keyName || "koyebKey"] || secrets.koyebKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Koyeb \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (koyebKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27050,14 +27201,14 @@ var node267 = {
     var res = await httpCall(ctx, {
       url: "https://app.koyeb.com/v1/apps",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Koyeb \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { apps: out && out.apps || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { apps: out && out.apps || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var koyeb_default = node267;
@@ -27083,8 +27234,8 @@ var node268 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "linodeKey"] || secrets.linodeKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Linode / Akamai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (linodeKey)");
+    var key2 = secrets[p.keyName || "linodeKey"] || secrets.linodeKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Linode / Akamai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (linodeKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27092,14 +27243,14 @@ var node268 = {
     var res = await httpCall(ctx, {
       url: "https://api.linode.com/v4/linode/instances?page_size=" + encodeURIComponent(String(p.pageSize || 25)),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Linode / Akamai \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { data: out && out.data || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { data: out && out.data || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var linode_default = node268;
@@ -27125,8 +27276,8 @@ var node269 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "netlifyKey"] || secrets.netlifyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Netlify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (netlifyKey)");
+    var key2 = secrets[p.keyName || "netlifyKey"] || secrets.netlifyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Netlify \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (netlifyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27134,14 +27285,14 @@ var node269 = {
     var res = await httpCall(ctx, {
       url: p.siteId ? "https://api.netlify.com/api/v1/sites/" + encodeURIComponent(t(p.siteId)) : "https://api.netlify.com/api/v1/sites",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Netlify \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { sites: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { sites: out }, keyMasked: maskSecret(key2) });
   }
 };
 var netlify_default = node269;
@@ -27167,8 +27318,8 @@ var node270 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "nomadKey"] || secrets.nomadKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D HashiCorp Nomad \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (nomadKey)");
+    var key2 = secrets[p.keyName || "nomadKey"] || secrets.nomadKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D HashiCorp Nomad \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (nomadKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27176,14 +27327,14 @@ var node270 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/v1/jobs",
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-Nomad-Token": key },
+      headers: { "Content-Type": "application/json", "X-Nomad-Token": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("HashiCorp Nomad \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { jobs: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { jobs: out }, keyMasked: maskSecret(key2) });
   }
 };
 var nomad_default = node270;
@@ -27208,8 +27359,8 @@ var node271 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "northflankKey"] || secrets.northflankKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Northflank \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (northflankKey)");
+    var key2 = secrets[p.keyName || "northflankKey"] || secrets.northflankKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Northflank \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (northflankKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27217,14 +27368,14 @@ var node271 = {
     var res = await httpCall(ctx, {
       url: "https://api.northflank.com/v1/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Northflank \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out && out.data && out.data.projects || out }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out && out.data && out.data.projects || out }, keyMasked: maskSecret(key2) });
   }
 };
 var northflank_default = node271;
@@ -27254,14 +27405,14 @@ var node272 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "porkbunKey"] || secrets.porkbunKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Porkbun \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (porkbunKey)");
+    var key2 = secrets[p.keyName || "porkbunKey"] || secrets.porkbunKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Porkbun \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (porkbunKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
     var sec = secrets[p.secretName || "porkbunSecret"] || "";
     if (!sec) return fail("\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0633\u0631\u064A \u0644\u0640 Porkbun \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 (porkbunSecret)");
-    var body = { apikey: key, secretapikey: sec, type: t(p.type || "A"), name: t(p.name || ""), content: t(p.content), ttl: "600" };
+    var body = { apikey: key2, secretapikey: sec, type: t(p.type || "A"), name: t(p.name || ""), content: t(p.content), ttl: "600" };
     var res = await httpCall(ctx, {
       url: "https://api.porkbun.com/api/json/v3/dns/create/" + encodeURIComponent(t(p.domain)),
       method: "POST",
@@ -27272,7 +27423,7 @@ var node272 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Porkbun \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var porkbun_default = node272;
@@ -27298,8 +27449,8 @@ var node273 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "portainerKey"] || secrets.portainerKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Portainer \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (portainerKey)");
+    var key2 = secrets[p.keyName || "portainerKey"] || secrets.portainerKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Portainer \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (portainerKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27307,14 +27458,14 @@ var node273 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/endpoints",
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-API-Key": key },
+      headers: { "Content-Type": "application/json", "X-API-Key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Portainer \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { endpoints: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { endpoints: out }, keyMasked: maskSecret(key2) });
   }
 };
 var portainer_default = node273;
@@ -27340,8 +27491,8 @@ var node274 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "pulumiKey"] || secrets.pulumiKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Pulumi \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pulumiKey)");
+    var key2 = secrets[p.keyName || "pulumiKey"] || secrets.pulumiKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Pulumi \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pulumiKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27349,14 +27500,14 @@ var node274 = {
     var res = await httpCall(ctx, {
       url: "https://api.pulumi.com/api/user/stacks?organization=" + encodeURIComponent(t(p.organization)),
       method: "GET",
-      headers: { "Content-Type": "application/json", Accept: "application/vnd.pulumi+8", Authorization: "token " + key },
+      headers: { "Content-Type": "application/json", Accept: "application/vnd.pulumi+8", Authorization: "token " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Pulumi \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { stacks: out && out.stacks || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { stacks: out && out.stacks || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var pulumi_default = node274;
@@ -27382,8 +27533,8 @@ var node275 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "quayKey"] || secrets.quayKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Quay.io \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (quayKey)");
+    var key2 = secrets[p.keyName || "quayKey"] || secrets.quayKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Quay.io \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (quayKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27391,14 +27542,14 @@ var node275 = {
     var res = await httpCall(ctx, {
       url: "https://quay.io/api/v1/repository?namespace=" + encodeURIComponent(t(p.namespace)) + "&limit=25",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Quay.io \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { repositories: out && out.repositories || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { repositories: out && out.repositories || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var quay_default = node275;
@@ -27424,8 +27575,8 @@ var node276 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "railwayKey"] || secrets.railwayKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Railway \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (railwayKey)");
+    var key2 = secrets[p.keyName || "railwayKey"] || secrets.railwayKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Railway \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (railwayKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27433,14 +27584,14 @@ var node276 = {
     var res = await httpCall(ctx, {
       url: "https://backboard.railway.app/graphql/v2",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Railway \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out && out.data || out, keyMasked: maskSecret(key) });
+    return ok({ data: out && out.data || out, keyMasked: maskSecret(key2) });
   }
 };
 var railway_default = node276;
@@ -27466,8 +27617,8 @@ var node277 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "renderKey"] || secrets.renderKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Render \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (renderKey)");
+    var key2 = secrets[p.keyName || "renderKey"] || secrets.renderKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Render \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (renderKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27475,14 +27626,14 @@ var node277 = {
     var res = await httpCall(ctx, {
       url: "https://api.render.com/v1/services?limit=" + encodeURIComponent(String(p.limit || 20)),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Render \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { services: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { services: out }, keyMasked: maskSecret(key2) });
   }
 };
 var render_default = node277;
@@ -27508,8 +27659,8 @@ var node278 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "scalewayKey"] || secrets.scalewayKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Scaleway \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (scalewayKey)");
+    var key2 = secrets[p.keyName || "scalewayKey"] || secrets.scalewayKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Scaleway \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (scalewayKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27517,14 +27668,14 @@ var node278 = {
     var res = await httpCall(ctx, {
       url: "https://api.scaleway.com/instance/v1/zones/" + encodeURIComponent(t(p.zone || "fr-par-1")) + "/servers",
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-Auth-Token": key },
+      headers: { "Content-Type": "application/json", "X-Auth-Token": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Scaleway \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { servers: out && out.servers || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { servers: out && out.servers || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var scaleway_default = node278;
@@ -27550,8 +27701,8 @@ var node279 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "tfcKey"] || secrets.tfcKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Terraform Cloud \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tfcKey)");
+    var key2 = secrets[p.keyName || "tfcKey"] || secrets.tfcKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Terraform Cloud \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tfcKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27559,14 +27710,14 @@ var node279 = {
     var res = await httpCall(ctx, {
       url: "https://app.terraform.io/api/v2/organizations/" + encodeURIComponent(t(p.org)) + "/workspaces",
       method: "GET",
-      headers: { "Content-Type": "application/vnd.api+json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/vnd.api+json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Terraform Cloud \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { workspaces: out && out.data || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { workspaces: out && out.data || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var terraform_cloud_default = node279;
@@ -27591,12 +27742,12 @@ var node280 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "uptimeRobotKey"] || secrets.uptimeRobotKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D UptimeRobot \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (uptimeRobotKey)");
+    var key2 = secrets[p.keyName || "uptimeRobotKey"] || secrets.uptimeRobotKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D UptimeRobot \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (uptimeRobotKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
-    var body = { api_key: key, format: "json" };
+    var body = { api_key: key2, format: "json" };
     var res = await httpCall(ctx, {
       url: "https://api.uptimerobot.com/v2/getMonitors",
       method: "POST",
@@ -27607,7 +27758,7 @@ var node280 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("UptimeRobot \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { monitors: out && out.monitors || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { monitors: out && out.monitors || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var uptime_robot_default = node280;
@@ -27632,8 +27783,8 @@ var node281 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "valtownKey"] || secrets.valtownKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Val Town \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (valtownKey)");
+    var key2 = secrets[p.keyName || "valtownKey"] || secrets.valtownKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Val Town \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (valtownKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27641,14 +27792,14 @@ var node281 = {
     var res = await httpCall(ctx, {
       url: "https://api.val.town/v1/me",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Val Town \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var val_town_default = node281;
@@ -27674,8 +27825,8 @@ var node282 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "vercelKey"] || secrets.vercelKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Vercel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vercelKey)");
+    var key2 = secrets[p.keyName || "vercelKey"] || secrets.vercelKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Vercel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vercelKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27683,14 +27834,14 @@ var node282 = {
     var res = await httpCall(ctx, {
       url: "https://api.vercel.com/v9/projects" + (p.teamId ? "?teamId=" + encodeURIComponent(t(p.teamId)) : ""),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Vercel \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out && out.projects || out }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out && out.projects || out }, keyMasked: maskSecret(key2) });
   }
 };
 var vercel_default = node282;
@@ -27715,8 +27866,8 @@ var node283 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "vultrKey"] || secrets.vultrKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Vultr \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vultrKey)");
+    var key2 = secrets[p.keyName || "vultrKey"] || secrets.vultrKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Vultr \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vultrKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27724,14 +27875,14 @@ var node283 = {
     var res = await httpCall(ctx, {
       url: "https://api.vultr.com/v2/instances",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Vultr \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { instances: out && out.instances || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { instances: out && out.instances || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var vultr_default = node283;
@@ -27801,8 +27952,8 @@ var node284 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "amplitudeKey"] || secrets.amplitudeKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Amplitude \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (amplitudeKey)");
+    var key2 = secrets[p.keyName || "amplitudeKey"] || secrets.amplitudeKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Amplitude \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (amplitudeKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27812,7 +27963,7 @@ var node284 = {
     } catch (e) {
       props = {};
     }
-    var body = { api_key: key, events: [{ event_type: t(p.event || "automation_event"), user_id: t(p.userId), event_properties: props }] };
+    var body = { api_key: key2, events: [{ event_type: t(p.event || "automation_event"), user_id: t(p.userId), event_properties: props }] };
     var res = await httpCall(ctx, {
       url: "https://api2.amplitude.com/2/httpapi",
       method: "POST",
@@ -27823,7 +27974,7 @@ var node284 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Amplitude \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var amplitude_default = node284;
@@ -27849,8 +28000,8 @@ var node285 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "artifactoryKey"] || secrets.artifactoryKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D JFrog Artifactory \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (artifactoryKey)");
+    var key2 = secrets[p.keyName || "artifactoryKey"] || secrets.artifactoryKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D JFrog Artifactory \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (artifactoryKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27858,14 +28009,14 @@ var node285 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/artifactory/api/repositories",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("JFrog Artifactory \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { repositories: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { repositories: out }, keyMasked: maskSecret(key2) });
   }
 };
 var artifactory_default = node285;
@@ -27891,8 +28042,8 @@ var node286 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "bugsnagKey"] || secrets.bugsnagKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Bugsnag \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bugsnagKey)");
+    var key2 = secrets[p.keyName || "bugsnagKey"] || secrets.bugsnagKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Bugsnag \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (bugsnagKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27900,14 +28051,14 @@ var node286 = {
     var res = await httpCall(ctx, {
       url: "https://notify.bugsnag.com/",
       method: "POST",
-      headers: { "Content-Type": "application/json", "Bugsnag-Api-Key": key },
+      headers: { "Content-Type": "application/json", "Bugsnag-Api-Key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Bugsnag \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var bugsnag_default = node286;
@@ -27933,8 +28084,8 @@ var node287 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "buildkiteKey"] || secrets.buildkiteKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Buildkite \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (buildkiteKey)");
+    var key2 = secrets[p.keyName || "buildkiteKey"] || secrets.buildkiteKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Buildkite \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (buildkiteKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27942,14 +28093,14 @@ var node287 = {
     var res = await httpCall(ctx, {
       url: "https://api.buildkite.com/v2/organizations/" + encodeURIComponent(t(p.org)) + "/pipelines",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Buildkite \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { pipelines: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { pipelines: out }, keyMasked: maskSecret(key2) });
   }
 };
 var buildkite_default = node287;
@@ -27974,8 +28125,8 @@ var node288 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "circleciKey"] || secrets.circleciKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D CircleCI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (circleciKey)");
+    var key2 = secrets[p.keyName || "circleciKey"] || secrets.circleciKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D CircleCI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (circleciKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -27983,14 +28134,14 @@ var node288 = {
     var res = await httpCall(ctx, {
       url: "https://circleci.com/api/v2/me",
       method: "GET",
-      headers: { "Content-Type": "application/json", "Circle-Token": key },
+      headers: { "Content-Type": "application/json", "Circle-Token": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("CircleCI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var circleci_default = node288;
@@ -28017,8 +28168,8 @@ var node289 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "codecovKey"] || secrets.codecovKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Codecov \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (codecovKey)");
+    var key2 = secrets[p.keyName || "codecovKey"] || secrets.codecovKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Codecov \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (codecovKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28026,14 +28177,14 @@ var node289 = {
     var res = await httpCall(ctx, {
       url: "https://api.codecov.io/api/v2/repos/" + encodeURIComponent(t(p.owner)) + "/" + encodeURIComponent(t(p.repo)) + "/",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Codecov \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var codecov_default = node289;
@@ -28058,8 +28209,8 @@ var node290 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "codefreshKey"] || secrets.codefreshKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Codefresh \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (codefreshKey)");
+    var key2 = secrets[p.keyName || "codefreshKey"] || secrets.codefreshKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Codefresh \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (codefreshKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28067,14 +28218,14 @@ var node290 = {
     var res = await httpCall(ctx, {
       url: "https://g.codefresh.io/api/pipelines",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Codefresh \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { pipelines: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { pipelines: out }, keyMasked: maskSecret(key2) });
   }
 };
 var codefresh_default = node290;
@@ -28102,8 +28253,8 @@ var node291 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "datadogKey"] || secrets.datadogKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Datadog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (datadogKey)");
+    var key2 = secrets[p.keyName || "datadogKey"] || secrets.datadogKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Datadog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (datadogKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28113,14 +28264,14 @@ var node291 = {
     var res = await httpCall(ctx, {
       url: "https://api.datadoghq.com/api/v1/events",
       method: "POST",
-      headers: { "Content-Type": "application/json", "DD-API-KEY": key, "DD-APPLICATION-KEY": app },
+      headers: { "Content-Type": "application/json", "DD-API-KEY": key2, "DD-APPLICATION-KEY": app },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Datadog \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var datadog_default = node291;
@@ -28146,8 +28297,8 @@ var node292 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "dopplerKey"] || secrets.dopplerKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Doppler \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dopplerKey)");
+    var key2 = secrets[p.keyName || "dopplerKey"] || secrets.dopplerKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Doppler \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dopplerKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28155,14 +28306,14 @@ var node292 = {
     var res = await httpCall(ctx, {
       url: "https://api.doppler.com/v3/configs?project=" + encodeURIComponent(t(p.project)),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Doppler \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { configs: out && out.configs || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { configs: out && out.configs || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var doppler_default = node292;
@@ -28188,8 +28339,8 @@ var node293 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "droneKey"] || secrets.droneKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Drone CI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (droneKey)");
+    var key2 = secrets[p.keyName || "droneKey"] || secrets.droneKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Drone CI \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (droneKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28197,14 +28348,14 @@ var node293 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/user/repos",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Drone CI \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { repos: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { repos: out }, keyMasked: maskSecret(key2) });
   }
 };
 var drone_default = node293;
@@ -28230,8 +28381,8 @@ var node294 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "flagsmithKey"] || secrets.flagsmithKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Flagsmith \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (flagsmithKey)");
+    var key2 = secrets[p.keyName || "flagsmithKey"] || secrets.flagsmithKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Flagsmith \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (flagsmithKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28239,14 +28390,14 @@ var node294 = {
     var res = await httpCall(ctx, {
       url: t(p.url || "https://api.flagsmith.com").replace(/\/$/, "") + "/api/v1/projects/",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Token " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Token " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Flagsmith \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var flagsmith_default = node294;
@@ -28271,8 +28422,8 @@ var node295 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "gitguardianKey"] || secrets.gitguardianKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D GitGuardian \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (gitguardianKey)");
+    var key2 = secrets[p.keyName || "gitguardianKey"] || secrets.gitguardianKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D GitGuardian \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (gitguardianKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28280,14 +28431,14 @@ var node295 = {
     var res = await httpCall(ctx, {
       url: "https://api.gitguardian.com/v1/incidents/secrets?per_page=20",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Token " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Token " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("GitGuardian \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { incidents: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { incidents: out }, keyMasked: maskSecret(key2) });
   }
 };
 var gitguardian_default = node295;
@@ -28314,8 +28465,8 @@ var node296 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "grafanaKey"] || secrets.grafanaKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Grafana \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (grafanaKey)");
+    var key2 = secrets[p.keyName || "grafanaKey"] || secrets.grafanaKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Grafana \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (grafanaKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28323,14 +28474,14 @@ var node296 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/search" + (p.query ? "?query=" + encodeURIComponent(t(p.query)) : ""),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Grafana \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { items: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { items: out }, keyMasked: maskSecret(key2) });
   }
 };
 var grafana_default = node296;
@@ -28341,7 +28492,7 @@ var node297 = {
   group: "\u0628\u0631\u0645\u062C\u0629",
   name: "Honeycomb",
   icon: "\u25B3",
-  color: "#F5A623",
+  color: "#111111",
   description: "\u064A\u0628\u0639\u062A \u062D\u062F\u062B \u0644\u0640Honeycomb.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -28357,8 +28508,8 @@ var node297 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "honeycombKey"] || secrets.honeycombKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Honeycomb \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (honeycombKey)");
+    var key2 = secrets[p.keyName || "honeycombKey"] || secrets.honeycombKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Honeycomb \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (honeycombKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28372,14 +28523,14 @@ var node297 = {
     var res = await httpCall(ctx, {
       url: "https://api.honeycomb.io/1/events/" + encodeURIComponent(t(p.dataset)),
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Honeycomb-Team": key },
+      headers: { "Content-Type": "application/json", "X-Honeycomb-Team": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Honeycomb \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var honeycomb_default = node297;
@@ -28406,8 +28557,8 @@ var node298 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "jenkinsKey"] || secrets.jenkinsKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Jenkins \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jenkinsKey)");
+    var key2 = secrets[p.keyName || "jenkinsKey"] || secrets.jenkinsKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Jenkins \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jenkinsKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28415,14 +28566,14 @@ var node298 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/" + String(t(p.path || "api/json")).replace(/^\//, ""),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Jenkins \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var jenkins_default = node298;
@@ -28448,8 +28599,8 @@ var node299 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "launchdarklyKey"] || secrets.launchdarklyKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D LaunchDarkly \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (launchdarklyKey)");
+    var key2 = secrets[p.keyName || "launchdarklyKey"] || secrets.launchdarklyKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D LaunchDarkly \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (launchdarklyKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28457,14 +28608,14 @@ var node299 = {
     var res = await httpCall(ctx, {
       url: "https://app.launchdarkly.com/api/v2/flags/" + encodeURIComponent(t(p.project || "default")) + "?limit=25",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: key },
+      headers: { "Content-Type": "application/json", Authorization: key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("LaunchDarkly \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { items: out && out.items || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { items: out && out.items || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var launchdarkly_default = node299;
@@ -28492,8 +28643,8 @@ var node300 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "mixpanelToken"] || secrets.mixpanelToken || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Mixpanel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mixpanelToken)");
+    var key2 = secrets[p.keyName || "mixpanelToken"] || secrets.mixpanelToken || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Mixpanel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mixpanelToken)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28503,7 +28654,7 @@ var node300 = {
     } catch (e) {
       props = {};
     }
-    props.token = key;
+    props.token = key2;
     props.distinct_id = t(p.distinctId);
     props.time = Math.floor(Date.now() / 1e3);
     var body = [{ event: t(p.event || "automation_event"), properties: props }];
@@ -28517,7 +28668,7 @@ var node300 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Mixpanel \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { status: res.status, body: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { status: res.status, body: out }, keyMasked: maskSecret(key2) });
   }
 };
 var mixpanel_default = node300;
@@ -28542,8 +28693,8 @@ var node301 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "newrelicKey"] || secrets.newrelicKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D New Relic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (newrelicKey)");
+    var key2 = secrets[p.keyName || "newrelicKey"] || secrets.newrelicKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D New Relic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (newrelicKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28551,14 +28702,14 @@ var node301 = {
     var res = await httpCall(ctx, {
       url: "https://api.newrelic.com/v2/applications.json",
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-Api-Key": key },
+      headers: { "Content-Type": "application/json", "X-Api-Key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("New Relic \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { applications: out && out.applications || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { applications: out && out.applications || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var newrelic_default = node301;
@@ -28584,8 +28735,8 @@ var node302 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "npmKey"] || secrets.npmKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D npm Registry \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (npmKey)");
+    var key2 = secrets[p.keyName || "npmKey"] || secrets.npmKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D npm Registry \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (npmKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28593,14 +28744,14 @@ var node302 = {
     var res = await httpCall(ctx, {
       url: "https://registry.npmjs.org/" + encodeURIComponent(t(p.packageName)).replace("%40", "@"),
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("npm Registry \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { name: out && out.name || "", latest: out && out["dist-tags"] && out["dist-tags"].latest || "", description: out && out.description || "" }, keyMasked: maskSecret(key) });
+    return ok({ data: { name: out && out.name || "", latest: out && out["dist-tags"] && out["dist-tags"].latest || "", description: out && out.description || "" }, keyMasked: maskSecret(key2) });
   }
 };
 var npm_default = node302;
@@ -28629,8 +28780,8 @@ var node303 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "posthogKey"] || secrets.posthogKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D PostHog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (posthogKey)");
+    var key2 = secrets[p.keyName || "posthogKey"] || secrets.posthogKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D PostHog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (posthogKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28640,7 +28791,7 @@ var node303 = {
     } catch (e) {
       props = {};
     }
-    var body = { api_key: key, event: t(p.event || "automation_event"), distinct_id: t(p.distinctId), properties: props };
+    var body = { api_key: key2, event: t(p.event || "automation_event"), distinct_id: t(p.distinctId), properties: props };
     var res = await httpCall(ctx, {
       url: t(p.host || "https://us.i.posthog.com").replace(/\/$/, "") + "/capture/",
       method: "POST",
@@ -28651,7 +28802,7 @@ var node303 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("PostHog \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var posthog_default = node303;
@@ -28676,8 +28827,8 @@ var node304 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "postmanKey"] || secrets.postmanKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Postman \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (postmanKey)");
+    var key2 = secrets[p.keyName || "postmanKey"] || secrets.postmanKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Postman \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (postmanKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28685,14 +28836,14 @@ var node304 = {
     var res = await httpCall(ctx, {
       url: "https://api.getpostman.com/collections",
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-Api-Key": key },
+      headers: { "Content-Type": "application/json", "X-Api-Key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Postman \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { collections: out && out.collections || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { collections: out && out.collections || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var postman_default = node304;
@@ -28719,12 +28870,12 @@ var node305 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "rollbarKey"] || secrets.rollbarKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Rollbar \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rollbarKey)");
+    var key2 = secrets[p.keyName || "rollbarKey"] || secrets.rollbarKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Rollbar \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rollbarKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
-    var body = { access_token: key, data: { environment: "production", level: t(p.level || "error"), body: { message: { body: String(t(p.message || "{{input}}")) } } } };
+    var body = { access_token: key2, data: { environment: "production", level: t(p.level || "error"), body: { message: { body: String(t(p.message || "{{input}}")) } } } };
     var res = await httpCall(ctx, {
       url: "https://api.rollbar.com/api/1/item/",
       method: "POST",
@@ -28735,7 +28886,7 @@ var node305 = {
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Rollbar \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var rollbar_default = node305;
@@ -28761,8 +28912,8 @@ var node306 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "semgrepKey"] || secrets.semgrepKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Semgrep \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (semgrepKey)");
+    var key2 = secrets[p.keyName || "semgrepKey"] || secrets.semgrepKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Semgrep \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (semgrepKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28770,14 +28921,14 @@ var node306 = {
     var res = await httpCall(ctx, {
       url: "https://semgrep.dev/api/v1/deployments/" + encodeURIComponent(t(p.deployment)) + "/findings/search",
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Semgrep \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { findings: out && out.findings || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { findings: out && out.findings || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var semgrep_default = node306;
@@ -28804,8 +28955,8 @@ var node307 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "sentryKey"] || secrets.sentryKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Sentry \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sentryKey)");
+    var key2 = secrets[p.keyName || "sentryKey"] || secrets.sentryKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Sentry \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sentryKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28814,14 +28965,14 @@ var node307 = {
     var res = await httpCall(ctx, {
       url: p.project ? "https://sentry.io/api/0/projects/" + encodeURIComponent(t(p.org)) + "/" + encodeURIComponent(t(p.project)) + "/issues/?limit=25" : "https://sentry.io/api/0/organizations/" + encodeURIComponent(t(p.org)) + "/issues/?limit=25",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Sentry \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { issues: out }, keyMasked: maskSecret(key) });
+    return ok({ data: { issues: out }, keyMasked: maskSecret(key2) });
   }
 };
 var sentry_default = node307;
@@ -28847,8 +28998,8 @@ var node308 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "snykKey"] || secrets.snykKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Snyk \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (snykKey)");
+    var key2 = secrets[p.keyName || "snykKey"] || secrets.snykKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Snyk \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (snykKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28856,14 +29007,14 @@ var node308 = {
     var res = await httpCall(ctx, {
       url: "https://api.snyk.io/rest/orgs/" + encodeURIComponent(t(p.org)) + "/projects?version=2024-01-23&limit=25",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Snyk \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out && out.data || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out && out.data || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var snyk_default = node308;
@@ -28890,8 +29041,8 @@ var node309 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "sonarKey"] || secrets.sonarKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D SonarQube \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sonarKey)");
+    var key2 = secrets[p.keyName || "sonarKey"] || secrets.sonarKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D SonarQube \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (sonarKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28899,14 +29050,14 @@ var node309 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/issues/search?componentKeys=" + encodeURIComponent(t(p.projectKey)) + "&ps=25",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Basic " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Basic " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("SonarQube \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { issues: out && out.issues || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { issues: out && out.issues || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var sonarqube_default = node309;
@@ -28933,8 +29084,8 @@ var node310 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "statsigKey"] || secrets.statsigKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Statsig \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (statsigKey)");
+    var key2 = secrets[p.keyName || "statsigKey"] || secrets.statsigKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Statsig \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (statsigKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28942,14 +29093,14 @@ var node310 = {
     var res = await httpCall(ctx, {
       url: "https://api.statsig.com/v1/check_gate",
       method: "POST",
-      headers: { "Content-Type": "application/json", "statsig-api-key": key },
+      headers: { "Content-Type": "application/json", "statsig-api-key": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Statsig \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var statsig_default = node310;
@@ -28975,8 +29126,8 @@ var node311 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "teamcityKey"] || secrets.teamcityKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D TeamCity \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (teamcityKey)");
+    var key2 = secrets[p.keyName || "teamcityKey"] || secrets.teamcityKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D TeamCity \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (teamcityKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -28984,14 +29135,14 @@ var node311 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/app/rest/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("TeamCity \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var teamcity_default = node311;
@@ -29017,8 +29168,8 @@ var node312 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "unleashKey"] || secrets.unleashKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Unleash \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (unleashKey)");
+    var key2 = secrets[p.keyName || "unleashKey"] || secrets.unleashKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Unleash \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (unleashKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -29026,14 +29177,14 @@ var node312 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/api/admin/projects",
       method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("Unleash \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: { projects: out && out.projects || [] }, keyMasked: maskSecret(key) });
+    return ok({ data: { projects: out && out.projects || [] }, keyMasked: maskSecret(key2) });
   }
 };
 var unleash_default = node312;
@@ -29060,8 +29211,8 @@ var node313 = {
   async execute(ctx) {
     var p = ctx && ctx.params || {};
     var secrets = ctx.secrets || {};
-    var key = secrets[p.keyName || "vaultKey"] || secrets.vaultKey || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D HashiCorp Vault \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vaultKey)");
+    var key2 = secrets[p.keyName || "vaultKey"] || secrets.vaultKey || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D HashiCorp Vault \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (vaultKey)");
     var t = function(s) {
       return template(s, { input: ctx.input, vars: ctx.vars || {}, params: p });
     };
@@ -29069,14 +29220,14 @@ var node313 = {
     var res = await httpCall(ctx, {
       url: t(p.url).replace(/\/$/, "") + "/v1/" + String(t(p.path)).replace(/^\//, ""),
       method: "GET",
-      headers: { "Content-Type": "application/json", "X-Vault-Token": key },
+      headers: { "Content-Type": "application/json", "X-Vault-Token": key2 },
       body: body == null ? void 0 : typeof body === "string" ? body : JSON.stringify(body),
       timeoutMs: 6e4
     });
     if (res.error) return fail(scrub(res.error, secrets));
     var out = parseJson(res.text).value;
     if (!res.ok) return fail(scrub("HashiCorp Vault \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (out && (out.error && (out.error.message || out.error) || out.message || out.detail) || "HTTP " + res.status), secrets));
-    return ok({ data: out, keyMasked: maskSecret(key) });
+    return ok({ data: out, keyMasked: maskSecret(key2) });
   }
 };
 var vault_default = node313;
@@ -29360,13 +29511,13 @@ var tailscale_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "tailscaleKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Tailscale \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tailscaleKey)");
+    var key2 = secret(ctx.secrets, p, "tailscaleKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Tailscale \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (tailscaleKey)");
     var tailnet = tpl(ctx, p.tailnet || "-");
     var res = await call(ctx, {
       url: "https://api.tailscale.com/api/v2/tailnet/" + encodeURIComponent(tailnet) + "/devices",
       method: "GET",
-      headers: { Authorization: "Bearer " + key, Accept: "application/json" },
+      headers: { Authorization: "Bearer " + key2, Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -29405,11 +29556,11 @@ var dokploy_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "dokployKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Dokploy \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dokployKey)");
+    var key2 = secret(ctx.secrets, p, "dokployKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Dokploy \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dokployKey)");
     var url = base(p.url);
     if (!url) return fail("\u0631\u0627\u0628\u0637 Dokploy \u0641\u0627\u0636\u064A");
-    var res = await call(ctx, { url: url + "/api/project.all", method: "GET", headers: { "x-api-key": key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url: url + "/api/project.all", method: "GET", headers: { "x-api-key": key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Dokploy", res));
     var list = Array.isArray(res.json) ? res.json : res.json && res.json.projects || [];
@@ -29715,11 +29866,11 @@ var n8n_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "n8nKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D n8n \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (n8nKey)");
+    var key2 = secret(ctx.secrets, p, "n8nKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D n8n \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (n8nKey)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 n8n \u0641\u0627\u0636\u064A");
-    var res = await call(ctx, { url: url + (PATHS7[p.action] || PATHS7.workflows), method: "GET", headers: { "X-N8N-API-KEY": key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url: url + (PATHS7[p.action] || PATHS7.workflows), method: "GET", headers: { "X-N8N-API-KEY": key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("n8n", res));
     var list = res.json && (res.json.data || res.json.results) || [];
@@ -29814,11 +29965,11 @@ var prefect_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "prefectKey");
-    if (!key) return fail("\u062A\u0648\u0643\u0646 Prefect \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (prefectKey)");
+    var key2 = secret(ctx.secrets, p, "prefectKey");
+    if (!key2) return fail("\u062A\u0648\u0643\u0646 Prefect \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (prefectKey)");
     var api = base(tpl(ctx, p.api));
     if (!api) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0640API \u0641\u0627\u0636\u064A");
-    var res = await call(ctx, { url: api + (PATHS8[p.action] || PATHS8.flows), method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url: api + (PATHS8[p.action] || PATHS8.flows), method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Prefect", res));
     var list = Array.isArray(res.json) ? res.json : [];
@@ -29855,11 +30006,11 @@ var dagster_default = {
     var p = ctx.params || {};
     var url = base(p.url);
     if (!url) return fail("\u0631\u0627\u0628\u0637 Dagster \u0641\u0627\u0636\u064A");
-    var key = secret(ctx.secrets, p, "dagsterKey");
+    var key2 = secret(ctx.secrets, p, "dagsterKey");
     var limit = Math.max(1, Math.min(50, Number(p.limit) || 10));
     var query = "{ runsOrError(limit: " + limit + ") { __typename ... on Runs { results { runId status jobName startTime endTime } } ... on PythonError { message } } }";
     var headers = { "Content-Type": "application/json" };
-    if (key) headers.Authorization = "Bearer " + key;
+    if (key2) headers.Authorization = "Bearer " + key2;
     var res = await call(ctx, { url: url + "/graphql", method: "POST", headers, body: JSON.stringify({ query }), timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Dagster", res));
@@ -29901,11 +30052,11 @@ var kestra_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "kestraToken");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Kestra \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (kestraToken)");
+    var key2 = secret(ctx.secrets, p, "kestraToken");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Kestra \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (kestraToken)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 Kestra \u0641\u0627\u0636\u064A");
-    var auth = p.username ? "Basic " + btoa(String(p.username) + ":" + key) : "Bearer " + key;
+    var auth = p.username ? "Basic " + btoa(String(p.username) + ":" + key2) : "Bearer " + key2;
     var res = await call(ctx, { url: url + (PATHS9[p.action] || PATHS9.flows), method: "GET", headers: { Authorization: auth, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Kestra", res));
@@ -29998,11 +30149,11 @@ var activepieces_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "activepiecesKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Activepieces \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (activepiecesKey)");
+    var key2 = secret(ctx.secrets, p, "activepiecesKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Activepieces \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (activepiecesKey)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 Activepieces \u0641\u0627\u0636\u064A");
-    var res = await call(ctx, { url: url + (PATHS11[p.action] || PATHS11.flows), method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url: url + (PATHS11[p.action] || PATHS11.flows), method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Activepieces", res));
     var list = res.json && (res.json.data || res.json) || [];
@@ -30042,11 +30193,11 @@ var budibase_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "budibaseKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Budibase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (budibaseKey)");
+    var key2 = secret(ctx.secrets, p, "budibaseKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Budibase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (budibaseKey)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 Budibase \u0641\u0627\u0636\u064A");
-    var headers = { "x-budibase-api-key": key, Accept: "application/json" };
+    var headers = { "x-budibase-api-key": key2, Accept: "application/json" };
     var path = "/api/applications";
     if (p.action === "tables") {
       var appId = tpl(ctx, p.appId);
@@ -30273,13 +30424,13 @@ var webhooksite_default = {
       var id = tpl(ctx, p.tokenId || "");
       if (!id) return fail("\u0645\u062D\u062A\u0627\u062C \u0627\u0644\u062A\u0648\u0643\u0646 \u2014 \u0634\u063A\u0651\u0644 \xAB\u062A\u0648\u0643\u0646 \u062C\u062F\u064A\u062F\xBB \u0627\u0644\u0623\u0648\u0644 \u0623\u0648 \u0627\u0643\u062A\u0628 \u0627\u0644\u0640token id");
       var headers = { Accept: "application/json" };
-      var key = secret(ctx.secrets, p, "webhooksiteKey");
-      if (key) headers["Api-Key"] = key;
+      var key2 = secret(ctx.secrets, p, "webhooksiteKey");
+      if (key2) headers["Api-Key"] = key2;
       var rq = await call(ctx, { url: BASE2 + "/token/" + encodeURIComponent(id) + "/requests?sorting=newest", method: "GET", headers, timeoutMs: timeout });
       if (rq.error) return fail(netHint(rq.error));
       if (!rq.ok) return fail(refuse("Webhook.site", rq));
-      var arr = rq.json && rq.json.data || [];
-      return ok({ count: arr.length, items: arr.map(function(x) {
+      var arr2 = rq.json && rq.json.data || [];
+      return ok({ count: arr2.length, items: arr2.map(function(x) {
         return { method: x.method, ip: x.ip, created: x.created_at, body: x.content };
       }) });
     }
@@ -30391,8 +30542,8 @@ var mailgun_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "mailgunKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Mailgun \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mailgunKey)");
+    var key2 = secret(ctx.secrets, p, "mailgunKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Mailgun \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (mailgunKey)");
     var domain = tpl(ctx, p.domain);
     if (!domain) return fail("\u062F\u0648\u0645\u064A\u0646 Mailgun \u0645\u0637\u0644\u0648\u0628");
     var form = new URLSearchParams();
@@ -30404,7 +30555,7 @@ var mailgun_default = {
     var res = await call(ctx, {
       url: "https://api.mailgun.net/v3/" + encodeURIComponent(domain) + "/messages",
       method: "POST",
-      headers: { Authorization: "Basic " + btoa("api:" + key), "Content-Type": "application/x-www-form-urlencoded" },
+      headers: { Authorization: "Basic " + btoa("api:" + key2), "Content-Type": "application/x-www-form-urlencoded" },
       body: form.toString(),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -30438,14 +30589,14 @@ var resend_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "resendKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Resend \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (resendKey)");
+    var key2 = secret(ctx.secrets, p, "resendKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Resend \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (resendKey)");
     var body = { from: tpl(ctx, p.from), to: [tpl(ctx, p.to)], subject: tpl(ctx, p.subject) };
     if (p.html) body.html = tpl(ctx, p.html);
     var res = await call(ctx, {
       url: "https://api.resend.com/emails",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -30480,15 +30631,15 @@ var brevo_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "brevoKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Brevo \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (brevoKey)");
+    var key2 = secret(ctx.secrets, p, "brevoKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Brevo \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (brevoKey)");
     var sender = { email: tpl(ctx, p.from) };
     if (p.fromName) sender.name = tpl(ctx, p.fromName);
     var body = { sender, to: [{ email: tpl(ctx, p.to) }], subject: tpl(ctx, p.subject), htmlContent: tpl(ctx, p.html || "") };
     var res = await call(ctx, {
       url: "https://api.brevo.com/v3/smtp/email",
       method: "POST",
-      headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "api-key": key2, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(body),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -30520,15 +30671,15 @@ var dialog360_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "dialog360Key");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D 360dialog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dialog360Key)");
+    var key2 = secret(ctx.secrets, p, "dialog360Key");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D 360dialog \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dialog360Key)");
     var to = String(tpl(ctx, p.to)).replace(/[^\d]/g, "");
     if (!to) return fail("\u0631\u0642\u0645 \u0627\u0644\u0645\u0633\u062A\u0644\u0645 \u0641\u0627\u0636\u064A");
     var body = { messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { body: tpl(ctx, p.text) } };
     var res = await call(ctx, {
       url: "https://waba-v2.360dialog.io/messages",
       method: "POST",
-      headers: { "D360-API-KEY": key, "Content-Type": "application/json" },
+      headers: { "D360-API-KEY": key2, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -30605,8 +30756,8 @@ var hasura_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "hasuraSecret");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Hasura \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hasuraSecret)");
+    var key2 = secret(ctx.secrets, p, "hasuraSecret");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Hasura \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hasuraSecret)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 Hasura \u0641\u0627\u0636\u064A");
     var vars = {};
@@ -30618,7 +30769,7 @@ var hasura_default = {
     var res = await call(ctx, {
       url: url + "/v1/graphql",
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-hasura-admin-secret": key },
+      headers: { "Content-Type": "application/json", "x-hasura-admin-secret": key2 },
       body: JSON.stringify({ query: tpl(ctx, p.query), variables: vars }),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -30690,12 +30841,12 @@ var cockroach_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "cockroachKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D CockroachDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cockroachKey)");
+    var key2 = secret(ctx.secrets, p, "cockroachKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D CockroachDB \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (cockroachKey)");
     var res = await call(ctx, {
       url: "https://cockroachlabs.cloud/api/v1/clusters",
       method: "GET",
-      headers: { Authorization: "Bearer " + key, Accept: "application/json" },
+      headers: { Authorization: "Bearer " + key2, Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -30899,13 +31050,13 @@ var hubspot_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "hubspotKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D HubSpot \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hubspotKey)");
+    var key2 = secret(ctx.secrets, p, "hubspotKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D HubSpot \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (hubspotKey)");
     var kind = KINDS3[p.kind] || "contacts";
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 20));
     var url = "https://api.hubapi.com/crm/v3/objects/" + kind + "?limit=" + limit;
     if (p.props) url += "&properties=" + encodeURIComponent(String(p.props));
-    var res = await call(ctx, { url, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url, method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("HubSpot", res));
     var list = res.json && res.json.results || [];
@@ -30941,14 +31092,14 @@ var pipedrive_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "pipedriveKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Pipedrive \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pipedriveKey)");
+    var key2 = secret(ctx.secrets, p, "pipedriveKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Pipedrive \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pipedriveKey)");
     var kind = ["deals", "persons", "organizations"].indexOf(p.kind) >= 0 ? p.kind : "deals";
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 25));
     var res = await call(ctx, {
       url: "https://api.pipedrive.com/v1/" + kind + "?limit=" + limit,
       method: "GET",
-      headers: { "x-api-token": key, Accept: "application/json" },
+      headers: { "x-api-token": key2, Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -30985,14 +31136,14 @@ var activecampaign_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "activecampaignKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D ActiveCampaign \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (activecampaignKey)");
+    var key2 = secret(ctx.secrets, p, "activecampaignKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D ActiveCampaign \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (activecampaignKey)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u062D\u0633\u0627\u0628 \u0641\u0627\u0636\u064A");
     var res = await call(ctx, {
       url: url + "/api/3/" + (p.kind === "lists" ? "lists" : "contacts") + "?limit=50",
       method: "GET",
-      headers: { "Api-Token": key, Accept: "application/json" },
+      headers: { "Api-Token": key2, Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -31025,12 +31176,12 @@ var klaviyo_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "klaviyoKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Klaviyo \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (klaviyoKey)");
+    var key2 = secret(ctx.secrets, p, "klaviyoKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Klaviyo \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (klaviyoKey)");
     var res = await call(ctx, {
       url: "https://a.klaviyo.com/api/lists",
       method: "GET",
-      headers: { Authorization: "Klaviyo-API-Key " + key, revision: String(p.revision || "2024-10-15"), Accept: "application/json" },
+      headers: { Authorization: "Klaviyo-API-Key " + key2, revision: String(p.revision || "2024-10-15"), Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -31062,10 +31213,10 @@ var convertkit_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "convertkitSecret");
-    if (!key) return fail("\u0633\u0631 ConvertKit \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (convertkitSecret)");
+    var key2 = secret(ctx.secrets, p, "convertkitSecret");
+    if (!key2) return fail("\u0633\u0631 ConvertKit \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (convertkitSecret)");
     var res = await call(ctx, {
-      url: "https://api.convertkit.com/v3/subscribers?api_secret=" + encodeURIComponent(key),
+      url: "https://api.convertkit.com/v3/subscribers?api_secret=" + encodeURIComponent(key2),
       method: "GET",
       headers: { Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
@@ -31085,7 +31236,7 @@ var ga4_default = {
   group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "Google Analytics 4 \u2014 \u062A\u0642\u0631\u064A\u0631",
   icon: "\u25C7",
-  color: "#f9ab00",
+  color: "#111111",
   description: "\u0628\u064A\u062C\u064A\u0628 \u062A\u0642\u0631\u064A\u0631 \u0645\u0646 GA4 (\u0632\u0648\u0627\u0631\u060C \u0645\u0634\u0627\u0647\u062F\u0627\u062A\u060C \u0645\u0635\u0627\u062F\u0631) \u0628\u062A\u0648\u0643\u0646 \u0648\u0635\u0648\u0644.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0635\u0641\u0648\u0641" }],
@@ -31178,8 +31329,8 @@ var plausible_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "plausibleKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Plausible \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (plausibleKey)");
+    var key2 = secret(ctx.secrets, p, "plausibleKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Plausible \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (plausibleKey)");
     var site2 = tpl(ctx, p.site);
     if (!site2) return fail("\u0627\u0644\u062F\u0648\u0645\u064A\u0646 \u0645\u0637\u0644\u0648\u0628");
     var metrics = String(p.metrics || "visitors").split(",").map(function(m) {
@@ -31189,7 +31340,7 @@ var plausible_default = {
     var res = await call(ctx, {
       url: "https://plausible.io/api/v1/stats/aggregate",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -31329,14 +31480,14 @@ var pagerduty_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "pagerdutyKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D PagerDuty \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pagerdutyKey)");
+    var key2 = secret(ctx.secrets, p, "pagerdutyKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D PagerDuty \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pagerdutyKey)");
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 25));
     var url = "https://api.pagerduty.com/incidents?limit=" + limit + "&statuses[]=" + String(p.statuses || "triggered").split(",").join("&statuses[]=");
     var res = await call(ctx, {
       url,
       method: "GET",
-      headers: { Authorization: "Token token=" + key, Accept: "application/vnd.pagerduty+json;version=2" },
+      headers: { Authorization: "Token token=" + key2, Accept: "application/vnd.pagerduty+json;version=2" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -31370,11 +31521,11 @@ var opsgenie_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "opsgenieKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Opsgenie \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (opsgenieKey)");
+    var key2 = secret(ctx.secrets, p, "opsgenieKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Opsgenie \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (opsgenieKey)");
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 20));
     var url = "https://api.opsgenie.com/v2/alerts?limit=" + limit + (p.query ? "&query=" + encodeURIComponent(String(p.query)) : "");
-    var res = await call(ctx, { url, method: "GET", headers: { Authorization: "GenieKey " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url, method: "GET", headers: { Authorization: "GenieKey " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Opsgenie", res));
     var list = res.json && res.json.data || [];
@@ -31404,9 +31555,9 @@ var betterstack_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "betterstackKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Better Stack \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (betterstackKey)");
-    var res = await call(ctx, { url: "https://uptime.betterstack.com/api/v2/monitors", method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var key2 = secret(ctx.secrets, p, "betterstackKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Better Stack \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (betterstackKey)");
+    var res = await call(ctx, { url: "https://uptime.betterstack.com/api/v2/monitors", method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Better Stack", res));
     var list = res.json && res.json.data || [];
@@ -31490,13 +31641,13 @@ var ghost_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "ghostKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Ghost \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ghostKey)");
+    var key2 = secret(ctx.secrets, p, "ghostKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Ghost \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ghostKey)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u062F\u0648\u0646\u0629 \u0641\u0627\u0636\u064A");
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 10));
     var res = await call(ctx, {
-      url: url + "/ghost/api/content/posts/?key=" + encodeURIComponent(key) + "&limit=" + limit,
+      url: url + "/ghost/api/content/posts/?key=" + encodeURIComponent(key2) + "&limit=" + limit,
       method: "GET",
       headers: { Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
@@ -31530,9 +31681,9 @@ var webflow_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "webflowKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Webflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (webflowKey)");
-    var res = await call(ctx, { url: "https://api.webflow.com/v2/sites", method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var key2 = secret(ctx.secrets, p, "webflowKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Webflow \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (webflowKey)");
+    var res = await call(ctx, { url: "https://api.webflow.com/v2/sites", method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Webflow", res));
     var list = res.json && (res.json.sites || res.json) || [];
@@ -31564,10 +31715,10 @@ var canva_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "canvaKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Canva \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (canvaKey)");
+    var key2 = secret(ctx.secrets, p, "canvaKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Canva \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (canvaKey)");
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 20));
-    var res = await call(ctx, { url: "https://api.canva.com/rest/v1/designs?limit=" + limit, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url: "https://api.canva.com/rest/v1/designs?limit=" + limit, method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Canva", res));
     var list = res.json && res.json.items || [];
@@ -31605,13 +31756,13 @@ var unsplash_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "unsplashKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Unsplash \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (unsplashKey)");
+    var key2 = secret(ctx.secrets, p, "unsplashKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Unsplash \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (unsplashKey)");
     var q = tpl(ctx, p.query);
     if (!q) return fail("\u0643\u0644\u0645\u0629 \u0627\u0644\u0628\u062D\u062B \u0641\u0627\u0636\u064A\u0629");
     var url = "https://api.unsplash.com/search/photos?query=" + encodeURIComponent(q) + "&per_page=" + Math.max(1, Math.min(30, Number(p.perPage) || 10));
     if (p.orientation) url += "&orientation=" + encodeURIComponent(p.orientation);
-    var res = await call(ctx, { url, method: "GET", headers: { Authorization: "Client-ID " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url, method: "GET", headers: { Authorization: "Client-ID " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Unsplash", res));
     var list = res.json && res.json.results || [];
@@ -31650,13 +31801,13 @@ var pexels_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "pexelsKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Pexels \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pexelsKey)");
+    var key2 = secret(ctx.secrets, p, "pexelsKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Pexels \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (pexelsKey)");
     var q = tpl(ctx, p.query);
     if (!q) return fail("\u0643\u0644\u0645\u0629 \u0627\u0644\u0628\u062D\u062B \u0641\u0627\u0636\u064A\u0629");
     var kind = p.kind === "videos" ? "videos" : "photos";
     var url = "https://api.pexels.com/v1/" + (kind === "videos" ? "videos" : "") + (kind === "videos" ? "/search" : "search") + "?query=" + encodeURIComponent(q) + "&per_page=" + Math.max(1, Math.min(80, Number(p.perPage) || 10));
-    var res = await call(ctx, { url, method: "GET", headers: { Authorization: key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url, method: "GET", headers: { Authorization: key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Pexels", res));
     var list = res.json && (res.json.photos || res.json.videos) || [];
@@ -31675,7 +31826,7 @@ var miro_default2 = {
   group: "\u0625\u0646\u062A\u0627\u062C\u064A\u0629",
   name: "Miro \u2014 \u0627\u0644\u0628\u0648\u0631\u062F\u0627\u062A",
   icon: "\u25CB",
-  color: "#ffd02f",
+  color: "#111111",
   description: "\u0628\u064A\u0642\u0631\u0627 \u0628\u0648\u0631\u062F\u0627\u062A Miro \u0645\u0646 \u0627\u0644\u0640API.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0628\u0648\u0631\u062F\u0627\u062A" }],
@@ -31690,10 +31841,10 @@ var miro_default2 = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "miroKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Miro \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (miroKey)");
+    var key2 = secret(ctx.secrets, p, "miroKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Miro \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (miroKey)");
     var limit = Math.max(1, Math.min(50, Number(p.limit) || 20));
-    var res = await call(ctx, { url: "https://api.miro.com/v2/boards?limit=" + limit, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url: "https://api.miro.com/v2/boards?limit=" + limit, method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Miro", res));
     var list = res.json && res.json.data || [];
@@ -31768,13 +31919,13 @@ var wix_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "wixKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Wix \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (wixKey)");
+    var key2 = secret(ctx.secrets, p, "wixKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Wix \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (wixKey)");
     var body = { query: { paging: { limit: Math.max(1, Math.min(50, Number(p.limit) || 20)) } } };
     var res = await call(ctx, {
       url: "https://www.wixapis.com/site-list/v2/sites/query",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -31807,12 +31958,12 @@ var squarespace_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "squarespaceKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Squarespace \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (squarespaceKey)");
+    var key2 = secret(ctx.secrets, p, "squarespaceKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Squarespace \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (squarespaceKey)");
     var res = await call(ctx, {
       url: "https://api.squarespace.com/1.0/commerce/products",
       method: "GET",
-      headers: { Authorization: "Bearer " + key, "User-Agent": "InstinctAutomation/1.0", Accept: "application/json" },
+      headers: { Authorization: "Bearer " + key2, "User-Agent": "InstinctAutomation/1.0", Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -31931,14 +32082,14 @@ var metabase_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "metabaseKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Metabase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (metabaseKey)");
+    var key2 = secret(ctx.secrets, p, "metabaseKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Metabase \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (metabaseKey)");
     var url = base(tpl(ctx, p.url));
     if (!url) return fail("\u0631\u0627\u0628\u0637 Metabase \u0641\u0627\u0636\u064A");
     var res = await call(ctx, {
       url: url + (p.action === "cards" ? "/api/card" : "/api/dashboard"),
       method: "GET",
-      headers: { "x-api-key": key, Accept: "application/json" },
+      headers: { "x-api-key": key2, Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -32007,15 +32158,15 @@ var dbt_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "dbtKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D dbt Cloud \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dbtKey)");
+    var key2 = secret(ctx.secrets, p, "dbtKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D dbt Cloud \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (dbtKey)");
     var account = tpl(ctx, p.account).replace(/[^\d]/g, "");
     if (!account) return fail("Account ID \u0645\u0637\u0644\u0648\u0628");
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 20));
     var res = await call(ctx, {
       url: "https://cloud.getdbt.com/api/v2/accounts/" + account + "/runs/?limit=" + limit + "&order_by=-id",
       method: "GET",
-      headers: { Authorization: "Token " + key, Accept: "application/json" },
+      headers: { Authorization: "Token " + key2, Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -32033,7 +32184,7 @@ var scrapingbee_default = {
   group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "ScrapingBee \u2014 \u0633\u062D\u0628 \u0635\u0641\u062D\u0629",
   icon: "\u25C7",
-  color: "#f9c74f",
+  color: "#111111",
   description: "\u0628\u064A\u062C\u064A\u0628 HTML \u0623\u064A \u0635\u0641\u062D\u0629 \u0639\u0646 \u0637\u0631\u064A\u0642 ScrapingBee (\u0628\u064A\u0639\u062F\u0651\u064A \u0627\u0644\u062D\u0645\u0627\u064A\u0629 \u0648\u0627\u0644\u062C\u064A\u0648).",
   inputs: 1,
   outputs: [{ id: "main", label: "HTML" }],
@@ -32050,11 +32201,11 @@ var scrapingbee_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "scrapingbeeKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D ScrapingBee \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (scrapingbeeKey)");
+    var key2 = secret(ctx.secrets, p, "scrapingbeeKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D ScrapingBee \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (scrapingbeeKey)");
     var target = tpl(ctx, p.url);
     if (!target) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0641\u062D\u0629 \u0641\u0627\u0636\u064A");
-    var url = "https://app.scrapingbee.com/api/v1/?api_key=" + encodeURIComponent(key) + "&url=" + encodeURIComponent(target);
+    var url = "https://app.scrapingbee.com/api/v1/?api_key=" + encodeURIComponent(key2) + "&url=" + encodeURIComponent(target);
     if (p.render) url += "&render_js=true";
     if (p.country) url += "&country_code=" + encodeURIComponent(p.country);
     var res = await call(ctx, { url, method: "GET", headers: { Accept: "text/html" }, timeoutMs: Number(p.timeoutMs) || 6e4 });
@@ -32163,15 +32314,15 @@ var kaggle_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "kaggleKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Kaggle \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (kaggleKey)");
+    var key2 = secret(ctx.secrets, p, "kaggleKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Kaggle \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (kaggleKey)");
     if (!p.username) return fail("\u0627\u0633\u0645 \u0645\u0633\u062A\u062E\u062F\u0645 Kaggle \u0645\u0637\u0644\u0648\u0628");
     var url = "https://www.kaggle.com/api/v1/datasets/list?page=1";
     if (p.search) url += "&search=" + encodeURIComponent(String(p.search));
     var res = await call(ctx, {
       url,
       method: "GET",
-      headers: { Authorization: "Basic " + btoa(String(p.username) + ":" + key), Accept: "application/json" },
+      headers: { Authorization: "Basic " + btoa(String(p.username) + ":" + key2), Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -32211,8 +32362,8 @@ var bubble_default = {
     var type = tpl(ctx, p.type);
     if (!type) return fail("\u0627\u0633\u0645 \u0627\u0644\u0646\u0648\u0639 \u0645\u0637\u0644\u0648\u0628");
     var headers = { Accept: "application/json" };
-    var key = secret(ctx.secrets, p, "bubbleKey");
-    if (key) headers.Authorization = "Bearer " + key;
+    var key2 = secret(ctx.secrets, p, "bubbleKey");
+    if (key2) headers.Authorization = "Bearer " + key2;
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 20));
     var res = await call(ctx, {
       url: url + "/api/1.1/obj/" + encodeURIComponent(type) + "?limit=" + limit,
@@ -32250,15 +32401,15 @@ var backendless_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "backendlessKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Backendless \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (backendlessKey)");
+    var key2 = secret(ctx.secrets, p, "backendlessKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Backendless \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (backendlessKey)");
     var appId = tpl(ctx, p.appId);
     if (!appId) return fail("Application ID \u0645\u0637\u0644\u0648\u0628");
     var table = tpl(ctx, p.table);
     if (!table) return fail("\u0627\u0633\u0645 \u0627\u0644\u062C\u062F\u0648\u0644 \u0645\u0637\u0644\u0648\u0628");
     var size = Math.max(1, Math.min(100, Number(p.pageSize) || 20));
     var res = await call(ctx, {
-      url: "https://api.backendless.com/" + encodeURIComponent(appId) + "/" + encodeURIComponent(key) + "/data/" + encodeURIComponent(table) + "?pageSize=" + size,
+      url: "https://api.backendless.com/" + encodeURIComponent(appId) + "/" + encodeURIComponent(key2) + "/data/" + encodeURIComponent(table) + "?pageSize=" + size,
       method: "GET",
       headers: { Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
@@ -32332,8 +32483,8 @@ var appsheet_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "appsheetKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D AppSheet \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (appsheetKey)");
+    var key2 = secret(ctx.secrets, p, "appsheetKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D AppSheet \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (appsheetKey)");
     var appId = tpl(ctx, p.appId);
     var table = tpl(ctx, p.table);
     if (!appId || !table) return fail("App ID \u0648\u0627\u0633\u0645 \u0627\u0644\u062C\u062F\u0648\u0644 \u0645\u0637\u0644\u0648\u0628\u064A\u0646");
@@ -32343,7 +32494,7 @@ var appsheet_default = {
     var res = await call(ctx, {
       url: "https://api.appsheet.com/api/v2/apps/" + encodeURIComponent(appId) + "/tables/" + encodeURIComponent(table) + "/Action",
       method: "POST",
-      headers: { ApplicationAccessKey: key, "Content-Type": "application/json" },
+      headers: { ApplicationAccessKey: key2, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
@@ -32374,9 +32525,9 @@ var retool_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "retoolKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Retool \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (retoolKey)");
-    var res = await call(ctx, { url: "https://api.retool.com/api/v2/organizations", method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var key2 = secret(ctx.secrets, p, "retoolKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Retool \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (retoolKey)");
+    var res = await call(ctx, { url: "https://api.retool.com/api/v2/organizations", method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Retool", res));
     var list = res.json && (res.json.data || res.json) || [];
@@ -32409,14 +32560,14 @@ var youcom_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "youcomKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D You.com \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (youcomKey)");
+    var key2 = secret(ctx.secrets, p, "youcomKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D You.com \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (youcomKey)");
     var q = tpl(ctx, p.query);
     if (!q) return fail("\u0643\u0644\u0645\u0629 \u0627\u0644\u0628\u062D\u062B \u0641\u0627\u0636\u064A\u0629");
     var res = await call(ctx, {
       url: "https://api.ydc-index.io/search?query=" + encodeURIComponent(q) + "&count=" + Math.max(1, Math.min(20, Number(p.count) || 5)),
       method: "GET",
-      headers: { "X-API-Key": key, Accept: "application/json" },
+      headers: { "X-API-Key": key2, Accept: "application/json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -32454,8 +32605,8 @@ var clipdrop_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "clipdropKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Clipdrop \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (clipdropKey)");
+    var key2 = secret(ctx.secrets, p, "clipdropKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Clipdrop \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (clipdropKey)");
     var prompt = tpl(ctx, p.prompt);
     if (!prompt) return fail("\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629 \u0641\u0627\u0636\u064A");
     if (typeof FormData !== "function") return fail("Clipdrop \u0645\u062D\u062A\u0627\u062C FormData \u2014 \u0634\u063A\u0651\u0644 \u0627\u0644\u0639\u0642\u062F\u0629 \u0645\u0646 \u0645\u062D\u0631\u0643 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0623\u0648 \u0627\u0644\u0645\u062A\u0635\u0641\u062D");
@@ -32465,7 +32616,7 @@ var clipdrop_default = {
     var res = await call(ctx, {
       url: "https://clipdrop-api.co/text-to-image/v1",
       method: "POST",
-      headers: { "x-api-key": key },
+      headers: { "x-api-key": key2 },
       body: form,
       timeoutMs: Number(p.timeoutMs) || 6e4
     });
@@ -32497,14 +32648,14 @@ var playground_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "playgroundKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Playground \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (playgroundKey)");
+    var key2 = secret(ctx.secrets, p, "playgroundKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Playground \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (playgroundKey)");
     var prompt = tpl(ctx, p.prompt);
     if (!prompt) return fail("\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629 \u0641\u0627\u0636\u064A");
     var res = await call(ctx, {
       url: "https://api.playground.com/v1/images/generation",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({ prompt, imageCount: Math.max(1, Math.min(4, Number(p.count) || 1)) }),
       timeoutMs: Number(p.timeoutMs) || 6e4
     });
@@ -32537,12 +32688,12 @@ var minimax_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "minimaxKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D MiniMax \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (minimaxKey)");
+    var key2 = secret(ctx.secrets, p, "minimaxKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D MiniMax \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (minimaxKey)");
     var res = await call(ctx, {
       url: "https://api.minimax.chat/v1/text/chatcompletion_v2",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({ model: p.model || "abab6.5s-chat", messages: [{ role: "user", content: tpl(ctx, p.prompt) }] }),
       timeoutMs: Number(p.timeoutMs) || 45e3
     });
@@ -32574,12 +32725,12 @@ var jasper_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "jasperKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Jasper \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jasperKey)");
+    var key2 = secret(ctx.secrets, p, "jasperKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Jasper \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (jasperKey)");
     var res = await call(ctx, {
       url: "https://api.jasper.ai/v1/command",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({ command: tpl(ctx, p.command) }),
       timeoutMs: Number(p.timeoutMs) || 6e4
     });
@@ -32612,13 +32763,13 @@ var copyai_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "copyaiKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Copy.ai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (copyaiKey)");
+    var key2 = secret(ctx.secrets, p, "copyaiKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Copy.ai \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (copyaiKey)");
     if (!p.workflowId) return fail("Workflow ID \u0645\u0637\u0644\u0648\u0628");
     var res = await call(ctx, {
       url: "https://api.copy.ai/workflow/run",
       method: "POST",
-      headers: { "x-api-key": key, "Content-Type": "application/json" },
+      headers: { "x-api-key": key2, "Content-Type": "application/json" },
       body: JSON.stringify({ workflowId: String(p.workflowId), startVariables: { input: tpl(ctx, p.input) } }),
       timeoutMs: Number(p.timeoutMs) || 6e4
     });
@@ -32649,12 +32800,12 @@ var writesonic_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "writesonicKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Writesonic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (writesonicKey)");
+    var key2 = secret(ctx.secrets, p, "writesonicKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Writesonic \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (writesonicKey)");
     var res = await call(ctx, {
       url: "https://api.writesonic.com/v2/business/content/chatsonic?engine=premium",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({ input_text: tpl(ctx, p.prompt), enable_google_results: false }),
       timeoutMs: Number(p.timeoutMs) || 6e4
     });
@@ -32688,12 +32839,12 @@ var rytr_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "rytrKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Rytr \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rytrKey)");
+    var key2 = secret(ctx.secrets, p, "rytrKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Rytr \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (rytrKey)");
     var res = await call(ctx, {
       url: "https://api.rytr.me/v1/ryte",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({
         languageId: p.languageId,
         toneId: p.toneId,
@@ -32735,12 +32886,12 @@ var ai21_default2 = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "ai21Key");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D AI21 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ai21Key)");
+    var key2 = secret(ctx.secrets, p, "ai21Key");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D AI21 \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (ai21Key)");
     var res = await call(ctx, {
       url: "https://api.ai21.com/studio/v1/chat/completions",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({ model: p.model || "jamba-large-1.6", messages: [{ role: "user", content: tpl(ctx, p.prompt) }] }),
       timeoutMs: Number(p.timeoutMs) || 45e3
     });
@@ -32757,7 +32908,7 @@ var opusclip_default = {
   group: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
   name: "OpusClip \u2014 \u0642\u0635 \u0641\u064A\u062F\u064A\u0648",
   icon: "\u25C6",
-  color: "#f59e0b",
+  color: "#111111",
   description: "\u0628\u064A\u0628\u0639\u062A \u0631\u0627\u0628\u0637 \u0641\u064A\u062F\u064A\u0648 \u0644\u0640OpusClip \u0648\u064A\u0642\u0635 \u0645\u0646\u0647 \u0645\u0642\u0627\u0637\u0639 \u0642\u0635\u064A\u0631\u0629.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0645\u0634\u0631\u0648\u0639" }],
@@ -32772,14 +32923,14 @@ var opusclip_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "opusclipKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpusClip \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (opusclipKey)");
+    var key2 = secret(ctx.secrets, p, "opusclipKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpusClip \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (opusclipKey)");
     var url = tpl(ctx, p.videoUrl);
     if (!url) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0641\u0627\u0636\u064A");
     var res = await call(ctx, {
       url: "https://api.opus.pro/api/clip-projects",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({ videoUrl: url, curationPref: { model: "ClipBasic" } }),
       timeoutMs: Number(p.timeoutMs) || 6e4
     });
@@ -32811,12 +32962,12 @@ var devin_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "devinKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Devin \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (devinKey)");
+    var key2 = secret(ctx.secrets, p, "devinKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Devin \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (devinKey)");
     var res = await call(ctx, {
       url: "https://api.devin.ai/v1/sessions",
       method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: tpl(ctx, p.prompt) }),
       timeoutMs: Number(p.timeoutMs) || 45e3
     });
@@ -32848,10 +32999,10 @@ var gohighlevel_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "gohighlevelKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D GoHighLevel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (gohighlevelKey)");
+    var key2 = secret(ctx.secrets, p, "gohighlevelKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D GoHighLevel \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (gohighlevelKey)");
     var limit = Math.max(1, Math.min(100, Number(p.limit) || 20));
-    var res = await call(ctx, { url: "https://rest.gohighlevel.com/v1/contacts/?limit=" + limit, method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var res = await call(ctx, { url: "https://rest.gohighlevel.com/v1/contacts/?limit=" + limit, method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("GoHighLevel", res));
     var list = res.json && res.json.contacts || [];
@@ -32867,7 +33018,7 @@ var lemonsqueezy_default = {
   group: "\u0625\u0646\u062A\u0627\u062C\u064A\u0629",
   name: "Lemon Squeezy \u2014 \u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A",
   icon: "\u25CB",
-  color: "#ffc233",
+  color: "#111111",
   description: "\u0628\u064A\u0642\u0631\u0627 \u0645\u0646\u062A\u062C\u0627\u062A Lemon Squeezy \u0645\u0646 \u0627\u0644\u0640API.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A" }],
@@ -32881,12 +33032,12 @@ var lemonsqueezy_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "lemonsqueezyKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Lemon Squeezy \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (lemonsqueezyKey)");
+    var key2 = secret(ctx.secrets, p, "lemonsqueezyKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Lemon Squeezy \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (lemonsqueezyKey)");
     var res = await call(ctx, {
       url: "https://api.lemonsqueezy.com/v1/products",
       method: "GET",
-      headers: { Authorization: "Bearer " + key, Accept: "application/vnd.api+json" },
+      headers: { Authorization: "Bearer " + key2, Accept: "application/vnd.api+json" },
       timeoutMs: Number(p.timeoutMs) || 3e4
     });
     if (res.error) return fail(netHint(res.error));
@@ -32905,7 +33056,7 @@ var paddle_default = {
   group: "\u0625\u0646\u062A\u0627\u062C\u064A\u0629",
   name: "Paddle \u2014 \u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A",
   icon: "\u25CB",
-  color: "#fdd835",
+  color: "#111111",
   description: "\u0628\u064A\u0642\u0631\u0627 \u0645\u0646\u062A\u062C\u0627\u062A \u0648\u0623\u0633\u0639\u0627\u0631 Paddle \u0645\u0646 \u0627\u0644\u0640API.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A" }],
@@ -32919,9 +33070,9 @@ var paddle_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "paddleKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Paddle \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (paddleKey)");
-    var res = await call(ctx, { url: "https://api.paddle.com/products", method: "GET", headers: { Authorization: "Bearer " + key, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
+    var key2 = secret(ctx.secrets, p, "paddleKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Paddle \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (paddleKey)");
+    var res = await call(ctx, { url: "https://api.paddle.com/products", method: "GET", headers: { Authorization: "Bearer " + key2, Accept: "application/json" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Paddle", res));
     var list = res.json && res.json.data || [];
@@ -33026,11 +33177,11 @@ var semrush_default = {
   },
   async execute(ctx) {
     var p = ctx.params || {};
-    var key = secret(ctx.secrets, p, "semrushKey");
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Semrush \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (semrushKey)");
+    var key2 = secret(ctx.secrets, p, "semrushKey");
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Semrush \u063A\u064A\u0631 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (semrushKey)");
     var domain = tpl(ctx, p.domain);
     if (!domain) return fail("\u0627\u0644\u062F\u0648\u0645\u064A\u0646 \u0645\u0637\u0644\u0648\u0628");
-    var url = "https://api.semrush.com/analytics/v1/?key=" + encodeURIComponent(key) + "&type=domain_ranks&domain=" + encodeURIComponent(domain) + "&database=" + encodeURIComponent(p.database || "eg") + "&export_columns=Db,Dn,Rk,Or,Ot,Oc,Ad,At,Ac";
+    var url = "https://api.semrush.com/analytics/v1/?key=" + encodeURIComponent(key2) + "&type=domain_ranks&domain=" + encodeURIComponent(domain) + "&database=" + encodeURIComponent(p.database || "eg") + "&export_columns=Db,Dn,Rk,Or,Ot,Oc,Ad,At,Ac";
     var res = await call(ctx, { url, method: "GET", headers: { Accept: "text/csv" }, timeoutMs: Number(p.timeoutMs) || 3e4 });
     if (res.error) return fail(netHint(res.error));
     if (!res.ok) return fail(refuse("Semrush", res));
@@ -33280,8 +33431,8 @@ var snyk_default2 = {
 
 // automation/nodes/addons/_sigv4.js
 async function hmac2(keyBytes, msg) {
-  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  const key2 = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key2, new TextEncoder().encode(msg));
   return new Uint8Array(sig);
 }
 async function sha256Hex2(msg) {
@@ -33328,7 +33479,7 @@ var awss3_default = {
   group: "\u0633\u064A\u0631\u0641\u0631\u0627\u062A",
   name: "AWS S3 \u2014 \u0627\u0644\u0645\u0644\u0641\u0627\u062A",
   icon: "\u2B22",
-  color: "#ff9900",
+  color: "#111111",
   description: "\u0628\u064A\u0633\u0631\u062F \u0645\u0644\u0641\u0627\u062A bucket \u0639\u0644\u0649 AWS S3 \u0628\u062A\u0648\u0642\u064A\u0639 SigV4 (\u0645\u0646 \u063A\u064A\u0631 \u0623\u064A \u0645\u0643\u062A\u0628\u0629).",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0645\u0644\u0641\u0627\u062A" }],
@@ -37195,7 +37346,7 @@ var node344 = {
   group: "\u0633\u0648\u0634\u064A\u0627\u0644 \u0645\u064A\u062F\u064A\u0627",
   name: "\u0633\u0646\u0627\u0628 \u0634\u0627\u062A (Snapchat)",
   icon: "\u{1F47B}",
-  color: "#fffc00",
+  color: "#111111",
   description: "\u0628\u064A\u0631\u0641\u0639 \u0635\u0648\u0631\u0629 \u0623\u0648 \u0641\u064A\u062F\u064A\u0648 \u0643\u0648\u0633\u064A\u0637 \u0625\u0639\u0644\u0627\u0646\u064A \u0639\u0644\u0649 Snapchat\u060C \u0648\u0627\u062E\u062A\u064A\u0627\u0631\u064A\u064B\u0627 \u064A\u0639\u0645\u0644 Creative.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -37886,8 +38037,8 @@ var node347 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "stripeKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Stripe \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Stripe \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var mode = p.mode || "customer";
     var method = "POST";
     var path = "customers";
@@ -37952,7 +38103,7 @@ var node347 = {
       url,
       method,
       timeoutMs,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/x-www-form-urlencoded" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/x-www-form-urlencoded" },
       body
     });
     if (res.error) return fail(netError2(res.error, secrets));
@@ -37971,7 +38122,7 @@ var node347 = {
         name: data.name || null,
         created: data.created || null,
         livemode: !!data.livemode,
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     if (mode === "customer-list") {
@@ -37982,7 +38133,7 @@ var node347 = {
         customers: list.map(function(c) {
           return { id: c.id, email: c.email || null, name: c.name || null, created: c.created || null };
         }),
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     if (mode === "invoice") {
@@ -37990,7 +38141,7 @@ var node347 = {
         url: API30 + "invoices/" + data.id + "/finalize",
         method: "POST",
         timeoutMs,
-        headers: { Authorization: "Bearer " + key, "Content-Type": "application/x-www-form-urlencoded" },
+        headers: { Authorization: "Bearer " + key2, "Content-Type": "application/x-www-form-urlencoded" },
         body: ""
       });
       var fbody = parseJson(fin.text).value;
@@ -38003,7 +38154,7 @@ var node347 = {
         hostedInvoiceUrl: data.hosted_invoice_url || null,
         invoicePdf: data.invoice_pdf || null,
         customer: data.customer || null,
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     if (mode === "payment") {
@@ -38014,7 +38165,7 @@ var node347 = {
         currency: data.currency || null,
         clientSecret: data.client_secret || null,
         customer: data.customer || null,
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     if (mode === "subscription") {
@@ -38024,7 +38175,7 @@ var node347 = {
         customer: data.customer || null,
         currentPeriodEnd: data.current_period_end || null,
         cancelAtPeriodEnd: !!data.cancel_at_period_end,
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     return ok({
@@ -38033,7 +38184,7 @@ var node347 = {
       amount: data.amount || null,
       currency: data.currency || null,
       paymentIntent: data.payment_intent || null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -39114,9 +39265,9 @@ async function sha256Hex3(text2) {
   try {
     var bytes = new TextEncoder().encode(String(text2));
     var buf = await c.subtle.digest("SHA-256", bytes);
-    var arr = new Uint8Array(buf);
+    var arr2 = new Uint8Array(buf);
     var hex2 = "";
-    for (var i = 0; i < arr.length; i++) hex2 += ("0" + arr[i].toString(16)).slice(-2);
+    for (var i = 0; i < arr2.length; i++) hex2 += ("0" + arr2[i].toString(16)).slice(-2);
     return { hex: hex2 };
   } catch (e) {
     return { error: "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u062D\u0633\u0628 \u0627\u0644\u062A\u0648\u0642\u064A\u0639: " + (e && e.message ? e.message : "\u062E\u0637\u0623") };
@@ -39149,7 +39300,7 @@ var node353 = {
   group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "\u0641\u0648\u0631\u064A \u2014 \u062F\u0641\u0639 \u0645\u0635\u0631\u064A",
   icon: "\u{1F3E7}",
-  color: "#f9a11b",
+  color: "#111111",
   description: "\u064A\u0646\u0634\u0626 \u0639\u0645\u0644\u064A\u0629 \u062F\u0641\u0639 \u0641\u0648\u0631\u064A (\u0643\u0627\u0634/\u0643\u0627\u0631\u062A) \u0648\u064A\u0633\u062A\u0639\u0644\u0645 \u0639\u0646 \u062D\u0627\u0644\u062A\u0647\u0627 \u0628\u0631\u0642\u0645 \u0627\u0644\u0645\u0631\u062C\u0639.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -39351,7 +39502,7 @@ var node354 = {
   group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "Amazon Seller \u2014 \u0637\u0644\u0628\u0627\u062A \u0648\u0645\u062E\u0632\u0648\u0646",
   icon: "\u{1F4E6}",
-  color: "#ff9900",
+  color: "#111111",
   description: "\u064A\u0642\u0631\u0623 \u0627\u0644\u0637\u0644\u0628\u0627\u062A \u0648\u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0635\u0646\u0641 \u0645\u0646 \u062D\u0633\u0627\u0628 Amazon Seller \u0639\u0628\u0631 SP-API.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -40837,8 +40988,8 @@ var node362 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "postgresKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var endpoint = template(p.endpoint, scope).trim();
     if (!/^https?:\/\//i.test(endpoint)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0640 Data API \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
     var mode = p.mode || "query";
@@ -40940,7 +41091,7 @@ var node362 = {
       url: endpoint,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 3e4,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ query: sql, params })
     });
     if (res.error) return fail(netError17(res.error, secrets));
@@ -40958,7 +41109,7 @@ var node362 = {
         return f && (f.name || f) || null;
       }) : null,
       statement: mode,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -41124,8 +41275,8 @@ var node363 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "postgresKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D MySQL \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D MySQL \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var endpoint = template(p.endpoint, scope).trim();
     if (!/^https?:\/\//i.test(endpoint)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0640 Data API \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
     var mode = p.mode || "query";
@@ -41227,7 +41378,7 @@ var node363 = {
       url: endpoint,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 3e4,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ query: sql, params })
     });
     if (res.error) return fail(netError18(res.error, secrets));
@@ -41245,7 +41396,7 @@ var node363 = {
         return f && (f.name || f) || null;
       }) : null,
       statement: mode,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -41411,8 +41562,8 @@ var node364 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "postgresKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D SQL Server \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D SQL Server \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var endpoint = template(p.endpoint, scope).trim();
     if (!/^https?:\/\//i.test(endpoint)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0640 Data API \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
     var mode = p.mode || "query";
@@ -41514,7 +41665,7 @@ var node364 = {
       url: endpoint,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 3e4,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ query: sql, params })
     });
     if (res.error) return fail(netError19(res.error, secrets));
@@ -41532,7 +41683,7 @@ var node364 = {
         return f && (f.name || f) || null;
       }) : null,
       statement: mode,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -41822,8 +41973,8 @@ var node366 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "mongoApiKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D MongoDB \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D MongoDB \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var endpoint = template(p.endpoint, scope).trim().replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(endpoint)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0640 Data API \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
     var db = template(p.database, scope).trim();
@@ -41866,7 +42017,7 @@ var node366 = {
       url: endpoint + "/action/" + mode,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 3e4,
-      headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "api-key": key2, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(body)
     });
     if (res.error) return fail(netError21(res.error, secrets));
@@ -41876,17 +42027,17 @@ var node366 = {
     }
     if (mode === "find" || mode === "findOne") {
       var docs2 = data.documents || (data.document ? [data.document] : []);
-      return ok({ count: docs2.length, documents: docs2, keyMasked: maskSecret(key) });
+      return ok({ count: docs2.length, documents: docs2, keyMasked: maskSecret(key2) });
     }
-    if (mode === "insertOne") return ok({ insertedId: data.insertedId || null, inserted: 1, keyMasked: maskSecret(key) });
-    if (mode === "insertMany") return ok({ insertedIds: data.insertedIds || [], inserted: (data.insertedIds || []).length, keyMasked: maskSecret(key) });
+    if (mode === "insertOne") return ok({ insertedId: data.insertedId || null, inserted: 1, keyMasked: maskSecret(key2) });
+    if (mode === "insertMany") return ok({ insertedIds: data.insertedIds || [], inserted: (data.insertedIds || []).length, keyMasked: maskSecret(key2) });
     if (mode === "updateOne") return ok({
       matched: data.matchedCount != null ? data.matchedCount : null,
       modified: data.modifiedCount != null ? data.modifiedCount : null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
-    if (mode === "deleteOne") return ok({ deleted: data.deletedCount != null ? data.deletedCount : null, keyMasked: maskSecret(key) });
-    return ok({ count: (data.documents || []).length, documents: data.documents || [], keyMasked: maskSecret(key) });
+    if (mode === "deleteOne") return ok({ deleted: data.deletedCount != null ? data.deletedCount : null, keyMasked: maskSecret(key2) });
+    return ok({ count: (data.documents || []).length, documents: data.documents || [], keyMasked: maskSecret(key2) });
   }
 };
 var mongodb_default = node366;
@@ -42197,14 +42348,14 @@ var node368 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "supabaseKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Supabase \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Supabase \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var base2 = template(p.url, scope).trim().replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(base2)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
     var mode = p.mode || "select";
     var headers = {
-      apikey: key,
-      Authorization: "Bearer " + key,
+      apikey: key2,
+      Authorization: "Bearer " + key2,
       "Content-Type": "application/json",
       Prefer: "return=representation"
     };
@@ -42263,7 +42414,7 @@ var node368 = {
       return fail(scrub("Supabase \u0631\u0641\u0636 \u0627\u0644\u0637\u0644\u0628: " + (sbHint(res.status, data) || "HTTP " + res.status), secrets), { status: res.status });
     }
     var rows = Array.isArray(data) ? data : data == null ? [] : [data];
-    return ok({ count: rows.length, rows: rows.slice(0, 1e3), statement: mode, keyMasked: maskSecret(key) });
+    return ok({ count: rows.length, rows: rows.slice(0, 1e3), statement: mode, keyMasked: maskSecret(key2) });
   }
 };
 var supabase_default = node368;
@@ -42324,7 +42475,7 @@ var node369 = {
   group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "Firestore \u2014 \u0645\u0633\u062A\u0646\u062F\u0627\u062A",
   icon: "\u{1F525}",
-  color: "#ffca28",
+  color: "#111111",
   description: "\u064A\u0642\u0631\u0623 \u0648\u064A\u0636\u064A\u0641 \u0648\u064A\u062D\u062F\u0651\u062B \u0648\u064A\u062D\u0630\u0641 \u0645\u0633\u062A\u0646\u062F\u0627\u062A Firestore\u060C \u0648\u064A\u0633\u062A\u0639\u0644\u0645 \u0641\u064A \u0645\u062C\u0645\u0648\u0639\u0629.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -42400,16 +42551,16 @@ var node369 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "firestoreKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Firestore \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Firestore \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var project = template(p.projectId, scope).trim();
     if (!project) return fail("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0645\u0634\u0631\u0648\u0639 \u0645\u0637\u0644\u0648\u0628");
     var coll = template(p.collection, scope).trim();
     if (!/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.test(coll)) return fail("\u0627\u0633\u0645 \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D");
     var base2 = "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(project) + "/databases/(default)/documents/" + coll;
     var headers = { "Content-Type": "application/json" };
-    if (p.authMode === "bearer") headers.Authorization = "Bearer " + key;
-    else base2 += (base2.indexOf("?") === -1 ? "?" : "&") + "key=" + encodeURIComponent(key);
+    if (p.authMode === "bearer") headers.Authorization = "Bearer " + key2;
+    else base2 += (base2.indexOf("?") === -1 ? "?" : "&") + "key=" + encodeURIComponent(key2);
     var mode = p.mode || "list";
     var method = "GET";
     var url = base2;
@@ -42466,27 +42617,27 @@ var node369 = {
       var docs = data && data.documents || [];
       return ok({ count: docs.length, documents: docs.map(function(d) {
         return { id: String(d.name || "").split("/").pop(), fields: fromFields(d.fields), updateTime: d.updateTime || null };
-      }), keyMasked: maskSecret(key) });
+      }), keyMasked: maskSecret(key2) });
     }
     if (mode === "query") {
-      var arr = Array.isArray(data) ? data : [];
+      var arr2 = Array.isArray(data) ? data : [];
       var found = [];
-      arr.forEach(function(row) {
+      arr2.forEach(function(row) {
         if (row && row.document) found.push({ id: String(row.document.name || "").split("/").pop(), fields: fromFields(row.document.fields) });
       });
-      return ok({ count: found.length, documents: found, keyMasked: maskSecret(key) });
+      return ok({ count: found.length, documents: found, keyMasked: maskSecret(key2) });
     }
-    if (mode === "delete") return ok({ deleted: true, id: template(p.docId, scope).trim(), keyMasked: maskSecret(key) });
+    if (mode === "delete") return ok({ deleted: true, id: template(p.docId, scope).trim(), keyMasked: maskSecret(key2) });
     if (data && data.fields) {
       return ok({
         id: String(data.name || "").split("/").pop(),
         fields: fromFields(data.fields),
         updateTime: data.updateTime || null,
         statement: mode,
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
-    return ok({ done: true, statement: mode, keyMasked: maskSecret(key) });
+    return ok({ done: true, statement: mode, keyMasked: maskSecret(key2) });
   }
 };
 var firestore_default = node369;
@@ -42532,7 +42683,7 @@ var node370 = {
   group: "\u0628\u064A\u0627\u0646\u0627\u062A",
   name: "Elasticsearch \u2014 \u0628\u062D\u062B",
   icon: "\u{1F50E}",
-  color: "#fec514",
+  color: "#111111",
   description: "\u064A\u0641\u0647\u0631\u0633 \u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0648\u064A\u0628\u062D\u062B \u0641\u064A\u0647\u0627 \u0648\u064A\u0642\u0631\u0623\u0647\u0627 \u0648\u064A\u062D\u0630\u0641\u0647\u0627 \u0645\u0646 Elasticsearch.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u062A\u0645" }],
@@ -42854,26 +43005,26 @@ var node371 = {
       return ok({ rows: out.length, columns: headers, data: out });
     }
     if (mode === "json2csv") {
-      var arr;
-      if (Array.isArray(raw)) arr = raw;
+      var arr2;
+      if (Array.isArray(raw)) arr2 = raw;
       else {
         var parsed = parseJson(String(raw == null ? "" : raw));
         if (!parsed.ok) return fail("\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 JSON \u0635\u0627\u0644\u062D: " + parsed.error);
-        arr = parsed.value;
-        if (arr && !Array.isArray(arr)) {
-          var key = null;
-          Object.keys(arr).forEach(function(k) {
-            if (Array.isArray(arr[k]) && !key) key = k;
+        arr2 = parsed.value;
+        if (arr2 && !Array.isArray(arr2)) {
+          var key2 = null;
+          Object.keys(arr2).forEach(function(k) {
+            if (Array.isArray(arr2[k]) && !key2) key2 = k;
           });
-          arr = key ? arr[key] : [arr];
+          arr2 = key2 ? arr2[key2] : [arr2];
         }
       }
-      if (!Array.isArray(arr) || !arr.length) return fail("\u0645\u0641\u064A\u0634 \u0635\u0641\u0648\u0641 \u0644\u0644\u062A\u062D\u0648\u064A\u0644 \u2014 \u0644\u0627\u0632\u0645 \u0645\u0635\u0641\u0648\u0641\u0629 \u0641\u064A\u0647\u0627 \u0639\u0646\u0635\u0631 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
+      if (!Array.isArray(arr2) || !arr2.length) return fail("\u0645\u0641\u064A\u0634 \u0635\u0641\u0648\u0641 \u0644\u0644\u062A\u062D\u0648\u064A\u0644 \u2014 \u0644\u0627\u0632\u0645 \u0645\u0635\u0641\u0648\u0641\u0629 \u0641\u064A\u0647\u0627 \u0639\u0646\u0635\u0631 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644");
       var hdr = String(p.headers || "").split(",").map(function(s) {
         return s.trim();
       }).filter(Boolean);
-      var csv4 = toCsv(arr, delim, hdr);
-      return ok({ rows: arr.length, csv: csv4, bytes: csv4.length });
+      var csv4 = toCsv(arr2, delim, hdr);
+      return ok({ rows: arr2.length, csv: csv4, bytes: csv4.length });
     }
     if (mode === "validate") {
       var src = typeof raw === "string" ? raw : toText2(raw);
@@ -43013,8 +43164,8 @@ var node372 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "openaiKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var prompt = template(p.prompt, scope);
     if (!String(prompt || "").trim()) return fail("\u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A\u0629 \u2014 \u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0623\u0648 \u0648\u0635\u0651\u0644 \u0639\u0642\u062F\u0629 \u0642\u0628\u0644\u0647\u0627");
     var messages = [];
@@ -43032,7 +43183,7 @@ var node372 = {
       url: API39,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 6e4,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
     if (res.error) return fail(netError26(res.error, secrets));
@@ -43047,7 +43198,7 @@ var node372 = {
       model: data.model || payload.model,
       finishReason: choice.finish_reason || null,
       tokens: data.usage && data.usage.total_tokens || null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     };
     if (p.jsonMode) {
       var parsed = parseJson(text2);
@@ -43148,8 +43299,8 @@ var node373 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "openaiKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var prompt = template(p.prompt, scope);
     if (!String(prompt || "").trim()) return fail("\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629 \u0641\u0627\u0636\u064A \u2014 \u0627\u0643\u062A\u0628 \u0648\u0635\u0641 \u0648\u0627\u0636\u062D");
     var model = p.model || "gpt-image-1";
@@ -43160,7 +43311,7 @@ var node373 = {
       url: API40,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 12e4,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
     if (res.error) return fail(netError27(res.error, secrets));
@@ -43177,7 +43328,7 @@ var node373 = {
       imageBase64: b6412,
       dataUrl: b6412 ? "data:image/png;base64," + b6412 : null,
       revisedPrompt: item.revised_prompt || null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -43256,8 +43407,8 @@ var node374 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "openaiKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var raw = template(p.input, scope);
     var parsed = parseJson(String(raw || ""));
     var input = parsed.ok && Array.isArray(parsed.value) ? parsed.value : raw;
@@ -43268,7 +43419,7 @@ var node374 = {
       url: API41,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 6e4,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
     if (res.error) return fail(netError28(res.error, secrets));
@@ -43287,7 +43438,7 @@ var node374 = {
       vectors: items.length > 1 ? items : void 0,
       model: data.model || payload.model,
       tokens: data.usage && data.usage.total_tokens || null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -43355,8 +43506,8 @@ var node375 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "geminiKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Gemini \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Gemini \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var prompt = template(p.prompt, scope);
     if (!String(prompt || "").trim()) return fail("\u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A\u0629 \u2014 \u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0623\u0648 \u0648\u0635\u0651\u0644 \u0639\u0642\u062F\u0629 \u0642\u0628\u0644\u0647\u0627");
     var model = String(p.model || "gemini-2.0-flash").trim().replace(/^models\//, "");
@@ -43370,7 +43521,7 @@ var node375 = {
     var sys = template(p.system, scope);
     if (String(sys || "").trim()) payload.systemInstruction = { parts: [{ text: sys }] };
     if (p.jsonMode) payload.generationConfig.responseMimeType = "application/json";
-    var url = BASE4 + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+    var url = BASE4 + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key2);
     var res = await httpCall(ctx, {
       url,
       method: "POST",
@@ -43394,7 +43545,7 @@ var node375 = {
       model: data.modelVersion || model,
       finishReason: cand.finishReason || null,
       tokens: data.usageMetadata && data.usageMetadata.totalTokenCount || null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     };
     if (p.jsonMode) {
       var parsed = parseJson(text2);
@@ -43472,8 +43623,8 @@ var node376 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "groqKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Groq \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Groq \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var prompt = template(p.prompt, scope);
     if (!String(prompt || "").trim()) return fail("\u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0641\u0627\u0636\u064A\u0629 \u2014 \u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0623\u0648 \u0648\u0635\u0651\u0644 \u0639\u0642\u062F\u0629 \u0642\u0628\u0644\u0647\u0627");
     var messages = [];
@@ -43491,7 +43642,7 @@ var node376 = {
       url: API42,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 45e3,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
     if (res.error) return fail(netError30(res.error, secrets));
@@ -43506,7 +43657,7 @@ var node376 = {
       model: data.model || payload.model,
       finishReason: choice.finish_reason || null,
       tokens: data.usage && data.usage.total_tokens || null,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     };
     if (p.jsonMode) {
       var parsed = parseJson(text2);
@@ -43548,7 +43699,7 @@ var node377 = {
   group: "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A",
   name: "HuggingFace \u2014 \u0645\u0648\u062F\u064A\u0644\u0627\u062A",
   icon: "\u{1F917}",
-  color: "#ffd21e",
+  color: "#111111",
   description: "\u064A\u0634\u063A\u0651\u0644 \u0645\u0648\u062F\u064A\u0644 \u0645\u0646 HuggingFace Inference: \u062A\u0648\u0644\u064A\u062F \u0646\u0635\u060C \u062A\u0635\u0646\u064A\u0641\u060C \u0623\u0648 \u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0645\u062A\u062C\u0647\u0627\u062A.",
   inputs: 1,
   outputs: [{ id: "main", label: "\u0627\u0644\u0646\u062A\u064A\u062C\u0629" }],
@@ -43611,8 +43762,8 @@ var node377 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "hfToken";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u062A\u0648\u0643\u0646 HuggingFace \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u062A\u0648\u0643\u0646 HuggingFace \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var model = String(p.model || "").trim();
     if (!model || model.indexOf("/") < 0) return fail("\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0628\u0627\u0644\u0634\u0643\u0644 owner/model");
     var input = template(p.input, scope);
@@ -43631,7 +43782,7 @@ var node377 = {
       url: BASE5 + model,
       method: "POST",
       timeoutMs: Number(p.timeoutMs) || 9e4,
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "x-wait-for-model": "true" },
+      headers: { Authorization: "Bearer " + key2, "Content-Type": "application/json", "x-wait-for-model": "true" },
       body: JSON.stringify(payload)
     });
     if (res.error) return fail(netError31(res.error, secrets));
@@ -43642,7 +43793,7 @@ var node377 = {
     if (task === "text-generation" || task === "summarization") {
       var first = Array.isArray(data) ? data[0] : data;
       var text2 = first && (first.generated_text != null ? first.generated_text : first.summary_text) || "";
-      return ok({ text: text2, model, task, keyMasked: maskSecret(key) });
+      return ok({ text: text2, model, task, keyMasked: maskSecret(key2) });
     }
     if (task === "text-classification") {
       var list = Array.isArray(data) ? data : [data];
@@ -43653,12 +43804,12 @@ var node377 = {
         }),
         model,
         task,
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     var vec = Array.isArray(data) ? data : data && data[0] || [];
     if (Array.isArray(vec) && Array.isArray(vec[0])) vec = vec[0];
-    return ok({ dimensions: Array.isArray(vec) ? vec.length : 0, vector: vec, model, task, keyMasked: maskSecret(key) });
+    return ok({ dimensions: Array.isArray(vec) ? vec.length : 0, vector: vec, model, task, keyMasked: maskSecret(key2) });
   }
 };
 var huggingface_default = node377;
@@ -43764,8 +43915,8 @@ var node378 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "pineconeKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Pinecone \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Pinecone \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var host = template(p.host, scope).trim().replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(host)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0641\u0647\u0631\u0633 \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
     var mode = p.mode || "query";
@@ -43807,7 +43958,7 @@ var node378 = {
       url,
       method,
       timeoutMs: Number(p.timeoutMs) || 3e4,
-      headers: { "Api-Key": key, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Api-Key": key2, "Content-Type": "application/json", Accept: "application/json" },
       body
     });
     if (res.error) return fail(netError32(res.error, secrets));
@@ -43819,15 +43970,15 @@ var node378 = {
       var matches = data && data.matches || [];
       return ok({ count: matches.length, matches: matches.map(function(m) {
         return { id: m.id, score: m.score, metadata: m.metadata || null };
-      }), namespace: data.namespace || ns || null, keyMasked: maskSecret(key) });
+      }), namespace: data.namespace || ns || null, keyMasked: maskSecret(key2) });
     }
-    if (mode === "upsert") return ok({ upserted: data.upsertedCount != null ? data.upsertedCount : null, keyMasked: maskSecret(key) });
-    if (mode === "delete") return ok({ deleted: true, ids: String(template(p.ids, scope) || "").split(",").length, keyMasked: maskSecret(key) });
+    if (mode === "upsert") return ok({ upserted: data.upsertedCount != null ? data.upsertedCount : null, keyMasked: maskSecret(key2) });
+    if (mode === "delete") return ok({ deleted: true, ids: String(template(p.ids, scope) || "").split(",").length, keyMasked: maskSecret(key2) });
     return ok({
       totalVectors: data && data.totalVectorCount || 0,
       dimensions: data && data.dimension || null,
       namespaces: data && data.namespaces || {},
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -43919,9 +44070,9 @@ var node379 = {
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var base2 = template(p.url, scope).trim().replace(/\/+$/, "");
     if (!/^https?:\/\//i.test(base2)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0643\u0644\u0627\u0633\u062A\u0631 \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
-    var key = secrets[p.keyName || "weaviateKey"] || "";
+    var key2 = secrets[p.keyName || "weaviateKey"] || "";
     var headers = { "Content-Type": "application/json", Accept: "application/json" };
-    if (key) headers.Authorization = "Bearer " + key;
+    if (key2) headers.Authorization = "Bearer " + key2;
     var cls = template(p.className, scope).trim();
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(cls)) return fail("\u0627\u0633\u0645 \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D (\u062D\u0631\u0648\u0641 \u0625\u0646\u062C\u0644\u064A\u0632\u064A \u0648\u0623\u0631\u0642\u0627\u0645 \u0648_)");
     var mode = p.mode || "nearText";
@@ -43967,9 +44118,9 @@ var node379 = {
       Object.keys(g).forEach(function(k) {
         if (Array.isArray(g[k])) rows = rows.concat(g[k]);
       });
-      return ok({ count: rows.length, results: rows, className: cls, keyMasked: key ? maskSecret(key) : null });
+      return ok({ count: rows.length, results: rows, className: cls, keyMasked: key2 ? maskSecret(key2) : null });
     }
-    if (mode === "create") return ok({ id: data && data.id || null, className: cls, created: true, keyMasked: key ? maskSecret(key) : null });
+    if (mode === "create") return ok({ id: data && data.id || null, className: cls, created: true, keyMasked: key2 ? maskSecret(key2) : null });
     if (mode === "delete") return ok({ deleted: true, id: template(p.objectId, scope).trim(), className: cls });
     var classes = data && data.classes || [];
     return ok({ count: classes.length, classes: classes.map(function(c) {
@@ -44065,8 +44216,8 @@ var node380 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "elevenKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D ElevenLabs \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D ElevenLabs \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var doFetch = ctx && typeof ctx.http === "function" ? ctx.http : typeof fetch === "function" ? fetch : null;
     if (!doFetch) return fail("\u0637\u0644\u0628 \u0627\u0644\u0634\u0628\u0643\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0641\u064A \u0628\u064A\u0626\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644");
     var mode = p.mode || "speak";
@@ -44078,7 +44229,7 @@ var node380 = {
     if (mode === "voices") {
       var vres;
       try {
-        vres = await doFetch(API43 + "voices", { method: "GET", headers: { "xi-api-key": key } });
+        vres = await doFetch(API43 + "voices", { method: "GET", headers: { "xi-api-key": key2 } });
       } catch (e) {
         if (timer) clearTimeout(timer);
         return fail(scrub("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0640 ElevenLabs: " + (e && e.message ? e.message : "\u062E\u0637\u0623 \u0634\u0628\u0643\u0629"), secrets));
@@ -44090,7 +44241,7 @@ var node380 = {
       var voices = vbody && vbody.voices || [];
       return ok({ count: voices.length, voices: voices.map(function(v) {
         return { id: v.voice_id, name: v.name || null, category: v.category || null, labels: v.labels || null };
-      }), keyMasked: maskSecret(key) });
+      }), keyMasked: maskSecret(key2) });
     }
     var text2 = template(p.text, scope);
     if (!String(text2 || "").trim()) return fail("\u0627\u0644\u0646\u0635 \u0641\u0627\u0636\u064A \u2014 \u0627\u0643\u062A\u0628 \u0627\u0644\u0644\u064A \u0639\u0627\u064A\u0632 \u062A\u0633\u0645\u0639\u0647");
@@ -44099,7 +44250,7 @@ var node380 = {
     try {
       res = await doFetch(API43 + "text-to-speech/" + encodeURIComponent(voice), {
         method: "POST",
-        headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
+        headers: { "xi-api-key": key2, "Content-Type": "application/json", Accept: "audio/mpeg" },
         body: JSON.stringify({
           text: text2,
           model_id: p.model || "eleven_multilingual_v2",
@@ -44127,7 +44278,7 @@ var node380 = {
       dataUrl: "data:audio/mpeg;base64," + b6412,
       voiceId: voice,
       model: p.model || "eleven_multilingual_v2",
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -44206,8 +44357,8 @@ var node381 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "openaiKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D OpenAI \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var url = template(p.audioUrl, scope).trim();
     if (!/^https?:\/\//i.test(url)) return fail("\u0631\u0627\u0628\u0637 \u0627\u0644\u0635\u0648\u062A \u063A\u0644\u0637 \u2014 \u0644\u0627\u0632\u0645 \u064A\u0628\u062F\u0623 \u0628\u0640 https://");
     var doFetch = ctx && typeof ctx.http === "function" ? ctx.http : typeof fetch === "function" ? fetch : null;
@@ -44249,7 +44400,7 @@ var node381 = {
     var endpoint = p.translate ? "https://api.openai.com/v1/audio/translations" : API44;
     var res;
     try {
-      res = await doFetch(endpoint, { method: "POST", headers: { Authorization: "Bearer " + key }, body: fd });
+      res = await doFetch(endpoint, { method: "POST", headers: { Authorization: "Bearer " + key2 }, body: fd });
     } catch (e) {
       if (timer) clearTimeout(timer);
       return fail(scrub("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0640 Whisper: " + (e && e.message ? e.message : "\u062E\u0637\u0623 \u0634\u0628\u0643\u0629"), secrets));
@@ -44267,7 +44418,7 @@ var node381 = {
       language: body && body.language || p.language || null,
       translated: !!p.translate,
       audioBytes: buf.byteLength,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -44346,15 +44497,15 @@ var node382 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "replicateToken";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u062A\u0648\u0643\u0646 Replicate \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u062A\u0648\u0643\u0646 Replicate \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var model = String(p.model || "").trim();
     if (model.indexOf("/") < 0) return fail("\u0627\u0633\u0645 \u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0628\u0627\u0644\u0634\u0643\u0644 owner/model");
     var inputRaw = template(p.input, scope);
     var parsed = parseJson(String(inputRaw || "{}"));
     if (!parsed.ok) return fail("\u0627\u0644\u0645\u062F\u062E\u0644\u0627\u062A \u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 JSON \u0635\u0627\u0644\u062D: " + parsed.error);
     var inputs = parsed.value || {};
-    var headers = { Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "wait" };
+    var headers = { Authorization: "Bearer " + key2, "Content-Type": "application/json", Prefer: "wait" };
     var url, body;
     var version = String(p.version || "").trim();
     if (version) {
@@ -44380,7 +44531,7 @@ var node382 = {
       var poll2 = await httpCall(ctx, {
         url: API45 + "predictions/" + pred.id,
         method: "GET",
-        headers: { Authorization: "Bearer " + key },
+        headers: { Authorization: "Bearer " + key2 },
         timeoutMs: Number(p.timeoutMs) || 3e4
       });
       if (poll2.error) return fail(netError34(poll2.error, secrets));
@@ -44399,7 +44550,7 @@ var node382 = {
         pending: true,
         output: null,
         message: "\u0627\u0644\u0645\u0648\u062F\u064A\u0644 \u0644\u0633\u0647 \u0634\u063A\u0627\u0644 \u2014 \u062A\u0642\u062F\u0631 \u062A\u062A\u0627\u0628\u0639 \u0628\u0627\u0644\u0640 id \u0628\u0639\u062F\u064A\u0646.",
-        keyMasked: maskSecret(key)
+        keyMasked: maskSecret(key2)
       });
     }
     var output = pred.output;
@@ -44411,7 +44562,7 @@ var node382 = {
       urls,
       seconds: pred.metrics && pred.metrics.predict_time != null ? pred.metrics.predict_time : null,
       model,
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -44499,8 +44650,8 @@ var node383 = {
     var secrets = ctx && ctx.secrets || {};
     var scope = { input: ctx.input, vars: ctx.vars || {}, params: p };
     var keyName = p.keyName || "stabilityKey";
-    var key = secrets[keyName] || "";
-    if (!key) return fail("\u0645\u0641\u062A\u0627\u062D Stability \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
+    var key2 = secrets[keyName] || "";
+    if (!key2) return fail("\u0645\u0641\u062A\u0627\u062D Stability \u0645\u0634 \u0645\u0636\u0628\u0648\u0637 \u2014 \u0636\u064A\u0641\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0645\u0646\u0635\u0629 (\u0627\u0633\u0645 \u0627\u0644\u0645\u0641\u062A\u0627\u062D: " + keyName + ")");
     var prompt = template(p.prompt, scope);
     if (!String(prompt || "").trim()) return fail("\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629 \u0641\u0627\u0636\u064A \u2014 \u0627\u0643\u062A\u0628 \u0648\u0635\u0641 \u0648\u0627\u0636\u062D");
     var doFetch = ctx && typeof ctx.http === "function" ? ctx.http : typeof fetch === "function" ? fetch : null;
@@ -44520,7 +44671,7 @@ var node383 = {
     }, timeoutMs) : null;
     var res;
     try {
-      res = await doFetch(API46 + engine, { method: "POST", headers: { Authorization: "Bearer " + key, Accept: "image/*" }, body: fd });
+      res = await doFetch(API46 + engine, { method: "POST", headers: { Authorization: "Bearer " + key2, Accept: "image/*" }, body: fd });
     } catch (e) {
       if (timer) clearTimeout(timer);
       return fail(scrub("\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0640 Stability: " + (e && e.message ? e.message : "\u062E\u0637\u0623 \u0634\u0628\u0643\u0629"), secrets));
@@ -44543,7 +44694,7 @@ var node383 = {
       bytes: buf.byteLength,
       engine,
       aspectRatio: p.aspectRatio || "1:1",
-      keyMasked: maskSecret(key)
+      keyMasked: maskSecret(key2)
     });
   }
 };
@@ -44858,7 +45009,7 @@ async function safeRequest(startUrl, init = {}) {
       text2 = new TextDecoder().decode(merged);
     }
     const headerMap2 = /* @__PURE__ */ new Map();
-    response.headers.forEach((value, key) => headerMap2.set(key.toLowerCase(), value));
+    response.headers.forEach((value, key2) => headerMap2.set(key2.toLowerCase(), value));
     return {
       ok: response.ok,
       status: response.status,
@@ -44916,8 +45067,8 @@ var KEY_SERVICES = [
     test: async (v) => {
       const r = await call2("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(v.token || ""));
       if (r.ok) {
-        const count = Array.isArray(r.body && r.body.models) ? r.body.models.length : 0;
-        return { ok: true, account: count + " \u0645\u0648\u062F\u064A\u0644 \u0645\u062A\u0627\u062D" };
+        const count2 = Array.isArray(r.body && r.body.models) ? r.body.models.length : 0;
+        return { ok: true, account: count2 + " \u0645\u0648\u062F\u064A\u0644 \u0645\u062A\u0627\u062D" };
       }
       return { ok: false, error: arabicError(r.status, r.body, "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0634 \u0634\u063A\u0627\u0644") };
     }
@@ -45303,7 +45454,7 @@ function stringsOf(value, out, depth = 0) {
     return;
   }
   if (typeof value === "object") {
-    for (const key of Object.keys(value)) stringsOf(value[key], out, depth + 1);
+    for (const key2 of Object.keys(value)) stringsOf(value[key2], out, depth + 1);
   }
 }
 function moneyLockHit(workflow, input) {
@@ -45320,8 +45471,8 @@ function moneyLockHit(workflow, input) {
     }
   }
   if (input && typeof input === "object" && !Array.isArray(input)) {
-    for (const key of Object.keys(input)) {
-      if (MONEY_FIELDS.test(key)) return "\u062D\u0642\u0644 \u0643\u0627\u0631\u062A \u0623\u0648 \u0645\u062D\u0641\u0638\u0629: " + key.slice(0, 40);
+    for (const key2 of Object.keys(input)) {
+      if (MONEY_FIELDS.test(key2)) return "\u062D\u0642\u0644 \u0643\u0627\u0631\u062A \u0623\u0648 \u0645\u062D\u0641\u0638\u0629: " + key2.slice(0, 40);
     }
   }
   return "";
@@ -45344,18 +45495,18 @@ function fromB64(text2) {
   return out;
 }
 async function seal(env, value) {
-  const key = await secretKey(env);
-  if (!key) return null;
+  const key2 = await secretKey(env);
+  if (!key2) return null;
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = new TextEncoder().encode(JSON.stringify(value));
-  const enc2 = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, data);
+  const enc2 = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key2, data);
   return { iv: toB64(iv), ct: toB64(new Uint8Array(enc2)) };
 }
 async function unseal(env, box) {
-  const key = await secretKey(env);
-  if (!key || !box || !box.iv || !box.ct) return null;
+  const key2 = await secretKey(env);
+  if (!key2 || !box || !box.iv || !box.ct) return null;
   try {
-    const dec2 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(box.iv) }, key, fromB64(box.ct));
+    const dec2 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(box.iv) }, key2, fromB64(box.ct));
     return JSON.parse(new TextDecoder().decode(dec2));
   } catch {
     return null;
@@ -45698,10 +45849,10 @@ async function permissionsRoute(req, env, ctx) {
     if (!cfg) return json({ error: "not_configured", hint: "\u0636\u064A\u0641 Client ID \u0648Client Secret \u0627\u0644\u0623\u0648\u0644." }, 409);
     const { verifier, challenge } = await pkcePair();
     const nonce = crypto.randomUUID().replace(/-/g, "");
-    const pending2 = Object.assign({}, state.oauth_pending || {}, {
+    const pending3 = Object.assign({}, state.oauth_pending || {}, {
       [nonce]: { at: nowISO(), uid: ctx.uid, service, verifier }
     });
-    await writeState(env, Object.assign({}, state, { oauth_pending: pending2 }));
+    await writeState(env, Object.assign({}, state, { oauth_pending: pending3 }));
     const target = new URL(service === "x" ? "https://x.com/i/oauth2/authorize" : "https://www.linkedin.com/oauth/v2/authorization");
     target.searchParams.set("response_type", "code");
     target.searchParams.set("client_id", cfg.clientId);
@@ -45718,10 +45869,10 @@ async function permissionsRoute(req, env, ctx) {
     const google = googleConfig(state);
     if (!google) return json({ error: "not_configured", hint: "\u0636\u064A\u0641 Client ID \u0648Client Secret \u0627\u0644\u0623\u0648\u0644." }, 409);
     const nonce = crypto.randomUUID().replace(/-/g, "");
-    const pending2 = Object.assign({}, state.oauth_pending || {}, {
+    const pending3 = Object.assign({}, state.oauth_pending || {}, {
       [nonce]: { at: nowISO(), uid: ctx.uid }
     });
-    await writeState(env, Object.assign({}, state, { oauth_pending: pending2 }));
+    await writeState(env, Object.assign({}, state, { oauth_pending: pending3 }));
     const target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     target.searchParams.set("client_id", google.clientId);
     target.searchParams.set("redirect_uri", redirectUri(url));
@@ -45740,14 +45891,14 @@ async function oauthRoute(req, env, url) {
   const parts2 = url.pathname.replace(/^\/+/, "").split("/");
   const provider = (parts2[1] || "").toLowerCase();
   const step = (parts2[2] || "").toLowerCase();
-  const ALLOWED2 = ["google", "x", "linkedin"];
-  if (ALLOWED2.indexOf(provider) === -1 || step !== "callback") return json({ error: "not_found" }, 404);
+  const ALLOWED3 = ["google", "x", "linkedin"];
+  if (ALLOWED3.indexOf(provider) === -1 || step !== "callback") return json({ error: "not_found" }, 404);
   const back = "https://yy01035336255-svg.github.io/core/permissions/";
   const failBack = (code2) => Response.redirect(back + "?" + provider + "=" + encodeURIComponent(code2), 302);
   const state = await readState(env);
   const nonce = String(url.searchParams.get("state") || "");
-  const pending2 = (state.oauth_pending || {})[nonce];
-  if (!nonce || !pending2) return failBack("state");
+  const pending3 = (state.oauth_pending || {})[nonce];
+  if (!nonce || !pending3) return failBack("state");
   const code = String(url.searchParams.get("code") || "");
   if (!code) return failBack("cancelled");
   const cfg = await oauthSetup(env, state, provider);
@@ -45774,7 +45925,7 @@ async function oauthRoute(req, env, url) {
       form.set("grant_type", "authorization_code");
       form.set("code", code);
       form.set("redirect_uri", redirect);
-      form.set("code_verifier", String(pending2.verifier || ""));
+      form.set("code_verifier", String(pending3.verifier || ""));
       const basic = toB64(new TextEncoder().encode(cfg.clientId + ":" + cfg.clientSecret));
       const res = await fetch("https://api.x.com/2/oauth2/token", {
         method: "POST",
@@ -45849,7 +46000,7 @@ async function oauthRoute(req, env, url) {
       secret: keyBox,
       account,
       connected_at: nowISO(),
-      connected_by: String(pending2.uid || ""),
+      connected_by: String(pending3.uid || ""),
       last_test: nowISO(),
       last_error: ""
     };
@@ -46315,7 +46466,6 @@ function pad(n) {
 function minutesOfDay(h, m) {
   return h * 60 + m;
 }
-var attempted = /* @__PURE__ */ new Set();
 function dueMinute(job, nowMin) {
   const parts2 = job.time.split(":");
   const target = minutesOfDay(Number(parts2[0]), Number(parts2[1]));
@@ -46455,25 +46605,40 @@ async function runDailyJobs(env, event) {
   const p = cairoParts(at);
   const nowMin = minutesOfDay(p.h, p.mi);
   const day = p.y + "-" + pad(p.mo) + "-" + pad(p.d);
+  if (p.mi % 5 !== 0) return { ran: [], day };
+  const dueJobs = DAILY_JOBS.filter((job) => !!dueMinute(job, nowMin));
+  if (!dueJobs.length) return { ran: [], day };
+  const stateId = "day-" + day;
+  let state = {};
+  let readOk = true;
+  try {
+    state = await getDoc(env, "daily_jobs", stateId) || {};
+  } catch {
+    state = {};
+    readOk = false;
+  }
+  let seeded = false;
+  if (!readOk || Object.keys(state).length === 0) {
+    seeded = true;
+    for (const job of DAILY_JOBS) {
+      try {
+        const doc = await getDoc(env, "daily_jobs", job.key + "-" + day);
+        if (doc && String(doc.status || "") === "ok") state[job.key] = "ok";
+      } catch {
+      }
+    }
+  }
   const ran = [];
-  for (const job of DAILY_JOBS) {
-    const slot = dueMinute(job, nowMin);
-    if (!slot) continue;
-    const id = job.key + "-" + day;
-    let existing = null;
-    try {
-      existing = await getDoc(env, "daily_jobs", id);
-    } catch {
-      existing = null;
-    }
-    if (existing && String(existing.status || "") === "ok") continue;
-    if (slot === "catchup") {
-      if (attempted.has(id)) continue;
-      attempted.add(id);
-    }
+  let changed = false;
+  for (const job of dueJobs) {
+    if (String(state[job.key] || "") === "ok") continue;
     const result = await runOne(env, job, day);
+    state[job.key] = result.ok ? "ok" : "failed";
+    state[job.key + "_at"] = nowISO();
+    state[job.key + "_note"] = String(result.note || "").slice(0, 120);
+    changed = true;
     try {
-      await putDoc(env, "daily_jobs", id, {
+      await putDoc(env, "daily_jobs", job.key + "-" + day, {
         key: job.key,
         day,
         at: job.time,
@@ -46486,6 +46651,12 @@ async function runDailyJobs(env, event) {
     }
     if (result.ok) ran.push(job.key);
     else console.error("[daily] " + job.key + " failed: " + result.note + " \xB7 " + result.detail);
+  }
+  if (changed || seeded) {
+    try {
+      await putDoc(env, "daily_jobs", stateId, { ...state, day, updated_at: nowISO() });
+    } catch {
+    }
   }
   return { ran, day };
 }
@@ -46522,6 +46693,8 @@ function slotOf(id) {
 }
 var DUE_KEYS = "due_keys";
 var STATE_COLL = "almostashar_state";
+var READY_TTL_MS = 10 * 60 * 1e3;
+var readyCache = { value: null, at: 0 };
 var READY_DOC = "slots_ready";
 function hhmm(hour, minute) {
   return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
@@ -46555,14 +46728,23 @@ function freshSentences(before, after) {
 }
 async function runAlmostasharChecks(env, max = MAX_PER_RUN) {
   const now = /* @__PURE__ */ new Date();
+  if (now.getUTCMinutes() % 15 !== 0) return { due: 0, checked: 0, changed: 0 };
   const current = hhmm(now.getUTCHours(), now.getUTCMinutes());
   let rows = [];
   let ready2 = false;
-  try {
-    const flag = await getDoc(env, STATE_COLL, READY_DOC);
-    ready2 = !!(flag && flag.ready === true);
-  } catch {
-    ready2 = false;
+  const cached2 = readyCache.value;
+  const fresh = cached2 !== null && Date.now() - Number(readyCache.at || 0) < READY_TTL_MS;
+  if (fresh) {
+    ready2 = cached2 === true;
+  } else {
+    try {
+      const flag = await getDoc(env, STATE_COLL, READY_DOC);
+      ready2 = !!(flag && flag.ready === true);
+      readyCache.value = ready2;
+      readyCache.at = Date.now();
+    } catch {
+      ready2 = false;
+    }
   }
   if (ready2) {
     if (now.getUTCMinutes() === 0) {
@@ -46601,6 +46783,8 @@ async function runAlmostasharChecks(env, max = MAX_PER_RUN) {
     if (!missing) {
       try {
         await patchDoc(env, STATE_COLL, READY_DOC, { ready: true, at: nowISO() });
+        readyCache.value = true;
+        readyCache.at = Date.now();
       } catch {
       }
     }
@@ -47011,9 +47195,9 @@ var PROVIDERS2 = [
 ];
 var PROVIDER_IDS = PROVIDERS2.map((p) => p.id);
 function providerOf(id) {
-  const key = String(id || "").trim().toLowerCase();
-  if (PROVIDER_IDS.indexOf(key) === -1) return null;
-  return PROVIDERS2.find((p) => p.id === key) || null;
+  const key2 = String(id || "").trim().toLowerCase();
+  if (PROVIDER_IDS.indexOf(key2) === -1) return null;
+  return PROVIDERS2.find((p) => p.id === key2) || null;
 }
 var ACCESS_PREFIX = "pk_";
 var ACCESS_RE = /^pk_[A-Za-z0-9_-]{24,64}$/;
@@ -47034,7 +47218,7 @@ function tokenHint(secret2) {
   if (!text2) return "";
   return "\u2026" + text2.slice(-4);
 }
-function summarize2(rows) {
+function summarize3(rows) {
   let calls = 0;
   let chars = 0;
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -47079,8 +47263,8 @@ var TOOLS = [
 var TOOL_IDS = TOOLS.map((tool7) => tool7.id);
 var ALL_SCOPES = "*";
 function toolOf(id) {
-  const key = String(id || "").trim();
-  return TOOLS.find((tool7) => tool7.id === key) || null;
+  const key2 = String(id || "").trim();
+  return TOOLS.find((tool7) => tool7.id === key2) || null;
 }
 function toolForPath(method, pathname) {
   const verb = String(method || "GET").trim().toUpperCase();
@@ -47094,14 +47278,14 @@ function parseScopes(input) {
   const seen = [];
   const bad = [];
   for (const item of raw) {
-    const key = String(item || "").trim();
-    if (!key) continue;
-    if (key === ALL_SCOPES) return { ok: true, scopes: [ALL_SCOPES], bad: [] };
-    if (TOOL_IDS.indexOf(key) === -1) {
-      bad.push(key);
+    const key2 = String(item || "").trim();
+    if (!key2) continue;
+    if (key2 === ALL_SCOPES) return { ok: true, scopes: [ALL_SCOPES], bad: [] };
+    if (TOOL_IDS.indexOf(key2) === -1) {
+      bad.push(key2);
       continue;
     }
-    if (seen.indexOf(key) === -1) seen.push(key);
+    if (seen.indexOf(key2) === -1) seen.push(key2);
   }
   return { ok: bad.length === 0 && seen.length > 0, scopes: seen, bad };
 }
@@ -47819,6 +48003,7 @@ async function recordUsage(env, pick2, caller2, info) {
     });
   } catch {
   }
+  addTokenUsage(pick2.provider, info.charsIn, info.charsOut, info.ok);
   if (pick2.kind === "platform") return;
   try {
     const row = await readDoc(env, TOKENS, pick2.tokenId);
@@ -47956,11 +48141,11 @@ async function publicState2(env, caller2, member) {
     const usageRows = (await listAll(env, USAGE)).slice(0, 300);
     const byOwner = /* @__PURE__ */ new Map();
     for (const row of usageRows) {
-      const key = String(row.bill_to_uid || row.bill_to_email || "?");
-      const current = byOwner.get(key) || { email: String(row.bill_to_email || ""), calls: 0, chars: 0 };
+      const key2 = String(row.bill_to_uid || row.bill_to_email || "?");
+      const current = byOwner.get(key2) || { email: String(row.bill_to_email || ""), calls: 0, chars: 0 };
       current.calls += 1;
       current.chars += Number(row.chars_in || 0) + Number(row.chars_out || 0);
-      byOwner.set(key, current);
+      byOwner.set(key2, current);
     }
     team = Array.from(byOwner.entries()).map(([uid, value]) => ({ uid, email: value.email, calls: value.calls, chars: value.chars }));
     const allTokens = await listAll(env, TOKENS);
@@ -48028,7 +48213,7 @@ async function publicState2(env, caller2, member) {
     projects,
     levels: LEVELS.map((id) => ({ id, label: LEVEL_LABEL[id] })),
     usage: {
-      mine: summarize2(myUsageRows),
+      mine: summarize3(myUsageRows),
       team,
       window: "\u0622\u062E\u0631 \u0663\u0660\u0660 \u0646\u062F\u0627\u0621"
     }
@@ -48353,18 +48538,266 @@ async function tokensRoute(req, env, url) {
       rows.push(row);
     }
     rows.sort((a, b) => String(b && b.at || "").localeCompare(String(a && a.at || "")));
-    const totals = summarize2(rows);
+    const totals = summarize3(rows);
     const byToken = /* @__PURE__ */ new Map();
     for (const row of rows) {
-      const key = String(row.token_id || "?");
-      const current = byToken.get(key) || { token_id: key, provider: String(row.provider || ""), calls: 0, chars: 0 };
+      const key2 = String(row.token_id || "?");
+      const current = byToken.get(key2) || { token_id: key2, provider: String(row.provider || ""), calls: 0, chars: 0 };
       current.calls += 1;
       current.chars += Number(row.chars_in || 0) + Number(row.chars_out || 0);
-      byToken.set(key, current);
+      byToken.set(key2, current);
     }
     return json({ ok: true, totals, by_token: Array.from(byToken.values()), recent: rows.slice(0, 30) });
   }
   return json({ error: "not_found", action }, 404);
+}
+
+// workers/core/suite-compute.ts
+var fail3 = (error, message) => ({ ok: false, error, message });
+var num10 = (v) => {
+  if (typeof v === "number" && isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "" && isFinite(Number(v))) return Number(v);
+  return null;
+};
+var round23 = (n) => Math.round(n * 100) / 100;
+var arr = (v) => Array.isArray(v) ? v : [];
+function businessosInvoice(body) {
+  const lines4 = arr(body && body.lines);
+  if (!lines4.length) return fail3("no_lines", "\u0644\u0627\u0632\u0645 \u0628\u0646\u062F \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644 \u0641\u064A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629.");
+  if (lines4.length > 200) return fail3("too_many_lines", "\u0623\u0642\u0635\u0649 200 \u0628\u0646\u062F \u0641\u064A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629.");
+  let subtotal = 0, cost = 0;
+  for (const line of lines4) {
+    const qty = num10(line && line.qty), price = num10(line && line.price), unitCost = num10(line && line.cost) ?? 0;
+    if (qty === null || price === null || qty <= 0 || price < 0 || unitCost < 0) return fail3("bad_line", "\u0643\u0644 \u0628\u0646\u062F \u0645\u062D\u062A\u0627\u062C \u0643\u0645\u064A\u0629 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631 \u0648\u0633\u0639\u0631 \u0645\u0634 \u0633\u0627\u0644\u0628.");
+    subtotal += qty * price;
+    cost += qty * unitCost;
+  }
+  const taxRate = num10(body && body.taxRate) ?? 0;
+  if (taxRate < 0 || taxRate > 100) return fail3("bad_tax", "\u0646\u0633\u0628\u0629 \u0627\u0644\u0636\u0631\u064A\u0628\u0629 \u0628\u064A\u0646 0 \u0648100.");
+  const tax = round23(subtotal * taxRate / 100);
+  return { ok: true, subtotal: round23(subtotal), tax, total: round23(subtotal + tax), cost: round23(cost), profit: round23(subtotal - cost), lines: lines4.length };
+}
+function buildflowMargin(body) {
+  const contract = num10(body && body.contract), materials = num10(body && body.materials) ?? 0, labor = num10(body && body.labor) ?? 0, other = num10(body && body.other) ?? 0;
+  if (contract === null || contract <= 0) return fail3("bad_contract", "\u0642\u064A\u0645\u0629 \u0627\u0644\u0639\u0642\u062F \u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631.");
+  if (materials < 0 || labor < 0 || other < 0) return fail3("bad_cost", "\u0627\u0644\u062A\u0643\u0627\u0644\u064A\u0641 \u0645\u0634 \u0645\u0645\u0643\u0646 \u062A\u0643\u0648\u0646 \u0633\u0627\u0644\u0628\u0629.");
+  const cost = materials + labor + other;
+  const profit = contract - cost;
+  const marginPct = round23(profit / contract * 100);
+  const verdict = marginPct < 0 ? "\u062E\u0633\u0627\u0631\u0629" : marginPct < 10 ? "\u0647\u0627\u0645\u0634 \u0636\u0639\u064A\u0641" : marginPct < 20 ? "\u0647\u0627\u0645\u0634 \u0645\u0642\u0628\u0648\u0644" : "\u0647\u0627\u0645\u0634 \u0643\u0648\u064A\u0633";
+  return { ok: true, contract: round23(contract), cost: round23(cost), profit: round23(profit), marginPct, verdict };
+}
+function clientsphereAging(body) {
+  const invoices = arr(body && body.invoices);
+  if (!invoices.length) return fail3("no_invoices", "\u0644\u0627\u0632\u0645 \u0641\u0627\u062A\u0648\u0631\u0629 \u0648\u0627\u062D\u062F\u0629 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.");
+  const asOf = body && body.asOf ? new Date(String(body.asOf)) : /* @__PURE__ */ new Date();
+  if (isNaN(asOf.getTime())) return fail3("bad_date", "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0634 \u0645\u0641\u0647\u0648\u0645.");
+  const buckets = { current: 0, d30: 0, d60: 0, d90: 0, over90: 0 };
+  let total = 0, oldestDays = 0;
+  for (const inv of invoices) {
+    const amount = num10(inv && inv.amount), due2 = new Date(String(inv && inv.dueDate || ""));
+    if (amount === null || amount <= 0 || isNaN(due2.getTime())) return fail3("bad_invoice", "\u0643\u0644 \u0641\u0627\u062A\u0648\u0631\u0629 \u0645\u062D\u062A\u0627\u062C\u0629 \u0645\u0628\u0644\u063A \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631 \u0648\u062A\u0627\u0631\u064A\u062E \u0627\u0633\u062A\u062D\u0642\u0627\u0642.");
+    const days = Math.floor((asOf.getTime() - due2.getTime()) / 864e5);
+    total += amount;
+    if (days > oldestDays) oldestDays = days;
+    if (days <= 0) buckets.current += amount;
+    else if (days <= 30) buckets.d30 += amount;
+    else if (days <= 60) buckets.d60 += amount;
+    else if (days <= 90) buckets.d90 += amount;
+    else buckets.over90 += amount;
+  }
+  for (const k of Object.keys(buckets)) buckets[k] = round23(buckets[k]);
+  return { ok: true, total: round23(total), buckets, oldestDays, count: invoices.length };
+}
+function stockpilotValuation(body) {
+  const items = arr(body && body.items);
+  if (!items.length) return fail3("no_items", "\u0644\u0627\u0632\u0645 \u0635\u0646\u0641 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.");
+  let units = 0, value = 0;
+  const reorder = [];
+  for (const it of items) {
+    const qty = num10(it && it.qty), cost = num10(it && it.cost) ?? 0, min = num10(it && it.min) ?? 0;
+    if (qty === null || qty < 0 || cost < 0 || min < 0) return fail3("bad_item", "\u0643\u0644 \u0635\u0646\u0641 \u0645\u062D\u062A\u0627\u062C \u0643\u0645\u064A\u0629 \u0648\u062A\u0643\u0644\u0641\u0629 \u0645\u0634 \u0633\u0627\u0644\u0628\u0629.");
+    units += qty;
+    value += qty * cost;
+    if (qty < min) reorder.push({ sku: String(it && it.sku || ""), qty, suggest: Math.ceil(min - qty) });
+  }
+  return { ok: true, items: items.length, units: round23(units), value: round23(value), reorder };
+}
+function propertyflowArrears(body) {
+  const rent = num10(body && body.rent), paid = arr(body && body.paid).map((v) => num10(v));
+  if (rent === null || rent <= 0) return fail3("bad_rent", "\u0627\u0644\u0625\u064A\u062C\u0627\u0631 \u0627\u0644\u0634\u0647\u0631\u064A \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631.");
+  if (!paid.length) return fail3("no_months", "\u0644\u0627\u0632\u0645 \u0634\u0647\u0631 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.");
+  if (paid.some((v) => v === null || v < 0)) return fail3("bad_paid", "\u0627\u0644\u0645\u062F\u0641\u0648\u0639 \u0641\u064A \u0643\u0644 \u0634\u0647\u0631 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645 \u0645\u0634 \u0633\u0627\u0644\u0628.");
+  const due2 = rent * paid.length;
+  const paidTotal = paid.reduce((a, b) => a + b, 0);
+  const monthsLate = paid.filter((v) => v < rent).length;
+  return { ok: true, months: paid.length, due: round23(due2), paid: round23(paidTotal), arrears: round23(Math.max(0, due2 - paidTotal)), monthsLate };
+}
+function fintrackForecast(body) {
+  const opening = num10(body && body.opening);
+  const weeklyIn = num10(body && body.weeklyIn) ?? 0, weeklyOut = num10(body && body.weeklyOut) ?? 0;
+  if (opening === null) return fail3("bad_opening", "\u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u0627\u0641\u062A\u062A\u0627\u062D\u064A \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0631\u0642\u0645.");
+  if (weeklyIn < 0 || weeklyOut < 0) return fail3("bad_flow", "\u0627\u0644\u062F\u0627\u062E\u0644 \u0648\u0627\u0644\u062E\u0627\u0631\u062C \u0645\u0634 \u0645\u0645\u0643\u0646 \u064A\u0643\u0648\u0646\u0648\u0627 \u0633\u0627\u0644\u0628\u064A\u0646.");
+  const weeks = [];
+  let balance = opening, lowest = opening, lowestWeek = 0;
+  for (let i = 1; i <= 8; i++) {
+    balance = balance + weeklyIn - weeklyOut;
+    weeks.push(round23(balance));
+    if (balance < lowest) {
+      lowest = balance;
+      lowestWeek = i;
+    }
+  }
+  return { ok: true, opening: round23(opening), weeks, lowest: round23(lowest), lowestWeek, ending: round23(balance) };
+}
+function peopledeskPayroll(body) {
+  const salary = num10(body && body.salary), presentDays = num10(body && body.presentDays), workDays = num10(body && body.workDays);
+  const extra = num10(body && body.deductions) ?? 0;
+  if (salary === null || salary <= 0) return fail3("bad_salary", "\u0627\u0644\u0631\u0627\u062A\u0628 \u0627\u0644\u0623\u0633\u0627\u0633\u064A \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631.");
+  if (presentDays === null || workDays === null || workDays <= 0 || presentDays < 0 || presentDays > workDays) return fail3("bad_attendance", "\u0623\u064A\u0627\u0645 \u0627\u0644\u062D\u0636\u0648\u0631 \u0644\u0627\u0632\u0645 \u062A\u0643\u0648\u0646 \u0628\u064A\u0646 \u0635\u0641\u0631 \u0648\u0623\u064A\u0627\u0645 \u0627\u0644\u0639\u0645\u0644.");
+  if (extra < 0) return fail3("bad_deductions", "\u0627\u0644\u062E\u0635\u0648\u0645\u0627\u062A \u0645\u0634 \u0645\u0645\u0643\u0646 \u062A\u0643\u0648\u0646 \u0633\u0627\u0644\u0628\u0629.");
+  const dayRate = salary / workDays;
+  const absent = round23((workDays - presentDays) * dayRate);
+  const gross = round23(salary * presentDays / workDays);
+  return { ok: true, gross, absent, deductions: round23(absent + extra), net: round23(Math.max(0, salary - absent - extra)), presentDays, workDays };
+}
+function commercepilotProfit(body) {
+  const orders = arr(body && body.orders);
+  if (!orders.length) return fail3("no_orders", "\u0644\u0627\u0632\u0645 \u0637\u0644\u0628 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.");
+  let revenue = 0, cost = 0, fees = 0, bestProfit = -Infinity, best = "";
+  for (const o of orders) {
+    const price = num10(o && o.price), unitCost = num10(o && o.cost) ?? 0, qty = num10(o && o.qty) ?? 1;
+    const shipping = num10(o && o.shipping) ?? 0, fee = num10(o && o.fees) ?? 0;
+    if (price === null || price < 0 || unitCost < 0 || qty <= 0 || shipping < 0 || fee < 0) return fail3("bad_order", "\u0643\u0644 \u0637\u0644\u0628 \u0645\u062D\u062A\u0627\u062C \u0633\u0639\u0631 \u0648\u0643\u0645\u064A\u0629 \u0648\u062A\u0643\u0627\u0644\u064A\u0641 \u0645\u0634 \u0633\u0627\u0644\u0628\u0629.");
+    const rev = price * qty;
+    revenue += rev;
+    cost += unitCost * qty;
+    fees += shipping + fee;
+    const p = rev - unitCost * qty - shipping - fee;
+    if (p > bestProfit) {
+      bestProfit = p;
+      best = String(o && o.name || "");
+    }
+  }
+  const profit = revenue - cost - fees;
+  return { ok: true, orders: orders.length, revenue: round23(revenue), cost: round23(cost), fees: round23(fees), profit: round23(profit), marginPct: revenue > 0 ? round23(profit / revenue * 100) : 0, best };
+}
+function secureopsRisk(body) {
+  const assets = arr(body && body.assets);
+  if (!assets.length) return fail3("no_assets", "\u0644\u0627\u0632\u0645 \u0623\u0635\u0644 \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.");
+  const weights = { low: 1, medium: 2, high: 3, critical: 4 };
+  let score2 = 0, open = 0, critical = 0;
+  const top = [];
+  for (const a of assets) {
+    const crit = num10(a && a.criticality) ?? 1;
+    if (crit < 1 || crit > 5) return fail3("bad_criticality", "\u0623\u0647\u0645\u064A\u0629 \u0627\u0644\u0623\u0635\u0644 \u0645\u0646 1 \u0644\u06405.");
+    let assetScore = 0;
+    for (const v of arr(a && a.vulns)) {
+      const sev = String(v && v.severity || "").toLowerCase();
+      if (!(sev in weights)) return fail3("bad_severity", "\u0634\u062F\u0629 \u0627\u0644\u062B\u063A\u0631\u0629: low \xB7 medium \xB7 high \xB7 critical.");
+      if (v && v.fixed === true) continue;
+      open += 1;
+      if (sev === "critical") critical += 1;
+      assetScore += weights[sev];
+    }
+    assetScore = assetScore * crit;
+    score2 += assetScore;
+    top.push({ asset: String(a && a.name || ""), score: assetScore });
+  }
+  top.sort((x, y) => y.score - x.score);
+  const level = score2 === 0 ? "\u0622\u0645\u0646" : score2 <= 10 ? "\u0645\u0646\u062E\u0641\u0636" : score2 <= 30 ? "\u0645\u062A\u0648\u0633\u0637" : score2 <= 60 ? "\u0639\u0627\u0644\u064A" : "\u062D\u0631\u062C";
+  return { ok: true, score: score2, level, open, critical, top: top.slice(0, 5) };
+}
+function docuvaultExpiring(body) {
+  const docs = arr(body && body.docs);
+  if (!docs.length) return fail3("no_docs", "\u0644\u0627\u0632\u0645 \u0645\u0633\u062A\u0646\u062F \u0648\u0627\u062D\u062F \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644.");
+  const days = num10(body && body.days) ?? 30;
+  if (days < 1 || days > 3650) return fail3("bad_window", "\u0627\u0644\u0645\u062F\u0629 \u0628\u064A\u0646 \u064A\u0648\u0645 \u06483650 \u064A\u0648\u0645.");
+  const today = body && body.today ? new Date(String(body.today)) : /* @__PURE__ */ new Date();
+  if (isNaN(today.getTime())) return fail3("bad_date", "\u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0647 \u0645\u0634 \u0645\u0641\u0647\u0648\u0645.");
+  const items = [];
+  let expired = 0;
+  for (const d of docs) {
+    const exp = new Date(String(d && d.expiry || ""));
+    if (isNaN(exp.getTime())) return fail3("bad_expiry", "\u0643\u0644 \u0645\u0633\u062A\u0646\u062F \u0645\u062D\u062A\u0627\u062C \u062A\u0627\u0631\u064A\u062E \u0627\u0646\u062A\u0647\u0627\u0621.");
+    const daysLeft = Math.ceil((exp.getTime() - today.getTime()) / 864e5);
+    if (daysLeft < 0) expired += 1;
+    if (daysLeft <= days) items.push({ name: String(d && d.name || ""), daysLeft });
+  }
+  items.sort((a, b) => a.daysLeft - b.daysLeft);
+  return { ok: true, days, count: items.length, expired, items: items.slice(0, 50) };
+}
+var COMPUTE = {
+  "businessos/invoice": businessosInvoice,
+  "buildflow/margin": buildflowMargin,
+  "clientsphere/aging": clientsphereAging,
+  "stockpilot/valuation": stockpilotValuation,
+  "propertyflow/arrears": propertyflowArrears,
+  "fintrack/forecast": fintrackForecast,
+  "peopledesk/payroll": peopledeskPayroll,
+  "commercepilot/profit": commercepilotProfit,
+  "secureops/risk": secureopsRisk,
+  "docuvault/expiring": docuvaultExpiring
+};
+
+// workers/core/suite-api.ts
+var SUITE_VERSION = "1.0.0";
+var SUITE_ENDPOINTS = [
+  { slug: "businessos", path: "/api/suite/businessos/invoice", name: "\u0641\u0627\u062A\u0648\u0631\u0629 \u0628\u064A\u0639", what: "\u0628\u0646\u0648\u062F \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u2190 \u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0648\u0627\u0644\u0636\u0631\u064A\u0628\u0629 \u0648\u0627\u0644\u0631\u0628\u062D" },
+  { slug: "buildflow", path: "/api/suite/buildflow/margin", name: "\u0647\u0627\u0645\u0634 \u0645\u0634\u0631\u0648\u0639", what: "\u0642\u064A\u0645\u0629 \u0627\u0644\u0639\u0642\u062F \u0648\u0627\u0644\u062A\u0643\u0627\u0644\u064A\u0641 \u2190 \u0627\u0644\u0631\u0628\u062D \u0648\u0627\u0644\u0647\u0627\u0645\u0634" },
+  { slug: "clientsphere", path: "/api/suite/clientsphere/aging", name: "\u0623\u0639\u0645\u0627\u0631 \u0627\u0644\u062F\u064A\u0648\u0646", what: "\u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u062A\u0648\u0627\u0631\u064A\u062E\u0647\u0627 \u2190 \u062A\u0648\u0632\u064A\u0639 30/60/90 \u0648\u0623\u0642\u062F\u0645 \u062F\u064A\u0646" },
+  { slug: "stockpilot", path: "/api/suite/stockpilot/valuation", name: "\u062A\u0642\u064A\u064A\u0645 \u0645\u062E\u0632\u0648\u0646", what: "\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u2190 \u0642\u064A\u0645\u0629 \u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0648\u0627\u0642\u062A\u0631\u0627\u062D \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0637\u0644\u0628" },
+  { slug: "propertyflow", path: "/api/suite/propertyflow/arrears", name: "\u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0625\u064A\u062C\u0627\u0631", what: "\u0627\u0644\u0625\u064A\u062C\u0627\u0631 \u0648\u0627\u0644\u0645\u062F\u0641\u0648\u0639 \u0634\u0647\u0631\u064A\u064B\u0627 \u2190 \u0627\u0644\u0645\u062A\u0623\u062E\u0631\u0627\u062A" },
+  { slug: "fintrack", path: "/api/suite/fintrack/forecast", name: "\u062A\u0648\u0642\u0639 \u062A\u062F\u0641\u0642", what: "\u0627\u0644\u0631\u0635\u064A\u062F \u0648\u0627\u0644\u062F\u0627\u062E\u0644 \u0648\u0627\u0644\u062E\u0627\u0631\u062C \u2190 8 \u0623\u0633\u0627\u0628\u064A\u0639" },
+  { slug: "peopledesk", path: "/api/suite/peopledesk/payroll", name: "\u0631\u0627\u062A\u0628 \u0645\u0646 \u0627\u0644\u062D\u0636\u0648\u0631", what: "\u0627\u0644\u0631\u0627\u062A\u0628 \u0648\u0623\u064A\u0627\u0645 \u0627\u0644\u062D\u0636\u0648\u0631 \u2190 \u0627\u0644\u0635\u0627\u0641\u064A" },
+  { slug: "commercepilot", path: "/api/suite/commercepilot/profit", name: "\u0631\u0628\u062D\u064A\u0629 \u0637\u0644\u0628\u0627\u062A", what: "\u0627\u0644\u0637\u0644\u0628\u0627\u062A \u0648\u062A\u0643\u0627\u0644\u064A\u0641\u0647\u0627 \u2190 \u0627\u0644\u0631\u0628\u062D \u0648\u0627\u0644\u0647\u0627\u0645\u0634" },
+  { slug: "secureops", path: "/api/suite/secureops/risk", name: "\u062F\u0631\u062C\u0629 \u062E\u0637\u0631", what: "\u0627\u0644\u0623\u0635\u0648\u0644 \u0648\u0627\u0644\u062B\u063A\u0631\u0627\u062A \u2190 \u062F\u0631\u062C\u0629 \u0648\u062A\u0635\u0646\u064A\u0641" },
+  { slug: "docuvault", path: "/api/suite/docuvault/expiring", name: "\u0627\u0644\u0644\u064A \u0628\u064A\u0646\u062A\u0647\u064A", what: "\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0648\u062A\u0648\u0627\u0631\u064A\u062E\u0647\u0627 \u2190 \u0627\u0644\u0644\u064A \u062F\u0627\u062E\u0644 \u0639\u0644\u0649 \u0627\u0644\u0627\u0646\u062A\u0647\u0627\u0621" }
+];
+var LIMIT = { windowSec: 3600, max: 300 };
+async function suiteRoute(req, env, url) {
+  if (req.method === "OPTIONS") return preflight();
+  const caller2 = await resolveCallerDetailed(req, env, null);
+  if (!caller2.caller) {
+    return json({
+      ok: false,
+      error: "unauthorized",
+      message: "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 \u0628\u064A\u062D\u062A\u0627\u062C \u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0645\u0646\u0635\u0629: Authorization: Bearer pk_\u2026 \u0623\u0648 dt_\u2026 \u2014 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0628\u064A\u062A\u0639\u0645\u0644 \u0645\u0646 \u0635\u0641\u062D\u0629 \u0627\u0644\u062A\u0648\u0643\u0646\u0627\u062A."
+    }, 401);
+  }
+  const parts2 = url.pathname.replace(/^\/+/, "").split("/");
+  const slug = String(parts2[2] || "");
+  const action = String(parts2[3] || "");
+  if (req.method === "GET" && !slug) {
+    return json({ ok: true, version: SUITE_VERSION, endpoints: SUITE_ENDPOINTS }, 200);
+  }
+  const key2 = slug + "/" + action;
+  const fn = COMPUTE[key2];
+  if (!fn) {
+    return json({
+      ok: false,
+      error: "not_found",
+      message: "\u0645\u0641\u064A\u0634 \u0645\u0633\u0627\u0631 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647. \u0627\u0644\u0645\u0633\u0627\u0631\u0627\u062A \u0627\u0644\u0634\u063A\u0627\u0644\u0629 \u0641\u064A /api/suite.",
+      endpoints: SUITE_ENDPOINTS.map((e) => e.path)
+    }, 404);
+  }
+  if (req.method !== "POST") {
+    return json({ ok: false, error: "method_not_allowed", message: "\u0627\u0644\u0645\u0633\u0627\u0631 \u062F\u0647 POST." }, 405);
+  }
+  const gate = await hit(env, { scope: "suite", id: caller2.caller.uid || "anon", windowSec: LIMIT.windowSec, max: LIMIT.max });
+  if (!gate.allowed) {
+    return json({
+      ok: false,
+      error: "rate_limited",
+      message: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0647 \u0639\u062F\u0651\u0649 \u062D\u062F\u0647: " + LIMIT.max + " \u0646\u062F\u0627\u0621 \u0641\u064A \u0627\u0644\u0633\u0627\u0639\u0629. \u062C\u0631\u0651\u0628 \u0628\u0639\u062F " + Math.ceil(Number(gate.retryAfter || 60) / 60) + " \u062F\u0642\u064A\u0642\u0629.",
+      retry_after: gate.retryAfter
+    }, 429);
+  }
+  const body = await readJson(req);
+  const started = Date.now();
+  const result = fn(body || {});
+  const status = result && result.ok ? 200 : 400;
+  return json({ ...result, ms: Date.now() - started }, status);
 }
 
 // workers/core/media.ts
@@ -48394,13 +48827,13 @@ function errMsg(data, status) {
   const m = data && data.error && (data.error.message || data.error) || data && data.detail || data && data.message || data && data.errors && data.errors[0] && data.errors[0].message || "";
   return String(m || "HTTP " + status).slice(0, 200);
 }
-async function bfl(key, prompt, model) {
+async function bfl(key2, prompt, model) {
   const m = model || "flux-pro-1.1";
   const t = withTimeout2(REQ_TIMEOUT);
   try {
     const res = await fetch("https://api.bfl.ai/v1/" + encodeURIComponent(m), {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-key": key },
+      headers: { "Content-Type": "application/json", "x-key": key2 },
       body: JSON.stringify({ prompt }),
       signal: t.signal
     });
@@ -48413,7 +48846,7 @@ async function bfl(key, prompt, model) {
       await new Promise((r) => setTimeout(r, 1500));
       const p = withTimeout2(REQ_TIMEOUT);
       try {
-        const pr = await fetch(pollUrl, { headers: { "x-key": key }, signal: p.signal });
+        const pr = await fetch(pollUrl, { headers: { "x-key": key2 }, signal: p.signal });
         const pd = await readJson3(pr);
         const st = String(pd && pd.status || "");
         if (st === "Ready" || st === "succeeded" || st === "Success") {
@@ -48435,13 +48868,13 @@ async function bfl(key, prompt, model) {
     t.done();
   }
 }
-async function ideogram(key, prompt, model) {
+async function ideogram(key2, prompt, model) {
   const m = model || "V_2";
   const t = withTimeout2(REQ_TIMEOUT);
   try {
     const res = await fetch("https://api.ideogram.ai/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Api-Key": key },
+      headers: { "Content-Type": "application/json", "Api-Key": key2 },
       body: JSON.stringify({ image_request: { prompt, model: m, aspect_ratio: "ASPECT_1_1" } }),
       signal: t.signal
     });
@@ -48456,11 +48889,11 @@ async function ideogram(key, prompt, model) {
     t.done();
   }
 }
-async function runway(key, prompt, model) {
+async function runway(key2, prompt, model) {
   const m = model || "gen4_image";
   const H = {
     "Content-Type": "application/json",
-    Authorization: "Bearer " + key,
+    Authorization: "Bearer " + key2,
     "X-Runway-Version": "2024-11-06"
   };
   const t = withTimeout2(REQ_TIMEOUT);
@@ -48503,9 +48936,9 @@ async function runway(key, prompt, model) {
     t.done();
   }
 }
-async function luma(key, prompt, model) {
+async function luma(key2, prompt, model) {
   const m = model || "photon-1";
-  const H = { "Content-Type": "application/json", Authorization: "Bearer " + key };
+  const H = { "Content-Type": "application/json", Authorization: "Bearer " + key2 };
   const t = withTimeout2(REQ_TIMEOUT);
   try {
     const res = await fetch("https://api.lumalabs.ai/dream-machine/v1/generations", {
@@ -48545,7 +48978,7 @@ async function luma(key, prompt, model) {
     t.done();
   }
 }
-async function stability(key, prompt, model) {
+async function stability(key2, prompt, model) {
   const m = model || "core";
   const t = withTimeout2(REQ_TIMEOUT);
   try {
@@ -48554,7 +48987,7 @@ async function stability(key, prompt, model) {
     form.append("output_format", "png");
     const res = await fetch("https://api.stability.ai/v2beta/stable-image/generate/" + encodeURIComponent(m), {
       method: "POST",
-      headers: { Authorization: "Bearer " + key, Accept: "image/*" },
+      headers: { Authorization: "Bearer " + key2, Accept: "image/*" },
       body: form,
       signal: t.signal
     });
@@ -48576,13 +49009,13 @@ async function stability(key, prompt, model) {
     t.done();
   }
 }
-async function elevenlabs(key, prompt, model) {
+async function elevenlabs(key2, prompt, model) {
   const voice = model || "21m00Tcm4TlvDq8ikWAM";
   const t = withTimeout2(REQ_TIMEOUT);
   try {
     const res = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + encodeURIComponent(voice), {
       method: "POST",
-      headers: { "Content-Type": "application/json", "xi-api-key": key },
+      headers: { "Content-Type": "application/json", "xi-api-key": key2 },
       body: JSON.stringify({ text: prompt, model_id: "eleven_multilingual_v2" }),
       signal: t.signal
     });
@@ -48604,26 +49037,412 @@ async function elevenlabs(key, prompt, model) {
     t.done();
   }
 }
-async function callMedia(provider, key, opts) {
+async function callMedia(provider, key2, opts) {
   const prompt = String(opts.prompt || "").slice(0, 4e3);
   const model = String(opts.model || "").slice(0, 80);
   if (!prompt) return { ok: false, status: 400, message: "\u0645\u062D\u062A\u0627\u062C \u0648\u0635\u0641 \u0644\u0644\u0644\u064A \u0639\u0627\u064A\u0632 \u062A\u0639\u0645\u0644\u0647" };
   switch (provider) {
     case "bfl":
-      return bfl(key, prompt, model);
+      return bfl(key2, prompt, model);
     case "ideogram":
-      return ideogram(key, prompt, model);
+      return ideogram(key2, prompt, model);
     case "runway":
-      return runway(key, prompt, model);
+      return runway(key2, prompt, model);
     case "luma":
-      return luma(key, prompt, model);
+      return luma(key2, prompt, model);
     case "stability":
-      return stability(key, prompt, model);
+      return stability(key2, prompt, model);
     case "elevenlabs":
-      return elevenlabs(key, prompt, model);
+      return elevenlabs(key2, prompt, model);
     default:
       return { ok: false, status: 400, message: "\u0627\u0644\u0645\u0632\u0648\u0651\u062F \u062F\u0647 \u0645\u0634 \u0645\u0646 \u0645\u0632\u0648\u0651\u062F\u064A \u0627\u0644\u0645\u062D\u062A\u0648\u0649" };
   }
+}
+
+// workers/core/demo.ts
+var SESSION_HOURS = 24;
+var SESSION_PER_DAY = 20;
+var GLOBAL_PER_DAY = 50;
+var IP_PER_MINUTE = 30;
+var NEED_LOGIN = "\u0645\u062D\u062A\u0627\u062C \u062A\u0633\u062C\u064A\u0644 \u062F\u062E\u0648\u0644 \u0643\u0627\u0645\u0644";
+var DEMO_TOOLS = [
+  { id: "calc", name: "\u062D\u0627\u0633\u0628\u0629", cat: "\u062D\u0633\u0627\u0628", path: "/api/tools/calc", on: true },
+  { id: "date", name: "\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0648\u0627\u0644\u0648\u0642\u062A", cat: "\u062D\u0633\u0627\u0628", path: "/api/tools/date", on: true },
+  { id: "uuid", name: "\u0645\u0639\u0631\u0651\u0641 \u0639\u0634\u0648\u0627\u0626\u064A", cat: "\u062A\u0648\u0644\u064A\u062F", path: "/api/tools/uuid", on: true },
+  { id: "base64", name: "Base64", cat: "\u062A\u062D\u0648\u064A\u0644", path: "/api/tools/base64", on: true },
+  { id: "sha256", name: "\u0647\u0627\u0634 SHA-256", cat: "\u062A\u0648\u0644\u064A\u062F", path: "/api/tools/sha256", on: true },
+  { id: "iban", name: "\u062A\u062D\u0642\u0642 IBAN", cat: "\u062A\u062D\u0642\u0642 \u0648\u0647\u0648\u064A\u0629", path: "/api/tools/iban", on: true },
+  { id: "wiki", name: "\u0648\u064A\u0643\u064A\u0628\u064A\u062F\u064A\u0627", cat: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", path: "/api/tools/wiki", on: true },
+  { id: "board-search", name: "\u0628\u062D\u062B \u0627\u0644\u0644\u0648\u062D\u0629", cat: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", on: false, why: NEED_LOGIN },
+  { id: "answer", name: "\u0625\u062C\u0627\u0628\u0629 \u0645\u0642\u062A\u0637\u0641\u0629", cat: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", on: false, why: NEED_LOGIN },
+  { id: "gemini", name: "Gemini / Nano Banana", cat: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", on: false, why: NEED_LOGIN },
+  { id: "huggingface", name: "Hugging Face", cat: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", on: false, why: NEED_LOGIN },
+  { id: "notebooklm", name: "NotebookLM", cat: "\u0646\u0635\u0648\u0635 \u0648\u0628\u062D\u062B", on: false, why: NEED_LOGIN },
+  { id: "readlink", name: "\u0642\u0631\u0627\u0621\u0629 \u0645\u0628\u0627\u0634\u0631\u0629", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "elevenlabs", name: "ElevenLabs", cat: "\u0635\u0648\u062A \u0648\u0645\u0632\u064A\u0643\u0627", on: false, why: NEED_LOGIN },
+  { id: "canva", name: "Canva", cat: "\u062A\u0635\u0645\u064A\u0645", on: false, why: NEED_LOGIN },
+  { id: "figma", name: "Figma", cat: "\u062A\u0635\u0645\u064A\u0645", on: false, why: NEED_LOGIN },
+  { id: "github", name: "GitHub", cat: "\u0628\u0631\u0645\u062C\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A", on: false, why: NEED_LOGIN },
+  { id: "gh-actions", name: "GitHub Actions", cat: "\u0628\u0631\u0645\u062C\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A", on: false, why: NEED_LOGIN },
+  { id: "firebase", name: "Firebase", cat: "\u0628\u0631\u0645\u062C\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A", on: false, why: NEED_LOGIN },
+  { id: "sentry", name: "Sentry", cat: "\u0628\u0631\u0645\u062C\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A", on: false, why: NEED_LOGIN },
+  { id: "diawi", name: "Diawi", cat: "\u0628\u0631\u0645\u062C\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A", on: false, why: NEED_LOGIN },
+  { id: "pwabuilder", name: "PWABuilder", cat: "\u0628\u0631\u0645\u062C\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A", on: false, why: NEED_LOGIN },
+  { id: "apksigner", name: "apksigner", cat: "\u0628\u0631\u0645\u062C\u0629 \u0648\u062A\u0637\u0628\u064A\u0642\u0627\u062A", on: false, why: NEED_LOGIN },
+  { id: "markitdown", name: "MarkItDown", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "mcp", name: "MCP", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "notion", name: "Notion", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "sheets", name: "Google Sheets", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "n8n", name: "n8n", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "virustotal", name: "VirusTotal", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "instinct", name: "Instinct", cat: "\u0623\u062A\u0645\u062A\u0629 \u0648\u062A\u062E\u0632\u064A\u0646", on: false, why: NEED_LOGIN },
+  { id: "qr", name: "QR \u0643\u0648\u062F", cat: "\u062A\u0648\u0644\u064A\u062F", on: false, why: NEED_LOGIN },
+  { id: "geoip", name: "GeoIP", cat: "\u0634\u0628\u0643\u0629", on: false, why: NEED_LOGIN }
+];
+var ALLOWED = DEMO_TOOLS.filter((t) => t.on && t.path).map((t) => String(t.path));
+var FORBIDDEN_WORDS = [
+  "keys",
+  "secrets",
+  "secret",
+  "vault",
+  "oauth",
+  "payments",
+  "payment",
+  "billing",
+  "checkout",
+  "publish",
+  "deploy",
+  "admin",
+  "tokens",
+  "token",
+  "permissions",
+  "push",
+  "email",
+  "social",
+  "proxy",
+  "model"
+];
+function demoOn(env) {
+  const raw = String(env && env.DEMO_MODE || "on").trim().toLowerCase();
+  return !(raw === "off" || raw === "0" || raw === "false" || raw === "no" || raw === "stop");
+}
+function json4(body, status, extra) {
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "access-control-allow-origin": "*",
+    "access-control-expose-headers": "X-Demo-Used,X-Demo-Limit,X-Demo-Left,X-Demo-Global-Used,X-Demo-Global-Limit"
+  };
+  if (extra) for (const k of Object.keys(extra)) headers[k] = extra[k];
+  return new Response(JSON.stringify(body), { status, headers });
+}
+function b64url3(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unb64url(text2) {
+  const pad2 = text2.replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(pad2 + "=".repeat((4 - pad2.length % 4) % 4));
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function secretOf(env) {
+  return String(env && (env.DEMO_SECRET || env.WORKER_PASSWORD || env.FIREBASE_API_KEY) || "core-demo");
+}
+async function sign(env, payload) {
+  const key2 = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secretOf(env)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const mac = await crypto.subtle.sign("HMAC", key2, new TextEncoder().encode(payload));
+  return b64url3(new Uint8Array(mac));
+}
+function isDemoToken(token) {
+  return /^dm_[A-Za-z0-9_-]+\./.test(String(token || ""));
+}
+async function verify(env, token) {
+  const parts2 = String(token || "").split(".");
+  if (parts2.length !== 2) return null;
+  const payload = parts2[0].slice(3);
+  const want = await sign(env, payload);
+  if (want !== parts2[1]) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(unb64url(payload)));
+    if (!data || !data.exp || Number(data.exp) < Date.now()) return null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+function calc(expr) {
+  const src = String(expr || "").replace(/\s+/g, "");
+  let i = 0;
+  function peek2() {
+    return src[i] || "";
+  }
+  function num12() {
+    const start = i;
+    while (i < src.length && /[0-9.]/.test(src[i])) i++;
+    if (start === i) throw new Error("\u0631\u0642\u0645 \u0645\u0637\u0644\u0648\u0628");
+    const v = Number(src.slice(start, i));
+    if (!isFinite(v)) throw new Error("\u0631\u0642\u0645 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D");
+    return v;
+  }
+  function atom() {
+    if (peek2() === "(") {
+      i++;
+      const v = expr2();
+      if (peek2() !== ")") throw new Error("\u0642\u0648\u0633 \u0646\u0627\u0642\u0635");
+      i++;
+      return v;
+    }
+    if (peek2() === "-") {
+      i++;
+      return -atom();
+    }
+    if (peek2() === "+") {
+      i++;
+      return atom();
+    }
+    return num12();
+  }
+  function power() {
+    const base2 = atom();
+    if (peek2() === "^") {
+      i++;
+      return Math.pow(base2, power());
+    }
+    return base2;
+  }
+  function term() {
+    let v = power();
+    while (peek2() === "*" || peek2() === "/" || peek2() === "%") {
+      const op = src[i++];
+      const r = power();
+      if (op === "*") v *= r;
+      else if (op === "/") {
+        if (r === 0) throw new Error("\u0642\u0633\u0645\u0629 \u0639\u0644\u0649 \u0635\u0641\u0631");
+        v /= r;
+      } else v %= r;
+    }
+    return v;
+  }
+  function expr2() {
+    let v = term();
+    while (peek2() === "+" || peek2() === "-") {
+      const op = src[i++];
+      const r = term();
+      if (op === "+") v += r;
+      else v -= r;
+    }
+    return v;
+  }
+  if (!src) throw new Error("\u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u0633\u0623\u0644\u0629");
+  const out = expr2();
+  if (i !== src.length) throw new Error("\u0639\u0644\u0627\u0645\u0629 \u0645\u0634 \u0645\u0641\u0647\u0648\u0645\u0629: " + src[i]);
+  if (!isFinite(out)) throw new Error("\u0627\u0644\u0646\u0627\u062A\u062C \u0645\u0634 \u0631\u0642\u0645");
+  return out;
+}
+function checkIban(raw) {
+  const v = String(raw || "").replace(/[\s-]/g, "").toUpperCase();
+  if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$/.test(v)) throw new Error("\u0634\u0643\u0644 IBAN \u063A\u0644\u0637");
+  const moved = v.slice(4) + v.slice(0, 4);
+  let num12 = "";
+  for (const ch of moved) num12 += /[A-Z]/.test(ch) ? String(ch.charCodeAt(0) - 55) : ch;
+  let rem = 0;
+  for (let i = 0; i < num12.length; i += 7) {
+    rem = Number(String(rem) + num12.slice(i, i + 7)) % 97;
+  }
+  return { ok: rem === 1, country: v.slice(0, 2), check: v.slice(2, 4), formatted: v.replace(/(.{4})/g, "$1 ").trim() };
+}
+async function count(env, scope, id, windowSec, max) {
+  try {
+    const pre = await peek(env, { scope, id, windowSec, max });
+    if (!pre.allowed) {
+      return { used: Number(pre.count || max), allowed: false, retryAfter: Number(pre.retryAfter || 60), degraded: !!pre.degraded };
+    }
+    const v = await hit(env, { scope, id, windowSec, max });
+    return { used: Number(v.count || 0), allowed: !!v.allowed, retryAfter: Number(v.retryAfter || 60), degraded: !!v.degraded };
+  } catch (e) {
+    return { used: max, allowed: false, retryAfter: 3600, degraded: true };
+  }
+}
+function catalog2() {
+  const on = DEMO_TOOLS.filter((t) => t.on);
+  return {
+    total: DEMO_TOOLS.length,
+    available: on.length,
+    locked: DEMO_TOOLS.length - on.length,
+    message: NEED_LOGIN,
+    tools: DEMO_TOOLS
+  };
+}
+async function demoRoute(req, env, ip, url) {
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  const isIssue = path === "/api/demo-session";
+  const isCatalog = path === "/api/demo-tools";
+  if (!isIssue && !isCatalog && !isDemoToken(bearer)) return null;
+  if (!demoOn(env)) {
+    return json4({ error: "demo_off", message: "\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u0645\u062A\u0648\u0642\u0641 \u062F\u0644\u0648\u0642\u062A\u064A. \u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644 \u0639\u0627\u062F\u064A \u0639\u0634\u0627\u0646 \u062A\u0643\u0645\u0644." }, 503);
+  }
+  if (isCatalog) {
+    if (req.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET,OPTIONS",
+          "access-control-allow-headers": "content-type,authorization",
+          "access-control-max-age": "86400"
+        }
+      });
+    }
+    return json4(catalog2(), 200);
+  }
+  if (isIssue) {
+    if (req.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "POST,OPTIONS",
+          "access-control-allow-headers": "content-type,authorization",
+          "access-control-max-age": "86400"
+        }
+      });
+    }
+    if (req.method !== "POST") return json4({ error: "method_not_allowed" }, 405);
+    const perIp2 = await count(env, "demo_issue_ip", ip, 60, 10);
+    if (!perIp2.allowed) return json4({ error: "too_many", message: "\u0645\u062D\u0627\u0648\u0644\u0627\u062A \u0643\u062A\u064A\u0631\u060C \u0627\u0633\u062A\u0646\u0649 \u062F\u0642\u064A\u0642\u0629 \u0648\u062C\u0631\u0628 \u062A\u0627\u0646\u064A." }, 429, { "retry-after": String(perIp2.retryAfter) });
+    const global2 = await count(env, "demo_global_day", "all", 86400, GLOBAL_PER_DAY);
+    if (!global2.allowed) {
+      return json4({ error: "demo_quota_global", message: "\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u0648\u0635\u0644 \u0644\u0633\u0642\u0641\u0647 \u0627\u0644\u064A\u0648\u0645\u064A (" + GLOBAL_PER_DAY + " \u0637\u0644\u0628). \u062C\u0631\u0651\u0628 \u0628\u0643\u0631\u0647 \u0623\u0648 \u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644." }, 429, { "retry-after": String(global2.retryAfter) });
+    }
+    const sid = crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+    const exp = Date.now() + SESSION_HOURS * 3600 * 1e3;
+    const payload = b64url3(new TextEncoder().encode(JSON.stringify({ sid, exp, v: 1 })));
+    const token = "dm_" + payload + "." + await sign(env, payload);
+    const cat = catalog2();
+    return json4({
+      ok: true,
+      token,
+      expires_at: new Date(exp).toISOString(),
+      quota: { session: SESSION_PER_DAY, global: GLOBAL_PER_DAY, global_used: global2.used },
+      tools: { total: cat.total, available: cat.available, locked: cat.locked },
+      allowed: ALLOWED.slice()
+    }, 200);
+  }
+  const claims = await verify(env, bearer);
+  if (!claims) return json4({ error: "demo_expired", message: "\u062C\u0644\u0633\u0629 \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u0627\u0646\u062A\u0647\u062A. \u0627\u0636\u063A\u0637 \xAB\u0631\u062C\u0651\u0639 \u0627\u0644\u062F\u062E\u0648\u0644\xBB \u0648\u0627\u0628\u062F\u0623 \u0645\u0646 \u062C\u062F\u064A\u062F." }, 401);
+  const lower = path.toLowerCase();
+  for (const word of FORBIDDEN_WORDS) {
+    if (lower.indexOf(word) !== -1) {
+      return json4({ error: "demo_forbidden", message: "\u0627\u0644\u062D\u0627\u062C\u0629 \u062F\u064A \u0645\u062D\u062A\u0627\u062C\u0629 \u062A\u0633\u062C\u064A\u0644 \u062F\u062E\u0648\u0644 \u0643\u0627\u0645\u0644 \u2014 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629." }, 403);
+    }
+  }
+  if (ALLOWED.indexOf(path) === -1) {
+    return json4({ error: "demo_forbidden", message: "\u0627\u0644\u062D\u0627\u062C\u0629 \u062F\u064A \u0645\u062D\u062A\u0627\u062C\u0629 \u062A\u0633\u062C\u064A\u0644 \u062F\u062E\u0648\u0644 \u0643\u0627\u0645\u0644 \u2014 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629." }, 403);
+  }
+  const perIp = await count(env, "demo_ip_min", ip, 60, IP_PER_MINUTE);
+  if (!perIp.allowed) return json4({ error: "too_many", message: "\u0637\u0644\u0628\u0627\u062A \u0643\u062A\u064A\u0631 \u0641\u064A \u0627\u0644\u062F\u0642\u064A\u0642\u0629 (\u0627\u0644\u062D\u062F " + IP_PER_MINUTE + "). \u0627\u0633\u062A\u0646\u0649 \u0634\u0648\u064A\u0629." }, 429, { "retry-after": String(perIp.retryAfter) });
+  const global = await count(env, "demo_global_day", "all", 86400, GLOBAL_PER_DAY);
+  if (!global.allowed) return json4({ error: "demo_quota_global", message: "\u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u0648\u0635\u0644 \u0644\u0633\u0642\u0641\u0647 \u0627\u0644\u064A\u0648\u0645\u064A (" + GLOBAL_PER_DAY + " \u0637\u0644\u0628). \u062C\u0631\u0651\u0628 \u0628\u0643\u0631\u0647 \u0623\u0648 \u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644." }, 429, { "retry-after": String(global.retryAfter) });
+  const session2 = await count(env, "demo_session_day", String(claims.sid), 86400, SESSION_PER_DAY);
+  const headers = {
+    "X-Demo-Used": String(session2.used),
+    "X-Demo-Limit": String(SESSION_PER_DAY),
+    "X-Demo-Left": String(Math.max(0, SESSION_PER_DAY - session2.used)),
+    "X-Demo-Global-Used": String(global.used),
+    "X-Demo-Global-Limit": String(GLOBAL_PER_DAY)
+  };
+  if (!session2.allowed) {
+    return json4({ error: "demo_quota", message: "\u062E\u0644\u0635\u062A \u0627\u0644\u0640" + SESSION_PER_DAY + " \u0637\u0644\u0628 \u0628\u062A\u0648\u0639 \u0648\u0636\u0639 \u0627\u0644\u062A\u062C\u0631\u0628\u0629. \u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644 \u0639\u0634\u0627\u0646 \u062A\u0643\u0645\u0644 \u0645\u0646 \u063A\u064A\u0631 \u062D\u062F.", quota: { session: SESSION_PER_DAY, global: GLOBAL_PER_DAY } }, 429, headers);
+  }
+  let body = {};
+  if (req.method === "POST") {
+    try {
+      body = await req.json();
+    } catch (e) {
+      body = {};
+    }
+  }
+  const pick2 = (k) => String(body && (body[k] !== void 0 ? body[k] : "") || url.searchParams.get(k) || "");
+  if (path === "/api/tools/calc") {
+    const expr = pick2("expr") || pick2("q") || pick2("text");
+    try {
+      const value = calc(expr);
+      return json4({ ok: true, tool: "calc", expr, value, mode: "demo" }, 200, headers);
+    } catch (e) {
+      return json4({ error: "bad_expr", message: String(e && e.message || "\u0645\u0633\u0623\u0644\u0629 \u063A\u064A\u0631 \u0645\u0641\u0647\u0648\u0645\u0629") }, 400, headers);
+    }
+  }
+  if (path === "/api/tools/date") {
+    const now = /* @__PURE__ */ new Date();
+    return json4({ ok: true, tool: "date", iso: now.toISOString(), cairo: now.toLocaleString("ar-EG", { timeZone: "Africa/Cairo" }), mode: "demo" }, 200, headers);
+  }
+  if (path === "/api/tools/uuid") {
+    return json4({ ok: true, tool: "uuid", id: crypto.randomUUID(), mode: "demo" }, 200, headers);
+  }
+  if (path === "/api/tools/base64") {
+    const text2 = pick2("text") || pick2("q");
+    const mode = (pick2("mode") || "encode").toLowerCase();
+    try {
+      if (mode === "decode") {
+        const raw = atob(text2.replace(/\s+/g, ""));
+        return json4({ ok: true, tool: "base64", mode, value: raw, mode_out: "demo" }, 200, headers);
+      }
+      return json4({ ok: true, tool: "base64", mode: "encode", value: btoa(unescape(encodeURIComponent(text2))), mode_out: "demo" }, 200, headers);
+    } catch (e) {
+      return json4({ error: "bad_input", message: "\u0627\u0644\u0646\u0635 \u0645\u0634 Base64 \u0633\u0644\u064A\u0645" }, 400, headers);
+    }
+  }
+  if (path === "/api/tools/sha256") {
+    const text2 = pick2("text") || pick2("q");
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text2));
+    const hex2 = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    return json4({ ok: true, tool: "sha256", value: hex2, mode: "demo" }, 200, headers);
+  }
+  if (path === "/api/tools/iban") {
+    try {
+      const res = checkIban(pick2("iban") || pick2("q") || pick2("text"));
+      return json4({ ok: true, tool: "iban", ...res, mode: "demo" }, 200, headers);
+    } catch (e) {
+      return json4({ error: "bad_iban", message: String(e && e.message || "\u0631\u0642\u0645 IBAN \u063A\u064A\u0631 \u0635\u0627\u0644\u062D") }, 400, headers);
+    }
+  }
+  if (path === "/api/tools/wiki") {
+    const q = (pick2("q") || pick2("text") || pick2("title")).trim();
+    if (!q) return json4({ error: "bad_input", message: "\u0627\u0643\u062A\u0628 \u0643\u0644\u0645\u0629 \u0627\u0644\u0628\u062D\u062B" }, 400, headers);
+    const api = "https://ar.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(q) + "?redirect=true";
+    try {
+      const r = await fetch(api, {
+        headers: {
+          "accept": "application/json",
+          "user-agent": "youssef-core-demo/1.0 (+https://core.yy01035336255.workers.dev)"
+        }
+      });
+      if (r.status === 404) return json4({ error: "not_found", message: "\u0645\u0627\u0644\u0642\u064A\u062A\u0634 \u0635\u0641\u062D\u0629 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647 \u0639\u0644\u0649 \u0648\u064A\u0643\u064A\u0628\u064A\u062F\u064A\u0627." }, 404, headers);
+      if (!r.ok) return json4({ error: "upstream", message: "\u0648\u064A\u0643\u064A\u0628\u064A\u062F\u064A\u0627 \u0631\u0641\u0636\u062A \u0627\u0644\u0637\u0644\u0628 (HTTP " + r.status + "). \u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629." }, 502, headers);
+      const d = await r.json();
+      return json4({
+        ok: true,
+        tool: "wiki",
+        title: d.title || q,
+        extract: d.extract || "",
+        url: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page || "",
+        mode: "demo"
+      }, 200, headers);
+    } catch (e) {
+      return json4({ error: "upstream", message: "\u0648\u064A\u0643\u064A\u0628\u064A\u062F\u064A\u0627 \u0645\u0634 \u0628\u062A\u0631\u062F \u062F\u0644\u0648\u0642\u062A\u064A." }, 502, headers);
+    }
+  }
+  return json4({ error: "demo_forbidden", message: NEED_LOGIN }, 403, headers);
 }
 
 // workers/core/ask.ts
@@ -48782,23 +49601,23 @@ async function pageText(rawUrl) {
     clearTimeout(timer);
   }
 }
-async function cacheRead(key) {
+async function cacheRead(key2) {
   try {
     const store = globalThis.caches;
     if (!store || !store.default) return null;
-    const res = await store.default.match(new Request("https://cache.local/" + key));
+    const res = await store.default.match(new Request("https://cache.local/" + key2));
     if (!res) return null;
     return await res.json();
   } catch {
     return null;
   }
 }
-async function cacheWrite(key, value) {
+async function cacheWrite(key2, value) {
   try {
     const store = globalThis.caches;
     if (!store || !store.default) return;
     await store.default.put(
-      new Request("https://cache.local/" + key),
+      new Request("https://cache.local/" + key2),
       new Response(JSON.stringify(value), {
         headers: {
           "Content-Type": "application/json",
@@ -48846,8 +49665,8 @@ async function switchRoute(req, env, ctx, sub) {
   return json({ ok: true, enabled });
 }
 async function webSearch(query, max, news = false) {
-  const key = "search:" + (news ? "n:" : "w:") + max + ":" + query;
-  const cached2 = await cacheRead(key);
+  const key2 = "search:" + (news ? "n:" : "w:") + max + ":" + query;
+  const cached2 = await cacheRead(key2);
   if (cached2) return cached2;
   let results = [];
   let engine = "";
@@ -48874,7 +49693,7 @@ async function webSearch(query, max, news = false) {
     }
   }
   const out = { ok: results.length > 0, engine: engine || "none", results };
-  if (out.ok) await cacheWrite(key, out);
+  if (out.ok) await cacheWrite(key2, out);
   return out;
 }
 function limited(retryAfter, body, status = 429) {
@@ -49183,8 +50002,8 @@ function isUsableCode(code) {
   const value = String(code || "").toLowerCase();
   return value.length > 120 && value.indexOf("<html") > -1 && value.indexOf("</html>") > -1;
 }
-function limitView(count, limit, resetIn) {
-  const used = Math.max(0, Math.min(limit, Number(count) || 0));
+function limitView(count2, limit, resetIn) {
+  const used = Math.max(0, Math.min(limit, Number(count2) || 0));
   return {
     limit,
     used,
@@ -49204,7 +50023,7 @@ function tooManyDaily(limit, resetIn) {
     reset_in_seconds: Math.round(resetIn)
   }, 429);
 }
-async function callGeminiVision(key, model, mime, b6412, prompt) {
+async function callGeminiVision(key2, model, mime, b6412, prompt) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), VISION_LIMITS.timeoutMs);
   try {
@@ -49214,7 +50033,7 @@ async function callGeminiVision(key, model, mime, b6412, prompt) {
       generationConfig: { temperature: 0.15, maxOutputTokens: VISION_LIMITS.maxTokens }
     };
     const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key2),
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl.signal }
     );
     const raw = await res.text();
@@ -49408,15 +50227,15 @@ async function visionRoute(req, env, exec) {
         retryable: true
       }, 502);
     }
-    const fail3 = describeFailure(answer);
+    const fail4 = describeFailure(answer);
     return json({
       error: "model_error",
       status: answer.status,
-      message: fail3.message,
-      hint: fail3.hint,
-      retryable: fail3.retryable,
+      message: fail4.message,
+      hint: fail4.hint,
+      retryable: fail4.retryable,
       attempts: tried
-    }, fail3.httpStatus);
+    }, fail4.httpStatus);
   }
   const after = await hit(env, { scope: "vision_day", id: caller2.uid, windowSec: 86400, max: VISION_LIMITS.perUserPerDay });
   await hit(env, { scope: "vision_platform", id: "all", windowSec: 86400, max: VISION_LIMITS.platformPerDay });
@@ -49624,7 +50443,10 @@ var ACADEMY_ACTIONS = [
   "activity",
   "uploads",
   "grading",
-  "library-open"
+  "library-open",
+  "auth",
+  "bootstrap-owner",
+  "bootstrap-status"
 ];
 var MAX_IMAGE = 9e5;
 var MAX_AVATAR = 32e4;
@@ -49633,14 +50455,42 @@ var MAX_SITE = 2e5;
 var IMAGE_MIMES2 = ["image/jpeg", "image/png", "image/webp"];
 var SITE_ORIGIN = "https://core.yy01035336255.workers.dev";
 var MAX_STATE = 3e5;
-function ownerEmail2(env) {
-  return String(env && env.OWNER_EMAIL || "").toLowerCase();
+var RANK = { student: 1, teacher: 2, owner: 3 };
+var ACTION_MIN = {
+  /* الطالب */
+  me: "student",
+  save: "student",
+  progress: "student",
+  join: "student",
+  leave: "student",
+  avatar: "student",
+  "library-open": "student",
+  grading: "student",
+  "bootstrap-owner": "student",
+  "bootstrap-status": "student",
+  /* المدرس */
+  students: "teacher",
+  "reset-progress": "teacher",
+  notifications: "teacher",
+  /* الصاحب */
+  users: "owner",
+  "set-role": "owner",
+  assign: "owner",
+  "delete-user": "owner",
+  stats: "owner",
+  activity: "owner",
+  uploads: "owner",
+  "save-site": "owner",
+  "save-image": "owner"
+};
+function allowsRole(have, need) {
+  return (RANK[have] || 0) >= RANK[need];
 }
 function nameFromEmail2(email) {
   const local = String(email || "").split("@")[0] || "";
   return local.slice(0, 60) || "\u0637\u0627\u0644\u0628";
 }
-function num10(v, max = 1e6) {
+function num11(v, max = 1e6) {
   const n = Number(v);
   if (!isFinite(n) || n < 0) return 0;
   return Math.min(Math.round(n), max);
@@ -49648,12 +50498,12 @@ function num10(v, max = 1e6) {
 function cleanStats(raw) {
   const s = raw && typeof raw === "object" ? raw : {};
   return {
-    lessonsDone: num10(s.lessonsDone, 1e5),
-    pathsDone: num10(s.pathsDone, 1e4),
-    certs: num10(s.certs, 1e4),
-    examsDone: num10(s.examsDone, 1e4),
-    score: num10(s.score, 100),
-    xp: num10(s.xp, 1e8)
+    lessonsDone: num11(s.lessonsDone, 1e5),
+    pathsDone: num11(s.pathsDone, 1e4),
+    certs: num11(s.certs, 1e4),
+    examsDone: num11(s.examsDone, 1e4),
+    score: num11(s.score, 100),
+    xp: num11(s.xp, 1e8)
   };
 }
 function codeOf(seed) {
@@ -49671,8 +50521,8 @@ function codeOf(seed) {
   }
   return out;
 }
-function keyOk(key) {
-  return /^[a-zA-Z0-9._-]{1,60}$/.test(key);
+function keyOk(key2) {
+  return /^[a-zA-Z0-9._-]{1,60}$/.test(key2);
 }
 function imageMimeOk(mime) {
   return IMAGE_MIMES2.indexOf(mime) !== -1;
@@ -49745,10 +50595,10 @@ function avatarPath(row) {
   return SITE_ORIGIN + "/api/academy/avatar/" + encodeURIComponent(String(row.uid || "")) + "?v=" + encodeURIComponent(at.replace(/[:.]/g, ""));
 }
 async function authAccountExists(env, idToken) {
-  const key = String(env && env.FIREBASE_API_KEY || "");
-  if (!key || !idToken) return true;
+  const key2 = String(env && env.FIREBASE_API_KEY || "");
+  if (!key2 || !idToken) return true;
   try {
-    const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + key, {
+    const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + key2, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Referer": "https://yy01035336255-svg.github.io/" },
       body: JSON.stringify({ idToken })
@@ -49784,14 +50634,13 @@ async function getUser(env, uid) {
 }
 async function ensureUser(env, user, name) {
   const now = nowISO();
-  const isOwner = !!ownerEmail2(env) && user.email === ownerEmail2(env);
   let row = await getUser(env, user.uid);
   if (!row) {
     const fresh = {
       uid: user.uid,
       email: user.email,
       name: name && String(name).trim().slice(0, 60) || nameFromEmail2(user.email),
-      role: isOwner ? "owner" : "student",
+      role: "student",
       teacherUid: "",
       code: "",
       stats: cleanStats(null),
@@ -49806,8 +50655,6 @@ async function ensureUser(env, user, name) {
   const fix = {};
   if (!row.email && user.email) fix.email = user.email;
   if (name && String(name).trim() && String(name).trim() !== row.name) fix.name = String(name).trim().slice(0, 60);
-  if (isOwner && row.role !== "owner") fix.role = "owner";
-  if (!isOwner && row.role === "owner") fix.role = "student";
   fix.lastSeenAt = now;
   await patchFields(env, USERS, user.uid, fix);
   return { ...row, ...fix };
@@ -49918,9 +50765,9 @@ async function academyRoute(req, env, url) {
     }, 30);
   }
   if (action === "img") {
-    const key = String(parts2[3] || "");
-    if (!keyOk(key)) return json({ error: "key_invalid" }, 400);
-    const doc = await readDoc2(env, SITE_IMG, key);
+    const key2 = String(parts2[3] || "");
+    if (!keyOk(key2)) return json({ error: "key_invalid" }, 400);
+    const doc = await readDoc2(env, SITE_IMG, key2);
     if (!doc.b64) return json({ error: "not_found" }, 404);
     return publicImage(b64Bytes(String(doc.b64)), String(doc.mime || "image/jpeg"));
   }
@@ -49931,6 +50778,114 @@ async function academyRoute(req, env, url) {
     if (!doc.b64) return json({ error: "not_found" }, 404);
     return publicImage(b64Bytes(String(doc.b64)), String(doc.mime || "image/jpeg"), 300);
   }
+  if (action === "auth") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const rl = await hit(env, { scope: "academy_auth", id: ip, windowSec: 300, max: 40 });
+    if (!rl.allowed) return tooMany(rl.retryAfter);
+    const key2 = String(env.FIREBASE_API_KEY || "");
+    if (!key2) return json({ error: "auth_unavailable" }, 503);
+    const ab = await readJson(req);
+    const mode = String(ab.mode || "signin").toLowerCase();
+    const email = String(ab.email || "").trim().toLowerCase();
+    const password = String(ab.password || "");
+    const REFERER = "https://yy01035336255-svg.github.io/";
+    const call3 = async (path, payload, host = "https://identitytoolkit.googleapis.com") => {
+      const res = await fetch(host + "/v1/" + path + "?key=" + encodeURIComponent(key2), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Referer": REFERER },
+        body: JSON.stringify(payload)
+      });
+      const text2 = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(text2 || "{}");
+      } catch {
+        data = {};
+      }
+      return { ok: res.ok, status: res.status, data };
+    };
+    const fail4 = (r) => {
+      const code = String(r.data && r.data.error && r.data.error.message || "auth_failed").split(" ")[0];
+      return json({ error: code }, r.status === 429 ? 429 : 400);
+    };
+    const session2 = (d) => ({
+      ok: true,
+      uid: String(d.localId || d.userId || d.uid || ""),
+      email: String(d.email || email || ""),
+      name: String(d.displayName || ""),
+      idToken: String(d.idToken || d.id_token || ""),
+      refreshToken: String(d.refreshToken || d.refresh_token || ""),
+      expiresIn: Number(d.expiresIn || d.expires_in || 3600)
+    });
+    if (mode === "signin" || mode === "signup") {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "INVALID_EMAIL" }, 400);
+      if (password.length < 6) return json({ error: "WEAK_PASSWORD" }, 400);
+      if (mode === "signup") {
+        const r3 = await call3("accounts:signUp", { email, password, returnSecureToken: true });
+        if (!r3.ok) return fail4(r3);
+        const name = String(ab.name || "").trim().replace(/\s+/g, " ").slice(0, 40);
+        if (name.length >= 3) {
+          await call3("accounts:update", { idToken: r3.data.idToken, displayName: name, returnSecureToken: false });
+        }
+        return json({ ...session2(r3.data), name: name || "" });
+      }
+      const r = await call3("accounts:signInWithPassword", { email, password, returnSecureToken: true });
+      if (!r.ok) return fail4(r);
+      return json(session2(r.data));
+    }
+    if (mode === "refresh") {
+      const rt = String(ab.refreshToken || "");
+      if (!rt) return json({ error: "sign_in_required" }, 401);
+      const r = await call3("token", { grant_type: "refresh_token", refresh_token: rt }, "https://securetoken.googleapis.com");
+      if (!r.ok) return json({ error: "sign_in_required" }, 401);
+      return json(session2({ localId: r.data.user_id, idToken: r.data.id_token, refreshToken: r.data.refresh_token, expiresIn: r.data.expires_in }));
+    }
+    if (mode === "reset") {
+      if (!email) return json({ error: "INVALID_EMAIL" }, 400);
+      const r = await call3("accounts:sendOobCode", { requestType: "PASSWORD_RESET", email });
+      if (!r.ok) return fail4(r);
+      return json({ ok: true, sent: true });
+    }
+    if (mode === "google") {
+      const gid = String(ab.idToken || "");
+      if (!gid) return json({ error: "google_token_required" }, 400);
+      const r = await call3("accounts:signInWithIdp", {
+        postBody: "id_token=" + encodeURIComponent(gid) + "&providerId=google.com",
+        requestUri: String(ab.requestUri || REFERER),
+        returnIdToken: true,
+        returnSecureToken: true
+      });
+      if (!r.ok) return fail4(r);
+      return json(session2(r.data));
+    }
+    if (mode === "password") {
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      if (!tok) return json({ error: "sign_in_required" }, 401);
+      const next = String(ab.password || "");
+      if (next.length < 6) return json({ error: "WEAK_PASSWORD" }, 400);
+      const r = await call3("accounts:update", { idToken: tok, password: next, returnSecureToken: true });
+      if (!r.ok) return fail4(r);
+      return json(session2(r.data));
+    }
+    if (mode === "delete") {
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      if (!tok) return json({ error: "sign_in_required" }, 401);
+      const r = await call3("accounts:delete", { idToken: tok });
+      if (!r.ok) return fail4(r);
+      try {
+        const who = await verifyFirebaseIdToken(tok, String(env.FIREBASE_PROJECT_ID || ""));
+        if (who && who.uid) {
+          await fsJson(env, "/" + USERS + "/" + encodeURIComponent(who.uid), { method: "DELETE" }).catch(() => {
+          });
+          await fsJson(env, "/" + PROGRESS + "/" + encodeURIComponent(who.uid), { method: "DELETE" }).catch(() => {
+          });
+        }
+      } catch {
+      }
+      return json({ ok: true });
+    }
+    return json({ error: "mode_invalid" }, 400);
+  }
   const user = await callerOf(req, env);
   if (!user) return json({ error: "sign_in_required" }, 401);
   const limiter = await hit(env, { scope: "academy_uid", id: user.uid, windowSec: 60, max: 120 });
@@ -49940,6 +50895,9 @@ async function academyRoute(req, env, url) {
   const me = await ensureUser(env, user);
   const role = String(me.role || "student");
   const body = req.method === "GET" ? {} : await readJson(req);
+  const need = ACTION_MIN[action];
+  if (!need) return json({ error: "forbidden", action, why: "not_in_policy" }, 403);
+  if (!allowsRole(role, need)) return json({ error: "forbidden", need, have: role }, 403);
   if (action === "me") {
     if (req.method === "POST" && typeof body.name === "string") {
       const name = String(body.name).trim().replace(/\s+/g, " ").slice(0, 40);
@@ -50016,8 +50974,8 @@ async function academyRoute(req, env, url) {
       users: all.length,
       students: students.length,
       teachers: teachers.length,
-      lessonsDone: all.reduce((n, r) => n + num10(r.stats && r.stats.lessonsDone), 0),
-      certs: all.reduce((n, r) => n + num10(r.stats && r.stats.certs), 0)
+      lessonsDone: all.reduce((n, r) => n + num11(r.stats && r.stats.lessonsDone), 0),
+      certs: all.reduce((n, r) => n + num11(r.stats && r.stats.certs), 0)
     };
     const q = String(url.searchParams.get("q") || "").trim().toLowerCase();
     const wantRole = String(url.searchParams.get("role") || "all").toLowerCase();
@@ -50033,6 +50991,44 @@ async function academyRoute(req, env, url) {
     const matched = rows.length;
     const pages = Math.max(1, Math.ceil(matched / size));
     return json({ ok: true, totals, matched, page, size, pages, q, role: wantRole, users: rows.slice((page - 1) * size, page * size) });
+  }
+  if (action === "bootstrap-owner" || action === "bootstrap-status") {
+    const owners = await queryEq(env, USERS, "role", "owner", { limit: 2 }).catch(() => []);
+    const ownerExists = owners.length > 0;
+    let oldestUid = "";
+    try {
+      const res = await fsJson(env, ":runQuery", {
+        method: "POST",
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: USERS }], orderBy: [{ field: { fieldPath: "createdAt" }, direction: "ASCENDING" }], limit: 1 } })
+      });
+      const row = Array.isArray(res) && res[0] && res[0].document ? docToRow(res[0].document) : null;
+      oldestUid = row ? String(row.uid || "") : "";
+    } catch {
+      oldestUid = "";
+    }
+    if (action === "bootstrap-status") {
+      const codeMode = !!String(env.ACADEMY_OWNER_CODE || "");
+      const eligible = !ownerExists && (codeMode ? true : !!oldestUid && oldestUid === user.uid);
+      return json({ ok: true, ownerExists, codeRequired: codeMode, eligible });
+    }
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    if (ownerExists) return json({ error: "already_setup" }, 403);
+    const rl = await hit(env, { scope: "owner_bootstrap", id: user.uid, windowSec: 3600, max: 6 });
+    if (!rl.allowed) return tooMany(rl.retryAfter);
+    const wantCode = String(env.ACADEMY_OWNER_CODE || "");
+    if (wantCode) {
+      const got = String(body.code || "").trim();
+      if (!got || got !== wantCode) {
+        await logActivity(env, me, "owner_bootstrap_denied", {});
+        return json({ error: "bad_code" }, 403);
+      }
+    } else {
+      if (!oldestUid) return json({ error: "bootstrap_unavailable" }, 503);
+      if (oldestUid !== user.uid) return json({ error: "not_first_account" }, 403);
+    }
+    await patchFields(env, USERS, user.uid, { role: "owner", updatedAt: nowISO() });
+    await logActivity(env, me, "owner_bootstrap", { uid: user.uid });
+    return json({ ok: true, role: "owner" });
   }
   if (action === "delete-user") {
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -50133,10 +51129,9 @@ async function academyRoute(req, env, url) {
     });
   }
   if (action === "notifications") {
-    const no = ownerBlock();
-    if (no) return no;
+    const isOwner = role === "owner";
     if (req.method === "GET") {
-      const rows = await queryEq(env, NOTES, "scope", String(url.searchParams.get("scope") || "all"), { limit: 200 });
+      const rows = isOwner ? await queryEq(env, NOTES, "scope", String(url.searchParams.get("scope") || "all"), { limit: 200 }) : await queryEq(env, NOTES, "by", String(me.uid || ""), { limit: 200 });
       rows.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
       return json({ ok: true, count: rows.length, notifications: rows });
     }
@@ -50144,14 +51139,16 @@ async function academyRoute(req, env, url) {
       const title = String(body.title || "").trim().slice(0, 120);
       const text2 = String(body.body || "").trim().slice(0, 1e3);
       if (!title) return json({ error: "title_required" }, 400);
-      const scope = String(body.scope || "all").toLowerCase();
+      let scope = String(body.scope || "all").toLowerCase();
       if (["all", "students", "teachers"].indexOf(scope) === -1) return json({ error: "scope_invalid" }, 400);
+      if (!isOwner) scope = "students";
       const id = "note-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-      await putDoc(env, NOTES, id, { title, body: text2, scope, by: String(me.uid || ""), at: nowISO(), read: false });
+      await putDoc(env, NOTES, id, { title, body: text2, scope, by: String(me.uid || ""), byRole: role, at: nowISO(), read: false });
       await logActivity(env, me, "notification_create", { id, scope });
       return json({ ok: true, id });
     }
     if (req.method === "DELETE") {
+      if (!isOwner) return json({ error: "forbidden" }, 403);
       const id = String(url.searchParams.get("id") || "");
       if (!id) return json({ error: "id_required" }, 400);
       await fsJson(env, "/" + NOTES + "/" + encodeURIComponent(id), { method: "DELETE" });
@@ -50193,11 +51190,18 @@ async function academyRoute(req, env, url) {
     const quizId = String(body.quizId || "").trim();
     if (!quizId) return json({ error: "quiz_required" }, 400);
     const answers = Array.isArray(body.answers) ? body.answers.map((n) => Number(n)) : [];
-    const key = await readDoc2(env, QUIZ_KEYS, docIdOf(quizId));
-    if (!key || !Array.isArray(key.answers) || !key.answers.length) {
+    const gradeFor = String(body.uid || "").trim() || String(user.uid || "");
+    if (gradeFor !== user.uid) {
+      if (role !== "teacher" && role !== "owner") return json({ error: "forbidden" }, 403);
+      const target = await getUser(env, gradeFor);
+      if (!target) return json({ error: "user_not_found" }, 404);
+      if (role === "teacher" && String(target.teacherUid || "") !== user.uid) return json({ error: "forbidden" }, 403);
+    }
+    const key2 = await readDoc2(env, QUIZ_KEYS, docIdOf(quizId));
+    if (!key2 || !Array.isArray(key2.answers) || !key2.answers.length) {
       return json({ error: "no_answer_key", quizId, hint: "\u0644\u0627\u0632\u0645 \u0645\u0641\u062A\u0627\u062D \u0625\u062C\u0627\u0628\u0627\u062A \u0639\u0644\u0649 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0642\u0628\u0644 \u0627\u0644\u062A\u0635\u062D\u064A\u062D" }, 409);
     }
-    const correct = key.answers.map((n) => Number(n));
+    const correct = key2.answers.map((n) => Number(n));
     const total = correct.length;
     let score2 = 0;
     const review = [];
@@ -50212,13 +51216,14 @@ async function academyRoute(req, env, url) {
     const pct = total ? Math.round(score2 / total * 100) : 0;
     const passed = pct >= 60;
     try {
-      await putDoc(env, QUIZ_TRIES, docIdOf(String(me.uid) + "-" + quizId + "-" + Date.now()), {
-        uid: String(me.uid || ""),
+      await putDoc(env, QUIZ_TRIES, docIdOf(gradeFor + "-" + quizId + "-" + Date.now()), {
+        uid: gradeFor,
         quizId,
         score: score2,
         total,
         pct,
         passed,
+        by: String(me.uid || ""),
         at: nowISO()
       });
     } catch (e) {
@@ -50245,7 +51250,7 @@ async function academyRoute(req, env, url) {
     if (next !== "student" && next !== "teacher") return json({ error: "role_invalid" }, 400);
     const target = body.uid ? await getUser(env, String(body.uid)) : null;
     if (!target) return json({ error: "user_not_found" }, 404);
-    if (String(target.email || "").toLowerCase() === ownerEmail2(env)) return json({ error: "cannot_change_owner" }, 403);
+    if (String(target.role || "") === "owner") return json({ error: "cannot_change_owner" }, 403);
     const fix = { role: next, updatedAt: nowISO() };
     if (next === "teacher" && !target.code) fix.code = codeOf(String(target.uid));
     if (next === "student") fix.teacherUid = target.teacherUid || "";
@@ -50299,8 +51304,8 @@ async function academyRoute(req, env, url) {
   if (action === "save-image") {
     if (role !== "owner") return json({ error: "forbidden" }, 403);
     if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-    const key = String(body.key || "");
-    if (!keyOk(key)) return json({ error: "key_invalid" }, 400);
+    const key2 = String(body.key || "");
+    if (!keyOk(key2)) return json({ error: "key_invalid" }, 400);
     const mime = String(body.mime || "").toLowerCase();
     if (!imageMimeOk(mime)) return json({ error: "mime_invalid" }, 400);
     const data = String(body.data || "").replace(/\s+/g, "");
@@ -50308,8 +51313,8 @@ async function academyRoute(req, env, url) {
     if (data.length > MAX_IMAGE) return json({ error: "image_too_large", max: MAX_IMAGE }, 413);
     if (!/^[A-Za-z0-9+/=]+$/.test(data)) return json({ error: "data_invalid" }, 400);
     const version = String(Date.now());
-    await putDoc(env, SITE_IMG, key, { key, mime, b64: data, version, updatedAt: nowISO() });
-    return json({ ok: true, key, version, url: SITE_ORIGIN + "/api/academy/img/" + key + "?v=" + version, bytes: data.length });
+    await putDoc(env, SITE_IMG, key2, { key: key2, mime, b64: data, version, updatedAt: nowISO() });
+    return json({ ok: true, key: key2, version, url: SITE_ORIGIN + "/api/academy/img/" + key2 + "?v=" + version, bytes: data.length });
   }
   if (action === "avatar" && req.method === "POST") {
     const mime = String(body.mime || "").toLowerCase();
@@ -50335,7 +51340,7 @@ var RUNS2 = "browser_runs";
 var SHOTS = "browser_shots";
 var MAX_SHOT_BYTES = 400 * 1024;
 var PER_HOUR2 = 30;
-var ALLOWED = ["goto", "click", "type", "press", "read", "extract", "scroll", "wait", "select", "back", "shot", "upload"];
+var ALLOWED2 = ["goto", "click", "type", "press", "read", "extract", "scroll", "wait", "select", "back", "shot", "upload"];
 var DENY_HOSTS = [
   "paypal.com",
   "stripe.com",
@@ -50404,7 +51409,7 @@ function normalizeSteps(raw) {
     const step = item && typeof item === "object" ? item : null;
     if (!step) return { error: "\u062E\u0637\u0648\u0629 \u0645\u0634 \u0645\u0641\u0647\u0648\u0645\u0629" };
     const type = String(step.type || "");
-    if (ALLOWED.indexOf(type) === -1) return { error: "\u0646\u0648\u0639 \u062E\u0637\u0648\u0629 \u063A\u064A\u0631 \u0645\u0633\u0645\u0648\u062D: " + type };
+    if (ALLOWED2.indexOf(type) === -1) return { error: "\u0646\u0648\u0639 \u062E\u0637\u0648\u0629 \u063A\u064A\u0631 \u0645\u0633\u0645\u0648\u062D: " + type };
     if (type === "goto" || type === "upload") {
       const url = cleanUrl(step.url);
       if (!url) return { error: "\u0631\u0627\u0628\u0637 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D \u0641\u064A \u062E\u0637\u0648\u0629 " + type };
@@ -50462,7 +51467,7 @@ async function browserRun(req, env, ctx) {
   const checked = normalizeSteps(body.steps);
   if ("error" in checked) return json({ error: "bad_steps", message: checked.error }, 400);
   const id = runId();
-  const key = randomKey();
+  const key2 = randomKey();
   const confirm = body.confirm === true;
   const command = String(body.command || "").slice(0, 500);
   const title = String(body.title || "\u0623\u0645\u0631 \u0645\u0633\u062A\u0631 \u064A\u0648\u0633\u0641").slice(0, 120);
@@ -50490,11 +51495,11 @@ async function browserRun(req, env, ctx) {
     note: "",
     url: "",
     finalText: "",
-    keyHash: key,
+    keyHash: key2,
     at,
     expiresAt: Date.now() + TTL_MS
   });
-  const job = { id, key, worker: new URL(req.url).origin, title, command, confirm, steps: checked.steps };
+  const job = { id, key: key2, worker: new URL(req.url).origin, title, command, confirm, steps: checked.steps };
   const res = await fetch(DISPATCH, {
     method: "POST",
     headers: {
@@ -50515,13 +51520,13 @@ async function browserRun(req, env, ctx) {
 async function browserStep(req, env) {
   if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const key = String(req.headers.get("x-run-key") || "").trim();
+  const key2 = String(req.headers.get("x-run-key") || "").trim();
   const body = await readJson(req);
   const id = String(body.runId || "").trim();
-  if (!key || !id) return json({ error: "missing_run" }, 400);
-  const rows = await queryEq(env, RUNS2, "keyHash", key, { limit: 1 });
+  if (!key2 || !id) return json({ error: "missing_run" }, 400);
+  const rows = await queryEq(env, RUNS2, "keyHash", key2, { limit: 1 });
   const run = rows.find((r) => r && r.id === id) || rows[0];
-  if (!run || String(run.keyHash || "") !== key) return json({ error: "bad_key" }, 403);
+  if (!run || String(run.keyHash || "") !== key2) return json({ error: "bad_key" }, 403);
   const out = body.out && typeof body.out === "object" ? body.out : {};
   const steps = Array.isArray(out.steps) ? out.steps.slice(0, MAX_STEPS + 2).map((s) => ({
     i: Number(s.i) || 0,
@@ -50629,7 +51634,7 @@ function docRow(doc) {
   const name = String(doc.name || "");
   out.id = name.slice(name.lastIndexOf("/") + 1);
   const fields = doc.fields || {};
-  for (const key of Object.keys(fields)) out[key] = fromValue3(fields[key]);
+  for (const key2 of Object.keys(fields)) out[key2] = fromValue3(fields[key2]);
   return out;
 }
 function fromValue3(value) {
@@ -50644,7 +51649,7 @@ function fromValue3(value) {
   if ("mapValue" in value) {
     const obj = {};
     const fields = value.mapValue.fields || {};
-    for (const key of Object.keys(fields)) obj[key] = fromValue3(fields[key]);
+    for (const key2 of Object.keys(fields)) obj[key2] = fromValue3(fields[key2]);
     return obj;
   }
   return null;
@@ -51406,7 +52411,7 @@ var whatsappCloud = {
     "\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A: whatsapp_business_messaging + whatsapp_business_management."
   ],
   metaFields: [
-    { key: "to", label: "\u0631\u0642\u0645 \u0627\u0644\u0645\u0633\u062A\u0644\u0645", hint: "\u0628\u0635\u064A\u063A\u0629 \u062F\u0648\u0644\u064A\u0629 \u0628\u062F\u0648\u0646 +\u060C \u0645\u062B\u0627\u0644 201012345678" },
+    { key: "to", label: "\u0631\u0642\u0645 \u0627\u0644\u0645\u0633\u062A\u0644\u0645", hint: "\u0628\u0635\u064A\u063A\u0629 \u062F\u0648\u0644\u064A\u0629 \u0628\u062F\u0648\u0646 +\u060C \u0645\u062B\u0627\u0644 201000000000" },
     { key: "mode", label: "\u0646\u0648\u0639 \u0627\u0644\u0631\u0633\u0627\u0644\u0629", hint: "auto | text | template" },
     { key: "template_name", label: "\u0627\u0633\u0645 \u0627\u0644\u0642\u0627\u0644\u0628", hint: "\u0645\u062B\u0627\u0644 daily_report" },
     { key: "template_lang", label: "\u0644\u063A\u0629 \u0627\u0644\u0642\u0627\u0644\u0628", hint: "ar \u0623\u0648 ar_EG \u0623\u0648 en_US" }
@@ -51655,7 +52660,7 @@ var PLATFORMS = [
   {
     id: "x",
     label: "X (\u062A\u0648\u064A\u062A\u0631)",
-    color: "var(--ink, #1c1c1c)",
+    color: "#111111",
     note: "\u0646\u0635 (+\u0631\u0627\u0628\u0637). \u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0645\u062D\u062A\u0627\u062C\u064A\u0646 OAuth 1.0a.",
     providers: [xUserToken]
   },
@@ -51723,9 +52728,9 @@ async function keyOf(secret2) {
 }
 async function encryptSecrets(secret2, data) {
   if (!secret2) throw new Error("no_key");
-  const key = await keyOf(secret2);
+  const key2 = await keyOf(secret2);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(data || {})));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key2, enc.encode(JSON.stringify(data || {})));
   return "v1." + b6411(iv) + "." + b6411(new Uint8Array(ct));
 }
 async function decryptSecrets(secret2, blob) {
@@ -51733,8 +52738,8 @@ async function decryptSecrets(secret2, blob) {
   const parts2 = String(blob).split(".");
   if (parts2.length !== 3 || parts2[0] !== "v1") return {};
   try {
-    const key = await keyOf(secret2);
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(parts2[1]) }, key, unb64(parts2[2]));
+    const key2 = await keyOf(secret2);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(parts2[1]) }, key2, unb64(parts2[2]));
     const parsed = JSON.parse(dec.decode(plain));
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
@@ -52152,8 +53157,8 @@ async function socialRoute(req, env, url) {
     const existing = await getAccount(env, tenant, platformId, providerId);
     if (existing && existing.secrets_enc) {
       const old = await decryptSecrets(env.SOCIAL_KEY, existing.secrets_enc);
-      for (const key of Object.keys(old)) if (!creds[key]) creds[key] = old[key];
-      for (const key of Object.keys(existing.meta || {})) if (!meta[key]) meta[key] = String(existing.meta[key]);
+      for (const key2 of Object.keys(old)) if (!creds[key2]) creds[key2] = old[key2];
+      for (const key2 of Object.keys(existing.meta || {})) if (!meta[key2]) meta[key2] = String(existing.meta[key2]);
     }
     const missing = missingFields(provider, creds);
     if (missing.length) return json({ error: "missing_fields", missing }, 400);
@@ -52270,7 +53275,7 @@ async function socialRoute(req, env, url) {
 
 // workers/core/roles.ts
 var ROLES = ["admin", "supervisor", "user"];
-var RANK = { user: 1, supervisor: 2, admin: 3 };
+var RANK2 = { user: 1, supervisor: 2, admin: 3 };
 var ROLE_AR = { admin: "\u0623\u062F\u0645\u0646", supervisor: "\u0645\u0634\u0631\u0641", user: "\u0645\u0633\u062A\u062E\u062F\u0645" };
 var ROLE_COLL = "roles";
 var INVITE_COLL = "roleinvites";
@@ -52312,13 +53317,13 @@ var POLICY = {
 };
 var DEFAULT_MIN = "supervisor";
 function minRoleFor(route, sub) {
-  const key = sub ? route + "/" + sub : route;
-  return POLICY[key] || POLICY[route] || DEFAULT_MIN;
+  const key2 = sub ? route + "/" + sub : route;
+  return POLICY[key2] || POLICY[route] || DEFAULT_MIN;
 }
 function allows(role, need) {
   if (!role) return false;
-  const have = RANK[role] || 0;
-  const want = RANK[need] || 99;
+  const have = RANK2[role] || 0;
+  const want = RANK2[need] || 99;
   return have >= want;
 }
 function isRole(value) {
@@ -52404,9 +53409,9 @@ async function resolveAccess(req, env, ownerUser) {
   const any = await whoamiAny(req, env.FIREBASE_PROJECT_ID);
   if (!any) return { user: null, role: null };
   const email = String(any.email || "").toLowerCase();
-  const ownerEmail3 = String(env.OWNER_EMAIL || "").toLowerCase();
+  const ownerEmail2 = String(env.OWNER_EMAIL || "").toLowerCase();
   const internalAgent = /@core-agent\.local$/.test(email);
-  if (SERVICE_UIDS.indexOf(String(any.uid)) !== -1 || internalAgent || ownerEmail3 && email === ownerEmail3) {
+  if (SERVICE_UIDS.indexOf(String(any.uid)) !== -1 || internalAgent || ownerEmail2 && email === ownerEmail2) {
     return { user: any, role: "admin" };
   }
   const role = await resolveRole(env, any);
@@ -52424,9 +53429,9 @@ async function resolveAccess(req, env, ownerUser) {
 }
 var ROUTE_MATRIX = POLICY;
 var ROLE_MATRIX = {
-  admin: { rank: RANK.admin, ar: ROLE_AR.admin, sees: "\u0643\u0644 \u062D\u0627\u062C\u0629\u060C \u0648\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D \u0648\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A" },
-  supervisor: { rank: RANK.supervisor, ar: ROLE_AR.supervisor, sees: "\u0643\u0644 \u0628\u0631\u0627\u0645\u062C \u0627\u0644\u0634\u063A\u0644 \u0648\u0627\u0644\u0623\u062A\u0645\u062A\u0629 \u0648\u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u2014 \u0645\u0646 \u063A\u064A\u0631 \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0646\u0635\u0629 \u0648\u0644\u0627 \u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D \u0648\u0644\u0627 \u0627\u0644\u0623\u062F\u0648\u0627\u0631" },
-  user: { rank: RANK.user, ar: ROLE_AR.user, sees: "\u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u0648\u0627\u0644\u0645\u0633\u0627\u0639\u062F \u0648\u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0648\u0627\u0644\u0645\u0627\u0644 \u0648\u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0648\u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0623\u0643\u0627\u062F\u064A\u0645\u064A\u0629" }
+  admin: { rank: RANK2.admin, ar: ROLE_AR.admin, sees: "\u0643\u0644 \u062D\u0627\u062C\u0629\u060C \u0648\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0623\u062F\u0648\u0627\u0631 \u0648\u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D \u0648\u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0627\u062A" },
+  supervisor: { rank: RANK2.supervisor, ar: ROLE_AR.supervisor, sees: "\u0643\u0644 \u0628\u0631\u0627\u0645\u062C \u0627\u0644\u0634\u063A\u0644 \u0648\u0627\u0644\u0623\u062A\u0645\u062A\u0629 \u0648\u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u2014 \u0645\u0646 \u063A\u064A\u0631 \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0646\u0635\u0629 \u0648\u0644\u0627 \u0627\u0644\u0645\u0641\u0627\u062A\u064A\u062D \u0648\u0644\u0627 \u0627\u0644\u0623\u062F\u0648\u0627\u0631" },
+  user: { rank: RANK2.user, ar: ROLE_AR.user, sees: "\u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u0648\u0627\u0644\u0645\u0633\u0627\u0639\u062F \u0648\u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0648\u0627\u0644\u0645\u0627\u0644 \u0648\u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0648\u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0648\u0627\u0644\u0623\u0643\u0627\u062F\u064A\u0645\u064A\u0629" }
 };
 async function listRoleDocs(env) {
   try {
@@ -52587,7 +53592,7 @@ var DEFAULT_MODELS = {
 };
 var FALLBACK_GROQ_MODEL = "openai/gpt-oss-120b";
 var CF_ACCOUNT = "fbef67374209ddafdb601eae75c3da2a";
-async function callModelOnce(provider, key, opts) {
+async function callModelOnce(provider, key2, opts) {
   const model = opts.model || DEFAULT_MODELS[provider] || "";
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45e3);
@@ -52599,7 +53604,7 @@ async function callModelOnce(provider, key, opts) {
       };
       if (opts.system) payload.systemInstruction = { parts: [{ text: opts.system }] };
       const res2 = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key2),
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: ctrl.signal }
       );
       const raw2 = await res2.text();
@@ -52626,7 +53631,7 @@ async function callModelOnce(provider, key, opts) {
       if (opts.system) payload.system = opts.system;
       const res2 = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+        headers: { "Content-Type": "application/json", "x-api-key": key2, "anthropic-version": "2023-06-01" },
         body: JSON.stringify(payload),
         signal: ctrl.signal
       });
@@ -52667,7 +53672,7 @@ async function callModelOnce(provider, key, opts) {
       const cfModel = /^[A-Za-z0-9@/._-]{3,120}$/.test(model || "") ? model : "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
       const res2 = await fetch("https://api.cloudflare.com/client/v4/accounts/" + CF_ACCOUNT + "/ai/run/" + cfModel, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
         body: JSON.stringify({
           messages: [{ role: "user", content: opts.prompt }],
           max_tokens: Math.max(16, Math.min(2048, opts.maxTokens))
@@ -52689,7 +53694,7 @@ async function callModelOnce(provider, key, opts) {
       return { ok: true, status: 200, text: String(out), model: cfModel };
     }
     if (provider === "baidu") {
-      const parts2 = String(key).split(/[:|,]/);
+      const parts2 = String(key2).split(/[:|,]/);
       const ak = (parts2[0] || "").trim();
       const sk = (parts2[1] || "").trim();
       if (!ak || !sk) return { ok: false, status: 400, message: "\u0645\u0641\u062A\u0627\u062D Baidu \u0644\u0627\u0632\u0645 \u064A\u062A\u062E\u0632\u0646 AK:SK (\u0645\u0641\u062A\u0627\u062D \u0648\u0633\u0631)", text: "", model };
@@ -52724,7 +53729,7 @@ async function callModelOnce(provider, key, opts) {
     messages.push({ role: "user", content: opts.prompt });
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key2 },
       body: JSON.stringify({ model, messages, max_tokens: opts.maxTokens, temperature: 0.2 }),
       signal: ctrl.signal
     });
@@ -52769,8 +53774,8 @@ async function retryTransient(attempt, delays = RETRY_DELAYS_MS) {
   }
   return { ...last, attempts };
 }
-async function callModel(provider, key, opts) {
-  return retryTransient(() => callModelOnce(provider, key, opts));
+async function callModel(provider, key2, opts) {
+  return retryTransient(() => callModelOnce(provider, key2, opts));
 }
 function describeModelFailure(answer) {
   const raw = String(answer.message || "").trim();
@@ -52881,11 +53886,13 @@ async function routeCore(req, env, exec) {
   if (staticRes) return staticRes;
   const limiterEnv = env;
   const ip = clientIpOf(req);
+  const demoRes = await demoRoute(req, env, ip, url);
+  if (demoRes) return demoRes;
   if (route === "a11y") {
     if (req.method === "OPTIONS") return preflight();
     const deviceId = String(req.headers.get("x-device-id") || "").trim();
-    const fail3 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
-    if (!fail3.allowed) return tooMany(fail3.retryAfter);
+    const fail4 = await peek(limiterEnv, { scope: "a11y_fail", id: ip, ...LIMITS2.a11yFailPerIp });
+    if (!fail4.allowed) return tooMany(fail4.retryAfter);
     if (deviceId && LIMITED_A11Y.indexOf(sub) !== -1) {
       const v = await hit(limiterEnv, { scope: "a11y_" + sub, id: deviceId, ...LIMITS2.a11yPerDevice });
       if (!v.allowed) return tooMany(v.retryAfter);
@@ -52904,6 +53911,7 @@ async function routeCore(req, env, exec) {
     if (sub === "step") return await browserStep(req, env);
   }
   if (ROUTES.indexOf(route) === -1) return routerJson({ error: "not_found", routes: ROUTES }, 404);
+  if (route === "api" && sub === "suite") return await suiteRoute(req, env, url);
   if (route === "api" && sub === "academy") return await academyRoute(req, env, url);
   if (route === "api" && sub === "social") return await socialRoute(req, env, url);
   const ownerUser = await whoami(req, env.FIREBASE_PROJECT_ID, { email: env.OWNER_EMAIL, uid: env.WORKER_UID });
@@ -53146,15 +54154,15 @@ async function routeCore(req, env, exec) {
         project_id: projectId,
         project_name: project ? String(project.name || "") : ""
       });
-      const fail3 = describeModelFailure(answer);
+      const fail4 = describeModelFailure(answer);
       return routerJson({
         error: "model_error",
         status: answer.status,
-        message: fail3.message,
-        hint: fail3.hint,
-        retryable: fail3.retryable,
+        message: fail4.message,
+        hint: fail4.hint,
+        retryable: fail4.retryable,
         attempts: Number(answer.attempts || 1)
-      }, fail3.httpStatus);
+      }, fail4.httpStatus);
     }
     await recordUsage(env, pick2, caller2, {
       model: answer.model || model,
@@ -53220,6 +54228,19 @@ async function routeCore(req, env, exec) {
     }
     return routerJson({ ...usageSnapshot(), daily });
   }
+  if (route === "api" && sub === "usage" && parts2[2] === "tokens") {
+    if (!user) return routerJson({ error: "sign_in_required" }, 401);
+    const ownerUidT = String(env.OWNER_APP_UID || "");
+    if (!ownerUidT || appUserId(env, user) !== ownerUidT) return routerJson({ error: "not_owner" }, 403);
+    const dayT = url.searchParams.get("day") || "";
+    let tokens = null;
+    try {
+      tokens = await readUsageTokens(env, dayT);
+    } catch {
+      tokens = null;
+    }
+    return routerJson({ ...tokens || { source: "error", reason: "read_failed" } });
+  }
   if (route === "api" && sub === "permissions") {
     if (!user) return routerJson({ error: "sign_in_required" }, 401);
     return await permissionsRoute(req, env, ctx);
@@ -53249,14 +54270,16 @@ async function handleScheduled(event, env, ctx) {
       return null;
     }
   };
+  const CRON_EVERY_MIN = 5;
   const run = async () => {
-    await step("tickSchedules", () => tickSchedules(env));
-    await step("runQueue", () => runQueue(env, 5));
-    await step("runDueAutomations", () => runDueAutomations(env));
-    await step("socialTick", () => socialTick(env));
+    const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
+    const tick = minute % CRON_EVERY_MIN === 0;
+    if (tick) await step("tickSchedules", () => tickSchedules(env));
+    if (tick) await step("runQueue", () => runQueue(env, 5));
+    if (tick) await step("runDueAutomations", () => runDueAutomations(env));
+    if (tick) await step("socialTick", () => socialTick(env));
     await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
     await step("runDailyJobs", () => runDailyJobs(env, event));
-    const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
     if (minute % 10 === 0) {
       try {
         const bridge = await syncDailyReport(env);
@@ -53281,6 +54304,7 @@ async function handleScheduled(event, env, ctx) {
       }
     }
     await step("flushUsage", () => flushUsageDaily(env));
+    await step("flushTokens", () => flushUsageTokens(env));
   };
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
   else await run();
