@@ -686,7 +686,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
             final float toX = x - cursor.getWidth() / 2f;
             final float toY = y - cursor.getHeight() / 2f;
             ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
-            animator.setDuration(420);
+            animator.setDuration(800);
             animator.setInterpolator(new DecelerateInterpolator());
             animator.addUpdateListener(animation -> {
                 float f = (float) animation.getAnimatedValue();
@@ -707,7 +707,7 @@ public class AssistantAccessibilityService extends AccessibilityService {
             Log.i(TAG, "POINTER move to=" + (int) x + "," + (int) y);
         });
         try {
-            moved.await(1500, TimeUnit.MILLISECONDS);
+            moved.await(2000, TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
         }
         if (cancelled) {

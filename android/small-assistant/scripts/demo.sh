@@ -90,15 +90,33 @@ open_app_screen() {
   adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 }
 
-adb shell screenrecord --time-limit 260 --bit-rate 3000000 --size 540x1170 /sdcard/demo.mp4 &
-REC=$!
-sleep 2
+REC=""
+rec_start() {
+  adb shell screenrecord --time-limit 150 --bit-rate 3000000 --size 540x1170 "/sdcard/$1.mp4" &
+  REC=$!
+  sleep 2
+}
+
+rec_stop() {
+  adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+  sleep 3
+  if [ -n "$REC" ]; then wait $REC || true; fi
+  adb pull "/sdcard/$1.mp4" "$OUT/$1.mp4" >/dev/null 2>&1 || true
+  ls -l "$OUT/$1.mp4" || true
+}
+
+rec_start demo1
 
 open_app_screen
 shot 0-start
 
 # ---------------------------------------------------------------- 1) command
 tap_id chipA
+for i in $(seq 1 60); do
+  if adb logcat -d -s SmallAssistant:I | grep -q "POINTER move"; then break; fi
+  sleep 0.2
+done
+adb exec-out screencap -p > "$OUT/shot-pointer.png" 2>/dev/null || true
 sleep 16
 shot 1-settings-battery
 
@@ -133,6 +151,8 @@ fi
 sleep 8
 shot 9-stop-button
 
+rec_stop demo1
+
 # ------------------------------------- 4) queue: net task with the screen off
 open_app_screen
 tap_id btnAddNet
@@ -148,6 +168,7 @@ adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 sleep 3
 open_app_screen
 shot 4-after-screen-off
+rec_start demo2
 
 # ---------------------------------------------------- 5) battery guard at 15%
 adb shell dumpsys battery unplug >/dev/null 2>&1
@@ -193,10 +214,14 @@ tap_id btnWindowAll
 sleep 2
 shot 8-report
 
-adb shell pkill -INT screenrecord || true
-sleep 3
-wait $REC || true
-adb pull /sdcard/demo.mp4 "$OUT/demo.mp4" || true
+rec_stop demo2
+if command -v ffmpeg >/dev/null 2>&1 && [ -f "$OUT/demo1.mp4" ] && [ -f "$OUT/demo2.mp4" ]; then
+  printf "file '%s/demo1.mp4'\nfile '%s/demo2.mp4'\n" "$OUT" "$OUT" > /tmp/parts.txt
+  ffmpeg -v error -y -f concat -safe 0 -i /tmp/parts.txt -c copy "$OUT/demo.mp4" \
+    || cp "$OUT/demo1.mp4" "$OUT/demo.mp4"
+else
+  cp "$OUT/demo1.mp4" "$OUT/demo.mp4" 2>/dev/null || true
+fi
 ls -l "$OUT/demo.mp4" || true
 
 LOG=$(adb logcat -d -s SmallAssistant:I)
