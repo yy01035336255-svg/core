@@ -14,7 +14,9 @@ import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dist = join(root, "dist");
+/* DIST_DIR: مجلد النشر. الافتراضي dist، وبنستخدم dist-cf لنسخة
+   Cloudflare Pages (من غير تحويل جيت هاب) عشان البناءين ما يدوسوش على بعض. */
+const dist = process.env.DIST_DIR ? join(root, String(process.env.DIST_DIR)) : join(root, "dist");
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });

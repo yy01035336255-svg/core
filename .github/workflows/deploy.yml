@@ -102,6 +102,32 @@ jobs:
       - name: تجهيز مجلد النشر
         run: node build/pack.mjs
 
+      # نسخة Cloudflare Pages: نفس البناء لكن من غير تحويل جيت هاب،
+      # ومستثنى منها platform.zip (26.9 ميجا) لأن Pages بيرفض أي ملف فوق 25 ميجا.
+      - name: تجهيز نسخة Cloudflare Pages
+        env:
+          GITHUB_REDIRECT: ""
+        run: |
+          set -euo pipefail
+          DIST_DIR=dist-cf node build/pack.mjs
+          rm -f dist-cf/platform.zip
+          test -f dist-cf/apps/index.html
+          ! grep -q "mr-youssef.pages.dev" dist-cf/apps/index.html
+
+      - name: رفع على Cloudflare Pages (mr-youssef)
+        # فشل الخطوة دي ميوصلش لنشر جيت هاب — الأصلين مستقلين.
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || 'fbef67374209ddafdb601eae75c3da2a' }}
+        run: |
+          set -uo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::warning::سر CLOUDFLARE_API_TOKEN مش موجود — صفحات Cloudflare مش هتتحدّث في التشغيل ده."
+            exit 0
+          fi
+          npx --yes wrangler@3 pages deploy dist-cf --project-name mr-youssef --branch main --commit-dirty=true
+
       - name: رفع الملفات
         uses: actions/upload-pages-artifact@v3
         with:
