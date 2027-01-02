@@ -54,6 +54,9 @@ export const SENSITIVE_PATHS = [
 export const CORS_ORIGINS = [
   "https://yy01035336255-svg.github.io",
   "https://core.yy01035336255.workers.dev",
+  /* النطاق الرسمي بعد ما جيت هاب بقى بيحوّل عليه: من غيره كل نداء API
+     من الموقع الرسمي بيتحطم CORS (preflight بيرجع من غير Allow-Origin). */
+  "https://mr-youssef.pages.dev",
 ];
 
 /* الطلبات اللي مش جاية من متصفح (مفيش Origin) مابتتأثرش — مفيش CORS أصلاً. */
