@@ -150,11 +150,24 @@
 
   function signOut() { clear(); return true; }
 
-  /* بيجدد التوكن لو قرب يخلص (صالح ساعة) */
-  function token() {
+  /* وقت انتهاء التوكن من التوكن نفسه (exp) — أدق من expiresAt المحسوب على الجهاز */
+  function jwtExpMs(t) {
+    try {
+      var p = String(t || "").split(".")[1];
+      if (!p) return 0;
+      var pad = p.replace(/-/g, "+").replace(/_/g, "/");
+      while (pad.length % 4) pad += "=";
+      var j = JSON.parse(atob(pad));
+      return j && j.exp ? Number(j.exp) * 1000 : 0;
+    } catch (e) { return 0; }
+  }
+
+  /* بيجدد التوكن لو قرب يخلص (صالح ساعة). force=true معناها جرّب التجديد مهما كان */
+  function token(force) {
     var s = read();
     if (!s) return Promise.reject(new Error("sign_in_required"));
-    if (s.expiresAt && s.expiresAt - 60000 > Date.now()) return Promise.resolve(s.idToken);
+    var expiresAt = jwtExpMs(s.idToken) || s.expiresAt || 0;
+    if (!force && expiresAt && expiresAt - 60000 > Date.now()) return Promise.resolve(s.idToken);
     if (!s.refreshToken) { clear(); return Promise.reject(new Error("sign_in_required")); }
     return post("https://securetoken.googleapis.com/v1/token?key=" + KEY, { grant_type: "refresh_token", refresh_token: s.refreshToken })
       .then(function (res) {
@@ -176,8 +189,13 @@
 
   /* ---------- نداء الـWorker ---------- */
   function api(action, body) {
-    return token().then(function (tok) {
-      return post(BASE + "/" + action, body || {}, { Authorization: "Bearer " + tok });
+    var send = function (tok) { return post(BASE + "/" + action, body || {}, { Authorization: "Bearer " + tok }); };
+    return token().then(send).then(function (res) {
+      if (res.status !== 401) return res;
+      /* 401 ممكن يكون التوكن خلص قبل ما نلاحظ (ساعة الجهاز، أو جلسة قديمة).
+         بنجبر تجديد واحد ونحاول تاني قبل أي مسح — قبل كده كان أي 401 بيمسح الجلسة
+         ويرجّع المستخدم لشاشة الدخول حتى لو الريفريش كان شغال. */
+      return token(true).then(send).catch(function () { return res; });
     }).then(function (res) {
       if (res.status === 401) { clear(); throw new Error("sign_in_required"); }
       if (!res.ok) {

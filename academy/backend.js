@@ -155,9 +155,35 @@
       var app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp({
         apiKey: C.key(), authDomain: "youssef-core.firebaseapp.com", projectId: "youssef-core"
       });
-      return { auth: authMod.getAuth(app), mod: authMod };
+      var auth = authMod.getAuth(app);
+      /* persistence صريح: local (IndexedDB) مش in-memory ولا session — عشان مستخدم جوجل
+         يفضل مسجّل بعد قفل المتصفح. الافتراضي في v10 هو local، بس بنثبّته بالنص. */
+      var setP = (authMod.setPersistence && authMod.browserLocalPersistence)
+        ? authMod.setPersistence(auth, authMod.browserLocalPersistence).catch(function () {})
+        : Promise.resolve();
+      return setP.then(function () { return { auth: auth, mod: authMod }; });
     });
     return window.__fbP;
+  }
+
+  /* مستخدم جوجل بعد إعادة تشغيل المتصفح: الـSDK بيحفظه في IndexedDB، فبنجيب منه
+     توكن جديد بدل ما نطلب منه يدخل تاني. جلسة الإيميل/الباسورد مش محتاجة ده
+     (عندها refresh_token وبتتجدد لوحدها في cloud.js). */
+  function restoreFromSdk() {
+    return fbSdk().then(function (x) {
+      var ready = x.auth.authStateReady ? x.auth.authStateReady() : Promise.resolve();
+      return ready.then(function () {
+        var u = x.auth.currentUser;
+        if (!u) return false;
+        var s = null;
+        try { s = JSON.parse(localStorage.getItem(SKEY)) || null; } catch (e) { s = null; }
+        if (s && s.idToken && s.uid === u.uid && s.expiresAt && s.expiresAt - 60000 > Date.now()) return true;
+        return u.getIdToken(true).then(function (idToken) {
+          writeSession({ idToken: idToken, uid: u.uid, email: u.email || "", name: u.displayName || "", expiresIn: 3000 });
+          return true;
+        }, function () { return false; });
+      });
+    }).catch(function () { return false; });
   }
 
   function saveFromFbUser(u) {
@@ -200,8 +226,13 @@
     local: false,
     links: { home: "../", sections: "../#/sections", favorites: "../#/fav", login: "../#/login", assistant: "" },
     getUser: function () {
-      if (!C.session()) return Promise.resolve(null);
-      return C.me().then(toUser, function (e) { throw norm(e); });
+      var s = C.session();
+      var usable = !!(s && s.idToken && ((s.expiresAt && s.expiresAt - 60000 > Date.now()) || s.refreshToken));
+      var pre = usable ? Promise.resolve(true) : restoreFromSdk();
+      return pre.then(function () {
+        if (!C.session()) return null;
+        return C.me().then(toUser, function (e) { throw norm(e); });
+      });
     },
     updateProfile: function (patch) {
       patch = patch || {};
