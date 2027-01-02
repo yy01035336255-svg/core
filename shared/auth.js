@@ -194,6 +194,36 @@
   async function refreshSession() {
     var s = session();
     if (!s || !s.refresh) return false;
+    /* جلسة فايربيس (دخول إيميل/باسورد من REST): التجديد على securetoken.googleapis.com.
+       قبل كده كانت بتروح على مسار سوبابيز اللي اتشال، فالتجديد يفشل → الجلسة تتمسح
+       → المستخدم يرجع لشاشة الدخول بعد ساعة. */
+    if (s.mode === "firebase") {
+      var fb = firebaseConfig();
+      if (!fb || !fb.apiKey) return false;
+      try {
+        var fr = await root.fetch("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(fb.apiKey), {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(s.refresh),
+          cache: "no-store"
+        });
+        var fbBody = await fr.json().catch(function () { return {}; });
+        if (fr.ok && fbBody && fbBody.id_token) {
+          writeJson(SESSION_KEY, Object.assign({}, session() || s, {
+            token: fbBody.id_token,
+            refresh: fbBody.refresh_token || s.refresh,
+            at: new Date().toISOString(),
+            mode: "firebase"
+          }));
+          notify();
+          return true;
+        }
+        /* ٤٠٠/٤٠١ = الريفريش مرفوض فعلاً (اتلغى/الجهاز اتغير) → نمسح الجلسة.
+           أي فشل تاني (شبكة، 5xx) منمسحش: المستخدم يفضل داخل ويحاول تاني. */
+        if (fr.status === 400 || fr.status === 401) { signOut(); notify(); return "denied"; }
+        return false;
+      } catch (e) { return false; }
+    }
     var cfg = config();
     if (s.refresh === "firebase" || !cfg.url || !cfg.key) {
       return !!(await mintFromFirebase(true));
@@ -222,7 +252,14 @@
     var s = session();
     if (!s || !s.token) return !!(await mintFromFirebase(false));
     if (!tokenExpired(s.token, 60)) return true;
-    if (s.refresh && await refreshSession()) return true;
+    if (s.refresh) {
+      var r = await refreshSession();
+      if (r === true) return true;
+      /* "denied" = الريفريش مرفوض فعلاً (الجلسة اتمسحت جوه refreshSession).
+         أي فشل تاني (شبكة/5xx) مؤقت — منطردش المستخدم عشانه. */
+      if (r === "denied") { signOut(); notify(); return false; }
+      return false;
+    }
     signOut();
     notify();
     return false;
@@ -424,7 +461,9 @@
         });
       }
     }
-    return s.mode === "supabase" || s.mode === undefined;
+    /* فايربيس: طول ما فيه refresh_token الجلسة صالحة للتجديد — منطردش المستخدم
+       لشاشة الدخول عشان التوكن عدّى ساعته. */
+    return s.mode === "supabase" || s.mode === undefined || (s.mode === "firebase" && !!s.refresh);
   }
   function user() { var s = session(); return s ? { email: s.email || "", mode: s.mode, at: s.at } : null; }
   function signOut() {

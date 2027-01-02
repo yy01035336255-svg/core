@@ -158,7 +158,12 @@
     if (!s.refreshToken) { clear(); return Promise.reject(new Error("sign_in_required")); }
     return post("https://securetoken.googleapis.com/v1/token?key=" + KEY, { grant_type: "refresh_token", refresh_token: s.refreshToken })
       .then(function (res) {
-        if (!res.ok || !res.data.id_token) { clear(); throw new Error("sign_in_required"); }
+        if (!res.ok || !res.data.id_token) {
+          /* ٤٠٠/٤٠١ = الريفريش مرفوض فعلاً (اتلغى/اتغير) → نمسح الجلسة.
+             أي فشل تاني (شبكة، 5xx) مؤقت — منمسحش، وإلا المستخدم بيتطرد بمجرد تقطيع نت. */
+          if (res.status === 400 || res.status === 401) clear();
+          throw new Error("sign_in_required");
+        }
         return absorb({
           localId: res.data.user_id,
           idToken: res.data.id_token,
