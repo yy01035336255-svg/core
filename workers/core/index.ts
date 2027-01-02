@@ -5,7 +5,6 @@ import { hit, peek, tooMany } from "../_shared/ratelimit.ts";
 import { appUserId } from "../_shared/owner.ts";
 import { setUsageRoute, usageSnapshot } from "../_shared/usage.ts";
 import { flushUsageDaily, readUsageDaily } from "../_shared/usage-daily.ts";
-import { flushUsageTokens, readUsageTokens } from "../_shared/usage-tokens.ts";
 import { clientIp, json as sharedJson, preflight, tightenCors } from "../_shared/http.ts";
 import readlink from "../readlink/index.ts";
 import * as a11y from "../a11y/index.ts";
@@ -980,18 +979,6 @@ async function routeCore(req: Request, env: Env, exec?: any): Promise<Response> 
       return routerJson({ ...usageSnapshot(), daily });
     }
 
-    /* ---------- /api/usage/tokens: عدّاد التوكنز من فايربيس (المالك بس) ----------
-       ٣ قراءات بس: مستند اليوم، مستند الشهر، ومستند الإجمالي. */
-    if (route === "api" && sub === "usage" && parts[2] === "tokens") {
-      if (!user) return routerJson({ error: "sign_in_required" }, 401);
-      const ownerUid2 = String(env.OWNER_APP_UID || "");
-      if (!ownerUid2 || appUserId(env, user) !== ownerUid2) return routerJson({ error: "not_owner" }, 403);
-      const day = url.searchParams.get("day") || "";
-      let tokens: any = null;
-      try { tokens = await readUsageTokens(env, day); } catch { tokens = null; }
-      return routerJson({ ...(tokens || { source: "unreadable" }) });
-    }
-
     if (route === "api" && sub === "permissions") {
       if (!user) return routerJson({ error: "sign_in_required" }, 401);
       return await permissionsRoute(req, env, ctx);
@@ -1031,16 +1018,21 @@ async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
         return null;
       }
     };
+    /* المستطلعات دي كانت بتشتغل كل دقيقة، وكل دورة بتكلّف قراءة فايربيس واحدة
+       على الأقل → أرضية 1,440 قراءة في اليوم لكل مستطلع. بقت كل ٥ دقايق
+       (أقصى تأخير ٥ دقايق). الرجوع لدقيقة = تغيير الرقم ده لـ1. */
+    const CRON_EVERY_MIN = 5;
     const run = async () => {
-      await step("tickSchedules", () => tickSchedules(env));
-      await step("runQueue", () => runQueue(env, 5));
-      await step("runDueAutomations", () => runDueAutomations(env));
-      await step("socialTick", () => socialTick(env));
+      const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
+      const tick = minute % CRON_EVERY_MIN === 0;
+      if (tick) await step("tickSchedules", () => tickSchedules(env));
+      if (tick) await step("runQueue", () => runQueue(env, 5));
+      if (tick) await step("runDueAutomations", () => runDueAutomations(env));
+      if (tick) await step("socialTick", () => socialTick(env));
       await step("runAlmostasharChecks", () => runAlmostasharChecks(env));
       /* مهام اليوم على الساعة بتوقيت القاهرة (تقرير، فيديو، فحص أمني، نسخة احتياطية).
          الـcron بييجي كل دقيقة، والدالة دي بتقرر الميعاد وبتمنع التكرار. */
       await step("runDailyJobs", () => runDailyJobs(env, event));
-      const minute = new Date(Number(event && event.scheduledTime) || Date.now()).getUTCMinutes();
       // جسر التقرير اليومي: كل ١٠ دقايق بيحاول، والكتابة نفسها مرة واحدة في اليوم.
       if (minute % 10 === 0) {
         try {
@@ -1063,7 +1055,6 @@ async function handleScheduled(event: any, env: Env, ctx: any): Promise<void> {
       }
       /* عدّاد القراءات اليومي: كتابة واحدة كل دورة بفرق القراءات المتراكم */
       await step("flushUsage", () => flushUsageDaily(env));
-      await step("flushTokens", () => flushUsageTokens(env));
     };
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(run());
     else await run();
