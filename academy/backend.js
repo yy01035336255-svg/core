@@ -224,6 +224,9 @@
     setRole: function (uid, role) { return C.setRole(uid, role); },
     assign: function (studentUid, teacherUid) { return C.assign(studentUid, teacherUid || ""); },
     resetProgress: function (uid) { return C.resetProgress(uid); },
+    lessons: function () { return call("lessons"); },
+    saveLesson: function (l) { return call("save-lesson", { method: "POST", body: l || {} }); },
+    deleteLesson: function (id) { return call("delete-lesson", { method: "POST", body: { id: String(id || "") } }); },
     bootstrapOwner: function (code) { return call("bootstrap-owner", { method: "POST", body: { code: String(code || "") } }); },
     bootstrapStatus: function () { return call("bootstrap-status"); },
     users: function (opts) {

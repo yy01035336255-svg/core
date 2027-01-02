@@ -21,7 +21,7 @@ function studentCard(s) {
 }
 
 /* ---------- المدرس ---------- */
-PAGES.teacher = ['المدرس', () => `<section class="card"><h2>شاشة المدرس</h2><p class="muted">بتشوف طلابك بس، وتنشر لهم إشعارات، وتصفّر تقدم أي طالب عندك.</p><button class="btn gold" data-act="tnew">نشر إشعار لطلابي</button></section><h2>طلابي</h2><div id="tlist" class="muted">جار التحميل…</div>`];
+PAGES.teacher = ['المدرس', () => `<section class="card"><h2>شاشة المدرس</h2><p class="muted">تنشر دروس، وتشوف طلابك، وتنشر لهم إشعارات، وتصفّر تقدم أي طالب عندك.</p><button class="btn gold" data-act="lnew">نشر درس جديد</button><button class="btn" data-act="tnew">نشر إشعار لطلابي</button></section><h2>دروسي المنشورة</h2><div id="llist" class="muted">جار التحميل…</div><h2>طلابي</h2><div id="tlist" class="muted">جار التحميل…</div>`];
 
 ACT.tnew = () => modal(`<form data-form="announce"><h2>إشعار لطلابي</h2><label for="at">العنوان</label><input id="at" name="title" maxlength="120" required><label for="ab">النص</label><textarea id="ab" name="body" rows="4" maxlength="1000"></textarea><button class="btn gold">نشر</button><button class="btn" type="button" data-act="close">إلغاء</button></form>`);
 
@@ -68,6 +68,26 @@ async function loadUsers() {
   } catch (e) { box.textContent = e.message || 'تعذر تحميل المستخدمين'; }
 }
 
+/* ---------- دروس المدرسين ---------- */
+function lessonCard(l, canDelete) {
+  return `<article class="card"><b>${esc(l.title)}</b><p class="muted">${esc(l.track || 'عام')} · ${esc(l.byName || 'مدرس')} · ${fmtDay(l.at)}</p>${l.body ? `<p>${esc(l.body)}</p>` : ''}${l.code ? `<pre dir="ltr">${esc(l.code)}</pre>` : ''}${canDelete ? `<button class="btn" data-act="ldel" data-id="${esc(l.id)}">مسح الدرس</button>` : ''}</article>`;
+}
+
+async function loadLessons(boxId) {
+  const box = document.getElementById(boxId || 'llist');
+  if (!box) return;
+  try {
+    const d = await API.lessons();
+    const list = (d && d.lessons) || [];
+    box.className = '';
+    box.innerHTML = list.length ? list.map(l => lessonCard(l, canOwn())).join('') : empty('مفيش دروس منشورة لسه.');
+  } catch (e) { box.textContent = e.message || 'تعذر تحميل الدروس'; }
+}
+
+ACT.lnew = () => modal(`<form data-form="lesson"><h2>نشر درس</h2><label for="lt">عنوان الدرس</label><input id="lt" name="title" maxlength="120" required minlength="4"><label for="lk">المسار</label><select id="lk" name="track"><option value="js">أساسيات البرمجة</option><option value="web">تطوير الويب</option><option value="py">بايثون</option><option value="db">قواعد البيانات</option><option value="ai">الذكاء الاصطناعي</option><option value="sec">الأمن</option><option value="">عام</option></select><label for="lb">الشرح</label><textarea id="lb" name="body" rows="5" maxlength="8000"></textarea><label for="lc">كود (اختياري)</label><textarea id="lc" name="code" rows="4" maxlength="4000" dir="ltr"></textarea><button class="btn gold">نشر</button><button class="btn" type="button" data-act="close">إلغاء</button></form>`);
+ACT.ldel = el => modal(`<h2>مسح الدرس؟</h2><p>هيتشال من شاشة الطلاب نهائيًا.</p><button class="btn red" data-act="ldeldo" data-id="${esc(el.dataset.id)}">تأكيد المسح</button><button class="btn" data-act="close">إلغاء</button>`);
+ACT.ldeldo = el => run(async () => { await API.deleteLesson(el.dataset.id); dlg.close(); loadLessons(); }, 'اتمسح الدرس');
+
 /* ---------- الإجراءات ---------- */
 ACT.treset = el => modal(`<h2>تصفير تقدم الطالب؟</h2><p>التقدم هيتشال من السيرفر، والحساب هيفضل موجود.</p><button class="btn red" data-act="tresetdo" data-id="${esc(el.dataset.id)}">تأكيد</button><button class="btn" data-act="close">إلغاء</button>`);
 ACT.tresetdo = el => run(async () => { await API.resetProgress(el.dataset.id); dlg.close(); loadStudents(); }, 'تم تصفير التقدم');
@@ -93,6 +113,15 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const code = (new FormData(e.target).get('code') || '').toString().trim();
     return run(async () => { await API.bootstrapOwner(code); await load(); }, 'بقيت صاحب المنصة');
+  }
+  if (t === 'lesson') {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    return run(async () => {
+      await API.saveLesson({ title: d.title, track: d.track, body: d.body, code: d.code });
+      dlg.close();
+      loadLessons();
+    }, 'اتنشر الدرس');
   }
   if (t !== 'announce') return;
   e.preventDefault();
@@ -126,9 +155,23 @@ async function paintBootstrap() {
   } catch (e) {}
 }
 
+PAGES.slessons = ['دروس المدرسين', () => `<div id="lslist" class="muted">جار التحميل…</div>`];
+PAGES.slesson = ['درس', id => `<div id="lsone" class="muted">جار التحميل…</div>`];
+
+async function loadOneLesson(id) {
+  const box = document.getElementById('lsone');
+  if (!box) return;
+  try {
+    const d = await API.lessons();
+    const l = ((d && d.lessons) || []).find(x => x.id === id);
+    box.className = '';
+    box.innerHTML = l ? lessonCard(l, canOwn()) : empty('الدرس مش موجود');
+  } catch (e) { box.textContent = e.message || 'تعذر تحميل الدرس'; }
+}
+
 /* ---------- ربط الشاشات بالحساب ---------- */
 wrap('account', h => {
-  let extra = '';
+  let extra = row('slessons', 'books', 'دروس المدرسين');
   if (canTeach()) extra += row('teacher', 'grid', 'شاشة المدرس');
   if (canOwn()) extra += row('owner', 'stats', 'شاشة الصاحب');
   return extra ? h.replace('<div class="banner">', () => extra + '<div class="banner">') : h;
@@ -137,7 +180,9 @@ wrap('account', h => {
 function boot() {
   const h = String(location.hash || '').replace('#', '').split('/')[0];
   if (!user) return;
-  if (h === 'teacher') loadStudents();
+  if (h === 'teacher') { loadStudents(); loadLessons(); }
+  if (h === 'slessons') loadLessons('lslist');
+  if (h === 'slesson') loadOneLesson(String(location.hash || '').split('/')[1] || '');
   if (h === 'owner') { loadStats(); loadUsers(); }
   if (!h) paintBootstrap();
 }

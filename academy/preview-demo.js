@@ -94,6 +94,27 @@
     async trackLibrary() { return { ok: true }; }
   };
 
+  var LESSONS = [
+    { id: "les-demo-1", title: "المصفوفات: الأسلوب العملي", track: "js", body: "المصفوفة قايمة مرتبة من القيم. بنبدأ بإنشائها، وبعدين نلف عليها، وبعدين نحل مشكلة حقيقية بيها.", code: "const nums = [3, 7, 2];\nconsole.log(nums.map(n => n * 2));", by: "demo-teacher", byName: "أ. محمود", at: "2027-01-01T19:00:00.000Z", published: true },
+    { id: "les-demo-2", title: "أول صفحة HTML", track: "web", body: "الوسم، العنصر، والسمة: تلات كلمات لو فهمتهم تبقى فهمت نص HTML.", code: "<h1>مرحبًا</h1>", by: "demo-teacher", byName: "أ. محمود", at: "2026-12-30T18:00:00.000Z", published: true }
+  ];
+
+  API.lessons = async function () {
+    var u = me();
+    var list = u && u.role === "teacher" ? LESSONS.filter(function (l) { return l.by === u.uid; }) : LESSONS.slice();
+    return { ok: true, count: list.length, lessons: JSON.parse(JSON.stringify(list)) };
+  };
+  API.saveLesson = async function (l) {
+    var u = me() || {};
+    var id = "les-" + Date.now();
+    LESSONS.unshift({ id: id, title: l.title, track: l.track || "", body: l.body || "", code: l.code || "", by: u.uid || "demo-teacher", byName: u.name || "مدرس", at: new Date().toISOString(), published: true });
+    return { ok: true, id: id };
+  };
+  API.deleteLesson = async function (id) {
+    for (var i = LESSONS.length - 1; i >= 0; i--) if (LESSONS[i].id === id) LESSONS.splice(i, 1);
+    return { ok: true };
+  };
+
   window.AcademyBackend = API;
   window.AcademyCloud = window.AcademyCloud || {};
   window.AcademyCloud.preview = true;

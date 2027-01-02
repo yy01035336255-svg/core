@@ -40,6 +40,7 @@ export const ACADEMY_ACTIONS = [
   "site", "save-site", "save-image", "img", "avatar",
   "stats", "notifications", "activity", "uploads", "grading", "library-open",
   "auth", "bootstrap-owner", "bootstrap-status",
+  "lessons", "save-lesson", "delete-lesson",
 ];
 
 /* حدود الحجم — مستند Firestore أقصى حاجة فيه ١ ميجا.
@@ -75,12 +76,15 @@ export const ACTION_MIN: Record<string, Role> = {
   avatar: "student",
   "library-open": "student",
   grading: "student",
+  lessons: "student",
   "bootstrap-owner": "student",
   "bootstrap-status": "student",
   /* المدرس */
   students: "teacher",
   "reset-progress": "teacher",
   notifications: "teacher",
+  "save-lesson": "teacher",
+  "delete-lesson": "owner",
   /* الصاحب */
   users: "owner",
   "set-role": "owner",
@@ -362,6 +366,8 @@ const UPLOADS = "academy_uploads";
 const QUIZ_KEYS = "academy_quiz_keys";
 const QUIZ_TRIES = "academy_quiz_attempts";
 const LIBOPEN = "academy_library_opens";
+/* دروس المدرسين — المدرس ينشر، والطالب يقرا، والمسح للصاحب بس */
+const LESSONS = "academy_lessons";
 
 async function aggValue(env: any, coll: string, where: { field: string; value: unknown } | null, agg: Record<string, unknown>): Promise<number> {
   const structuredQuery: Record<string, any> = { from: [{ collectionId: coll }] };
@@ -737,6 +743,74 @@ export async function academyRoute(req: Request, env: any, url: URL): Promise<Re
     await patchFields(env, USERS, user.uid, { role: "owner", updatedAt: nowISO() });
     await logActivity(env, me, "owner_bootstrap", { uid: user.uid });
     return json({ ok: true, role: "owner" });
+  }
+
+  /* ---------- دروس المدرسين ----------
+     المدرس ينشر درس (عنوان + مسار + شرح + كود) بيتخزن في فايربيس،
+     والطالب بيشوفه في شاشة «دروس المدرسين». المسح للصاحب بس. */
+  if (action === "lessons") {
+    const rows = role === "teacher"
+      ? await queryEq(env, LESSONS, "by", user.uid, { limit: 200 })
+      : await queryEq(env, LESSONS, "published", true, { limit: 300 });
+    const list = rows
+      .map((r) => ({
+        id: String(r.id || ""),
+        title: String(r.title || ""),
+        track: String(r.track || ""),
+        body: String(r.body || ""),
+        code: String(r.code || ""),
+        by: String(r.by || ""),
+        byName: String(r.byName || ""),
+        at: String(r.at || ""),
+        published: r.published !== false,
+      }))
+      .filter((r) => r.id && r.title)
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    return json({ ok: true, count: list.length, role, lessons: list });
+  }
+
+  if (action === "save-lesson") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const title = String(body.title || "").trim().replace(/\s+/g, " ").slice(0, 120);
+    if (title.length < 4) return json({ error: "title_too_short" }, 400);
+    const track = String(body.track || "").trim().slice(0, 40);
+    const text = String(body.body || "").slice(0, 8000);
+    const code = String(body.code || "").slice(0, 4000);
+    if (!text && !code) return json({ error: "content_required" }, 400);
+    const id = String(body.id || "").trim();
+    const now = nowISO();
+    if (id) {
+      const old = await readDoc(env, LESSONS, id);
+      if (!old || !old.uid && !old.by) return json({ error: "lesson_not_found" }, 404);
+      if (role !== "owner" && String(old.by || "") !== user.uid) return json({ error: "forbidden" }, 403);
+      await patchFields(env, LESSONS, id, { title, track, body: text, code, updatedAt: now });
+      await logActivity(env, me, "lesson_update", { id });
+      return json({ ok: true, id });
+    }
+    const newId = "les-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    await putDoc(env, LESSONS, newId, {
+      id: newId,
+      title,
+      track,
+      body: text,
+      code,
+      by: String(user.uid || ""),
+      byName: String(me.name || me.email || ""),
+      published: true,
+      at: now,
+      updatedAt: now,
+    });
+    await logActivity(env, me, "lesson_create", { id: newId });
+    return json({ ok: true, id: newId });
+  }
+
+  if (action === "delete-lesson") {
+    if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const id = String(body.id || "").trim();
+    if (!id) return json({ error: "id_required" }, 400);
+    await fsJson(env, "/" + LESSONS + "/" + encodeURIComponent(id), { method: "DELETE" });
+    await logActivity(env, me, "lesson_delete", { id });
+    return json({ ok: true, id });
   }
 
   /* ---------- صاحب المنصة: حذف حساب ---------- */
