@@ -19,9 +19,9 @@ function cut(src, a, b) {
 }
 let LEGACY_SRC = cut(SRC, PUSH_START, PUSH_END);
 LEGACY_SRC = cut(LEGACY_SRC, FB_START, FB_END);
-LEGACY_SRC = LEGACY_SRC.replace("    if (lim > 0) rows = rows.slice(0, lim);",
-  "    if (params.limit) rows = rows.slice(0, Number(params.limit));");
-if (LEGACY_SRC.indexOf("pushLimit") > -1 || LEGACY_SRC.indexOf("lim > 0") > -1) throw new Error("نسخة المقارنة لسه فيها كود الضغط");
+LEGACY_SRC = LEGACY_SRC.replace("    if (params.limit) rows = rows.slice(0, lim);",
+  "    var lim = params.limit ? Math.floor(Number(params.limit)) : 0;\n    if (params.limit) rows = rows.slice(0, lim);");
+if (LEGACY_SRC.indexOf("pushLimit") > -1 || LEGACY_SRC.indexOf("if (pushOrder") > -1) throw new Error("نسخة المقارنة لسه فيها كود الضغط");
 
 /* ---------- بيانات وهمية ---------- */
 function freshData() {
@@ -38,6 +38,13 @@ function freshData() {
       { __id: "p2", id: "p2", kind: "page_watch", created_at: "2027-01-04" },
       { __id: "p3", id: "p3", kind: "page_watch", created_at: "2027-01-02" },
       { __id: "p4", id: "p4", kind: "other", created_at: "2027-01-03" },
+    ],
+    pharmacy: [
+      { __id: "m1", id: "m1", name: "أ", stock: 1 },
+      { __id: "m2", id: "m2", name: "ب", stock: 2 },
+      { __id: "m3", id: "m3", name: "ج", stock: 3 },
+      { __id: "m4", id: "m4", stock: 4 },
+      { __id: "m5", id: "m5", name: "د", stock: 5 },
     ],
     kb_docs: [
       { __id: "d1", id: "d1", title: "doc x", n: 1 },
@@ -192,6 +199,29 @@ const run = async () => {
     ok("صف مالوش الحقل: حصلت إعادة قراءة بدون ضغط", logN.length === 2 && logN[1].ops.length === 0, JSON.stringify(logN));
     DATA = freshData();
   }
+  /* 9ب) ترتيب تصاعدي مع صف مالوش الحقل: مفيش orderBy على السيرفر والنتيجة مطابقة */
+  {
+    DATA = freshData();
+    const logN = [], logO = [];
+    const q = "/rest/v1/pharmacy?order=name.asc&limit=3";
+    const n = await load(SRC, logN)(q);
+    const o = await load(LEGACY_SRC, logO)(q);
+    ok("تصاعدي: مفيش orderBy على الاستعلام", lastOps(logN).filter((x) => x.indexOf("orderBy") === 0).length === 0, JSON.stringify(logN));
+    eq("تصاعدي مع صف بدون الحقل: النتيجة مطابقة للأصل", n, o);
+    ok("تصاعدي: الصف بدون الاسم أول واحد زي الأصل", JSON.stringify(n[0]) === JSON.stringify({ id: "m4", stock: 4 }), JSON.stringify(n));
+  }
+  /* 9ج) limit=0 و limit=abc بيرجّعوا فاضي زي الأصل */
+  {
+    DATA = freshData();
+    const z = await load(SRC, [])("/rest/v1/watch_tasks?limit=0");
+    const zl = await load(LEGACY_SRC, [])("/rest/v1/watch_tasks?limit=0");
+    ok("limit=0 بيرجّع فاضي", Array.isArray(z) && z.length === 0, JSON.stringify(z));
+    eq("limit=0 مطابق للأصل", z, zl);
+    const a = await load(SRC, [])("/rest/v1/watch_tasks?limit=abc");
+    const al = await load(LEGACY_SRC, [])("/rest/v1/watch_tasks?limit=abc");
+    ok("limit=abc بيرجّع فاضي", Array.isArray(a) && a.length === 0, JSON.stringify(a));
+    eq("limit=abc مطابق للأصل", a, al);
+  }
   /* 10) فتحة الاختبار مقفولة بره localhost */
   {
     const log = [];
@@ -215,6 +245,10 @@ const run = async () => {
     "/rest/v1/kb_docs?select=id&n=gte.2&limit=1",
     "/rest/v1/page_watch?kind=eq.page_watch&order=created_at.desc&limit=2",
     "/rest/v1/page_watch?kind=eq.page_watch&limit=2",
+    "/rest/v1/pharmacy?order=name.asc&limit=3",
+    "/rest/v1/pharmacy?order=name.desc&limit=3",
+    "/rest/v1/watch_tasks?limit=0",
+    "/rest/v1/watch_tasks?limit=abc",
     "/rest/v1/watch_tasks",
   ];
   for (const q of CASES) {
