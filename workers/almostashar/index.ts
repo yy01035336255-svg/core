@@ -98,9 +98,9 @@ function freshSentences(before: string, after: string): string {
 export async function runAlmostasharChecks(env: any, max = MAX_PER_RUN): Promise<{ due: number; checked: number; changed: number }> {
   const now = new Date();
   /* كل بند بيتفحص مرة كل ٦ ساعات، فالجرانولارية الدقيقة مش لازمة: بنشتغل
-     كل ٥ دقايق بدل كل دقيقة. أقصى تأخير للفحص ٥ دقايق بدل دقيقة، والتكلفة
-     بتنزل لخُمسها (الاستعلام الدقيقي كان 1,440 قراءة في اليوم لوحده). */
-  if (now.getUTCMinutes() % 5 !== 0) return { due: 0, checked: 0, changed: 0 };
+     كل ١٥ دقيقة بدل كل دقيقة. أقصى تأخير للفحص ١٥ دقيقة، والتكلفة بتنزل
+     لتلت الخُمس (الاستعلام الدقيقي كان 1,440 قراءة في اليوم لوحده). */
+  if (now.getUTCMinutes() % 15 !== 0) return { due: 0, checked: 0, changed: 0 };
   const current = hhmm(now.getUTCHours(), now.getUTCMinutes());
   let rows: Record<string, any>[] = [];
   /* راية «البذور خلصت» بتتقرا من فايربيس مرة كل ١٠ دقايق بدل كل دقيقة.
