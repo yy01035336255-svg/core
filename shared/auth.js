@@ -504,6 +504,33 @@
     return null; // محتاج تأكيد إيميل
   }
 
+  /* Firebase: فتح حساب جديد مباشرة على Identity Toolkit — نفس مسار الدخول. */
+  async function signUpFirebase(email, password) {
+    var fb = (root.YC_CONFIG || {}).firebase || {};
+    if (!fb.apiKey) throw new Error("Firebase مش متظبط");
+    var res = await root.fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(fb.apiKey), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+    });
+    var body = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var m = (body.error && body.error.message) || ("HTTP " + res.status);
+      if (/EMAIL_EXISTS/.test(m)) m = "الإيميل ده متسجل قبل كده — ادخل بيه.";
+      else if (/WEAK_PASSWORD/.test(m)) m = "الباسورد ضعيف — ٦ حروف على الأقل.";
+      else if (/INVALID_EMAIL/.test(m)) m = "الإيميل مش صح.";
+      throw new Error(m);
+    }
+    try { root.localStorage.removeItem(PREF_KEY); } catch (e) {}
+    return { mode: "firebase", email: email, uid: body.localId || "", token: body.idToken || "", refresh: body.refreshToken || "", at: new Date().toISOString() };
+  }
+
+  async function signUpWithBest(cfg, email, password) {
+    var fb = (root.YC_CONFIG || {}).firebase || {};
+    if (fb.apiKey) return signUpFirebase(email, password);
+    return signUpSupabase(cfg, email, password);
+  }
+
   // بعد الرجوع من Google/GitHub بييجي التوكن في الـ hash — بنحوّله لجلسة وننضّف العنوان
   function absorbRedirect() {
     try {
@@ -959,13 +986,14 @@
         var email = ((host.querySelector("#my-email") || {}).value || "").trim();
         var password = (host.querySelector("#my-pass") || {}).value || "";
         if (!email || password.length < 6) { say("اكتب الإيميل وباسورد ٦ حروف على الأقل.", "bad"); return; }
-        if (!(cfg.signup && cfg.signup.enabled)) {
+        var fbCfg = (root.YC_CONFIG || {}).firebase || {};
+        if (!fbCfg.apiKey && !(cfg.signup && cfg.signup.enabled)) {
           say("التسجيل الذاتي مقفول لحد ما تأكيد الإيميل (SMTP) يتظبط في Supabase. ادخل بحساب موجود، أو استخدم رمز الجهاز.", "bad");
           return;
         }
         say("بفتح حساب…");
         try {
-          var record = await signUpSupabase(cfg, email, password);
+          var record = await signUpWithBest(cfg, email, password);
           if (record) done(record); else say("اتعمل حساب — أكّد الإيميل بعدين ادخل.", "ok");
         } catch (error) { say("مش قادر أفتح حساب: " + (error.message || "خطأ"), "bad"); }
       });
