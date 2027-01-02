@@ -259,19 +259,39 @@ console.log("الشريط العائم محقون في " + barPages + " صفحة
    جذر الدومين (مش موجود) → ٤٠٤ في الكونسول وتاب من غير أيقونة. بنحقن أيقونة
    مربّعة بنفس حساب المسار بتاع الشريط العائم، فالصفحة بتشيل طلب الـfavicon
    الافتراضي خالص. */
+/* تحويل جيت هاب: بناء جيت هاب بس هو اللي بيحقن السطر ده (GITHUB_REDIRECT=1)،
+   فبناء كلاودفلير بيفضل من غير أي تحويل. الشرط على الـhostname بيمنع أي حلقة
+   لو الصفحة اتفتحت من mr-youssef.pages.dev نفسها. */
+const GITHUB_REDIRECT = process.env.GITHUB_REDIRECT === "1";
+const redirectTag = '<script>if(location.hostname.endsWith("github.io"))location.replace("https://mr-youssef.pages.dev"+location.pathname+location.search+location.hash);</script>\n';
 let iconPages = 0;
+let redirectPages = 0;
 for (const file of htmlFiles) {
   const rel = file.slice(dist.length + 1).split(/[\\/]/);
   const depth = rel.length - 1;
-  const before = readFileSync(file, "utf8");
-  if (/<link[^>]+rel=["'](?:shortcut )?icon/i.test(before)) continue;
-  const cut = before.indexOf("</head>");
-  if (cut === -1) continue;
-  const tag = '<link rel="icon" type="image/png" sizes="192x192" href="' + "../".repeat(depth) + 'icon-192.png">\n';
-  writeFileSync(file, before.slice(0, cut) + tag + before.slice(cut));
-  iconPages += 1;
+  let before = readFileSync(file, "utf8");
+  let changed = false;
+  if (GITHUB_REDIRECT && before.indexOf("mr-youssef.pages.dev") === -1) {
+    const cut0 = before.indexOf("</head>");
+    if (cut0 !== -1) {
+      before = before.slice(0, cut0) + redirectTag + before.slice(cut0);
+      redirectPages += 1;
+      changed = true;
+    }
+  }
+  if (!/<link[^>]+rel=["'](?:shortcut )?icon/i.test(before)) {
+    const cut = before.indexOf("</head>");
+    if (cut !== -1) {
+      const tag = '<link rel="icon" type="image/png" sizes="192x192" href="' + "../".repeat(depth) + 'icon-192.png">\n';
+      before = before.slice(0, cut) + tag + before.slice(cut);
+      iconPages += 1;
+      changed = true;
+    }
+  }
+  if (changed) writeFileSync(file, before);
 }
 console.log("أيقونة التاب محقونة في " + iconPages + " صفحة");
+if (GITHUB_REDIRECT) console.log("تحويل جيت هاب محقون في " + redirectPages + " صفحة");
 
 /* ---------- تجميع عُقد الأتمتة في ملف واحد ----------
    automation/nodes/index.js فيه ~٢٠٠ سطر import، وكل عقدة ملف لوحدها، فالصفحة

@@ -47,6 +47,10 @@ jobs:
         run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
       - name: بناء
+        env:
+          # بناء جيت هاب بس: بيحقن تحويل الدومين القديم لـmr-youssef.pages.dev.
+          # بناء كلاودفلير مش بياخد المتغير ده، فبيفضل من غير تحويل.
+          GITHUB_REDIRECT: "1"
         run: node build/build.mjs
 
       - name: فحص السموك
