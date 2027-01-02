@@ -322,6 +322,8 @@ const walk = (dir) => readdirSync(dir).reduce((total, name) => {
   return total + (statSync(full).isDirectory() ? walk(full) : statSync(full).size);
 }, 0);
 
-const zipMeta = zipDist(dist);
-console.log("زيب المنصة: " + zipMeta.files + " ملف، " + (zipMeta.bytes / 1048576).toFixed(2) + " ميجا");
+/* SKIP_ZIP=1: نسخة Cloudflare Pages مبتعملش الزيب (platform.zip أكبر من
+   حد ٢٥ ميجا وهيتشال بعد كده، وضغطه بياخد دقيقة ونص في الفاضي). */
+const zipMeta = process.env.SKIP_ZIP === "1" ? { files: 0, bytes: 0 } : zipDist(dist);
+if (process.env.SKIP_ZIP !== "1") console.log("زيب المنصة: " + zipMeta.files + " ملف، " + (zipMeta.bytes / 1048576).toFixed(2) + " ميجا");
 console.log("dist جاهز: " + count + " ملف، " + (walk(dist) / 1024 / 1024).toFixed(2) + " ميجا");

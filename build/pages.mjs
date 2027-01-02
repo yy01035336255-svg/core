@@ -31,10 +31,19 @@ const CF_URL = "https://mr-youssef.pages.dev/version.json";
 /* Cloudflare Pages بيرفض أي ملف أكبر من ٢٥ ميجا */
 const MAX_FILE = 25 * 1024 * 1024;
 
+/* في الـsandbox fetch بتاع نود بيمسك ساعات على الشبكة، فبنستخدم curl
+   وبنرجع لـfetch لو curl مش موجود. */
 const readLive = async (url) => {
-  const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
-  if (!res.ok) throw new Error("تعذّر قراءة " + url + " — HTTP " + res.status);
-  return await res.json();
+  const target = url + "?t=" + Date.now();
+  try {
+    const { execFileSync } = await import("node:child_process");
+    const out = execFileSync("curl", ["-sS", "--max-time", "20", target], { encoding: "utf8" });
+    return JSON.parse(out);
+  } catch (error) {
+    const res = await fetch(target, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error("تعذّر قراءة " + url + " — HTTP " + res.status);
+    return await res.json();
+  }
 };
 
 /* ---------- المقارنة بعد الرفع ---------- */
