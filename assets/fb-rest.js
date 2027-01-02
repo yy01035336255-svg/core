@@ -204,7 +204,9 @@
     var lim = params.limit ? Math.floor(Number(params.limit)) : 0;
     if (!isFinite(lim) || lim < 0) lim = 0;
     var singleOrder = order.length === 1 && !!fs.orderBy;
-    var pushOrder = singleOrder && filters.length === 0;
+    /* ترتيب تصاعدي بس هو اللي بيستبعد الصفوف اللي مالهاش الحقل من الأول (الفاضي بيتحسب أصغر)،
+       فبنسيبه في الذاكرة. التنازلي الفاضي فيه آخر واحد، والقَص بيشيله أصلاً. */
+    var pushOrder = singleOrder && filters.length === 0 && order[0].desc;
     var pushLimit = !memFilters && !params.offset && lim > 0 && lim <= 5000 &&
       (order.length === 0 || pushOrder) && !!fs.limit;
     if (pushLimit) {
@@ -244,7 +246,7 @@
     rows = postFilter(rows, filters);
     rows = sortRows(rows, params.order);
     if (params.offset) rows = rows.slice(Math.floor(Number(params.offset)) || 0);
-    if (lim > 0) rows = rows.slice(0, lim);
+    if (params.limit) rows = rows.slice(0, lim);
     return rows.map(function (r) { return pick(r, params.select); });
   }
 
