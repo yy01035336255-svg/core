@@ -211,7 +211,9 @@ export async function runDailyJobs(env: any, event?: any): Promise<{ ran: string
 
   /* أول مرة النهاردة (أو القراءة المشتركة فشلت): بنقرا مستندات الجوبات مرة واحدة
      عشان منعيدش تنفيذ جوب خلص قبل النشر ده. ٤ قراءات في اليوم كله. */
+  let seeded = false;
   if (!readOk || Object.keys(state).length === 0) {
+    seeded = true;
     for (const job of DAILY_JOBS) {
       try {
         const doc = await getDoc(env, "daily_jobs", job.key + "-" + day);
@@ -243,8 +245,9 @@ export async function runDailyJobs(env: any, event?: any): Promise<{ ran: string
     if (result.ok) ran.push(job.key);
     else console.error("[daily] " + job.key + " failed: " + result.note + " · " + result.detail);
   }
-  /* كتابة واحدة لمستند اليوم بعد أي تغيير */
-  if (changed) {
+  /* كتابة واحدة لمستند اليوم بعد أي تغيير — وكمان بعد البذر، وإلا كل دورة
+     هتبذر من جديد (٤ قراءات كل ٥ دقايق = 1,152 في اليوم). */
+  if (changed || seeded) {
     try { await putDoc(env, "daily_jobs", stateId, { ...state, day: day, updated_at: nowISO() }); } catch { /* مش حرج */ }
   }
   return { ran: ran, day: day };
