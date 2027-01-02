@@ -1,13 +1,13 @@
 {
  "version": 1,
- "generated": "2027-01-01T18:37:36.217Z",
+ "generated": "2027-01-02T00:20:14.029Z",
  "note": "ملف مولّد — متعدّلش بإيدك. المصدر: node skills/build.mjs",
  "sources": [
   {
    "id": "public-apis",
    "name": "public-apis (GitHub)",
    "url": "https://github.com/public-apis/public-apis",
-   "count": 2985
+   "count": 3014
   },
   {
    "id": "awesome",
@@ -29,9 +29,9 @@
   }
  ],
  "harvest": {
-  "generated": "2027-01-01T18:37:27.415Z",
+  "generated": "2027-01-02T00:20:05.584Z",
   "log": [
-   "public-apis: 2985 مدخل",
+   "public-apis: 3014 مدخل",
    "awesome-selfhosted: 500 مدخل",
    "awesome-deep-learning: 0 مدخل",
    "awesome-pentest: 250 مدخل",
@@ -42,10 +42,10 @@
   ]
  },
  "totals": {
-  "all": 4166,
+  "all": 4193,
   "working": 184,
-  "needs": 1492,
-  "collected": 2488,
+  "needs": 1503,
+  "collected": 2504,
   "broken": 2
  },
  "byLayer": {
@@ -54,46 +54,46 @@
   "worker": 47,
   "قدرات": 1,
   "مربوطة": 16,
-  "كتالوج": 3948
+  "كتالوج": 3975
  },
  "byPrio": {
   "0": 202,
-  "1": 1286,
-  "2": 224,
-  "3": 291,
-  "4": 186,
-  "5": 360,
-  "6": 86,
-  "7": 1531
+  "1": 1291,
+  "2": 225,
+  "3": 298,
+  "4": 187,
+  "5": 363,
+  "6": 88,
+  "7": 1539
  },
  "categories": [
   {
    "name": "أخرى",
-   "count": 1531
+   "count": 1539
   },
   {
    "name": "البرمجة",
-   "count": 1286
+   "count": 1291
   },
   {
    "name": "المحتوى",
-   "count": 360
+   "count": 363
   },
   {
    "name": "البحث",
-   "count": 291
+   "count": 298
   },
   {
    "name": "الذكاء الاصطناعي",
-   "count": 224
+   "count": 225
   },
   {
    "name": "الأمن السيبراني",
-   "count": 186
+   "count": 187
   },
   {
    "name": "السوشيال ميديا",
-   "count": 86
+   "count": 88
   },
   {
    "name": "أدوات الـworker",
@@ -667,7 +667,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (235 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (79 ms).",
    "href": "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EGP,EUR",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -697,7 +697,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (282 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (331 ms).",
    "href": "https://open.er-api.com/v6/latest/USD",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -783,7 +783,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (148 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (164 ms).",
    "href": "https://date.nager.at/api/v3/PublicHolidays/2026/EG",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1079,7 +1079,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (97 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (217 ms).",
    "href": "https://api.open-meteo.com/v1/forecast?latitude=30.06&longitude=31.25&current=temperature_2m",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1473,7 +1473,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (1818 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (825 ms).",
    "href": "https://openlibrary.org/search.json?q=python&limit=1",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1559,7 +1559,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (131 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (174 ms).",
    "href": "https://api.first.org/data/v1/countries?limit=5",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1575,7 +1575,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (161 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (173 ms).",
    "href": "https://api.alquran.cloud/v1/meta",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1703,7 +1703,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (204 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (168 ms).",
    "href": "https://api.genderize.io?name=youssef",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -1901,7 +1901,7 @@
    "prio": 1,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (98 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (91 ms).",
    "href": "https://api.github.com/zen",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2015,7 +2015,7 @@
    "prio": 7,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (95 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (1205 ms).",
    "href": "https://api.coingecko.com/api/v3/ping",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2185,7 +2185,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (444 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (384 ms).",
    "href": "https://dog.ceo/api/breeds/image/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2299,7 +2299,7 @@
    "prio": 4,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (76 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (43 ms).",
    "href": "https://api.ipify.org?format=json",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2791,7 +2791,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (108 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (273 ms).",
    "href": "https://catfact.ninja/fact",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2807,7 +2807,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (602 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (772 ms).",
    "href": "https://uselessfacts.jsph.pl/api/v2/facts/random",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -2879,7 +2879,7 @@
    "prio": 3,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (91 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (39 ms).",
    "href": "https://en.wikipedia.org/api/rest_v1/page/summary/Cairo",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -3035,7 +3035,7 @@
    "prio": 5,
    "layer": "مربوطة",
    "status": "شغالة",
-   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (338 ms).",
+   "why": "مربوطة ومجانية ومن غير مفتاح — آخر فحص نجح (192 ms).",
    "href": "https://v2.jokeapi.dev/joke/Any?type=single",
    "hrefLabel": "افتح الـAPI",
    "run": {
@@ -3995,6 +3995,19 @@
    "href": "https://ajenti.org/",
    "run": null,
    "auth": "—"
+  },
+  {
+   "id": "pa:akıl-kuran",
+   "name": "Akıl Kuran",
+   "desc": "Quran text, Turkish translations, word analysis, Arabic roots and classical dictionaries",
+   "cat": "البحث",
+   "prio": 3,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://github.com/alitura1/akilkuran-api",
+   "run": null,
+   "auth": "apiKey"
   },
   {
    "id": "awesome-selfhosted:akkoma",
@@ -7366,6 +7379,19 @@
    "href": "https://dev.blablacar.com",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "pa:blablagues",
+   "name": "Blablagues",
+   "desc": "Random jokes, funny pictures, videos and odd news in French",
+   "cat": "المحتوى",
+   "prio": 5,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://www.blablagues.net/api.html",
+   "run": null,
+   "auth": "No"
   },
   {
    "id": "awesome-pentest:black-hat",
@@ -10759,6 +10785,19 @@
    "status": "محتاجة ربط",
    "why": "",
    "href": "https://www.cloverly.com/carbon-offset-documentation",
+   "run": null,
+   "auth": "apiKey"
+  },
+  {
+   "id": "pa:clstr",
+   "name": "CLSTR",
+   "desc": "News coverage grouped into events and ongoing stories, with outlet counts and dated timel…",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://clstr.news/developers",
    "run": null,
    "auth": "apiKey"
   },
@@ -15002,6 +15041,19 @@
    "auth": "No"
   },
   {
+   "id": "pa:dogoda",
+   "name": "Dogoda",
+   "desc": "Current weather, hourly and 10-day forecasts and place search for 2M+ places worldwide, r…",
+   "cat": "البحث",
+   "prio": 3,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://dogoda.app/en/api#mcp",
+   "run": null,
+   "auth": "No"
+  },
+  {
    "id": "pa:dogs",
    "name": "Dogs",
    "desc": "Based on the Stanford Dogs Dataset",
@@ -17759,6 +17811,19 @@
    "auth": "—"
   },
   {
+   "id": "pa:feel",
+   "name": "Feel",
+   "desc": "Buy and sell quotes for tokenized US stocks, compared across issuers and chains",
+   "cat": "المحتوى",
+   "prio": 5,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://feel.cash/agents",
+   "run": null,
+   "auth": "No"
+  },
+  {
    "id": "pa:fencer-intel",
    "name": "Fencer Intel",
    "desc": "Free merged CVE, GHSA and OSV feed, with RSS, JSON, and a lockfile or SBOM check",
@@ -18450,6 +18515,19 @@
    "auth": "OAuth"
   },
   {
+   "id": "pa:flightbyte",
+   "name": "FlightByte",
+   "desc": "Flight status by number and date, with signed webhooks for delays, gates and cancellations",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://flightbyte.dev/docs",
+   "run": null,
+   "auth": "apiKey"
+  },
+  {
    "id": "pa:flipkart-marketplace",
    "name": "Flipkart Marketplace",
    "desc": "Product listing management, Order Fulfilment in the Flipkart Marketplace",
@@ -18644,6 +18722,19 @@
    "href": "https://www.fogproject.org/",
    "run": null,
    "auth": "—"
+  },
+  {
+   "id": "pa:folio",
+   "name": "Folio",
+   "desc": "Company lookup in public registers: SIREN, directors, filings, accounts, ownership, sanct…",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://folio.ordalie.com/agents",
+   "run": null,
+   "auth": "No"
   },
   {
    "id": "pa:food-info",
@@ -22084,6 +22175,19 @@
    "auth": "—"
   },
   {
+   "id": "pa:hard-agent-check",
+   "name": "HARD Agent Check",
+   "desc": "Check a company's agent card for lookalike domains and other risks",
+   "cat": "الأمن السيبراني",
+   "prio": 4,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://api.hard.fyi/openapi.json",
+   "run": null,
+   "auth": "No"
+  },
+  {
    "id": "awesome-sysadmin:harness",
    "name": "Harness",
    "desc": "End-to-end developer platform with Source Control Management, CI/CD Pipelines, Hosted Dev…",
@@ -22887,6 +22991,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://horizonpulse.dev/docs",
+   "run": null,
+   "auth": "No"
+  },
+  {
+   "id": "pa:horrd",
+   "name": "Horrd",
+   "desc": "Search 3D models and PBR textures by provider and retrieve previews, licenses and file UR…",
+   "cat": "الذكاء الاصطناعي",
+   "prio": 2,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://horrd.com/developers/",
    "run": null,
    "auth": "No"
   },
@@ -24035,6 +24152,19 @@
    "href": "https://indexagentica.com/agents/",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "pa:index-one",
+   "name": "Index One",
+   "desc": "Build, backtest and run rules-based indices, and read index values, holdings and weights",
+   "cat": "البحث",
+   "prio": 3,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://indexone.io/docs/mcp",
+   "run": null,
+   "auth": "OAuth"
   },
   {
    "id": "pa:india-ev-charging-stations",
@@ -27198,6 +27328,19 @@
    "auth": "apiKey"
   },
   {
+   "id": "pa:landfill-near-me",
+   "name": "Landfill Near Me",
+   "desc": "US landfills, transfer stations and drop-off sites by coordinates or ZIP",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://landfill-near-me.com/data/api/",
+   "run": null,
+   "auth": "apiKey"
+  },
+  {
    "id": "pa:langbly",
    "name": "Langbly",
    "desc": "Context-aware text translation and language detection for 100+ languages",
@@ -27246,6 +27389,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://cov-spectrum.ethz.ch/public",
+   "run": null,
+   "auth": "No"
+  },
+  {
+   "id": "pa:lasiimov-rug-check",
+   "name": "LASIIMOV Rug Check",
+   "desc": "Rug-pull warning signs of any memecoin, badge image and daily crash data",
+   "cat": "المحتوى",
+   "prio": 5,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://lasiimov.com/developers",
    "run": null,
    "auth": "No"
   },
@@ -28093,6 +28249,19 @@
    "href": "https://www.tacc.utexas.edu/research-development/tacc-projects/lmod",
    "run": null,
    "auth": "—"
+  },
+  {
+   "id": "pa:loanglass",
+   "name": "LoanGlass",
+   "desc": "Today's US mortgage offers from 1,000+ lenders, lender track records and a daily rate ind…",
+   "cat": "البحث",
+   "prio": 3,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://www.loanglass.com/developers/api/",
+   "run": null,
+   "auth": "apiKey"
   },
   {
    "id": "pa:lob-com",
@@ -29671,6 +29840,19 @@
    "auth": "No"
   },
   {
+   "id": "pa:medtourism",
+   "name": "MedTourism",
+   "desc": "Prices that clinics abroad publish, each with its source URL and check date",
+   "cat": "السوشيال ميديا",
+   "prio": 6,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://medtourism.guide/api/",
+   "run": null,
+   "auth": "No"
+  },
+  {
    "id": "pa:meducate",
    "name": "Meducate",
    "desc": "Structured MedlinePlus health topics with ICD-11 codes",
@@ -30307,6 +30489,19 @@
    "hrefLabel": "افتح اللوحة",
    "run": null,
    "auth": "none"
+  },
+  {
+   "id": "pa:milearc",
+   "name": "MileArc",
+   "desc": "WGS-84 airport flight distance, duration, CO2 proxy, EU261 band and 4,080 airports",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://flightmilecalculator.com/api/",
+   "run": null,
+   "auth": "No"
   },
   {
    "id": "awesome-sysadmin:minarca",
@@ -33285,6 +33480,19 @@
    "status": "محتاجة ربط",
    "why": "",
    "href": "https://oddsradarwire.com/docs.html",
+   "run": null,
+   "auth": "apiKey"
+  },
+  {
+   "id": "pa:oddssocket",
+   "name": "OddsSocket",
+   "desc": "Sports odds from 760+ bookmakers in 54 countries over REST and WebSocket, with a free plan",
+   "cat": "البحث",
+   "prio": 3,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://oddssocket.com/docs/",
    "run": null,
    "auth": "apiKey"
   },
@@ -37855,6 +38063,19 @@
    "auth": "No"
   },
   {
+   "id": "pa:post-upload",
+   "name": "Post-Upload",
+   "desc": "Publish, schedule and retry posts and read analytics on 22 social networks",
+   "cat": "السوشيال ميديا",
+   "prio": 6,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://docs.post-upload.com/guides/mcp-server",
+   "run": null,
+   "auth": "OAuth"
+  },
+  {
    "id": "awesome-selfhosted:postal",
    "name": "Postal",
    "desc": "Complete and fully featured mail server for use by websites & web servers. ([Source Code]…",
@@ -38635,6 +38856,19 @@
    "auth": "No"
   },
   {
+   "id": "pa:proxmint-blocked-sites",
+   "name": "Proxmint Blocked Sites",
+   "desc": "Which of the top 1,000 sites refuse datacenter IPs but open for residential ones, as JSON…",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://proxmint.com/free-proxies/blocked-sites",
+   "run": null,
+   "auth": "No"
+  },
+  {
    "id": "awesome-sysadmin:proxmox-backup-server",
    "name": "Proxmox Backup Server",
    "desc": "Proxmox Backup Server is an enterprise-class, client-server backup solution thatis capabl…",
@@ -39261,6 +39495,19 @@
    "auth": "No"
   },
   {
+   "id": "pa:qrhold",
+   "name": "QRHold",
+   "desc": "Free QR code images as PNG or SVG from a GET request, with custom size, colors, margin an…",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://qrhold.com/qr-code-api",
+   "run": null,
+   "auth": "No"
+  },
+  {
    "id": "pa:qrlanza",
    "name": "QRlanza",
    "desc": "Create static QR codes as PNG or SVG from a link or text; no account, 20 a day",
@@ -39363,6 +39610,19 @@
    "href": "https://quelllm.fr/api/",
    "run": null,
    "auth": "No"
+  },
+  {
+   "id": "pa:querit",
+   "name": "Querit",
+   "desc": "Search the web with site, language and date filters and extract page contents",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://www.querit.ai/en/docs/reference/post",
+   "run": null,
+   "auth": "apiKey"
   },
   {
    "id": "pa:quickchart",
@@ -40260,6 +40520,19 @@
    "href": "https://aibots.kaderagha.com/api-docs",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "pa:realie",
+   "name": "Realie",
+   "desc": "US property data for 164M+ parcels: owners, taxes, sales, mortgages, boundaries, AVM and …",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://www.realie.ai/mcp",
+   "run": null,
+   "auth": "OAuth"
   },
   {
    "id": "pa:realmarket",
@@ -41233,6 +41506,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://robohash.org/",
+   "run": null,
+   "auth": "No"
+  },
+  {
+   "id": "pa:robotics-rankings",
+   "name": "Robotics Rankings",
+   "desc": "Robot specs and robotics companies as static JSON/CSV, every value with its source URL, C…",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://roboticsrankings.com/methodology/#data",
    "run": null,
    "auth": "No"
   },
@@ -44706,7 +44992,7 @@
    "layer": "كتالوج",
    "status": "محتاجة ربط",
    "why": "",
-   "href": "https://docs.solidping.io/docs/api",
+   "href": "https://docs.solidping.io/api",
    "run": null,
    "auth": "apiKey"
   },
@@ -46663,6 +46949,19 @@
    "auth": "—"
   },
   {
+   "id": "pa:tabularium",
+   "name": "Tabularium",
+   "desc": "UFC odds since 2007, Kalshi and Polymarket trades, and official results since 1993",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "محتاجة ربط",
+   "why": "",
+   "href": "https://tabularium.markets/docs",
+   "run": null,
+   "auth": "apiKey"
+  },
+  {
    "id": "pa:tacofancy",
    "name": "TacoFancy",
    "desc": "Community-driven taco database",
@@ -46672,6 +46971,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://github.com/evz/tacofancy-api",
+   "run": null,
+   "auth": "No"
+  },
+  {
+   "id": "pa:tafqeet",
+   "name": "Tafqeet",
+   "desc": "Numbers and money amounts to Arabic and English words for invoices and cheques, 20 curren…",
+   "cat": "أخرى",
+   "prio": 7,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://ahmed-abdelhamed.com/en/tools/tafqeet-api/",
    "run": null,
    "auth": "No"
   },
@@ -46791,6 +47103,19 @@
    "href": "https://tanvo.ai/developers/api",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "pa:tariff-changes",
+   "name": "Tariff Changes",
+   "desc": "US import duty rates and landed cost estimates by product code and origin country",
+   "cat": "البرمجة",
+   "prio": 1,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://tariffchanges.com/api/",
+   "run": null,
+   "auth": "No"
   },
   {
    "id": "pa:taskade",
@@ -47610,6 +47935,19 @@
    "href": "https://rapidapi.com/thejobsapi/api/the-jobs-api-us-canada-job-search",
    "run": null,
    "auth": "apiKey"
+  },
+  {
+   "id": "pa:the-local-swell",
+   "name": "The Local Swell",
+   "desc": "Verified local events across 42 US & Gulf metros with weekend guides and nearby search",
+   "cat": "البحث",
+   "prio": 3,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://github.com/Velerian-Inc/the-local-swell-mcp",
+   "run": null,
+   "auth": "No"
   },
   {
    "id": "pa:the-lord-of-the-rings",
@@ -53108,6 +53446,19 @@
    "status": "متجمّعة",
    "why": "",
    "href": "https://whenstherace.com/f1-schedule-json/",
+   "run": null,
+   "auth": "No"
+  },
+  {
+   "id": "pa:whentofly",
+   "name": "Whentofly",
+   "desc": "Cheapest flight fares by month, weekend or trip length, with booking links",
+   "cat": "البحث",
+   "prio": 3,
+   "layer": "كتالوج",
+   "status": "متجمّعة",
+   "why": "",
+   "href": "https://whentofly.io/free-flight-api",
    "run": null,
    "auth": "No"
   },
