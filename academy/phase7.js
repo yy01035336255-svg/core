@@ -19,8 +19,8 @@ function game() {
   let streak = 0; while (days.has(day(d))) { streak++; d.setDate(d.getDate() - 1); }
   return { points: done.length * 10 + passed * 20, streak, badges: [['أول درس', done.length >= 1], ['10 دروس', done.length >= 10], ['أول دورة', C.courses.some(complete)], ['أول اختبار', passed >= 1], ['3 أيام متتالية', streak >= 3]] };
 }
-wrap('achievements', h => { const g = game(); return card('نقاطي', info('النقاط', String(g.points)) + info('أيام متتالية', String(g.streak))) + card('الشارات', `<div class="badges">${g.badges.map(([t, on]) => `<span class="${on ? 'badge' : 'locked'}">${on ? '★' : '🔒'} ${t}</span>`).join('')}</div>`) + h + link('notes', 'ملاحظاتي'); });
-wrap('', h => { const g = game(); return `<a class="card streak" href="#achievements"><b>🔥 ${g.streak} يوم متتال</b><b>★ ${g.points} نقطة</b></a>` + h; });
+wrap('achievements', h => { const g = game(); return card('نقاطي', info('النقاط', String(g.points)) + info('أيام متتالية', String(g.streak))) + card('الشارات', `<div class="badges">${g.badges.map(([t, on]) => `<span class="${on ? 'badge' : 'locked'}">${on ? '★' : '☆'} ${t}</span>`).join('')}</div>`) + h + link('notes', 'ملاحظاتي'); });
+wrap('', h => { const g = game(); return `<a class="card streak" href="#achievements"><b>${g.streak} يوم متتال</b><b>★ ${g.points} نقطة</b></a>` + h; });
 // 5) ملاحظات الدروس
 wrap('lesson', (h, id) => C.courses.flatMap(lessons).some(l => l.id === id) ? h + `<form class="card" data-note="${esc(id)}"><label for="note">ملاحظاتي على الدرس</label><textarea id="note" name="v" rows="4" maxlength="2000">${esc(S.notes?.[id])}</textarea><button class="btn gold">حفظ الملاحظة</button></form>` : h);
 PAGES.notes = ['ملاحظاتي', () => Object.entries(S.notes || {}).map(([id, t]) => { const l = C.courses.flatMap(lessons).find(l => l.id === id); return l ? link('lesson/' + encodeURIComponent(id), l.title, t.slice(0, 80)) : ''; }).join('') || empty('لا توجد ملاحظات بعد')];

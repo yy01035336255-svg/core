@@ -3,7 +3,9 @@ body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;background:#e9ecf6}but
 #app{background:radial-gradient(#4f46e512 1.5px,transparent 2px) 0 0/22px 22px,linear-gradient(#eef0ff,#f6f8fc 320px)}
 .logo{width:60px;height:60px;justify-self:center}h1{font-weight:700}
 .card,.row{border-radius:20px}.row>svg:first-child{width:42px;height:42px;padding:9px;border-radius:14px;background:#eef0ff;color:#4f46e5}.row.out>svg:first-child{background:#fdecec}
-.btn.gold,.badge{background:linear-gradient(120deg,#4f46e5,#2563eb);border:0;color:#fff}
+.btn.gold,.badge{background:linear-gradient(120deg,#111827,#1f2937);border:0;color:#fff}
+/* العنوان في الهيدر مايتزاحمش الشعار ولا زرار الرجوع */
+#top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px}#top .logo{width:56px;height:48px}
 .banner{background:linear-gradient(135deg,#0f1535,#312e81 60%,#4f46e5);color:#fff;font-family:inherit;box-shadow:0 14px 30px #312e8140}.banner h2{font-size:21px;line-height:1.5}.hero{flex-direction:row-reverse;padding:16px}.hero .btn{background:#2dd4bf;color:#0f1535}
 .tile{padding:16px 8px;gap:4px}.tile>svg{width:56px;height:56px;padding:13px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#6366f1,#4338ca);box-shadow:0 8px 16px #4f46e540}.tile:nth-child(2)>svg{background:linear-gradient(135deg,#fbbf24,#ea8a0b)}.tile:nth-child(3)>svg{background:linear-gradient(135deg,#2dd4bf,#0d9488)}.tile:nth-child(4)>svg{background:linear-gradient(135deg,#38bdf8,#2563eb)}
 .sec i{color:#fff;background:linear-gradient(135deg,#6366f1,#4338ca)}.sec i svg{width:36px;height:36px}

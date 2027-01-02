@@ -293,6 +293,10 @@
     try {
       /* المعاينة مالهاش دخول حقيقي، فمفيش زرار جوجل */
       if (window.PREVIEW_DEMO) return;
+      /* جوجل بترفض الأصل إلا لو متسجل في Google Cloud OAuth.
+         لحد ما يضيف mr-youssef.pages.dev هناك، الزرار مخفي بدل ما يكون مكسور:
+         نفعّله بـ window.ACADEMY_GOOGLE = true قبل تحميل الملف. */
+      if (window.ACADEMY_GOOGLE !== true) return;
       var email = document.querySelector("#a-email");
       if (!email || document.getElementById("gbox")) return;
       var box = email.closest("label") || email.parentElement;
